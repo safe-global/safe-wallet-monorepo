@@ -3,7 +3,6 @@ import { http, HttpResponse } from 'msw'
 import { render, screen, waitFor } from '@/tests/test-utils'
 import { server } from '@/tests/server'
 import { GATEWAY_URL } from '@/config/gateway'
-import { FEATURES } from '@safe-global/utils/utils/chains'
 import { formatCurrencyPrecise } from '@safe-global/utils/utils/formatNumber'
 import useChains, { useChain, useCurrentChain, useHasFeature } from '@/hooks/useChains'
 import useSafeInfo from '@/hooks/useSafeInfo'
@@ -34,13 +33,13 @@ const normalize = (text: string | null | undefined) => text?.replace(/\s/g, ' ')
 const BALANCES_TOTAL = faker.finance.amount({ min: 1, max: 999 })
 const SUMMARY_TOTAL = faker.finance.amount({ min: 1000, max: 9999 })
 
-const setup = (features: FEATURES[]) => {
-  const chain = chainBuilder().with({ features }).build()
+const setup = () => {
+  const chain = chainBuilder().with({ features: [] }).build()
   const safe = extendedSafeInfoBuilder().with({ chainId: chain.chainId, deployed: true }).build()
   jest.mocked(useChains).mockReturnValue({ configs: [chain] })
   jest.mocked(useChain).mockReturnValue(chain)
   jest.mocked(useCurrentChain).mockReturnValue(chain)
-  jest.mocked(useHasFeature).mockImplementation((feature) => features.includes(feature))
+  jest.mocked(useHasFeature).mockReturnValue(false)
   jest.mocked(useSafeInfo).mockReturnValue({
     safe,
     safeAddress: safe.address.value,
@@ -54,10 +53,8 @@ const setup = (features: FEATURES[]) => {
     loading: false,
     error: undefined,
   })
-  const summaryRequests: Array<string | null> = []
   server.use(
-    http.get(`${GATEWAY_URL}/v2/portfolio/summaries`, ({ request }) => {
-      summaryRequests.push(new URL(request.url).searchParams.get('safes'))
+    http.get(`${GATEWAY_URL}/v2/portfolio/summaries`, () => {
       return HttpResponse.json([
         portfolioSummaryBuilder()
           .with({ chainId: chain.chainId, address: safe.address.value, fiatTotal: SUMMARY_TOTAL })
@@ -65,12 +62,11 @@ const setup = (features: FEATURES[]) => {
       ])
     }),
   )
-  return summaryRequests
 }
 
 describe('Overview', () => {
-  it('shows the portfolio summary as the total balance when the chain has PORTFOLIO_SUMMARIES', async () => {
-    setup([FEATURES.PORTFOLIO_SUMMARIES])
+  it('shows the portfolio summary as the total balance', async () => {
+    setup()
 
     const { container } = render(<Overview />)
 
@@ -78,15 +74,5 @@ describe('Overview', () => {
       expect(normalize(container.textContent)).toContain(normalize(formatCurrencyPrecise(SUMMARY_TOTAL, 'usd'))),
     )
     expect(screen.getByText('Total balance')).toBeInTheDocument()
-  })
-
-  it('shows the balances total and requests no summary when the chain has the flag off', async () => {
-    const summaryRequests = setup([])
-
-    const { container } = render(<Overview />)
-
-    expect(normalize(container.textContent)).toContain(normalize(formatCurrencyPrecise(BALANCES_TOTAL, 'usd')))
-    await new Promise((resolve) => setTimeout(resolve, 50))
-    expect(summaryRequests).toEqual([])
   })
 })

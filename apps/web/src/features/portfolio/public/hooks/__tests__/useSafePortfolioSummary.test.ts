@@ -48,13 +48,13 @@ describe('useSafePortfolioSummary', () => {
     expect(usePortfolioSummaries).toHaveBeenCalledWith([{ chainId: '1', address: SAFE }])
   })
 
-  it('returns the summary when the chain has the flag', () => {
+  it('returns the summary of a deployed Safe', () => {
     const { result } = renderHook(() => useSafePortfolioSummary())
 
     expect(result.current).toEqual({ isEnabled: true, summary: SUMMARY, isLoading: false })
   })
 
-  it('returns nothing when the chain has the flag off', () => {
+  it('returns nothing when the chain has no config', () => {
     mockSummaries(false, true)
 
     const { result } = renderHook(() => useSafePortfolioSummary())

@@ -67,31 +67,27 @@ const requestOverviews = async (
 describe('safeOverviews trusted param', () => {
   beforeAll(() => jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] }))
 
-  it('sends trusted=false on a chain without PORTFOLIO_SUMMARIES', async () => {
+  it('sends trusted=false on a chain without a default token list', async () => {
     const requests = recordSafesRequests()
-    const chain = chainBuilder().with({ features: TRUSTED_TOKENLIST }).build()
+    const chain = chainBuilder().with({ features: [] }).build()
 
     await requestOverviews([chain], [{ chainId: chain.chainId, address: fakerChecksummedAddress() }])
 
     expect(requests.map((params) => params.get('trusted'))).toEqual(['false'])
   })
 
-  it('sends the trusted value of the default token list on a chain with PORTFOLIO_SUMMARIES', async () => {
+  it('sends the trusted value of the default token list', async () => {
     const requests = recordSafesRequests()
-    const chain = chainBuilder()
-      .with({ features: [...TRUSTED_TOKENLIST, FEATURES.PORTFOLIO_SUMMARIES] })
-      .build()
+    const chain = chainBuilder().with({ features: TRUSTED_TOKENLIST }).build()
 
     await requestOverviews([chain], [{ chainId: chain.chainId, address: fakerChecksummedAddress() }])
 
     expect(requests.map((params) => params.get('trusted'))).toEqual(['true'])
   })
 
-  it('sends trusted=false on a chain with PORTFOLIO_SUMMARIES when the user shows all tokens', async () => {
+  it('sends trusted=false when the user shows all tokens', async () => {
     const requests = recordSafesRequests()
-    const chain = chainBuilder()
-      .with({ features: [...TRUSTED_TOKENLIST, FEATURES.PORTFOLIO_SUMMARIES] })
-      .build()
+    const chain = chainBuilder().with({ features: TRUSTED_TOKENLIST }).build()
 
     await requestOverviews([chain], [{ chainId: chain.chainId, address: fakerChecksummedAddress() }], TOKEN_LISTS.ALL)
 
@@ -100,31 +96,26 @@ describe('safeOverviews trusted param', () => {
 
   it('sends one request per trusted value when the batched Safes disagree', async () => {
     const requests = recordSafesRequests()
-    const summariesChain = chainBuilder()
-      .with({ chainId: '1', features: [...TRUSTED_TOKENLIST, FEATURES.PORTFOLIO_SUMMARIES] })
-      .build()
-    const otherChain = chainBuilder().with({ chainId: '137', features: TRUSTED_TOKENLIST }).build()
+    const trustedListChain = chainBuilder().with({ chainId: '1', features: TRUSTED_TOKENLIST }).build()
+    const otherChain = chainBuilder().with({ chainId: '137', features: [] }).build()
     const safe = fakerChecksummedAddress()
 
     await requestOverviews(
-      [summariesChain, otherChain],
+      [trustedListChain, otherChain],
       [
-        { chainId: summariesChain.chainId, address: safe },
+        { chainId: trustedListChain.chainId, address: safe },
         { chainId: otherChain.chainId, address: safe },
       ],
     )
 
     expect(requests.map((params) => [params.get('trusted'), params.get('safes')]).sort()).toEqual([
       ['false', `${otherChain.chainId}:${safe}`],
-      ['true', `${summariesChain.chainId}:${safe}`],
+      ['true', `${trustedListChain.chainId}:${safe}`],
     ])
   })
 
   describe('on a cold load', () => {
-    const flaggedChain = () =>
-      chainBuilder()
-        .with({ features: [...TRUSTED_TOKENLIST, FEATURES.PORTFOLIO_SUMMARIES] })
-        .build()
+    const trustedChain = () => chainBuilder().with({ features: TRUSTED_TOKENLIST }).build()
 
     const serveChainsAfter = (chain: Chain, ms: number) =>
       server.use(
@@ -156,7 +147,7 @@ describe('safeOverviews trusted param', () => {
 
     it('does not wait for a chain configs refetch when they are already loaded', async () => {
       const requests = recordSafesRequests()
-      const chain = flaggedChain()
+      const chain = trustedChain()
       serveChainsAfter(chain, CHAINS_WAIT_CAP_MS / 2)
       const store = makeStore({ settings: initialSettings })
       setStoreInstance(store)
@@ -188,7 +179,7 @@ describe('safeOverviews trusted param', () => {
 
     it('waits for chain configs that are still loading and sends one request with their trusted value', async () => {
       const requests = recordSafesRequests()
-      const chain = flaggedChain()
+      const chain = trustedChain()
       serveChainsAfter(chain, SAFE_OVERVIEWS_BATCH_WINDOW_MS)
 
       await requestWhileChainsLoad(chain)
@@ -205,7 +196,7 @@ describe('safeOverviews trusted param', () => {
 
       it('waits for chain configs that take a few seconds and sends their trusted value', async () => {
         const requests = recordSafesRequests()
-        const chain = flaggedChain()
+        const chain = trustedChain()
         const chainsDelay = 3_000
         serveChainsAfter(chain, chainsDelay)
 
@@ -216,7 +207,7 @@ describe('safeOverviews trusted param', () => {
 
       it('sends one request with trusted=false when the chain configs hang past the cap', async () => {
         const requests = recordSafesRequests()
-        const chain = flaggedChain()
+        const chain = trustedChain()
         serveChainsAfter(chain, CHAINS_WAIT_CAP_MS * 2)
 
         const elapsed = await requestAfter(chain, CHAINS_WAIT_CAP_MS + SAFE_OVERVIEWS_BATCH_WINDOW_MS)
@@ -241,22 +232,18 @@ describe('safeOverviews trusted param', () => {
       query.unsubscribe()
     }
 
-    it('sends the trusted value of the default token list on a chain with PORTFOLIO_SUMMARIES', async () => {
+    it('sends the trusted value of the default token list', async () => {
       const requests = recordSafesRequests()
 
-      await requestOverview(
-        chainBuilder()
-          .with({ features: [...TRUSTED_TOKENLIST, FEATURES.PORTFOLIO_SUMMARIES] })
-          .build(),
-      )
+      await requestOverview(chainBuilder().with({ features: TRUSTED_TOKENLIST }).build())
 
       expect(requests.map((params) => params.get('trusted'))).toEqual(['true'])
     })
 
-    it('sends trusted=false on a chain without PORTFOLIO_SUMMARIES', async () => {
+    it('sends trusted=false on a chain without a default token list', async () => {
       const requests = recordSafesRequests()
 
-      await requestOverview(chainBuilder().with({ features: TRUSTED_TOKENLIST }).build())
+      await requestOverview(chainBuilder().with({ features: [] }).build())
 
       expect(requests.map((params) => params.get('trusted'))).toEqual(['false'])
     })
@@ -316,27 +303,13 @@ describe('safeOverviews trusted param', () => {
       return { store, args }
     }
 
-    it('refetches cached overviews with the new trusted value on a chain with PORTFOLIO_SUMMARIES', async () => {
+    it('refetches cached overviews with the new trusted value', async () => {
       const requests = recordSafesRequests()
-      const { store } = await subscribeOverviews(
-        chainBuilder()
-          .with({ features: [...TRUSTED_TOKENLIST, FEATURES.PORTFOLIO_SUMMARIES] })
-          .build(),
-      )
+      const { store } = await subscribeOverviews(chainBuilder().with({ features: TRUSTED_TOKENLIST }).build())
 
       store.dispatch(setTokenList(TOKEN_LISTS.ALL))
 
       await waitFor(() => expect(requests.map((params) => params.get('trusted'))).toEqual(['true', 'false']))
-    })
-
-    it('keeps cached overviews when no chain has PORTFOLIO_SUMMARIES', async () => {
-      const requests = recordSafesRequests()
-      const { store, args } = await subscribeOverviews(chainBuilder().with({ features: TRUSTED_TOKENLIST }).build())
-
-      store.dispatch(setTokenList(TOKEN_LISTS.ALL))
-      await store.dispatch(gatewayApi.endpoints.getMultipleSafeOverviews.initiate(args))
-
-      expect(requests).toHaveLength(1)
     })
   })
 })
