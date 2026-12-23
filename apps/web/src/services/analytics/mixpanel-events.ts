@@ -120,6 +120,7 @@ export enum MixpanelEvent {
   RECIPIENT_ALLOWLIST_APPLY_SIGNED = 'Recipient Allowlist Apply Signed',
   RECIPIENT_ALLOWLIST_REMOVAL_SIGNED = 'Recipient Allowlist Removal Signed',
   RECIPIENT_ALLOWLIST_REQUEST_DISCARDED = 'Recipient Allowlist Request Discarded',
+  RECIPIENT_ALLOWLIST_CANCEL_SIGNED = 'Recipient Allowlist Cancel Signed',
   POLICY_GUARD_REMOVAL_SIGNED = 'Policy Guard Removal Signed',
   SAFE_PRO_BANNER_VIEWED = 'Safe Pro Banner Viewed',
   FREE_ACCESS_OFFER_VIEWED = 'Free Access Offer Viewed',

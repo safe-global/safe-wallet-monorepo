@@ -55,6 +55,10 @@ export const POLICY_EVENTS = {
     action: 'Recipient allowlist request discarded',
     category: POLICY_CATEGORY,
   },
+  RECIPIENT_ALLOWLIST_CANCEL_SIGNED: {
+    action: 'Recipient allowlist cancel signed',
+    category: POLICY_CATEGORY,
+  },
   POLICY_GUARD_REMOVAL_SIGNED: {
     action: 'Policy guard removal signed',
     category: POLICY_CATEGORY,
