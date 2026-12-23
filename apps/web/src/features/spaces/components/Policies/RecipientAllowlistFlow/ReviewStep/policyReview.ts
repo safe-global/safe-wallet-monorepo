@@ -21,6 +21,7 @@ import {
 } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import { isFallbackAccess } from '@/features/policy-guard/public/services/fallbackAccess'
 import { isRejectAccess } from '@/features/policy-guard/public/services/rejectAccess'
+import { SAFE_SETTER_SELECTORS } from '@/features/policy-guard/public/services/guardExit'
 import type { AllowlistAddressInfo } from '../hooks/useAllowlistAddressInfo'
 import { getRuleKind, type RuleKind } from './ruleKind'
 
@@ -45,11 +46,29 @@ const CONFIGURATION_GROUPS: Partial<Record<RuleKind, ConfigurationGroup>> = {
   multiSend: 'signerActions',
   reject: 'signerActions',
   allowCall: 'signerActions',
-  removal: 'removedConfigurations',
 }
 
 const hasSelector = ({ selector }: PolicyConfiguration, expected: string): boolean =>
   selector.toLowerCase() === expected.toLowerCase()
+
+/** A rule on one of the Safe's own setters, the calls a setup allows the signers to make while the guard is on. */
+const isSafeSetterAccess = ({ target, selector }: PolicyConfiguration, safeAddress: string): boolean =>
+  sameAddress(target, safeAddress) && SAFE_SETTER_SELECTORS.includes(selector.toLowerCase())
+
+const getConfigurationGroup = (
+  kind: RuleKind,
+  configuration: PolicyConfiguration,
+  safeAddress: string,
+): ConfigurationGroup => {
+  if (isFallbackAccess(configuration)) {
+    return 'otherConfigurations'
+  }
+  // A removal carries only the target and the selector: a deleted rule on a Safe setter sits where adding it would
+  if (kind === 'removal' && isSafeSetterAccess(configuration, safeAddress)) {
+    return 'signerActions'
+  }
+  return CONFIGURATION_GROUPS[kind] ?? 'otherConfigurations'
+}
 
 const erc20Recipients = (data: string): TransferRecipientReview[] => {
   const { recipients, revoked } = decodeErc20TransferPolicyData(data)
@@ -99,11 +118,7 @@ const toConfigurationReview = (
 ): ConfigurationReview & { group: ConfigurationGroup } => {
   const change = detected === 'removal' ? 'removed' : 'added'
   const kind = change === 'removed' && isRejectAccess(configuration, safeAddress) ? 'reject' : detected
-  // A removed fallback opens every other call, so it stays in view with the other rules instead of collapsing
-  const group = isFallbackAccess(configuration)
-    ? 'otherConfigurations'
-    : (CONFIGURATION_GROUPS[kind] ?? 'otherConfigurations')
-  return { group, kind, change, configuration }
+  return { group: getConfigurationGroup(kind, configuration, safeAddress), kind, change, configuration }
 }
 
 const addTransfer = (transfers: TransferReview[], change: TransferChange, configuration: PolicyConfiguration): void => {
@@ -130,7 +145,6 @@ export const toPolicyReview = (
     transfers: [],
     signerActions: [],
     otherConfigurations: [],
-    removedConfigurations: [],
   }
 
   configurations.forEach((configuration) => {

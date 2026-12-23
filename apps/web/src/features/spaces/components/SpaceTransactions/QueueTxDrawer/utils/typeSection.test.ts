@@ -872,7 +872,6 @@ describe('getTypeSection', () => {
       transfers: [],
       signerActions: [],
       otherConfigurations: [],
-      removedConfigurations: [],
     }
     const apply = createApplyConfigurationTx(GUARD, [])
     const request = createRequestConfigurationTx(GUARD, ROOT)

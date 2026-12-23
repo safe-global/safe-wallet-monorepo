@@ -431,12 +431,12 @@ describe('ReviewRecipientAllowlist', () => {
     built({ status: 'none' })
     renderReview()
     fireEvent.click(screen.getAllByTestId('action-item')[0])
-    fireEvent.click(screen.getByTestId('policy-removed-configurations'))
+    // The setter deletes lead the signer actions: the setup clears them before it sets anything
     const [native, token, ...rest] = screen.getAllByTestId('allowlist-rule')
-    const defaults = rest.slice(0, -SETTER_DELETES)
+    const defaults = rest.slice(SETTER_DELETES)
     const [reject, callFallback, delegateCallFallback] = defaults.slice(-3)
     return {
-      setterDeletes: rest.slice(-SETTER_DELETES),
+      setterDeletes: rest.slice(0, SETTER_DELETES),
       native,
       token,
       batches: defaults.slice(0, -3),
@@ -456,7 +456,7 @@ describe('ReviewRecipientAllowlist', () => {
     })
   })
 
-  it("should, when a first setup's rules are expanded, keep the deletes of the setGuard, setModuleGuard and setFallbackHandler rules with the removed configurations", () => {
+  it("should, when a first setup's rules are expanded, list the deletes of the setGuard, setModuleGuard and setFallbackHandler rules as removed signer actions", () => {
     const { setterDeletes } = expandFirstSetupRules()
     setterDeletes.forEach(openContractData)
 

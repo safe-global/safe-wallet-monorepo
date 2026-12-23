@@ -414,7 +414,6 @@ export const POLICY_CONFIGURATIONS: PolicyConfigurations = {
       contractData: contractData(ZERO_ADDRESS, '0x9a8B7c6D5e4F3a2B1c0D9e8F7a6B5c4D3e2F1a0B'),
     },
   ],
-  removedConfigurations: [],
 }
 
 const methodRow = (method: string): QueueTxRow => ({ label: 'Method', value: { kind: 'code', method } })

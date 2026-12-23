@@ -59,7 +59,6 @@ const READY = {
   ],
   signerActions: [],
   otherConfigurations: [],
-  removedConfigurations: [],
 }
 
 const configurationsOf = (call: MetaTransactionData, isAllowlistEnabled = true) => {

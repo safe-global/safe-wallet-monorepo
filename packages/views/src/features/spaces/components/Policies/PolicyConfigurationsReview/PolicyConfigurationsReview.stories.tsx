@@ -44,13 +44,13 @@ const meta = {
       </div>
     ),
   ],
-  args: { transfers: [], signerActions: [], otherConfigurations: [], removedConfigurations: [] },
+  args: { transfers: [], signerActions: [], otherConfigurations: [] },
 } satisfies Meta<typeof PolicyConfigurationsReview>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** A first setup: every configuration is added, and the setter configurations it clears stay closed with the removed configurations. */
+/** A first setup: every configuration is added, and the setter configurations it clears are removed signer actions. */
 export const FirstSetup: Story = {
   args: {
     transfers: [
@@ -63,9 +63,11 @@ export const FirstSetup: Story = {
         contractData,
       },
     ],
-    signerActions: configurations(SIGNER_ACTIONS, 'added'),
+    signerActions: [
+      ...configurations(SIGNER_ACTIONS, 'added'),
+      ...configurations([['This Safe account · 0xe19a9dd9', 'None, the rule is deleted']], 'removed'),
+    ],
     otherConfigurations: configurations(FALLBACK, 'added'),
-    removedConfigurations: configurations([['This Safe account', 'None, the rule is deleted']], 'removed'),
   },
 }
 

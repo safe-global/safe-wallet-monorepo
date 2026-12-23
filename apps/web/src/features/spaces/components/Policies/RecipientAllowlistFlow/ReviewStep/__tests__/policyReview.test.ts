@@ -145,14 +145,23 @@ describe('toPolicyReview', () => {
     expect(otherConfigurations).toEqual([{ kind: 'native', change: 'added', configuration: anyAddress }])
   })
 
-  it('keeps the setter configurations that a first setup clears with the removed configurations', () => {
+  it('lists the setter configurations that a first setup clears as removed signer actions', () => {
     const cleared = clearGuardExitConfigurations(SAFE)
 
-    const { removedConfigurations, signerActions } = review(cleared)
+    const { signerActions, otherConfigurations } = review(cleared)
 
-    expect(removedConfigurations).toEqual(
+    expect(signerActions).toEqual(
       cleared.map((configuration) => ({ kind: 'removal', change: 'removed', configuration })),
     )
+    expect(otherConfigurations).toEqual([])
+  })
+
+  it('lists a removal of a rule that is not on a Safe setter with the other rules', () => {
+    const removed = unbind(SAFE, '0x12345678')
+
+    const { signerActions, otherConfigurations } = review([removed])
+
+    expect(otherConfigurations).toEqual([{ kind: 'removal', change: 'removed', configuration: removed }])
     expect(signerActions).toEqual([])
   })
 
@@ -184,14 +193,14 @@ describe('toPolicyReview', () => {
     })
     const removed = { ...unbind(TOKEN, ERC20_TRANSFER_SELECTOR), operation: OperationType.DelegateCall }
 
-    const { transfers, otherConfigurations, removedConfigurations } = review([token, native, removed])
+    const { transfers, otherConfigurations } = review([token, native, removed])
 
     expect(transfers).toEqual([])
     expect(otherConfigurations).toEqual([
       { kind: 'erc20', change: 'added', configuration: token },
       { kind: 'native', change: 'added', configuration: native },
+      { kind: 'removal', change: 'removed', configuration: removed },
     ])
-    expect(removedConfigurations).toEqual([{ kind: 'removal', change: 'removed', configuration: removed }])
   })
 
   it('lists a token configuration whose recipients do not decode as a configuration, not as an empty token', () => {
@@ -213,12 +222,10 @@ describe('toPolicyReviewDisplay', () => {
     const removed = { ...unbind(TOKEN, ERC20_TRANSFER_SELECTOR), operation: OperationType.DelegateCall }
     const where = `${shortenAddress(TOKEN)} · ${ERC20_TRANSFER_SELECTOR} · ${RULE_DELEGATE_CALL_LABEL}`
 
-    const { signerActions, removedConfigurations } = named([allowed, removed])
+    const { signerActions, otherConfigurations } = named([allowed, removed])
 
     expect(signerActions).toEqual([expect.objectContaining({ title: POLICY_LABELS.allowCall, description: where })])
-    expect(removedConfigurations).toEqual([
-      expect.objectContaining({ title: where, description: POLICY_LABELS.removal }),
-    ])
+    expect(otherConfigurations).toEqual([expect.objectContaining({ title: where, description: POLICY_LABELS.removal })])
   })
 
   it('names the fallback access by its target only, since its empty selector stands for any function', () => {
@@ -236,8 +243,8 @@ describe('toPolicyReviewDisplay', () => {
   it('gives each configuration its own id when a change lists the same target and selector twice', () => {
     const first = unbind(SAFE, SET_GUARD_SELECTOR)
 
-    const { removedConfigurations } = named([first, { ...first }])
+    const { signerActions } = named([first, { ...first }])
 
-    expect(new Set(removedConfigurations.map(({ id }) => id)).size).toBe(2)
+    expect(new Set(signerActions.map(({ id }) => id)).size).toBe(2)
   })
 })
