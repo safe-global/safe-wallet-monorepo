@@ -8,6 +8,7 @@ import {
 import { getNestedSecurityIssues, getNestedTx, getNestedTxHref } from './nested'
 import {
   addressInfo,
+  approveHashTxInfo,
   cancellationTxInfo,
   customTxInfo,
   migrateTxDetails,
@@ -40,6 +41,42 @@ describe('getNestedTx', () => {
     expect(nested.state === 'ready' && nested.section).toEqual({ kind: TypeSectionKind.NONE })
     const labels = nested.state === 'ready' ? nested.rows.map((row) => row.label) : []
     expect(labels).toEqual(['Action', 'To', 'Amount'])
+  })
+
+  describe('when the original is itself nested', () => {
+    const approval = transactionDetailsBuilder().with({ txInfo: approveHashTxInfo(), txData: null }).build()
+    const innerRow = (inner: Parameters<typeof getNestedTx>[1]['inner']) => {
+      const nested = getNestedTx({ state: 'ready', details: approval }, { ...context, inner })
+      return nested.state === 'ready' ? nested.rows.find((row) => row.id === 'inner') : undefined
+    }
+
+    it('names what it approves', () => {
+      const details = transactionDetailsBuilder()
+        .with({ txInfo: transferTxInfo({ type: 'NATIVE_COIN', value: ONE_ETH }), txData: null })
+        .build()
+
+      expect(innerRow({ kind: 'approval', child: { state: 'ready', details } })).toEqual({
+        id: 'inner',
+        label: 'Approves',
+        value: { kind: 'text', text: 'Send 1 ETH' },
+      })
+    })
+
+    it('says Executes for an execution', () => {
+      expect(innerRow({ kind: 'execution', child: { state: 'loading' } })).toEqual({
+        id: 'inner',
+        label: 'Executes',
+        value: { kind: 'loading' },
+      })
+    })
+
+    it("says it's unavailable when that transaction can't be loaded", () => {
+      expect(innerRow({ kind: 'approval', child: { state: 'error' } })?.value).toEqual({ kind: 'unavailable' })
+    })
+
+    it('adds no row to an original that is not nested', () => {
+      expect(innerRow(undefined)).toBeUndefined()
+    })
   })
 
   it('leads a contract call with its action and the contract it calls', () => {
