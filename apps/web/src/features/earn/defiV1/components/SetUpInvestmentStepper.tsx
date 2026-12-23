@@ -21,6 +21,7 @@ import {
   type InvestmentForm,
 } from './InvestmentForm'
 import { OpportunityMark } from './TreasuryTables'
+import { OpportunityPicker } from './OpportunityPicker'
 import { useIsMilestoneOne } from '../context'
 
 const COPY = DEFI_V1_COPY.operations
@@ -95,6 +96,30 @@ const ProHint = () => (
   </p>
 )
 
+/** Step zero when nothing is picked yet, and where Change goes back to. */
+const ChooseOpportunity = ({ form, onContinue }: { form: InvestmentForm; onContinue: () => void }) => (
+  <>
+    <DialogHeader divided="subtle">
+      <DialogTitle>{COPY.choose.title}</DialogTitle>
+      <DialogDescription>{COPY.choose.lead}</DialogDescription>
+    </DialogHeader>
+    <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+      <OpportunityPicker options={form.options} value={form.investment?.id} onChange={form.setPickedId} />
+    </div>
+    <DialogFooter divided="subtle">
+      <Button
+        size="lg"
+        className="w-full"
+        disabled={!form.investment}
+        onClick={onContinue}
+        data-testid="choose-continue"
+      >
+        {COPY.next}
+      </Button>
+    </DialogFooter>
+  </>
+)
+
 type View = { step: string; summary: string; heading?: string; content: ReactNode; valid: boolean }
 
 /**
@@ -125,10 +150,19 @@ export const SetUpInvestmentFlow = ({
   const [current, setCurrent] = useState(0)
   const [reached, setReached] = useState(0)
   const [proposed, setProposed] = useState(false)
+  const [choosing, setChoosing] = useState(opportunity === null)
   const { investment } = form
 
-  if (!investment) {
-    return null
+  if (choosing || !investment) {
+    return (
+      <ChooseOpportunity
+        form={form}
+        onContinue={() => {
+          setCurrent(0)
+          setChoosing(false)
+        }}
+      />
+    )
   }
 
   const [depositStep, safeStep, signersStep, budgetStep, reviewStep] = COPY.stepperSteps
@@ -137,7 +171,7 @@ export const SetUpInvestmentFlow = ({
     summary: depositSummary(form),
     content: (
       <>
-        <AmountFields form={form} cards />
+        <AmountFields form={form} />
         {!nested && !isMilestoneOne && <ProHint />}
       </>
     ),
@@ -223,9 +257,16 @@ export const SetUpInvestmentFlow = ({
                   </Badge>
                 )}
               </div>
-              <DialogDescription>
-                {COPY.flowLead(investment.name, investment.chains[0], formatApy(investment.apy))}
-              </DialogDescription>
+              <div className="flex min-w-0 items-center gap-1">
+                <DialogDescription className="truncate">
+                  {COPY.flowLead(investment.name, investment.chains[0], formatApy(investment.apy))}
+                </DialogDescription>
+                {current === 0 && (
+                  <Button variant="ghost" size="sm" onClick={() => setChoosing(true)} data-testid="change-opportunity">
+                    {COPY.choose.change}
+                  </Button>
+                )}
+              </div>
             </div>
           </div>
         </DialogHeader>
@@ -270,8 +311,13 @@ export const SetUpInvestmentFlow = ({
               />
             )}
             <div className="flex gap-2">
-              {current > 0 && (
-                <Button variant="outline" size="lg" className="flex-1" onClick={() => setCurrent(current - 1)}>
+              {(current > 0 || opportunity === null) && (
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="flex-1"
+                  onClick={() => (current > 0 ? setCurrent(current - 1) : setChoosing(true))}
+                >
                   {COPY.back}
                 </Button>
               )}

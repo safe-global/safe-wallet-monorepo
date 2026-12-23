@@ -4,6 +4,7 @@ import {
   budgetLeft,
   buildShelf,
   dedicatedSafeName,
+  depositOptions,
   depositRoute,
   depositSteps,
   filterOpportunities,
@@ -12,6 +13,7 @@ import {
   holdingsFor,
   investedFirst,
   isLocked,
+  matches,
   idleByAsset,
   earnedByInvestment,
   NO_FILTERS,
@@ -100,6 +102,31 @@ describe('nudgeOptions', () => {
     const proOnly = opportunity({ access: 'pro' })
 
     expect(nudgeOptions([proOnly], 'free')).toEqual([])
+  })
+})
+
+describe('depositOptions', () => {
+  it('lists every option by exit time, shelf or not', () => {
+    const slow = opportunity({ exitHours: 72, onShelf: true })
+    const fast = opportunity({ exitHours: 1, onShelf: false })
+
+    expect(depositOptions([slow, fast], 'pro')).toEqual([fast, slow])
+  })
+
+  it('leaves out Pro-only options for a free Safe', () => {
+    const pro = opportunity({ access: 'pro' })
+    const open = opportunity({ access: 'all' })
+
+    expect(depositOptions([pro, open], 'free')).toEqual([open])
+  })
+})
+
+describe('matches', () => {
+  it('finds an option by name, provider or asset, ignoring case', () => {
+    const item = opportunity({ name: 'Aave USDC', runBy: 'Aave DAO', asset: 'USDC' })
+
+    expect(['aave', 'dao', 'usdc', ''].every((search) => matches(item, search))).toBe(true)
+    expect(matches(item, 'lido')).toBe(false)
   })
 })
 

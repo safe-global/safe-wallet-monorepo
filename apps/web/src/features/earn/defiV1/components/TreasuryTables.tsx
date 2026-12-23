@@ -201,14 +201,8 @@ const SelectMark = ({
   )
 }
 
-/** A badge only when someone needs to act: unsigned deposits first, then a budget that can't cover the next top-up. */
-export const alertFor = (holding?: Holding, operation?: Operation): { label: string; detail: string } | undefined => {
-  if (holding && holding.pending > 0) {
-    return {
-      label: OPS.alerts.needsSignatures,
-      detail: OPS.alerts.needsSignaturesDetail(formatCompactUsd(holding.pending)),
-    }
-  }
+/** A badge only when a budget can't cover the next top-up. */
+export const alertFor = (operation?: Operation): { label: string; detail: string } | undefined => {
   if (!operation) {
     return undefined
   }
@@ -247,7 +241,7 @@ const NameCell = ({
   holding?: Holding
   selection: Selection
 }) => {
-  const alert = alertFor(holding, operation)
+  const alert = alertFor(operation)
   const showKyc = !useIsMilestoneOne()
   return (
     <div className="flex min-w-0 items-center gap-3">

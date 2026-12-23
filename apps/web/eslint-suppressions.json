@@ -1807,20 +1807,10 @@
       "count": 1
     }
   },
-  "src/features/earn/defiV1/components/OpportunityCards.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/features/earn/defiV1/components/OpportunityDrawer.tsx": {
     "complexity": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/features/earn/defiV1/components/OpportunityToolbar.tsx": {
     "max-lines-per-function": {
       "count": 1
     }

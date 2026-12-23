@@ -22,10 +22,12 @@ import {
   heldIn,
   holdingsFor,
   depositedByInvestment,
+  depositOptions,
   earnedByInvestment,
   idleByAsset,
   investedFirst,
   isLocked,
+  matches,
   NO_FILTERS,
   ASSET_TYPE_ORDER,
   type ListFilters,
@@ -40,8 +42,7 @@ import { CompareDialog } from './CompareDialog'
 import { DepositDialog } from './DepositDialog'
 import { OpportunityDrawer } from './OpportunityDrawer'
 import { OpportunityFilterChips, OpportunityFilterMenu, type FilterOptions } from './OpportunityFilters'
-import { OpportunityCards } from './OpportunityCards'
-import { OpportunityToolbar, type OpportunityView } from './OpportunityToolbar'
+import { OpportunityToolbar } from './OpportunityToolbar'
 import type { CreatedInvestment } from './InvestmentForm'
 import { SetUpInvestmentFlow } from './SetUpInvestmentStepper'
 import { TreasurySummary } from './TreasurySummary'
@@ -101,9 +102,6 @@ const LIST_OPTIONS: Omit<FilterOptions, 'safes'> = {
   chains: countBy(RANKED.flatMap((item) => item.chains)),
 }
 
-const matches = (item: Opportunity, search: string) =>
-  !search || `${item.name} ${item.runBy} ${item.asset}`.toLowerCase().includes(search.toLowerCase())
-
 export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
   const [selected, setSelected] = useState<Opportunity | null>(null)
   const [allPositions, setPositions] = useState<Position[]>(() => initialPositions(config))
@@ -111,7 +109,6 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState<ListFilters>(NO_FILTERS)
   const [groupBy, setGroupBy] = useState<GroupBy>('none')
-  const [view, setView] = useState<OpportunityView>('table')
   const [sort, setSort] = useState<Sort | null>(null)
   const [showAll, setShowAll] = useState(false)
   const [compareIds, setCompareIds] = useState<string[]>([])
@@ -180,7 +177,7 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
     ].filter((group) => group.items.length > 0)
   }, [listed, groupBy, investedIds, hasInvestments, sort])
   const heldInOf = (item: Opportunity) => (hasNested ? heldIn(operations, item.id) : undefined)
-  const setupOptions = RANKED.filter((item) => !locked(item))
+  const setupOptions = depositOptions(OPPORTUNITIES, config.plan)
   const createInvestment = ({ operation, opportunity, amount, safe }: CreatedInvestment) => {
     if (operation) {
       setOperations((current) => [...current, operation])
@@ -294,8 +291,6 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
           compareCount={compareIds.length}
           onCompare={() => setIsComparing(true)}
           hasInvestments={investedIds.length > 0}
-          view={view}
-          onView={setView}
           hideBalances={hideBalances}
           onHideBalances={setHideBalances}
           filter={<OpportunityFilterMenu {...filterProps} />}
@@ -306,19 +301,11 @@ export const DefiV1Page = ({ config }: { config: DefiV1Config }) => {
           }
         />
         <OpportunityFilterChips {...filterProps} />
-        {view === 'cards' ? (
-          <OpportunityCards
-            label={hasInvestments ? DEFI_V1_COPY.sections.investments : DEFI_V1_COPY.sections.opportunities}
-            groups={groups}
-            {...tableProps}
-          />
-        ) : (
-          <OpportunitiesTable
-            label={hasInvestments ? DEFI_V1_COPY.sections.investments : DEFI_V1_COPY.sections.opportunities}
-            groups={groups}
-            {...tableProps}
-          />
-        )}
+        <OpportunitiesTable
+          label={hasInvestments ? DEFI_V1_COPY.sections.investments : DEFI_V1_COPY.sections.opportunities}
+          groups={groups}
+          {...tableProps}
+        />
         <div className="flex flex-wrap items-center justify-between gap-2">
           {hiddenCount > 0 ? (
             <Button variant="ghost" size="sm" onClick={() => setShowAll(true)}>
