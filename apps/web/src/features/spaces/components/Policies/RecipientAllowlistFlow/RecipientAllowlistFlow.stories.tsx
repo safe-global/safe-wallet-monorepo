@@ -43,6 +43,7 @@ import {
   createRequestConfigurationTx,
   getConfigurationRoot,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
+import { TWAP_FALLBACK_HANDLER } from '@/features/swap/public/utils'
 import {
   RECIPIENTS_SEARCH_PLACEHOLDER,
   TOKENS_SEARCH_PLACEHOLDER,
@@ -124,13 +125,14 @@ const safeOverviewHandler = http.get(/\/v2\/safes$/, () =>
   ]),
 )
 
-const safeInfoHandler = (version: string, txGuard?: string) =>
+const safeInfoHandler = (version: string, txGuard?: string, fallbackHandler = safeFixtures.efSafe.fallbackHandler) =>
   http.get(/\/v1\/chains\/\d+\/safes\/0x[a-fA-F0-9]+$/, () =>
     HttpResponse.json({
       ...safeFixtures.efSafe,
       chainId: CHAIN_ID,
       version,
       guard: txGuard ? { value: txGuard, name: null, logoUri: null } : null,
+      fallbackHandler,
       threshold: 2,
       owners: OWNERS.map(owner),
     }),
@@ -700,11 +702,26 @@ export const ApplyRemovalReview: Story = {
   play: ({ canvasElement }) => expectSetupActions(canvasElement),
 }
 
+const removeGuardHandlers = (fallbackHandler: string) => [
+  safeInfoHandler('1.5.0', POLICY_GUARD, { value: fallbackHandler, name: null, logoUri: null }),
+  ...guardInstalledHandlers,
+]
+
 /** The last transaction of a removal: both guard slots emptied and the fallback handler set back. */
 export const RemoveGuardReview: Story = {
   render: () => <RemoveGuardFlow chainId={CHAIN_ID} safeAddress={EF_SAFE} />,
-  parameters: { msw: { handlers: guardInstalledHandlers } },
+  parameters: { msw: { handlers: removeGuardHandlers('0x54e86d004d71a8D2112ec75FaCE57D730b0433F3') } },
   play: ({ canvasElement }) => expectSetupActions(canvasElement),
+}
+
+/** The Safe uses a fallback handler that the allowlist setup did not set, so the review warns that it is replaced. */
+export const RemoveGuardReplacesFallbackHandler: Story = {
+  render: () => <RemoveGuardFlow chainId={CHAIN_ID} safeAddress={EF_SAFE} />,
+  parameters: { msw: { handlers: removeGuardHandlers(TWAP_FALLBACK_HANDLER) } },
+  play: async ({ canvasElement }) => {
+    await expectSetupActions(canvasElement)
+    await within(canvasElement).findByTestId('replaced-fallback-handler-warning')
+  },
 }
 
 const removalConfigurations = buildAllowlistRemovalConfigurations({

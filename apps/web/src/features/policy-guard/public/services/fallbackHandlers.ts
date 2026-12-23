@@ -26,3 +26,12 @@ export const isUnknownFallbackHandler = (chainId: string, address?: string | nul
   !sameAddress(address, ZERO_ADDRESS) &&
   !identifyOfficialFallbackHandler(address, chainId, true) &&
   !(TWAP_FALLBACK_HANDLER_NETWORKS.includes(chainId) && sameAddress(address, TWAP_FALLBACK_HANDLER))
+
+/** A fallback handler whose features are lost when the CompatibilityFallbackHandler is set, e.g. CoW's TWAP handler. */
+export const isCustomFallbackHandler = (chainId: string, address?: string | null): boolean => {
+  if (!address || sameAddress(address, ZERO_ADDRESS)) {
+    return false
+  }
+  const officialType = identifyOfficialFallbackHandler(address, chainId, true)
+  return officialType !== 'compatibility' && officialType !== 'token-callback'
+}

@@ -10,6 +10,7 @@ import {
 import ReviewTransaction, { type ReviewTransactionProps } from '@/components/tx/ReviewTransactionV2'
 import { getDefaultFallbackHandlerAddress } from '@/features/policy-guard/public/services/fallbackHandlers'
 import AllowlistTransactionCalls from '../RecipientAllowlistFlow/ReviewStep/AllowlistTransactionCalls'
+import ReplacedFallbackHandlerWarning from './ReplacedFallbackHandlerWarning'
 import { useBuildRemoveGuardTransaction } from './useBuildRemoveGuardTransaction'
 
 /** Takes the guard off both slots and sets the CompatibilityFallbackHandler. */
@@ -29,6 +30,7 @@ const ReviewRemoveGuard = ({ children, ...props }: ReviewTransactionProps): Reac
         description={REMOVE_GUARD_SUMMARY_DESCRIPTION}
         data-testid="remove-guard-summary"
       />
+      <ReplacedFallbackHandlerWarning />
       {children}
       <AllowlistTransactionCalls safeTx={safeTx} />
     </ReviewTransaction>
