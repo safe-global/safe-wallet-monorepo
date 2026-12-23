@@ -2,7 +2,7 @@ import { faker } from '@faker-js/faker'
 import { ZeroAddress } from 'ethers'
 import { getSafeToL2MigrationDeployment } from '@safe-global/safe-deployments'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
-import { Safe__factory } from '@safe-global/utils/types/contracts'
+import { Safe__factory, Safe_to_l2_migration__factory } from '@safe-global/utils/types/contracts'
 import type {
   AddressInfo,
   BridgeAndSwapTransactionInfo,
@@ -104,6 +104,14 @@ export const detailsWithHexData = (hexData: string, txId?: string) =>
 
 export const migrateTxInfo = (): CustomTransactionInfo =>
   customTxInfo({ to: { value: checksumAddress(getSafeToL2MigrationDeployment()!.defaultAddress) } })
+
+export const migrateTxDetails = (operation: 0 | 1 = 1) => {
+  const to = migrateTxInfo().to
+  const hexData = Safe_to_l2_migration__factory.createInterface().encodeFunctionData('migrateToL2', [randomAddress()])
+  return transactionDetailsBuilder()
+    .with({ txData: transactionDataBuilder().with({ to, hexData, operation }).build() })
+    .build()
+}
 
 export const orderAppData = (orderClass: string) => ({ metadata: { orderClass: { orderClass } } })
 

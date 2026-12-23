@@ -19,6 +19,7 @@ import {
   isIncomingTransfer,
   isLifiSwapTxInfo,
   isMigrateToL2TxInfo,
+  isSafeMigrationTxData,
   isMultiSendTxInfo,
   isMultisigExecutionInfo,
   isNestedConfirmationTxInfo,
@@ -158,7 +159,6 @@ const getBridgeFlowRows = (source: DrawerTxSource, txInfo: BridgeAndSwapTransact
 const hasNoCounterparty = (txInfo: Transaction['txInfo']): boolean =>
   isSettingsChangeTxInfo(txInfo) ||
   isCancellationTxInfo(txInfo) ||
-  isMigrateToL2TxInfo(txInfo) ||
   isAnyStakingTxInfo(txInfo) ||
   isMultiSendTxInfo(txInfo)
 
@@ -306,11 +306,19 @@ const getCustomRows = (source: DrawerTxSource): QueueTxRow[] => {
   if (isCancellationTxInfo(tx.txInfo)) {
     return getCancellationRows(getNonce(tx))
   }
+  if (isMigrateToL2TxInfo(tx.txInfo)) {
+    return isSafeMigrationTxData(source.details?.txData) ? [MIGRATION_EFFECT] : []
+  }
   // The title says which call, and To names the parent Safe
   if (isNestedConfirmationTxInfo(tx.txInfo) && !isExecTxInfo(tx.txInfo)) {
     return [{ label: 'Hash', value: getApprovedHash(source) }]
   }
   return []
+}
+
+const MIGRATION_EFFECT: QueueTxRow = {
+  label: 'Effect',
+  value: text('Moves this Safe to a supported base contract. It keeps its signers, funds and address.'),
 }
 
 const getCancellationRows = (nonce: number | undefined): QueueTxRow[] => [
@@ -333,10 +341,5 @@ export const hasOwnSection = (tx: Transaction, chainId: string): boolean => {
   if (isMultiSendTxInfo(txInfo) || isOrderTxInfo(txInfo)) {
     return true
   }
-  return (
-    isCustomTxInfo(txInfo) &&
-    !isCancellationTxInfo(txInfo) &&
-    !isNestedConfirmationTxInfo(txInfo) &&
-    !isMigrateToL2TxInfo(txInfo)
-  )
+  return isCustomTxInfo(txInfo) && !isCancellationTxInfo(txInfo) && !isNestedConfirmationTxInfo(txInfo)
 }

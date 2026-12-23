@@ -22,7 +22,8 @@ import RowActionsMenu from '../../RowActionsMenu'
 import { getNonce, QUEUE_DRAWER_ENTRY_POINT, type SignerWallets } from '../../utils'
 import { useIsNonceExecutingElsewhere } from '../../PendingRowAction'
 import { getSimulationCheck, useDrawerSimulation, type DrawerSimulationState } from '../hooks/useDrawerSimulation'
-import { useNestedTxSlot } from '../hooks/useNestedTxSlot'
+import { useNestedTx } from '../hooks/useNestedTx'
+import { withIssues } from '../utils/issues'
 import { useQueueTxDrawerModel } from '../hooks/useQueueTxDrawerModel'
 import type { QueueTxEntry } from '../types'
 import { getActionHint, getDrawerAction, type DrawerAction } from '../utils/actions'
@@ -79,7 +80,7 @@ const ScopedQueueTxDrawerContent = ({
   const spaceId = useUrlSpaceId()
   useTrackOnce(SPACE_EVENTS.QUEUE_DRAWER_VIEWED, { workspace_id: spaceId, tx_type: tx.txInfo.type })
   const { model, details, expired } = useQueueTxDrawerModel({ entry, all, signers, onOpen })
-  const nested = useNestedTxSlot({ tx, details, detailsFailed: !!model.detailsError, chainId, spaceId })
+  const nested = useNestedTx({ tx, details, detailsFailed: !!model.detailsError, chainId, spaceId })
   const pendingTx = useAppSelector((state) => selectPendingTxById(state, tx.id))
   const { activeMembers } = useSpaceMembersByStatus()
   const nonceTaken = useIsNonceExecutingElsewhere(tx.id, chainId, safeAddress, getNonce(tx))
@@ -125,6 +126,7 @@ const ScopedQueueTxDrawerContent = ({
       {...content}
       model={{
         ...model,
+        ...withIssues([...model.issues, ...nested.issues]),
         hint: getActionHint(action),
         signatures: withNotify(model.signatures, (address) =>
           getNotify({
@@ -140,7 +142,7 @@ const ScopedQueueTxDrawerContent = ({
       renderCopy={renderCopy}
       slots={{
         typeIcon: <QueueTxDetails.TypeIcon tx={tx} />,
-        nested,
+        nested: nested.slot,
         security: {
           hypernative:
             showHypernative && safeTxHash ? (

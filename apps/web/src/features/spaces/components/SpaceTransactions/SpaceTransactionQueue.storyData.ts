@@ -268,6 +268,8 @@ export type StoryDetailsOverrides = {
   trusted?: boolean
   operation?: 0 | 1
   trustedDelegateCallTarget?: boolean | null
+  /** The Safe the transaction belongs to, for a nested Safe's original transaction */
+  safeAddress?: string
   /** Merged into the details' txData, e.g. hexData or dataDecoded */
   txData?: Record<string, unknown>
 }
@@ -279,6 +281,7 @@ const toTxDetails = (item: SpaceTransactionQueuedItem, overrides: StoryDetailsOv
   }
   return {
     txId: item.transaction.id,
+    safeAddress: overrides.safeAddress ?? SAFE_A,
     txStatus: item.transaction.txStatus,
     txInfo: item.transaction.txInfo,
     txData: {

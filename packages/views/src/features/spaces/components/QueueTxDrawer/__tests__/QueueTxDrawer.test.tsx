@@ -337,6 +337,19 @@ describe('QueueTxDrawerContent', () => {
     expect(screen.getByText('All actions')).toBeVisible()
   })
 
+  it('leads the original transaction with its action', () => {
+    renderContent(baseModel, { slots: { security: storySlots.security, nested: storyNested.swap } })
+
+    expect(screen.getByText('Swap WETH for USDC')).toBeVisible()
+    expect(screen.getByText('1 WETH')).toBeVisible()
+  })
+
+  it("shows a swap's Open status once as a row, not again beside the Open link", () => {
+    renderContent(baseModel, { slots: { security: storySlots.security, nested: storyNested.swap } })
+
+    expect(screen.getAllByText('Open')).toHaveLength(2)
+  })
+
   it.each([
     ['loading', 'Loading the original transaction'],
     ['error', "The original transaction couldn't load."],

@@ -20,6 +20,7 @@ import {
   SECURITY_ISSUES,
   DEFAULT_SECTIONS,
   loadingModel,
+  NESTED_POLICY_ISSUE,
   nestedApprovalModel,
   renderStoryMenu,
   renderStoryParty,
@@ -173,6 +174,25 @@ export const NestedSafeApproval: Story = {
 
 export const NestedSafeApprovalContractCall: Story = {
   args: { model: nestedApprovalModel, nested: storyNested.contractCall, typeIcon: <GitBranch /> },
+}
+
+/** A call the gateway couldn't decode shows its raw data */
+export const NestedSafeApprovalUndecoded: Story = {
+  args: { model: nestedApprovalModel, nested: storyNested.undecoded, typeIcon: <GitBranch /> },
+}
+
+/** The order's status is a row, so the heading keeps only Open */
+export const NestedSafeApprovalSwap: Story = {
+  args: { model: nestedApprovalModel, nested: storyNested.swap, typeIcon: <GitBranch /> },
+}
+
+/** The original transaction's own warnings show in the parent's Security section */
+export const NestedSafeApprovalAddSigner: Story = {
+  args: {
+    model: { ...nestedApprovalModel, issues: [NESTED_POLICY_ISSUE], securityOpen: true },
+    nested: storyNested.addSigner,
+    typeIcon: <GitBranch />,
+  },
 }
 
 /** A transfer fits in rows, like Summary */

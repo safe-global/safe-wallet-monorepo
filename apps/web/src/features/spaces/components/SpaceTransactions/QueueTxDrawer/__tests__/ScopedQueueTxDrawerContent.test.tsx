@@ -30,6 +30,7 @@ import {
   execTransactionHexData,
   execTransactionTxInfo,
   queueTxEntry,
+  settingsChangeTxInfo,
   txAtNonce,
 } from '../utils/test-helpers'
 import type { CustomTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
@@ -373,6 +374,25 @@ describe('ScopedQueueTxDrawerContent', () => {
 
       expect(await screen.findByRole('link', { name: /^Open$/ })).toBeVisible()
       expect(screen.getByRole('button', { name: /^Original transaction/ })).toHaveAttribute('aria-expanded', 'true')
+    })
+
+    it("lists the original transaction's risks in Security", async () => {
+      const entry = nestedEntry(approveHashTxInfo())
+      const parent = detailsWithHexData(approveHashHexData(), entry.item.transaction.id)
+      const child = transactionDetailsBuilder()
+        .with({
+          txInfo: settingsChangeTxInfo({ type: 'ADD_OWNER', owner: addressInfo(), threshold: 2 }),
+          txData: transactionDataBuilder().with({ operation: 0 }).build(),
+        })
+        .build()
+      server.use(
+        http.get(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`, ({ params }) =>
+          HttpResponse.json(params.id === entry.item.transaction.id ? parent : child),
+        ),
+      )
+      renderContent(entry, [entry])
+
+      expect(await screen.findByText('Confirmation policy change in the original transaction')).toBeInTheDocument()
     })
 
     it('shows the original transaction an execTransaction runs once the details load', async () => {

@@ -60,5 +60,5 @@ export type SectionHeading = {
 export type QueueTxNested =
   | { state: 'loading' }
   | { state: 'error' }
-  /** `rows` hold a type that fits in Summary, such as a transfer; `section` the types with their own section */
+  /** `rows` hold a type that fits in Summary, such as a transfer; a type with its own section carries its rows in it */
   | { state: 'ready'; section: TypeSectionProps; rows: QueueTxRow[] }

@@ -8,16 +8,24 @@ import {
   type TransactionPreview,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type { NestedTxSlot } from '@safe-global/views/features/spaces/components/QueueTxDrawer/components/NestedTxSection/NestedTxSection'
+import type { QueueTxSecurityIssue } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import ExternalLink from '@safe-global/views/components/common/ExternalLink'
 import Track from '@/components/common/Track'
 import { extractTransactionData } from '@/components/transactions/TxDetails/TxData/NestedTransaction/ExecTransaction'
 import { useSignedHash } from '@/components/transactions/TxDetails/TxData/NestedTransaction/useSignedHash'
+import { useSetsUntrustedFallbackHandler } from '@/components/tx/confirmation-views/SettingsChange/UntrustedFallbackHandlerTxAlert'
 import useTxPreview from '@/components/tx/confirmation-views/useTxPreview'
 import { useSafeNameResolver } from '@/hooks/useAllAddressBooks'
 import useChains, { useChain } from '@/hooks/useChains'
 import { MODALS_EVENTS } from '@/services/analytics/events/modals'
 import { isExecTxData, isNestedConfirmationTxInfo, isOnChainConfirmationTxData } from '@/utils/transaction-guards'
-import { getNestedTx, getNestedTxHref, type NestedChild } from '../utils/nested'
+import {
+  getNestedSecurityIssues,
+  getNestedTx,
+  getNestedTxHref,
+  getReadyDetails,
+  type NestedChild,
+} from '../utils/nested'
 
 const LOADING: NestedChild = { state: 'loading' }
 const ERROR: NestedChild = { state: 'error' }
@@ -106,31 +114,41 @@ const getOpenLink = (args: {
   return <OpenLink href={href} label={approvedHash ? 'Open' : 'Open Safe'} />
 }
 
+type NestedTx = {
+  slot?: NestedTxSlot
+  /** The original transaction's findings, for the parent's Security section */
+  issues: QueueTxSecurityIssue[]
+}
+
+const NONE: NestedTx = { issues: [] }
+
 /** The original transaction of a nested Safe approval or execution. Call inside the transaction's SafeScope. */
-export const useNestedTxSlot = (args: {
+export const useNestedTx = (args: {
   tx: Transaction
   details?: TransactionDetails
   detailsFailed: boolean
   chainId: string
   spaceId: unknown
-}): NestedTxSlot | undefined => {
+}): NestedTx => {
   const { tx, details, detailsFailed, chainId, spaceId } = args
   const txData = details?.txData
+  const kind = getNestedKind(tx, details, detailsFailed)
   const approved = useApprovedChild(chainId, txData)
   const executed = useExecutedChild(txData)
+  const child = kind === 'approval' ? approved.child : executed
+  const childDetails = getReadyDetails(child)
+  const untrustedFallbackHandler = useSetsUntrustedFallbackHandler(childDetails?.txData)
   const { configs: chains } = useChains()
   const chain = useChain(chainId)
   const resolveSafeName = useSafeNameResolver()
 
-  const kind = getNestedKind(tx, details, detailsFailed)
   if (kind === 'none') {
-    return undefined
+    return NONE
   }
   if (kind === 'loading') {
-    return { nested: { state: 'loading' } }
+    return { slot: { nested: { state: 'loading' } }, issues: [] }
   }
-  const isApproval = kind === 'approval'
-  const nested = getNestedTx(isApproval ? approved.child : executed, {
+  const nested = getNestedTx(child, {
     chainId,
     chain,
     chains,
@@ -139,5 +157,6 @@ export const useNestedTxSlot = (args: {
   })
   // An execution's call data holds no approved hash, so it links to the child Safe
   const openLink = getOpenLink({ chain, txData, approvedHash: approved.approvedHash, spaceId })
-  return { nested, openLink }
+  const issues = getNestedSecurityIssues({ details: childDetails, chainId, chain, chains, untrustedFallbackHandler })
+  return { slot: { nested, openLink }, issues }
 }

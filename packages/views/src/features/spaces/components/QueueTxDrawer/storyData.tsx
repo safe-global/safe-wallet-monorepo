@@ -320,8 +320,15 @@ const storyOpenLink = (
   </ExternalLink>
 )
 
+const action = (title: string): QueueTxRow => ({ id: 'action', label: 'Action', value: { kind: 'text', text: title } })
+
+const CONTRACT = { address: RECIPIENT, name: 'Example NFT' }
+
 /** The original transaction of a nested Safe approval, in each state the drawer shows */
-export const storyNested: Record<'batch' | 'contractCall' | 'transfer' | 'loading' | 'error', NestedTxSlot> = {
+export const storyNested: Record<
+  'batch' | 'contractCall' | 'undecoded' | 'swap' | 'addSigner' | 'transfer' | 'loading' | 'error',
+  NestedTxSlot
+> = {
   batch: {
     nested: {
       state: 'ready',
@@ -329,6 +336,7 @@ export const storyNested: Record<'batch' | 'contractCall' | 'transfer' | 'loadin
         kind: TypeSectionKind.BATCH,
         summary: '2 actions',
         rows: [
+          action('Batch of 2 actions'),
           { label: 'Operation', value: { kind: 'badge', text: 'Delegate call', variant: 'outline' } },
           {
             label: 'Call',
@@ -347,7 +355,71 @@ export const storyNested: Record<'batch' | 'contractCall' | 'transfer' | 'loadin
     openLink: storyOpenLink,
   },
   contractCall: {
-    nested: { state: 'ready', section: TYPE_SECTIONS[TypeSectionKind.CONTRACT_CALL], rows: [] },
+    nested: {
+      state: 'ready',
+      section: {
+        kind: TypeSectionKind.CONTRACT_CALL,
+        rows: [
+          action('Call setApprovalForAll'),
+          { id: 'to', label: 'To', value: { kind: 'party', party: CONTRACT } },
+          { label: 'Method', value: { kind: 'code', method: 'setApprovalForAll' } },
+          { label: 'operator', value: { kind: 'party', party: { address: OWNER_B } } },
+          { label: 'approved', value: { kind: 'text', text: 'true' } },
+        ],
+      },
+      rows: [],
+    },
+    openLink: storyOpenLink,
+  },
+  undecoded: {
+    nested: {
+      state: 'ready',
+      section: {
+        kind: TypeSectionKind.CONTRACT_CALL,
+        rows: [
+          action('Contract call'),
+          { id: 'to', label: 'To', value: { kind: 'party', party: CONTRACT } },
+          { label: 'Method', value: { kind: 'text', text: 'Unknown method' } },
+          {
+            label: 'Data',
+            value: { kind: 'mono', text: '0xdeadbeef00000000000000000000000000000000000000000000000000000001' },
+          },
+        ],
+      },
+      rows: [],
+    },
+    openLink: storyOpenLink,
+  },
+  swap: {
+    nested: {
+      state: 'ready',
+      section: {
+        kind: TypeSectionKind.SWAP_ORDER,
+        status: { label: 'Open' },
+        rows: [
+          action('Swap WETH for USDC'),
+          { label: 'Sell', value: { kind: 'token', amount: '1 WETH' } },
+          { label: 'Buy', value: { kind: 'token', amount: '3,000 USDC', detail: 'minimum' } },
+          { label: 'Order', value: { kind: 'text', text: 'Limit sell order' } },
+          { label: 'Limit price', value: { kind: 'text', text: '1 WETH = 3,000 USDC' } },
+          { label: 'Status', value: { kind: 'text', text: 'Open' } },
+          { label: 'Order ID', value: { kind: 'mono', text: '0x5e2c…9a1f' } },
+        ],
+      },
+      rows: [],
+    },
+    openLink: storyOpenLink,
+  },
+  addSigner: {
+    nested: {
+      state: 'ready',
+      section: { kind: TypeSectionKind.NONE },
+      rows: [
+        action('Add signer Carol'),
+        { label: 'Add', value: { kind: 'party', party: { address: RECIPIENT, name: 'Carol' } } },
+        { label: 'Threshold', value: { kind: 'text', text: '1 → 2 signatures' } },
+      ],
+    },
     openLink: storyOpenLink,
   },
   transfer: {
@@ -355,7 +427,8 @@ export const storyNested: Record<'batch' | 'contractCall' | 'transfer' | 'loadin
       state: 'ready',
       section: { kind: TypeSectionKind.NONE },
       rows: [
-        { label: 'To', value: { kind: 'party', party: { address: RECIPIENT } } },
+        action('Send 0.0001 ETH'),
+        { id: 'to', label: 'To', value: { kind: 'party', party: { address: RECIPIENT } } },
         { label: 'Amount', value: { kind: 'token', amount: '0.0001 ETH' } },
       ],
     },
@@ -363,6 +436,16 @@ export const storyNested: Record<'batch' | 'contractCall' | 'transfer' | 'loadin
   },
   loading: { nested: { state: 'loading' } },
   error: { nested: { state: 'error' }, openLink: storyOpenLink },
+}
+
+/** A finding of the original transaction, in the parent's Security section */
+export const NESTED_POLICY_ISSUE: QueueTxSecurityIssue = {
+  id: 'nested-policy',
+  severity: 'warning',
+  blocking: true,
+  title: 'Confirmation policy change in the original transaction',
+  description:
+    'This transaction potentially alters the number of confirmations required to execute a transaction. Please verify before signing.',
 }
 
 export const nestedApprovalModel: QueueTxDrawerModel = {

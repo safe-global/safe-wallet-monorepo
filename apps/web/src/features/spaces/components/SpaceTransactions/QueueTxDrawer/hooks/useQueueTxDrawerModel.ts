@@ -117,7 +117,15 @@ export const useQueueTxDrawerModel = ({
     isNestedOwner: getKnownNestedOwner(isNestedOwner, signers, wallet?.address),
   })
 
-  const issues = getSecurityIssues({ entry, warnings, details, untrustedFallbackHandler, isPending })
+  const issues = getSecurityIssues({
+    txInfo: tx.txInfo,
+    chainId,
+    safeAddress,
+    warnings,
+    details,
+    untrustedFallbackHandler,
+    isPending,
+  })
   const model: QueueTxDrawerModel = {
     id: tx.id,
     header: getHeader({ tx, native, safeAddress, safeName, chain }),

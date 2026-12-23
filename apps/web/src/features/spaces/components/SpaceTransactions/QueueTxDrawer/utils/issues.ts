@@ -1,4 +1,4 @@
-import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { Transaction, TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { Operation } from '@safe-global/store/gateway/types'
 import { HelpCenterArticle } from '@safe-global/utils/config/constants'
 import type {
@@ -7,8 +7,9 @@ import type {
 } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import { isMultisigDetailedExecutionInfo, isSettingsChangeTxInfo } from '@/utils/transaction-guards'
 import { WARNING_LABELS } from '../../utils'
+import { isTrustedDelegateTarget } from './delegate'
+import { getMultiSendCalls } from './typeSection'
 import { getSwapRecipient } from './recipient'
-import type { QueueTxEntry } from '../types'
 
 type Finding = Omit<QueueTxSecurityIssue, 'blocking'>
 
@@ -69,6 +70,24 @@ const getDelegateFinding = (txData: TransactionDetails['txData']): Finding | und
       }
 }
 
+/** Delegate calls inside a batch, which the batch's own trusted MultiSend call doesn't cover */
+const getBatchDelegateFinding = (txData: TransactionDetails['txData'], chainId: string): Finding | undefined => {
+  const actions = (getMultiSendCalls(txData) ?? []).flatMap((call, index) =>
+    call.operation === Operation.DELEGATE && !isTrustedDelegateTarget(call.to, chainId) ? [index + 1] : [],
+  )
+  if (actions.length === 0) {
+    return undefined
+  }
+  const which = actions.length === 1 ? `Action ${actions[0]}` : `Actions ${actions.join(', ')}`
+  return {
+    id: 'batch-delegate',
+    severity: 'warning',
+    title: 'Unexpected delegate call',
+    description: `${which} ${actions.length === 1 ? 'calls' : 'call'} a smart contract that will be able to modify your Safe account.`,
+    link: { href: HelpCenterArticle.UNEXPECTED_DELEGATE_CALL, label: 'Learn more' },
+  }
+}
+
 const OTHER_RECIPIENT_FINDING: Finding = {
   id: 'other-recipient',
   severity: 'warning',
@@ -115,11 +134,13 @@ const isUntrusted = (details: TransactionDetails | undefined, isPending?: boolea
   return !!execution && !execution.trusted && !isPending
 }
 
-const isConfirmationPolicyChange = (txInfo: QueueTxEntry['item']['transaction']['txInfo']): boolean =>
+const isConfirmationPolicyChange = (txInfo: Transaction['txInfo']): boolean =>
   isSettingsChangeTxInfo(txInfo) && CONFIRMATION_POLICY_CHANGES.includes(txInfo.settingsInfo?.type ?? '')
 
 export const getSecurityIssues = (args: {
-  entry: QueueTxEntry
+  txInfo: Transaction['txInfo']
+  chainId: string
+  safeAddress: string
   warnings: string[]
   details?: TransactionDetails
   untrustedFallbackHandler?: boolean
@@ -128,17 +149,17 @@ export const getSecurityIssues = (args: {
 }): QueueTxSecurityIssue[] => {
   const flagged: Array<[boolean | undefined, Finding]> = [
     [isUntrusted(args.details, args.isPending), UNTRUSTED_FINDING],
-    [isConfirmationPolicyChange(args.entry.item.transaction.txInfo), POLICY_FINDING],
+    [isConfirmationPolicyChange(args.txInfo), POLICY_FINDING],
     [args.untrustedFallbackHandler, UNTRUSTED_FALLBACK_HANDLER_FINDING],
-    [
-      getSwapRecipient(args.entry.item.transaction.txInfo, args.entry.safeAddress)?.isSafe === false,
-      OTHER_RECIPIENT_FINDING,
-    ],
+    [getSwapRecipient(args.txInfo, args.safeAddress)?.isSafe === false, OTHER_RECIPIENT_FINDING],
   ]
-  const delegate = getDelegateFinding(args.details?.txData)
+  const delegates = [
+    getDelegateFinding(args.details?.txData),
+    getBatchDelegateFinding(args.details?.txData, args.chainId),
+  ]
   const findings: Finding[] = [
     ...getWarningFindings(args.warnings),
-    ...(delegate ? [delegate] : []),
+    ...delegates.filter((finding) => finding !== undefined),
     ...flagged.flatMap(([isFlagged, finding]) => (isFlagged ? [finding] : [])),
   ]
 
@@ -149,3 +170,11 @@ export const getSecurityIssues = (args: {
 
 export const isSecurityOpen = (issues: QueueTxSecurityIssue[]): boolean =>
   issues.some((issue) => issue.severity === 'critical')
+
+/** The issues with Security opened when one of them needs a look */
+export const withIssues = (
+  issues: QueueTxSecurityIssue[],
+): { issues: QueueTxSecurityIssue[]; securityOpen: boolean } => ({
+  issues,
+  securityOpen: isSecurityOpen(issues),
+})
