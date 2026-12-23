@@ -29,7 +29,7 @@ describe('TokenRecipientsIsland', () => {
     expect(screen.getByTestId('allowlist-token')).toHaveTextContent('USDC0x1c7D...7238')
   })
 
-  it('should, when given the rendered address of the token, show it on its own line instead of the short one', () => {
+  it('should, when given the rendered address of the token, show it under the symbol instead of the short one', () => {
     const address = '0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238'
     render(
       <TokenRecipientsIsland icon={ICON} symbol="USDC" address={address} addressValue={<span>{address}</span>}>
@@ -37,8 +37,18 @@ describe('TokenRecipientsIsland', () => {
       </TokenRecipientsIsland>,
     )
 
-    expect(screen.getByTestId('allowlist-token')).toHaveTextContent(/^USDC$/)
+    expect(screen.getByTestId('allowlist-token')).toHaveTextContent(new RegExp(`^USDC${address}$`))
     expect(screen.getByTestId('allowlist-token-address')).toHaveTextContent(address)
+  })
+
+  it('should, when the token is removed, strike through its rendered address too', () => {
+    render(
+      <TokenRecipientsIsland icon={ICON} symbol="USDC" addressValue={<span>0x1c7D...7238</span>} isRemoved>
+        <IslandRecipient isRemoved>Alice</IslandRecipient>
+      </TokenRecipientsIsland>,
+    )
+
+    expect(screen.getByTestId('allowlist-token-address')).toHaveClass('line-through')
   })
 
   it('should, when the token is removed, strike through its symbol and dim its icon', () => {

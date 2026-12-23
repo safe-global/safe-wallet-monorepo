@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
+import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { fakerChecksummedAddress, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
 import { server } from '@/tests/server'
 import { GATEWAY_URL } from '@/config/gateway'
@@ -73,6 +74,7 @@ const renderField = ({
 }
 
 const search = () => screen.getByRole('combobox', { name: TOKENS_SEARCH_PLACEHOLDER })
+const optionTexts = () => screen.getAllByRole('option').map((option) => option.textContent)
 
 describe('TokenField', () => {
   it("should, when the search field is focused, list the Safe's tokens and the popular ones, without checkboxes", async () => {
@@ -80,12 +82,54 @@ describe('TokenField', () => {
 
     await user.click(search())
 
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
-      'ETHEther',
-      'USDCUSD Coin',
-      'DAIDai Stablecoin',
+    expect(optionTexts()).toEqual([
+      'ETH·Ether',
+      expect.stringMatching(/^USDC·USD Coin/),
+      expect.stringMatching(/^DAI·Dai Stablecoin/),
     ])
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+  })
+
+  it('should show an ERC-20 option by its symbol and name, with its contract address on the second line', async () => {
+    const { user } = renderField()
+
+    await user.click(search())
+
+    const option = screen.getByRole('option', { name: /USDC/ })
+    expect(option).toHaveTextContent(`USDC·USD Coin${checksumAddress(USDC.address)}`)
+  })
+
+  it('should show the native token by its symbol and name, without an address', async () => {
+    const { user } = renderField()
+
+    await user.click(search())
+
+    expect(screen.getByRole('option', { name: /ETH/ })).toHaveTextContent(/^ETH·Ether$/)
+  })
+
+  it("should, when a token's name repeats its symbol, show the symbol once", async () => {
+    const EURC = tokenOptionBuilder().with({ symbol: 'EURC', name: 'EURC', group: 'held' }).build()
+    const { user } = renderField({ heldTokens: held({ options: [EURC], addresses: [EURC.address] }) })
+
+    await user.click(search())
+
+    expect(screen.getByRole('option', { name: /EURC/ })).toHaveTextContent(
+      new RegExp(`^EURC${checksumAddress(EURC.address)}`),
+    )
+  })
+
+  it('should, when the pasted address is an untrusted ERC-20, show the warning in place of its address', async () => {
+    const pasted = fakerChecksummedAddress()
+    const token = erc20TokenMetadataBuilder().with({ address: pasted, symbol: 'FAKE', trusted: false }).build()
+    server.use(http.get(TOKEN_URL, () => HttpResponse.json(token)))
+    const { user } = renderField()
+
+    await user.click(search())
+    await user.paste(pasted)
+
+    const option = await screen.findByRole('option', { name: /FAKE/ })
+    expect(option).toHaveTextContent(UNTRUSTED_TOKEN_WARNING)
+    expect(within(option).queryByText(pasted)).not.toBeInTheDocument()
   })
 
   it('should, when the Safe has a spending limit, list its token first under its own header with a mark', async () => {
@@ -99,7 +143,7 @@ describe('TokenField', () => {
       within(spendingLimitGroup)
         .getAllByRole('option')
         .map((option) => option.textContent),
-    ).toEqual(['DAIDai Stablecoin'])
+    ).toEqual([expect.stringMatching(/^DAI·Dai Stablecoin/)])
     expect(within(spendingLimitGroup).getByTestId('spending-limit-token-mark')).toBeInTheDocument()
     expect(otherGroup).toHaveTextContent('Other tokens')
     expect(within(otherGroup).queryByTestId('spending-limit-token-mark')).not.toBeInTheDocument()
@@ -157,7 +201,7 @@ describe('TokenField', () => {
 
     await user.click(search())
 
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['ETHEther', 'DAIDai Stablecoin'])
+    expect(optionTexts()).toEqual(['ETH·Ether', expect.stringMatching(/^DAI·Dai Stablecoin/)])
   })
 
   it('should, when the address of a token in another card is pasted, say it is already in the allowlist', async () => {
@@ -188,18 +232,6 @@ describe('TokenField', () => {
     await user.click(await screen.findByRole('option', { name: /SAFE/ }))
 
     expect(onChange).toHaveBeenCalledWith({ address: pasted, symbol: 'SAFE', logoUri: token.logoUri || undefined })
-  })
-
-  it('should, when the pasted address is an untrusted ERC-20, warn on its option', async () => {
-    const pasted = fakerChecksummedAddress()
-    const token = erc20TokenMetadataBuilder().with({ address: pasted, trusted: false }).build()
-    server.use(http.get(TOKEN_URL, () => HttpResponse.json(token)))
-    const { user } = renderField()
-
-    await user.click(search())
-    await user.paste(pasted)
-
-    expect(await screen.findByRole('option', { name: new RegExp(UNTRUSTED_TOKEN_WARNING) })).toBeInTheDocument()
   })
 
   it('should, when the pasted address is no known token, offer it as an unknown token and pick it by its address', async () => {

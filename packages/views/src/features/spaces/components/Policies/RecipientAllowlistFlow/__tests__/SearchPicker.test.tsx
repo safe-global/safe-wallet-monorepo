@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { faker } from '@faker-js/faker'
+import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { renderWithUserEvent, screen, within } from '@/tests/test-utils'
 import SearchPicker, { type SearchPickerItem, type SearchPickerProps } from '../SearchPicker'
 
@@ -68,6 +69,29 @@ describe('SearchPicker', () => {
 
     expect(within(screen.getByRole('option', { name: /DAI/ })).getByTestId('mark')).toBeInTheDocument()
     expect(within(screen.getByRole('option', { name: /USDC/ })).queryByTestId('mark')).not.toBeInTheDocument()
+  })
+
+  it('should, when an item has a label detail, show it after the label behind a dot hidden from screen readers', async () => {
+    const named = item('LINK', { labelDetail: 'ChainLink Token' })
+    const { user } = renderWithUserEvent(<Picker groups={[{ id: 'tokens', items: [named] }]} />)
+
+    await user.click(field())
+
+    const option = screen.getByRole('option', { name: /LINK/ })
+    expect(option).toHaveTextContent(`LINK·ChainLink Token${named.detail}`)
+    expect(within(option).getByText('·')).toHaveAttribute('aria-hidden')
+  })
+
+  it('should, when the detail is an address, render it in full and shortened for the row width to pick', async () => {
+    const address = faker.finance.ethereumAddress()
+    const withAddress = item('Alice', { detail: address, isDetailAddress: true })
+    const { user } = renderWithUserEvent(<Picker groups={[{ id: 'recipients', items: [withAddress] }]} />)
+
+    await user.click(field())
+
+    const option = screen.getByRole('option', { name: /Alice/ })
+    expect(within(option).getByText(address)).toHaveClass('hidden', '@xs:inline')
+    expect(within(option).getByText(shortenAddress(address))).toHaveClass('@xs:hidden')
   })
 
   it('should, when the user types, list only the items whose label, detail or search text match', async () => {
