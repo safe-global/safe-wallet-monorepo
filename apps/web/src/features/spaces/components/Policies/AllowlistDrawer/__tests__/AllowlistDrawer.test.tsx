@@ -237,7 +237,8 @@ describe('AllowlistDrawer', () => {
     ['expired request', mockExpiredRequestAllowlist()],
     ['awaiting guard removal', mockAllowlistAwaitingGuardRemoval()],
     ['unenforced', mockUnenforcedAllowlist()],
-    ['partly enabled', mockPartlyEnabledAllowlist('module')],
+    ['enforced for the owners only', mockPartlyEnabledAllowlist('module')],
+    ['enforced for modules only', mockPartlyEnabledAllowlist('transaction')],
     ['pending', mockPendingAllowlist()],
   ])('should offer no Edit, when the allowlist is %s', (_, policy) => {
     setup(policy)
@@ -1075,7 +1076,7 @@ describe('AllowlistDrawer', () => {
     expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument()
   })
 
-  it('should, when only the module guard slot is empty, say the allowlist is not fully applied, read partly enforced and let a signer remove it', async () => {
+  it('should, when only the module guard slot is empty, say the allowlist is not fully applied, read partially enforced and let a signer remove it', async () => {
     const onRemove = jest.fn()
     const { user } = renderWithUserEvent(
       <AllowlistDrawer
@@ -1093,7 +1094,7 @@ describe('AllowlistDrawer', () => {
         "Allowlist not fully applied: the Safe policy guard isn't set as the module guard, so transactions sent through modules skip it. To fix this, remove the allowlist and set it up again.",
       ),
     ).toBeInTheDocument()
-    expect(screen.getByTestId('policy-status-partly-enforced')).toHaveTextContent('Partly enforced')
+    expect(screen.getByTestId('policy-status-partly-enforced')).toHaveTextContent('Partially enforced')
     expect(screen.getByText('To fix this, remove the allowlist and set it up again.')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Remove' }))
@@ -1141,6 +1142,46 @@ describe('AllowlistDrawer', () => {
     expect(screen.queryByText('Upgrade to Business to edit or remove the recipient allowlist.')).not.toBeInTheDocument()
   })
 
+  it('should, when only the transaction guard slot is empty, say the allowlist is not fully applied, read partially enforced and let a signer remove the guard', async () => {
+    const onRemoveGuard = jest.fn()
+    const { user } = renderWithUserEvent(
+      <AllowlistDrawer
+        {...SHARED}
+        policy={mockPartlyEnabledAllowlist('transaction')}
+        viewer={MOCK_VIEWERS.signer}
+        onRemoveGuard={onRemoveGuard}
+      />,
+    )
+
+    expect(screen.getByText('Safe policy guard only partly enabled')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        "Allowlist not fully applied: the Safe policy guard isn't set as the transaction guard, so the owners can still send any token to any address. To fix this, remove the guard and set the allowlist up again.",
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByTestId('policy-status-partly-enforced')).toHaveTextContent('Partially enforced')
+
+    await user.click(screen.getByRole('button', { name: 'Remove guard' }))
+
+    expect(onRemoveGuard).toHaveBeenCalledTimes(1)
+  })
+
+  it('should, when only the transaction guard slot is empty and the plan of the Workspace does not include policies, disable Remove guard and ask a signer for the upgrade', () => {
+    render(
+      <AllowlistDrawer
+        {...SHARED}
+        policy={mockPartlyEnabledAllowlist('transaction')}
+        viewer={MOCK_VIEWERS.signer}
+        onRemoveGuard={jest.fn()}
+        isLocked
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Remove guard' })).toBeDisabled()
+    expect(screen.getByText('Upgrade to Business to remove the guard.')).toBeInTheDocument()
+    expect(screen.queryByText('To fix this, remove the guard and set the allowlist up again.')).not.toBeInTheDocument()
+  })
+
   it('confirms a just activated allowlist with a green banner naming the Safe and counting the recipients', () => {
     render(<AllowlistDrawer {...SHARED} policy={mockActiveAllowlist()} viewer={MOCK_VIEWERS.signer} justActivated />)
 
@@ -1171,10 +1212,10 @@ describe('AllowlistDrawer', () => {
     expect(screen.getByText('2 spending limits')).toBeInTheDocument()
     expect(screen.getByText('Not covered')).toBeInTheDocument()
     expect(screen.getByText(NOT_COVERED_LINE)).toBeInTheDocument()
-    expect(screen.getByTestId('policy-status-partly-enforced')).toHaveTextContent('Partly enforced')
+    expect(screen.getByTestId('policy-status-partly-enforced')).toHaveTextContent('Partially enforced')
   })
 
-  it('lists no uncovered spending limits when the allowlist is not enforced at all', () => {
+  it('lists no uncovered spending limits when only the transaction guard slot is empty', () => {
     render(
       <AllowlistDrawer
         {...SHARED}

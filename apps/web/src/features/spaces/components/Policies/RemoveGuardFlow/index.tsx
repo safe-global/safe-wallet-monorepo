@@ -11,7 +11,7 @@ export type RemoveGuardFlowProps = {
   safeAddress: string
 }
 
-/** Opened from the allowlist panel once a removal is applied. The Safe is fixed, so the flow starts at review. */
+/** Opened from the allowlist panel, where the Safe is fixed, so the flow starts at review. */
 const RemoveGuardFlow = ({
   onSubmit,
   ...props

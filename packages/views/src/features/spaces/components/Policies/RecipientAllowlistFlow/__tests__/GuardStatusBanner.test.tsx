@@ -130,11 +130,11 @@ describe('GuardStatusBanner', () => {
     expect(screen.queryByRole('button', { name: 'Remove allowlist' })).not.toBeInTheDocument()
   })
 
-  it('warns that owner transactions skip the policies and this setup sets the transaction guard', () => {
+  it('warns that the owners can still send anything and this setup sets the transaction guard', () => {
     renderBanner({ status: 'partial', missingSlot: 'transaction' })
 
     expect(screen.getByTestId('guard-status-warning')).toBeInTheDocument()
-    expect(screen.getByText(/transactions signed by the owners skip your policies/)).toBeInTheDocument()
+    expect(screen.getByText(/the owners can still send any token to any address/)).toBeInTheDocument()
     expect(screen.getByText(/This setup sets the transaction guard/)).toBeInTheDocument()
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })

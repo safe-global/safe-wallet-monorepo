@@ -9,7 +9,7 @@ import {
   mockAllowlistRemovalScheduled,
   mockCgwAllowlist,
   mockCgwUncoveredAllowlist,
-  mockCgwUnenforcedAllowlist,
+  mockCgwModuleGuardOnlyAllowlist,
   mockExpiredPendingAllowlist,
   mockExpiredRequestAllowlist,
   mockFailedAllowlist,
@@ -188,7 +188,8 @@ export const PendingExpired: Story = {
 /** A first allowlist waits out the guard's delay; its apply button stays disabled until then. */
 export const Activating: Story = { args: { policy: mockActivatingAllowlist() } }
 
-export const Unenforced: Story = { args: { policy: mockCgwUnenforcedAllowlist() } }
+/** The guard holds only the module slot: Remove guard is the way out. */
+export const PartlyEnabledModuleGuardOnly: Story = { args: { policy: mockCgwModuleGuardOnlyAllowlist() } }
 
 /** No slot holds the guard. */
 export const GuardRemoved: Story = { args: { policy: mockUnenforcedAllowlist() } }

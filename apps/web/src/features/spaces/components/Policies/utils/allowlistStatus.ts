@@ -160,8 +160,8 @@ export const resolveAllowlistState = (policy: AllowlistRow, nowMs: number): Allo
     return 'active'
   }
 
-  // Only in the transaction slot, the guard still checks the owners' transactions
-  return policy.missingGuardSlot === 'module' ? 'partly-enforced' : 'unenforced'
+  // In one slot, the guard still checks the transactions that go through that slot
+  return policy.missingGuardSlot ? 'partly-enforced' : 'unenforced'
 }
 
 const isExpiredState = (state: AllowlistState): boolean => state === 'edit-expired' || state === 'removal-expired'

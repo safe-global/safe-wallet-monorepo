@@ -22,7 +22,7 @@ import {
   mockAllowlistRemovalScheduled,
   mockBlockedSpendingLimit,
   mockCgwAllowlist,
-  mockCgwUnenforcedAllowlist,
+  mockCgwModuleGuardOnlyAllowlist,
   mockExpiredPendingAllowlist,
   mockExpiredRequestAllowlist,
   mockFailedAllowlist,
@@ -87,8 +87,8 @@ export const ActiveAllowlist: Story = {
   args: { policies: [mockCgwAllowlist()] },
 }
 
-export const UnenforcedAllowlist: Story = {
-  args: { policies: [mockCgwUnenforcedAllowlist()] },
+export const ModuleGuardOnlyAllowlist: Story = {
+  args: { policies: [mockCgwModuleGuardOnlyAllowlist()] },
 }
 
 export const PendingAllowlist: Story = {

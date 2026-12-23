@@ -161,8 +161,8 @@ const GuardStatusBanner = ({
         />
       ) : (
         <Banner variant="warning" title="The Safe policy guard is only partly enabled">
-          It checks transactions sent through modules, but the transaction guard slot isn&apos;t set, so transactions
-          signed by the owners skip your policies. This setup sets the transaction guard.
+          It checks transactions sent through modules, but the transaction guard slot isn&apos;t set, so the owners can
+          still send any token to any address. This setup sets the transaction guard.
         </Banner>
       )
 

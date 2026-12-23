@@ -79,7 +79,7 @@ export const ALLOWLIST_STATUS: Record<AllowlistState, AllowlistStatusCopy> = {
   'removal-expired': EXPIRED,
   'guard-removal-pending': PENDING,
   'guard-removal-ready-to-execute': READY_TO_EXECUTE,
-  'partly-enforced': { label: 'Partly enforced', variant: 'warning' },
+  'partly-enforced': { label: 'Partially enforced', variant: 'warning' },
   'cancel-pending': PENDING,
   'cancel-ready-to-execute': READY_TO_EXECUTE,
   unenforced: { label: 'Not enforced', variant: 'secondary' },
@@ -144,7 +144,7 @@ export const GUARD_REMOVAL_TOOLTIP =
 export const missingGuardSlotTooltip = (slot: GuardSlotName): string =>
   slot === 'module'
     ? "The Safe policy guard isn't set as the module guard, so transactions sent through modules skip the allowlist."
-    : "The Safe policy guard isn't set as the transaction guard, so transactions signed by the owners skip the allowlist."
+    : "The Safe policy guard isn't set as the transaction guard, so the owners can still send any token to any address."
 
 export const PROCESSING_TOOLTIP = 'The transaction is executed. It can take a moment to show here.'
 

@@ -85,13 +85,13 @@ export const mockCgwAllowlist = (
   return policy
 }
 
-export const mockCgwUnenforcedAllowlist = (): AllowlistPolicy & { status: 'active' } =>
+export const mockCgwModuleGuardOnlyAllowlist = (): AllowlistPolicy & { status: 'active' } =>
   mockCgwAllowlist(mockTreasuryAllowlistDtos(MODULE_GUARD_ONLY))
 
 export const mockCgwUncoveredAllowlist = (): AllowlistPolicy & { status: 'active' } =>
   mockCgwAllowlist(mockTreasuryAllowlistDtos(TRANSACTION_GUARD_ONLY))
 
-/** The transaction slot is empty, so the row reads "Not enforced". */
+/** No slot holds the guard, so the row reads "Not enforced". */
 export const mockUnenforcedAllowlist = (): AllowlistPolicy & { status: 'active' } =>
   asActivePolicy(mockAllowlistPolicy({ id: '0xallowlist-unenforced', enabled: false }))
 
