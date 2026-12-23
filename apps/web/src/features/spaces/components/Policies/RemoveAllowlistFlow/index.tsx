@@ -1,6 +1,9 @@
-import type { ReactElement } from 'react'
+import { useCallback, type ReactElement } from 'react'
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
-import { TxFlow, type SubmitCallback } from '@/components/tx-flow/TxFlow'
+import { TxFlow, type SubmitCallback, type SubmitCallbackWithData } from '@/components/tx-flow/TxFlow'
+import { trackEvent } from '@/services/analytics'
+import { POLICY_EVENTS } from '@/services/analytics/events/policies'
+import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import { TxFlowType } from '@/services/analytics/types'
 import { FLOW_SUBTITLE } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import RecipientAllowlistIcon from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/RecipientAllowlistIcon'
@@ -19,6 +22,16 @@ const RemoveAllowlistTxFlow = ({
   onSubmit?: SubmitCallback
 }): ReactElement => {
   const saveRequests = useSaveRequestsAfterSigning<RemoveAllowlistFlowData>(onSubmit)
+  const handleSubmit = useCallback<SubmitCallbackWithData<RemoveAllowlistFlowData>>(
+    (args) => {
+      trackEvent(POLICY_EVENTS.RECIPIENT_ALLOWLIST_REMOVAL_SIGNED, {
+        [MixpanelEventParams.CHAIN_ID]: data.chainId,
+        [MixpanelEventParams.IS_EXECUTED]: args.isExecuted ?? false,
+      })
+      saveRequests(args)
+    },
+    [data.chainId, saveRequests],
+  )
 
   return (
     <TxFlow<RemoveAllowlistFlowData>
@@ -27,7 +40,7 @@ const RemoveAllowlistTxFlow = ({
       ReviewTransactionComponent={ReviewRemoveAllowlist}
       eventCategory={TxFlowType.REMOVE_SPACE_RECIPIENT_ALLOWLIST}
       initialData={data}
-      onSubmit={saveRequests}
+      onSubmit={handleSubmit}
       isBatchable={false}
     />
   )
