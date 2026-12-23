@@ -2,6 +2,7 @@ import type { ReactElement, ReactNode } from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from '@safe-global/views/components/ui/avatar'
 import { Badge } from '@safe-global/views/components/ui/badge'
 import ExplorerButton from '@safe-global/views/components/common/ExplorerButton'
+import { Progress } from '@safe-global/views/components/ui/progress'
 import { Skeleton } from '@safe-global/views/components/ui/skeleton'
 import { cn } from '@safe-global/views/utils/cn'
 import type { QueueTxParty, QueueTxValue } from '../../types'
@@ -69,6 +70,17 @@ const VALUE_RENDERERS: { [K in ValueKind]: RenderValue<K> } = {
       <Logo src={value.logoUri} fallback={value.name} />
       <span className={cn('min-w-0 truncate', value.tone && TONE_CLASSES[value.tone])}>{value.name}</span>
     </span>
+  ),
+  progress: (value) => (
+    <div className="flex items-center justify-end gap-2">
+      <Progress
+        value={value.percent}
+        aria-label={value.text}
+        className="w-16"
+        indicatorClassName={value.percent >= 100 ? 'bg-success-strong' : 'bg-warning-accent'}
+      />
+      <span>{value.text}</span>
+    </div>
   ),
   badge: (value) => (
     <span className="flex justify-end">

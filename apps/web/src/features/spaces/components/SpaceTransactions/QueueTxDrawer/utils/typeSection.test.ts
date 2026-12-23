@@ -238,7 +238,9 @@ describe('getTypeSection', () => {
 
       expect(section(queuedTx(order))).toMatchObject({
         status: { label: 'Partially filled' },
-        rows: expect.arrayContaining([{ label: 'Filled', value: plain('25% · 0.25 WETH sold') }]),
+        rows: expect.arrayContaining([
+          { label: 'Filled', value: { kind: 'progress', percent: 25, text: '25% · 0.25 WETH sold' } },
+        ]),
       })
       expect(labels(section(queuedTx(order)))).not.toContain('Total fees')
     })
@@ -252,7 +254,9 @@ describe('getTypeSection', () => {
       })
 
       expect(section(queuedTx(order))).toMatchObject({
-        rows: expect.arrayContaining([{ label: 'Filled', value: plain('0% · 0 USDC bought') }]),
+        rows: expect.arrayContaining([
+          { label: 'Filled', value: { kind: 'progress', percent: 0, text: '0% · 0 USDC bought' } },
+        ]),
       })
     })
 

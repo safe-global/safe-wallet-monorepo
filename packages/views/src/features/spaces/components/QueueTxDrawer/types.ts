@@ -20,6 +20,8 @@ export type QueueTxValue =
   | { kind: 'badge'; text: string; variant: 'outline' | 'warning' | 'success' }
   /** `target` is the contract the method is called on */
   | { kind: 'code'; method: string; target?: QueueTxParty }
+  /** A bar filled to `percent` (0 to 100), then `text`, such as an order's fill */
+  | { kind: 'progress'; percent: number; text: string }
   | { kind: 'unavailable' }
   | { kind: 'loading' }
 
