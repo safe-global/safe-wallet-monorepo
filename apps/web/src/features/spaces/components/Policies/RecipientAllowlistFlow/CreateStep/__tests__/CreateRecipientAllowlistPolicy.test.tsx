@@ -6,6 +6,9 @@ import userEvent from '@testing-library/user-event'
 import { TxModalContext } from '@/components/tx-flow'
 import { TxFlowContext, initialContext } from '@/components/tx-flow/TxFlowProvider'
 import { useSafeShieldForAddressPoisoning } from '@/features/safe-shield/public/hooks/useSafeShield'
+import { trackEvent } from '@/services/analytics'
+import { POLICY_EVENTS } from '@/services/analytics/events/policies'
+import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import { createAllowlistEntry, type RecipientAllowlistFormValues } from '../../types'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import type {
@@ -54,6 +57,10 @@ const mockPush = jest.fn()
 
 jest.mock('../../hooks/useRecipientAllowlistSafeAccounts', () => ({ useRecipientAllowlistSafeAccounts: jest.fn() }))
 jest.mock('../../hooks/useGuardStatus', () => ({ useGuardStatus: jest.fn() }))
+jest.mock('@/services/analytics', () => ({
+  ...jest.requireActual('@/services/analytics'),
+  trackEvent: jest.fn(),
+}))
 jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
   ...jest.requireActual('@/features/safe-shield/public/hooks/useSafeShield'),
   useSafeShieldForAddressPoisoning: jest.fn(),
@@ -373,6 +380,28 @@ describe('CreateRecipientAllowlistPolicy', () => {
         ],
       }),
     )
+  })
+
+  it('should, when the setup goes on to the review, track the allowlist set with its chain, token count and recipient count', () => {
+    accounts([option(SAFE_A)])
+    guard({ status: 'none' })
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), {
+      entries: [
+        createAllowlistEntry({ address: ZERO_ADDRESS, symbol: 'ETH' }, [
+          { address: RECIPIENT },
+          { address: fakerChecksummedAddress() },
+        ]),
+      ],
+    })
+
+    fireEvent.click(screen.getByTestId('next-btn'))
+
+    expect(trackEvent).toHaveBeenCalledTimes(1)
+    expect(trackEvent).toHaveBeenCalledWith(POLICY_EVENTS.RECIPIENT_ALLOWLIST_SET, {
+      [MixpanelEventParams.CHAIN_ID]: SEPOLIA,
+      [MixpanelEventParams.TOKEN_COUNT]: 1,
+      [MixpanelEventParams.RECIPIENT_COUNT]: 2,
+    })
   })
 
   it('should, when a second card has no token yet, keep Next disabled', () => {

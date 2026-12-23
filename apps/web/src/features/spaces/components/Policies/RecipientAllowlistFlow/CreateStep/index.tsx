@@ -37,6 +37,10 @@ import {
 } from '../utils/existingAllowlists'
 import RemoveAllowlistFlow from '../../RemoveAllowlistFlow'
 import RemoveGuardFlow from '../../RemoveGuardFlow'
+import { allowlistSizeParams } from '../../utils/allowlistTracking'
+import { trackEvent } from '@/services/analytics'
+import { POLICY_EVENTS } from '@/services/analytics/events/policies'
+import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import { usePoliciesClock } from '../../hooks/usePoliciesClock'
 import { useIsEditMode } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
 import GuardStatusBanner, {
@@ -146,6 +150,16 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
   const areTokensReady =
     !heldTokens.isLoading && !heldTokens.isError && !spendingLimits.isLoading && !spendingLimits.isError
   const canGoNext = canContinue && areTokensReady && isAllowlistComplete(values) && !isUnchangedEdit
+
+  const handleNext = () => {
+    if (!isEditMode) {
+      trackEvent(POLICY_EVENTS.RECIPIENT_ALLOWLIST_SET, {
+        [MixpanelEventParams.CHAIN_ID]: scope?.chainId,
+        ...allowlistSizeParams(values),
+      })
+    }
+    onNext({ ...values, rules, baseline, baselineGuard: data?.baselineGuard })
+  }
 
   const isSettled = !isLoading && !isError
   const settingsHref = selectedSafe?.chain
@@ -286,13 +300,7 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
         </RecipientAllowlistForm>
 
         <TxCardActions>
-          <Button
-            type="button"
-            size="submit"
-            disabled={!canGoNext}
-            onClick={() => onNext({ ...values, rules, baseline, baselineGuard: data?.baselineGuard })}
-            data-testid="next-btn"
-          >
+          <Button type="button" size="submit" disabled={!canGoNext} onClick={handleNext} data-testid="next-btn">
             {NEXT_LABEL}
           </Button>
         </TxCardActions>

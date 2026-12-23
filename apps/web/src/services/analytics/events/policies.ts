@@ -31,6 +31,38 @@ export const POLICY_EVENTS = {
     action: 'Spending limit tx signed',
     category: POLICY_CATEGORY,
   },
+  RECIPIENT_ALLOWLIST_SET: {
+    action: 'Recipient allowlist set',
+    category: POLICY_CATEGORY,
+  },
+  RECIPIENT_ALLOWLIST_TX_SIGNED: {
+    action: 'Recipient allowlist tx signed',
+    category: POLICY_CATEGORY,
+  },
+  RECIPIENT_ALLOWLIST_EDIT_SIGNED: {
+    action: 'Recipient allowlist edit signed',
+    category: POLICY_CATEGORY,
+  },
+  RECIPIENT_ALLOWLIST_APPLY_SIGNED: {
+    action: 'Recipient allowlist apply signed',
+    category: POLICY_CATEGORY,
+  },
+  RECIPIENT_ALLOWLIST_REMOVAL_SIGNED: {
+    action: 'Recipient allowlist removal signed',
+    category: POLICY_CATEGORY,
+  },
+  RECIPIENT_ALLOWLIST_REQUEST_DISCARDED: {
+    action: 'Recipient allowlist request discarded',
+    category: POLICY_CATEGORY,
+  },
+  RECIPIENT_ALLOWLIST_CANCEL_SIGNED: {
+    action: 'Recipient allowlist cancel signed',
+    category: POLICY_CATEGORY,
+  },
+  POLICY_GUARD_REMOVAL_SIGNED: {
+    action: 'Policy guard removal signed',
+    category: POLICY_CATEGORY,
+  },
   /** Same action and label wording as the Safe-level `SETTINGS_EVENTS.SPENDING_LIMIT.RESET_PERIOD`, so the two compare. */
   SPENDING_LIMIT_RESET_PERIOD: {
     event: EventType.META,

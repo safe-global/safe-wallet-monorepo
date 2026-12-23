@@ -668,6 +668,7 @@ export const ApplyReview: Story = {
       chainId={CHAIN_ID}
       safeAddress={EF_SAFE}
       guardAddress={POLICY_GUARD}
+      operation="create"
       configurations={allowlistConfigurations}
     />
   ),
@@ -691,6 +692,7 @@ export const ApplyRemovalReview: Story = {
       chainId={CHAIN_ID}
       safeAddress={EF_SAFE}
       guardAddress={POLICY_GUARD}
+      operation="remove"
       configurations={buildAllowlistRemovalConfigurations({
         chainId: CHAIN_ID,
         safeAddress: EF_SAFE,

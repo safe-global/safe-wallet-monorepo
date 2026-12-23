@@ -382,13 +382,14 @@ describe('getApplyAllowlistRequest', () => {
     data,
   })
 
-  it('returns the guard and the configurations to replay in applyConfiguration, without their token metadata', () => {
+  it('returns the guard, the change and the configurations to replay in applyConfiguration, without their token metadata', () => {
     const request = makeRequest()
 
-    expect(getApplyAllowlistRequest(request)).toEqual({
+    expect(getApplyAllowlistRequest(request, 'update')).toEqual({
       chainId: request.safe.chainId,
       safeAddress: request.safe.address,
       guardAddress: request.guard,
+      operation: 'update',
       configurations: request.configurations?.map(toGuardFields),
     })
   })
@@ -398,13 +399,13 @@ describe('getApplyAllowlistRequest', () => {
     const guard = faker.finance.ethereumAddress()
     const listed = request.configurations ?? []
 
-    const { configurations } = getApplyAllowlistRequest(request) ?? { configurations: [] }
+    const { configurations } = getApplyAllowlistRequest(request, 'create') ?? { configurations: [] }
 
     expect(createApplyConfigurationTx(guard, configurations)).toEqual(createApplyConfigurationTx(guard, listed))
     expect(getConfigurationRoot(configurations)).toBe(getConfigurationRoot(listed))
   })
 
   it('returns nothing without the configurations', () => {
-    expect(getApplyAllowlistRequest(makeRequest({ configurations: null }))).toBeUndefined()
+    expect(getApplyAllowlistRequest(makeRequest({ configurations: null }), 'create')).toBeUndefined()
   })
 })

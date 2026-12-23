@@ -1194,7 +1194,13 @@ const applyRequestOf = (
   new Map([
     [
       change.id,
-      { chainId: change.safe.chainId, safeAddress: change.safe.address, guardAddress: POLICY_GUARD, configurations },
+      {
+        chainId: change.safe.chainId,
+        safeAddress: change.safe.address,
+        guardAddress: POLICY_GUARD,
+        operation: 'update',
+        configurations,
+      },
     ],
   ])
 
