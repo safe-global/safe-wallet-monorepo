@@ -18,6 +18,12 @@ describe('DrawerList', () => {
     expect(screen.getByText('Marketing')).toBeInTheDocument()
   })
 
+  it('shows a hint after the label', () => {
+    render(<DrawerList items={[{ label: 'spender', hint: 'address', content: 'Marc' }]} />)
+
+    expect(screen.getByText('address').closest('dt')).toHaveTextContent('spender address')
+  })
+
   it('pairs each label and value as a dt and dd inside a dl', () => {
     const { container } = render(<DrawerList items={[{ label: 'Proposer', content: 'Marc' }]} />)
 

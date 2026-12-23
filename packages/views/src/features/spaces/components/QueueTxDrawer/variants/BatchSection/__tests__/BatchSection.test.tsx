@@ -60,6 +60,28 @@ describe('BatchSection', () => {
     ).toBeInTheDocument()
   })
 
+  it("shows a parameter's type after its name", async () => {
+    const { user } = renderBatch([{ ...approve, parameters: [{ ...approve.parameters[0], hint: 'address' }] }])
+
+    await user.click(screen.getByRole('button', { name: '1. approve on USD Coin' }))
+
+    expect(screen.getByText('address').closest('dt')).toHaveTextContent('spender address')
+  })
+
+  it("shows a row's hint after its label", () => {
+    render(
+      <BatchSection
+        summary="1 action"
+        rows={[{ label: 'spender', hint: 'address', value: { kind: 'mono', text: recipient } }]}
+        actions={{ state: 'ready', items: [] }}
+        sections={EXPANDED_SECTIONS}
+        renderParty={renderStoryParty}
+      />,
+    )
+
+    expect(screen.getByText('address').parentElement).toHaveTextContent('spender address')
+  })
+
   it('names the section after a swap or bridge that is a batch', () => {
     render(
       <BatchSection

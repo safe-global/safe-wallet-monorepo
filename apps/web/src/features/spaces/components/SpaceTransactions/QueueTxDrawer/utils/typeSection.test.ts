@@ -323,7 +323,17 @@ describe('getTypeSection', () => {
     })
 
     it('lists the parts of a TWAP order and how long each runs, with no order id', () => {
-      const result = section(queuedTx(twapOrderTxInfo({ kind: 'sell', numberOfParts: '4', timeBetweenParts: 1800 })))
+      const result = section(
+        queuedTx(
+          twapOrderTxInfo({
+            kind: 'sell',
+            numberOfParts: '4',
+            timeBetweenParts: 1800,
+            partSellAmount: '2500000000000000000',
+            minPartLimit: '4716090',
+          }),
+        ),
+      )
 
       expect(labels(result)).toEqual([
         'Order',
@@ -331,6 +341,8 @@ describe('getTypeSection', () => {
         'Expiry',
         'Status',
         'Parts',
+        'Sell per part',
+        'Buy per part',
         'Part duration',
         'Via',
         'Filled',
@@ -339,6 +351,8 @@ describe('getTypeSection', () => {
         rows: expect.arrayContaining([
           { label: 'Order', value: plain('TWAP sell order') },
           { label: 'Parts', value: plain('4') },
+          { label: 'Sell per part', value: plain('2.5 WETH') },
+          { label: 'Buy per part', value: plain('at least 4.71609 USDC') },
           { label: 'Part duration', value: plain('30 minutes') },
         ]),
       })
@@ -885,7 +899,12 @@ describe('getTypeSection', () => {
         rows: [
           { label: 'Method', value: { kind: 'code', method: 'approve' } },
           { label: 'Value', value: plain('0.5 ETH') },
-          { id: 'parameter-0', label: 'spender', value: { kind: 'party', party: { address: spender } } },
+          {
+            id: 'parameter-0',
+            label: 'spender',
+            hint: 'address',
+            value: { kind: 'party', party: { address: spender } },
+          },
           { id: 'parameter-1', label: 'uint256[]', value: { kind: 'mono', text: '[1, 2]' } },
         ],
       })
@@ -903,6 +922,7 @@ describe('getTypeSection', () => {
           {
             id: 'parameter-0',
             label: 'spender',
+            hint: 'address',
             value: { kind: 'party', party: { address: spender, name: 'Uniswap Router', logoUri: 'uniswap.png' } },
           },
         ]),
@@ -921,6 +941,7 @@ describe('getTypeSection', () => {
           {
             id: 'parameter-0',
             label: '_owners',
+            hint: 'address[]',
             value: {
               kind: 'parties',
               parties: [{ address: owners[0] }, { address: owners[1], name: 'Alice' }],
@@ -944,6 +965,7 @@ describe('getTypeSection', () => {
           {
             id: 'parameter-0',
             label: '_owners',
+            hint: 'address[]',
             value: { kind: 'parties', parties: [{ address: owners[0] }, { address: owners[1] }] },
           },
         ]),
@@ -961,6 +983,7 @@ describe('getTypeSection', () => {
           {
             id: 'parameter-0',
             label: 'path',
+            hint: 'address[2]',
             value: { kind: 'parties', parties: [{ address: pair[0] }, { address: pair[1] }] },
           },
         ]),
@@ -981,7 +1004,22 @@ describe('getTypeSection', () => {
       const details = detailsFor({ dataDecoded: { method: 'call', parameters: [parameter] } })
 
       expect(section(call(), { details })).toMatchObject({
-        rows: expect.arrayContaining([{ id: 'parameter-0', label: parameter.name, value: { kind: 'mono', text } }]),
+        rows: expect.arrayContaining([
+          { id: 'parameter-0', label: parameter.name, hint: parameter.type, value: { kind: 'mono', text } },
+        ]),
+      })
+    })
+
+    it('tags an address argument that is this Safe', () => {
+      const safeAddress = fakerChecksummedAddress()
+      const details = detailsFor({
+        dataDecoded: { method: 'approve', parameters: [{ name: 'spender', type: 'address', value: safeAddress }] },
+      })
+
+      expect(section(call(), { details, safeAddress })).toMatchObject({
+        rows: expect.arrayContaining([
+          expect.objectContaining({ value: { kind: 'party', party: { address: safeAddress }, tag: 'This Safe' } }),
+        ]),
       })
     })
 

@@ -32,7 +32,7 @@ const DrawerParty = ({ party, chainId, inline, tag }: DrawerPartyProps): ReactEl
       />
     )
   }
-  return <PartyIdentity {...actions} address={party.address} name={name} avatar={avatar} />
+  return <PartyIdentity {...actions} address={party.address} name={name} avatar={avatar} tag={tag} />
 }
 
 export default DrawerParty
