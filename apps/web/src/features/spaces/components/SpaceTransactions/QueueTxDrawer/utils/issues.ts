@@ -9,6 +9,7 @@ import { isMultisigDetailedExecutionInfo, isSettingsChangeTxInfo } from '@/utils
 import { WARNING_LABELS } from '../../utils'
 import { isTrustedDelegateTarget } from './delegate'
 import { getMultiSendCalls } from './typeSection'
+import { getSwapRecipient } from './recipient'
 
 type Finding = Omit<QueueTxSecurityIssue, 'blocking'>
 
@@ -87,6 +88,15 @@ const getBatchDelegateFinding = (txData: TransactionDetails['txData'], chainId: 
   }
 }
 
+const OTHER_RECIPIENT_FINDING: Finding = {
+  id: 'other-recipient',
+  severity: 'warning',
+  title: 'Recipient is another account',
+  description: 'What this swap buys goes to another address, not this Safe. Check the recipient to avoid losing funds.',
+  row: 'to',
+  tag: 'Not this Safe',
+}
+
 const UNTRUSTED_FINDING: Finding = {
   id: 'untrusted',
   severity: 'critical',
@@ -130,6 +140,7 @@ const isConfirmationPolicyChange = (txInfo: Transaction['txInfo']): boolean =>
 export const getSecurityIssues = (args: {
   txInfo: Transaction['txInfo']
   chainId: string
+  safeAddress: string
   warnings: string[]
   details?: TransactionDetails
   untrustedFallbackHandler?: boolean
@@ -140,6 +151,7 @@ export const getSecurityIssues = (args: {
     [isUntrusted(args.details, args.isPending), UNTRUSTED_FINDING],
     [isConfirmationPolicyChange(args.txInfo), POLICY_FINDING],
     [args.untrustedFallbackHandler, UNTRUSTED_FALLBACK_HANDLER_FINDING],
+    [getSwapRecipient(args.txInfo, args.safeAddress)?.isSafe === false, OTHER_RECIPIENT_FINDING],
   ]
   const delegates = [
     getDelegateFinding(args.details?.txData),

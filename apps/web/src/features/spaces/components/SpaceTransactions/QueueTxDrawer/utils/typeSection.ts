@@ -19,8 +19,7 @@ import type {
   QueueTxRow,
   QueueTxValue,
 } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
-import { formatDateTime } from '@safe-global/utils/utils/date'
-import { safeFormatUnits } from '@safe-global/utils/utils/formatters'
+import { formatDateTime, formatTimeInWords, getPeriod } from '@safe-global/utils/utils/date'
 import { formatAmount } from '@safe-global/utils/utils/formatNumber'
 import {
   isAddress,
@@ -32,8 +31,15 @@ import {
   isTwapOrderTxInfo,
 } from '@/utils/transaction-guards'
 import { isList, parseDecodedValue } from '@/components/transactions/TxDetails/TxData/DecodedData/decodedValue'
-import { getOrderSurplus, isOrderPartiallyFilled } from '@/features/swap/public/utils'
-import { getActionCount, getOrderLabel } from '../../utils'
+import {
+  getExecutionPrice,
+  getFilledAmount,
+  getFilledPercentage,
+  getLimitPrice,
+  getOrderSurplus,
+  isOrderPartiallyFilled,
+} from '@/features/swap/public/utils'
+import { getActionCount, getOrderLabel, isMarketOrder } from '../../utils'
 import type { DrawerTxSource, NativeCurrency } from '../types'
 import { isTrustedDelegateTarget } from './delegate'
 import { hasOwnSection } from './summary'
@@ -205,18 +211,21 @@ const getOperationRow = (txData?: TransactionData | null): QueueTxRow[] => {
   return [{ label: 'Operation', value: delegateBadge(!!txData.trustedDelegateCallTarget) }]
 }
 
-/** "1 WETH = 3,120.5 USDC", from the order's amounts; undefined when an amount is zero */
-export const getOrderPrice = (info: OrderTransactionInfo): string | undefined => {
-  const sell = Number(safeFormatUnits(info.sellAmount, info.sellToken.decimals))
-  const buy = Number(safeFormatUnits(info.buyAmount, info.buyToken.decimals))
-  if (!sell || !buy || !Number.isFinite(sell) || !Number.isFinite(buy)) {
+/** "1 USDC = 0.53 DAI" as the Safe level shows it: the limit price, or the execution price once filled */
+export const getOrderPriceRow = (info: OrderTransactionInfo): QueueTxRow | undefined => {
+  const isFilled = info.status === 'fulfilled'
+  const price = isFilled ? getExecutionPrice(info) : getLimitPrice(info)
+  if (!price || !Number.isFinite(price)) {
     return undefined
   }
-  return `1 ${info.sellToken.symbol} = ${formatAmount(buy / sell)} ${info.buyToken.symbol}`
+  return {
+    label: isFilled ? 'Execution price' : 'Limit price',
+    value: text(`1 ${info.buyToken.symbol} = ${formatAmount(price)} ${info.sellToken.symbol}`),
+  }
 }
 
 const ORDER_STATUSES: Record<OrderTransactionInfo['status'], string> = {
-  presignaturePending: 'Open',
+  presignaturePending: 'Execution needed',
   open: 'Open',
   fulfilled: 'Filled',
   cancelled: 'Cancelled',
@@ -234,7 +243,7 @@ const isPartlyFilled = (info: OrderTransactionInfo): boolean => {
 
 const getOrderStatusLabel = (info: OrderTransactionInfo): string =>
   info.status === 'open' && isPartlyFilled(info)
-    ? 'Partly filled'
+    ? 'Partially filled'
     : (ORDER_STATUSES[info.status] ?? ORDER_STATUSES.unknown)
 
 export const getOrderStatus = (info: OrderTransactionInfo, expired: boolean): SwapOrderStatus =>
@@ -253,38 +262,63 @@ export const formatOrderSurplus = (info: OrderTransactionInfo): string | undefin
   return `${formatAmount(surplus.amount)} ${surplus.token.symbol}`
 }
 
-/** What the order has filled, from the gateway's executed amounts; unavailable where it leaves them out */
+/** "25% · 2.5 DAI sold", like the Safe level's progress; only limit and TWAP orders fill in parts */
+const getFilledValue = (info: OrderTransactionInfo): QueueTxValue => {
+  if (info.executedSellAmount == null || info.executedBuyAmount == null) {
+    return UNAVAILABLE
+  }
+  const isBuy = info.kind === 'buy'
+  const token = isBuy ? info.buyToken : info.sellToken
+  const amount = formatAmount(getFilledAmount(info))
+  return text(`${getFilledPercentage(info)}% · ${amount} ${token.symbol} ${isBuy ? 'bought' : 'sold'}`)
+}
+
 const getFillRows = (info: OrderTransactionInfo): QueueTxRow[] => {
-  const { executedSellAmount, executedBuyAmount, executedFee } = info
-  const filled =
-    executedSellAmount != null && executedBuyAmount != null
-      ? text(
-          `${formatTokenAmount(executedSellAmount, info.sellToken)} → ${formatTokenAmount(executedBuyAmount, info.buyToken)}`,
-        )
-      : UNAVAILABLE
   const surplus = formatOrderSurplus(info)
   return [
-    { label: 'Filled', value: filled },
+    ...(isMarketOrder(info) ? [] : [{ label: 'Filled', value: getFilledValue(info) }]),
     ...(surplus ? [{ label: 'Surplus', value: text(surplus) }] : []),
-    {
-      label: 'Total fees',
-      value: executedFee != null ? text(formatTokenAmount(executedFee, info.executedFeeToken)) : UNAVAILABLE,
-    },
   ]
 }
 
+const getExpiryValue = (validUntil: number): QueueTxValue => {
+  const expiry = validUntil * 1000
+  const date = formatDateTime(expiry)
+  return text(expiry > Date.now() ? `${formatTimeInWords(expiry)} (${date})` : date)
+}
+
+const getTwapRows = (info: OrderTransactionInfo): QueueTxRow[] => {
+  if (!isTwapOrderTxInfo(info)) {
+    return []
+  }
+  const duration = getPeriod(Number(info.timeBetweenParts))
+  return [
+    { label: 'Parts', value: text(info.numberOfParts) },
+    ...(duration ? [{ label: 'Part duration', value: text(duration) }] : []),
+  ]
+}
+
+const getOrderIdRows = (info: OrderTransactionInfo): QueueTxRow[] =>
+  isSwapOrderTxInfo(info)
+    ? [
+        {
+          label: 'Order ID',
+          value: { kind: 'mono', text: info.uid.replace('0x', '').slice(0, 8), href: info.explorerUrl },
+        },
+      ]
+    : []
+
 const getSwapRows = (info: OrderTransactionInfo, status: SwapOrderStatus): QueueTxRow[] => {
-  const price = getOrderPrice(info)
-  const isMarket = isSwapOrderTxInfo(info) && info.orderClass === 'market'
+  const price = getOrderPriceRow(info)
   return [
     { label: 'Order', value: text(getOrderLabel(info)) },
-    ...(price ? [{ label: isMarket ? 'Price' : 'Limit price', value: text(price) }] : []),
-    { label: 'Expiry', value: text(formatDateTime(info.validUntil * 1000)) },
+    ...(price ? [price] : []),
+    { label: 'Expiry', value: getExpiryValue(info.validUntil) },
     { label: 'Status', value: text(status.label, status.tone) },
-    ...(isTwapOrderTxInfo(info) ? [{ label: 'Parts', value: text(info.numberOfParts) }] : []),
+    ...getTwapRows(info),
     { label: 'Via', value: text('CoW Protocol') },
     ...getFillRows(info),
-    ...(isSwapOrderTxInfo(info) ? [{ label: 'Order ID', value: { kind: 'mono' as const, text: info.uid } }] : []),
+    ...getOrderIdRows(info),
   ]
 }
 
@@ -294,7 +328,7 @@ export const getTypeSection = (
   { native, expired, detailsError }: { native?: NativeCurrency; expired: boolean; detailsError: boolean },
 ): TypeSectionProps => {
   const { txInfo } = source.tx
-  if (!hasOwnSection(source.tx)) {
+  if (!hasOwnSection(source.tx, source.chainId)) {
     return { kind: TypeSectionKind.NONE }
   }
   if (isOrderTxInfo(txInfo)) {

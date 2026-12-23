@@ -123,7 +123,14 @@ export const getNestedSecurityIssues = (args: {
   const tx = toTransaction(details)
   const warnings = getDrawerWarnings({ tx, safeAddress: details.safeAddress, chain, chains, expired: false })
   return (
-    getSecurityIssues({ txInfo: tx.txInfo, chainId, warnings, details, untrustedFallbackHandler })
+    getSecurityIssues({
+      txInfo: tx.txInfo,
+      chainId,
+      safeAddress: details.safeAddress,
+      warnings,
+      details,
+      untrustedFallbackHandler,
+    })
       // The Safe level doesn't flag an untrusted original either, and its rows aren't in Summary
       .filter((issue) => issue.id !== 'untrusted')
       .map(({ row: _row, tag: _tag, ...issue }) => ({

@@ -15,6 +15,8 @@ import { TypeSectionKind } from './variants/types'
 import {
   baseModel,
   conflictsModel,
+  OWNER_A,
+  SAFE_ADDRESS,
   SECURITY_ISSUES,
   DEFAULT_SECTIONS,
   loadingModel,
@@ -101,11 +103,56 @@ export const SwapOrder: Story = {
         rows: [
           { label: 'Sell', value: { kind: 'token', amount: '1 WETH' } },
           { label: 'Buy', value: { kind: 'token', amount: '3,000 USDC', detail: 'minimum' } },
+          {
+            id: 'to',
+            label: 'Recipient',
+            value: { kind: 'party', party: { address: SAFE_ADDRESS, name: 'Treasury' }, tag: 'This Safe' },
+          },
         ],
       },
       typeSection: TYPE_SECTIONS[TypeSectionKind.SWAP_ORDER],
     },
     typeIcon: <Repeat />,
+  },
+}
+
+/** What the swap buys goes to another address, so Security opens on the warning */
+export const SwapOrderOtherRecipient: Story = {
+  args: {
+    model: {
+      ...baseModel,
+      header: { ...baseModel.header, title: 'Swap WETH for USDC' },
+      summary: {
+        ...baseModel.summary,
+        rows: [
+          { label: 'Sell', value: { kind: 'token', amount: '1 WETH' } },
+          { label: 'Buy', value: { kind: 'token', amount: '3,000 USDC', detail: 'minimum' } },
+          { id: 'to', label: 'Recipient', value: { kind: 'party', party: { address: OWNER_A } } },
+        ],
+      },
+      issues: [SECURITY_ISSUES.otherRecipient],
+      securityOpen: true,
+      typeSection: TYPE_SECTIONS[TypeSectionKind.SWAP_ORDER],
+    },
+    typeIcon: <Repeat />,
+  },
+}
+
+export const SpendingLimit: Story = {
+  args: {
+    model: {
+      ...baseModel,
+      header: { ...baseModel.header, title: 'Set spending limit' },
+      summary: {
+        ...baseModel.summary,
+        rows: [
+          { label: 'Beneficiary', value: { kind: 'party', party: { address: OWNER_A, name: 'Alice' } } },
+          { id: 'amount', label: 'Amount', value: { kind: 'token', amount: '500 USDC' } },
+          { label: 'Resets', value: { kind: 'text', text: '1 week' } },
+        ],
+      },
+    },
+    typeIcon: <Code />,
   },
 }
 

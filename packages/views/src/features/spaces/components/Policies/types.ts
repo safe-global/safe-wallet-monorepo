@@ -126,7 +126,7 @@ export type AllowlistScheduledChange = {
   expiresAt?: number
   /** Unix SECONDS `requestConfiguration` executed on chain (CGW `requestedAt`); unset until it does. */
   requestedAt?: number
-  /** The configuration root the change commits to, which a discard deletes from CGW. */
+  /** The configuration root the change commits to. */
   root?: string
 }
 
@@ -185,7 +185,7 @@ type PendingPolicyBase = PolicyBase & {
   proposedAt: number
 }
 
-export type AllowlistTransactionStep = 'request' | 'apply' | 'remove-guard'
+export type AllowlistTransactionStep = 'request' | 'apply' | 'remove-guard' | 'cancel'
 
 /** A proposer grant is granted off chain and takes effect at once, so it is never pending. */
 export type PendingSpendingLimitPolicy = PendingPolicyBase & { type: 'spending-limit'; data: SpendingLimitPolicyData }
@@ -200,10 +200,12 @@ export type PendingAllowlistPolicy = Omit<PendingPolicyBase, 'status'> & {
   expiresAt?: number
   /** A first setup (`configureImmediately`): its rules apply as it executes, without the guard's delay. */
   appliesOnExecution?: boolean
-  /** What the queued transaction does to a live allowlist: request a change, apply it, or take the guard off. */
+  /** What the queued transaction does to a live allowlist: request a change, apply it, cancel it, or take the guard off. */
   step?: AllowlistTransactionStep
-  /** The configuration root a request or an apply commits to. */
+  /** The configuration root a request or an apply commits to, or a cancel withdraws. */
   root?: string
+  /** Who proposed the queued transaction, as only they can delete it from the queue. */
+  proposer?: string
 }
 export type PendingPolicy = PendingSpendingLimitPolicy | PendingRecoveryPolicy | PendingAllowlistPolicy
 

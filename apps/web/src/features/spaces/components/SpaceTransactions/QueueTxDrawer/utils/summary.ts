@@ -35,6 +35,8 @@ import {
 import { formatQueueAmount, getNonce, getQueueAmount } from '../../utils'
 import type { DrawerTxSource, NativeCurrency } from '../types'
 import { LOADING, partyValue, text, tokenValue } from './format'
+import { getRecipientRows } from './recipient'
+import { getSpendingLimitRows, isSpendingLimitCall } from './spendingLimit'
 
 const LIFI = 'LI.FI'
 const VIA_KILN: QueueTxRow = { label: 'Via', value: { kind: 'text', text: 'Kiln' } }
@@ -109,12 +111,13 @@ export const getSummaryRows = (source: DrawerTxSource, native?: NativeCurrency, 
 export const getFlowRows = (source: DrawerTxSource): QueueTxRow[] => {
   const { txInfo } = source.tx
   if (isOrderTxInfo(txInfo)) {
-    return getOrderFlowRows(txInfo)
+    return [...getOrderFlowRows(txInfo), ...getRecipientRows(txInfo, source.safeAddress)]
   }
   if (isLifiSwapTxInfo(txInfo)) {
     return [
       { label: 'Sell', value: tokenValue(txInfo.fromAmount, txInfo.fromToken) },
       { label: 'Buy', value: tokenValue(txInfo.toAmount, txInfo.toToken, 'minimum') },
+      ...getRecipientRows(txInfo, source.safeAddress),
     ]
   }
   if (isBridgeOrderTxInfo(txInfo)) {
@@ -245,6 +248,9 @@ export const getTypeRows = (source: DrawerTxSource, native?: NativeCurrency): Qu
   if (isSettingsChangeTxInfo(txInfo)) {
     return getSettingsRows(tx, txInfo)
   }
+  if (isSpendingLimitCall(txInfo, source.chainId)) {
+    return getSpendingLimitRows(source, txInfo, native)
+  }
   if (isCustomTxInfo(txInfo)) {
     return getCustomRows(source)
   }
@@ -327,9 +333,11 @@ const getCancellationRows = (nonce: number | undefined): QueueTxRow[] => [
   { label: 'Cost', value: text('Gas only') },
 ]
 
-/** Batch, swap order and contract call details are long, so they get their own section */
-export const hasOwnSection = (tx: Transaction): boolean => {
+export const hasOwnSection = (tx: Transaction, chainId: string): boolean => {
   const { txInfo } = tx
+  if (isSpendingLimitCall(txInfo, chainId)) {
+    return false
+  }
   if (isMultiSendTxInfo(txInfo) || isOrderTxInfo(txInfo)) {
     return true
   }

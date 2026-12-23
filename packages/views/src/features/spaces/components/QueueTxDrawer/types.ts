@@ -9,7 +9,8 @@ export type QueueTxParty = { address: string; name?: string; logoUri?: string }
 /** What a row shows on its right. `unavailable` is a part of the design with no data source yet. */
 export type QueueTxValue =
   | { kind: 'text'; text: string; tone?: QueueTxTone }
-  | { kind: 'mono'; text: string }
+  /** `href` links the value to an explorer, such as an order on CoW Explorer */
+  | { kind: 'mono'; text: string; href?: string }
   /** `inline` is the one-line identity, for a party that's context rather than a destination; `tag` sits beside it */
   | { kind: 'party'; party: QueueTxParty; inline?: boolean; tag?: string }
   /** A list of addresses, such as an `address[]` argument, each shown like a `party` */

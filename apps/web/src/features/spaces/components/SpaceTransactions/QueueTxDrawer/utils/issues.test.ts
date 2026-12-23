@@ -3,9 +3,18 @@ import {
   transactionDataBuilder,
   transactionDetailsBuilder,
 } from '@/tests/builders/transactionDetails'
+import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { WARNING_LABELS } from '../../utils'
 import { getSecurityIssues, isSecurityOpen } from './issues'
-import { addressInfo, customTxInfo, migrateTxInfo, randomAddress, settingsChangeTxInfo } from './test-helpers'
+import {
+  addressInfo,
+  customTxInfo,
+  lifiSwapTxInfo,
+  migrateTxInfo,
+  randomAddress,
+  settingsChangeTxInfo,
+  swapOrderTxInfo,
+} from './test-helpers'
 
 describe('getSecurityIssues', () => {
   const batchDetails = (calls: Array<{ operation: 0 | 1; to: string }>) => {
@@ -59,7 +68,7 @@ describe('getSecurityIssues', () => {
   })
 
   const issues = (args: Partial<Parameters<typeof getSecurityIssues>[0]> = {}) =>
-    getSecurityIssues({ txInfo: customTxInfo(), chainId: '1', warnings: [], ...args })
+    getSecurityIssues({ txInfo: customTxInfo(), chainId: '1', safeAddress: randomAddress(), warnings: [], ...args })
 
   it('has no issues for a trusted call', () => {
     expect(issues({ details: transactionDetailsBuilder().build() })).toEqual([])
@@ -111,6 +120,38 @@ describe('getSecurityIssues', () => {
     expect(issues({ txInfo: settingsChangeTxInfo(settingsInfo) })).toEqual([
       expect.objectContaining({ id: 'policy', title: 'Confirmation policy change' }),
     ])
+  })
+
+  it('warns when a swap pays another account, pointing at the recipient', () => {
+    const owner = randomAddress()
+    const swapEntry = (receiver: string | null) => ({
+      txInfo: swapOrderTxInfo({ owner, receiver }),
+      safeAddress: owner,
+    })
+
+    expect(issues(swapEntry(randomAddress()))).toEqual([
+      expect.objectContaining({ id: 'other-recipient', severity: 'warning', row: 'to', tag: 'Not this Safe' }),
+    ])
+    expect(issues(swapEntry(null))).toEqual([])
+  })
+
+  it('reads a zero or explicit owner receiver as the order paying its owner', () => {
+    const owner = randomAddress()
+    const swapEntry = (receiver: string) => ({ txInfo: swapOrderTxInfo({ owner, receiver }), safeAddress: owner })
+
+    expect(issues(swapEntry(ZERO_ADDRESS))).toEqual([])
+    expect(issues(swapEntry(owner))).toEqual([])
+  })
+
+  it('warns when a LI.FI swap pays an account other than this Safe', () => {
+    const safeAddress = randomAddress()
+    const lifiEntry = (recipient: string) => ({
+      txInfo: { ...lifiSwapTxInfo(), recipient: { value: recipient } },
+      safeAddress,
+    })
+
+    expect(issues(lifiEntry(randomAddress()))).toEqual([expect.objectContaining({ id: 'other-recipient' })])
+    expect(issues(lifiEntry(safeAddress))).toEqual([])
   })
 
   it('does not warn about a settings change that keeps the confirmation policy', () => {
@@ -168,9 +209,20 @@ describe('isSecurityOpen', () => {
   const txInfo = customTxInfo()
 
   it('opens Security for a critical finding only', () => {
-    expect(isSecurityOpen(getSecurityIssues({ txInfo, chainId: '1', warnings: [WARNING_LABELS.imitation] }))).toBe(true)
-    expect(isSecurityOpen(getSecurityIssues({ txInfo, chainId: '1', warnings: [WARNING_LABELS.untrustedToken] }))).toBe(
-      false,
-    )
+    expect(
+      isSecurityOpen(
+        getSecurityIssues({ txInfo, chainId: '1', safeAddress: randomAddress(), warnings: [WARNING_LABELS.imitation] }),
+      ),
+    ).toBe(true)
+    expect(
+      isSecurityOpen(
+        getSecurityIssues({
+          txInfo,
+          chainId: '1',
+          safeAddress: randomAddress(),
+          warnings: [WARNING_LABELS.untrustedToken],
+        }),
+      ),
+    ).toBe(false)
   })
 })

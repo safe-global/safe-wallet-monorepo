@@ -5,6 +5,7 @@ import type {
   ActivePolicyDto,
   PendingDelayedGuardPoliciesDto,
   PendingGuardInstallationDto,
+  PendingGuardPoliciesCancellationDto,
   PendingImmediateGuardPoliciesDto,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
@@ -147,6 +148,38 @@ const mockQueuedEditRequest = (): PendingDelayedGuardPoliciesDto & { kind: 'dela
     safeTxHash: faker.string.hexadecimal({ length: 64 }),
     nonce: 3,
     confirmations: 1,
+    confirmationsRequired: 2,
+    proposedAt: 1_800_000_000,
+    proposer: null,
+  },
+})
+
+const mockQueuedApply = () => ({
+  ...mockQueuedEditRequest(),
+  status: 'application-in-signing' as const,
+  transaction: {
+    safeTxHash: faker.string.hexadecimal({ length: 64 }),
+    nonce: 4,
+    confirmations: 1,
+    confirmationsRequired: 2,
+    proposedAt: 1_800_000_000,
+    proposer: null,
+  },
+})
+
+const mockQueuedCancelOf = (
+  change: Pick<PendingDelayedGuardPoliciesDto, 'safe' | 'guard' | 'root'>,
+  status: PendingGuardPoliciesCancellationDto['status'],
+): PendingGuardPoliciesCancellationDto & { kind: 'guard-policies-cancellation' } => ({
+  kind: 'guard-policies-cancellation',
+  status,
+  safe: change.safe,
+  guard: change.guard ?? '',
+  root: change.root,
+  transaction: {
+    safeTxHash: faker.string.hexadecimal({ length: 64 }),
+    nonce: 5,
+    confirmations: status === 'ready' ? 2 : 1,
     confirmationsRequired: 2,
     proposedAt: 1_800_000_000,
     proposer: null,
@@ -679,6 +712,88 @@ describe('useSpacePolicies', () => {
       expect(mockPendingQuery).toHaveBeenLastCalledWith(
         expect.anything(),
         expect.objectContaining({ pollingInterval: POLLING_INTERVAL }),
+      )
+    })
+
+    it('should, when a cancel is queued for a change of a live allowlist, show it on a row of its own right after the row of that change, which keeps its status', () => {
+      const apply = mockQueuedApply()
+      const cancel = mockQueuedCancelOf(apply, 'in-signing')
+      mockPoliciesQuery.mockReturnValue({ ...idle, currentData: [mockErc20TransferDto({ safe: MOCK_SAFES.grants })] })
+      mockPendingQuery.mockReturnValue({ ...idle, currentData: [apply, cancel] })
+
+      const { result } = renderHook(() => useSpacePolicies())
+
+      expect(result.current.policies).toEqual([
+        expect.objectContaining({ id: ALLOWLIST_ID, status: 'active' }),
+        expect.objectContaining({
+          id: `${ALLOWLIST_ID}:change`,
+          status: 'pending',
+          step: 'apply',
+          safeTxHash: apply.transaction.safeTxHash,
+        }),
+        expect.objectContaining({
+          id: `${ALLOWLIST_ID}:change:cancel`,
+          status: 'pending',
+          step: 'cancel',
+          root: apply.root,
+          safeTxHash: cancel.transaction.safeTxHash,
+          confirmationsSubmitted: 1,
+          confirmationsRequired: 2,
+        }),
+      ])
+    })
+
+    it('should, when a queued cancel names a root that no listed change has, show no row for it', () => {
+      const apply = mockQueuedApply()
+      const cancelOfAnotherRoot = mockQueuedCancelOf(
+        { ...apply, root: faker.string.hexadecimal({ length: 64 }) },
+        'in-signing',
+      )
+      mockPoliciesQuery.mockReturnValue({ ...idle, currentData: [mockErc20TransferDto({ safe: MOCK_SAFES.grants })] })
+      mockPendingQuery.mockReturnValue({ ...idle, currentData: [apply, cancelOfAnotherRoot] })
+
+      const { result } = renderHook(() => useSpacePolicies())
+
+      expect(result.current.policies.map((policy) => policy.id)).toEqual([ALLOWLIST_ID, `${ALLOWLIST_ID}:change`])
+    })
+
+    it('should read the transaction signals of a queued cancel beside those of the change it stops', () => {
+      const apply = mockQueuedApply()
+      const cancel = mockQueuedCancelOf(apply, 'in-signing')
+      mockPendingQuery.mockReturnValue({ ...idle, currentData: [apply, cancel] })
+
+      renderHook(() => useSpacePolicies())
+
+      expect(mockUseQueuedTxSignals).toHaveBeenLastCalledWith(
+        [
+          expect.objectContaining({ step: 'apply', safeTxHash: apply.transaction.safeTxHash }),
+          expect.objectContaining({ step: 'cancel', safeTxHash: cancel.transaction.safeTxHash }),
+        ],
+        SPACE_ID,
+      )
+    })
+
+    it('should, while a queued cancel has all its signatures, poll for it leaving the queue', () => {
+      const apply = mockQueuedApply()
+      mockPendingQuery.mockReturnValue({ ...idle, currentData: [apply, mockQueuedCancelOf(apply, 'ready')] })
+
+      renderHook(() => useSpacePolicies())
+
+      expect(mockPendingQuery).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.objectContaining({ pollingInterval: POLLING_INTERVAL }),
+      )
+    })
+
+    it('should, while a queued cancel and the apply it stops both still need signatures, not poll', () => {
+      const apply = mockQueuedApply()
+      mockPendingQuery.mockReturnValue({ ...idle, currentData: [apply, mockQueuedCancelOf(apply, 'in-signing')] })
+
+      renderHook(() => useSpacePolicies())
+
+      expect(mockPendingQuery).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.objectContaining({ pollingInterval: 0 }),
       )
     })
 

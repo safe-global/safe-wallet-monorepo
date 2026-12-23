@@ -25,8 +25,10 @@ import {
   RULE_REVOKED_RECIPIENTS_LABEL,
   RULE_TARGET_LABEL,
   TOKEN_CALLBACK_HANDLER_NAME,
+  UNKNOWN_ROOT_LABEL,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import ConfigurationUnavailableAlert from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ConfigurationUnavailableAlert'
+import EthHashInfo from '@/components/common/EthHashInfo'
 import { HexEncodedData } from '@/components/transactions/HexEncodedData'
 import { generateDataRowValue, TxDataRow } from '@/components/transactions/TxDetails/Summary/TxDataRow'
 import MethodCall from '@/components/transactions/TxDetails/TxData/DecodedData/MethodCall'
@@ -40,6 +42,7 @@ import { isPolicyGuardOnChain } from '@/features/policy-guard/public/services/po
 import {
   describeSetupCall,
   getCallConfigurations,
+  getInvalidatedRoot,
   getRequestedRoot,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { useStoredConfigurationRequest } from '../../hooks/useStoredConfigurationRequest'
@@ -56,6 +59,8 @@ type AllowlistSetupActionsProps = {
   getConfigurations: (call: MetaTransactionData) => PolicyConfiguration[] | undefined
   getAddressInfo: (address: string) => AllowlistAddressInfo
   requestLookup?: RequestLookup
+  /** Names the request that a root belongs to; with it, each `invalidateRoot` call shows its root. */
+  describeRoot?: (root: string) => string | undefined
 }
 
 const nameSetterParam = (
@@ -224,6 +229,7 @@ const CallAction = ({
   getConfigurations,
   getAddressInfo,
   requestLookup,
+  describeRoot,
   expanded,
   onExpandedChange,
 }: CallActionProps): ReactElement => {
@@ -237,6 +243,7 @@ const CallAction = ({
   const stored = useStoredConfigurationRequest({ chainId, safeAddress }, root)
   const configurations = given ?? (stored.configurations && getCallConfigurations(call, stored.configurations))
   const isUnavailable = !!root && !stored.isLoading && !configurations
+  const invalidatedRoot = isGuardCall && describeRoot ? getInvalidatedRoot(call) : undefined
   const method = description?.method ?? call.data.slice(0, 10)
   const contractName = isGuardCall ? POLICY_GUARD_NAME : getAddressInfo(call.to).name
 
@@ -268,6 +275,21 @@ const CallAction = ({
               getAddressInfo={getAddressInfo}
             />
           ))}
+
+          {invalidatedRoot && (
+            <TxDataRow datatestid="invalidated-root" title={describeRoot?.(invalidatedRoot) ?? UNKNOWN_ROOT_LABEL}>
+              <Typography variant="paragraph-small" as="div">
+                <EthHashInfo
+                  address={invalidatedRoot}
+                  showAvatar={false}
+                  showPrefix={false}
+                  showName={false}
+                  showCopyButton
+                  showAddressTooltip
+                />
+              </Typography>
+            </TxDataRow>
+          )}
 
           {description?.param && (
             <TxDataRow title={description.param.name}>

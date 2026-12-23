@@ -182,6 +182,16 @@ export const SECURITY_ISSUES = {
     row: 'to',
     tag: 'This Safe',
   },
+  otherRecipient: {
+    id: 'other-recipient',
+    severity: 'warning',
+    blocking: true,
+    title: 'Recipient is another account',
+    description:
+      'What this swap buys goes to another address, not this Safe. Check the recipient to avoid losing funds.',
+    row: 'to',
+    tag: 'Not this Safe',
+  },
   trustedDelegate: {
     id: 'trustedDelegate',
     severity: 'ok',
@@ -275,13 +285,15 @@ export const TYPE_SECTIONS: Record<Exclude<TypeSectionKind, TypeSectionKind.NONE
   },
   [TypeSectionKind.SWAP_ORDER]: {
     kind: TypeSectionKind.SWAP_ORDER,
-    status: { label: 'Open' },
+    status: { label: 'Execution needed' },
     rows: [
       { label: 'Order', value: { kind: 'text', text: 'Limit sell order' } },
-      { label: 'Limit price', value: { kind: 'text', text: '1 WETH = 3,000 USDC' } },
-      { label: 'Expiry', value: { kind: 'text', text: 'Dec 2, 2026 - 4:00:00 PM' } },
-      { label: 'Filled', value: { kind: 'text', text: '0 WETH → 0 USDC' } },
-      { label: 'Order ID', value: { kind: 'mono', text: '0x5e2c…9a1f' } },
+      { label: 'Limit price', value: { kind: 'text', text: '1 USDC = 0.00033 WETH' } },
+      { label: 'Expiry', value: { kind: 'text', text: 'in 3 days (Dec 2, 2026 - 4:00:00 PM)' } },
+      { label: 'Status', value: { kind: 'text', text: 'Execution needed' } },
+      { label: 'Via', value: { kind: 'text', text: 'CoW Protocol' } },
+      { label: 'Filled', value: { kind: 'text', text: '0% · 0 WETH sold' } },
+      { label: 'Order ID', value: { kind: 'mono', text: '5e2c9a1f', href: 'https://explorer.cow.fi' } },
     ],
   },
   [TypeSectionKind.CONTRACT_CALL]: {

@@ -8,6 +8,7 @@ import type {
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type { OrderTransactionInfo, TransactionInfo } from '@safe-global/store/gateway/types'
 import { groupConflictingTxs } from '@/utils/tx-list'
+import { getOrderClass as getAppDataOrderClass } from '@/features/swap/public/utils'
 import { ellipsis, formatVisualAmount, maybePlural, shortenAddress } from '@safe-global/utils/utils/formatters'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { isImitation, isTrustedTx } from '@/utils/transactions'
@@ -573,8 +574,11 @@ export const getQueueAmount = (
 
 const ORDER_CLASSES: Partial<Record<string, string>> = { market: 'Market', limit: 'Limit', liquidity: 'Liquidity' }
 
+/** From the order's app data, as the Safe level reads it: CoW's API calls most market orders limit orders */
 const getOrderClass = (info: OrderTransactionInfo): string | undefined =>
-  isTwapOrderTxInfo(info) ? 'TWAP' : ORDER_CLASSES[info.orderClass]
+  isTwapOrderTxInfo(info) ? 'TWAP' : ORDER_CLASSES[getAppDataOrderClass(info)]
+
+export const isMarketOrder = (info: OrderTransactionInfo): boolean => getOrderClass(info) === ORDER_CLASSES.market
 
 /** "TWAP order", "Market order", "Limit order" or "Liquidity order"; undefined for a class the queue doesn't name */
 export const getOrderClassLabel = (info: OrderTransactionInfo): string | undefined => {

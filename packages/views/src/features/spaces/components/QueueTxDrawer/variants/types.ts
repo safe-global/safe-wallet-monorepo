@@ -34,7 +34,7 @@ export type BatchSectionProps = {
   actions: BatchActions
 }
 
-/** The order's status in the section's title row: "Open", "Filled", "Partly filled"…, warning toned when expired */
+/** The order's status in the section's title row: "Open", "Filled", "Partially filled"…, warning toned when expired */
 export type SwapOrderStatus = { label: string; tone?: 'warning' }
 
 export type SwapOrderSectionProps = { status: SwapOrderStatus; rows: QueueTxRow[] }

@@ -120,6 +120,7 @@ export const useQueueTxDrawerModel = ({
   const issues = getSecurityIssues({
     txInfo: tx.txInfo,
     chainId,
+    safeAddress,
     warnings,
     details,
     untrustedFallbackHandler,

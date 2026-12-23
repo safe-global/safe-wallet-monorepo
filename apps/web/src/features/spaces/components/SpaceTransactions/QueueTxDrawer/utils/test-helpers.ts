@@ -113,6 +113,8 @@ export const migrateTxDetails = (operation: 0 | 1 = 1) => {
     .build()
 }
 
+export const orderAppData = (orderClass: string) => ({ metadata: { orderClass: { orderClass } } })
+
 export const swapOrderTxInfo = (overrides: Partial<SwapOrderTransactionInfo> = {}): SwapOrderTransactionInfo =>
   ({
     type: 'SwapOrder',
@@ -120,6 +122,7 @@ export const swapOrderTxInfo = (overrides: Partial<SwapOrderTransactionInfo> = {
     status: 'open',
     kind: 'sell',
     orderClass: 'market',
+    explorerUrl: faker.internet.url(),
     validUntil: Math.floor(faker.date.future().getTime() / 1000),
     sellAmount: ONE_ETH,
     buyAmount: '3000000000',
