@@ -9,11 +9,17 @@ import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import { useChain } from '@/hooks/useChains'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import type { AllowlistAddressInfo } from '../hooks/useAllowlistAddressInfo'
-import { CONFIGURATION_FIELDS, configurationId, toNamedPolicyReview, type NamedConfiguration } from './policyReview'
+import { CONFIGURATION_FIELDS, configurationId, toPolicyReviewDisplay, type ConfigurationDisplay } from './policyReview'
 
 type GetAddressInfo = (address: string) => AllowlistAddressInfo
 
-export const RuleAddress = ({ address, info }: { address: string; info: AllowlistAddressInfo }): ReactElement | null =>
+export const AddressRowValue = ({
+  address,
+  info,
+}: {
+  address: string
+  info: AllowlistAddressInfo
+}): ReactElement | null =>
   generateDataRowValue(address, 'address', true, { value: address, name: info.name, logoUri: info.logoUri })
 
 const TokenAddress = ({ address }: { address: string }): ReactElement => (
@@ -41,12 +47,12 @@ const ConfigurationContractData = ({ configuration }: { configuration: PolicyCon
   </div>
 )
 
-const toConfiguration = ({ configuration, ...named }: NamedConfiguration): ReviewConfiguration => ({
-  ...named,
+const toReviewConfiguration = ({ configuration, ...display }: ConfigurationDisplay): ReviewConfiguration => ({
+  ...display,
   contractData: <ConfigurationContractData configuration={configuration} />,
 })
 
-type NamedPolicyConfigurationsReviewProps = {
+type PolicyConfigurationChangesProps = {
   chainId: string
   safeAddress: string
   configurations: PolicyConfiguration[]
@@ -54,14 +60,14 @@ type NamedPolicyConfigurationsReviewProps = {
 }
 
 /** The configurations a guard call sets, grouped by what they mean for the Safe, each marked as added or removed. */
-const NamedPolicyConfigurationsReview = ({
+const PolicyConfigurationChanges = ({
   chainId,
   safeAddress,
   configurations,
   getAddressInfo,
-}: NamedPolicyConfigurationsReviewProps): ReactElement => {
+}: PolicyConfigurationChangesProps): ReactElement => {
   const nativeCurrency = useChain(chainId)?.nativeCurrency
-  const review = toNamedPolicyReview(chainId, safeAddress, configurations, getAddressInfo, nativeCurrency)
+  const review = toPolicyReviewDisplay(chainId, safeAddress, configurations, getAddressInfo, nativeCurrency)
 
   return (
     <PolicyConfigurationsReview
@@ -73,15 +79,15 @@ const NamedPolicyConfigurationsReview = ({
         recipients: recipients.map(({ address, name, change }) => ({
           address,
           change,
-          identity: <RuleAddress address={address} info={{ ...getAddressInfo(address), name }} />,
+          identity: <AddressRowValue address={address} info={{ ...getAddressInfo(address), name }} />,
         })),
         contractData: configurations.map((configuration, index) => (
           <ConfigurationContractData key={`${configurationId(configuration)}-${index}`} configuration={configuration} />
         )),
       }))}
-      {...mapConfigurationGroups(review, toConfiguration)}
+      {...mapConfigurationGroups(review, toReviewConfiguration)}
     />
   )
 }
 
-export default NamedPolicyConfigurationsReview
+export default PolicyConfigurationChanges

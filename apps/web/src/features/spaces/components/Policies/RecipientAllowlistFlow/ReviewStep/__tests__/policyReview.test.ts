@@ -19,7 +19,7 @@ import {
   POLICY_LABELS,
   RULE_DELEGATE_CALL_LABEL,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
-import { toNamedPolicyReview, toPolicyReview } from '../policyReview'
+import { toPolicyReviewDisplay, toPolicyReview } from '../policyReview'
 
 const CHAIN_ID = '11155111'
 const SAFE = fakerChecksummedAddress()
@@ -204,9 +204,9 @@ describe('toPolicyReview', () => {
   })
 })
 
-describe('toNamedPolicyReview', () => {
+describe('toPolicyReviewDisplay', () => {
   const named = (configurations: PolicyConfiguration[]) =>
-    toNamedPolicyReview(CHAIN_ID, SAFE, configurations, () => ({}))
+    toPolicyReviewDisplay(CHAIN_ID, SAFE, configurations, () => ({}))
 
   it('names the selector and the delegate call of a configuration, also when a change removes it', () => {
     const allowed = configuration({ policy: policyOf('AllowPolicy'), operation: OperationType.DelegateCall })

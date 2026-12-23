@@ -23,8 +23,8 @@ const PolicyConfigurations = ({
   if (configurations.state === 'unavailable') {
     return null
   }
-  const toConfiguration = ({ contractData, ...named }: PolicyConfigurationItem) => ({
-    ...named,
+  const toConfiguration = ({ contractData, ...display }: PolicyConfigurationItem) => ({
+    ...display,
     contractData: renderRows(contractData, renderParty),
   })
   return (

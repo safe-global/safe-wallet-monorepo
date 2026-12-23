@@ -34,7 +34,7 @@ import {
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { useStoredConfigurationRequest } from '../../hooks/useStoredConfigurationRequest'
 import type { AllowlistAddressInfo } from '../hooks/useAllowlistAddressInfo'
-import NamedPolicyConfigurationsReview, { RuleAddress } from './NamedPolicyConfigurationsReview'
+import PolicyConfigurationChanges, { AddressRowValue } from './PolicyConfigurationChanges'
 
 /** Reads the rules of a request, which its calldata lacks, from CGW by its root; 'quiet' shows no warning when CGW has none. */
 export type RequestLookup = 'warn' | 'quiet'
@@ -165,7 +165,7 @@ const CallAction = ({
           <MethodCall contractAddress={call.to} contractName={contractName} method={method} />
 
           {configurations && (
-            <NamedPolicyConfigurationsReview
+            <PolicyConfigurationChanges
               chainId={chainId}
               safeAddress={safeAddress}
               configurations={configurations}
@@ -190,7 +190,7 @@ const CallAction = ({
 
           {description?.param && (
             <TxDataRow title={description.param.name}>
-              <RuleAddress
+              <AddressRowValue
                 address={description.param.value}
                 info={{ name: nameSetterParam(chainId, description.param, getAddressInfo) }}
               />

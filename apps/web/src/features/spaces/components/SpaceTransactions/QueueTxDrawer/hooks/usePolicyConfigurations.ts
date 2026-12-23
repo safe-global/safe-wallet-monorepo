@@ -22,8 +22,8 @@ import { useStoredConfigurationRequest } from '../../../Policies/hooks/useStored
 import { useAllowlistAddressInfo } from '../../../Policies/RecipientAllowlistFlow/hooks/useAllowlistAddressInfo'
 import {
   CONFIGURATION_FIELDS,
-  toNamedPolicyReview,
-  type NamedConfiguration,
+  toPolicyReviewDisplay,
+  type ConfigurationDisplay,
 } from '../../../Policies/RecipientAllowlistFlow/ReviewStep/policyReview'
 
 export type GetPolicyConfigurations = (
@@ -40,8 +40,8 @@ const toContractData = (configurations: PolicyConfiguration[]): QueueTxRow[] =>
     })),
   )
 
-const toConfiguration = ({ configuration, ...named }: NamedConfiguration): PolicyConfigurationItem => ({
-  ...named,
+const toConfigurationItem = ({ configuration, ...display }: ConfigurationDisplay): PolicyConfigurationItem => ({
+  ...display,
   contractData: toContractData([configuration]),
 })
 
@@ -76,14 +76,14 @@ export const usePolicyConfigurations = (
       }
       return stored.isLoading ? { state: 'loading' } : { state: 'unavailable' }
     }
-    const review = toNamedPolicyReview(chainId, safeAddress, configurations, getAddressInfo, nativeCurrency)
+    const review = toPolicyReviewDisplay(chainId, safeAddress, configurations, getAddressInfo, nativeCurrency)
     return {
       state: 'ready',
       transfers: review.transfers.map(({ configurations, ...token }) => ({
         ...token,
         contractData: toContractData(configurations),
       })),
-      ...mapConfigurationGroups(review, toConfiguration),
+      ...mapConfigurationGroups(review, toConfigurationItem),
     }
   }
 }

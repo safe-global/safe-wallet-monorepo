@@ -147,7 +147,7 @@ export const toPolicyReview = (
   return review
 }
 
-type NamedTransfer = {
+type TransferDisplay = {
   id: string
   /** The token's contract, shown beside its name; unset for the native asset and a token without a name. */
   address?: string
@@ -158,7 +158,7 @@ type NamedTransfer = {
   configurations: PolicyConfiguration[]
 }
 
-export type NamedConfiguration = {
+export type ConfigurationDisplay = {
   id: string
   title: string
   description?: string
@@ -166,7 +166,7 @@ export type NamedConfiguration = {
   configuration: PolicyConfiguration
 }
 
-type NamedPolicyReview = { transfers: NamedTransfer[] } & Record<ConfigurationGroup, NamedConfiguration[]>
+type PolicyReviewDisplay = { transfers: TransferDisplay[] } & Record<ConfigurationGroup, ConfigurationDisplay[]>
 
 /** The fields of a configuration as the guard stores them, which a configuration's contract data lists. */
 export const CONFIGURATION_FIELDS = ['target', 'selector', 'operation', 'policy', 'data'] as const
@@ -182,13 +182,13 @@ const CONFIGURATION_DESCRIPTIONS: Partial<Record<RuleKind, string>> = {
 type GetAddressInfo = (address: string) => AllowlistAddressInfo
 
 /** {@link toPolicyReview} in words: each token and address named, each configuration titled and described. */
-export const toNamedPolicyReview = (
+export const toPolicyReviewDisplay = (
   chainId: string,
   safeAddress: string,
   configurations: PolicyConfiguration[],
   getAddressInfo: GetAddressInfo,
   nativeCurrency?: { symbol: string; logoUri?: string | null },
-): NamedPolicyReview => {
+): PolicyReviewDisplay => {
   const review = toPolicyReview(chainId, safeAddress, configurations)
 
   const tokenInfo = (token: string): AllowlistAddressInfo => {
@@ -199,7 +199,7 @@ export const toNamedPolicyReview = (
     return { name: nativeCurrency?.symbol, logoUri: nativeCurrency?.logoUri }
   }
 
-  const toTransfer = ({ token, isRemoved, recipients, configurations }: TransferReview): NamedTransfer => {
+  const toTransferDisplay = ({ token, isRemoved, recipients, configurations }: TransferReview): TransferDisplay => {
     const { name, logoUri } = tokenInfo(token)
     return {
       id: token,
@@ -215,7 +215,10 @@ export const toNamedPolicyReview = (
     }
   }
 
-  const toConfiguration = ({ kind, change, configuration }: ConfigurationReview, index: number): NamedConfiguration => {
+  const toConfigurationDisplay = (
+    { kind, change, configuration }: ConfigurationReview,
+    index: number,
+  ): ConfigurationDisplay => {
     const isFallback = isFallbackAccess(configuration)
     const target = isFallback
       ? FALLBACK_TARGET_NAME
@@ -239,5 +242,8 @@ export const toNamedPolicyReview = (
     }
   }
 
-  return { transfers: review.transfers.map(toTransfer), ...mapConfigurationGroups(review, toConfiguration) }
+  return {
+    transfers: review.transfers.map(toTransferDisplay),
+    ...mapConfigurationGroups(review, toConfigurationDisplay),
+  }
 }
