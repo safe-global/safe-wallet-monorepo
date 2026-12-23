@@ -10,6 +10,12 @@ import { addSignaturesToTx, createTx } from '@/src/services/tx/tx-sender/create'
 import proposeNewTransaction from '@/src/services/tx/proposeNewTransaction'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { generateDeclaredAttribution } from '@/src/tests/factories/declaredAttribution'
+import { generateMultisigTxDetails, generateMultisigTxId } from '@/src/tests/factories/transaction'
+import { generateChecksummedAddress, generateSafeTxHash } from '@safe-global/test'
+import { ReviewedTxMismatchError } from '@/src/services/tx/signingBinding'
+import { ledgerSafeSigningService } from '@/src/services/ledger/ledger-safe-signing.service'
+import { cgwApi } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { Signer } from '@/src/store/signersSlice'
 
 // Mock only external dependencies that can't be mocked through Redux state
 jest.mock('@/src/hooks/useSign/useSign')
@@ -35,8 +41,9 @@ jest.mock('@safe-global/store/gateway/AUTO_GENERATED/transactions', () => ({
 }))
 jest.mock('@/src/utils/logger')
 jest.mock('@/src/services/ledger/ledger-safe-signing.service')
+const mockWcSign = jest.fn()
 jest.mock('@/src/features/WalletConnect/Signer/context/WalletConnectContext', () => ({
-  useWalletConnectContext: jest.fn(() => ({ sign: jest.fn(), hasProvider: false })),
+  useWalletConnectContext: jest.fn(() => ({ sign: (...args: unknown[]) => mockWcSign(...args), hasProvider: true })),
 }))
 jest.mock('@/src/hooks/useSafeInfo', () => ({
   __esModule: true,
@@ -67,8 +74,11 @@ const mockAddConfirmation = jest.fn(() => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 })) as any // RTK Query mutation mock
 
+const SAFE_ADDRESS = generateChecksummedAddress()
+const SAFE_TX_HASH = generateSafeTxHash()
+
 const mockSignedTx = {
-  safeTransactionHash: '0xabcd',
+  safeTransactionHash: SAFE_TX_HASH,
   signature: '0xsignature',
 }
 
@@ -136,7 +146,7 @@ const createMockState = (overrides?: Partial<RootState>): Partial<RootState> => 
   return {
     activeSafe: {
       chainId: '1',
-      address: '0x123',
+      address: SAFE_ADDRESS,
     },
     // Mock the cgwClient API slice state structure
     api: {
@@ -167,8 +177,9 @@ const createMockState = (overrides?: Partial<RootState>): Partial<RootState> => 
 
 describe('useTransactionSigning', () => {
   const defaultProps = {
-    txId: 'test-tx-id',
+    txId: generateMultisigTxId(SAFE_ADDRESS, SAFE_TX_HASH),
     signerAddress: '0x456',
+    reviewedTxDetails: generateMultisigTxDetails({ safeAddress: SAFE_ADDRESS, safeTxHash: SAFE_TX_HASH }),
   }
 
   beforeEach(() => {
@@ -225,12 +236,13 @@ describe('useTransactionSigning', () => {
           chainName: 'Ethereum',
         }),
         activeSafe: initialState.activeSafe,
-        txId: 'test-tx-id',
+        txId: defaultProps.txId,
+        expectedSafeTxHash: SAFE_TX_HASH,
         privateKey: 'private-key',
       })
       expect(mockAddConfirmation).toHaveBeenCalledWith({
         chainId: '1',
-        safeTxHash: '0xabcd',
+        safeTxHash: SAFE_TX_HASH,
         addConfirmationDto: {
           signature: '0xsignature',
         },
@@ -359,7 +371,9 @@ describe('useTransactionSigning', () => {
     const mockedAddSignaturesToTx = addSignaturesToTx as jest.MockedFunction<typeof addSignaturesToTx>
     const mockedProposeNewTransaction = proposeNewTransaction as jest.MockedFunction<typeof proposeNewTransaction>
 
-    const draftSafeTxHash = '0xdraft-hash'
+    const draftSafeTxHash = generateSafeTxHash()
+    const draftTxDetails = generateMultisigTxDetails({ safeAddress: SAFE_ADDRESS, safeTxHash: draftSafeTxHash })
+    const draftProps = { txId: draftSafeTxHash, signerAddress: '0x456', reviewedTxDetails: draftTxDetails }
 
     const draftDeclared = generateDeclaredAttribution()
 
@@ -371,10 +385,10 @@ describe('useTransactionSigning', () => {
           drafts: {
             [draftSafeTxHash]: {
               chainId: '1',
-              safeAddress: '0x123',
+              safeAddress: SAFE_ADDRESS,
               buildParams: { to: '0xRecipient', value: '0', data: '0x', nonce: 0 },
               safeTxHash: draftSafeTxHash,
-              txDetails: { txId: draftSafeTxHash } as TransactionDetails,
+              txDetails: draftTxDetails,
               declared: draftDeclared,
             },
           },
@@ -393,12 +407,9 @@ describe('useTransactionSigning', () => {
       mockedCreateTx.mockResolvedValue(fakeSafeTx)
       mockedProposeNewTransaction.mockResolvedValue({ txId: 'multisig_real_tx_id' } as TransactionDetails)
       mockGetPrivateKey.mockResolvedValue('private-key')
-      mockSignTx.mockResolvedValue(mockSignedTx)
+      mockSignTx.mockResolvedValue({ ...mockSignedTx, safeTransactionHash: draftSafeTxHash })
 
-      const { result } = renderHook(
-        () => useTransactionSigning({ txId: draftSafeTxHash, signerAddress: '0x456' }),
-        buildDraftState(),
-      )
+      const { result } = renderHook(() => useTransactionSigning(draftProps), buildDraftState())
 
       await act(async () => {
         await result.current.executeSign()
@@ -414,10 +425,10 @@ describe('useTransactionSigning', () => {
       expect(mockedProposeNewTransaction).toHaveBeenCalledWith(
         expect.objectContaining({
           chainId: '1',
-          safeAddress: '0x123',
+          safeAddress: SAFE_ADDRESS,
           sender: '0x456',
           signedTx: fakeSafeTx,
-          safeTxHash: mockSignedTx.safeTransactionHash,
+          safeTxHash: draftSafeTxHash,
           declared: draftDeclared,
         }),
       )
@@ -437,19 +448,16 @@ describe('useTransactionSigning', () => {
       // Draft is on chain '1', active safe is on chain '137'
       const mismatchedState = {
         ...buildDraftState(),
-        activeSafe: { chainId: '137', address: '0x123' as `0x${string}` },
+        activeSafe: { chainId: '137', address: SAFE_ADDRESS },
       }
 
-      const { result } = renderHook(
-        () => useTransactionSigning({ txId: draftSafeTxHash, signerAddress: '0x456' }),
-        mismatchedState,
-      )
+      const { result } = renderHook(() => useTransactionSigning(draftProps), mismatchedState)
 
       await act(async () => {
         try {
           await result.current.executeSign()
         } catch (err) {
-          expect((err as Error).message).toMatch(/chain/i)
+          expect((err as Error).message).toMatch(/different network/i)
         }
       })
 
@@ -471,10 +479,7 @@ describe('useTransactionSigning', () => {
         activeSafe: { chainId: '1', address: '0xdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef' as `0x${string}` },
       }
 
-      const { result } = renderHook(
-        () => useTransactionSigning({ txId: draftSafeTxHash, signerAddress: '0x456' }),
-        mismatchedState,
-      )
+      const { result } = renderHook(() => useTransactionSigning(draftProps), mismatchedState)
 
       await act(async () => {
         try {
@@ -497,10 +502,7 @@ describe('useTransactionSigning', () => {
       mockGetPrivateKey.mockResolvedValue('private-key')
       mockSignTx.mockRejectedValue(new Error('user cancelled'))
 
-      const hookResult = renderHook(
-        () => useTransactionSigning({ txId: draftSafeTxHash, signerAddress: '0x456' }),
-        buildDraftState(),
-      )
+      const hookResult = renderHook(() => useTransactionSigning(draftProps), buildDraftState())
       const { result } = hookResult
       const store = hookResult.store as { getState: () => RootState }
 
@@ -519,6 +521,121 @@ describe('useTransactionSigning', () => {
       expect(mockedProposeNewTransaction).not.toHaveBeenCalled()
       expect(mockAddConfirmation).not.toHaveBeenCalled()
       expect(store.getState().draftTx.drafts[draftSafeTxHash]).toBeDefined()
+    })
+  })
+
+  describe('binding to the reviewed transaction', () => {
+    const mockLedgerSign = ledgerSafeSigningService.signSafeTransaction as jest.MockedFunction<
+      typeof ledgerSafeSigningService.signSafeTransaction
+    >
+    const mockEnsureLedgerConnection = ledgerSafeSigningService.ensureLedgerConnection as jest.MockedFunction<
+      typeof ledgerSafeSigningService.ensureLedgerConnection
+    >
+
+    const signerPaths: { type: Signer['type']; signer: Signer; signerService: () => jest.Mock }[] = [
+      {
+        type: 'private-key',
+        signer: { value: '0x456', name: null, logoUri: null, type: 'private-key' },
+        signerService: () => mockSignTx as jest.Mock,
+      },
+      {
+        type: 'ledger',
+        signer: { value: '0x456', name: null, logoUri: null, type: 'ledger', derivationPath: "m/44'/60'/0'/0/0" },
+        signerService: () => mockLedgerSign as jest.Mock,
+      },
+      {
+        type: 'walletconnect',
+        signer: { value: '0x456', name: null, logoUri: null, type: 'walletconnect' },
+        signerService: () => mockWcSign,
+      },
+    ]
+
+    const stateWithSigner = (signer: Signer, overrides?: Partial<RootState>) =>
+      createMockState({ signers: { '0x456': signer }, ...overrides })
+
+    const signAndCatch = async (result: { current: ReturnType<typeof useTransactionSigning> }) => {
+      let thrown: unknown
+      await act(async () => {
+        await result.current.executeSign().catch((error: unknown) => {
+          thrown = error
+        })
+      })
+      return thrown
+    }
+
+    beforeEach(() => {
+      mockGetPrivateKey.mockResolvedValue('private-key')
+      mockEnsureLedgerConnection.mockResolvedValue(undefined)
+    })
+
+    describe.each(signerPaths)('with a $type signer', ({ signer, signerService }) => {
+      it('signs with the reviewed safeTxHash and adds the confirmation when everything matches', async () => {
+        signerService().mockResolvedValue(mockSignedTx)
+        const { result } = renderHook(() => useTransactionSigning(defaultProps), stateWithSigner(signer))
+
+        await act(async () => {
+          await result.current.executeSign()
+        })
+
+        expect(signerService()).toHaveBeenCalledWith(expect.objectContaining({ expectedSafeTxHash: SAFE_TX_HASH }))
+        expect(mockAddConfirmation).toHaveBeenCalledWith(expect.objectContaining({ safeTxHash: SAFE_TX_HASH }))
+      })
+
+      it('refuses to sign when the active Safe was switched after the review', async () => {
+        signerService().mockResolvedValue(mockSignedTx)
+        const switchedSafe = { chainId: '1', address: generateChecksummedAddress() }
+        const { result } = renderHook(
+          () => useTransactionSigning(defaultProps),
+          stateWithSigner(signer, { activeSafe: switchedSafe }),
+        )
+
+        const error = await signAndCatch(result)
+
+        expect(error).toBeInstanceOf(ReviewedTxMismatchError)
+        expect(signerService()).not.toHaveBeenCalled()
+        expect(mockAddConfirmation).not.toHaveBeenCalled()
+      })
+
+      it('records no confirmation when the signer returns a safeTxHash other than the reviewed one', async () => {
+        signerService().mockResolvedValue({ ...mockSignedTx, safeTransactionHash: generateSafeTxHash() })
+        const { result } = renderHook(() => useTransactionSigning(defaultProps), stateWithSigner(signer))
+
+        const error = await signAndCatch(result)
+
+        expect(error).toBeInstanceOf(ReviewedTxMismatchError)
+        expect(mockAddConfirmation).not.toHaveBeenCalled()
+      })
+
+      it('refuses to sign when the reviewed details show another safeTxHash than the txId', async () => {
+        signerService().mockResolvedValue(mockSignedTx)
+        const reviewedTxDetails = generateMultisigTxDetails({
+          safeAddress: SAFE_ADDRESS,
+          safeTxHash: generateSafeTxHash(),
+        })
+        const { result } = renderHook(
+          () => useTransactionSigning({ ...defaultProps, reviewedTxDetails }),
+          stateWithSigner(signer),
+        )
+
+        const error = await signAndCatch(result)
+
+        expect(error).toBeInstanceOf(ReviewedTxMismatchError)
+        expect(signerService()).not.toHaveBeenCalled()
+        expect(mockAddConfirmation).not.toHaveBeenCalled()
+      })
+
+      it('refetches the transaction and records no confirmation when the signer reports another safeTxHash', async () => {
+        signerService().mockRejectedValue(
+          new ReviewedTxMismatchError('The transaction to sign is not the one you reviewed.'),
+        )
+        const { result } = renderHook(() => useTransactionSigning(defaultProps), stateWithSigner(signer))
+
+        const error = await signAndCatch(result)
+
+        expect(error).toBeInstanceOf(ReviewedTxMismatchError)
+        expect(cgwApi.util.invalidateTags).toHaveBeenCalledWith(['transactions'])
+        expect(mockAddConfirmation).not.toHaveBeenCalled()
+      })
     })
   })
 

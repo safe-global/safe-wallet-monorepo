@@ -3,6 +3,7 @@ import type { SafeVersion } from '@safe-global/types-kit'
 import type { SafeInfo } from '@/src/types/address'
 import type { Provider } from '@reown/appkit-common-react-native'
 import { signWithWalletConnect } from './walletconnect-signing.service'
+import { ReviewedTxMismatchError } from '../tx/signingBinding'
 import { SigningMethod } from '@safe-global/types-kit'
 
 const mockFetchTransactionDetails = jest.fn()
@@ -93,6 +94,7 @@ describe('signWithWalletConnect', () => {
     chain: mockChain,
     activeSafe: mockActiveSafe,
     txId: 'tx123',
+    expectedSafeTxHash: '0xSafeTransactionHash',
     signerAddress: '0xSignerAddress',
     safeVersion: '1.3.0' as SafeVersion,
     provider: mockProvider,
@@ -208,6 +210,15 @@ describe('signWithWalletConnect', () => {
     })
 
     await expect(signWithWalletConnect(defaultParams)).rejects.toThrow('exceeds Number.MAX_SAFE_INTEGER')
+  })
+
+  it('does not ask the wallet to sign when the transaction does not hash to the reviewed safeTxHash', async () => {
+    mockTypedDataEncoderHash.mockReturnValue('0xOtherSafeTransactionHash')
+
+    const result = signWithWalletConnect(defaultParams)
+
+    await expect(result).rejects.toThrow(ReviewedTxMismatchError)
+    expect(mockProvider.request).not.toHaveBeenCalled()
   })
 
   it('throws when provider returns non-string signature', async () => {

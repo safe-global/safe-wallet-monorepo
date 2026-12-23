@@ -6,7 +6,10 @@ import type { RootState } from '@/src/store'
 import { BiometryInvalidationError } from '@/src/services/key-storage'
 import { getPrivateKey } from '@/src/hooks/useSign/useSign'
 import { signTx } from '@/src/services/tx/tx-sender/sign'
-import { useTransactionsAddConfirmationV1Mutation } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import {
+  useTransactionsAddConfirmationV1Mutation,
+  type TransactionDetails,
+} from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import logger from '@/src/utils/logger'
 import { selectSignerByAddress } from '@/src/store/signersSlice'
 import type { SigningResponse } from '@/src/services/ledger/ledger-safe-signing.service'
@@ -22,6 +25,11 @@ import { asError } from '@safe-global/utils/services/exceptions/utils'
 import { selectDraftByHash } from '@/src/store/draftTxSlice'
 import { addSignaturesToTx, createTx } from '@/src/services/tx/tx-sender/create'
 import proposeNewTransaction from '@/src/services/tx/proposeNewTransaction'
+import {
+  assertSafeTxHashMatchesReview,
+  getReviewedSafeTxHash,
+  ReviewedTxMismatchError,
+} from '@/src/services/tx/signingBinding'
 export enum SigningStatus {
   IDLE = 'idle',
   LOADING = 'loading',
@@ -32,9 +40,10 @@ export enum SigningStatus {
 interface UseTransactionSigningProps {
   txId: string
   signerAddress: string
+  reviewedTxDetails: TransactionDetails | undefined
 }
 
-export function useTransactionSigning({ txId, signerAddress }: UseTransactionSigningProps) {
+export function useTransactionSigning({ txId, signerAddress, reviewedTxDetails }: UseTransactionSigningProps) {
   const dispatch = useAppDispatch()
   const [status, setStatus] = useState<SigningStatus>(SigningStatus.IDLE)
   const activeSafe = useDefinedActiveSafe()
@@ -51,21 +60,7 @@ export function useTransactionSigning({ txId, signerAddress }: UseTransactionSig
     setStatus(SigningStatus.LOADING)
     dispatch(startSigning(txId))
     try {
-      if (draft) {
-        // Guard against the active Safe/chain having changed since the
-        // draft was composed. Sign-time uses the singleton SDK + active
-        // chain/safe to build the EIP-712 domain; if these no longer
-        // match the draft we'd produce a signature bound to the wrong
-        // Safe — never silently proceed.
-        if (draft.chainId !== activeSafe.chainId) {
-          throw new Error(
-            `Cannot sign: draft was composed on chain ${draft.chainId} but active chain is ${activeSafe.chainId}.`,
-          )
-        }
-        if (draft.safeAddress.toLowerCase() !== activeSafe.address.toLowerCase()) {
-          throw new Error('Cannot sign: draft was composed for a different Safe than the one currently active.')
-        }
-      }
+      const expectedSafeTxHash = getReviewedSafeTxHash({ txId, draft, reviewedTxDetails, activeSafe })
 
       // Defence in depth: the signer must be a current owner of the
       // active Safe. Upstream UI already filters the picker, but
@@ -88,6 +83,7 @@ export function useTransactionSigning({ txId, signerAddress }: UseTransactionSig
           chain: activeChain as ChainInfo,
           activeSafe,
           txId,
+          expectedSafeTxHash,
           signerAddress,
           safeVersion: safe.version ?? undefined,
           prebuiltSafeTx,
@@ -108,6 +104,7 @@ export function useTransactionSigning({ txId, signerAddress }: UseTransactionSig
           chain: activeChain as ChainInfo,
           activeSafe,
           txId,
+          expectedSafeTxHash,
           signerAddress,
           derivationPath: signer.derivationPath,
           safeVersion: safe.version as SafeVersion,
@@ -125,10 +122,13 @@ export function useTransactionSigning({ txId, signerAddress }: UseTransactionSig
           chain: activeChain as ChainInfo,
           activeSafe,
           txId,
+          expectedSafeTxHash,
           privateKey,
           prebuiltSafeTx,
         })
       }
+
+      assertSafeTxHashMatchesReview(expectedSafeTxHash, signedTx.safeTransactionHash)
 
       if (draft && prebuiltSafeTx) {
         // Draft path: bundle the signature into a fresh /propose call so
@@ -172,6 +172,11 @@ export function useTransactionSigning({ txId, signerAddress }: UseTransactionSig
         logger.error('Error signing transaction:', error)
       }
 
+      if (error instanceof ReviewedTxMismatchError) {
+        // Refetch so the review screen the user returns to shows the transaction as it is now
+        dispatch(cgwApi.util.invalidateTags(['transactions']))
+      }
+
       dispatch(setSigningError({ txId, error: asError(error).message }))
       throw error
     }
@@ -187,6 +192,7 @@ export function useTransactionSigning({ txId, signerAddress }: UseTransactionSig
     dispatch,
     signWithWc,
     draft,
+    reviewedTxDetails,
   ])
 
   const retry = useCallback(() => {

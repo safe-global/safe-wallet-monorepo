@@ -10,11 +10,13 @@ import extractTxInfo from '../tx/extractTx'
 import logger from '@/src/utils/logger'
 import type { SafeInfo } from '@/src/types/address'
 import { fetchTransactionDetails } from '../tx/fetchTransactionDetails'
+import { assertSafeTxHashMatchesReview, ReviewedTxMismatchError } from '../tx/signingBinding'
 
 export interface LedgerSafeSigningParams {
   chain: ChainInfo
   activeSafe: SafeInfo
   txId: string
+  expectedSafeTxHash: string
   signerAddress: string
   derivationPath: string
   safeVersion: SafeVersion
@@ -54,7 +56,9 @@ export class LedgerSafeSigningService {
     signature: string
     safeTransactionHash: string
   }> {
-    const { chain, activeSafe, txId, signerAddress, derivationPath, safeVersion, prebuiltSafeTx } = params
+    const { chain, activeSafe, txId, expectedSafeTxHash, signerAddress, derivationPath, safeVersion, prebuiltSafeTx } =
+      params
+    const logContext = { signerAddress, ...(prebuiltSafeTx ? {} : { txId }) }
 
     try {
       // Get current Ledger session
@@ -81,28 +85,28 @@ export class LedgerSafeSigningService {
       // Convert to Ledger-compatible format and get transaction hash
       const ledgerTypedData = this.convertToLedgerFormat(typedData)
       const safeTransactionHash = this.calculateTransactionHash(ledgerTypedData)
+      assertSafeTxHashMatchesReview(expectedSafeTxHash, safeTransactionHash)
 
       // Sign the EIP-712 structured data with Ledger device
       const signature = await ledgerEthereumService.signTypedData(session, derivationPath, ledgerTypedData)
 
-      logger.info('Successfully signed transaction with Ledger', {
-        signerAddress,
-        safeTransactionHash,
-        ...(prebuiltSafeTx ? {} : { txId }),
-      })
+      logger.info('Successfully signed transaction with Ledger', { ...logContext, safeTransactionHash })
 
       return {
         signature,
         safeTransactionHash,
       }
     } catch (error) {
-      logger.error('Failed to sign Safe transaction with Ledger', {
-        error,
-        signerAddress,
-        ...(prebuiltSafeTx ? {} : { txId }),
-      })
-      throw new Error(`Ledger signing failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
+      throw this.toLedgerSigningError(error, logContext)
     }
+  }
+
+  private toLedgerSigningError(error: unknown, logContext: Record<string, string>): Error {
+    if (error instanceof ReviewedTxMismatchError) {
+      return error
+    }
+    logger.error('Failed to sign Safe transaction with Ledger', { error, ...logContext })
+    return new Error(`Ledger signing failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
   }
 
   /**
