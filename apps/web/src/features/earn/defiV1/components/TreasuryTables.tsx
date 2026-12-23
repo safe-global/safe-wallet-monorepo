@@ -155,7 +155,7 @@ export const OpportunityMark = ({
   }
   return (
     <Avatar size="sm" className="rounded-md" aria-hidden>
-      {opportunity.logo && <AvatarImage src={opportunity.logo} alt="" className="rounded-md grayscale" />}
+      {opportunity.logo && <AvatarImage src={opportunity.logo} alt="" className="rounded-md" />}
       <AvatarFallback className="rounded-md text-xs font-semibold">{opportunity.mark}</AvatarFallback>
       {invested && <AvatarBadge className="bg-badge-dot-success ring-card" />}
     </Avatar>
@@ -236,16 +236,6 @@ export const ClassBadge = ({ type }: { type: AssetType }) => {
   )
 }
 
-/** Paid placement has to be disclosed; the tooltip says what it means. */
-export const SponsoredBadge = () => (
-  <Tooltip delay={150}>
-    <TooltipTrigger render={<span className="flex shrink-0" onClick={(event) => event.stopPropagation()} />}>
-      <Badge variant="warning">{DEFI_V1_COPY.sponsored}</Badge>
-    </TooltipTrigger>
-    <TooltipContent className="max-w-64">{DEFI_V1_COPY.sponsoredHint}</TooltipContent>
-  </Tooltip>
-)
-
 const NameCell = ({
   opportunity,
   operation,
@@ -265,7 +255,6 @@ const NameCell = ({
       <div className="flex min-w-0 flex-col">
         <span className="flex min-w-0 items-center gap-2">
           <span className="truncate font-medium text-foreground">{opportunity.name}</span>
-          {opportunity.placement === 'sponsored' && <SponsoredBadge />}
           {alert && (
             <Tooltip delay={150}>
               <TooltipTrigger render={<span className="flex shrink-0" />}>
@@ -309,7 +298,7 @@ export const ChainLogo = ({ chain }: { chain: string }) => (
       <AvatarImage
         src={`https://safe-transaction-assets.safe.global/chains/${CHAIN_IDS[chain]}/chain_logo.png`}
         alt=""
-        className="grayscale"
+        className="grayscale transition-[filter] group-hover/row:grayscale-0"
       />
     )}
     <AvatarFallback className="text-[9px]">{chain[0]}</AvatarFallback>

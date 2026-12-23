@@ -76,7 +76,6 @@ export const DEFI_V1_COPY = {
   nudgeInlineCta: 'Earn with same-day exit',
   proOnly: 'Safe Pro',
   kyc: 'KYC once',
-  sponsored: 'Sponsored',
   locked: 'Available with Safe Pro',
   apyLabel: 'Current rate',
   exitLabel: 'Exit time',
@@ -450,7 +449,6 @@ export const DEFI_V1_COPY = {
     },
     submit: 'Propose transaction',
   },
-  sponsoredHint: 'The provider pays to be listed here, so it shows first in opportunities.',
   apyCard: {
     net: 'Net APY',
     base: 'Base rate',

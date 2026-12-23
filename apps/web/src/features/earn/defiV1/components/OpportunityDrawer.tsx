@@ -12,7 +12,7 @@ import type { Holding, Operation, Opportunity } from '../types'
 import { useIsMilestoneOne } from '../context'
 import { ActionPanel, type ActionResult } from './ActionPanel'
 import { SigningBlock } from './SigningBlock'
-import { OpportunityMark, SponsoredBadge, Tag } from './TreasuryTables'
+import { OpportunityMark, Tag } from './TreasuryTables'
 
 const COPY = DEFI_V1_COPY.drawer
 
@@ -106,7 +106,6 @@ export const OpportunityDrawer = ({
                 {opportunity.chains.map((chain) => (
                   <Tag key={chain}>{chain}</Tag>
                 ))}
-                {opportunity.placement === 'sponsored' && <SponsoredBadge />}
               </div>
               <Typography variant="paragraph-small" color="muted" className="-mt-3">
                 {opportunity.yieldSource}

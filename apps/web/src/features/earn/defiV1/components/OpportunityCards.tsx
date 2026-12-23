@@ -13,7 +13,6 @@ import {
   NetworkLogos,
   OpportunityMark,
   PositionCell,
-  SponsoredBadge,
   alertFor,
   type OpportunityGroup,
 } from './TreasuryTables'
@@ -44,7 +43,7 @@ const OpportunityCard = ({
       onClick={() => onSelect(opportunity)}
       onKeyDown={(event) => event.key === 'Enter' && onSelect(opportunity)}
       className={cn(
-        'flex cursor-pointer flex-col gap-4 rounded-xl bg-card p-4 outline-none transition-colors hover:bg-card/70 focus-visible:ring-2 focus-visible:ring-ring',
+        'group/row flex cursor-pointer flex-col gap-4 rounded-xl bg-card p-4 outline-none transition-colors hover:bg-card/70 focus-visible:ring-2 focus-visible:ring-ring',
         locked && 'opacity-70',
       )}
       data-testid={`opportunity-card-${opportunity.id}`}
@@ -71,17 +70,14 @@ const OpportunityCard = ({
         </div>
       </div>
 
-      {(opportunity.placement === 'sponsored' || alert) && (
+      {alert && (
         <div className="flex flex-wrap gap-2">
-          {opportunity.placement === 'sponsored' && <SponsoredBadge />}
-          {alert && (
-            <Tooltip delay={150}>
-              <TooltipTrigger render={<span className="flex shrink-0" />}>
-                <Badge variant="warning">{alert.label}</Badge>
-              </TooltipTrigger>
-              <TooltipContent>{alert.detail}</TooltipContent>
-            </Tooltip>
-          )}
+          <Tooltip delay={150}>
+            <TooltipTrigger render={<span className="flex shrink-0" />}>
+              <Badge variant="warning">{alert.label}</Badge>
+            </TooltipTrigger>
+            <TooltipContent>{alert.detail}</TooltipContent>
+          </Tooltip>
         </div>
       )}
 
