@@ -1778,6 +1778,61 @@
       "count": 1
     }
   },
+  "src/features/earn/defiV1/components/ActionPanel.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/earn/defiV1/components/DefiV1Page.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/earn/defiV1/components/InvestmentForm.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/features/earn/defiV1/components/MoveFundsDialog.tsx": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/earn/defiV1/components/OpportunityDrawer.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/earn/defiV1/components/SetUpInvestmentStepper.tsx": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/earn/defiV1/components/TreasuryTables.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/features/earn/defiV1/shelf.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
   "src/features/earn/public/components/VaultDepositTxInfo.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
