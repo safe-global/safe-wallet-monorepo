@@ -1,6 +1,6 @@
 import SafeAppIconCard from '@safe-global/views/components/safe-apps/SafeAppIconCard'
 import { WCLoadingState } from '../../types'
-import { getPeerName } from '../../services/utils'
+import { getPeerName, getProposalOrigin } from '../../services/utils'
 import { getProposalRisk } from '../../services/proposalRisk'
 import { WalletConnectContext } from '../WalletConnectContext'
 import useChains from '@/hooks/useChains'
@@ -106,7 +106,7 @@ const WcProposalForm = ({ proposal, onApprove, onReject }: ProposalFormProps): R
         <b>{name}</b> wants to connect
       </Typography>
 
-      <Typography className={`mb-6 ${css.origin}`}>{proposal.verifyContext.verified.origin}</Typography>
+      <Typography className={`mb-6 ${css.origin}`}>{getProposalOrigin(proposal)}</Typography>
 
       <div className={css.info}>
         <ProposalVerification proposal={proposal} />
