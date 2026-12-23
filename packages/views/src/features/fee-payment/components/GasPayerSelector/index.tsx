@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react'
-import { ChevronDown, Lock } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { Alert, AlertDescription, AlertSeverityIcon } from '@safe-global/views/components/ui/alert'
 import {
   DropdownMenu,
@@ -15,6 +15,7 @@ import { cn } from '@safe-global/views/utils/cn'
 import InfoIcon from '@safe-global/views/assets/images/notifications/info.svg'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import ProChip from '@safe-global/views/assets/images/safe-pro/pro-chip.svg'
+import ProTag from '@safe-global/views/components/common/ProTag'
 import { GAS_FEE_TOOLTIP } from '@safe-global/views/features/fee-payment/components/shared/tooltips'
 import type {
   FeePayerControl,
@@ -128,17 +129,10 @@ const PayerChoice = ({
 const LOCKED_PILL_CLASS = cn(css.paymentSourceSelector, css.gasTokenSelectorLocked, css.payerPill)
 
 const LockedPill = ({ children, tooltip }: { children: ReactNode; tooltip?: string }): ReactElement => {
-  const content = (
-    <>
-      {children}
-      <Lock className={css.lockIcon} />
-    </>
-  )
-
   if (!tooltip) {
     return (
       <div className={LOCKED_PILL_CLASS} style={{ width: 'auto' }} data-testid="fee-payer-locked">
-        {content}
+        {children}
       </div>
     )
   }
@@ -148,7 +142,7 @@ const LockedPill = ({ children, tooltip }: { children: ReactNode; tooltip?: stri
       <TooltipTrigger
         render={<div className={LOCKED_PILL_CLASS} style={{ width: 'auto' }} data-testid="fee-payer-locked" />}
       >
-        {content}
+        {children}
       </TooltipTrigger>
       <TooltipContent side="top">{tooltip}</TooltipContent>
     </Tooltip>
@@ -258,11 +252,17 @@ const FeeRow = ({ children, testId }: { children: ReactNode; testId: string }): 
   </div>
 )
 
-/** The free plan's strip; the app passes the upgrade button, which carries the link and tracking. */
-export const ProUpsell = ({ upgradeButton }: { upgradeButton: ReactNode }): ReactElement => (
+/** The free plan's strip; the app passes where "Try for free" goes and its tracking. */
+export const ProUpsell = ({
+  upgradeHref,
+  onUpgradeClick,
+}: {
+  upgradeHref: string
+  onUpgradeClick?: () => void
+}): ReactElement => (
   <div className={css.upsell} data-testid="fee-payer-upsell">
     <Typography variant="paragraph-small">Don&apos;t pay gas fees. Get sponsored transactions with Pro.</Typography>
-    {upgradeButton}
+    <ProTag title="Get sponsored transactions every month" href={upgradeHref} onUpgradeClick={onUpgradeClick} />
   </div>
 )
 

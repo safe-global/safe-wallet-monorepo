@@ -27,7 +27,16 @@ export const useGasPaymentOptions = ({
 }): GasPaymentOptions => {
   const chain = useCurrentChain()
   const [relays, , isRelaysLoading] = useRelaysBySafe()
-  const { isEnabled, isPro, isTrialing, left, meter, spaceId, isLoading: isProLoading, isError } = useSafeSponsoredTxs()
+  const {
+    isEnabled,
+    isPro,
+    isSponsoringWithheld,
+    left,
+    meter,
+    spaceId,
+    isLoading: isProLoading,
+    isError,
+  } = useSafeSponsoredTxs()
   const campaign = useNoFeeCampaignEligibility()
   const isCampaignEnabled = useIsNoFeeCampaignEnabled()
   const isGasTooHigh = !!useGasTooHigh(safeTx)
@@ -56,7 +65,7 @@ export const useGasPaymentOptions = ({
           isGasTooHigh,
         },
         daily: relays,
-        pro: { isEnabled, isPro, isTrialing, isLoading: isProLoading, isError, left, meter, spaceId },
+        pro: { isEnabled, isPro, isSponsoringWithheld, isLoading: isProLoading, isError, left, meter, spaceId },
         excluded,
       }),
     [
@@ -70,7 +79,7 @@ export const useGasPaymentOptions = ({
       relays,
       isEnabled,
       isPro,
-      isTrialing,
+      isSponsoringWithheld,
       isProLoading,
       isError,
       left,

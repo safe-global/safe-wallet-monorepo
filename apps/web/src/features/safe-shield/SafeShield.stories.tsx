@@ -56,6 +56,10 @@ export const ChecksPassed: Story = {
   },
   parameters: { docs: { description: { story: 'SafeShieldWidget analyzing with no security concerns' } } },
 }
+export const FreePlan: Story = {
+  args: { ...ChecksPassed.args, hasProFeatures: false },
+  parameters: { docs: { description: { story: 'A Safe without Safe Pro: the PRO tag and the locked Pro checks' } } },
+}
 // Malicious threat detected
 export const MaliciousThreat: Story = {
   args: {

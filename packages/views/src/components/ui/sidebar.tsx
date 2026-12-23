@@ -293,9 +293,6 @@ function SidebarProvider({
  *
  * Intentional differences from Figma:
  * - None currently
- *
- * Changelog:
- * - 2026-01-29: Removed shadow-sm and ring-1 from floating variant to match Figma
  */
 function Sidebar({
   side = 'left',

@@ -1,5 +1,4 @@
 import type { PropsWithChildren, ReactElement, ReactNode } from 'react'
-import { LockKeyhole } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import InfoIcon from '@safe-global/views/assets/images/notifications/info.svg'
@@ -16,7 +15,6 @@ export const LockedCheckRow = ({
   'data-testid'?: string
 }>): ReactElement => (
   <div className="flex h-11 flex-row items-center gap-2 pr-3 pl-3" data-testid={testId}>
-    <LockKeyhole className="size-4 text-[var(--color-primary-light)]" />
     <Typography variant="paragraph-small" className="text-[var(--color-primary-light)]">
       {children}
     </Typography>

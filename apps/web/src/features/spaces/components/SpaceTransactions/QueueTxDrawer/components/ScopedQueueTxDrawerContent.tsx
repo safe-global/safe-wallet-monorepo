@@ -22,6 +22,7 @@ import RowActionsMenu from '../../RowActionsMenu'
 import { getNonce, QUEUE_DRAWER_ENTRY_POINT, type SignerWallets } from '../../utils'
 import { useIsNonceExecutingElsewhere } from '../../PendingRowAction'
 import { getSimulationCheck, useDrawerSimulation, type DrawerSimulationState } from '../hooks/useDrawerSimulation'
+import { useNestedTxSlot } from '../hooks/useNestedTxSlot'
 import { useQueueTxDrawerModel } from '../hooks/useQueueTxDrawerModel'
 import type { QueueTxEntry } from '../types'
 import { getActionHint, getDrawerAction, type DrawerAction } from '../utils/actions'
@@ -29,14 +30,13 @@ import { getDrawerLink } from '../utils/link'
 import { getNotify, withNotify } from '../utils/notify'
 import { getHypernativeCheck, getSecurityVerdict, type CheckState } from '../utils/security'
 import DrawerHypernative from './DrawerHypernative'
-import { getNestedTxSlot } from './getNestedTxSlot'
 import DrawerParty from './DrawerParty'
 import DrawerPrimaryAction from './DrawerPrimaryAction'
 import DrawerSimulation from './DrawerSimulation'
 
 const renderHexData = (hex: string) => <HexEncodedData hexData={hex} />
 
-/** The checks that count toward the Security verdict. Safenet isn't counted: it has no result yet */
+/** The checks that count toward the Security verdict */
 const getSecurityChecks = ({
   showHypernative,
   isAuthenticated,
@@ -79,6 +79,7 @@ const ScopedQueueTxDrawerContent = ({
   const spaceId = useUrlSpaceId()
   useTrackOnce(SPACE_EVENTS.QUEUE_DRAWER_VIEWED, { workspace_id: spaceId, tx_type: tx.txInfo.type })
   const { model, details, expired } = useQueueTxDrawerModel({ entry, all, signers, onOpen })
+  const nested = useNestedTxSlot({ tx, details, detailsFailed: !!model.detailsError, chainId, spaceId })
   const pendingTx = useAppSelector((state) => selectPendingTxById(state, tx.id))
   const { activeMembers } = useSpaceMembersByStatus()
   const nonceTaken = useIsNonceExecutingElsewhere(tx.id, chainId, safeAddress, getNonce(tx))
@@ -139,7 +140,7 @@ const ScopedQueueTxDrawerContent = ({
       renderCopy={renderCopy}
       slots={{
         typeIcon: <QueueTxDetails.TypeIcon tx={tx} />,
-        nested: getNestedTxSlot(tx, details, !!model.detailsError),
+        nested,
         security: {
           hypernative:
             showHypernative && safeTxHash ? (

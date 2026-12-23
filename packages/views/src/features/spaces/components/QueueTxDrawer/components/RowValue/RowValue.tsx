@@ -10,10 +10,22 @@ import { NOT_AVAILABLE, TONE_CLASSES } from '../../utils'
 export type RenderParty = (party: QueueTxParty, options?: { inline?: boolean; tag?: string }) => ReactNode
 
 /** 20px, the size of the party avatars beside it */
-export const Logo = ({ src, fallback }: { src?: string; fallback: string }): ReactElement => (
+const Logo = ({ src, fallback }: { src?: string; fallback: string }): ReactElement => (
   <Avatar size="xs" className="data-[size=xs]:size-5">
     {src && <AvatarImage src={src} alt="" />}
     <AvatarFallback className="text-[10px]">{fallback.slice(0, 1).toUpperCase()}</AvatarFallback>
+  </Avatar>
+)
+
+const TOKEN_PLACEHOLDER = '/images/common/token-placeholder.svg'
+
+/** A token's 20px logo, or the transaction list's token placeholder when it has none or it fails to load */
+export const TokenLogo = ({ src }: { src?: string }): ReactElement => (
+  <Avatar size="xs" className="data-[size=xs]:size-5">
+    {src && <AvatarImage src={src} alt="" />}
+    <AvatarFallback className="bg-transparent" data-testid="token-logo-placeholder">
+      <img src={TOKEN_PLACEHOLDER} alt="" className="size-full" />
+    </AvatarFallback>
   </Avatar>
 )
 
@@ -38,7 +50,7 @@ const VALUE_RENDERERS: { [K in ValueKind]: RenderValue<K> } = {
   ),
   token: (value) => (
     <span className="flex min-w-0 items-center justify-end gap-2">
-      <Logo src={value.logoUri} fallback={value.amount.replace(/[^a-z]/gi, '') || '?'} />
+      <TokenLogo src={value.logoUri} />
       <span className="min-w-0 truncate">{value.amount}</span>
       {value.detail && <span className="shrink-0 text-xs text-muted-foreground">{value.detail}</span>}
     </span>

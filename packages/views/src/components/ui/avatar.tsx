@@ -26,10 +26,6 @@
  * Intentional differences from Figma:
  * - Missing Extra Tiny (20px) size - not needed in current designs
  * - Missing Roundrect variant - only round avatars used currently
- *
- * Changelog:
- * - 2026-01-29: Removed border overlay (after:border) to match Figma (no border)
- * - 2026-01-29: Updated sizes to match Figma (default=40px, sm=32px, xs=24px)
  */
 
 import type * as React from 'react'
@@ -57,11 +53,14 @@ function Avatar({
   )
 }
 
-function AvatarImage({ className, ...props }: AvatarPrimitive.Image.Props) {
+// Base UI passes referrerPolicy only to the image it preloads, so the <img> it shows gets it here
+function AvatarImage({ className, referrerPolicy, render, ...props }: AvatarPrimitive.Image.Props) {
   return (
     <AvatarPrimitive.Image
       data-slot="avatar-image"
       className={cn('rounded-full aspect-square size-full object-cover', className)}
+      referrerPolicy={referrerPolicy}
+      render={render ?? (referrerPolicy ? <img referrerPolicy={referrerPolicy} /> : undefined)}
       {...props}
     />
   )

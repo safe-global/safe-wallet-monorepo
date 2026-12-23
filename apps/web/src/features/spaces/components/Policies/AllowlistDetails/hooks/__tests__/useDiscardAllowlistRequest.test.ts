@@ -17,11 +17,11 @@ jest.mock('@/services/exceptions', () => ({
 const SPACE_ID = faker.string.uuid()
 const DAY = 86_400
 
-const expiredEdit = (root: string) => {
+const expiredSetup = (root: string) => {
   const nowSeconds = Math.floor(Date.now() / 1_000)
   return {
     ...mockActiveAllowlist(),
-    scheduledChange: { operation: 'update', appliesAt: nowSeconds - 8 * DAY, expiresAt: nowSeconds - DAY, root },
+    scheduledChange: { operation: 'create', appliesAt: nowSeconds - 8 * DAY, expiresAt: nowSeconds - DAY, root },
   } as const
 }
 
@@ -40,7 +40,7 @@ const answerDelete = (status: number) => {
 }
 
 const renderDiscard = (root: string) =>
-  renderHook(() => useDiscardAllowlistRequest(expiredEdit(root)), {
+  renderHook(() => useDiscardAllowlistRequest(expiredSetup(root)), {
     routerProps: { query: { spaceId: SPACE_ID } },
   })
 

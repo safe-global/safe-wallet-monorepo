@@ -25,6 +25,7 @@ import type { ApplyAllowlistFlowData } from '../ApplyAllowlistFlow/types'
 import { applyAllowlistRequest } from './applyAllowlistRequest'
 import { entryFor } from './allowlistEntries'
 import { toAllowlistChangeId } from './mapAllowlists'
+import { toQueuedTransactionFields } from './queuedTransactionFields'
 import { toPolicyToken } from './toPolicyToken'
 
 type MapOptions = {
@@ -113,11 +114,7 @@ export const mapDelayedGuardRequest = (
         ...base,
         status: 'pending',
         operation,
-        safeTxHash: dto.transaction.safeTxHash,
-        nonce: dto.transaction.nonce,
-        confirmationsSubmitted: dto.transaction.confirmations,
-        confirmationsRequired: dto.transaction.confirmationsRequired,
-        proposedAt: dto.transaction.proposedAt,
+        ...toQueuedTransactionFields(dto.transaction),
         expiresAt: dto.expiresAt ?? undefined,
         step: dto.status === 'configuration-in-signing' ? 'request' : 'apply',
         root: dto.root,
