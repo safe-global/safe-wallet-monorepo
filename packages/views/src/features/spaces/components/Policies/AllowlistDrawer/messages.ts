@@ -81,10 +81,12 @@ export const PARTLY_ENABLED_REMOVE_HELPER = 'To fix this, remove the allowlist a
 
 export const PARTLY_ENABLED_REMOVE_GUARD_HELPER = 'To fix this, remove the guard and set the allowlist up again.'
 
+export const OWNERS_UNCHECKED_CONSEQUENCE = 'the owners can still send any token to any address'
+
 export const partlyEnabledBannerLine = (missingSlot: GuardSlotName): string =>
   missingSlot === 'module'
     ? `Allowlist not fully applied: the Safe policy guard isn't set as the module guard, so transactions sent through modules skip it. ${PARTLY_ENABLED_REMOVE_HELPER}`
-    : `Allowlist not fully applied: the Safe policy guard isn't set as the transaction guard, so the owners can still send any token to any address. ${PARTLY_ENABLED_REMOVE_GUARD_HELPER}`
+    : `Allowlist not fully applied: the Safe policy guard isn't set as the transaction guard, so ${OWNERS_UNCHECKED_CONSEQUENCE}. ${PARTLY_ENABLED_REMOVE_GUARD_HELPER}`
 
 export const REMOVE_CONNECT_HELPER = 'Connect a signer or proposer wallet to remove this allowlist.'
 

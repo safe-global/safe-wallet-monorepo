@@ -1,6 +1,7 @@
 import { formatTimeUntil, formatUtcDayTime } from '@safe-global/utils/utils/date'
 import type { PolicyStatusVariant } from './components/PolicyStatusChip'
 import type { GuardSlotName } from '@safe-global/views/features/spaces/components/Policies/types'
+import { OWNERS_UNCHECKED_CONSEQUENCE } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 
 /** The states of a recipient allowlist that have a status of their own. */
 export type AllowlistState =
@@ -144,7 +145,7 @@ export const GUARD_REMOVAL_TOOLTIP =
 export const missingGuardSlotTooltip = (slot: GuardSlotName): string =>
   slot === 'module'
     ? "The Safe policy guard isn't set as the module guard, so transactions sent through modules skip the allowlist."
-    : "The Safe policy guard isn't set as the transaction guard, so the owners can still send any token to any address."
+    : `The Safe policy guard isn't set as the transaction guard, so ${OWNERS_UNCHECKED_CONSEQUENCE}.`
 
 export const PROCESSING_TOOLTIP = 'The transaction is executed. It can take a moment to show here.'
 

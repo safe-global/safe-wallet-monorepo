@@ -12,7 +12,7 @@ import { getDefaultFallbackHandlerAddress } from '@/features/policy-guard/public
 import AllowlistTransactionCalls from '../RecipientAllowlistFlow/ReviewStep/AllowlistTransactionCalls'
 import { useBuildRemoveGuardTransaction } from './useBuildRemoveGuardTransaction'
 
-/** The last transaction of a removal: it takes the guard off both slots and sets the CompatibilityFallbackHandler. */
+/** Takes the guard off both slots and sets the CompatibilityFallbackHandler. */
 const ReviewRemoveGuard = ({ children, ...props }: ReviewTransactionProps): ReactElement => {
   const { safeTx } = useContext(SafeTxContext)
   const scope = useSafeScope()

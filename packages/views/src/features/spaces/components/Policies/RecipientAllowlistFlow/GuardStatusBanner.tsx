@@ -4,7 +4,10 @@ import { Typography } from '@safe-global/views/components/ui/typography'
 import { MIN_POLICY_GUARD_SAFE_VERSION } from '@safe-global/utils/features/policy-guard/constants'
 import StatusAlert from '@safe-global/views/components/common/StatusAlert'
 import type { GuardSlotName } from '@safe-global/views/features/spaces/components/Policies/types'
-import { PARTLY_ENABLED_REMOVE_HELPER } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
+import {
+  OWNERS_UNCHECKED_CONSEQUENCE,
+  PARTLY_ENABLED_REMOVE_HELPER,
+} from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import ShortAddress from './ShortAddress'
 
 /** The policy guard states, plus what a read adds: still reading, failed, or a Safe CGW doesn't know yet. */
@@ -161,8 +164,8 @@ const GuardStatusBanner = ({
         />
       ) : (
         <Banner variant="warning" title="The Safe policy guard is only partly enabled">
-          It checks transactions sent through modules, but the transaction guard slot isn&apos;t set, so the owners can
-          still send any token to any address. This setup sets the transaction guard.
+          It checks transactions sent through modules, but the transaction guard slot isn&apos;t set, so{' '}
+          {OWNERS_UNCHECKED_CONSEQUENCE}. This setup sets the transaction guard.
         </Banner>
       )
 

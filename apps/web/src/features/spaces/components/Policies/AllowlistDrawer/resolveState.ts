@@ -133,7 +133,7 @@ export type UnenforcedAllowlistDrawerState = {
   bannerLine2: string
 }
 
-/** The guard holds one slot and no flow fills the other, so the way out is to remove what is there. */
+/** The guard holds one slot, and the way out is to remove what is there. */
 export type PartlyEnabledAllowlistDrawerState = {
   kind: 'unenforced'
   action: 'remove' | 'remove-guard' | 'connect'
