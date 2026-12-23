@@ -30,9 +30,28 @@ import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { type SafeVersion } from '@safe-global/types-kit'
 import { getLatestSafeVersion } from '@safe-global/utils/utils/chains'
 import type { SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
-const toNetworkAddressList = (addresses: string | string[]) => (Array.isArray(addresses) ? addresses : [addresses])
+import {
+  findMasterCopyFlavour,
+  getChainAgnosticAddress,
+  hasMatchingDeployment,
+  toNetworkAddressList,
+  type DeploymentGetter,
+  type DeploymentType,
+  type MasterCopyFlavour,
+} from '@safe-global/utils/services/contracts/deploymentLookups'
 
-export type DeploymentType = 'canonical' | 'eip155' | 'zksync'
+export {
+  getCanonicalMultiSendCallOnlyAddress,
+  getChainAgnosticAddress,
+  getDeploymentAddresses,
+  hasMatchingDeployment,
+  isCanonicalDeployment,
+  isChainAgnosticVersion,
+  isEraVmChain,
+  type DeploymentType,
+  type MasterCopyFlavour,
+} from '@safe-global/utils/services/contracts/deploymentLookups'
+
 type DeploymentRecord = Record<string, { address: string; codeHash: string }>
 
 const SAFE_L2_CODE_HASHES = new Set<string>(
@@ -102,90 +121,12 @@ export const getCanonicalOrFirstAddress = (
 }
 
 /**
- * Returns an address for a deployment, preferring the requested deploymentType when
- * it is actually registered for the chainId, falling back to the chain's first
- * networkAddress, then to the deployment-type address for unregistered chains.
- *
- * This matters when a chain lists multiple addresses for the same contract (e.g.
- * Lens and zkSync Era list both the canonical and zksync MultiSendCallOnly) — the
- * caller's `deploymentType` disambiguates which one the caller's Safe master copy
- * aligns with. A canonical (EVM bytecode) Safe cannot delegatecall into an EraVM
- * aux contract and vice versa.
- */
-export const getChainAgnosticAddress = (
-  deployment: SingletonDeploymentV2 | undefined,
-  chainId: string,
-  deploymentType: DeploymentType = 'canonical',
-): string | undefined => {
-  if (!deployment) {
-    return undefined
-  }
-
-  const deploymentTypeAddress = deployment.deployments?.[deploymentType]?.address
-  const networkAddresses = toNetworkAddressList(deployment.networkAddresses?.[chainId] ?? [])
-
-  // 1. Prefer the requested deployment-type address if it's registered for this chain.
-  if (
-    deploymentTypeAddress &&
-    networkAddresses.some((networkAddress) => sameAddress(networkAddress, deploymentTypeAddress))
-  ) {
-    return deploymentTypeAddress
-  }
-
-  // 2. Prefer the chain-agnostic deployment-type address. Covers unregistered chains
-  //    and, crucially, chains whose networkAddresses list the OTHER flavour only —
-  //    falling back to networkAddresses[0] there would return the wrong flavour and
-  //    cause EVM↔EraVM delegatecall mismatches (see Lens / zkSync canonical handling).
-  if (deploymentTypeAddress) {
-    if (networkAddresses.length > 0) {
-      console.warn(
-        `[getChainAgnosticAddress] chain ${chainId} does not register the ${deploymentType} address; ` +
-          `falling back to the chain-agnostic deployment address`,
-      )
-    }
-    return deploymentTypeAddress
-  }
-
-  // 3. Last resort: chain has entries but no deployment-type address at all.
-  return networkAddresses[0]
-}
-
-/**
  * Safe versions whose canonical companion deployments (CompatibilityFallbackHandler,
  * MultiSend, SignMessageLib, …) the app trusts. Only 1.3.0+ is listed — earlier
  * versions shipped different or no canonical companion contracts. Extend this when
  * a new Safe version's contracts are rolled out.
  */
 export const TRUSTED_DEPLOYMENT_VERSIONS: SafeVersion[] = ['1.3.0', '1.4.1', '1.5.0']
-
-/**
- * Checks if any of the deployments returned by the `getDeployments` function for the given `network` and `versions` contain a deployment for the `contractAddress`
- *
- * @param getDeployments function to get the contract deployments
- * @param contractAddress address that should be included in the deployments
- * @param network chainId that is getting checked
- * @param versions supported Safe versions
- * @returns true if a matching deployment was found
- */
-export const hasMatchingDeployment = (
-  getDeployments: (filter?: DeploymentFilter) => SingletonDeploymentV2 | undefined,
-  contractAddress: string,
-  network: string,
-  versions: SafeVersion[],
-): boolean =>
-  getDeploymentAddresses(getDeployments, network, versions).some((deployedAddress) =>
-    sameAddress(deployedAddress, contractAddress),
-  )
-
-/** Every address the deployments returned by `getDeployments` list on `network` for the given `versions`. */
-export const getDeploymentAddresses = (
-  getDeployments: (filter?: DeploymentFilter) => SingletonDeploymentV2 | undefined,
-  network: string,
-  versions: SafeVersion[],
-): string[] =>
-  versions.flatMap((version) =>
-    toNetworkAddressList(getDeployments({ version, network })?.networkAddresses[network] ?? []),
-  )
 
 export type OfficialFallbackHandlerType = 'compatibility' | 'extensible' | 'token-callback'
 
@@ -368,82 +309,6 @@ export const getCreateCallContractDeployment = (chain: Chain, safeVersion: SafeS
 }
 
 /**
- * zkSync Era uses different bytecode formats:
- * - EVM bytecode (canonical deployments) - standard Solidity compiled
- * - EraVM bytecode (zkSync-specific deployments) - zksolc compiled
- *
- * EVM contracts cannot delegatecall to EraVM contracts, so Safes using canonical
- * mastercopies must use canonical auxiliary contracts (MultiSend, SignMessageLib, etc.)
- */
-
-/**
- * A chain is EraVM-backed if safe-deployments registers the `zksync` deployment
- * address for that chain in networkAddresses[chainId] for the given singleton
- * version. This generalizes the prior hard-coded zkSync Era mainnet check so that
- * any zk-stack chain (Lens, zkSync Sepolia, etc.) is handled uniformly.
- */
-export const isEraVmChain = (chainId: string, version: SafeState['version']): boolean => {
-  // Safe versions in this codebase can include metadata like `1.3.0+L2`; strip before
-  // calling safe-deployments getters which match the bare version only.
-  const [safeVersion] = (version ?? '1.3.0').split('+')
-  const l2 = getSafeL2SingletonDeployments({ version: safeVersion })
-  const l1 = getSafeSingletonDeployments({ version: safeVersion })
-
-  return [l2, l1].some((deployment) => {
-    if (!deployment) {
-      return false
-    }
-    const zksyncAddress = deployment.deployments?.zksync?.address
-    if (!zksyncAddress) {
-      return false
-    }
-    const networkAddresses = toNetworkAddressList(deployment.networkAddresses?.[chainId] ?? [])
-    return networkAddresses.some((networkAddress) => sameAddress(networkAddress, zksyncAddress))
-  })
-}
-
-/**
- * Checks if an implementation address is a canonical (EVM bytecode) Safe deployment
- * on an EraVM-backed chain. EVM contracts cannot delegatecall into EraVM contracts,
- * so Safes whose master copy is canonical need canonical aux contracts too —
- * regardless of whether CGW flags the chain with `zk: true`.
- */
-export const isCanonicalDeployment = (
-  implementationAddress: string,
-  chainId: string,
-  version: SafeState['version'],
-): boolean => {
-  if (!implementationAddress) {
-    return false
-  }
-  if (!isEraVmChain(chainId, version)) {
-    return false
-  }
-
-  const [safeVersion] = (version ?? '1.3.0').split('+')
-
-  const deployments: (SingletonDeploymentV2 | undefined)[] = [
-    getSafeL2SingletonDeployments({ version: safeVersion }),
-    getSafeSingletonDeployments({ version: safeVersion }),
-  ]
-
-  return deployments.some((deployment) => {
-    const canonicalAddress = deployment?.deployments?.canonical?.address
-    return canonicalAddress ? sameAddress(implementationAddress, canonicalAddress) : false
-  })
-}
-
-/**
- * Gets the canonical MultiSendCallOnly address for a given version.
- * Used when a Safe on zkSync uses a canonical (EVM bytecode) mastercopy.
- */
-export const getCanonicalMultiSendCallOnlyAddress = (version: SafeState['version']): string | undefined => {
-  const [safeVersion] = (version ?? '1.3.0').split('+')
-  const deployment = getMultiSendCallOnlyDeployments({ version: safeVersion })
-  return deployment?.deployments.canonical?.address
-}
-
-/**
  * Gets the canonical MultiSend address for a given version.
  * Used when a Safe on zkSync uses a canonical (EVM bytecode) mastercopy.
  */
@@ -452,8 +317,6 @@ export const getCanonicalMultiSendAddress = (version: SafeState['version']): str
   const deployment = getMultiSendDeployments({ version: safeVersion })
   return deployment?.deployments.canonical?.address
 }
-
-type DeploymentGetter = (filter?: DeploymentFilter) => SingletonDeploymentV2 | undefined
 
 type AuxiliaryContractField = keyof Pick<
   ContractNetworkConfig,
@@ -476,16 +339,6 @@ const BASE_DEPLOYMENT_GETTERS: Record<AuxiliaryContractField, DeploymentGetter> 
   simulateTxAccessorAddress: getSimulateTxAccessorDeployments,
 }
 
-const CHAIN_AGNOSTIC_VERSIONS = '>=1.4.1'
-
-export const isChainAgnosticVersion = (version: string | null | undefined): boolean => {
-  if (!version) {
-    return false
-  }
-  const [cleanVersion] = version.split('+')
-  return semverSatisfies(cleanVersion, CHAIN_AGNOSTIC_VERSIONS)
-}
-
 /**
  * Resolves all contract addresses chain-agnostically by version + deployment type.
  * Works for any chain without needing safe-deployments to register it.
@@ -494,11 +347,6 @@ export const isChainAgnosticVersion = (version: string | null | undefined): bool
  * Missing auxiliary contracts are logged as warnings and omitted from the result —
  * the SDK will still init but may fail for operations that need the missing contract.
  */
-export type MasterCopyFlavour = {
-  deploymentType: DeploymentType
-  isL1: boolean
-}
-
 /**
  * Detects the deployment type AND L1/L2 flavour of a Safe master copy by matching
  * its address against the canonical / zksync / eip155 singleton deployments for
@@ -524,36 +372,7 @@ export const getDeploymentTypeForMasterCopy = (
   implementation: string | undefined,
   version: string,
   defaults: MasterCopyFlavour = { deploymentType: 'canonical', isL1: false },
-): MasterCopyFlavour => {
-  if (!implementation) {
-    return defaults
-  }
-  const [cleanVersion] = version.split('+')
-
-  const tables: Array<{ getter: DeploymentGetter; isL1: boolean }> = [
-    { getter: getSafeL2SingletonDeployments, isL1: false },
-    { getter: getSafeSingletonDeployments, isL1: true },
-  ]
-
-  for (const { getter, isL1 } of tables) {
-    const deployment = getter({ version: cleanVersion })
-    if (!deployment?.deployments) {
-      continue
-    }
-    const { canonical, zksync, eip155 } = deployment.deployments
-    if (zksync?.address && sameAddress(implementation, zksync.address)) {
-      return { deploymentType: 'zksync', isL1 }
-    }
-    if (eip155?.address && sameAddress(implementation, eip155.address)) {
-      return { deploymentType: 'eip155', isL1 }
-    }
-    if (canonical?.address && sameAddress(implementation, canonical.address)) {
-      return { deploymentType: 'canonical', isL1 }
-    }
-  }
-
-  return defaults
-}
+): MasterCopyFlavour => findMasterCopyFlavour(implementation, version) ?? defaults
 
 export const resolveChainAgnosticContractAddresses = (
   chainId: string,

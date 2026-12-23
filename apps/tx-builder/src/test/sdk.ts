@@ -1,6 +1,6 @@
 import type { PropsWithChildren } from 'react'
 import type SafeAppsSDK from '@safe-global/safe-apps-sdk'
-import type { ChainInfo, SafeInfo } from '@safe-global/safe-apps-sdk'
+import type { ChainInfo, SafeInfo, SafeInfoExtended } from '@safe-global/safe-apps-sdk'
 
 export const SAFE_INFO: SafeInfo = {
   safeAddress: '0x4DD4cB2299E491E1B469245DB589ccB2B16d7bde',
@@ -41,6 +41,7 @@ const LATEST_BLOCK = {
 
 export const fakeSdk = {
   safe: {
+    getInfo: jest.fn<Promise<SafeInfoExtended>, []>(),
     getChainInfo: jest.fn(async () => CHAIN_INFO),
     requestAddressBook: jest.fn(async () => []),
   },

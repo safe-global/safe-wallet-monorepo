@@ -19,6 +19,7 @@ import {
   isL2MasterCopyCodeHash,
   resolveChainAgnosticContractAddresses,
 } from '@safe-global/utils/services/contracts/deployments'
+import { resolveMultiSendCallOnlyAddress } from '@safe-global/utils/services/contracts/deploymentLookups'
 import { logError, Errors } from '@/services/exceptions'
 // Imported from `context` directly so this always-loaded module depends on nothing but the React context.
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
@@ -128,11 +129,9 @@ export const initSafeSDK = async ({
     isL1SafeSingleton = true
   }
 
-  // zkSync Safes using a canonical (EVM bytecode) master copy cannot delegatecall
-  // the zksync-specific (EraVM) MultiSend/MultiSendCallOnly, so force the canonical
-  // aux-contract addresses. Only runs for versions below the chain-agnostic threshold
-  // (<1.4.1); for >=1.4.1 the chain-agnostic resolver already picks the correct flavour
-  // from the master copy, and a second writer on the same fields would only risk drift.
+  // A canonical (EVM bytecode) master copy cannot delegatecall the EraVM MultiSend contracts; below 1.4.1
+  // the chain-agnostic resolver does not run, so force the canonical ones. For deployed Safes,
+  // resolveMultiSendCallOnlyAddress decides multiSendCallOnlyAddress when it returns a value.
   if (!isChainAgnosticVersion(safeVersion) && isCanonicalDeployment(implementation, chainId, safeVersion)) {
     const canonicalMultiSendCallOnly = getCanonicalMultiSendCallOnlyAddress(safeVersion)
     const canonicalMultiSend = getCanonicalMultiSendAddress(safeVersion)
@@ -157,6 +156,14 @@ export const initSafeSDK = async ({
       })
     }
     return
+  }
+
+  const multiSendCallOnlyAddress = resolveMultiSendCallOnlyAddress({ chainId, safeVersion, implementation })
+  if (multiSendCallOnlyAddress) {
+    contractNetworks = {
+      ...contractNetworks,
+      [chainId]: { ...contractNetworks?.[chainId], multiSendCallOnlyAddress },
+    }
   }
 
   return Safe.init({
