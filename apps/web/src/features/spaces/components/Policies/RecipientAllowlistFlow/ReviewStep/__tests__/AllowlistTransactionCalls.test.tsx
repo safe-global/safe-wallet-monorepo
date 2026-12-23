@@ -3,7 +3,6 @@ import { encodeMultiSendData } from '@safe-global/protocol-kit'
 import { OperationType, type MetaTransactionData } from '@safe-global/types-kit'
 import { AbiCoder, Interface } from 'ethers'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
-import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { fireEvent, render, screen, within } from '@/tests/test-utils'
 import { safeTxBuilder, safeTxDataBuilder } from '@/tests/builders/safeTx'
 import { POLICY_GUARD_NAME } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
@@ -153,7 +152,7 @@ describe('AllowlistTransactionCalls', () => {
 
     fireEvent.click(screen.getByTestId('action-item'))
 
-    expect(screen.getByTestId('allowlist-rule')).toHaveTextContent(shortenAddress(OTHER))
+    expect(screen.getByTestId('allowlist-rule')).toHaveTextContent(OTHER)
   })
 
   it('should, when a rule revokes one recipient and allows another, mark the allowed one as added and the revoked one as removed', () => {
@@ -176,7 +175,7 @@ describe('AllowlistTransactionCalls', () => {
     fireEvent.click(screen.getByTestId('action-item'))
 
     const [allowed, revoked] = screen.getAllByTestId('allowlist-recipient')
-    expect(allowed).toHaveTextContent(shortenAddress(OTHER))
+    expect(allowed).toHaveTextContent(OTHER)
     expect(within(allowed).getByTestId('change-marker-added')).toBeInTheDocument()
     expect(revoked).toHaveTextContent('Alice')
     expect(within(revoked).getByTestId('change-marker-removed')).toBeInTheDocument()

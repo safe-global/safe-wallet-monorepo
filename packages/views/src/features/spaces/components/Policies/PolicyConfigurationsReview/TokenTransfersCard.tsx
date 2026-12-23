@@ -10,13 +10,20 @@ import type { ReviewTokenTransfers } from './types'
 const TokenTransfersCard = ({
   symbol,
   address,
+  addressValue,
   icon,
   change,
   recipients,
   contractData,
 }: Omit<ReviewTokenTransfers, 'id'>): ReactElement => (
   <div data-testid="allowlist-rule">
-    <TokenRecipientsIsland icon={icon} symbol={symbol} address={address} badge={<ChangeMarker change={change} />}>
+    <TokenRecipientsIsland
+      icon={icon}
+      symbol={symbol}
+      address={address}
+      addressValue={addressValue}
+      badge={<ChangeMarker change={change} />}
+    >
       {recipients.map((recipient, index) => (
         <IslandRecipient key={`${recipient.address}-${index}`} badge={<ChangeMarker change={recipient.change} />}>
           {recipient.identity}

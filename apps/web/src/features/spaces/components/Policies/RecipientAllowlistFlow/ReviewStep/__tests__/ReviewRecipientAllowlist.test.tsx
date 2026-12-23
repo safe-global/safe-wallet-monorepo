@@ -479,10 +479,11 @@ describe('ReviewRecipientAllowlist', () => {
     expect(within(native).getAllByTestId('allowlist-recipient')).not.toHaveLength(0)
   })
 
-  it("should, when a first setup's rules are expanded, show the token rule as the token beside its short address, with its recipients", () => {
+  it("should, when a first setup's rules are expanded, show the token rule as the token with its full address, with its recipients", () => {
     const { token } = expandFirstSetupRules()
 
-    expect(within(token).getByTestId('allowlist-token')).toHaveTextContent(`USDC${shortenAddress(USDC)}`)
+    expect(within(token).getByTestId('allowlist-token')).toHaveTextContent(/^USDC/)
+    expect(within(token).getByTestId('allowlist-token-address')).toHaveTextContent(USDC)
     expect(within(token).getAllByTestId('allowlist-recipient')).not.toHaveLength(0)
   })
 
@@ -588,8 +589,8 @@ describe('ReviewRecipientAllowlist', () => {
     fireEvent.click(screen.getAllByTestId('action-item')[0])
 
     const [erc20Rule] = screen.getAllByTestId('allowlist-rule')
-    expect(erc20Rule).toHaveTextContent(shortenAddress(OTHER))
-    expect(erc20Rule).not.toHaveTextContent(shortenAddress(RECIPIENT))
+    expect(erc20Rule).toHaveTextContent(OTHER)
+    expect(erc20Rule).not.toHaveTextContent(RECIPIENT)
   })
 
   it('should, when the configurations in memory differ from the signed first setup, list the rules its calldata configures', () => {
@@ -605,8 +606,8 @@ describe('ReviewRecipientAllowlist', () => {
     fireEvent.click(screen.getAllByTestId('action-item')[0])
 
     const [erc20Rule] = screen.getAllByTestId('allowlist-rule')
-    expect(erc20Rule).toHaveTextContent(shortenAddress(OTHER))
-    expect(erc20Rule).not.toHaveTextContent(shortenAddress(RECIPIENT))
+    expect(erc20Rule).toHaveTextContent(OTHER)
+    expect(erc20Rule).not.toHaveTextContent(RECIPIENT)
   })
 
   it('should, when the signed request commits to another root than the configurations in memory, list no rules', () => {

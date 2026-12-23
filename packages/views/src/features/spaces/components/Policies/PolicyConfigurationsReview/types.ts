@@ -13,6 +13,8 @@ export type ReviewTokenTransfers = {
   id: string
   /** The token's contract, which the native asset does not have. */
   address?: string
+  /** The token's contract as the app renders it, in full; without it, the address is shown short. */
+  addressValue?: ReactNode
   symbol: string
   icon: ReactNode
   change?: ConfigurationChange
