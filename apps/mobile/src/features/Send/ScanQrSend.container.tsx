@@ -2,14 +2,9 @@ import { useCallback, useRef, useState } from 'react'
 import { Text } from 'tamagui'
 import type { Code } from 'react-native-vision-camera'
 import { useFocusEffect } from 'expo-router'
-import {
-  QrCamera,
-  ScanErrorOverlay,
-  resolveScannedAddress,
-  INVALID_ADDRESS_MESSAGE,
-  useCameraPermissionFlow,
-} from '@/src/components/Camera'
+import { QrCamera, ScanErrorOverlay, useCameraPermissionFlow } from '@/src/components/Camera'
 import { useScannedAddressToSend } from './hooks/useScannedAddressToSend'
+import { NOT_AN_ADDRESS } from './services/scannedRecipient'
 
 const headingForPermission = (permission: ReturnType<typeof useCameraPermissionFlow>['permission']): string => {
   switch (permission) {
@@ -42,7 +37,7 @@ export function ScanQrSendContainer() {
   const hasScanned = useRef(false)
   const [isCameraActive, setIsCameraActive] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const { warnChainMismatch, navigateToRecipient } = useScannedAddressToSend()
+  const { resolveRecipient, navigateToRecipient } = useScannedAddressToSend()
 
   // Read the latest error inside the focus effect without listing it in deps (which would re-run the
   // effect and fight the live state).
@@ -71,22 +66,21 @@ export function ScanQrSendContainer() {
       }
 
       const code = codes[0].value || ''
-      const resolved = resolveScannedAddress(code)
+      const recipient = resolveRecipient(code) ?? NOT_AN_ADDRESS
 
-      if (!resolved) {
+      if (!recipient.ok) {
         // Surface the failure on the lens (camera off until Try again), mirroring the
         // WalletConnect scanner, instead of a transient toast.
-        setErrorMessage(INVALID_ADDRESS_MESSAGE)
+        setErrorMessage(recipient.error)
         setIsCameraActive(false)
         return
       }
 
-      warnChainMismatch(resolved.prefix)
       hasScanned.current = true
       setIsCameraActive(false)
-      navigateToRecipient(resolved.address)
+      navigateToRecipient(recipient.address)
     },
-    [isCameraActive, warnChainMismatch, navigateToRecipient],
+    [isCameraActive, resolveRecipient, navigateToRecipient],
   )
 
   const handleActivateCamera = useCallback(() => {

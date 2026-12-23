@@ -2,17 +2,16 @@ import type React from 'react'
 import { fireEvent, render } from '@/src/tests/test-utils'
 import type { CameraPermissionStatus } from 'react-native-vision-camera'
 import { WalletConnectScanContainer } from '../WalletConnectScan.container'
-import type { ScanStatus } from '../../hooks/useWalletConnectScan'
+import type { AddressScanOutcome, ScanStatus } from '../../hooks/useWalletConnectScan'
 
 const mockPush = jest.fn()
 jest.mock('expo-router', () => ({ router: { push: (p: string) => mockPush(p) } }))
 
-const mockWarnChainMismatch = jest.fn()
 const mockNavigateToRecipient = jest.fn()
-const mockResolveScannedAddress = jest.fn()
+const mockResolveRecipient = jest.fn()
 jest.mock('@/src/features/Send/hooks/useScannedAddressToSend', () => ({
   useScannedAddressToSend: () => ({
-    warnChainMismatch: mockWarnChainMismatch,
+    resolveRecipient: mockResolveRecipient,
     navigateToRecipient: mockNavigateToRecipient,
   }),
 }))
@@ -39,9 +38,9 @@ const baseHook: {
   onActivateCamera: jest.fn(),
 }
 
-const mockUseScan = jest.fn((_opts?: { onAddressScanned?: (raw: string) => boolean }) => baseHook)
+const mockUseScan = jest.fn((_opts?: { onAddressScanned?: (raw: string) => AddressScanOutcome }) => baseHook)
 jest.mock('../../hooks/useWalletConnectScan', () => ({
-  useWalletConnectScan: (opts?: { onAddressScanned?: (raw: string) => boolean }) => mockUseScan(opts),
+  useWalletConnectScan: (opts?: { onAddressScanned?: (raw: string) => AddressScanOutcome }) => mockUseScan(opts),
 }))
 
 const lastOnAddressScanned = () => mockUseScan.mock.calls[mockUseScan.mock.calls.length - 1][0]?.onAddressScanned
@@ -75,7 +74,6 @@ jest.mock('@/src/components/Camera', () => {
         </Pressable>
       </>
     ),
-    resolveScannedAddress: (raw: string) => mockResolveScannedAddress(raw),
   }
 })
 
@@ -119,21 +117,30 @@ describe('WalletConnectScanContainer', () => {
   })
 
   it('routes a scanned address into the Send flow and reports it handled', () => {
-    mockResolveScannedAddress.mockReturnValue({ address: '0xabc', prefix: 'gno' })
+    mockResolveRecipient.mockReturnValue({ ok: true, address: '0xabc' })
     render(<WalletConnectScanContainer />)
 
     const onAddressScanned = lastOnAddressScanned()
-    expect(onAddressScanned?.('gno:0xabc')).toBe(true)
-    expect(mockWarnChainMismatch).toHaveBeenCalledWith('gno')
+    expect(onAddressScanned?.('gno:0xabc')).toEqual({ handled: true })
     expect(mockNavigateToRecipient).toHaveBeenCalledWith('0xabc', 'replace')
   })
 
-  it('reports a non-address code as not handled and does not navigate', () => {
-    mockResolveScannedAddress.mockReturnValue(null)
+  it('reports an address on another network as rejected with its reason and does not navigate', () => {
+    const error = 'This address is for another network (gno). Your Safe is on Ethereum.'
+    mockResolveRecipient.mockReturnValue({ ok: false, error })
     render(<WalletConnectScanContainer />)
 
     const onAddressScanned = lastOnAddressScanned()
-    expect(onAddressScanned?.('https://example.com')).toBe(false)
+    expect(onAddressScanned?.('gno:0xabc')).toEqual({ handled: false, error })
+    expect(mockNavigateToRecipient).not.toHaveBeenCalled()
+  })
+
+  it('reports a non-address code as not handled and does not navigate', () => {
+    mockResolveRecipient.mockReturnValue(null)
+    render(<WalletConnectScanContainer />)
+
+    const onAddressScanned = lastOnAddressScanned()
+    expect(onAddressScanned?.('https://example.com')).toEqual({ handled: false })
     expect(mockNavigateToRecipient).not.toHaveBeenCalled()
   })
 })

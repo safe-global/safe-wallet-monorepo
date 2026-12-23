@@ -69,7 +69,7 @@ describe('useWalletConnectScan', () => {
   })
 
   it('delegates a non-wc code to onAddressScanned and stays scanning when handled', () => {
-    const onAddressScanned = jest.fn(() => true)
+    const onAddressScanned = jest.fn(() => ({ handled: true as const }))
     const { result } = renderHook(() => useWalletConnectScan({ onAddressScanned }))
 
     act(() => {
@@ -83,7 +83,7 @@ describe('useWalletConnectScan', () => {
   })
 
   it('ignores follow-up frames once an address scan has been handed off', () => {
-    const onAddressScanned = jest.fn(() => true)
+    const onAddressScanned = jest.fn(() => ({ handled: true as const }))
     const { result } = renderHook(() => useWalletConnectScan({ onAddressScanned }))
     const address = codes('eth:0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045')
 
@@ -98,7 +98,7 @@ describe('useWalletConnectScan', () => {
   })
 
   it('shows "Unrecognised QR code" when onAddressScanned does not handle the code', () => {
-    const onAddressScanned = jest.fn(() => false)
+    const onAddressScanned = jest.fn(() => ({ handled: false as const }))
     const { result } = renderHook(() => useWalletConnectScan({ onAddressScanned }))
 
     act(() => {
@@ -110,8 +110,22 @@ describe('useWalletConnectScan', () => {
     expect(result.current.errorMessage).toBe('Unrecognised QR code')
   })
 
+  it('shows the rejection reason when onAddressScanned recognises the code but rejects it', () => {
+    const error = 'This address is for another network (gno). Your Safe is on Ethereum.'
+    const onAddressScanned = jest.fn(() => ({ handled: false as const, error }))
+    const { result } = renderHook(() => useWalletConnectScan({ onAddressScanned }))
+
+    act(() => {
+      result.current.onScan(codes('gno:0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045'))
+    })
+
+    expect(result.current.status).toBe('error')
+    expect(result.current.errorMessage).toBe(error)
+    expect(result.current.isCameraActive).toBe(false)
+  })
+
   it('does not consult onAddressScanned for a wc: URI', () => {
-    const onAddressScanned = jest.fn(() => true)
+    const onAddressScanned = jest.fn(() => ({ handled: true as const }))
     const { result } = renderHook(() => useWalletConnectScan({ onAddressScanned }))
 
     act(() => {

@@ -9,11 +9,6 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: mockReplace, dismissTo: mockDismissTo }),
 }))
 
-const mockShow = jest.fn()
-jest.mock('@tamagui/toast', () => ({
-  useToastController: () => ({ show: mockShow }),
-}))
-
 const mockActiveChain = jest.fn()
 jest.mock('@/src/store/chains', () => ({
   ...jest.requireActual('@/src/store/chains'),
@@ -54,22 +49,20 @@ describe('useScannedAddressToSend', () => {
     expect(mockDismissTo).not.toHaveBeenCalled()
   })
 
-  it('warns when the scanned prefix does not match the active chain', () => {
-    mockActiveChain.mockReturnValue({ shortName: 'eth' })
+  it('rejects a scanned address whose prefix is for another network than the active chain', () => {
+    mockActiveChain.mockReturnValue({ chainId: '1', shortName: 'eth', chainName: 'Ethereum' })
     const { result } = renderHook(() => useScannedAddressToSend())
 
-    act(() => result.current.warnChainMismatch('gno'))
-
-    expect(mockShow).toHaveBeenCalledWith(expect.stringContaining('gno'), expect.anything())
+    expect(result.current.resolveRecipient(`gno:${VALID_ADDRESS}`)).toEqual({
+      ok: false,
+      error: expect.stringContaining('gno'),
+    })
   })
 
-  it('does not warn when the prefix matches the active chain or is absent', () => {
-    mockActiveChain.mockReturnValue({ shortName: 'eth' })
+  it('accepts a scanned address whose prefix matches the active chain', () => {
+    mockActiveChain.mockReturnValue({ chainId: '1', shortName: 'eth', chainName: 'Ethereum' })
     const { result } = renderHook(() => useScannedAddressToSend())
 
-    act(() => result.current.warnChainMismatch('eth'))
-    act(() => result.current.warnChainMismatch(undefined))
-
-    expect(mockShow).not.toHaveBeenCalled()
+    expect(result.current.resolveRecipient(`eth:${VALID_ADDRESS}`)).toEqual({ ok: true, address: VALID_ADDRESS })
   })
 })
