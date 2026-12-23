@@ -81,8 +81,8 @@ const PublicNoteBlock = ({ txDetails }: { txDetails: TransactionDetails }): Reac
     return null
   }
 
-  const creator =
-    isMultisigDetailedExecutionInfo(txDetails.detailedExecutionInfo) && txDetails.detailedExecutionInfo.proposer
+  const execution = txDetails.detailedExecutionInfo
+  const creator = isMultisigDetailedExecutionInfo(execution) && (execution.proposedByDelegate ?? execution.proposer)
 
   return (
     <NoteBlock
