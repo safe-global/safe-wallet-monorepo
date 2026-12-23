@@ -19,6 +19,32 @@ type TokenRecipientsIslandProps = {
   children: ReactNode
 }
 
+type TokenLabelProps = Pick<
+  TokenRecipientsIslandProps,
+  'symbol' | 'address' | 'addressValue' | 'shortAddressValue' | 'isRemoved'
+>
+
+const TokenLabel = ({ symbol, address, addressValue, shortAddressValue, isRemoved }: TokenLabelProps): ReactElement => (
+  <span className="flex min-w-0 flex-col">
+    <span className="flex min-w-0 items-center gap-2">
+      <Typography
+        as="span"
+        variant="paragraph-small-medium"
+        className={cn('truncate', isRemoved && 'text-muted-foreground line-through')}
+        data-testid="allowlist-token-symbol"
+      >
+        {symbol}
+      </Typography>
+      {address && !addressValue && <ShortAddress address={address} />}
+    </span>
+    {shortAddressValue && (
+      <span className={cn('flex min-w-0', isRemoved && 'line-through')} data-testid="allowlist-token-short-address">
+        {shortAddressValue}
+      </span>
+    )}
+  </span>
+)
+
 /** One token of an allowlist with its recipients, as the spending limit panel has one card per spender. */
 const TokenRecipientsIsland = ({
   icon,
@@ -35,27 +61,13 @@ const TokenRecipientsIsland = ({
       <div className="flex items-center justify-between gap-2" data-testid="allowlist-token">
         <span className="flex min-w-0 items-center gap-2">
           <span className={cn('flex shrink-0', isRemoved && 'opacity-50')}>{icon}</span>
-          <span className="flex min-w-0 flex-col">
-            <span className="flex min-w-0 items-center gap-2">
-              <Typography
-                as="span"
-                variant="paragraph-small-medium"
-                className={cn('truncate', isRemoved && 'text-muted-foreground line-through')}
-                data-testid="allowlist-token-symbol"
-              >
-                {symbol}
-              </Typography>
-              {address && !addressValue && <ShortAddress address={address} />}
-            </span>
-            {shortAddressValue && (
-              <span
-                className={cn('flex min-w-0', isRemoved && 'line-through')}
-                data-testid="allowlist-token-short-address"
-              >
-                {shortAddressValue}
-              </span>
-            )}
-          </span>
+          <TokenLabel
+            symbol={symbol}
+            address={address}
+            addressValue={addressValue}
+            shortAddressValue={shortAddressValue}
+            isRemoved={isRemoved}
+          />
         </span>
         {badge}
       </div>
