@@ -13,12 +13,17 @@ import type { NestedTxSlot } from './components/NestedTxSection/NestedTxSection'
 import type { QueueTxDrawerModel, SectionsState } from './types'
 import { TypeSectionKind } from './variants/types'
 import {
+  CONFIGURATION_UNAVAILABLE_DESCRIPTION,
+  CONFIGURATION_UNAVAILABLE_TITLE,
+} from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
+import {
   baseModel,
   conflictsModel,
   SECURITY_ISSUES,
   DEFAULT_SECTIONS,
   loadingModel,
   nestedApprovalModel,
+  POLICY_SECTIONS,
   renderStoryMenu,
   renderStoryParty,
   storyNested,
@@ -114,6 +119,38 @@ export const ContractCall: Story = {
       ...baseModel,
       header: { ...baseModel.header, title: 'Call setApprovalForAll' },
       typeSection: TYPE_SECTIONS[TypeSectionKind.CONTRACT_CALL],
+    },
+    typeIcon: <Code />,
+  },
+}
+
+/** A policy guard call lists its configurations in the drawer's own Contract call section */
+export const PolicyConfigurations: Story = {
+  args: {
+    model: {
+      ...baseModel,
+      header: { ...baseModel.header, title: 'Call requestConfiguration' },
+      typeSection: POLICY_SECTIONS.request,
+    },
+    typeIcon: <Code />,
+  },
+}
+
+/** Configurations the drawer can't show leave the default section, with one warning at the top */
+export const PolicyConfigurationsMissing: Story = {
+  args: {
+    model: {
+      ...baseModel,
+      header: { ...baseModel.header, title: 'Call requestConfiguration' },
+      alerts: [
+        {
+          id: CONFIGURATION_UNAVAILABLE_TITLE,
+          tone: 'warning',
+          title: CONFIGURATION_UNAVAILABLE_TITLE,
+          description: CONFIGURATION_UNAVAILABLE_DESCRIPTION,
+        },
+      ],
+      typeSection: { ...POLICY_SECTIONS.request, policyConfigurations: { state: 'unavailable' } },
     },
     typeIcon: <Code />,
   },

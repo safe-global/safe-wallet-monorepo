@@ -478,7 +478,7 @@ describe('Policies page with delayed allowlist requests', () => {
       await view.user.click(within(calls).getByRole('button', { name: 'Expand all' }))
 
       expect(within(calls).getAllByTestId('allowlist-rule')).toHaveLength(configurations.length)
-      expect(within(calls).getByTestId('rule-allowed-recipients')).toHaveTextContent(recipient.slice(-4))
+      expect(within(calls).getByTestId('allowlist-recipient')).toHaveTextContent(recipient.slice(-4))
     })
 
     it('should, when a signer cancels a removal in delay, open one transaction that invalidates the one root of the removal', async () => {

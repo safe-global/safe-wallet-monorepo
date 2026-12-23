@@ -1,10 +1,12 @@
 import type { Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import { TypeSectionKind } from '@safe-global/views/features/spaces/components/QueueTxDrawer/variants/types'
+import { CONFIGURATION_UNAVAILABLE_TITLE } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { multisigExecutionInfoBuilder } from '@/tests/builders/queuedTransaction'
 
 import { WARNING_LABELS } from '../../utils'
 import type { QueueTxEntry } from '../types'
 import { getAlerts, getConflicts } from './conflicts'
-import { addressInfo, customTxInfo, NATIVE, queuedTx, queueTxEntry, txAtNonce } from './test-helpers'
+import { addressInfo, customTxInfo, NATIVE, queuedTx, queueTxEntry, randomAddress, txAtNonce } from './test-helpers'
 
 const entryAt = (nonce: number, overrides: Partial<QueueTxEntry> = {}, txOverrides: Partial<Transaction> = {}) =>
   queueTxEntry(txAtNonce(nonce, txOverrides), overrides)
@@ -143,5 +145,59 @@ describe('getAlerts', () => {
     expect(getAlerts({ warnings: [WARNING_LABELS.expired] })).toEqual([
       { id: WARNING_LABELS.expired, title: WARNING_LABELS.expired, tone: 'warning', description: expect.any(String) },
     ])
+  })
+
+  describe('configurations the drawer cannot show', () => {
+    const MISSING = [
+      {
+        id: CONFIGURATION_UNAVAILABLE_TITLE,
+        title: CONFIGURATION_UNAVAILABLE_TITLE,
+        tone: 'warning',
+        description: expect.any(String),
+      },
+    ]
+    const action = (state: 'unavailable' | 'loading') => ({
+      id: state,
+      method: 'requestConfiguration',
+      to: { address: randomAddress() },
+      parameters: [],
+      policyConfigurations: { state },
+    })
+
+    it('warns about the configurations of a contract call', () => {
+      expect(
+        getAlerts({
+          warnings: [],
+          typeSection: {
+            kind: TypeSectionKind.CONTRACT_CALL,
+            rows: [],
+            policyConfigurations: { state: 'unavailable' },
+          },
+        }),
+      ).toEqual(MISSING)
+    })
+
+    it('warns once about a batch with several requests it cannot show', () => {
+      expect(
+        getAlerts({
+          warnings: [],
+          typeSection: {
+            kind: TypeSectionKind.BATCH,
+            summary: '3 actions',
+            rows: [],
+            actions: { state: 'ready', items: [action('unavailable'), action('loading'), action('unavailable')] },
+          },
+        }),
+      ).toEqual(MISSING)
+    })
+
+    it('does not warn while the configurations load', () => {
+      expect(
+        getAlerts({
+          warnings: [],
+          typeSection: { kind: TypeSectionKind.CONTRACT_CALL, rows: [], policyConfigurations: { state: 'loading' } },
+        }),
+      ).toEqual([])
+    })
   })
 })

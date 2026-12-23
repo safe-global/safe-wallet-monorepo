@@ -94,9 +94,8 @@ describe('AllowlistTransactionCalls', () => {
     fireEvent.click(screen.getAllByTestId('action-item')[0])
 
     const [rule] = screen.getAllByTestId('allowlist-rule')
-    expect(rule).toHaveTextContent('Rule 1 of 1')
-    expect(within(rule).getByText('Token withdraw allowlist')).toBeInTheDocument()
-    expect(within(rule).getByText('Alice')).toBeInTheDocument()
+    expect(within(rule).getByTestId('allowlist-recipient')).toHaveTextContent('Alice')
+    expect(within(rule).getByTestId('change-marker-added')).toBeInTheDocument()
   })
 
   it('should, when Expand all is clicked on a first setup, show the rules of the configuring call', () => {
@@ -153,12 +152,10 @@ describe('AllowlistTransactionCalls', () => {
 
     fireEvent.click(screen.getByTestId('action-item'))
 
-    const [rule] = screen.getAllByTestId('allowlist-rule')
-    expect(rule).toHaveTextContent('Rule 1 of 1')
-    expect(rule).toHaveTextContent(OTHER)
+    expect(screen.getByTestId('allowlist-rule')).toHaveTextContent(OTHER)
   })
 
-  it('should, when a rule revokes one recipient and allows another, list the revoked one only as removed', () => {
+  it('should, when a rule revokes one recipient and allows another, mark the allowed one as added and the revoked one as removed', () => {
     const PERMISSION_NONE = 0
     const PERMISSION_ALWAYS = 2
     const mixed: PolicyConfiguration = {
@@ -177,9 +174,11 @@ describe('AllowlistTransactionCalls', () => {
 
     fireEvent.click(screen.getByTestId('action-item'))
 
-    expect(screen.getByTestId('rule-removed-recipients')).toHaveTextContent('Alice')
-    expect(screen.getByTestId('rule-allowed-recipients')).not.toHaveTextContent('Alice')
-    expect(screen.getByTestId('rule-allowed-recipients')).toHaveTextContent(OTHER)
+    const [allowed, revoked] = screen.getAllByTestId('allowlist-recipient')
+    expect(allowed).toHaveTextContent(OTHER)
+    expect(within(allowed).getByTestId('change-marker-added')).toBeInTheDocument()
+    expect(revoked).toHaveTextContent('Alice')
+    expect(within(revoked).getByTestId('change-marker-removed')).toBeInTheDocument()
   })
 
   it('should, when a rule carries data that is not a recipient list, list the rule without recipients', () => {
@@ -188,8 +187,8 @@ describe('AllowlistTransactionCalls', () => {
 
     fireEvent.click(screen.getByTestId('action-item'))
 
-    expect(screen.getByTestId('allowlist-rule')).toHaveTextContent('Rule 1 of 1')
-    expect(screen.queryByTestId('rule-allowed-recipients')).not.toBeInTheDocument()
+    expect(screen.getByTestId('allowlist-rule')).toBeInTheDocument()
+    expect(screen.queryByTestId('allowlist-recipient')).not.toBeInTheDocument()
   })
 
   it('should, when the requested rules hash to the root of the request, list them', () => {
@@ -199,7 +198,7 @@ describe('AllowlistTransactionCalls', () => {
 
     fireEvent.click(screen.getByTestId('action-item'))
 
-    expect(screen.getByTestId('allowlist-rule')).toHaveTextContent('Rule 1 of 1')
+    expect(screen.getByTestId('allowlist-rule')).toBeInTheDocument()
   })
 
   it('should, when the requested configurations do not hash to the root of the request, list no rules', () => {
@@ -266,10 +265,12 @@ describe('AllowlistTransactionCalls', () => {
 
     fireEvent.click(screen.getByTestId('action-item'))
 
-    const [revoke, unbind, allowSetGuard, allowSetModuleGuard] = screen.getAllByTestId('allowlist-rule')
-    expect(within(revoke).getByText('Removed recipients')).toBeInTheDocument()
-    expect(within(revoke).getByText('Alice')).toBeInTheDocument()
-    expect(unbind).toHaveTextContent('None, the rule is deleted')
+    const [token, allowSetGuard, allowSetModuleGuard] = screen.getAllByTestId('allowlist-rule')
+    expect(within(token).getByTestId('allowlist-token')).toContainElement(
+      within(token).getAllByTestId('change-marker-removed')[0],
+    )
+    expect(within(token).getByTestId('allowlist-recipient')).toHaveTextContent('Alice')
+    expect(within(token).getAllByTestId('change-marker-removed')).toHaveLength(2)
     expect(allowSetGuard).toHaveTextContent('Always allowed')
     expect(allowSetModuleGuard).toHaveTextContent('Always allowed')
   })
@@ -288,8 +289,8 @@ describe('AllowlistTransactionCalls', () => {
     fireEvent.click(screen.getByTestId('action-item'))
 
     const rules = screen.getAllByTestId('allowlist-rule')
-    expect(rules).toHaveLength(removal.length)
-    expect(rules[rules.length - 1]).toHaveTextContent(`Rule ${removal.length} of ${removal.length}`)
+    expect(rules).toHaveLength(removal.length - 1)
+    expect(rules[rules.length - 1]).toHaveTextContent('Always allowed')
     expect(screen.queryByTestId('allowlist-configuration-mismatch')).not.toBeInTheDocument()
   })
 
@@ -301,8 +302,7 @@ describe('AllowlistTransactionCalls', () => {
     fireEvent.click(screen.getByTestId('action-item'))
 
     const rule = screen.getByTestId('allowlist-rule')
-    expect(rule).toHaveTextContent('Rule 1 of 1')
-    expect(within(rule).getByText('Alice')).toBeInTheDocument()
+    expect(within(rule).getByTestId('allowlist-recipient')).toHaveTextContent('Alice')
     expect(screen.queryByTestId('allowlist-configuration-mismatch')).not.toBeInTheDocument()
   })
 
@@ -369,7 +369,7 @@ describe('AllowlistTransactionCalls', () => {
     fireEvent.click(screen.getByTestId('action-item'))
 
     expect(document.body).not.toHaveTextContent(POLICY_GUARD_NAME)
-    expect(screen.queryByTestId('rule-allowed-recipients')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('allowlist-rule')).not.toBeInTheDocument()
   })
 
   it('should, when a delegate call goes to our guard, not name it the policy guard nor list rules', () => {
