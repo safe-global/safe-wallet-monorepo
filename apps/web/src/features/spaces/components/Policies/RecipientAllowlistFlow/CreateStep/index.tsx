@@ -36,6 +36,7 @@ import {
   markExistingAllowlists,
 } from '../utils/existingAllowlists'
 import RemoveAllowlistFlow from '../../RemoveAllowlistFlow'
+import RemoveGuardFlow from '../../RemoveGuardFlow'
 import { usePoliciesClock } from '../../hooks/usePoliciesClock'
 import { useIsEditMode } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
 import GuardStatusBanner, {
@@ -51,14 +52,12 @@ import {
   NO_ELIGIBLE_SAFES_TITLE,
   REMOVE_ALLOWLIST_LABEL,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
+import { REMOVE_GUARD_LABEL } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 
 const renderGuardAddress = (address: string, name: string) => <SafeIdentity address={address} name={name} />
 
-// With only the transaction slot, the guard rejects the setModuleGuard call that would finish the setup
-const isGuardReady = (guard: GuardStatus): boolean =>
-  guard.status === 'none' ||
-  guard.status === 'known' ||
-  (guard.status === 'partial' && guard.missingSlot === 'transaction')
+// A guard in one slot has to be removed first, which the banner offers
+const isGuardReady = (guard: GuardStatus): boolean => guard.status === 'none' || guard.status === 'known'
 
 const REVOKE_CASH_APP_URL = 'https://revoke.cash'
 
@@ -134,6 +133,11 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
   // The guard rejects this setup, so removing the Safe's allowlist is the only step left
   const allowlistToRemove =
     guard?.status === 'partial' && guard.missingSlot === 'module' ? partlyEnabledAllowlist : undefined
+  const guardToRemove = guard?.status === 'partial' && guard.missingSlot === 'transaction' ? target : undefined
+  const replaceFlow = (flow: ReactElement) => {
+    setTxFlow(undefined)
+    setTimeout(() => setTxFlow(flow))
+  }
   const isSpacePoliciesLoaded = !spacePolicies.isLoading && !spacePolicies.isError
   const hasNoAllowlist =
     isSpacePoliciesLoaded &&
@@ -233,23 +237,34 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
                 allowlistToRemove && (
                   <Button
                     variant="outline"
-                    onClick={() => {
-                      // Opening a flow over this one asks to discard it; once it is closed, nothing is left to ask about
-                      setTxFlow(undefined)
-                      setTimeout(() =>
-                        setTxFlow(
-                          <RemoveAllowlistFlow
-                            chainId={allowlistToRemove.safe.chainId}
-                            safeAddress={allowlistToRemove.safe.address}
-                            guardAddress={allowlistToRemove.enforcement.guardAddress}
-                            rules={toAllowlistRules(allowlistToRemove.data.entries)}
-                          />,
-                        ),
+                    onClick={() =>
+                      replaceFlow(
+                        <RemoveAllowlistFlow
+                          chainId={allowlistToRemove.safe.chainId}
+                          safeAddress={allowlistToRemove.safe.address}
+                          guardAddress={allowlistToRemove.enforcement.guardAddress}
+                          rules={toAllowlistRules(allowlistToRemove.data.entries)}
+                        />,
                       )
-                    }}
+                    }
                     data-testid="remove-allowlist-btn"
                   >
                     {REMOVE_ALLOWLIST_LABEL}
+                  </Button>
+                )
+              }
+              removeGuardAction={
+                guardToRemove && (
+                  <Button
+                    variant="outline"
+                    onClick={() =>
+                      replaceFlow(
+                        <RemoveGuardFlow chainId={guardToRemove.chainId} safeAddress={guardToRemove.safeAddress} />,
+                      )
+                    }
+                    data-testid="remove-guard-btn"
+                  >
+                    {REMOVE_GUARD_LABEL}
                   </Button>
                 )
               }

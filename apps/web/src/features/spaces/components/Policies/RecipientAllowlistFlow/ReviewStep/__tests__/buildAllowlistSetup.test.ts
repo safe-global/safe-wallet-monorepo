@@ -17,7 +17,7 @@ import {
   getPolicyGuardAddress,
 } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import { getTokenCallbackHandlerAddress } from '@/features/policy-guard/public/services/fallbackHandlers'
-import type { AllowlistRule, PolicyConfiguration, PolicyGuardState } from '@/features/policy-guard/public/types'
+import type { AllowlistRule, PolicyConfiguration } from '@/features/policy-guard/public/types'
 import { buildAllowlistSetup, type AllowlistSetupInput } from '../buildAllowlistSetup'
 
 const SEPOLIA = '11155111'
@@ -139,24 +139,21 @@ describe('buildAllowlistSetup', () => {
     expect(setterRules.map(({ policy }) => policy)).toEqual([ZERO_ADDRESS, ZERO_ADDRESS, ZERO_ADDRESS])
   })
 
-  it.each<PolicyGuardState>([
-    { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D },
-    { status: 'partial', missingSlot: 'transaction', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D },
-  ])(
-    'should, when the guard is $status, request the deletes of the three setter rules before the rules of the allowlist',
-    (guardState) => {
-      const { configurations } = buildAllowlistSetup(
-        input({ guardState, rules: [{ tokenAddress: USDC, recipients: [ALICE] }] }),
-      )
+  it('should, when the guard is in both slots, request the deletes of the three setter rules before the rules of the allowlist', () => {
+    const { configurations } = buildAllowlistSetup(
+      input({
+        guardState: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D },
+        rules: [{ tokenAddress: USDC, recipients: [ALICE] }],
+      }),
+    )
 
-      expect(configurations).toEqual([
-        rule(SAFE, SET_GUARD, ZERO_ADDRESS),
-        rule(SAFE, SET_MODULE_GUARD, ZERO_ADDRESS),
-        rule(SAFE, SET_FALLBACK_HANDLER, ZERO_ADDRESS),
-        rule(USDC, TRANSFER, policy('ERC20TransferPolicy'), OperationType.Call, encodeErc20TransferPolicyData([ALICE])),
-      ])
-    },
-  )
+    expect(configurations).toEqual([
+      rule(SAFE, SET_GUARD, ZERO_ADDRESS),
+      rule(SAFE, SET_MODULE_GUARD, ZERO_ADDRESS),
+      rule(SAFE, SET_FALLBACK_HANDLER, ZERO_ADDRESS),
+      rule(USDC, TRANSFER, policy('ERC20TransferPolicy'), OperationType.Call, encodeErc20TransferPolicyData([ALICE])),
+    ])
+  })
 
   it('should, when the guard holds no request with the same root, only request it', () => {
     const setup = buildAllowlistSetup(input({ heldRoots: [] }))

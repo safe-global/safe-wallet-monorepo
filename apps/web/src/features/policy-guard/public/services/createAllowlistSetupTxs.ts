@@ -7,12 +7,7 @@ import type { AllowlistSetup, PolicyConfiguration, PolicyGuardState } from '../t
 import { estimateConfigurationGas, getConfigurationLimitError, MAX_TRANSACTION_GAS } from './allowlistLimits'
 import { withFirstSetupDefaults } from '../../services/firstSetupDefaults'
 import { getTokenCallbackHandlerAddress, isTokenCallbackHandler } from './fallbackHandlers'
-import {
-  createFirstSetupTxs,
-  createRequestConfigurationTxs,
-  createSetGuardTx,
-  getConfigurationRoot,
-} from './policyGuardEncoders'
+import { createFirstSetupTxs, createRequestConfigurationTxs, getConfigurationRoot } from './policyGuardEncoders'
 
 export const createAllowlistSetupTxs = ({
   chainId,
@@ -32,9 +27,8 @@ export const createAllowlistSetupTxs = ({
   /** The roots of the requests that the guard holds for the Safe. */
   heldRoots?: string[]
 }): AllowlistSetup => {
-  // With only the transaction slot, the guard rejects the setModuleGuard call that would finish the setup
-  const isModuleGuardMissing = guardState.status === 'partial' && guardState.missingSlot === 'module'
-  if (guardState.status === 'unknown' || guardState.status === 'unsupported' || isModuleGuardMissing) {
+  // A guard in one slot has to be removed first, which the setup's first step offers
+  if (guardState.status !== 'none' && guardState.status !== 'known') {
     throw new Error(GUARD_NOT_SUPPORTED_ERROR)
   }
 
@@ -62,11 +56,5 @@ export const createAllowlistSetupTxs = ({
     }
   }
 
-  const requestTxs = createRequestConfigurationTxs(guardAddress, [setup.root], heldRoots)
-  const requests = [setup]
-  if (guardState.status === 'known') {
-    return { ...setup, txs: requestTxs, requests }
-  }
-
-  return { ...setup, txs: [...requestTxs, createSetGuardTx(safeAddress, guardAddress)], requests }
+  return { ...setup, txs: createRequestConfigurationTxs(guardAddress, [setup.root], heldRoots), requests: [setup] }
 }

@@ -71,7 +71,14 @@ export const PartlyEnabledWithoutAllowlist: Story = {
 }
 
 export const PartlyEnabledWithoutTransactionGuard: Story = {
-  args: { guard: { status: 'partial', missingSlot: 'transaction' } },
+  args: {
+    guard: { status: 'partial', missingSlot: 'transaction' },
+    removeGuardAction: (
+      <Button variant="outline" size="sm">
+        Remove guard
+      </Button>
+    ),
+  },
 }
 
 export const Unsupported: Story = { args: { guard: { status: 'unsupported' } } }

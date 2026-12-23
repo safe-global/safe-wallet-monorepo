@@ -6,6 +6,7 @@ import StatusAlert from '@safe-global/views/components/common/StatusAlert'
 import type { GuardSlotName } from '@safe-global/views/features/spaces/components/Policies/types'
 import {
   OWNERS_UNCHECKED_CONSEQUENCE,
+  PARTLY_ENABLED_REMOVE_GUARD_HELPER,
   PARTLY_ENABLED_REMOVE_HELPER,
 } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import ShortAddress from './ShortAddress'
@@ -32,6 +33,8 @@ export type GuardStatusBannerProps = {
   onRetry?: () => void
   /** Removes the Safe's allowlist, the way out when only the module guard slot is empty. */
   removeAllowlistAction?: ReactNode
+  /** Removes the guard, the way out when only the transaction guard slot is empty. */
+  removeGuardAction?: ReactNode
   /** The Space's policies are loaded and none is an allowlist on this Safe, so there is nothing to remove or retry. */
   hasNoAllowlist?: boolean
 }
@@ -131,6 +134,7 @@ const GuardStatusBanner = ({
   renderAddress,
   onRetry,
   removeAllowlistAction,
+  removeGuardAction,
   hasNoAllowlist,
 }: GuardStatusBannerProps): ReactElement | null => {
   switch (guard.status) {
@@ -163,9 +167,9 @@ const GuardStatusBanner = ({
           hasNoAllowlist={hasNoAllowlist}
         />
       ) : (
-        <Banner variant="warning" title="The Safe policy guard is only partly enabled">
-          It checks transactions sent through modules, but the transaction guard slot isn&apos;t set, so{' '}
-          {OWNERS_UNCHECKED_CONSEQUENCE}. This setup sets the transaction guard.
+        <Banner variant="destructive" title="The Safe policy guard is only partly enabled" action={removeGuardAction}>
+          It checks transactions sent through modules, but it isn&apos;t set as the transaction guard, so{' '}
+          {OWNERS_UNCHECKED_CONSEQUENCE}. {PARTLY_ENABLED_REMOVE_GUARD_HELPER}
         </Banner>
       )
 

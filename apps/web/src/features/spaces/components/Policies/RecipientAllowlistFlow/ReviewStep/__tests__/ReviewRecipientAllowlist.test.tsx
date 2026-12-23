@@ -309,7 +309,7 @@ describe('ReviewRecipientAllowlist', () => {
   })
 
   it('hides the generic decoded data and action list, since it lists the setup calls itself', () => {
-    built({ status: 'partial', missingSlot: 'transaction', guardAddress })
+    built({ status: 'known', guardAddress })
     renderReview()
 
     const review = screen.getByTestId('review-transaction')
@@ -412,10 +412,6 @@ describe('ReviewRecipientAllowlist', () => {
   it.each([
     [{ status: 'none' }, ['SafePolicyGuard: configureImmediately', 'setGuard', 'setModuleGuard', 'setFallbackHandler']],
     [{ status: 'known', guardAddress }, ['SafePolicyGuard: requestConfiguration']],
-    [
-      { status: 'partial', missingSlot: 'transaction', guardAddress },
-      ['SafePolicyGuard: requestConfiguration', 'setGuard'],
-    ],
   ] as const)('lists the actions the transaction contains for %j', (guardState, labels) => {
     built(guardState)
     renderReview()
@@ -625,7 +621,7 @@ describe('ReviewRecipientAllowlist', () => {
   })
 
   it('shows the guard a setter action sets', () => {
-    built({ status: 'partial', missingSlot: 'transaction', guardAddress })
+    built({ status: 'none' })
     renderReview()
 
     fireEvent.click(screen.getAllByTestId('action-item')[1])
@@ -633,23 +629,18 @@ describe('ReviewRecipientAllowlist', () => {
     expect(screen.getByText('guard')).toBeInTheDocument()
   })
 
-  it.each<PolicyGuardState>([
-    { status: 'known', guardAddress },
-    { status: 'partial', missingSlot: 'transaction', guardAddress },
-  ])(
-    'should, on continue with the guard $status, hand the request over for storing once it is signed',
-    (guardState) => {
-      built(guardState)
-      renderReview()
+  it('should, on continue with the guard in both slots, hand the request over for storing once it is signed', () => {
+    const guardState: PolicyGuardState = { status: 'known', guardAddress }
+    built(guardState)
+    renderReview()
 
-      fireEvent.click(screen.getByRole('button', { name: 'continue' }))
+    fireEvent.click(screen.getByRole('button', { name: 'continue' }))
 
-      const { configurations: requested, root } = setupFor(guardState)
-      expect(onNext).toHaveBeenCalledWith(
-        expect.objectContaining({ rules, configurationRequests: [{ configurations: requested, root }] }),
-      )
-    },
-  )
+    const { configurations: requested, root } = setupFor(guardState)
+    expect(onNext).toHaveBeenCalledWith(
+      expect.objectContaining({ rules, configurationRequests: [{ configurations: requested, root }] }),
+    )
+  })
 
   it('should, on continue with a first setup, hand over no request to store', () => {
     built({ status: 'none' })

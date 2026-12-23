@@ -130,13 +130,32 @@ describe('GuardStatusBanner', () => {
     expect(screen.queryByRole('button', { name: 'Remove allowlist' })).not.toBeInTheDocument()
   })
 
-  it('warns that the owners can still send anything and this setup sets the transaction guard', () => {
-    renderBanner({ status: 'partial', missingSlot: 'transaction' })
+  it('should, when only the transaction guard slot is empty, say the owners can still send anything and offer to remove the guard', () => {
+    render(
+      <GuardStatusBanner
+        guard={{ status: 'partial', missingSlot: 'transaction' }}
+        safeName="Treasury"
+        removeGuardAction={<button type="button">Remove guard</button>}
+      />,
+    )
 
-    expect(screen.getByTestId('guard-status-warning')).toBeInTheDocument()
-    expect(screen.getByText(/the owners can still send any token to any address/)).toBeInTheDocument()
-    expect(screen.getByText(/This setup sets the transaction guard/)).toBeInTheDocument()
-    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    const banner = screen.getByTestId('guard-status-destructive')
+    expect(banner).toHaveTextContent(
+      "It checks transactions sent through modules, but it isn't set as the transaction guard, so the owners can still send any token to any address. To fix this, remove the guard and set the allowlist up again.",
+    )
+    expect(screen.getByRole('button', { name: 'Remove guard' })).toBeInTheDocument()
+  })
+
+  it('should, when only the module guard slot is empty, not offer to remove the guard', () => {
+    render(
+      <GuardStatusBanner
+        guard={{ status: 'partial', missingSlot: 'module' }}
+        safeName="Treasury"
+        removeGuardAction={<button type="button">Remove guard</button>}
+      />,
+    )
+
+    expect(screen.queryByRole('button', { name: 'Remove guard' })).not.toBeInTheDocument()
   })
 
   it('names the version a Safe needs', () => {
