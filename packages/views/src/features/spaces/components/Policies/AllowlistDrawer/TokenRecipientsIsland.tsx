@@ -9,8 +9,9 @@ type TokenRecipientsIslandProps = {
   symbol: string
   /** The token's contract, shown short beside the symbol. */
   address?: string
-  /** The token's contract as the app renders it, under the symbol in place of the short address. */
+  /** The token's contract as the app renders it, on its own line in place of the short address. */
   addressValue?: ReactNode
+  shortAddressValue?: ReactNode
   /** What a change does to the token, beside it. */
   badge?: ReactNode
   isRemoved?: boolean
@@ -24,6 +25,7 @@ const TokenRecipientsIsland = ({
   symbol,
   address,
   addressValue,
+  shortAddressValue,
   badge,
   isRemoved = false,
   children,
@@ -45,15 +47,23 @@ const TokenRecipientsIsland = ({
               </Typography>
               {address && !addressValue && <ShortAddress address={address} />}
             </span>
-            {addressValue && (
-              <span className={cn('flex min-w-0', isRemoved && 'line-through')} data-testid="allowlist-token-address">
-                {addressValue}
+            {shortAddressValue && (
+              <span
+                className={cn('flex min-w-0', isRemoved && 'line-through')}
+                data-testid="allowlist-token-short-address"
+              >
+                {shortAddressValue}
               </span>
             )}
           </span>
         </span>
         {badge}
       </div>
+      {addressValue && (
+        <div className="min-w-0" data-testid="allowlist-token-address">
+          {addressValue}
+        </div>
+      )}
 
       <ul className="flex flex-col gap-3">{children}</ul>
     </div>

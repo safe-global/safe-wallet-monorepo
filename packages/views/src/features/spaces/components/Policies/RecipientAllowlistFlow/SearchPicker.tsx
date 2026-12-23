@@ -18,7 +18,6 @@ import {
 export type SearchPickerItem = {
   id: string
   label: string
-  /** Muted, after the label on the same line, e.g. a token's name after its symbol. */
   labelDetail?: string
   /** Right after the label, e.g. an info mark. */
   labelSuffix?: ReactNode
@@ -59,7 +58,6 @@ export type SearchPickerProps = {
 
 const SKELETON_ROW_COUNT = 3
 
-/** In full where the row fits it, so the whole address can be checked; shortened in a narrow one. */
 const AddressDetail = ({ address }: { address: string }): ReactElement => (
   <>
     <span className="hidden @xs:inline">{address}</span>

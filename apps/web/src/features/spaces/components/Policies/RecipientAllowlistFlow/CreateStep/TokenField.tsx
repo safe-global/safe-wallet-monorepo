@@ -53,7 +53,6 @@ const tokenIcon = ({ symbol, logoUri }: AllowlistToken): ReactElement => (
   <TokenIcon logoUri={logoUri} tokenSymbol={symbol} size={TOKEN_ICON_SIZE} />
 )
 
-/** The name beside the symbol, unless it repeats it or already is the label. */
 const tokenName = ({ symbol, name }: TokenOption): string | undefined => (symbol && name !== symbol ? name : undefined)
 
 const tokenDetail = (option: TokenOption): Pick<SearchPickerItem, 'detail' | 'isDetailAddress'> => {

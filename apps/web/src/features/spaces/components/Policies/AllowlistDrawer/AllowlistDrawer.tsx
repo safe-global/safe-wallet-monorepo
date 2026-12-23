@@ -242,7 +242,7 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
                     key={token.address}
                     icon={<TokenIcon logoUri={token.logoUri} tokenSymbol={token.symbol} size={24} />}
                     symbol={token.symbol}
-                    addressValue={
+                    shortAddressValue={
                       !sameAddress(token.address, ZERO_ADDRESS) && (
                         <TokenContractAddress
                           address={token.address}
