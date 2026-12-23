@@ -27,8 +27,8 @@ const HiddenTokenButton = ({
     <div className={css.hiddenTokenButton}>
       <Track {...ASSETS_EVENTS.SHOW_HIDDEN_ASSETS}>
         <Button
-          variant="outline"
-          className="gap-2 border border-[var(--color-border-main)] p-2"
+          variant="outline-strong"
+          size="compact"
           disabled={showHiddenAssets}
           onClick={toggleShowHiddenAssets}
           data-testid="toggle-hidden-assets"

@@ -42,7 +42,7 @@ const SendButton = ({
                       onClick={onSendClick}
                       disabled={!isOk}
                       aria-label="Send"
-                      className={`size-7 min-w-7 p-1.5 ${css.assetActionIconButton}`}
+                      className={css.assetActionIconButton}
                     >
                       <ArrowIconNW />
                     </Button>
@@ -57,8 +57,7 @@ const SendButton = ({
               variant={light ? 'secondary' : 'default'}
               onClick={onSendClick}
               disabled={!isOk}
-              // eslint-disable-next-line no-restricted-syntax -- faithful css-module port of .sendButton (h-8 + px:var(--space-2)), pixel-identical; bespoke value has no variant
-              className="h-8 px-[var(--space-2)]"
+              size="sm-roomy"
             >
               <ArrowIconNW />
               Send

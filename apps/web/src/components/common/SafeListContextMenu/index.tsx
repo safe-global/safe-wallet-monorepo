@@ -106,14 +106,13 @@ const SafeListContextMenu = ({
           render={
             <Button
               ref={triggerRef}
-              variant="ghost"
+              variant="ghost-muted"
               size="icon-sm"
               data-testid="safe-options-btn"
               onClick={(e) => {
                 e.stopPropagation()
                 e.preventDefault()
               }}
-              className="text-muted-foreground"
             />
           }
         >

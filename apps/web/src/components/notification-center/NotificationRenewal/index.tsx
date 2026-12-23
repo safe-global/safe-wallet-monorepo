@@ -39,9 +39,9 @@ const NotificationRenewal = (): ReactElement => {
         >
           {(isOk) => (
             <Button
-              variant="outline"
+              variant="outline-foreground"
               size="sm"
-              className="w-[200px] text-foreground"
+              className="w-50"
               onClick={handeSignClick}
               disabled={!isOk || isRegistering || !safe.deployed}
             >

@@ -91,4 +91,22 @@ describe('Button', () => {
 
     expect(screen.getByRole('button', { name: 'Go to Nested Safe' })).toBeDisabled()
   })
+
+  it('uppercases the label only when asked to', () => {
+    render(
+      <>
+        <Button uppercase>Max</Button>
+        <Button>Send</Button>
+      </>,
+    )
+
+    expect(screen.getByRole('button', { name: 'Max' })).toHaveClass('uppercase')
+    expect(screen.getByRole('button', { name: 'Send' })).not.toHaveClass('uppercase')
+  })
+
+  it('leaves the height to the content for the inline size', () => {
+    render(<Button size="inline">Max</Button>)
+
+    expect(screen.getByRole('button', { name: 'Max' })).not.toHaveClass(/^h-/)
+  })
 })

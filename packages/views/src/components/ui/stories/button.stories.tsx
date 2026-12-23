@@ -13,11 +13,47 @@ const meta = {
   argTypes: {
     variant: {
       control: 'select',
-      options: ['default', 'secondary', 'outline', 'ghost', 'destructive', 'surface', 'row-hover-primary', 'dashed'],
+      options: [
+        'default',
+        'secondary',
+        'outline',
+        'outline-foreground',
+        'outline-flat',
+        'outline-strong',
+        'ghost',
+        'ghost-muted',
+        'ghost-faint',
+        'ghost-underline',
+        'ghost-destructive',
+        'destructive',
+        'surface',
+        'row-hover-primary',
+        'dashed',
+      ],
     },
     size: {
       control: 'select',
-      options: ['default', '2xs', 'xs', 'sm', 'lg', 'action', 'submit', 'xl', 'icon', 'icon-sm', 'icon-xs'],
+      options: [
+        'default',
+        '2xs',
+        'xs',
+        'sm',
+        'sm-roomy',
+        'sm-tight',
+        'sm-narrow',
+        'sm-wide',
+        'inline',
+        'compact',
+        'lg',
+        'action',
+        'submit',
+        'xl',
+        'icon',
+        'icon-sm',
+        'icon-xs',
+        'icon-circle',
+        'chip',
+      ],
     },
     disabled: {
       control: 'boolean',
@@ -43,6 +79,32 @@ export const AllVariants: Story = {
           <Button variant="outline">Outline</Button>
           <Button variant="ghost">Ghost</Button>
           <Button variant="destructive">Destructive</Button>
+        </div>
+      </div>
+
+      <div>
+        <h3 className="mb-4 text-lg font-semibold">Outline and ghost treatments</h3>
+        <div className="flex flex-wrap items-center gap-4">
+          <Button variant="outline-foreground">Outline foreground</Button>
+          <Button variant="outline-flat">Outline flat</Button>
+          <Button variant="outline-strong">Outline strong</Button>
+          <Button variant="ghost-muted">Ghost muted</Button>
+          <Button variant="ghost-faint">Ghost faint</Button>
+          <Button variant="ghost-underline">Ghost underline</Button>
+          <Button variant="ghost" uppercase>
+            Uppercase
+          </Button>
+        </div>
+      </div>
+
+      <div>
+        <h3 className="mb-4 text-lg font-semibold">Compact sizes</h3>
+        <div className="flex flex-wrap items-center gap-4">
+          {(['sm-roomy', 'sm-tight', 'sm-narrow', 'sm-wide', 'inline', 'compact'] as const).map((size) => (
+            <Button key={size} variant="outline" size={size}>
+              {size}
+            </Button>
+          ))}
         </div>
       </div>
 

@@ -18,11 +18,12 @@ import { cn } from '@safe-global/views/utils/cn'
  *
  * @remarks
  * Key Props:
- * - `variant` ('default' | 'outline' | 'secondary' | 'ghost' | 'ghost-muted' | 'destructive' | 'surface' | 'row-hover-primary' | 'dashed')
+ * - `variant` ('default' | 'outline' | 'outline-foreground' | 'outline-flat' | 'outline-strong' | 'secondary' | 'ghost' | 'ghost-muted' | 'ghost-faint' | 'ghost-underline' | 'ghost-destructive' | 'destructive' | 'surface' | 'row-hover-primary' | 'dashed')
  *   `ghost-muted`: the Figma Ghost, muted at rest; `ghost` keeps the foreground
- * - `size` ('default' | '2xs' | 'xs' | 'sm' | 'lg' | 'action' | 'submit' | 'xl' | 'icon' | 'icon-xs' | 'icon-sm')
+ * - `size` ('default' | '2xs' | 'xs' | 'sm' | 'sm-roomy' | 'sm-tight' | 'sm-narrow' | 'sm-wide' | 'inline' | 'compact' | 'lg' | 'action' | 'submit' | 'xl' | 'icon' | 'icon-xs' | 'icon-sm' | 'icon-circle' | 'chip')
  * - `weight` ('medium' | 'semibold')
  * - `accentIcon` (boolean): brand-green icon on a primary CTA
+ * - `uppercase` (boolean)
  * - `render`
  * - `className`
  */
@@ -51,6 +52,20 @@ const buttonVariants = cva(
           'bg-secondary text-secondary-foreground hover:bg-secondary-hover aria-expanded:bg-secondary-hover aria-expanded:text-secondary-foreground',
         ghost:
           'hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground',
+        // Underlines on hover instead of filling; dark mode keeps a faint fill.
+        'ghost-underline': 'hover:text-foreground hover:underline dark:hover:bg-muted/50',
+        // A dialog's close ✕: border-grey at rest.
+        'ghost-faint':
+          'text-[var(--color-border-main)] hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground',
+        // `outline` that sets its own text colour, for surfaces with muted text such as alerts.
+        'outline-foreground':
+          'border-border bg-transparent text-foreground hover:bg-foreground/[0.06] hover:text-foreground dark:border-border aria-expanded:bg-foreground/[0.06] aria-expanded:text-foreground shadow-xs',
+        // A select-like trigger: no shadow, solid `muted` hover.
+        'outline-flat':
+          'border-border bg-transparent text-foreground hover:bg-muted hover:text-foreground dark:border-border aria-expanded:bg-muted aria-expanded:text-foreground',
+        // `outline` with the darker light-mode hairline.
+        'outline-strong':
+          'border-[var(--color-border-main)] bg-transparent hover:bg-foreground/[0.06] hover:text-foreground dark:border-border aria-expanded:bg-foreground/[0.06] aria-expanded:text-foreground shadow-xs',
         // Remove/clear affordance that sits inside the thing it deletes (a card's corner ✕ or
         // trash). Reads as quiet secondary text at rest and only resolves to `destructive` under
         // the cursor, so a row of them does not turn a form into a wall of red. Pair with
@@ -82,6 +97,16 @@ const buttonVariants = cva(
         xs: "h-8 gap-1 px-4 text-xs in-data-[slot=button-group]:rounded-sm [&_svg:not([class*='size-'])]:size-3",
         // 24px with the 12px label: a persistent per-row action in a dense table that must not outweigh the row.
         '2xs': "h-6 gap-1 px-2.5 text-xs in-data-[slot=button-group]:rounded-sm [&_svg:not([class*='size-'])]:size-3",
+        // `sm` with the default icon gap.
+        'sm-roomy': 'h-8 gap-1.5 px-4 in-data-[slot=button-group]:rounded-sm',
+        // `sm` at three other paddings, for compact toolbars and text actions.
+        'sm-tight': 'h-8 gap-1 px-2 in-data-[slot=button-group]:rounded-sm',
+        'sm-narrow': 'h-8 gap-1 px-2.5 in-data-[slot=button-group]:rounded-sm',
+        'sm-wide': 'h-8 gap-1 px-6 in-data-[slot=button-group]:rounded-sm',
+        // Takes its height from the content, to sit inside an input.
+        inline: 'gap-1 px-4 in-data-[slot=button-group]:rounded-sm',
+        // Narrow sides at the default height: an icon, alone or with a short label.
+        compact: 'h-9 gap-2 px-2',
         lg: 'h-10 gap-1.5 px-4 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3',
         // Prominent call-to-action pill: use for the main action(s) of a surface
         // (Send/Receive/Swap, Confirm/Execute, Save settings, Filter/Export). Pair
@@ -115,6 +140,9 @@ const buttonVariants = cva(
         medium: '',
         semibold: 'font-semibold',
       },
+      uppercase: {
+        true: 'uppercase',
+      },
       // Brand-green icon on a primary CTA (Safe Pro "Start free access" pattern).
       accentIcon: {
         true: '[&_svg]:text-icon-brand dark:[&_svg]:text-primary-foreground',
@@ -146,13 +174,14 @@ function Button({
   size = 'default',
   weight = 'medium',
   accentIcon,
+  uppercase,
   render,
   nativeButton,
   disabled,
   focusableWhenDisabled,
   ...props
 }: ButtonProps) {
-  const buttonClassName = cn(buttonVariants({ variant, size, weight, accentIcon, className }))
+  const buttonClassName = cn(buttonVariants({ variant, size, weight, accentIcon, uppercase, className }))
 
   if (isAnchorRender(render)) {
     const anchorProps = props as React.ComponentPropsWithoutRef<'a'>

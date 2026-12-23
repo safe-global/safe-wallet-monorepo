@@ -37,9 +37,6 @@ export interface ActionCardProps {
   actionTestId?: string
 }
 
-const ACTION_BUTTON_CLASSNAME =
-  'mt-2 -ml-2 min-w-0 cursor-pointer p-2 normal-case no-underline hover:bg-transparent hover:underline'
-
 const severityConfig = {
   info: {
     backgroundColor: 'var(--color-info-background)',
@@ -84,9 +81,9 @@ const ActionButton = ({
 
   const button = (
     <Button
-      variant="ghost"
-      size="sm"
-      className={ACTION_BUTTON_CLASSNAME}
+      variant="ghost-underline"
+      size="sm-tight"
+      className="mt-2 -ml-2"
       data-testid={testId}
       render={action.href ? <a href={action.href} target={action.target} rel={action.rel} /> : undefined}
       onClick={action.href ? undefined : action.onClick}
