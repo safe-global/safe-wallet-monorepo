@@ -105,7 +105,13 @@ const entitlements = (sub: Subscription | undefined): EntitlementsResponse => ({
   entitlements: sub
     ? [
         { feature: 'safe_seats', enabled: true, type: 'metered', quota: 20, used: 16, resetsAt: null },
-        { feature: 'sponsored_transactions', enabled: true, type: 'metered', quota: 50, used: 46, resetsAt: null },
+        {
+          feature: 'sponsored_transactions',
+          enabled: true,
+          type: 'metered',
+          ...(sub.status === 'trialing' ? { quota: 0, used: 0 } : { quota: 50, used: 46 }),
+          resetsAt: null,
+        },
       ]
     : [],
 })

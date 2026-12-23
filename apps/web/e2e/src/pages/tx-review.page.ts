@@ -34,6 +34,8 @@ export class TxReviewPage {
   readonly remainingRelays: Locator
   /** The sponsored transactions left: the free daily ones, or the ones left this month on a Workspace plan */
   readonly sponsoredTxsCounter: Locator
+  /** Shown in the fee card of the review in place of the counter while a trial withholds the plan's sponsored transactions */
+  readonly trialSponsoringNotice: Locator
   readonly executeButton: Locator
   /** The spending-limit review has no signing step, only this button */
   readonly spendingLimitExecuteButton: Locator
@@ -87,6 +89,7 @@ export class TxReviewPage {
     this.saveGasSettingsButton = page.getByTestId('gas-params-save')
     this.remainingRelays = page.getByText(/sponsored transactions? left today/)
     this.sponsoredTxsCounter = page.getByTestId('sponsored-txs-counter').or(page.getByTestId('sponsored-quota'))
+    this.trialSponsoringNotice = page.getByTestId('trial-sponsoring-notice')
     this.executeButton = page.getByTestId('combo-submit-execute')
     this.spendingLimitExecuteButton = page.getByRole('button', { name: 'Execute', exact: true })
     this.errors = page.getByTestId('error-message')

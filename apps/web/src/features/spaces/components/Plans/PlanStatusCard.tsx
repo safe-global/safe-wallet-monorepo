@@ -5,6 +5,7 @@ import { Card, CardContent } from '@safe-global/views/components/ui/card'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { formatDate } from '@safe-global/utils/utils/date'
 import { maybePlural } from '@safe-global/utils/utils/formatters'
+import { isSponsoringWithheld } from '../../hooks/billing/entitlements'
 import { TRIAL_ENDING_SOON_DAYS, trialLabel } from '../../hooks/billing/subscription'
 import { TRIAL_DISCLAIMER } from '../../constants'
 import type { Meter, PlanSummary } from '@safe-global/views/features/spaces/components/Plans/types'
@@ -126,7 +127,7 @@ export default function PlanStatusCard({
               tooltip={seatsTooltip(tierName, safeAccounts?.quota)}
               meter={safeAccounts}
             />
-            {isTrial ? (
+            {isSponsoringWithheld(isTrial, sponsoredTxs) ? (
               <UsageCard
                 icon={<Fuel className="size-5" strokeWidth={1.5} />}
                 label="Sponsored transactions available"
