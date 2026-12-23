@@ -279,6 +279,21 @@ const getScheduledTooltip = (change: AllowlistScheduledChange, state: AllowlistS
   return inDelayTooltip(change.appliesAt, change.expiresAt, nowMs)
 }
 
+const getActiveTooltip = (
+  policy: Extract<AllowlistRow, { status: 'active' }>,
+  state: AllowlistState,
+  nowMs: number,
+): string | undefined => {
+  if (state === 'guard-removal-pending') {
+    return GUARD_REMOVAL_TOOLTIP
+  }
+  if (state === 'unenforced' || state === 'partly-enforced') {
+    return policy.missingGuardSlot && missingGuardSlotTooltip(policy.missingGuardSlot)
+  }
+
+  return policy.scheduledChange && getScheduledTooltip(policy.scheduledChange, state, nowMs)
+}
+
 const getTooltip = (policy: AllowlistRow, state: AllowlistState, nowMs: number): string | undefined => {
   if (isCancelRow(policy)) {
     return getCancelTooltip(policy, state)
@@ -295,14 +310,8 @@ const getTooltip = (policy: AllowlistRow, state: AllowlistState, nowMs: number):
   if (policy.status !== 'active') {
     return undefined
   }
-  if (state === 'guard-removal-pending') {
-    return GUARD_REMOVAL_TOOLTIP
-  }
-  if (state === 'unenforced' || state === 'partly-enforced') {
-    return policy.missingGuardSlot && missingGuardSlotTooltip(policy.missingGuardSlot)
-  }
 
-  return policy.scheduledChange && getScheduledTooltip(policy.scheduledChange, state, nowMs)
+  return getActiveTooltip(policy, state, nowMs)
 }
 
 /**

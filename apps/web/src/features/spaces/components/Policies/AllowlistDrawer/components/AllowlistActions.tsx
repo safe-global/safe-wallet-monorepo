@@ -71,6 +71,17 @@ const RequestedChangeCancel = ({ cancel, onConnectWallet, onCancel, isLocked }: 
   )
 }
 
+const renderCancel = (
+  cancel: CancelAction | undefined,
+  props: Omit<CancelProps, 'cancel'>,
+): ReactElement | undefined => {
+  if (!cancel || (cancel.action === 'cancel' && !props.onCancel)) {
+    return undefined
+  }
+
+  return <RequestedChangeCancel cancel={cancel} {...props} />
+}
+
 type ManageProps = Pick<AllowlistActionsProps, 'onEdit' | 'onRemove' | 'isLocked'>
 
 const ManageActions = ({ onEdit, onRemove, isLocked }: ManageProps): ReactElement => {
@@ -160,27 +171,14 @@ const AllowlistActions = ({
   onReviewTransaction,
   isLocked = false,
 }: AllowlistActionsProps): ReactElement | null => {
-  const renderCancel = (cancel: CancelAction | undefined): ReactElement | undefined => {
-    if (!cancel || (cancel.action === 'cancel' && !onCancel)) {
-      return undefined
-    }
-
-    return (
-      <RequestedChangeCancel
-        cancel={cancel}
-        onConnectWallet={onConnectWallet}
-        onCancel={onCancel}
-        isLocked={isLocked}
-      />
-    )
-  }
+  const cancelProps = { onConnectWallet, onCancel, isLocked }
 
   // A queued transaction offers at most one of the two: the cancel of its change, or its own clean-up.
   const renderSecondAction = (pending: AllowlistPendingDrawerState): ReactElement | undefined =>
     pending.reject ? (
       <CancelChangeAction label={REJECT_TRANSACTION_LABEL} onClick={onReject} disabled={!onReject} />
     ) : (
-      renderCancel(pending.cancel)
+      renderCancel(pending.cancel, cancelProps)
     )
 
   switch (state.action) {
@@ -234,7 +232,7 @@ const AllowlistActions = ({
     case 'apply-later':
       return (
         <PolicyDrawerActions actionLabel={applyLaterLabel ?? 'Apply'} disabled>
-          {renderCancel(state.cancel)}
+          {renderCancel(state.cancel, cancelProps)}
         </PolicyDrawerActions>
       )
 
