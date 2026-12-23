@@ -46,7 +46,17 @@ export type SafeSetup = {
 
 type Network = keyof typeof NETWORK_PREFIXES
 
-/** Deploys a Safe with 1 ETH, waits until CGW serves it, puts it in the user's accounts and names it in the report. */
+/** Deploys queued per fork: every Safe on one fork deploys from Alice, so two at once would take the same nonce */
+const deploysByFork = new Map<string, Promise<unknown>>()
+
+function oneDeployPerFork<T>(fork: string, deploy: () => Promise<T>): Promise<T> {
+  const next = (deploysByFork.get(fork) ?? Promise.resolve()).catch(() => undefined).then(deploy)
+  deploysByFork.set(fork, next)
+  return next
+}
+
+/** Deploys a Safe with 1 ETH, waits until CGW serves it, puts it in the user's accounts and names it in the report.
+ * Safes on the same fork deploy one after the other, so callers can seed them in parallel. */
 export async function seedSafe(
   journey: Journey,
   { owners, threshold, safeVersion, multichain, inAccounts = true, network = 'sepolia' }: SafeSetup,
@@ -55,7 +65,9 @@ export async function seedSafe(
   const ownerAddresses = owners.map((owner) =>
     typeof owner === 'string' ? journey.owners[owner].address : owner.address,
   )
-  const address = await createSafeAddress(env, journey.owners, { threshold, ownerAddresses, safeVersion, multichain })
+  const address = await oneDeployPerFork(env.SAFE_RPC_URL, () =>
+    createSafeAddress(env, journey.owners, { threshold, ownerAddresses, safeVersion, multichain }),
+  )
   const signer = owners.find((owner): owner is OwnerName => typeof owner === 'string') ?? 'alice'
   const safe = {
     address,

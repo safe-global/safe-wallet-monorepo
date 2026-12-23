@@ -12,8 +12,8 @@ jest.mock('@/services/exceptions', () => ({ logError: jest.fn() }))
 
 const SAFE = '0xB4117948d9977ad44b4dadBA5D6E7e3793b78e97'
 const SEPOLIA = '11155111'
-const POLICY_GUARD = '0xC83bC185770ac0Da8A970f35695064eEe62e236c'
-const POLYGON_AND_SEPOLIA_GUARD = '0x4d1fB05cc9bcd31cCA651B2833b4E71229c31d1f'
+const POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN = '0xf72B9e66c1d76B30D1bAc9d06254125467DAD488'
+const POLICY_GUARD_DELAY_5MIN_EXPIRY_7D = '0x670AD3afc0D4349070C5047B1Ac127BFa1Ee961B'
 const OTHER_GUARD = '0x1111111111111111111111111111111111111111'
 const TRANSFER = { to: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', value: '0', data: '0xa9059cbb', operation: 0 }
 const NATIVE = { to: '0x8b0aB586dF1Ca1f360cb26b34eEC2C3AF969E821', value: '1', data: '0x', operation: 0 }
@@ -53,7 +53,7 @@ describe('useGuardPolicyChecks', () => {
   })
 
   it('should, when the guard is a policy guard deployed only on other chains, ask nothing', async () => {
-    mockSafe(POLYGON_AND_SEPOLIA_GUARD, '1')
+    mockSafe(POLICY_GUARD_DELAY_5MIN_EXPIRY_7D, '84532')
     const call = jest.fn()
     mockProvider(call)
 
@@ -65,7 +65,7 @@ describe('useGuardPolicyChecks', () => {
 
   it('asks nothing while the policy feature is off', async () => {
     jest.spyOn(chains, 'useHasFeature').mockReturnValue(false)
-    mockSafe(POLICY_GUARD)
+    mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
     const call = jest.fn()
     mockProvider(call)
 
@@ -75,19 +75,23 @@ describe('useGuardPolicyChecks', () => {
   })
 
   it('asks the guard as the Safe and reports a permitted transaction', async () => {
-    mockSafe(POLICY_GUARD)
+    mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
     const call = jest.fn().mockResolvedValue('0x')
     mockProvider(call)
 
     const { result } = renderHook(() => useGuardPolicyChecks([TRANSFER]))
 
     await waitFor(() => expect(result.current.isAllowed).toBe(true))
-    expect(call).toHaveBeenCalledWith({ from: SAFE, to: POLICY_GUARD, data: encodeGuardCheck(TRANSFER) })
+    expect(call).toHaveBeenCalledWith({
+      from: SAFE,
+      to: POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN,
+      data: encodeGuardCheck(TRANSFER),
+    })
     expect(result.current.blocked).toBeUndefined()
   })
 
   it('gives no verdict before the guard has answered', () => {
-    mockSafe(POLICY_GUARD)
+    mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
     mockProvider(jest.fn().mockReturnValue(new Promise(() => {})))
 
     const { result } = renderHook(() => useGuardPolicyChecks([TRANSFER]))
@@ -96,7 +100,7 @@ describe('useGuardPolicyChecks', () => {
   })
 
   it('should, when the calls change after a pass, drop the pass before the new calls are checked', async () => {
-    mockSafe(POLICY_GUARD)
+    mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
     mockProvider(
       jest
         .fn()
@@ -114,7 +118,7 @@ describe('useGuardPolicyChecks', () => {
   })
 
   it('returns the refusal of a later call once the earlier ones pass', async () => {
-    mockSafe(POLICY_GUARD)
+    mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
     const call = jest.fn().mockResolvedValueOnce('0x').mockRejectedValueOnce(ACCESS_DENIED_ZERO)
     mockProvider(call)
 
@@ -122,7 +126,11 @@ describe('useGuardPolicyChecks', () => {
 
     await waitFor(() => expect(result.current.blocked).toEqual({ status: 'no-policy' }))
     expect(call).toHaveBeenCalledTimes(2)
-    expect(call).toHaveBeenLastCalledWith({ from: SAFE, to: POLICY_GUARD, data: encodeGuardCheck(TRANSFER) })
+    expect(call).toHaveBeenLastCalledWith({
+      from: SAFE,
+      to: POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN,
+      data: encodeGuardCheck(TRANSFER),
+    })
     expect(result.current.isAllowed).toBe(false)
   })
 
@@ -130,7 +138,7 @@ describe('useGuardPolicyChecks', () => {
     ['an unreadable revert', { code: 'CALL_EXCEPTION', data: '0xdeadbeef' }],
     ['an RPC failure', new Error('network error')],
   ])('gives no verdict and logs %s with the RPC it came from', async (_label, error) => {
-    mockSafe(POLICY_GUARD)
+    mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
     const provider = mockProvider(jest.fn().mockRejectedValue(error))
 
     const { result } = renderHook(() => useGuardPolicyChecks([TRANSFER]))
@@ -142,7 +150,7 @@ describe('useGuardPolicyChecks', () => {
   })
 
   it('should, when the RPC rate-limits the guard check, give no verdict and log nothing', async () => {
-    mockSafe(POLICY_GUARD)
+    mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
     const rateLimit = Object.assign(new Error('Too Many Requests'), {
       code: 'SERVER_ERROR',
       response: { statusCode: 429 },
@@ -159,7 +167,7 @@ describe('useGuardPolicyChecks', () => {
   })
 
   it('claims nothing when there is nothing to check', async () => {
-    mockSafe(POLICY_GUARD)
+    mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
     const call = jest.fn()
     mockProvider(call)
 

@@ -6,6 +6,7 @@ import {
   isSamePolicySafe,
   type Policy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
+import { toQueuedTransactionFields } from './queuedTransactionFields'
 
 const clearsSlot = (dto: PendingGuardInstallationDto, kind: PendingGuardInstallationDto['changes'][number]['kind']) =>
   dto.changes.some((change) => change.kind === kind && (change.to === null || sameAddress(change.to, ZERO_ADDRESS)))
@@ -39,10 +40,6 @@ export const mergeGuardRemovals = (dtos: readonly PendingGuardInstallationDto[],
       status: 'pending',
       operation: 'remove',
       step: 'remove-guard',
-      safeTxHash: dto.transaction.safeTxHash,
-      nonce: dto.transaction.nonce,
-      confirmationsSubmitted: dto.transaction.confirmations,
-      confirmationsRequired: dto.transaction.confirmationsRequired,
-      proposedAt: dto.transaction.proposedAt,
+      ...toQueuedTransactionFields(dto.transaction),
     }
   })

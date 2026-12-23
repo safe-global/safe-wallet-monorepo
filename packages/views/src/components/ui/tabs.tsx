@@ -29,11 +29,6 @@ import { cn } from '@safe-global/views/utils/cn'
  * - TabsList: `variant` ('underline' | 'toggle'); on `underline`, `tone` ('brand' | 'neutral');
  *   `size` ('default' | 'lg') on `toggle` and on `underline` + `brand`
  * - TabsTrigger: `value`, `disabled`
- *
- * Changelog:
- * - 2026-09-02: `toggle` default track restyled to the Figma DS Tabs (rounded-md, shadow-xs)
- * - 2026-09-02: Active `toggle` default trigger is `font-semibold` with shadow-xs
- * - 2026-10-20: `underline` + `brand` + `size="lg"`: text-width nav tabs (`nav-lg` look)
  */
 
 function Tabs({ className, orientation = 'horizontal', ...props }: TabsPrimitive.Root.Props) {

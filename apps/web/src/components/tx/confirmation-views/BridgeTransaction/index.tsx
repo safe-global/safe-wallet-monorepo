@@ -1,5 +1,5 @@
 import ChainIndicator from '@/components/common/ChainIndicator'
-import NamedAddressInfo from '@/components/common/NamedAddressInfo'
+import { RecipientAddress } from '@/components/tx/RecipientAddress'
 import { DataRow } from '@safe-global/views/components/common/Table/DataRow'
 import { DataTable } from '@safe-global/views/components/common/Table/DataTable'
 import TokenAmount from '@/components/common/TokenAmount'
@@ -22,15 +22,7 @@ const BridgeTxRecipientRow = ({ txInfo }: BridgeTransactionProps) => {
   return (
     <DataRow datatestid="recipient" key="recipient" title="Recipient">
       <div className="flex flex-col">
-        <NamedAddressInfo
-          address={txInfo.recipient.value}
-          showCopyButton
-          hasExplorer
-          showAvatar={false}
-          onlyName
-          showPrefix
-          chainId={txInfo.toChain}
-        />
+        <RecipientAddress recipient={txInfo.recipient} chainId={txInfo.toChain} />
       </div>
     </DataRow>
   )

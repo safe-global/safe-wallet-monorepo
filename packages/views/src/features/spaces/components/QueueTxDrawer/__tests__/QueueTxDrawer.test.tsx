@@ -13,6 +13,7 @@ import {
   renderStoryParty,
   SAFE_ADDRESS,
   SECURITY_ISSUES,
+  storyNested,
   storySlots,
   TYPE_SECTIONS,
 } from '../storyData'
@@ -213,10 +214,12 @@ describe('QueueTxDrawerContent', () => {
     expect(onRetry).toHaveBeenCalled()
   })
 
-  it('says Safenet has no data yet, in place of a result', () => {
+  it('shows no Safenet row in the security checks', () => {
     renderContent(baseModel, {}, { mode: 'expanded', version: 1 })
 
-    expect(screen.getByText('Not available yet')).toBeInTheDocument()
+    expect(screen.getByText('Simulation')).toBeInTheDocument()
+    expect(screen.queryByText(/safenet/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: 'Safenet' })).not.toBeInTheDocument()
   })
 
   it('puts the main action first and the menu beside it', () => {
@@ -317,18 +320,36 @@ describe('QueueTxDrawerContent', () => {
   })
 
   it("shows a nested Safe transaction's original transaction open, after Security", () => {
-    renderContent(baseModel, {
-      slots: { security: storySlots.security, nested: <span>Send 0.0001 ETH</span> },
-    })
+    renderContent(baseModel, { slots: { security: storySlots.security, nested: storyNested.transfer } })
 
     expect(sectionTitles()).toEqual(['Summary', 'Security', 'Original transaction', 'Transaction data'])
-    expect(screen.getByText('Send 0.0001 ETH')).toBeVisible()
+    expect(screen.getByText('0.0001 ETH')).toBeVisible()
+    expect(screen.getByRole('link', { name: /Open/ })).toBeInTheDocument()
+  })
+
+  it("shows a batch original transaction with the drawer's Batch section, under its own title", () => {
+    renderContent(baseModel, { slots: { security: storySlots.security, nested: storyNested.batch } })
+
+    expect(sectionTitles()).toEqual(['Summary', 'Security', 'Original transaction', 'Transaction data'])
+    expect(screen.queryByRole('button', { name: /^Batch/ })).not.toBeInTheDocument()
+    expect(screen.getByText('2 actions')).toBeVisible()
+    expect(screen.getByText('Delegate call')).toBeVisible()
+    expect(screen.getByText('All actions')).toBeVisible()
+  })
+
+  it.each([
+    ['loading', 'Loading the original transaction'],
+    ['error', "The original transaction couldn't load."],
+  ] as const)('says when the original transaction is %s', (state, text) => {
+    renderContent(baseModel, { slots: { security: storySlots.security, nested: storyNested[state] } })
+
+    expect(screen.queryByLabelText(text) ?? screen.getByText(text)).toBeInTheDocument()
   })
 
   it('closes the original transaction on "Collapse all"', () => {
     renderContent(
       baseModel,
-      { slots: { security: storySlots.security, nested: <span>Send 0.0001 ETH</span> } },
+      { slots: { security: storySlots.security, nested: storyNested.batch } },
       { mode: 'collapsed', version: 1 },
     )
 

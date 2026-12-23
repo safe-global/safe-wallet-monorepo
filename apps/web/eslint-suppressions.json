@@ -3139,11 +3139,6 @@
       "count": 1
     }
   },
-  "src/features/spaces/components/Policies/utils/allowlistStatus.ts": {
-    "complexity": {
-      "count": 2
-    }
-  },
   "src/features/spaces/components/Policies/utils/mapAllowlists.ts": {
     "complexity": {
       "count": 1

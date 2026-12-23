@@ -469,6 +469,31 @@ describe('getTypeSection', () => {
       })
     })
 
+    it('gives a decoded call its method to run on the contract, and a plain transfer or undecoded call none', () => {
+      const token = randomAddress()
+      const calls: MultiSend[] = [
+        {
+          operation: 0,
+          value: '0',
+          to: token,
+          data: '0x095ea7b3',
+          dataDecoded: { method: 'approve', parameters: [] },
+        },
+        { operation: 0, value: '1000000000000000000', to: randomAddress(), data: null },
+        { operation: 0, value: '0', to: randomAddress(), data: '0x12345678' },
+      ]
+      const details = transactionDetailsBuilder()
+        .with({ txData: multiSendData(calls) })
+        .build()
+
+      const result = section(batchTx(), { details })
+
+      expect(result).toMatchObject({ actions: { state: 'ready' } })
+      const items =
+        result.kind === TypeSectionKind.BATCH && result.actions.state === 'ready' ? result.actions.items : []
+      expect(items.map((item) => item.call)).toEqual(['approve', undefined, undefined])
+    })
+
     it('names the items of an address[] argument of a call from the address index', () => {
       const owners = [fakerChecksummedAddress(), fakerChecksummedAddress()]
       const calls: MultiSend[] = [
@@ -662,16 +687,6 @@ describe('getTypeSection', () => {
         .with({ txData: transactionDataBuilder().with(txData).build() })
         .build()
 
-    it('says contract verification is not available yet, even for a named contract', () => {
-      const details = detailsFor({ to: addressInfo('Uniswap Router') })
-
-      expect(section(call(), { details })).toMatchObject({
-        kind: TypeSectionKind.CONTRACT_CALL,
-        rows: expect.arrayContaining([{ label: 'Contract verification', value: UNAVAILABLE }]),
-      })
-      expect(section(call(), { details })).not.toHaveProperty('verified')
-    })
-
     it('shows the method, value and decoded arguments', () => {
       const spender = randomAddress()
       const details = detailsFor({
@@ -689,7 +704,6 @@ describe('getTypeSection', () => {
         rows: [
           { label: 'Method', value: { kind: 'code', method: 'approve' } },
           { label: 'Value', value: plain('0.5 ETH') },
-          { label: 'Contract verification', value: UNAVAILABLE },
           { id: 'parameter-0', label: 'spender', value: { kind: 'party', party: { address: spender } } },
           { id: 'parameter-1', label: 'uint256[]', value: { kind: 'mono', text: '[1, 2]' } },
         ],

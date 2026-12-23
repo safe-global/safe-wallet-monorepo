@@ -1,7 +1,7 @@
 import { DataTable } from '@safe-global/views/components/common/Table/DataTable'
 import { type SwapTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { formatUnits } from 'ethers'
-import NamedAddressInfo from '@/components/common/NamedAddressInfo'
+import { RecipientAddress } from '@/components/tx/RecipientAddress'
 import { DataRow } from '@safe-global/views/components/common/Table/DataRow'
 import { formatAmount } from '@safe-global/utils/utils/formatNumber'
 import { getTotalBridgeFee } from '@safe-global/utils/components/confirmation-views/BridgeTransaction/getTotalBridgeFee'
@@ -67,14 +67,7 @@ export const LifiSwapTransaction = ({ txInfo, isPreview }: { txInfo: SwapTransac
       1 {txInfo.fromToken.symbol} = {formatAmount(exchangeRate)} {txInfo.toToken!.symbol}
     </DataRow>,
     <DataRow datatestid="receiver" key="Receiver" title="Receiver">
-      <NamedAddressInfo
-        address={txInfo.recipient.value}
-        name={txInfo.recipient.name}
-        hasExplorer
-        showAvatar={false}
-        onlyName
-        showCopyButton
-      />
+      <RecipientAddress recipient={txInfo.recipient} />
     </DataRow>,
     <DataRow datatestid="total-fee" key="fees" title="Fees">
       {totalFee === null ? (

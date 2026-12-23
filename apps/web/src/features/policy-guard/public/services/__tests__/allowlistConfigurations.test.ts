@@ -71,13 +71,13 @@ describe('allowlistConfigurations', () => {
   })
 
   it('throws when a native rule is on a chain without the native policy', () => {
-    expect(() => buildAllowlistConfigurations('100', [{ tokenAddress: ZERO_ADDRESS, recipients: [ALICE] }])).toThrow(
+    expect(() => buildAllowlistConfigurations('84532', [{ tokenAddress: ZERO_ADDRESS, recipients: [ALICE] }])).toThrow(
       ALLOWLIST_UNAVAILABLE_ERROR,
     )
   })
 
   it('throws when an ERC-20 rule is on a chain without the ERC-20 policy', () => {
-    expect(() => buildAllowlistConfigurations('100', [{ tokenAddress: TOKEN, recipients: [ALICE] }])).toThrow(
+    expect(() => buildAllowlistConfigurations('84532', [{ tokenAddress: TOKEN, recipients: [ALICE] }])).toThrow(
       ALLOWLIST_UNAVAILABLE_ERROR,
     )
   })
