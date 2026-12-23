@@ -6,10 +6,12 @@ import { renderRows } from '../../components/RowValue/rows'
 import type { RenderParty } from '../../components/RowValue/RowValue'
 import type { SectionHeading, SwapOrderSectionProps } from '../types'
 import { sectionHeading } from '../heading'
+import ActionList from '../ActionList/ActionList'
 
 const SwapOrderSection = ({
   status,
   rows,
+  actions,
   sections,
   renderParty,
   heading,
@@ -25,6 +27,7 @@ const SwapOrderSection = ({
     // Status is also a row, so a heading with its own action leaves it out
     <PanelSection {...sectionHeading(heading, 'Swap order', heading?.action ? undefined : statusLabel)} {...section}>
       {renderRows(rows, renderParty)}
+      {actions && <ActionList actions={actions} renderParty={renderParty} />}
     </PanelSection>
   )
 }

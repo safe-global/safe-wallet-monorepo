@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import SwapOrderSection from './SwapOrderSection'
-import { EXPANDED_SECTIONS, renderStoryParty, TYPE_SECTIONS } from '../../storyData'
+import { EXPANDED_SECTIONS, renderStoryParty, SWAP_ACTIONS, TYPE_SECTIONS } from '../../storyData'
 import { TypeSectionKind, type TypeSectionProps } from '../types'
 
 const { kind: _kind, ...swap } = TYPE_SECTIONS[TypeSectionKind.SWAP_ORDER] as Extract<
@@ -42,3 +42,6 @@ export const PartlyFilled: Story = {
 }
 
 export const Expired: Story = { args: { status: { label: 'Expired', tone: 'warning' } } }
+
+/** An order that needed an allowance: the approval, then the order call */
+export const WithActions: Story = { args: { actions: { state: 'ready', items: SWAP_ACTIONS } } }

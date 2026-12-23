@@ -1,4 +1,4 @@
-import { fakerChecksummedAddress, renderWithUserEvent, screen } from '@/tests/test-utils'
+import { fakerChecksummedAddress, render, renderWithUserEvent, screen } from '@/tests/test-utils'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import BatchSection from '../BatchSection'
 import { EXPANDED_SECTIONS, renderStoryParty } from '../../../storyData'
@@ -48,6 +48,32 @@ describe('BatchSection', () => {
     renderBatch([approve])
 
     expect(screen.getByRole('button', { name: '1. approve on USD Coin' })).toBeInTheDocument()
+  })
+
+  it('says how much an approval lets its spender move, and to whom, on its row', () => {
+    renderBatch([
+      { ...approve, approval: { amount: '10 SAFE', spender: { address: recipient, name: 'CoW Protocol' } } },
+    ])
+
+    expect(
+      screen.getByRole('button', { name: `1. Approve 10 SAFE for CoW Protocol ${shortenAddress(recipient)}` }),
+    ).toBeInTheDocument()
+  })
+
+  it('names the section after a swap or bridge that is a batch', () => {
+    render(
+      <BatchSection
+        title="Bridge"
+        summary="2 actions"
+        rows={[]}
+        actions={{ state: 'ready', items: [approve] }}
+        sections={EXPANDED_SECTIONS}
+        renderParty={renderStoryParty}
+      />,
+    )
+
+    expect(screen.getByText('Bridge')).toBeInTheDocument()
+    expect(screen.queryByText('Batch')).not.toBeInTheDocument()
   })
 
   it('keeps the dot between the label and the address of a call without a decoded method', () => {

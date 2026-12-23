@@ -91,15 +91,33 @@ const batch = (calls: unknown[]): StoryDetailsOverrides => ({
   txData: decoded('multiSend', [{ name: 'transactions', type: 'bytes', value: '0x', valueDecoded: calls } as never]),
 })
 
-const SWAP_ACTIONS = batch([
-  batchCall(SAFE_TOKEN.address, 'approve', [
-    { name: 'spender', type: 'address', value: `0x${'c9'.repeat(20)}` },
-    { name: 'amount', type: 'uint256', value: units(10, 18) },
-  ]),
-  batchCall(`0x${'90'.repeat(20)}`, 'setPreSignature', [
-    { name: 'orderUid', type: 'bytes', value: `0xce50115a${'0'.repeat(104)}` },
-    { name: 'signed', type: 'bool', value: 'true' },
-  ]),
+const tokenIndex = (...tokens: Array<ReturnType<typeof token>>) => ({
+  tokenInfoIndex: Object.fromEntries(tokens.map((info) => [info.address, { ...info, type: 'ERC20' as const }])),
+})
+
+/** An approval of `amount` of `sold`, then the order call, as a swap that needs an allowance */
+const approveThen = (
+  sold: ReturnType<typeof token>,
+  amount: string,
+  spender: string,
+  call: ReturnType<typeof batchCall>,
+): StoryDetailsOverrides => {
+  const details = batch([
+    batchCall(sold.address, 'approve', [
+      { name: 'spender', type: 'address', value: spender },
+      { name: 'amount', type: 'uint256', value: amount },
+    ]),
+    call,
+  ])
+  return { ...details, txData: { ...details.txData, ...tokenIndex(sold) } }
+}
+
+const COW_RELAYER = `0x${'c9'.repeat(20)}`
+const LIFI_DIAMOND = `0x${'1a'.repeat(20)}`
+
+const preSign = batchCall(`0x${'90'.repeat(20)}`, 'setPreSignature', [
+  { name: 'orderUid', type: 'bytes', value: `0xce50115a${'0'.repeat(104)}` },
+  { name: 'signed', type: 'bool', value: 'true' },
 ])
 
 /** The cases in QA's Workspace drawer vs Safe level comparison, with its amounts */
@@ -160,7 +178,7 @@ const CASES = {
       receiver: CHILD_SAFE,
       fullAppData: orderAppData('market'),
     }),
-    details: SWAP_ACTIONS,
+    details: approveThen(SAFE_TOKEN, units(10, 18), COW_RELAYER, preSign),
   },
   cowSwapBuy: {
     txInfo: swapOrderTxInfo({
@@ -173,7 +191,7 @@ const CASES = {
       receiver: OTHER_ACCOUNT,
       fullAppData: orderAppData('market'),
     }),
-    details: SWAP_ACTIONS,
+    details: approveThen(COW, units(3.48227, 18), COW_RELAYER, preSign),
   },
   limitOrder: {
     txInfo: swapOrderTxInfo({
@@ -188,7 +206,7 @@ const CASES = {
       receiver: null,
       fullAppData: orderAppData('limit'),
     }),
-    details: SWAP_ACTIONS,
+    details: approveThen(DAI, units(10, 18), COW_RELAYER, preSign),
   },
   twapOrder: {
     txInfo: twapOrderTxInfo({
@@ -206,6 +224,15 @@ const CASES = {
       timeBetweenParts: 1800,
       receiver: OTHER_ACCOUNT,
     }),
+    details: approveThen(
+      DAI,
+      units(10, 18),
+      COW_RELAYER,
+      batchCall(`0x${'fd'.repeat(20)}`, 'createWithContext', [
+        { name: 'params', type: 'tuple', value: '[…]' },
+        { name: 'dispatch', type: 'bool', value: 'true' },
+      ]),
+    ),
   },
   lifiSwap: {
     txInfo: {
@@ -216,9 +243,27 @@ const CASES = {
       toAmount: units(9.95, 6),
       recipient: { value: SAFE_A },
     },
+    details: approveThen(
+      DAI,
+      units(10, 18),
+      LIFI_DIAMOND,
+      batchCall(LIFI_DIAMOND, 'swapTokensSingleV3ERC20ToERC20', [
+        { name: '_transactionId', type: 'bytes32', value: `0x${'ab'.repeat(32)}` },
+        { name: '_minAmountOut', type: 'uint256', value: units(9.95, 6) },
+      ]),
+    ),
   },
   bridge: {
     txInfo: { ...bridgeTxInfo('137'), fromToken: USDC, fromAmount: units(5, 6), recipient: { value: SAFE_A } },
+    details: approveThen(
+      USDC,
+      units(5.0375, 6),
+      LIFI_DIAMOND,
+      batchCall(LIFI_DIAMOND, 'startBridgeTokensViaAcrossV3', [
+        { name: '_bridgeData', type: 'tuple', value: '[…]' },
+        { name: '_acrossData', type: 'tuple', value: '[…]' },
+      ]),
+    ),
   },
   stakingDeposit: { txInfo: stakingDepositTxInfo(2) },
   stakingExit: { txInfo: stakingExitTxInfo(1) },

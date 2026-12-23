@@ -10,6 +10,7 @@ import {
   TypeSectionKind,
   type BatchAction,
   type BatchActions,
+  type BatchApproval,
   type BatchTransfer,
   type SwapOrderStatus,
   type TypeSectionProps,
@@ -21,10 +22,13 @@ import type {
 } from '@safe-global/views/features/spaces/components/QueueTxDrawer/types'
 import { formatDateTime, formatTimeInWords, getPeriod } from '@safe-global/utils/utils/date'
 import { formatAmount } from '@safe-global/utils/utils/formatNumber'
+import { isUnlimitedApproval } from '@safe-global/utils/components/tx/ApprovalEditor/utils/approvals'
 import {
   isAddress,
   isArrayParameter,
+  isBridgeOrderTxInfo,
   isCustomTxInfo,
+  isLifiSwapTxInfo,
   isMultiSendTxInfo,
   isOrderTxInfo,
   isSwapOrderTxInfo,
@@ -148,6 +152,32 @@ const getTokenTransfer = (call: MultiSend, txData: TransactionData): BatchTransf
   }
 }
 
+/** The spender and raw amount of a decoded ERC-20 approve(address,uint256) */
+const getApproveArguments = (call: MultiSend): { spender: string; value: string } | undefined => {
+  if (call.dataDecoded?.method !== 'approve') {
+    return undefined
+  }
+  const [first, second] = call.dataDecoded.parameters ?? []
+  const spender = stringArgument(first, 'address')
+  const value = stringArgument(second, 'uint256')
+  return spender && value ? { spender, value } : undefined
+}
+
+const getCallApproval = (call: MultiSend, txData: TransactionData): BatchApproval | undefined => {
+  const args = getApproveArguments(call)
+  const token = txData.tokenInfoIndex?.[call.to]
+  if (call.operation !== Operation.CALL || !args || token?.type !== 'ERC20') {
+    return undefined
+  }
+  return {
+    amount: isUnlimitedApproval(BigInt(args.value))
+      ? `Unlimited ${token.symbol}`
+      : formatTokenAmount(args.value, token),
+    logoUri: token.logoUri ?? undefined,
+    spender: toAddressParty(args.spender, txData.addressInfoIndex),
+  }
+}
+
 /** What a call sends and to whom: a native transfer with a value, or an ERC-20 transfer of a token the gateway knows */
 const getCallTransfer = (
   call: MultiSend,
@@ -178,6 +208,7 @@ const toBatchActions = (
       ...toParameterRows(call.dataDecoded?.parameters, txData.addressInfoIndex),
     ],
     transfer: getCallTransfer(call, txData, native),
+    approval: getCallApproval(call, txData),
   }))
 
 const getActionOperationRow = (call: MultiSend, chainId: string): QueueTxRow[] => {
@@ -202,6 +233,23 @@ const getBatchActions = (source: DrawerTxSource, native: NativeCurrency | undefi
   }
   const calls = getMultiSendCalls(txData)
   return { state: 'ready', items: calls ? toBatchActions(calls, txData, source.chainId, native) : [] }
+}
+
+/** A swap's or bridge's calls when it is a batch, such as an approve then the order; undefined for a single call */
+const getSwapActions = (
+  source: DrawerTxSource,
+  native: NativeCurrency | undefined,
+  failed: boolean,
+): BatchActions | undefined => {
+  if (source.detailsLoading) {
+    return { state: 'loading' }
+  }
+  const txData = source.details?.txData
+  if (!txData) {
+    return failed ? { state: 'error' } : undefined
+  }
+  const calls = getMultiSendCalls(txData)
+  return calls && { state: 'ready', items: toBatchActions(calls, txData, source.chainId, native) }
 }
 
 const getOperationRow = (txData?: TransactionData | null): QueueTxRow[] => {
@@ -328,12 +376,14 @@ export const getTypeSection = (
   { native, expired, detailsError }: { native?: NativeCurrency; expired: boolean; detailsError: boolean },
 ): TypeSectionProps => {
   const { txInfo } = source.tx
+  if (isLifiSwapTxInfo(txInfo) || isBridgeOrderTxInfo(txInfo)) {
+    return getRouteSection(source, isBridgeOrderTxInfo(txInfo) ? 'Bridge' : 'Swap', native, detailsError)
+  }
   if (!hasOwnSection(source.tx, source.chainId)) {
     return { kind: TypeSectionKind.NONE }
   }
   if (isOrderTxInfo(txInfo)) {
-    const status = getOrderStatus(txInfo, expired)
-    return { kind: TypeSectionKind.SWAP_ORDER, status, rows: getSwapRows(txInfo, status) }
+    return getOrderSection(source, txInfo, { native, expired, detailsError })
   }
   if (isMultiSendTxInfo(txInfo)) {
     return getBatchSection(source, txInfo, native, detailsError)
@@ -342,6 +392,37 @@ export const getTypeSection = (
     return { kind: TypeSectionKind.NONE }
   }
   return getContractCallSection(source, txInfo, native)
+}
+
+const getOrderSection = (
+  source: DrawerTxSource,
+  txInfo: OrderTransactionInfo,
+  { native, expired, detailsError }: { native?: NativeCurrency; expired: boolean; detailsError: boolean },
+): TypeSectionProps => {
+  const status = getOrderStatus(txInfo, expired)
+  const actions = getSwapActions(source, native, detailsError)
+  return { kind: TypeSectionKind.SWAP_ORDER, status, rows: getSwapRows(txInfo, status), ...(actions && { actions }) }
+}
+
+/** A LI.FI swap or bridge has its details in Summary; its section only lists the calls when it is a batch */
+const getRouteSection = (
+  source: DrawerTxSource,
+  title: string,
+  native: NativeCurrency | undefined,
+  detailsError: boolean,
+): TypeSectionProps => {
+  const actions = getSwapActions(source, native, detailsError)
+  if (!actions) {
+    return { kind: TypeSectionKind.NONE }
+  }
+  const count = getMultiSendCalls(source.details?.txData)?.length
+  return {
+    kind: TypeSectionKind.BATCH,
+    title,
+    summary: count ? getActionCount(count) : '',
+    rows: [],
+    actions,
+  }
 }
 
 const getBatchSection = (

@@ -17,11 +17,13 @@ const namedAction = (action: BatchAction, resolveName: ResolveName): BatchAction
   ...action,
   to: named(action.to, resolveName),
   transfer: action.transfer && { ...action.transfer, recipient: named(action.transfer.recipient, resolveName) },
+  approval: action.approval && { ...action.approval, spender: named(action.approval.spender, resolveName) },
 })
 
-/** Names each action's contract and recipient from the address book, for the row titles that show a name as plain text */
+/** Names each action's contract, recipient and spender from the address book, for the row titles that show a name as plain text */
 export const withAddressBookNames = (typeSection: TypeSectionProps, resolveName: ResolveName): TypeSectionProps => {
-  if (typeSection.kind !== TypeSectionKind.BATCH || typeSection.actions.state !== 'ready') {
+  const hasActions = typeSection.kind === TypeSectionKind.BATCH || typeSection.kind === TypeSectionKind.SWAP_ORDER
+  if (!hasActions || typeSection.actions?.state !== 'ready') {
     return typeSection
   }
   return {
