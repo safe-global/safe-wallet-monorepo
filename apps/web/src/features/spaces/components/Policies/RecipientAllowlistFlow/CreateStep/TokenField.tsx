@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactElement } from 'react'
 import { isAddress } from 'ethers'
-import { sameAddress } from '@safe-global/utils/utils/addresses'
-import { shortenAddress } from '@safe-global/utils/utils/formatters'
+import { checksumAddress, sameAddress } from '@safe-global/utils/utils/addresses'
+import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import TokenIcon from '@/components/common/TokenIcon'
 import PickerGroupHeader from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/PickerGroupHeader'
 import SearchPicker, {
@@ -53,14 +53,20 @@ const tokenIcon = ({ symbol, logoUri }: AllowlistToken): ReactElement => (
   <TokenIcon logoUri={logoUri} tokenSymbol={symbol} size={TOKEN_ICON_SIZE} />
 )
 
-const tokenDetail = (option: TokenOption): string | undefined => {
+/** The name beside the symbol, unless it repeats it or already is the label. */
+const tokenName = ({ symbol, name }: TokenOption): string | undefined => (symbol && name !== symbol ? name : undefined)
+
+const tokenDetail = (option: TokenOption): Pick<SearchPickerItem, 'detail' | 'isDetailAddress'> => {
   if (option.untrusted) {
-    return UNTRUSTED_TOKEN_WARNING
+    return { detail: UNTRUSTED_TOKEN_WARNING }
   }
-  if (option.symbol && option.name) {
-    return option.name
+  if (!option.symbol && !option.name) {
+    return { detail: UNKNOWN_TOKEN_DETAIL }
   }
-  return option.symbol || option.name ? shortenAddress(option.address) : UNKNOWN_TOKEN_DETAIL
+  if (sameAddress(option.address, ZERO_ADDRESS)) {
+    return {}
+  }
+  return { detail: checksumAddress(option.address), isDetailAddress: true }
 }
 
 /** A pasted address CGW knows as no token; the allowlist only needs its address. */
@@ -83,8 +89,9 @@ const toPickerItem = (option: TokenOption, isInSpendingLimit = false): SearchPic
   return {
     id: option.address.toLowerCase(),
     label: token.symbol,
+    labelDetail: tokenName(option),
     labelSuffix: isInSpendingLimit ? <SpendingLimitTokenMark /> : undefined,
-    detail: tokenDetail(option),
+    ...tokenDetail(option),
     searchText: `${option.name} ${option.address}`,
     icon: tokenIcon(token),
   }

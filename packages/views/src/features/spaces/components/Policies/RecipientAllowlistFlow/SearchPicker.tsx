@@ -9,6 +9,7 @@ import { Skeleton } from '@safe-global/views/components/ui/skeleton'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { useAnchoredList } from '@safe-global/views/hooks/use-anchored-list'
 import { cn } from '@safe-global/views/utils/cn'
+import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import {
   RETRY_LABEL,
   SELECT_ALL_LABEL,
@@ -17,6 +18,8 @@ import {
 export type SearchPickerItem = {
   id: string
   label: string
+  /** Muted, after the label on the same line, e.g. a token's name after its symbol. */
+  labelDetail?: string
   /** Right after the label, e.g. an info mark. */
   labelSuffix?: ReactNode
   detail?: string
@@ -55,6 +58,14 @@ export type SearchPickerProps = {
 }
 
 const SKELETON_ROW_COUNT = 3
+
+/** In full where the row fits it, so the whole address can be checked; shortened in a narrow one. */
+const AddressDetail = ({ address }: { address: string }): ReactElement => (
+  <>
+    <span className="hidden @xs:inline">{address}</span>
+    <span className="@xs:hidden">{shortenAddress(address)}</span>
+  </>
+)
 
 const OPTION_ROW = 'flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm hover:bg-muted'
 
@@ -162,14 +173,22 @@ const SearchPicker = ({
       >
         {multiple && <Checkbox checked={isPicked} tabIndex={-1} className="pointer-events-none" />}
         <span className="flex size-6 shrink-0 overflow-hidden rounded-full">{item.icon}</span>
-        <span className="flex min-w-0 flex-col">
+        <span className="@container flex min-w-0 flex-1 flex-col">
           <span className="flex min-w-0 items-center gap-1">
-            <span className="truncate">{item.label}</span>
+            <span className="max-w-full shrink-0 truncate">{item.label}</span>
+            {item.labelDetail && (
+              <>
+                <span aria-hidden className="shrink-0 text-muted-foreground">
+                  ·
+                </span>
+                <span className="min-w-0 truncate text-muted-foreground">{item.labelDetail}</span>
+              </>
+            )}
             {item.labelSuffix}
           </span>
           {item.detail && (
             <span className={cn('truncate text-xs text-muted-foreground', item.isDetailAddress && 'font-mono')}>
-              {item.detail}
+              {item.isDetailAddress ? <AddressDetail address={item.detail} /> : item.detail}
             </span>
           )}
         </span>
