@@ -132,6 +132,19 @@ describe('toPolicyReview', () => {
     ])
   })
 
+  it('lists a fallback bound to the native transfer policy with the other rules, not as a transfer to the zero address', () => {
+    const anyAddress = configuration({
+      target: ZERO_ADDRESS,
+      selector: NATIVE_TRANSFER_SELECTOR,
+      policy: policyOf('NativeTransferPolicy'),
+    })
+
+    const { transfers, otherConfigurations } = review([anyAddress])
+
+    expect(transfers).toEqual([])
+    expect(otherConfigurations).toEqual([{ kind: 'native', change: 'added', configuration: anyAddress }])
+  })
+
   it('keeps the setter configurations that a first setup clears with the removed configurations', () => {
     const cleared = clearGuardExitConfigurations(SAFE)
 

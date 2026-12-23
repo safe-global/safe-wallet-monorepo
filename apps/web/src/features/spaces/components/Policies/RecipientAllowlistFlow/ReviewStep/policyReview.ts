@@ -77,8 +77,9 @@ const toTransferChange = (
   configuration: PolicyConfiguration,
   safeAddress: string,
 ): TransferChange | undefined => {
-  // A transfer is a call: a delegate call runs the target's code as the Safe, so it is listed as a configuration
-  if (configuration.operation !== OperationType.Call) {
+  // A transfer is a call: a delegate call runs the target's code as the Safe, so it is listed as a configuration.
+  // The fallback's zero target means any address, not a transfer to the zero address.
+  if (configuration.operation !== OperationType.Call || isFallbackAccess(configuration)) {
     return undefined
   }
   if (kind === 'erc20' || kind === 'erc20Revoke') {
