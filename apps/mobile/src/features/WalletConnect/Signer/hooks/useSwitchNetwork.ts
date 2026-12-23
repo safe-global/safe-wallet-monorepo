@@ -9,7 +9,6 @@ import Logger from '@/src/utils/logger'
  * Provides network switching utilities for WalletConnect.
  *
  * - `switchNetworkIfNeeded` silently switches to the active Safe's chain if mismatched.
- * - `switchNetwork` explicitly switches to a given chainId.
  *
  * Returns `isWrongNetwork: false` and no-op callbacks when no active Safe is selected.
  */
@@ -36,12 +35,7 @@ export function useSwitchNetwork() {
     }
   }, [walletChainId, activeSafe, appKitSwitchNetwork])
 
-  const switchNetwork = useCallback(
-    (chainId: string) => appKitSwitchNetwork(getEip155ChainId(String(parseInt(chainId, 10)))),
-    [appKitSwitchNetwork],
-  )
-
-  return { switchNetworkIfNeeded, switchNetwork, isWrongNetwork }
+  return { switchNetworkIfNeeded, isWrongNetwork }
 }
 
 export type SwitchNetworkResult = ReturnType<typeof useSwitchNetwork>

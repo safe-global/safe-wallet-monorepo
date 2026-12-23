@@ -143,10 +143,6 @@ export function WalletConnectProvider({ children }: WalletConnectProviderProps) 
     [clearSession],
   )
 
-  const switchNetwork = useCallback(async (_chainId: string) => {
-    Logger.info('[E2E] switchNetwork called')
-  }, [])
-
   const switchNetworkIfNeeded = useCallback(async () => {
     Logger.info('[E2E] switchNetworkIfNeeded called — clearing isWrongNetwork')
     walletConnectE2eState.set({ isWrongNetwork: false })
@@ -168,7 +164,6 @@ export function WalletConnectProvider({ children }: WalletConnectProviderProps) 
     () => ({
       initiateConnection,
       reconnect,
-      switchNetwork,
       switchNetworkIfNeeded,
       isWrongNetwork: e2eState.isWrongNetwork,
       sign,
@@ -185,7 +180,6 @@ export function WalletConnectProvider({ children }: WalletConnectProviderProps) 
     [
       initiateConnection,
       reconnect,
-      switchNetwork,
       switchNetworkIfNeeded,
       e2eState.isWrongNetwork,
       sign,
