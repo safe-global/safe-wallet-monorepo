@@ -23,7 +23,7 @@ export const AddressRowValue = ({
   generateDataRowValue(address, 'address', true, { value: address, name: info.name, logoUri: info.logoUri })
 
 const TokenAddress = ({ address }: { address: string }): ReactElement => (
-  <Typography variant="paragraph-mini" color="muted" as="div">
+  <Typography variant="paragraph-small" as="div">
     <EthHashInfo
       address={address}
       showAvatar={false}
