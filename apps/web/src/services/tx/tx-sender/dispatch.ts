@@ -27,6 +27,7 @@ import {
   getAndValidateSafeSDK,
   getSafeSDKWithSigner,
   tryOffChainTxSigning,
+  tryContractTxSigning,
   getUncheckedSigner,
   prepareTxExecution,
   prepareApproveTxHash,
@@ -175,6 +176,30 @@ export const dispatchTxSigning = async (
   }
 
   txDispatch(TxEvent.SIGNED, { txId })
+
+  return signedTx
+}
+
+export const dispatchContractTxSigning = async (
+  safeTx: SafeTransaction,
+  provider: Eip1193Provider,
+  signerAddress: string,
+  txId?: string,
+  scope?: TxSenderScope,
+): Promise<SafeTransaction | undefined> => {
+  const sdk = await getSafeSDKWithSigner(provider, scope)
+
+  let signedTx: SafeTransaction | undefined
+  try {
+    signedTx = await tryContractTxSigning(safeTx, sdk, signerAddress, scope)
+  } catch (error) {
+    txDispatch(TxEvent.SIGN_FAILED, { txId, error: asError(error) })
+    throw error
+  }
+
+  if (signedTx) {
+    txDispatch(TxEvent.SIGNED, { txId })
+  }
 
   return signedTx
 }
