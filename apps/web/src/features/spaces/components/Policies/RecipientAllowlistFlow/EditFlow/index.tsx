@@ -1,12 +1,15 @@
-import { useState, type ReactElement } from 'react'
+import { useCallback, useState, type ReactElement } from 'react'
 import { useSafesGetSafeV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
-import { TxFlow, type SubmitCallback } from '@/components/tx-flow/TxFlow'
+import { TxFlow, type SubmitCallback, type SubmitCallbackWithData } from '@/components/tx-flow/TxFlow'
 import { TxFlowStep } from '@/components/tx-flow/TxFlowStep'
 import TxLayoutBase from '@/components/tx-flow/common/TxLayoutBase'
 import TxCard from '@safe-global/views/components/tx-flow/common/TxCard'
 import { Skeleton } from '@safe-global/views/components/ui/skeleton'
+import { trackEvent } from '@/services/analytics'
+import { POLICY_EVENTS } from '@/services/analytics/events/policies'
+import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import { TxFlowType } from '@/services/analytics/types'
 import LoadError from '@safe-global/views/features/spaces/components/Policies/components/LoadError'
 import { EditModeProvider } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
@@ -23,6 +26,7 @@ import ReviewRecipientAllowlist from '../ReviewStep'
 import useHeldTokenAddresses from '../hooks/useHeldTokenAddresses'
 import { useSaveRequestsAfterSigning } from '../../hooks/useSaveRequestsAfterSigning'
 import { toAllowlistEditValues } from '../utils/allowlistEdit'
+import { allowlistSizeParams } from '../../utils/allowlistTracking'
 import type { RecipientAllowlistFlowData } from '../types'
 
 type EditRecipientAllowlistFlowProps = {
@@ -65,6 +69,18 @@ const EditTxFlow = ({
   onSubmit?: SubmitCallback
 }): ReactElement => {
   const saveRequests = useSaveRequestsAfterSigning<RecipientAllowlistFlowData>(onSubmit)
+  const chainId = useSafeScope()?.chainId
+  const handleSubmit = useCallback<SubmitCallbackWithData<RecipientAllowlistFlowData>>(
+    (args) => {
+      trackEvent(POLICY_EVENTS.RECIPIENT_ALLOWLIST_EDIT_SIGNED, {
+        [MixpanelEventParams.CHAIN_ID]: chainId,
+        [MixpanelEventParams.IS_EXECUTED]: args.isExecuted ?? false,
+        ...(args.data && allowlistSizeParams(args.data)),
+      })
+      saveRequests(args)
+    },
+    [chainId, saveRequests],
+  )
 
   return (
     <TxFlow<RecipientAllowlistFlowData>
@@ -73,7 +89,7 @@ const EditTxFlow = ({
       ReviewTransactionComponent={ReviewRecipientAllowlist}
       eventCategory={TxFlowType.EDIT_SPACE_RECIPIENT_ALLOWLIST}
       initialData={initialData}
-      onSubmit={saveRequests}
+      onSubmit={handleSubmit}
       isBatchable={false}
     >
       <TxFlowStep title={EDIT_STEP_TITLE} hideNonce>

@@ -81,6 +81,7 @@ describe('ApplyAllowlistFlow', () => {
         chainId={workspace.safe.chainId}
         safeAddress={workspace.safe.address.value}
         guardAddress={workspace.guardAddress}
+        operation={faker.helpers.arrayElement(['create', 'update', 'remove'] as const)}
         configurations={configurations}
         nonce={nonce}
         onSubmit={onSubmit}
