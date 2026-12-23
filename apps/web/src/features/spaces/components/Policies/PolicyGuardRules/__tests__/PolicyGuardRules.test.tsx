@@ -11,6 +11,7 @@ import {
   getPolicyGuardAddress,
 } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import {
+  createApplyConfigurationTx,
   createFirstSetupTxs,
   createRequestConfigurationTx,
   createRequestConfigurationTxs,
@@ -292,6 +293,36 @@ describe('RequestedConfigurations', () => {
     renderRequested(mixedBatch, { isExecuted: true })
 
     expect(await screen.findByTestId('policy-configurations-review')).toBeInTheDocument()
+  })
+
+  it('shows the configurations of an apply in a batch that also does something else, without a warning or asking CGW', async () => {
+    const requests = respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
+
+    renderRequested(multiSendBatchOf(CHAIN_ID, [createApplyConfigurationTx(GUARD, STORED), transfer]))
+
+    expect(await screen.findAllByTestId('allowlist-recipient')).toHaveLength(STORED.length)
+    expect(screen.queryByTestId('allowlist-configuration-unavailable')).not.toBeInTheDocument()
+    expect(requests.count).toBe(0)
+  })
+
+  it('shows the configurations of both an apply and a stored request in one batch', async () => {
+    const applied = [ruleFor(fakerChecksummedAddress())]
+    respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
+
+    renderRequested(
+      multiSendBatchOf(CHAIN_ID, [createApplyConfigurationTx(GUARD, applied), requestOf(STORED_ROOT), transfer]),
+    )
+
+    // The request waits for CGW, the apply doesn't
+    await waitFor(() => expect(screen.getAllByTestId('policy-configurations-review')).toHaveLength(2))
+  })
+
+  it('renders nothing for an apply to a guard that is not known', () => {
+    const { container } = renderRequested(
+      multiSendBatchOf(CHAIN_ID, [createApplyConfigurationTx(fakerChecksummedAddress(), STORED), transfer]),
+    )
+
+    expect(container).toBeEmptyDOMElement()
   })
 
   it('renders nothing, and asks CGW nothing, for a batch without a request', () => {

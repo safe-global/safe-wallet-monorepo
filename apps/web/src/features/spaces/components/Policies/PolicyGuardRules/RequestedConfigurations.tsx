@@ -48,8 +48,8 @@ const RequestConfigurations = ({ request, isExecuted }: RequestProps): ReactElem
 }
 
 /**
- * The configurations that a transaction requests from a known policy guard, for where the generic actions list shows its calls,
- * such as a batch that also does something else: each request's stored configurations, or the warning when they can't be shown.
+ * The configurations that a transaction sets or requests on a known policy guard, for where the generic actions list shows its calls,
+ * such as a batch that also does something else.
  */
 const RequestedConfigurations = ({
   transaction,
@@ -57,7 +57,9 @@ const RequestedConfigurations = ({
 }: RequestedConfigurationsProps): ReactElement | null => {
   const chainId = useChainId()
   const calls = useTransactionCalls(transaction) ?? NO_CALLS
-  const requests = calls.filter((call) => isPolicyGuardCall(chainId, call) && getRequestedRoot(call))
+  const requests = calls.filter(
+    (call) => isPolicyGuardCall(chainId, call) && (getRequestedRoot(call) || getCallConfigurations(call)),
+  )
 
   if (requests.length === 0) {
     return null
@@ -67,7 +69,7 @@ const RequestedConfigurations = ({
       {requests.map((request, index) => (
         // A batch can request the same root twice, so the place in the batch keeps the key unique
         <RequestConfigurations
-          key={`${getRequestedRoot(request)}-${index}`}
+          key={`${getRequestedRoot(request) ?? 'apply'}-${index}`}
           request={request}
           isExecuted={isExecuted}
         />
