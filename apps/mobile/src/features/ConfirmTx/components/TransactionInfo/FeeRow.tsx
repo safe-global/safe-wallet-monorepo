@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { Text, View, YStack } from 'tamagui'
 import { formatCurrency } from '@safe-global/utils/utils/formatNumber'
 import { TokenAmount } from '@/src/components/TokenAmount'

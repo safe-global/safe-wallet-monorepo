@@ -3,8 +3,8 @@ import { useNotificationPayload } from './useNotificationPayload'
 import { useSiwe } from '@/src/hooks/useSiwe'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
 import { Wallet } from 'ethers'
-import { RootState } from '@/src/store'
-import { SettingsState } from '@/src/store/settingsSlice'
+import type { RootState } from '@/src/store'
+import type { SettingsState } from '@/src/store/settingsSlice'
 
 // Keep these mocks as they're not part of the store
 jest.mock('@/src/hooks/useSiwe')

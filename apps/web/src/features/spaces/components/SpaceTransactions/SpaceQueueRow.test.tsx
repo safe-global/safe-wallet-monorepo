@@ -3,7 +3,10 @@ import type { TransactionInfo } from '@safe-global/store/gateway/types'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
-import { render, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
+import { trackEvent } from '@/services/analytics'
+import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
+import { PendingStatus } from '@/store/pendingTxsSlice'
+import { fireEvent, render, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
 import { Table, TableBody } from '@safe-global/views/components/ui/table'
 import type { SpaceTransactionQueuedItem, WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import type { QueueNoteDisplay } from '@safe-global/views/features/spaces/components/SpaceQueue/columns'
@@ -14,9 +17,18 @@ import * as useChains from '@/hooks/useChains'
 import SpaceQueueRow, { Counterparty } from './SpaceQueueRow'
 import { createActiveStore, createHighlightStore, QueueNavigationContext } from './SpaceQueueTable/queueNavigation'
 
+jest.mock('@/services/analytics', () =>
+  (
+    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+  ).createAnalyticsMock(),
+)
+const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
+
 jest.mock('@/components/transactions/TxSummary/QueueActions', () => ({
   __esModule: true,
-  default: () => <button>Sign</button>,
+  default: ({ tx }: { tx: SpaceTransactionQueuedItem['transaction'] }) => (
+    <button>{tx.txStatus === 'AWAITING_EXECUTION' ? 'Execute' : 'Sign'}</button>
+  ),
 }))
 jest.mock('./RowActionsMenu', () => ({ __esModule: true, default: () => <button>More</button> }))
 jest.mock('./SignersTooltip', () => ({
@@ -118,6 +130,61 @@ describe('SpaceQueueRow', () => {
           .build(),
       })
       .build(),
+  })
+
+  it.each([
+    ['AWAITING_CONFIRMATIONS', 'confirm', 'Sign'],
+    ['AWAITING_EXECUTION', 'execute', 'Execute'],
+  ] as const)('tracks the Workspace action once for %s', (txStatus, action, name) => {
+    mockTrackEvent.mockClear()
+    const spaceId = faker.string.uuid()
+    const queued = item(7)
+    queued.transaction.txStatus = txStatus
+
+    render(
+      <Table>
+        <TableBody>
+          <SpaceQueueRow
+            item={queued}
+            chainId="1"
+            status={action === 'execute' ? 'execute' : 'sign'}
+            safeAddress={safeAddress}
+          />
+        </TableBody>
+      </Table>,
+      { routerProps: { query: { spaceId } } },
+    )
+
+    fireEvent.click(screen.getByRole('button', { name }))
+
+    expect(mockTrackEvent.mock.calls).toEqual([
+      [SPACE_EVENTS.TRANSACTION_INITIATED, { workspace_id: spaceId, action, entry_point: 'space_transactions' }],
+    ])
+  })
+
+  it('does not track a click on a pending transaction as a Workspace action', () => {
+    mockTrackEvent.mockClear()
+    const queued = item(7)
+    const pending = {
+      chainId: '1',
+      safeAddress,
+      nonce: 7,
+      status: PendingStatus.SIGNING,
+      signerAddress: party().value,
+    } as const
+
+    render(
+      <Table>
+        <TableBody>
+          <SpaceQueueRow item={queued} chainId="1" status="sign" safeAddress={safeAddress} />
+        </TableBody>
+      </Table>,
+      { initialReduxState: { pendingTxs: { [queued.transaction.id]: pending } } },
+    )
+
+    fireEvent.click(screen.getByTestId('queue-row-pending-chip'))
+
+    expect(mockTrackEvent).not.toHaveBeenCalled()
   })
 
   const renderRow = (props: {

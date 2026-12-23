@@ -5,7 +5,7 @@ import { DataImportProvider } from '@/src/features/DataImport/context/DataImport
 
 const titleStep = (step: number) => {
   return (
-    <Text color={'$colorSecondary'} fontWeight={600}>
+    <Text color="$colorSecondary" fontWeight={600}>
       Step {step} of 3
     </Text>
   )

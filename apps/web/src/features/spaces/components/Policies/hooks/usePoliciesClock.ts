@@ -32,7 +32,9 @@ const subscribe = (listener: () => void): (() => void) => {
 
 const getNow = (): number => {
   // Stopped while nothing reads it, so the first reader after a pause would see an old time.
-  if (!timer && Math.abs(Date.now() - now) >= POLICIES_CLOCK_TICK_MS) now = Date.now()
+  if (!timer && Math.abs(Date.now() - now) >= POLICIES_CLOCK_TICK_MS) {
+    now = Date.now()
+  }
   return now
 }
 

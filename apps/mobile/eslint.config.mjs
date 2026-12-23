@@ -1,45 +1,35 @@
 import globals from 'globals'
-import pluginJs from '@eslint/js'
 import tseslint from 'typescript-eslint'
-import pluginReact from 'eslint-plugin-react'
-import noExplicitAny from '../../config/eslint/no-explicit-any.mjs'
-import cleanCodeLimits from '../../config/eslint/clean-code-limits.mjs'
+import baseConfig from '../../config/eslint/base.mjs'
+
 export default [
+  {
+    ignores: [
+      'android/',
+      'ios/',
+      '.expo/',
+      'dist/',
+      'web-build/',
+      'storybook-static/',
+      '.storybook/storybook.requires.ts',
+    ],
+  },
   { files: ['**/*.{js,mjs,cjs,ts,jsx,tsx}'] },
   { languageOptions: { globals: globals.browser } },
-  pluginJs.configs.recommended,
-  ...tseslint.configs.strict,
+  ...baseConfig,
   ...tseslint.configs.stylistic,
-  pluginReact.configs.flat.recommended,
   {
-    settings: {
-      react: {
-        version: 'detect', // Automatically detect the react version
-      },
-    },
+    // Expo config plugins and the Jest file mocks run in Node as CommonJS.
+    files: ['expo-plugins/**/*.js', '__mocks__/**/*.js'],
+    languageOptions: { globals: globals.node },
+  },
+  {
     rules: {
-      'react/react-in-jsx-scope': 'off',
+      // React Native: JSX text is not HTML, and static assets load with require().
       'react/no-unescaped-entities': 'off',
       '@typescript-eslint/no-require-imports': 'off',
-      '@typescript-eslint/ban-ts-comment': 'off',
-      '@typescript-eslint/no-empty-object-type': 'off',
-      '@typescript-eslint/no-invalid-void-type': 'off',
       '@typescript-eslint/consistent-type-definitions': 'off',
       curly: 'error',
-      '@typescript-eslint/no-unused-vars': [
-        'error',
-        {
-          args: 'all',
-          argsIgnorePattern: '^_',
-          caughtErrors: 'all',
-          caughtErrorsIgnorePattern: '^_',
-          destructuredArrayIgnorePattern: '^_',
-          varsIgnorePattern: '^_',
-          ignoreRestSiblings: true,
-        },
-      ],
     },
   },
-  noExplicitAny,
-  ...cleanCodeLimits,
 ]

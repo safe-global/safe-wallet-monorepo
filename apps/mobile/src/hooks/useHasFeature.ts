@@ -1,4 +1,5 @@
-import { FEATURES, hasFeature } from '@safe-global/utils/utils/chains'
+import type { FEATURES } from '@safe-global/utils/utils/chains'
+import { hasFeature } from '@safe-global/utils/utils/chains'
 import { useAppSelector } from '@/src/store/hooks'
 import { selectActiveChain } from '@/src/store/chains'
 

@@ -48,7 +48,7 @@ const QueueNoteView = ({
           <LockKeyhole className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
         </TooltipTrigger>
         <TooltipContent className="max-w-sm whitespace-normal">
-          <p className="font-medium">Workspace note hidden</p>
+          <p className="font-medium">Transaction note hidden</p>
           <p className="mt-1 leading-relaxed">Upgrade to Pro to read.</p>
         </TooltipContent>
       </Tooltip>
@@ -79,7 +79,7 @@ const QueueNoteView = ({
       </TooltipTrigger>
       {/* Points at the icon, not the middle of the note text */}
       <TooltipContent anchor={icon} className="max-w-sm whitespace-normal">
-        <p className="font-medium">Workspace note · off-chain</p>
+        <p className="font-medium">Transaction note · off-chain</p>
         <p className="mt-1 leading-relaxed whitespace-pre-wrap break-words">{text}</p>
         {byline && <p className="mt-1 text-background/70">{byline}</p>}
       </TooltipContent>

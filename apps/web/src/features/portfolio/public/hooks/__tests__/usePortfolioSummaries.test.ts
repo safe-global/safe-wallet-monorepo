@@ -12,6 +12,8 @@ import { getStoreInstance } from '@/store'
 import { initialState as initialSettings, setCurrency, setTokenList, TOKEN_LISTS } from '@/store/settingsSlice'
 import usePortfolioSummaries from '../usePortfolioSummaries'
 
+jest.mock('@/hooks/useCurrency')
+
 jest.mock('@/hooks/useChains', () => ({
   __esModule: true,
   default: jest.fn(),
@@ -26,7 +28,9 @@ type SummaryRequest = { safes: string[]; currency: string | null; trusted: strin
 const totalFor = new Map<string, string>()
 const expectedTotal = (trusted: boolean, currency: string, round = 0) => {
   const key = `${trusted}:${currency}:${round}`
-  if (!totalFor.has(key)) totalFor.set(key, faker.finance.amount())
+  if (!totalFor.has(key)) {
+    totalFor.set(key, faker.finance.amount())
+  }
   return totalFor.get(key)
 }
 
@@ -170,6 +174,18 @@ describe('usePortfolioSummaries', () => {
     )
   })
 
+  it('requests and reads the given currency instead of the user currency', async () => {
+    const requests = serveSummaries()
+    const safe = fakerChecksummedAddress()
+
+    const { result } = renderHook(() => usePortfolioSummaries([{ chainId: SUMMARIES_CHAIN, address: safe }], 'chf'))
+
+    await waitFor(() =>
+      expect(result.current.getSummary(SUMMARIES_CHAIN, safe)?.fiatTotal).toBe(expectedTotal(true, 'chf')),
+    )
+    expect(requests.map((request) => request.currency)).toEqual(['chf'])
+  })
+
   it('is loading while a newly requested Safe loads, even with another Safe already loaded', async () => {
     serveSummaries()
     const safe = fakerChecksummedAddress()
@@ -225,7 +241,9 @@ describe('usePortfolioSummaries', () => {
       http.get(`${GATEWAY_URL}/v2/portfolio/summaries`, async ({ request }) => {
         const safes = (new URL(request.url).searchParams.get('safes') ?? '').split(',')
         const isSlowList = safes.length === 1
-        if (isSlowList) await delay(100)
+        if (isSlowList) {
+          await delay(100)
+        }
         const updatedAt = (isSlowList ? olderAt : newerAt).toISOString()
         return HttpResponse.json(
           safes.map((safeId) => {

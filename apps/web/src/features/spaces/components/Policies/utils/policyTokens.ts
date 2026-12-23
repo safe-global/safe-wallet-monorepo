@@ -10,7 +10,9 @@ import {
  * allowlist none, so its row names the tokens it removes.
  */
 export const getPolicyTokens = (policy: Policy): PolicyTokenInfo[] => {
-  if (!isAllowlistPolicy(policy)) return getSpendingLimitTokens(policy)
+  if (!isAllowlistPolicy(policy)) {
+    return getSpendingLimitTokens(policy)
+  }
 
   const { entries, baseline } = policy.data
   const byAddress = new Map<string, PolicyTokenInfo>(

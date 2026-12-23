@@ -474,7 +474,7 @@ describe('mapConsolidatedAnalysisResults', () => {
             ContractAnalysisResultBuilder.unofficialFallbackHandler({
               address: fallbackHandlerAddress1,
               name: handlerName,
-              logoUrl: logoUrl,
+              logoUrl,
             }).build(),
           ],
         },
@@ -495,7 +495,7 @@ describe('mapConsolidatedAnalysisResults', () => {
       expect(result[0].addresses?.[0]).toEqual({
         address: fallbackHandlerAddress1,
         name: handlerName,
-        logoUrl: logoUrl,
+        logoUrl,
       })
       expect(result[0].addresses?.[1]).toEqual({
         address: fallbackHandlerAddress2,

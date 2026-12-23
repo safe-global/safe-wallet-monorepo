@@ -35,13 +35,17 @@ class InvalidSettlement extends Error {}
 export function loadFixtures(file: URL = ORDERS_FILE): Fixtures {
   const data = JSON.parse(readFileSync(file, 'utf8')) as { orders: Order[]; appData: Record<string, unknown> }
   const orders = new Map(data.orders.map((order) => [order.uid.slice(-8), order]))
-  if (orders.size !== data.orders.length) throw new Error('Recorded orders must have unique validTo values')
+  if (orders.size !== data.orders.length) {
+    throw new Error('Recorded orders must have unique validTo values')
+  }
   return { orders, appData: data.appData }
 }
 
 function orderFor(fixtures: Fixtures, uid: string): Order | undefined {
   const recorded = fixtures.orders.get(uid.slice(-8))
-  if (recorded === undefined) return undefined
+  if (recorded === undefined) {
+    return undefined
+  }
   const owner = `0x${uid.slice(66, 106)}`
   const order = JSON.parse(JSON.stringify(recorded).replaceAll(recorded.owner, owner)) as Order
   return { ...order, uid }
@@ -59,16 +63,24 @@ export function registerSettlement(settlements: Settlements, txHash: string, uid
 
 function settlementOrders(fixtures: Fixtures, settlements: Settlements, txHash: string): Reply | undefined {
   const uids = settlements.get(txHash)
-  if (uids === undefined) return undefined
+  if (uids === undefined) {
+    return undefined
+  }
   const orders = uids.map((uid) => orderFor(fixtures, uid))
-  if (orders.includes(undefined)) throw new Error(`Settlement ${txHash} references an unrecorded order`)
+  if (orders.includes(undefined)) {
+    throw new Error(`Settlement ${txHash} references an unrecorded order`)
+  }
   return json(200, orders)
 }
 
 /** Returns the recorded response, or undefined when the request has no recording. */
 export function recordedReply(fixtures: Fixtures, settlements: Settlements, path: string): Reply | undefined {
-  if (path === '/health') return json(200, { ready: true })
-  if (!path.startsWith(`${PREFIX}/`)) return undefined
+  if (path === '/health') {
+    return json(200, { ready: true })
+  }
+  if (!path.startsWith(`${PREFIX}/`)) {
+    return undefined
+  }
   const rest = path.slice(PREFIX.length + 1).toLowerCase()
   const separator = rest.indexOf('/')
   const [resource, value] = separator === -1 ? [rest, ''] : [rest.slice(0, separator), rest.slice(separator + 1)]
@@ -76,7 +88,9 @@ export function recordedReply(fixtures: Fixtures, settlements: Settlements, path
     const order = orderFor(fixtures, value)
     return order && json(200, order)
   }
-  if (resource === 'app_data' && value in fixtures.appData) return json(200, fixtures.appData[value])
+  if (resource === 'app_data' && value in fixtures.appData) {
+    return json(200, fixtures.appData[value])
+  }
   if (resource === 'transactions' && value.endsWith('/orders')) {
     return settlementOrders(fixtures, settlements, value.slice(0, -'/orders'.length))
   }
@@ -91,7 +105,9 @@ async function upstreamAddress(): Promise<string> {
   })
   const { Answer = [] } = (await response.json()) as { Answer?: { type: number; data: string }[] }
   const address = Answer.find((answer) => answer.type === 1)?.data
-  if (!address) throw new Error(`Public DNS has no A record for ${UPSTREAM}`)
+  if (!address) {
+    throw new Error(`Public DNS has no A record for ${UPSTREAM}`)
+  }
   return address
 }
 
@@ -135,7 +151,9 @@ function parseSettlement(body: string): { txHash: string; uids: string[] } {
     throw new InvalidSettlement(SETTLEMENT_USAGE)
   }
   const { txHash, uids } = data
-  if (typeof txHash !== 'string' || !isStringArray(uids)) throw new InvalidSettlement(SETTLEMENT_USAGE)
+  if (typeof txHash !== 'string' || !isStringArray(uids)) {
+    throw new InvalidSettlement(SETTLEMENT_USAGE)
+  }
   return { txHash, uids }
 }
 
@@ -145,7 +163,9 @@ function storeSettlement(settlements: Settlements, body: string): Reply {
     registerSettlement(settlements, txHash, uids)
     return json(200, { txHash, uids })
   } catch (error) {
-    if (error instanceof InvalidSettlement) return json(400, { message: error.message })
+    if (error instanceof InvalidSettlement) {
+      return json(400, { message: error.message })
+    }
     throw error
   }
 }
@@ -154,18 +174,26 @@ export async function dispatch(
   { method, path, query, body }: Pick<MockRequest, 'method' | 'path' | 'query' | 'body'>,
   { fixtures, settlements, offline, upstream = realApi }: CowOptions,
 ): Promise<Reply> {
-  if (method === 'POST' && path === SETTLEMENTS_PATH) return storeSettlement(settlements, body)
+  if (method === 'POST' && path === SETTLEMENTS_PATH) {
+    return storeSettlement(settlements, body)
+  }
   const recorded = recordedReply(fixtures, settlements, path)
-  if (recorded) return recorded
+  if (recorded) {
+    return recorded
+  }
   const fullPath = query.size ? `${path}?${query}` : path
-  if (offline) return json(404, { errorType: 'NotFound', description: `No recorded response for ${fullPath}` })
+  if (offline) {
+    return json(404, { errorType: 'NotFound', description: `No recorded response for ${fullPath}` })
+  }
   return upstream(fullPath)
 }
 
 async function registerWithServer(txHash: string, uids: string[]): Promise<void> {
   const body = JSON.stringify({ txHash, uids })
   const reply = await localRequest(PORT, SETTLEMENTS_PATH, { method: 'POST', body, servername: UPSTREAM })
-  if (reply.status !== 200) throw new Error(`The CoW API mock refused the settlement: ${reply.body}`)
+  if (reply.status !== 200) {
+    throw new Error(`The CoW API mock refused the settlement: ${reply.body}`)
+  }
 }
 
 if (isMain(import.meta.url)) {

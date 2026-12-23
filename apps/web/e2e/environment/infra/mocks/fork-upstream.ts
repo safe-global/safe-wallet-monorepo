@@ -58,25 +58,35 @@ export async function forward(
   for (let attempt = 0; ; attempt++) {
     const answer = await post(upstream, payload)
     const last = attempt === INTERNAL_ERROR_ATTEMPTS - 1
-    if (answer.status !== 200 || !hasInternalError(answer.body) || last) return answer
+    if (answer.status !== 200 || !hasInternalError(answer.body) || last) {
+      return answer
+    }
     await pause(500 * 2 ** attempt)
   }
 }
 
 export function forkUpstream(upstream: string, post: Post = postUpstream): Handler {
-  if (!/^https?:\/\//.test(upstream)) throw new Error('Set FORK_UPSTREAM_URL to the archive RPC of this fork')
+  if (!/^https?:\/\//.test(upstream)) {
+    throw new Error('Set FORK_UPSTREAM_URL to the archive RPC of this fork')
+  }
   let forwarded = 0
   return async ({ method, path, body }): Promise<Reply> => {
     if (method === 'GET') {
       // How many requests reached the archive RPC; a complete fork cache keeps this low.
-      if (path === '/status') return json(200, { forwarded })
+      if (path === '/status') {
+        return json(200, { forwarded })
+      }
       return path === '/health' ? json(200, { ready: true }) : json(404, {})
     }
-    if (!body || Buffer.byteLength(body) > MAX_BODY_BYTES) return json(400, {})
+    if (!body || Buffer.byteLength(body) > MAX_BODY_BYTES) {
+      return json(400, {})
+    }
     forwarded += 1
     const answer = await forward(upstream, body, post)
     return { status: answer.status, headers: { 'Content-Type': 'application/json' }, body: answer.body }
   }
 }
 
-if (isMain(import.meta.url)) serve(PORT, forkUpstream(process.env.FORK_UPSTREAM_URL ?? ''))
+if (isMain(import.meta.url)) {
+  serve(PORT, forkUpstream(process.env.FORK_UPSTREAM_URL ?? ''))
+}

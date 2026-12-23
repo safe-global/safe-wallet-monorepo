@@ -21,7 +21,9 @@ const LazyTooltip = ({ render, children, content, contentClassName }: LazyToolti
   // Arming by focus remounts the trigger, so give the focus back to it, once, and the tooltip opens from that focus
   const pendingFocus = useRef(false)
   const refocus = (node: HTMLElement | null) => {
-    if (!node || !pendingFocus.current) return
+    if (!node || !pendingFocus.current) {
+      return
+    }
     pendingFocus.current = false
     node.focus()
   }

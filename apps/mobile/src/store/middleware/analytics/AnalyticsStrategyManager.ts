@@ -1,5 +1,5 @@
-import { MiddlewareAPI, Dispatch } from 'redux'
-import { RootState } from '@/src/store'
+import type { MiddlewareAPI, Dispatch } from 'redux'
+import type { RootState } from '@/src/store'
 import { StrategyManager } from '@/src/store/utils/strategy/StrategyManager'
 import { TransactionConfirmationStrategy } from '@/src/store/middleware/analytics/strategies/TransactionConfirmationStrategy'
 import { SafeViewedStrategy } from '@/src/store/middleware/analytics/strategies/SafeViewedStrategy'

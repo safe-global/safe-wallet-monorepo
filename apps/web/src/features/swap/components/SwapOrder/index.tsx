@@ -26,9 +26,9 @@ import {
   getSurplusPrice,
   isOrderPartiallyFilled,
 } from '../../public/utils'
-import EthHashInfo from '@/components/common/EthHashInfo'
+import { RecipientAddress } from '@/components/tx/RecipientAddress'
 import TokenAmount from '@/components/common/TokenAmount'
-import useSafeInfo from '@/hooks/useSafeInfo'
+import { ZeroAddress } from 'ethers'
 import { isSwapOrderTxInfo, isSwapTransferOrderTxInfo, isTwapOrderTxInfo } from '@/utils/transaction-guards'
 import { EmptyRow } from '@safe-global/views/components/common/Table/EmptyRow'
 import { PartDuration } from '@safe-global/views/features/swap/components/SwapOrder/rows/PartDuration'
@@ -175,18 +175,13 @@ const StatusRow = ({ order }: { order: OrderTransactionInfo }) => {
 }
 
 const RecipientRow = ({ order }: { order: OrderTransactionInfo }) => {
-  const { safeAddress } = useSafeInfo()
-  const { receiver } = order
+  const recipient = !order.receiver || order.receiver === ZeroAddress ? order.owner : order.receiver
 
-  if (receiver && receiver !== safeAddress) {
-    return (
-      <DataRow key="Recipient" title="Recipient">
-        <EthHashInfo address={receiver} showAvatar={false} />
-      </DataRow>
-    )
-  }
-
-  return null
+  return (
+    <DataRow key="Recipient" title="Recipient" datatestid="recipient">
+      <RecipientAddress recipient={recipient} />
+    </DataRow>
+  )
 }
 
 export const SellOrder = ({ order }: { order: SwapOrderType | SwapTransferTransactionInfo }) => {
@@ -267,7 +262,9 @@ export const TwapOrder = ({ order }: { order: SwapTwapOrder }) => {
 }
 
 const SwapOrder = ({ txInfo }: SwapOrderProps): ReactElement | null => {
-  if (!txInfo) return null
+  if (!txInfo) {
+    return null
+  }
 
   if (isTwapOrderTxInfo(txInfo)) {
     return <TwapOrder order={txInfo} />

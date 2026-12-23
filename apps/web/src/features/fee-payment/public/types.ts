@@ -9,4 +9,4 @@ export type {
   GasTokenLockReason,
 } from '@safe-global/views/features/fee-payment/types'
 
-export type FeePayerPlanState = 'FREE' | 'PRO_SPONSORED_LEFT' | 'PRO_NO_SPONSORED'
+export type FeePayerPlanState = 'FREE' | 'PRO_SPONSORING_WITHHELD' | 'PRO_SPONSORED_LEFT' | 'PRO_NO_SPONSORED'

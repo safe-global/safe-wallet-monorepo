@@ -69,7 +69,9 @@ jest.mock('@/components/tx-flow/TxFlow', () => ({
           step,
           data,
           onNext: (next?: RecipientAllowlistFlowData) => {
-            if (next) setData(next)
+            if (next) {
+              setData(next)
+            }
             setStep((current) => current + 1)
           },
           updateTxLayoutProps: (layout) => setTitle(layout.title),
@@ -243,6 +245,20 @@ describe('EditRecipientAllowlistFlow', () => {
     })
 
     expect(save).toHaveBeenCalledWith(request.configurations, safeTxHash)
+  })
+
+  it('should, once its transaction is signed, tell the caller which transaction was submitted', () => {
+    const txId = `multisig_${safeAddress}_${faker.string.hexadecimal({ length: 64, casing: 'lower' })}`
+    const onSubmit = jest.fn()
+    render(<EditRecipientAllowlistFlow policy={policy} onSubmit={onSubmit} />)
+    const { onSubmit: submitFlow, initialData } = mockFlowProps.mock.calls[0][0] as {
+      onSubmit: SubmitCallbackWithData<RecipientAllowlistFlowData>
+      initialData: RecipientAllowlistFlowData
+    }
+
+    submitFlow({ txId, isExecuted: false, data: initialData })
+
+    expect(onSubmit).toHaveBeenCalledWith({ txId, isExecuted: false })
   })
 
   it('should, when opened, show a card per live token with that token picked', () => {

@@ -1,8 +1,9 @@
-import React from 'react'
+import type React from 'react'
 import styled from 'styled-components'
-import { Icon, IconProps, IconType } from '../../Icon'
+import type { IconProps, IconType } from '../../Icon'
+import { Icon } from '../../Icon'
 import Text from '../../Text'
-import { TypographyProps } from '@mui/material'
+import type { TypographyProps } from '@mui/material'
 import { type Theme } from '@mui/material/styles'
 
 export interface Props extends React.ComponentPropsWithoutRef<'button'> {

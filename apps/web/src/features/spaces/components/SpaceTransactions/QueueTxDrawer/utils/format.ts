@@ -35,24 +35,34 @@ export const tokenValue = (
   detail,
 })
 
+const parseValue = (value: string | null | undefined): bigint | undefined => {
+  if (!value) {
+    return undefined
+  }
+  try {
+    return BigInt(value)
+  } catch {
+    return undefined
+  }
+}
+
+/** True only for a value that reads as zero; a missing or unreadable value is not zero */
+export const isZeroValue = (value: string | null | undefined): boolean => parseValue(value) === 0n
+
 /** A native value as a row shows it: "0 ETH" only for a real zero, unavailable when the amount or currency is unknown */
 export const nativeValue = (value: string | null | undefined, native?: NativeCurrency): QueueTxValue => {
-  if (!native || !value) return UNAVAILABLE
-  try {
-    BigInt(value)
-  } catch {
+  const amount = parseValue(value)
+  if (!native || amount === undefined) {
     return UNAVAILABLE
   }
-  return text(`${formatVisualAmount(value, native.decimals)} ${native.symbol}`)
+  return text(`${formatVisualAmount(amount, native.decimals)} ${native.symbol}`)
 }
 
 /** A native value, or undefined when it is zero or the chain's currency is unknown */
 export const formatNativeValue = (value: string | null | undefined, native?: NativeCurrency): string | undefined => {
-  if (!value || !native) return undefined
-  try {
-    if (BigInt(value) === 0n) return undefined
-  } catch {
+  const amount = parseValue(value)
+  if (!native || !amount) {
     return undefined
   }
-  return `${formatVisualAmount(value, native.decimals)} ${native.symbol}`
+  return `${formatVisualAmount(amount, native.decimals)} ${native.symbol}`
 }

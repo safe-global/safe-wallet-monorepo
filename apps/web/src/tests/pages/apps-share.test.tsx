@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen, waitFor } from '../test-utils'
 import ShareSafeApp from '@/pages/share/safe-app'
 import * as useWalletHook from '@/hooks/wallets/useWallet'

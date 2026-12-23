@@ -85,14 +85,18 @@ const MESSAGE_SELECTOR_RE = /(?:custom error|following signature:?)[\s'"]*(0x[0-
 export const extractRevertData = (error: unknown): string | undefined => {
   if (isCallException(error as Error)) {
     const data = (error as { data?: unknown }).data
-    if (typeof data === 'string' && data.startsWith('0x')) return data
+    if (typeof data === 'string' && data.startsWith('0x')) {
+      return data
+    }
   }
 
   // viem wraps the revert bytes in a ContractFunctionRevertedError cause
   if (error instanceof ViemBaseError) {
     const reverted = error.walk((e) => e instanceof ContractFunctionRevertedError) as
       ContractFunctionRevertedError | undefined
-    if (typeof reverted?.raw === 'string') return reverted.raw
+    if (typeof reverted?.raw === 'string') {
+      return reverted.raw
+    }
   }
 }
 
@@ -103,7 +107,9 @@ export const extractRevertData = (error: unknown): string | undefined => {
  * about a revert at all.
  */
 export const extractRevertSelector = (error: unknown): string | undefined => {
-  if (!error) return undefined
+  if (!error) {
+    return undefined
+  }
 
   const data = extractRevertData(error)
   if (data && data.length >= 10) {

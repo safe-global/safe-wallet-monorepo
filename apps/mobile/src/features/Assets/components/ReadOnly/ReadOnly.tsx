@@ -1,5 +1,6 @@
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
-import { DimensionValue, Pressable } from 'react-native'
+import type { DimensionValue } from 'react-native'
+import { Pressable } from 'react-native'
 import { View, Text } from 'tamagui'
 import { ReadOnlyWarningModal } from '@/src/components/ReadOnlyWarningModal'
 

@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react'
-import { Lock, RotateCcw } from 'lucide-react'
+import { RotateCcw } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@safe-global/views/components/ui/collapsible'
 import { Field, FieldError, FieldLabel } from '@safe-global/views/components/ui/field'
@@ -48,7 +48,9 @@ const paramErrorText = (name: GasDetailName, error: GasParamError): string => {
 }
 
 const rowValue = (row: GasDetailRow): string => {
-  if (row.error) return 'Cannot estimate'
+  if (row.error) {
+    return 'Cannot estimate'
+  }
   return row.value ?? '-'
 }
 
@@ -75,7 +77,9 @@ const ParamInput = ({
       onChange={(e) => onChange(field.name, e.target.value)}
       // The card sits inside the transaction form: Enter saves the settings instead of submitting the transaction.
       onKeyDown={(e) => {
-        if (e.key !== 'Enter') return
+        if (e.key !== 'Enter') {
+          return
+        }
         e.preventDefault()
         onEnter()
       }}
@@ -138,12 +142,9 @@ const GasParamsSummary = ({ details }: { details: Extract<GasFeeDetails, { mode:
         </div>
       ))}
     </div>
-    <div className="flex items-center gap-1.5">
-      <Lock className="size-3.5 shrink-0 text-muted-foreground" />
-      <Typography variant="paragraph-mini" color="muted">
-        {READ_ONLY_NOTE[details.reason]}
-      </Typography>
-    </div>
+    <Typography variant="paragraph-mini" color="muted">
+      {READ_ONLY_NOTE[details.reason]}
+    </Typography>
   </div>
 )
 

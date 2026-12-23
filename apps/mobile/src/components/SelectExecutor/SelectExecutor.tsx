@@ -1,11 +1,10 @@
-import React from 'react'
 import { Text, View } from 'tamagui'
 
 import { Identicon } from '@/src/components/Identicon'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 import { router } from 'expo-router'
 import { ContactDisplayNameContainer } from '@/src/features/AddressBook'
-import { Address } from '@/src/types/address'
+import type { Address } from '@/src/types/address'
 import { Container } from '../Container'
 import { ExecutionMethod } from '@/src/features/HowToExecuteSheet/types'
 
@@ -23,20 +22,20 @@ export function SelectExecutor({ address, txId, executionMethod, isPaidFromSafe 
       flexDirection="row"
       justifyContent="space-between"
       alignItems="center"
-      gap={'$2'}
+      gap="$2"
       minHeight="$10"
     >
       <Text color="$colorSecondary">Pay fees from</Text>
 
-      <View flexDirection="row" justifyContent="center" alignItems="center" gap={'$2'}>
+      <View flexDirection="row" justifyContent="center" alignItems="center" gap="$2">
         <Container
-          paddingVertical={'$1'}
+          paddingVertical="$1"
           backgroundColor="$backgroundSecondary"
-          paddingHorizontal={'$2'}
+          paddingHorizontal="$2"
           flexDirection="row"
           justifyContent="center"
           alignItems="center"
-          gap={'$1'}
+          gap="$1"
         >
           {isPaidFromSafe ? (
             <Text fontWeight={600}>This Safe</Text>

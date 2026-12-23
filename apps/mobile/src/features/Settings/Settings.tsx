@@ -1,12 +1,12 @@
-import React, { useCallback } from 'react'
+import { useCallback } from 'react'
 import { H2, ScrollView, Text, Theme, View, XStack, YStack } from 'tamagui'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon/SafeFontIcon'
 import { SafeListItem } from '@/src/components/SafeListItem'
 import { SafeSkeleton } from '@/src/components/SafeSkeleton'
 import { Pressable, TouchableOpacity } from 'react-native'
 import { EthAddress } from '@/src/components/EthAddress'
-import { SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
-import { Address } from '@/src/types/address'
+import type { SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
+import type { Address } from '@/src/types/address'
 import { router } from 'expo-router'
 import { Identicon } from '@/src/components/Identicon'
 import { BadgeWrapper } from '@/src/components/BadgeWrapper'
@@ -50,7 +50,7 @@ export const Settings = ({
 
   return (
     <>
-      <Theme name={'settings'}>
+      <Theme name="settings">
         <Navbar safeAddress={address} />
         <ScrollView
           style={{
@@ -61,7 +61,7 @@ export const Settings = ({
             marginTop: -15,
           }}
         >
-          <YStack flex={1} paddingTop={'$10'}>
+          <YStack flex={1} paddingTop="$10">
             <SafeSkeleton.Group show={!owners.length}>
               <YStack alignItems="center" gap="$3" marginBottom="$6">
                 <BadgeWrapper
@@ -95,48 +95,48 @@ export const Settings = ({
               <XStack justifyContent="center" marginBottom="$6">
                 <YStack
                   alignItems="center"
-                  backgroundColor={'$background'}
-                  paddingTop={'$3'}
-                  paddingBottom={'$2'}
-                  borderRadius={'$6'}
+                  backgroundColor="$background"
+                  paddingTop="$3"
+                  paddingBottom="$2"
+                  borderRadius="$6"
                   width={80}
-                  marginRight={'$2'}
+                  marginRight="$2"
                 >
                   <View width={30}>
                     <SafeSkeleton>
-                      <Text fontWeight="bold" textAlign="center" fontSize={'$4'}>
+                      <Text fontWeight="bold" textAlign="center" fontSize="$4">
                         {owners.length}
                       </Text>
                     </SafeSkeleton>
                   </View>
-                  <Text color="$colorHover" fontSize={'$3'}>
+                  <Text color="$colorHover" fontSize="$3">
                     Signers
                   </Text>
                 </YStack>
 
                 <YStack
                   alignItems="center"
-                  backgroundColor={'$background'}
-                  paddingTop={'$3'}
-                  paddingBottom={'$2'}
-                  borderRadius={'$6'}
+                  backgroundColor="$background"
+                  paddingTop="$3"
+                  paddingBottom="$2"
+                  borderRadius="$6"
                   width={80}
                 >
                   <View width={30}>
                     <SafeSkeleton>
-                      <Text fontWeight="bold" textAlign="center" fontSize={'$4'}>
+                      <Text fontWeight="bold" textAlign="center" fontSize="$4">
                         {threshold}/{owners.length}
                       </Text>
                     </SafeSkeleton>
                   </View>
-                  <Text color="$colorHover" fontSize={'$3'}>
+                  <Text color="$colorHover" fontSize="$3">
                     Threshold
                   </Text>
                 </YStack>
               </XStack>
 
               <YStack>
-                <View padding="$4" borderRadius="$3" gap={'$2'}>
+                <View padding="$4" borderRadius="$3" gap="$2">
                   <Text color="$colorSecondary" fontWeight={500}>
                     Members
                   </Text>
@@ -147,18 +147,18 @@ export const Settings = ({
                     }}
                   >
                     <SafeListItem
-                      label={'Signers'}
+                      label="Signers"
                       testID="settings-signers-list-item"
-                      leftNode={<SafeFontIcon name={'owners'} color={'$colorSecondary'} />}
+                      leftNode={<SafeFontIcon name="owners" color="$colorSecondary" />}
                       rightNode={
-                        <View flexDirection={'row'} alignItems={'center'} justifyContent={'center'}>
+                        <View flexDirection="row" alignItems="center" justifyContent="center">
                           <SafeSkeleton height={17}>
-                            <Text minWidth={15} marginRight={'$3'} color={'$colorSecondary'}>
+                            <Text minWidth={15} marginRight="$3" color="$colorSecondary">
                               {owners.length}
                             </Text>
                           </SafeSkeleton>
                           <View>
-                            <SafeFontIcon name={'chevron-right'} />
+                            <SafeFontIcon name="chevron-right" />
                           </View>
                         </View>
                       }
@@ -167,9 +167,9 @@ export const Settings = ({
                   <ConnectedDappsEntry />
                 </View>
 
-                <View backgroundColor="$backgroundDark" padding="$4" borderRadius="$3" gap={'$2'}>
+                <View backgroundColor="$backgroundDark" padding="$4" borderRadius="$3" gap="$2">
                   <Text color="$colorSecondary">General</Text>
-                  <View backgroundColor={'$background'} borderRadius={'$3'}>
+                  <View backgroundColor="$background" borderRadius="$3">
                     <Pressable
                       style={({ pressed }) => [{ opacity: pressed ? 0.5 : 1.0 }]}
                       onPress={() => {
@@ -177,18 +177,18 @@ export const Settings = ({
                       }}
                     >
                       <SafeListItem
-                        label={'Notifications'}
-                        leftNode={<SafeFontIcon name={'bell'} color={'$colorSecondary'} />}
-                        rightNode={<SafeFontIcon name={'chevron-right'} />}
+                        label="Notifications"
+                        leftNode={<SafeFontIcon name="bell" color="$colorSecondary" />}
+                        rightNode={<SafeFontIcon name="chevron-right" />}
                       />
                     </Pressable>
                   </View>
                 </View>
 
                 {displayDevMenu && (
-                  <View backgroundColor="$backgroundDark" padding="$4" borderRadius="$3" gap={'$2'}>
+                  <View backgroundColor="$backgroundDark" padding="$4" borderRadius="$3" gap="$2">
                     <Text color="$foreground">Developer</Text>
-                    <View backgroundColor={'$background'} borderRadius={'$3'}>
+                    <View backgroundColor="$background" borderRadius="$3">
                       <Pressable
                         style={({ pressed }) => [{ opacity: pressed ? 0.5 : 1.0 }]}
                         onPress={() => {
@@ -196,9 +196,9 @@ export const Settings = ({
                         }}
                       >
                         <SafeListItem
-                          label={'Developer'}
-                          leftNode={<SafeFontIcon name={'alert-triangle'} color={'$colorSecondary'} />}
-                          rightNode={<SafeFontIcon name={'chevron-right'} />}
+                          label="Developer"
+                          leftNode={<SafeFontIcon name="alert-triangle" color="$colorSecondary" />}
+                          rightNode={<SafeFontIcon name="chevron-right" />}
                         />
                       </Pressable>
                     </View>
@@ -218,8 +218,8 @@ export const Settings = ({
                 marginTop: 14,
               }}
             >
-              {isLatestVersion && <SafeFontIcon testID="check-icon" name={'check-filled'} color={'$success'} />}
-              <Text marginLeft={'$2'} textAlign="center" color="$colorSecondary">
+              {isLatestVersion && <SafeFontIcon testID="check-icon" name="check-filled" color="$success" />}
+              <Text marginLeft="$2" textAlign="center" color="$colorSecondary">
                 {implementation?.name}{' '}
                 {isLatestVersion ? `(Latest version)` : `(New version is available: ${latestSafeVersion})`}
               </Text>

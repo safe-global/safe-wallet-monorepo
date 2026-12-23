@@ -4,7 +4,7 @@ import type {
   ActivePolicyDto,
   PendingDelayedGuardPoliciesDto,
   PendingTransactionDto,
-  PolicyConfigurationDto,
+  PendingPolicyConfigurationDto,
   SpacePoliciesGetPendingPoliciesV1ApiResponse,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
@@ -37,6 +37,7 @@ import {
   buildAllowlistWorkspace,
   delayedGuardRequest,
   erc20TransferConfiguration,
+  pendingConfiguration,
   serveAllowlistRpc,
   serveAllowlistWorkspace,
   signedInState,
@@ -109,20 +110,23 @@ const liveAllowlist = (workspace: AllowlistWorkspace): ActivePolicyDto =>
 
 const guardExit = (workspace: AllowlistWorkspace): ActivePolicyDto => {
   const dto = mockGuardExitDto({ safe: safeOf(workspace) })
-  if (dto.enforcement.via !== 'guard') throw new Error('expected a guard policy')
+  if (dto.enforcement.via !== 'guard') {
+    throw new Error('expected a guard policy')
+  }
   return {
     ...dto,
     enforcement: { ...dto.enforcement, access: { ...dto.enforcement.access, target: workspace.safe.address.value } },
   }
 }
 
-const removalConfigurations = (workspace: AllowlistWorkspace): PolicyConfigurationDto[] => [
+const removalConfigurations = (workspace: AllowlistWorkspace): PendingPolicyConfigurationDto[] => [
   {
     target: workspace.safe.address.value,
     selector: SET_GUARD_SELECTOR,
     operation: 0,
     policy: fakerChecksummedAddress(),
     data: '0x',
+    tokenMetadata: null,
   },
 ]
 
@@ -173,7 +177,9 @@ const queuedSetup = (workspace: AllowlistWorkspace, transaction: PendingTransact
   status: 'ready' as const,
   safe: safeOf(workspace),
   guard: workspace.guardAddress,
-  configurations: [erc20TransferConfiguration(fakerChecksummedAddress(), [fakerChecksummedAddress()])],
+  configurations: [
+    pendingConfiguration(erc20TransferConfiguration(fakerChecksummedAddress(), [fakerChecksummedAddress()])),
+  ],
   transaction,
 })
 
@@ -185,6 +191,27 @@ const queuedGuardRemoval = (workspace: AllowlistWorkspace, transaction: PendingT
     { kind: 'set-guard' as const, from: workspace.guardAddress, to: null },
     { kind: 'set-module-guard' as const, from: workspace.guardAddress, to: null },
   ],
+  transaction,
+})
+
+const liveAllowlistOnGuard = (workspace: AllowlistWorkspace): ActivePolicyDto => {
+  const contracts = { policyContract: fakerChecksummedAddress(), safePolicyGuard: workspace.guardAddress }
+  return {
+    ...liveAllowlist(workspace),
+    enforcement: {
+      via: 'guard',
+      guards: { transactionGuard: contracts, moduleGuard: contracts },
+      access: { target: fakerChecksummedAddress(), selector: '0xa9059cbb', operation: 'CALL' },
+    },
+  }
+}
+
+const queuedCancel = (workspace: AllowlistWorkspace, root: string, transaction: PendingTransactionDto) => ({
+  kind: 'guard-policies-cancellation' as const,
+  status: 'ready' as const,
+  safe: safeOf(workspace),
+  guard: workspace.guardAddress,
+  root,
   transaction,
 })
 
@@ -318,7 +345,9 @@ const openRowWithStatus = async ({ user }: ReturnType<typeof renderPage>, status
   const row = (await screen.findAllByTestId('table-row')).find((candidate) =>
     status.test(within(candidate).getByTestId('policy-cell-status').textContent ?? ''),
   )
-  if (!row) throw new Error(`No row with status ${status}`)
+  if (!row) {
+    throw new Error(`No row with status ${status}`)
+  }
   await user.click(within(row).getByTestId('policy-open-button'))
   return screen.findByRole('dialog')
 }
@@ -616,5 +645,64 @@ describe('Policies page after a policy transaction executes', () => {
 
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     })
+  })
+})
+
+describe('Policies page after the cancel of an allowlist edit executes', () => {
+  let workspace: AllowlistWorkspace
+
+  beforeEach(() => {
+    executedTxIds.clear()
+    workspace = buildAllowlistWorkspace()
+    jest.mocked(useWallet).mockReturnValue(workspace.wallet)
+    serveAllowlistRpc(workspace)
+  })
+
+  const serveEditInDelayWithQueuedCancel = (cancel: PendingTransactionDto): Cgw => {
+    const root = randomRoot()
+    const cgw: Cgw = {
+      active: [liveAllowlistOnGuard(workspace)],
+      pending: [requestInDelay(workspace, root), queuedCancel(workspace, root, cancel)],
+    }
+    servePolicies(workspace, cgw)
+    return cgw
+  }
+
+  it('should show the cancel as processing and the edit still in delay until CGW serves the cancel', async () => {
+    const cancel = fullySignedTx(workspace)
+    serveEditInDelayWithQueuedCancel(cancel)
+    renderPage(workspace)
+    await waitForStatuses(['Ready to execute', 'In delay', 'Active'])
+
+    executeInThisBrowser(workspace, cancel)
+
+    await waitForStatuses(['Processing', 'In delay', 'Active'])
+  })
+
+  it('should, once CGW serves the cancel, show only the rules in force', async () => {
+    const cancel = fullySignedTx(workspace)
+    const cgw = serveEditInDelayWithQueuedCancel(cancel)
+    renderPage(workspace)
+    await waitForStatuses(['Ready to execute', 'In delay', 'Active'])
+    executeInThisBrowser(workspace, cancel)
+
+    cgw.pending = []
+    await advanceClock(POLLING_INTERVAL)
+
+    await waitForStatuses(['Active'])
+  })
+
+  it('should, with the panel of the cancel open, close the panel once CGW serves the cancel', async () => {
+    const cancel = fullySignedTx(workspace)
+    const cgw = serveEditInDelayWithQueuedCancel(cancel)
+    const view = renderPage(workspace)
+    const drawer = await openRowWithStatus(view, /^Ready to execute$/)
+    executeInThisBrowser(workspace, cancel)
+    await waitFor(() => expect(within(drawer).getByTestId('allowlist-status-tags')).toHaveTextContent('Processing'))
+
+    cgw.pending = []
+    await advanceClock(POLLING_INTERVAL)
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 })

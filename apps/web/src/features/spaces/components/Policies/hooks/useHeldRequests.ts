@@ -33,7 +33,9 @@ export const useHeldRequests = (chainId?: string, safeAddress?: string, guardAdd
   )
 
   const roots = useMemo(() => {
-    if (!currentData || !guardAddress) return
+    if (!currentData || !guardAddress) {
+      return
+    }
     return currentData.flatMap((change) =>
       change.kind === 'delayed-guard-policies' &&
       change.readyAt !== null &&

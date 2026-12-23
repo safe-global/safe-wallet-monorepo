@@ -1,17 +1,16 @@
-import React, { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'expo-router'
 import { useDataImportContext } from './context/DataImportProvider'
 import { useAppDispatch, useAppSelector } from '@/src/store/hooks'
 import { selectCurrency } from '@/src/store/settingsSlice'
 import useDelegate from '@/src/hooks/useDelegate'
 import Logger from '@/src/utils/logger'
+import type { LegacyDataStructure, ImportProgressCallback } from './helpers/transforms'
 import {
   fetchAndStoreSafeOverviews,
   storeSafeContacts,
   storeContacts,
-  LegacyDataStructure,
   storeKeysWithValidation,
-  ImportProgressCallback,
 } from './helpers/transforms'
 import { ImportProgressScreenView } from './components/ImportProgressScreenView'
 

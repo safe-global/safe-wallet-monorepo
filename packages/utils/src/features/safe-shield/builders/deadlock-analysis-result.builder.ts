@@ -1,4 +1,5 @@
-import { Severity, DeadlockStatus, CommonSharedStatus, type AnalysisResult } from '../types'
+import type { CommonSharedStatus } from '../types'
+import { Severity, DeadlockStatus, type AnalysisResult } from '../types'
 
 export class DeadlockAnalysisResultBuilder<T extends DeadlockStatus | CommonSharedStatus> {
   private result: AnalysisResult<T>

@@ -5,7 +5,9 @@ const useStaggeredLimit = (total: number, step: number, delayMs: number): number
   const [limit, setLimit] = useState(step)
 
   useEffect(() => {
-    if (limit >= total) return
+    if (limit >= total) {
+      return
+    }
     const timer = setTimeout(() => setLimit((current) => current + step), delayMs)
     return () => clearTimeout(timer)
   }, [limit, total, step, delayMs])

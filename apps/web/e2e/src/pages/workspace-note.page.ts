@@ -16,8 +16,8 @@ export class WorkspaceNotePage {
   readonly confirmDeleteButton: Locator
 
   constructor(private readonly page: Page) {
-    this.field = page.getByRole('textbox', { name: 'Workspace note' })
-    this.block = page.getByTestId('tx-note-block').filter({ hasText: 'Workspace note' })
+    this.field = page.getByRole('textbox', { name: 'Transaction note' })
+    this.block = page.getByTestId('tx-note-block').filter({ hasText: 'Transaction note' })
     this.deleteButton = this.block.getByRole('button', { name: 'Delete', exact: true })
     this.confirmDeleteButton = page.getByRole('alertdialog').getByRole('button', { name: 'Delete note' })
   }

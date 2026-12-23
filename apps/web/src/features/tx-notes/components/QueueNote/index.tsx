@@ -19,7 +19,9 @@ type QueueNoteProps = {
 
 /** A transaction's Workspace note in the Workspace queue: an icon in the Note column, the note in its tooltip */
 const QueueNote = ({ note, spaceId, nonce, href, showText = false }: QueueNoteProps): ReactElement | null => {
-  if (!note) return null
+  if (!note) {
+    return null
+  }
 
   return (
     <QueueNoteView

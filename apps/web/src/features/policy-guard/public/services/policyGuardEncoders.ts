@@ -17,7 +17,9 @@ const SAFE_SETUP_METHODS = ['setGuard', 'setModuleGuard', 'setFallbackHandler']
 export const describeSetupCall = ({ data }: Pick<MetaTransactionData, 'data'>): SetupCallDescription | undefined => {
   const selector = data.slice(0, 10)
   const guardFunction = policyGuardInterface.getFunction(selector)
-  if (guardFunction) return { method: guardFunction.name, target: 'guard' }
+  if (guardFunction) {
+    return { method: guardFunction.name, target: 'guard' }
+  }
 
   let safeCall: TransactionDescription | null
   try {
@@ -25,7 +27,9 @@ export const describeSetupCall = ({ data }: Pick<MetaTransactionData, 'data'>): 
   } catch {
     return undefined
   }
-  if (!safeCall || !SAFE_SETUP_METHODS.includes(safeCall.name)) return undefined
+  if (!safeCall || !SAFE_SETUP_METHODS.includes(safeCall.name)) {
+    return undefined
+  }
   return {
     method: safeCall.name,
     target: 'safe',
@@ -132,7 +136,9 @@ export const getCallConfigurations = (
   requested?: PolicyConfiguration[],
 ): PolicyConfiguration[] | undefined => {
   const fragment = policyGuardInterface.getFunction(data.slice(0, 10))
-  if (!fragment) return undefined
+  if (!fragment) {
+    return undefined
+  }
 
   let decoded: Result
   try {
@@ -142,22 +148,76 @@ export const getCallConfigurations = (
   }
 
   const [arg] = decoded
-  if (fragment.name === 'invalidateRoot') return undefined
-  if (fragment.name !== 'requestConfiguration') return Array.from(arg, toPolicyConfiguration)
-  return requested && getConfigurationRoot(requested) === String(arg).toLowerCase() ? requested : undefined
+  if (fragment.name === 'invalidateRoot') {
+    return undefined
+  }
+  if (fragment.name !== 'requestConfiguration') {
+    return Array.from(arg, toPolicyConfiguration)
+  }
+  if (!requested) {
+    return undefined
+  }
+  try {
+    return getConfigurationRoot(requested) === String(arg).toLowerCase() ? requested : undefined
+  } catch {
+    // A set that cannot be hashed is not the requested one
+    return undefined
+  }
 }
 
-/** The root a `requestConfiguration` call commits to, lower-cased; undefined for any other call. */
-export const getRequestedRoot = ({ data }: Pick<MetaTransactionData, 'data'>): string | undefined => {
-  if (policyGuardInterface.getFunction(data.slice(0, 10))?.name !== 'requestConfiguration') return undefined
+const getRootArgument = (
+  method: 'requestConfiguration' | 'invalidateRoot',
+  { data }: Pick<MetaTransactionData, 'data'>,
+): string | undefined => {
+  if (policyGuardInterface.getFunction(data.slice(0, 10))?.name !== method) {
+    return undefined
+  }
 
   try {
-    const [root] = policyGuardInterface.decodeFunctionData('requestConfiguration', data)
+    const [root] = policyGuardInterface.decodeFunctionData(method, data)
     return String(root).toLowerCase()
   } catch {
     return undefined
   }
 }
+
+/** The root a `requestConfiguration` call commits to, lower-cased; undefined for any other call. */
+export const getRequestedRoot = (call: Pick<MetaTransactionData, 'data'>): string | undefined =>
+  getRootArgument('requestConfiguration', call)
+
+/** The root an `invalidateRoot` call withdraws, lower-cased; undefined for any other call. */
+export const getInvalidatedRoot = (call: Pick<MetaTransactionData, 'data'>): string | undefined =>
+  getRootArgument('invalidateRoot', call)
+
+/** The root of the configurations an `applyConfiguration` call commits, lower-cased; undefined for any other call. */
+export const getAppliedRoot = (call: Pick<MetaTransactionData, 'data'>): string | undefined => {
+  if (policyGuardInterface.getFunction(call.data.slice(0, 10))?.name !== 'applyConfiguration') {
+    return undefined
+  }
+
+  const configurations = getCallConfigurations(call)
+  return configurations && getConfigurationRoot(configurations)
+}
+
+const isPolicyGuardCall = (chainId: string, call: MetaTransactionData): boolean =>
+  (call.operation ?? OperationType.Call) === OperationType.Call && isPolicyGuardOnChain(chainId, call.to)
+
+export const hasPolicyGuardCall = (chainId: string, calls: MetaTransactionData[]): boolean =>
+  calls.some((call) => isPolicyGuardCall(chainId, call))
+
+const getGuardRoots = (
+  getRoot: (call: MetaTransactionData) => string | undefined,
+  chainId: string,
+  calls: MetaTransactionData[],
+): string[] =>
+  calls.flatMap((call) => {
+    const root = isPolicyGuardCall(chainId, call) ? getRoot(call) : undefined
+    return root ? [root] : []
+  })
+
+/** The roots that the calls request from a known guard, lower-cased and in call order. */
+export const getRequestedRoots = (chainId: string, calls: MetaTransactionData[]): string[] =>
+  getGuardRoots(getRequestedRoot, chainId, calls)
 
 /**
  * Whether the configuration from CGW hashes to none of the roots that the calls request from our guard, so its rules
@@ -167,13 +227,14 @@ export const isRequestedRootMismatch = (
   chainId: string,
   calls: MetaTransactionData[],
   configurations: PolicyConfiguration[],
-): boolean => {
-  const roots = calls.flatMap((call) => {
-    const isGuardCall =
-      (call.operation ?? OperationType.Call) === OperationType.Call && isPolicyGuardOnChain(chainId, call.to)
-    const root = isGuardCall ? getRequestedRoot(call) : undefined
-    return root ? [root] : []
-  })
+): boolean => !getRequestedRoots(chainId, calls).includes(getConfigurationRoot(configurations))
 
-  return !roots.includes(getConfigurationRoot(configurations))
-}
+/**
+ * Whether the configuration from CGW hashes to none of the roots that the calls withdraw from our guard, so its rules
+ * are not the ones the cancel stops.
+ */
+export const isInvalidatedRootMismatch = (
+  chainId: string,
+  calls: MetaTransactionData[],
+  configurations: PolicyConfiguration[],
+): boolean => !getGuardRoots(getInvalidatedRoot, chainId, calls).includes(getConfigurationRoot(configurations))

@@ -4,7 +4,7 @@ import { useBlockaid } from '@/src/features/TransactionChecks/blockaid/useBlocka
 import { createExistingTx } from '@/src/services/tx/tx-sender'
 import extractTxInfo from '@/src/services/tx/extractTx'
 import { useSafeInfo } from '@/src/hooks/useSafeInfo'
-import { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { useHasFeature } from '@/src/hooks/useHasFeature'
 import { SecuritySeverity } from '@safe-global/utils/services/security/modules/types'

@@ -7,7 +7,7 @@ import { showNotification } from '@/store/notificationsSlice'
 import { useCurrentSpaceId } from '../../../../public/hooks/useCurrentSpaceId'
 import type { ActiveAllowlistPolicy } from '../../AllowlistDrawer/resolveState'
 
-/** Deletes the change's stored request in CGW, so the row shows the rules in force again. Unset while it cannot. */
+/** Deletes the stored request of an expired change in CGW, so its row leaves the table. Unset while it cannot. */
 export const useDiscardAllowlistRequest = (policy: ActiveAllowlistPolicy): (() => Promise<void>) | undefined => {
   const spaceId = useCurrentSpaceId()
   const dispatch = useAppDispatch()
@@ -17,7 +17,9 @@ export const useDiscardAllowlistRequest = (policy: ActiveAllowlistPolicy): (() =
   const root = policy.scheduledChange?.root
   const { chainId, address: safeAddress } = policy.safe
 
-  if (!spaceId || !root || isLoading || root === discardedRoot.current) return undefined
+  if (!spaceId || !root || isLoading || root === discardedRoot.current) {
+    return undefined
+  }
 
   return async () => {
     discardedRoot.current = root

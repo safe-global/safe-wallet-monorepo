@@ -5,6 +5,7 @@ import { useAppSelector } from '@/store'
 import { isAuthenticated } from '@/store/authSlice'
 import { useIsSafeProEnabled } from '@/hooks/useIsSafeProEnabled'
 import useSafeInfo from '@/hooks/useSafeInfo'
+import { isSponsoringWithheld } from '../../hooks/billing/entitlements'
 import type { SponsoredTxsMeter } from '../../hooks/billing/types'
 import { useCurrentSpaceId } from './useCurrentSpaceId'
 import { useSpacePlan } from '../../hooks/useSpacePlan'
@@ -14,6 +15,8 @@ export type SafeSponsoredTxs = {
   isEnabled: boolean
   /** The current Safe sits in a Workspace with a live plan, so its sponsored transactions come from that plan. */
   isPro: boolean
+  /** The Safe's plan is a trial that sponsors nothing until it is paid; false for a trial that keeps its quota. */
+  isSponsoringWithheld: boolean
   meter: SponsoredTxsMeter | null
   /** Sponsored transactions left in the cycle; null when the plan sets no cap or the Safe is not on a plan. */
   left: number | null
@@ -44,7 +47,7 @@ export const useSafeSponsoredTxs = (): SafeSponsoredTxs => {
     [spaceSafes, safe.chainId, safeAddress],
   )
   const spaceId = shouldLookup && isSafeInSpace ? currentSpaceId : null
-  const { plan, sponsoredTxs, isLoading: isPlanLoading, isError: isPlanError } = useSpacePlan(spaceId)
+  const { plan, sponsoredTxs, isTrialing, isLoading: isPlanLoading, isError: isPlanError } = useSpacePlan(spaceId)
 
   const isPro = isEnabled && spaceId !== null && plan !== null && sponsoredTxs !== null
   const left = isPro && sponsoredTxs.quota !== null ? Math.max(sponsoredTxs.quota - sponsoredTxs.used, 0) : null
@@ -52,6 +55,7 @@ export const useSafeSponsoredTxs = (): SafeSponsoredTxs => {
   return {
     isEnabled,
     isPro,
+    isSponsoringWithheld: isPro && isSponsoringWithheld(isTrialing, sponsoredTxs),
     meter: isPro ? sponsoredTxs : null,
     left,
     spaceId: isPro ? spaceId : null,

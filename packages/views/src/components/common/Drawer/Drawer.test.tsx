@@ -365,7 +365,9 @@ describe('Drawer', () => {
         render(renderResizable())
 
         const handle = screen.getByRole('separator', { name: 'Resize panel' })
-        for (let i = 0; i < 20; i++) fireEvent.keyDown(handle, { key: 'ArrowLeft' })
+        for (let i = 0; i < 20; i++) {
+          fireEvent.keyDown(handle, { key: 'ArrowLeft' })
+        }
 
         expect(handle).toHaveAttribute('aria-valuenow', '1000')
         expect(handle).toHaveAttribute('aria-valuemax', '1000')
@@ -382,7 +384,9 @@ describe('Drawer', () => {
         render(renderResizable())
 
         const handle = screen.getByRole('separator', { name: 'Resize panel' })
-        for (let i = 0; i < 20; i++) fireEvent.keyDown(handle, { key: 'ArrowLeft' })
+        for (let i = 0; i < 20; i++) {
+          fireEvent.keyDown(handle, { key: 'ArrowLeft' })
+        }
 
         resizeWindow(800)
 

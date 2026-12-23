@@ -1,6 +1,6 @@
-import { Address } from '@/src/types/address'
-import { AppDispatch } from '@/src/store'
-import { useNotificationCleanup } from '@/src/hooks/useNotificationCleanup'
+import type { Address } from '@/src/types/address'
+import type { AppDispatch } from '@/src/store'
+import type { useNotificationCleanup } from '@/src/hooks/useNotificationCleanup'
 import {
   cleanupDelegateNotifications,
   removeDelegatesFromBackend,
@@ -8,9 +8,11 @@ import {
   type DeleteDelegate,
 } from '@/src/hooks/useDelegateCleanup/utils'
 import Logger from '@/src/utils/logger'
-import { StandardErrorResult, ErrorType, createErrorResult, createSuccessResult } from '@/src/utils/errors'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
-import { DelegateInfo, removeDelegate } from '@/src/store/delegatesSlice'
+import type { StandardErrorResult } from '@/src/utils/errors'
+import { ErrorType, createErrorResult, createSuccessResult } from '@/src/utils/errors'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { DelegateInfo } from '@/src/store/delegatesSlice'
+import { removeDelegate } from '@/src/store/delegatesSlice'
 import { Wallet } from 'ethers'
 
 // Enhanced error types for better error handling

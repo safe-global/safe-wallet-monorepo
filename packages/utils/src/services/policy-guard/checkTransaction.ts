@@ -41,7 +41,9 @@ export type GuardCheckResult =
   | { status: 'unknown' }
 
 const parseError = (data: string | undefined) => {
-  if (!data || data === '0x') return null
+  if (!data || data === '0x') {
+    return null
+  }
   try {
     return guardIface.parseError(data)
   } catch {
@@ -58,7 +60,9 @@ const UNSUPPORTED_ERRORS: readonly string[] = [
 
 export const decodeGuardCheckFailure = (revertData: string | undefined): GuardCheckResult => {
   const parsed = parseError(revertData)
-  if (!parsed) return { status: 'unknown' }
+  if (!parsed) {
+    return { status: 'unknown' }
+  }
 
   if (parsed.name === 'PolicyReverted') {
     const policy = parsed.args[0] as Address
@@ -78,7 +82,9 @@ export const decodeGuardCheckFailure = (revertData: string | undefined): GuardCh
     return sameAddress(policy, ZeroAddress) ? { status: 'no-policy' } : { status: 'denied', policy }
   }
 
-  if (UNSUPPORTED_ERRORS.includes(parsed.name)) return { status: 'unsupported', reason: parsed.name }
+  if (UNSUPPORTED_ERRORS.includes(parsed.name)) {
+    return { status: 'unsupported', reason: parsed.name }
+  }
 
   return { status: 'unknown' }
 }

@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react'
-import { ListRenderItem, RefreshControl } from 'react-native'
+import { useCallback, useEffect, useState } from 'react'
+import type { ListRenderItem } from 'react-native'
+import { RefreshControl } from 'react-native'
 import { getTokenValue } from 'tamagui'
 import { SafeTab } from '@/src/components/SafeTab'
-import { Balance } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
+import type { Balance } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
 import { Fallback } from '../Fallback'
 import { NoFunds } from '@/src/features/Assets/components/NoFunds'
 import { AssetError } from '@/src/features/Assets/Assets.error'
@@ -33,7 +34,7 @@ export function TokensContainer() {
   if (error) {
     return (
       <Fallback loading={isFetching}>
-        <AssetError assetType={'token'} onRetry={() => refetch()} />
+        <AssetError assetType="token" onRetry={() => refetch()} />
       </Fallback>
     )
   }
@@ -41,7 +42,7 @@ export function TokensContainer() {
   if (isLoading || !hasItems) {
     return (
       <Fallback loading={isFetching}>
-        <NoFunds fundsType={'token'} />
+        <NoFunds fundsType="token" />
       </Fallback>
     )
   }
@@ -50,9 +51,9 @@ export function TokensContainer() {
     return (
       <Fallback loading={isFetching}>
         <NoFunds
-          fundsType={'token'}
-          title={'No tokens to show'}
-          description={'All tokens have a value below $0.01. Disable "Hide small balances" to see them.'}
+          fundsType="token"
+          title="No tokens to show"
+          description='All tokens have a value below $0.01. Disable "Hide small balances" to see them.'
         />
       </Fallback>
     )

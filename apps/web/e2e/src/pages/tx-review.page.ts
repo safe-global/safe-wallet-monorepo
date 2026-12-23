@@ -7,8 +7,6 @@ export class TxReviewPage {
   /** "I understand the risks": Safe Shield asks for it on a critical finding, e.g. a Safe not in the user's accounts */
   readonly riskConfirmation: Locator
   readonly continueButton: Locator
-  /** Goes back from the review to the step that composes the transaction */
-  readonly backButton: Locator
   /** Shown to an owner of a parent Safe, which can sign for the child Safe */
   readonly signerSelect: Locator
   readonly signButton: Locator
@@ -36,9 +34,13 @@ export class TxReviewPage {
   readonly remainingRelays: Locator
   /** The sponsored transactions left: the free daily ones, or the ones left this month on a Workspace plan */
   readonly sponsoredTxsCounter: Locator
+  /** Shown in the fee card of the review in place of the counter while a trial withholds the plan's sponsored transactions */
+  readonly trialSponsoringNotice: Locator
   readonly executeButton: Locator
   /** The spending-limit review has no signing step, only this button */
   readonly spendingLimitExecuteButton: Locator
+  /** The alerts of the review: a failed check before the execution, or a submit that failed */
+  readonly errors: Locator
   /** The success screen's status: "processed" once mined, "successful" once indexed */
   readonly status: Locator
   readonly submitActions: Locator
@@ -69,7 +71,6 @@ export class TxReviewPage {
   constructor(private readonly page: Page) {
     this.riskConfirmation = page.getByTestId('risk-confirmation-checkbox')
     this.continueButton = page.getByTestId('continue-sign-btn')
-    this.backButton = page.getByTestId('modal-back-btn')
     this.signerSelect = page.getByRole('combobox', { name: 'Signer account' })
     this.signButton = page.getByTestId('combo-submit-sign')
     this.proposeButton = page.getByRole('button', { name: 'Propose transaction' })
@@ -88,8 +89,10 @@ export class TxReviewPage {
     this.saveGasSettingsButton = page.getByTestId('gas-params-save')
     this.remainingRelays = page.getByText(/sponsored transactions? left today/)
     this.sponsoredTxsCounter = page.getByTestId('sponsored-txs-counter').or(page.getByTestId('sponsored-quota'))
+    this.trialSponsoringNotice = page.getByTestId('trial-sponsoring-notice')
     this.executeButton = page.getByTestId('combo-submit-execute')
     this.spendingLimitExecuteButton = page.getByRole('button', { name: 'Execute', exact: true })
+    this.errors = page.getByTestId('error-message')
     this.status = page.getByTestId('transaction-status')
     this.submitActions = page.getByTestId('combo-submit-dropdown')
     this.signChoice = page.getByRole('menuitem', { name: 'Sign', exact: true })

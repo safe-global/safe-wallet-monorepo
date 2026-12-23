@@ -5,11 +5,11 @@ import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { useGetMultipleSafeOverviewsQuery } from '@/store/api/gateway'
 import { useAppSelector } from '@/store'
 import { isAuthenticated } from '@/store/authSlice'
-import { selectCurrency } from '@/store/settingsSlice'
 import { selectUndeployedSafes } from '@/store/slices'
 import { useCurrentSpaceId } from '../public/hooks/useCurrentSpaceId'
 import { useSpaceAddressBookState } from '../public/hooks/useGetSpaceAddressBook'
 import { SPACE_REFRESH_OPTIONS } from './refreshOptions'
+import useCurrency from '@/hooks/useCurrency'
 
 export type SignedSafe = { address: string; name?: string; position: number }
 export type WorkspaceSigner = { address: string; chainIds: string[]; safes: SignedSafe[] }
@@ -28,7 +28,9 @@ export const toWorkspaceSigners = (
       const signer = signers.get(key) ?? { address: owner, chainIds: [], safes: [] }
       signers.set(key, signer)
 
-      if (!signer.chainIds.includes(chainId)) signer.chainIds.push(chainId)
+      if (!signer.chainIds.includes(chainId)) {
+        signer.chainIds.push(chainId)
+      }
 
       const position = index + 1
       const known = signer.safes.find((safe) => sameAddress(safe.address, safeAddress))
@@ -51,7 +53,7 @@ export const useWorkspaceSigners = (): {
 } => {
   const spaceId = useCurrentSpaceId()
   const isUserSignedIn = useAppSelector(isAuthenticated)
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const undeployedSafes = useAppSelector(selectUndeployedSafes)
 
   const {
@@ -79,7 +81,7 @@ export const useWorkspaceSigners = (): {
     currentData: overviews,
     isError: isOverviewsError,
     refetch: refetchOverviews,
-  } = useGetMultipleSafeOverviewsQuery(hasSafes ? { safes: safeRefs, currency } : skipToken)
+  } = useGetMultipleSafeOverviewsQuery(hasSafes && currency ? { safes: safeRefs, currency } : skipToken)
   // `currentData` is empty while a new set of Safes loads, so signers are never built from the previous set
   const isOverviewsLoading = hasSafes && !overviews && !isOverviewsError
 
@@ -93,7 +95,9 @@ export const useWorkspaceSigners = (): {
       const cfOwners = undeployedSafe?.props.safeAccountConfig.owners
       if (!cfOwners) {
         deployedCount += 1
-        if (!overview) missingCount += 1
+        if (!overview) {
+          missingCount += 1
+        }
       }
       const safeOwners = overview ? overview.owners.map((owner) => owner.value) : cfOwners
       return safeOwners ? [{ chainId, safeAddress: address, owners: safeOwners }] : []
@@ -107,9 +111,15 @@ export const useWorkspaceSigners = (): {
 
   const { refetch: refetchBook, isUninitialized: isBookUninitialized } = book
   const refetch = useCallback(() => {
-    if (!isSafesUninitialized) refetchSafes()
-    if (!isBookUninitialized) refetchBook()
-    if (hasSafes) refetchOverviews()
+    if (!isSafesUninitialized) {
+      refetchSafes()
+    }
+    if (!isBookUninitialized) {
+      refetchBook()
+    }
+    if (hasSafes) {
+      refetchOverviews()
+    }
   }, [isSafesUninitialized, isBookUninitialized, hasSafes, refetchSafes, refetchBook, refetchOverviews])
 
   return {

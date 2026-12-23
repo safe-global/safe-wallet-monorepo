@@ -15,9 +15,13 @@ const useSafeTotalBalance = () => {
       const noAssets = Number(summary.fiatTotal) === 0 && hasNoTokens
       return { fiatTotal: summary.fiatTotal, noAssets }
     }
-    if (isEnabled && isLoading) return { fiatTotal: undefined, noAssets: false }
+    if (isEnabled && isLoading) {
+      return { fiatTotal: undefined, noAssets: false }
+    }
     // Without a summary the balances are the fallback; until they load their total is '', which would show as $0
-    if (isEnabled && !balancesLoaded) return { fiatTotal: undefined, noAssets: false }
+    if (isEnabled && !balancesLoaded) {
+      return { fiatTotal: undefined, noAssets: false }
+    }
 
     return { fiatTotal: balances.fiatTotal, noAssets: hasNoTokens }
   }, [summary, isEnabled, isLoading, balances.items, balances.fiatTotal, balancesLoaded])

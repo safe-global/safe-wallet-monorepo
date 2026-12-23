@@ -4,6 +4,7 @@ export const {
   useSpacePoliciesGetActivePoliciesV1Query,
   useSpacePoliciesGetPendingPoliciesV1Query,
   usePoliciesCreateConfigurationRequestV1Mutation,
+  usePoliciesGetConfigurationRequestV1Query,
 } = cgwApi.enhanceEndpoints({
   addTagTypes: ['delegates', 'pendingPolicies'],
   endpoints: {

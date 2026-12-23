@@ -85,7 +85,6 @@ const getCursor = (pageUrl?: string): string | undefined => {
  * It dispatches the query and waits for the result.
  *
  * @param chainId - The chain ID where the Safe exists
- * @param safeAddress - The Safe address
  * @param query - Optional query parameters (to, module, transaction_hash)
  * @param pageUrl - Optional pagination URL
  * @returns The module transaction page
@@ -132,7 +131,6 @@ export const getModuleTransactions = async (
  * It dispatches the query and waits for the result.
  *
  * @param chainId - The chain ID where the Safe exists
- * @param safeAddress - The Safe address
  * @param query - Optional query parameters (trusted, execution_date__gte, execution_date__lte, to, value, token_address)
  * @param pageUrl - Optional pagination URL
  * @returns The incoming transfer page
@@ -221,7 +219,6 @@ export const getOutgoingTransfers = async (
  * It dispatches the query and waits for the result.
  *
  * @param chainId - The chain ID where the Safe exists
- * @param safeAddress - The Safe address
  * @param query - Optional query parameters (execution_date__gte, execution_date__lte, to, value, nonce, executed)
  * @param pageUrl - Optional pagination URL
  * @returns The multisig transaction page
@@ -282,7 +279,6 @@ export const getMultisigTransactions = async (
  * It dispatches the query and waits for the result.
  *
  * @param chainId - The chain ID where the Safe exists
- * @param safeAddress - The Safe address
  * @param query - Optional query parameters (timezone, trusted, imitation)
  * @param pageUrl - Optional pagination URL
  * @returns The transaction history page
@@ -329,7 +325,6 @@ export const getTransactionHistory = async (
  * It dispatches the query and waits for the result.
  *
  * @param chainId - The chain ID where the Safe exists
- * @param safeAddress - The Safe address
  * @returns The Safe nonces (current and recommended)
  * @throws Error if the store is not initialized or if the request fails
  */
@@ -359,7 +354,6 @@ export const getNonces = async (chainId: string, safeAddress: string): Promise<S
  * It dispatches the mutation and waits for the result.
  *
  * @param chainId - The chain ID where the Safe exists
- * @param safeAddress - The Safe address
  * @param estimationData - Transaction details for gas estimation
  * @returns The estimation response with recommended nonce and safeTxGas
  * @throws Error if the store is not initialized or if the request fails
@@ -390,7 +384,9 @@ export const makeTxFromDetails = (txDetails: TransactionDetails): ModuleTransact
     confirmations,
     confirmationsRequired,
   }: MultisigExecutionDetails): MultisigExecutionInfo['missingSigners'] => {
-    if (confirmations.length >= confirmationsRequired) return
+    if (confirmations.length >= confirmationsRequired) {
+      return
+    }
 
     const missingSigners = signers.filter(({ value }) => {
       const hasConfirmed = confirmations?.some(({ signer }) => signer?.value === value)
@@ -403,7 +399,9 @@ export const makeTxFromDetails = (txDetails: TransactionDetails): ModuleTransact
   const getMultisigExecutionInfo = ({
     detailedExecutionInfo,
   }: TransactionDetails): MultisigExecutionInfo | undefined => {
-    if (!isMultisigDetailedExecutionInfo(detailedExecutionInfo)) return undefined
+    if (!isMultisigDetailedExecutionInfo(detailedExecutionInfo)) {
+      return undefined
+    }
 
     return {
       type: detailedExecutionInfo.type,
@@ -468,7 +466,9 @@ export const getMultiSendTxs = async (
 
   return txs
     .map((tx) => {
-      if (!isMultisigDetailedExecutionInfo(tx.detailedExecutionInfo)) return
+      if (!isMultisigDetailedExecutionInfo(tx.detailedExecutionInfo)) {
+        return
+      }
 
       const args = extractTxInfo(tx)
       const sigs = getSignatures(args.signatures)
@@ -534,7 +534,9 @@ export const getQueuedTransactionCount = (txPage?: QueuedItemPage): string => {
 }
 
 export const getTxOrigin = (app?: Partial<SafeAppData>): string | undefined => {
-  if (!app) return
+  if (!app) {
+    return
+  }
 
   const MAX_ORIGIN_LENGTH = 200
   const { url = '', name = '' } = app
@@ -601,7 +603,6 @@ export const getSafeTransaction = async (safeTxHash: string, chainId: string, sa
  * It dispatches the query and waits for the result.
  *
  * @param chainId - The chain ID where the Safe was deployed
- * @param safeAddress - The Safe address
  * @returns The creation transaction data
  * @throws Error if the store is not initialized or if the request fails
  */

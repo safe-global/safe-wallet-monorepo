@@ -44,7 +44,9 @@ export const Batching = ({
   const handleSubmit = async (e: SyntheticEvent) => {
     e.preventDefault()
 
-    if (!safeTx) return
+    if (!safeTx) {
+      return
+    }
 
     onSubmit?.()
 
@@ -71,7 +73,7 @@ export const Batching = ({
     if (getWorkspaceNote()) {
       dispatch(
         showNotification({
-          message: 'The Workspace note was not added to the batch. Write it when you confirm the batch.',
+          message: 'The transaction note was not added to the batch. Write it when you confirm the batch.',
           variant: 'warning',
           groupKey: 'workspace-note-not-batched',
         }),

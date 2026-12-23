@@ -35,14 +35,18 @@ export class Auth0Page {
   async signIn(email: string, { secondFactor = true, code = AUTH0_CODE } = {}): Promise<void> {
     await this.email.fill(email)
     await this.code.fill(code)
-    if (!secondFactor) await this.withoutSecondFactor.check()
+    if (!secondFactor) {
+      await this.withoutSecondFactor.check()
+    }
     await this.continueButton.click()
   }
 
   /** Answers a step-up; without a reported second factor, the gateway must refuse it. */
   async verify({ code = AUTH0_CODE, reportSecondFactor = true } = {}): Promise<void> {
     await this.code.fill(code)
-    if (!reportSecondFactor) await this.withoutReportedSecondFactor.check()
+    if (!reportSecondFactor) {
+      await this.withoutReportedSecondFactor.check()
+    }
     await this.continueButton.click()
   }
 }

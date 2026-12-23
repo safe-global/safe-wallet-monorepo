@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { StyleSheet, TextInput } from 'react-native'
 import { Text, useTheme } from 'tamagui'
 import { Identicon } from '@/src/components/Identicon'

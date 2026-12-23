@@ -1,13 +1,12 @@
-import React from 'react'
 import { Text, View } from 'tamagui'
 import { Badge } from '@/src/components/Badge'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 import { SafeListItem } from '@/src/components/SafeListItem'
-import { MultisigExecutionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { MultisigExecutionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { useRouter } from 'expo-router'
 import { useAppSelector } from '@/src/store/hooks'
 import { selectSigners } from '@/src/store/signersSlice'
-import { Address } from '@/src/types/address'
+import type { Address } from '@/src/types/address'
 
 interface HistoryConfirmationsInfoProps {
   detailedExecutionInfo: MultisigExecutionDetails
@@ -63,7 +62,7 @@ export function HistoryConfirmationsInfo({ detailedExecutionInfo, txId }: Histor
                 <SafeFontIcon size={12} name="owners" />
                 <Text
                   fontWeight={600}
-                  color={'$color'}
+                  color="$color"
                   fontSize="$2"
                   lineHeight={18}
                   testID="history-confirmations-info-badge-text"

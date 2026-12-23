@@ -63,7 +63,7 @@ yarn workspace @safe-global/web lint 2>&1 | grep -i [feature-name]
 
 ```bash
 # Check the feature directory itself for any issues
-yarn workspace @safe-global/web lint src/features/swap/
+yarn workspace @safe-global/web eslint src/features/swap/
 
 # Check for any consumers importing incorrectly
 yarn workspace @safe-global/web lint 2>&1 | grep "@/features/swap"
