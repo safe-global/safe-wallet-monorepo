@@ -24,7 +24,7 @@ import {
   createRequestConfigurationTx,
   getConfigurationRoot,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
-import { getApplyCandidates, toQueuedApply } from '../queuedApply'
+import { getGuardCallCandidates, toQueuedGuardTransaction } from '../queuedGuardTransactions'
 
 const CHAIN_ID = '11155111'
 const MULTI_SEND_CALL_ONLY =
@@ -73,12 +73,12 @@ const queuedDetailsOf = (
     })
     .build()
 
-describe('getApplyCandidates', () => {
+describe('getGuardCallCandidates', () => {
   it('should keep a queued call to the guard', () => {
     const guardAddress = fakerChecksummedAddress()
     const callToGuard = customTx(guardAddress, 'applyConfiguration')
 
-    const candidates = getApplyCandidates(pageOf([queuedTransactionItem(callToGuard)]), guardAddress)
+    const candidates = getGuardCallCandidates(pageOf([queuedTransactionItem(callToGuard)]), guardAddress)
 
     expect(candidates).toEqual([callToGuard])
   })
@@ -87,7 +87,7 @@ describe('getApplyCandidates', () => {
     const guardAddress = fakerChecksummedAddress()
     const callToGuard = customTx(guardAddress.toLowerCase())
 
-    const candidates = getApplyCandidates(pageOf([queuedTransactionItem(callToGuard)]), guardAddress)
+    const candidates = getGuardCallCandidates(pageOf([queuedTransactionItem(callToGuard)]), guardAddress)
 
     expect(candidates).toEqual([callToGuard])
   })
@@ -95,7 +95,7 @@ describe('getApplyCandidates', () => {
   it('should keep a queued batch, which can carry a call to the guard', () => {
     const batch = customTx(MULTI_SEND_CALL_ONLY, 'multiSend')
 
-    const candidates = getApplyCandidates(pageOf([queuedTransactionItem(batch)]), fakerChecksummedAddress())
+    const candidates = getGuardCallCandidates(pageOf([queuedTransactionItem(batch)]), fakerChecksummedAddress())
 
     expect(candidates).toEqual([batch])
   })
@@ -103,7 +103,7 @@ describe('getApplyCandidates', () => {
   it('should drop a queued call to another contract', () => {
     const callElsewhere = customTx(fakerChecksummedAddress(), 'applyConfiguration')
 
-    const candidates = getApplyCandidates(pageOf([queuedTransactionItem(callElsewhere)]), fakerChecksummedAddress())
+    const candidates = getGuardCallCandidates(pageOf([queuedTransactionItem(callElsewhere)]), fakerChecksummedAddress())
 
     expect(candidates).toEqual([])
   })
@@ -122,7 +122,7 @@ describe('getApplyCandidates', () => {
       })
       .build()
 
-    const candidates = getApplyCandidates(pageOf([queuedTransactionItem(transfer)]), guardAddress)
+    const candidates = getGuardCallCandidates(pageOf([queuedTransactionItem(transfer)]), guardAddress)
 
     expect(candidates).toEqual([])
   })
@@ -136,187 +136,137 @@ describe('getApplyCandidates', () => {
       queuedTransactionItem(callToGuard, 'HasNext'),
     ])
 
-    const candidates = getApplyCandidates(page, guardAddress)
+    const candidates = getGuardCallCandidates(page, guardAddress)
 
     expect(candidates).toEqual([callToGuard])
   })
 
   it('should, while the queue has not loaded, return no candidate', () => {
-    expect(getApplyCandidates(undefined, fakerChecksummedAddress())).toEqual([])
+    expect(getGuardCallCandidates(undefined, fakerChecksummedAddress())).toEqual([])
   })
 })
 
-describe('toQueuedApply', () => {
-  it('should, when the transaction applies rules to the guard that hash to the root, return what the reject flow needs of it', () => {
+describe('toQueuedGuardTransaction', () => {
+  it('should, when the transaction applies rules on the guard, return the root it applies and what the reject flow needs of it', () => {
     const guardAddress = fakerChecksummedAddress()
     const configurations = configurationsOf()
     const proposer = fakerChecksummedAddress()
     const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
+    const nonce = faker.number.int({ min: 1, max: 500 })
     const details = queuedDetailsOf(createApplyConfigurationTx(guardAddress, configurations), {
       safeTxHash,
-      nonce: 58,
+      nonce,
       proposer: { value: proposer },
     })
 
-    const apply = toQueuedApply(
-      { chainId: CHAIN_ID, guardAddress, root: getConfigurationRoot(configurations) },
-      details,
-    )
-
-    expect(apply).toEqual({ safeTxHash, nonce: 58, proposer })
+    expect(toQueuedGuardTransaction({ chainId: CHAIN_ID, guardAddress }, details)).toEqual({
+      safeTxHash,
+      nonce,
+      proposer,
+      appliedRoots: [getConfigurationRoot(configurations)],
+    })
   })
 
-  it('should, when a proposer of the Safe proposed the apply, give that proposer rather than the owner it acts for', () => {
+  it.each([
+    ['requests', createRequestConfigurationTx],
+    ['cancels', createInvalidateRootTx],
+  ])('should, when the transaction %s a change on the guard, return it with no applied root', (_, createTx) => {
     const guardAddress = fakerChecksummedAddress()
-    const configurations = configurationsOf()
+    const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
+    const details = queuedDetailsOf(createTx(guardAddress, getConfigurationRoot(configurationsOf())), { safeTxHash })
+
+    expect(toQueuedGuardTransaction({ chainId: CHAIN_ID, guardAddress }, details)).toEqual(
+      expect.objectContaining({ safeTxHash, appliedRoots: [] }),
+    )
+  })
+
+  it('should, when a proposer of the Safe proposed the transaction, give that proposer rather than the owner it acts for', () => {
+    const guardAddress = fakerChecksummedAddress()
     const delegate = fakerChecksummedAddress()
-    const details = queuedDetailsOf(createApplyConfigurationTx(guardAddress, configurations), {
+    const details = queuedDetailsOf(createApplyConfigurationTx(guardAddress, configurationsOf()), {
       proposer: { value: fakerChecksummedAddress() },
       proposedByDelegate: { value: delegate },
     })
 
-    const apply = toQueuedApply(
-      { chainId: CHAIN_ID, guardAddress, root: getConfigurationRoot(configurations) },
-      details,
+    expect(toQueuedGuardTransaction({ chainId: CHAIN_ID, guardAddress }, details)).toEqual(
+      expect.objectContaining({ proposer: delegate }),
     )
-
-    expect(apply).toEqual(expect.objectContaining({ proposer: delegate }))
   })
 
-  it('should, when the proposer of the apply is not known, leave it out', () => {
+  it('should, when the proposer is not known, leave it out', () => {
     const guardAddress = fakerChecksummedAddress()
-    const configurations = configurationsOf()
-    const details = queuedDetailsOf(createApplyConfigurationTx(guardAddress, configurations), { proposer: null })
+    const details = queuedDetailsOf(createApplyConfigurationTx(guardAddress, configurationsOf()), { proposer: null })
 
-    const apply = toQueuedApply(
-      { chainId: CHAIN_ID, guardAddress, root: getConfigurationRoot(configurations) },
-      details,
-    )
+    const queued = toQueuedGuardTransaction({ chainId: CHAIN_ID, guardAddress }, details)
 
-    expect(apply).toBeDefined()
-    expect(apply).not.toHaveProperty('proposer')
+    expect(queued).toBeDefined()
+    expect(queued).not.toHaveProperty('proposer')
   })
 
-  it('should, when the root is written in upper case, still find the apply', () => {
-    const guardAddress = fakerChecksummedAddress()
-    const configurations = configurationsOf()
-    const root = getConfigurationRoot(configurations).toUpperCase().replace('0X', '0x')
-    const details = queuedDetailsOf(createApplyConfigurationTx(guardAddress, configurations))
-
-    expect(toQueuedApply({ chainId: CHAIN_ID, guardAddress, root }, details)).toBeDefined()
-  })
-
-  it('should, when the apply sits in a batch to an official MultiSendCallOnly, find it', () => {
+  it('should, when the call sits in a batch to an official MultiSendCallOnly, find it', () => {
     const guardAddress = fakerChecksummedAddress()
     const configurations = configurationsOf()
     const batch = batchOf(MULTI_SEND_CALL_ONLY, [
       { to: fakerChecksummedAddress(), value: '0', data: '0x' },
       createApplyConfigurationTx(guardAddress, configurations),
     ])
-    const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
-    const details = queuedDetailsOf(batch, { safeTxHash, nonce: 12, proposer: null })
 
-    const apply = toQueuedApply(
-      { chainId: CHAIN_ID, guardAddress, root: getConfigurationRoot(configurations) },
-      details,
+    expect(toQueuedGuardTransaction({ chainId: CHAIN_ID, guardAddress }, queuedDetailsOf(batch))).toEqual(
+      expect.objectContaining({ appliedRoots: [getConfigurationRoot(configurations)] }),
     )
-
-    expect(apply).toEqual({ safeTxHash, nonce: 12 })
   })
 
-  it('should, when the batch goes to a contract that is no official MultiSendCallOnly, find no apply', () => {
+  it('should, when the batch goes to a contract that is no official MultiSendCallOnly, find nothing', () => {
     const guardAddress = fakerChecksummedAddress()
-    const configurations = configurationsOf()
-    const batch = batchOf(fakerChecksummedAddress(), [createApplyConfigurationTx(guardAddress, configurations)])
+    const batch = batchOf(fakerChecksummedAddress(), [createApplyConfigurationTx(guardAddress, configurationsOf())])
 
-    const apply = toQueuedApply(
-      { chainId: CHAIN_ID, guardAddress, root: getConfigurationRoot(configurations) },
-      queuedDetailsOf(batch),
-    )
-
-    expect(apply).toBeUndefined()
+    expect(toQueuedGuardTransaction({ chainId: CHAIN_ID, guardAddress }, queuedDetailsOf(batch))).toBeUndefined()
   })
 
-  it('should, when the transaction applies rules that hash to another root, find no apply', () => {
+  it('should, when the call goes to another contract than the guard, find nothing', () => {
+    const details = queuedDetailsOf(createApplyConfigurationTx(fakerChecksummedAddress(), configurationsOf()))
+
+    expect(
+      toQueuedGuardTransaction({ chainId: CHAIN_ID, guardAddress: fakerChecksummedAddress() }, details),
+    ).toBeUndefined()
+  })
+
+  it('should, when the guard is called by a delegate call, find nothing', () => {
     const guardAddress = fakerChecksummedAddress()
-    const details = queuedDetailsOf(createApplyConfigurationTx(guardAddress, configurationsOf()))
-
-    const apply = toQueuedApply(
-      { chainId: CHAIN_ID, guardAddress, root: getConfigurationRoot(configurationsOf()) },
-      details,
-    )
-
-    expect(apply).toBeUndefined()
-  })
-
-  it('should, when the rules are applied to another contract than the guard, find no apply', () => {
-    const configurations = configurationsOf()
-    const details = queuedDetailsOf(createApplyConfigurationTx(fakerChecksummedAddress(), configurations))
-
-    const apply = toQueuedApply(
-      { chainId: CHAIN_ID, guardAddress: fakerChecksummedAddress(), root: getConfigurationRoot(configurations) },
-      details,
-    )
-
-    expect(apply).toBeUndefined()
-  })
-
-  it('should, when the guard is called by a delegate call, find no apply', () => {
-    const guardAddress = fakerChecksummedAddress()
-    const configurations = configurationsOf()
     const details = queuedDetailsOf({
-      ...createApplyConfigurationTx(guardAddress, configurations),
+      ...createApplyConfigurationTx(guardAddress, configurationsOf()),
       operation: OperationType.DelegateCall,
     })
 
-    const apply = toQueuedApply(
-      { chainId: CHAIN_ID, guardAddress, root: getConfigurationRoot(configurations) },
-      details,
-    )
-
-    expect(apply).toBeUndefined()
+    expect(toQueuedGuardTransaction({ chainId: CHAIN_ID, guardAddress }, details)).toBeUndefined()
   })
 
-  it.each([
-    ['requests', createRequestConfigurationTx],
-    ['invalidates', createInvalidateRootTx],
-  ])('should, when the transaction %s the root instead of applying it, find no apply', (_, createTx) => {
+  it('should, when the guard is called for something else than a change, find nothing', () => {
     const guardAddress = fakerChecksummedAddress()
-    const root = getConfigurationRoot(configurationsOf())
+    const details = queuedDetailsOf({
+      to: guardAddress,
+      value: '0',
+      data: faker.string.hexadecimal({ length: 8, casing: 'lower' }),
+    })
 
-    const apply = toQueuedApply(
-      { chainId: CHAIN_ID, guardAddress, root },
-      queuedDetailsOf(createTx(guardAddress, root)),
-    )
-
-    expect(apply).toBeUndefined()
+    expect(toQueuedGuardTransaction({ chainId: CHAIN_ID, guardAddress }, details)).toBeUndefined()
   })
 
-  it('should, when the details carry no transaction data, find no apply', () => {
-    const guardAddress = fakerChecksummedAddress()
+  it('should, when the details carry no transaction data, find nothing', () => {
     const details = transactionDetailsBuilder().with({ txData: null }).build()
 
-    const apply = toQueuedApply(
-      { chainId: CHAIN_ID, guardAddress, root: getConfigurationRoot(configurationsOf()) },
-      details,
-    )
-
-    expect(apply).toBeUndefined()
+    expect(
+      toQueuedGuardTransaction({ chainId: CHAIN_ID, guardAddress: fakerChecksummedAddress() }, details),
+    ).toBeUndefined()
   })
 
-  it('should, when a module executed the apply, find no queued apply', () => {
+  it('should, when a module executed the call, find nothing', () => {
     const guardAddress = fakerChecksummedAddress()
-    const configurations = configurationsOf()
     const details: TransactionDetails = {
-      ...queuedDetailsOf(createApplyConfigurationTx(guardAddress, configurations)),
+      ...queuedDetailsOf(createApplyConfigurationTx(guardAddress, configurationsOf())),
       detailedExecutionInfo: moduleExecutionDetailsBuilder().build(),
     }
 
-    const apply = toQueuedApply(
-      { chainId: CHAIN_ID, guardAddress, root: getConfigurationRoot(configurations) },
-      details,
-    )
-
-    expect(apply).toBeUndefined()
+    expect(toQueuedGuardTransaction({ chainId: CHAIN_ID, guardAddress }, details)).toBeUndefined()
   })
 })

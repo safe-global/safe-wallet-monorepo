@@ -5,7 +5,7 @@ import { useChain } from '@/hooks/useChains'
 import { usePolicyGuardDelay } from '@/features/policy-guard/public/hooks/usePolicyGuardDelay'
 import { getBlockExplorerLink } from '@/utils/chains'
 import { AppRoutes } from '@/config/routes'
-import { buildSafeHref } from '../../../utils/safeHref'
+import { buildSafeHref, type SafeHref } from '../../../utils/safeHref'
 import { useUrlSpaceId } from '@/hooks/useUrlSpaceId'
 import { getPolicyIcon } from '@safe-global/views/features/spaces/components/Policies/utils/policyIcon'
 import { getPolicyLabel } from '@safe-global/views/features/spaces/components/Policies/utils/policyLabel'
@@ -19,6 +19,7 @@ import PendingBanner from '@safe-global/views/features/spaces/components/Policie
 import ConfigurationMismatchAlert from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ConfigurationMismatchAlert'
 import type { PendingAllowlistPolicy, Policy } from '@safe-global/views/features/spaces/components/Policies/types'
 import type { Viewer } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/resolveState'
+import type { ChangeBlockLink } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/ChangeBlockNote'
 import CancelNotice from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/CancelNotice'
 import {
   ACTIVATED_BANNER_TITLE,
@@ -43,6 +44,7 @@ import { usePoliciesClock } from '../hooks/usePoliciesClock'
 import {
   resolveAllowlistDrawerState,
   type ActiveAllowlistPolicy,
+  type AllowlistChangeBlock,
   type AllowlistDrawerState,
   type LowerNonceCheck,
 } from './resolveState'
@@ -96,8 +98,8 @@ type ActiveAllowlistDrawerProps = AllowlistDrawerBaseProps & {
   justActivated?: boolean
   /** The Safe's spending limits that bypass the allowlist because the guard is not in the module slot. */
   uncoveredSpendingLimitCount?: number
-  /** A change to these rules is under way and has not expired, so they can't be changed again yet. */
-  isChangeInProgress?: boolean
+  /** Why these rules can't be changed now. */
+  changeBlock?: AllowlistChangeBlock
 }
 
 type PendingAllowlistDrawerProps = AllowlistDrawerBaseProps & {
@@ -127,6 +129,19 @@ const APPLY_STAGE: Partial<Record<AllowlistDrawerState['kind'], ApplyStage>> = {
   'expired-request': 'expired',
 }
 
+const toBlockLink = (
+  block: AllowlistChangeBlock | undefined,
+  onOpenPolicy: AllowlistDrawerProps['onOpenPolicy'],
+  queueHref: SafeHref | undefined,
+): ChangeBlockLink | undefined => {
+  if (block?.reason !== 'queued') {
+    return undefined
+  }
+  const { row } = block
+
+  return row && onOpenPolicy ? { onClick: () => onOpenPolicy(row) } : queueHref && { href: queueHref }
+}
+
 const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
   const { open, onClose, policy, viewer, safe, overview, names, onConnectWallet } = props
   const pendingProps = isPendingDrawer(props) ? props : undefined
@@ -148,7 +163,7 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
     now,
     changeDelay,
     pendingProps?.isBehindLowerNonce,
-    activeProps?.isChangeInProgress,
+    activeProps?.changeBlock,
   )
   const state = withRelatedTransactions(ownState, policy, viewer, props.related ?? NO_RELATED, now)
   const notice = 'notice' in state ? state.notice : undefined
@@ -178,6 +193,7 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
         onRemoveGuard: activeProps.onRemoveGuard,
         onApply: activeProps.onApply,
         onDiscard: activeProps.onDiscard,
+        blockLink: toBlockLink(activeProps.changeBlock, onOpenPolicy, queueHref),
         applyLaterLabel: scheduledChange ? applyInLabel(scheduledChange.appliesAt, now) : undefined,
       }
     : { transactionLink: pendingProps?.transactionLink, onReviewTransaction: pendingProps?.onReviewTransaction }

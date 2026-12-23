@@ -151,7 +151,7 @@ describe('AllowlistDrawer', () => {
     expect(within(island).getAllByTestId('allowlist-recipient')).toHaveLength(2)
   })
 
-  it('should, when the row of a change stands beside the rules in force, disable Edit and say why', () => {
+  it('should, when the row of a change stands beside the rules in force, disable Edit and Remove and say why', () => {
     render(
       <AllowlistDrawer
         {...SHARED}
@@ -159,15 +159,41 @@ describe('AllowlistDrawer', () => {
         viewer={MOCK_VIEWERS.signer}
         onEdit={mockEdit}
         onRemove={jest.fn()}
-        isChangeInProgress
+        changeBlock={{ reason: 'requested' }}
       />,
     )
 
     expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled()
-    expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
     expect(
       screen.getByText("A change to this allowlist is in progress. Wait until it's done to make another."),
     ).toBeInTheDocument()
+    expect(screen.queryByText('View transaction')).not.toBeInTheDocument()
+  })
+
+  it('should, when a row shows the queued transaction in the way, open that row from the link above the buttons', async () => {
+    const row = mockPendingAllowlistUpdate()
+    const onOpenPolicy = jest.fn()
+    const { user } = renderWithUserEvent(
+      <AllowlistDrawer
+        {...SHARED}
+        policy={mockActiveAllowlist()}
+        viewer={MOCK_VIEWERS.signer}
+        onEdit={mockEdit}
+        onRemove={jest.fn()}
+        onOpenPolicy={onOpenPolicy}
+        changeBlock={{ reason: 'queued', row }}
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
+    expect(screen.getByTestId('change-block-note')).toHaveTextContent(
+      'Execute, reject or delete the queued transaction of this allowlist first. View transaction',
+    )
+    await user.click(screen.getByRole('button', { name: 'View transaction' }))
+
+    expect(onOpenPolicy).toHaveBeenCalledWith(row)
   })
 
   it('should offer a signer Edit above Remove, when the allowlist is active', async () => {

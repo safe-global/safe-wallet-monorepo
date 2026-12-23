@@ -154,7 +154,7 @@ describe('useQueuedApplyOfExpiredChange', () => {
 
     const { result } = renderQueuedApply(changeOfRoot(getConfigurationRoot(expiredConfigurations)), true)
 
-    await waitFor(() => expect(result.current.queuedApply).toEqual(execution))
+    await waitFor(() => expect(result.current.queuedApply).toEqual(expect.objectContaining(execution)))
   })
 
   it('should, when no queued transaction applies the rules of the expired root, return nothing', async () => {
@@ -239,7 +239,7 @@ describe('useQueuedApplyOfExpiredChange', () => {
 
     const { result } = renderQueuedApply(changeOfRoot(getConfigurationRoot(expiredConfigurations)), true)
 
-    await waitFor(() => expect(result.current.queuedApply).toEqual(execution))
+    await waitFor(() => expect(result.current.queuedApply).toEqual(expect.objectContaining(execution)))
     expect(logError).toHaveBeenCalledWith(Errors._603, expect.objectContaining({ status: 500 }))
   })
 
@@ -255,12 +255,11 @@ describe('useQueuedApplyOfExpiredChange', () => {
       const [policy, setPolicy] = useState(first)
       return { queuedApply: useQueuedApplyOfExpiredChange(policy, true), setPolicy }
     })
-    await waitFor(() => expect(result.current.queuedApply).toEqual(execution))
+    await waitFor(() => expect(result.current.queuedApply).toEqual(expect.objectContaining(execution)))
 
     act(() => result.current.setPolicy(second))
 
-    expect(result.current.queuedApply).toBe('loading')
-    await waitFor(() => expect(result.current.queuedApply).toBeUndefined())
+    expect(result.current.queuedApply).toBeUndefined()
   })
 
   it('should, while the queue of the Safe is read again, keep the apply it found', async () => {
@@ -277,7 +276,7 @@ describe('useQueuedApplyOfExpiredChange', () => {
       seen.push(queuedApply)
       return queuedApply
     })
-    await waitFor(() => expect(result.current).toEqual(execution))
+    await waitFor(() => expect(result.current).toEqual(expect.objectContaining(execution)))
     const rendersUntilFound = seen.length
     const later = queuedCallToGuard()
     const readIds: string[] = []
@@ -296,6 +295,8 @@ describe('useQueuedApplyOfExpiredChange', () => {
     await act(async () => {})
 
     expect(seen.length).toBeGreaterThan(rendersUntilFound)
-    expect(seen.slice(rendersUntilFound)).toEqual(seen.slice(rendersUntilFound).map(() => execution))
+    expect(seen.slice(rendersUntilFound)).toEqual(
+      seen.slice(rendersUntilFound).map(() => expect.objectContaining(execution)),
+    )
   })
 })

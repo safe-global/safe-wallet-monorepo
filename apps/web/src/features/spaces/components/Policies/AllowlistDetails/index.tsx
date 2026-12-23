@@ -9,10 +9,11 @@ import RemoveAllowlistFlow from '../RemoveAllowlistFlow'
 import RemoveGuardFlow from '../RemoveGuardFlow'
 import EditRecipientAllowlistFlow from '../RecipientAllowlistFlow/EditFlow'
 import { toAllowlistRules } from '../RecipientAllowlistFlow/utils/allowlistEdit'
+import { useAllowlistChangeBlock } from '../hooks/useAllowlistChangeBlock'
 import { usePoliciesClock } from '../hooks/usePoliciesClock'
 import { useOpenRejectTransaction } from '../hooks/useOpenRejectTransaction'
 import { findCancelRow } from '../utils/allowlistCancel'
-import { hasChangeInProgress, isExpiredChange } from '../utils/allowlistStatus'
+import { isExpiredChange } from '../utils/allowlistStatus'
 import { useAllowlistDetails } from './hooks/useAllowlistDetails'
 import { useDiscardAllowlistRequest } from './hooks/useDiscardAllowlistRequest'
 import { useOpenCancelAllowlist } from './hooks/useOpenCancelAllowlist'
@@ -50,7 +51,7 @@ const AllowlistDetails = ({
 }: AllowlistDetailsProps): ReactElement => {
   const content = useAllowlistDetails(policy, policies)
   const now = usePoliciesClock()
-  const isChangeInProgress = useMemo(() => hasChangeInProgress(policies, policy, now), [policies, policy, now])
+  const changeBlock = useAllowlistChangeBlock(policies, policy)
   const cancel = useMemo(() => findCancelRow(policies, policy), [policies, policy])
   const isExpiredEditOrRemoval = isExpiredChange(policy, now) && policy.scheduledChange?.operation !== 'create'
   const queuedApply = useQueuedApplyOfExpiredChange(policy, isExpiredEditOrRemoval)
@@ -88,7 +89,7 @@ const AllowlistDetails = ({
       policy={policy}
       {...content}
       justActivated={justActivated}
-      isChangeInProgress={isChangeInProgress}
+      changeBlock={changeBlock}
       isLocked={isLocked}
       onApply={onApply}
       onCancel={onCancel}

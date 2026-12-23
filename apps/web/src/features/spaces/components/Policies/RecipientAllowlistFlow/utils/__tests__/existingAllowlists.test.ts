@@ -91,10 +91,10 @@ describe('existingAllowlists', () => {
       },
     )
 
-    it('should, when the expired change has a cancel queued, still return the allowlist', () => {
+    it('should, when the expired change has a cancel queued, return nothing', () => {
       const { live, expired } = liveWithExpiredChange('remove')
 
-      expect(findEditableAllowlist([live, expired, mockAllowlistCancel(expired)], SAFE, Date.now())).toBe(live)
+      expect(findEditableAllowlist([live, expired, mockAllowlistCancel(expired)], SAFE, Date.now())).toBeUndefined()
     })
 
     it('should, when the change beside the rules in force expires only later, return nothing until then', () => {

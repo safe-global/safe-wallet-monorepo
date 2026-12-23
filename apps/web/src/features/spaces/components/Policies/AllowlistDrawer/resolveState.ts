@@ -18,7 +18,7 @@ import {
 } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/messages'
 import {
   APPLIED_ON_EXECUTION_LINE,
-  CHANGE_IN_PROGRESS_HELPER,
+  CHANGE_BLOCK_TEXT,
   EDIT_CONNECT_HELPER,
   EXPIRED_REQUEST_HELPER,
   LOWER_NONCE_HELPER,
@@ -57,6 +57,7 @@ import {
   getAllowlistOutcome,
   getApplyStage,
   isFullySigned,
+  type AllowlistRow,
 } from '../utils/allowlistStatus'
 
 /** The cancel of a requested change (`invalidateRoot`), offered under the panel's own action. */
@@ -146,8 +147,19 @@ export type AllowlistPendingDrawerState = PendingDrawerState & {
   reject?: true
 }
 
+/** Why the rules in force can't be changed now. */
+export type AllowlistChangeBlock =
+  | {
+      reason: 'queued'
+      /** The row that shows the queued transaction; unset for one that no row shows. */
+      row?: AllowlistRow
+    }
+  | { reason: 'requested' | QueueUnknown }
+
+export type AllowlistActiveDrawerState = ActiveDrawerState & { isBlocked?: true }
+
 export type AllowlistDrawerState =
-  | ActiveDrawerState
+  | AllowlistActiveDrawerState
   | AllowlistPendingDrawerState
   | ClosedDrawerState
   | ScheduledDrawerState
@@ -166,9 +178,17 @@ export const reasonOnceKnown = (viewer: Viewer, reason: string): string | undefi
 
 export const cannotStartTransaction = (viewer: Viewer): boolean => !viewer.isSigner && !viewer.isProposer
 
-const resolveActive = (viewer: Viewer, isChangeInProgress: boolean): ActiveDrawerState => {
-  if (isChangeInProgress) {
-    return { kind: 'active', action: 'manage', disabled: true, helper: CHANGE_IN_PROGRESS_HELPER }
+const blockedBy = ({ reason }: AllowlistChangeBlock): AllowlistActiveDrawerState => ({
+  kind: 'active',
+  action: 'manage',
+  disabled: true,
+  isBlocked: true,
+  helper: CHANGE_BLOCK_TEXT[reason],
+})
+
+const resolveActive = (viewer: Viewer, changeBlock?: AllowlistChangeBlock): AllowlistActiveDrawerState => {
+  if (changeBlock?.reason === 'queued' || changeBlock?.reason === 'requested') {
+    return blockedBy(changeBlock)
   }
   if (!viewer.address) {
     return { kind: 'active', action: 'connect', disabled: false, helper: EDIT_CONNECT_HELPER }
@@ -182,7 +202,7 @@ const resolveActive = (viewer: Viewer, isChangeInProgress: boolean): ActiveDrawe
     }
   }
 
-  return { kind: 'active', action: 'manage', disabled: false }
+  return changeBlock ? blockedBy(changeBlock) : { kind: 'active', action: 'manage', disabled: false }
 }
 
 const UNENFORCED_STATE: UnenforcedAllowlistDrawerState = {
@@ -403,7 +423,7 @@ export const resolveAllowlistDrawerState = (
   nowMs: number = Date.now(),
   changeDelay: string = POLICY_CHANGE_DELAY,
   isBehindLowerNonce?: LowerNonceCheck,
-  isChangeInProgress = false,
+  changeBlock?: AllowlistChangeBlock,
 ): AllowlistDrawerState => {
   if (policy.status !== 'active') {
     if (outcome) {
@@ -424,5 +444,5 @@ export const resolveAllowlistDrawerState = (
     return resolveScheduled(policy.scheduledChange, viewer, nowMs)
   }
 
-  return policy.enabled ? resolveActive(viewer, isChangeInProgress) : UNENFORCED_STATE
+  return policy.enabled ? resolveActive(viewer, changeBlock) : UNENFORCED_STATE
 }

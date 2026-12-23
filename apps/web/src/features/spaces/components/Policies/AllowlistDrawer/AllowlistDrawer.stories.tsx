@@ -88,7 +88,10 @@ export const ActiveOneSpendingLimitNotCovered: Story = {
 export const ActiveNoWallet: Story = { args: { viewer: MOCK_VIEWERS.disconnected } }
 
 /** The rules in force, while the row of an edit or a removal of them stands beside them in the table. */
-export const ActiveWithChangeInProgress: Story = { args: { isChangeInProgress: true } }
+export const ActiveWithChangeInProgress: Story = { args: { changeBlock: { reason: 'requested' } } }
+
+/** The Safe's queue holds a transaction that requests, applies or cancels a change of the allowlist. */
+export const ActiveWithQueuedTransaction: Story = { args: { changeBlock: { reason: 'queued' } } }
 
 export const ActiveNotASigner: Story = { args: { viewer: MOCK_VIEWERS.nonSigner } }
 

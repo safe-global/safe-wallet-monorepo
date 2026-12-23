@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useState, type ReactElement } from 'react'
+import { useContext, useMemo, useState, type ReactElement } from 'react'
 import { useRouter } from 'next/router'
 import { parseSafeScopeKey } from '@safe-global/views/components/tx-flow/safe-scope/utils'
 import { useSafeScope, useSafeScopeControls } from '@safe-global/views/components/tx-flow/safe-scope/context'
@@ -21,6 +21,7 @@ import useHeldTokenAddresses from '../hooks/useHeldTokenAddresses'
 import { getAllowlistSafeLabel } from '../utils/allowlistDisplay'
 import { useSpendingLimitTokens } from '../hooks/useSpendingLimitTokens'
 import { toSpendingLimitTokenOption } from '../utils/spendingLimitTokens'
+import ExistingAllowlist from './ExistingAllowlist'
 import RecipientAllowlistForm from './RecipientAllowlistForm'
 import {
   createDefaultAllowlistValues,
@@ -89,15 +90,10 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
     !isEditMode && scope
       ? findEditableAllowlist(spacePolicies.policies, { chainId: scope.chainId, address: scope.safeAddress }, now)
       : undefined
-  useEffect(() => {
-    if (existingAllowlist) {
-      onEditAllowlist?.(existingAllowlist)
-    }
-  }, [existingAllowlist, onEditAllowlist])
 
   const selectedSafe = findSafeAccount(accounts, scopeKey)
   const target =
-    selectedSafe && !selectedSafe.ineligibleReason
+    selectedSafe && !selectedSafe.ineligibleReason && !existingAllowlist
       ? { chainId: selectedSafe.chainId, safeAddress: selectedSafe.address }
       : undefined
   const { guard, retry } = useGuardStatus(target)
@@ -195,6 +191,14 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
               title={NO_ELIGIBLE_SAFES_TITLE}
               description={NO_ELIGIBLE_SAFES_DESCRIPTION}
               data-testid="no-eligible-safes"
+            />
+          )}
+
+          {existingAllowlist && (
+            <ExistingAllowlist
+              allowlist={existingAllowlist}
+              policies={spacePolicies.policies}
+              onEditAllowlist={onEditAllowlist}
             />
           )}
 
