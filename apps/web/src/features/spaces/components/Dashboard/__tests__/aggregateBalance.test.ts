@@ -27,17 +27,17 @@ const safes = [
 const overviews = [overview('1', '100'), overview('137', '50'), overview('11155111', '7')]
 
 describe('aggregateBalance', () => {
-  it('sums every overview, testnets included, when no chain has the flag', () => {
+  it('sums every overview, testnets included, when no chain has a config', () => {
     expect(aggregateBalance(safes, overviews, makeSummaries([], []), TESTNETS)).toBe(157)
   })
 
-  it('reads the summary on flagged chains and the overview elsewhere', () => {
+  it('reads the summary on configured chains and the overview elsewhere', () => {
     const summaries = makeSummaries(['1'], [summary('1', '120'), summary('137', '999')])
 
     expect(aggregateBalance(safes, overviews, summaries, TESTNETS)).toBe(120 + 50 + 7)
   })
 
-  it('leaves testnets out on flagged chains', () => {
+  it('leaves testnets out on configured chains', () => {
     const summaries = makeSummaries(['1', '11155111'], [summary('1', '120'), summary('11155111', '7')])
 
     expect(aggregateBalance(safes, overviews, summaries, TESTNETS)).toBe(120 + 50)

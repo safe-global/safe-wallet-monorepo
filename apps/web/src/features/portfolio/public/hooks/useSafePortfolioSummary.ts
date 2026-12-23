@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import usePortfolioSummaries from './usePortfolioSummaries'
 
-/** The portfolio summary of the current Safe on the current chain, when PORTFOLIO_SUMMARIES is enabled there. */
+/** The portfolio summary of the current Safe on the current chain. */
 const useSafePortfolioSummary = () => {
   const { safe, safeAddress } = useSafeInfo()
   const { chainId, deployed } = safe
