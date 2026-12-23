@@ -1778,6 +1778,14 @@
       "count": 1
     }
   },
+  "src/features/earn/defiV1/apps/components/AppsV1View.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
   "src/features/earn/defiV1/components/ActionPanel.tsx": {
     "complexity": {
       "count": 1
@@ -3887,11 +3895,6 @@
       "count": 1
     }
   },
-  "src/features/spending-limits/hooks/__tests__/useSpendingLimits.test.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 6
-    }
-  },
   "src/features/spending-limits/public/hooks/useSpendingLimits.ts": {
     "complexity": {
       "count": 1
@@ -4363,6 +4366,14 @@
   },
   "src/pages/404.tsx": {
     "complexity": {
+      "count": 1
+    }
+  },
+  "src/pages/apps/index.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
       "count": 1
     }
   },
