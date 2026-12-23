@@ -680,6 +680,69 @@ describe('Policies page after a policy transaction executes', () => {
       )
     })
 
+    describe('when CGW serves an executed removal while the pending policies still list it', () => {
+      const root = randomRoot()
+
+      const executeRemoval = async (cgw: Cgw, apply: PendingTransactionDto) => {
+        executeInThisBrowser(workspace, apply)
+        await screen.findAllByText('Processing')
+        cgw.active = [guardExit(workspace)]
+        await advanceClock(POLLING_INTERVAL)
+        await waitForStatuses(['Processing', expect.stringMatching(/^Pending/)])
+      }
+
+      it('should keep the panel opened on the queued apply on the removal', async () => {
+        const configurations = removalConfigurations(workspace)
+        const apply = fullySignedTx(workspace)
+        const cgw: Cgw = {
+          active: [liveAllowlist(workspace)],
+          pending: [queuedApply(workspace, root, apply, { configurations })],
+        }
+        servePolicies(workspace, cgw)
+        await openRowWithStatus(renderPage(workspace), /^Apply ready to execute$/)
+
+        await executeRemoval(cgw, apply)
+
+        expect(within(screen.getByRole('dialog')).getByTestId('allowlist-status-tags')).toHaveTextContent('Processing')
+      })
+
+      it('should keep the panel opened during the delay on the removal', async () => {
+        const configurations = removalConfigurations(workspace)
+        const apply = fullySignedTx(workspace)
+        const cgw: Cgw = {
+          active: [liveAllowlist(workspace)],
+          pending: [requestInDelay(workspace, root, { configurations })],
+        }
+        servePolicies(workspace, cgw)
+        await openRowWithStatus(renderPage(workspace), /^In delay$/)
+        cgw.pending = [queuedApply(workspace, root, apply, { configurations })]
+        proposeInThisBrowser(workspace, apply)
+        await waitForStatuses(['Apply ready to execute', 'Active'])
+
+        await executeRemoval(cgw, apply)
+
+        expect(within(screen.getByRole('dialog')).getByTestId('allowlist-status-tags')).toHaveTextContent('Processing')
+      })
+
+      it('should, once the pending policies drop the removal, show the guard left to remove in the panel', async () => {
+        const configurations = removalConfigurations(workspace)
+        const apply = fullySignedTx(workspace)
+        const cgw: Cgw = {
+          active: [liveAllowlist(workspace)],
+          pending: [queuedApply(workspace, root, apply, { configurations })],
+        }
+        servePolicies(workspace, cgw)
+        await openRowWithStatus(renderPage(workspace), /^Apply ready to execute$/)
+        await executeRemoval(cgw, apply)
+
+        cgw.pending = []
+        await advanceClock(POLLING_INTERVAL)
+
+        await waitForStatuses([expect.stringMatching(/^Pending/)])
+        expect(within(screen.getByRole('dialog')).getByTestId('allowlist-status-tags')).toHaveTextContent('Pending')
+      })
+    })
+
     it('should, when a guard removal executes, close the panel once CGW serves it', async () => {
       const guardRemoval = fullySignedTx(workspace)
       const cgw: Cgw = { active: [guardExit(workspace)], pending: [queuedGuardRemoval(workspace, guardRemoval)] }

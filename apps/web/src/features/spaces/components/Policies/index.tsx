@@ -32,7 +32,7 @@ import { toAllowlistChangeId, toAllowlistId } from './utils/mapAllowlists'
 import { isActiveSpendingLimit } from './utils/mapPendingPolicies'
 import { toQueuedRowKey } from './hooks/useActivatingPolicies'
 import { useOpenRowAfterTx } from './hooks/useOpenRowAfterTx'
-import { findCancelRow, findCancelledChange, isCancelRow } from './utils/allowlistCancel'
+import { changeRootOf, findCancelRow, findCancelledChange, isCancelRow } from './utils/allowlistCancel'
 import ProposerDetails from './ProposerDetails'
 import ProposerRoleFlow from './ProposerRoleFlow'
 import SpendingLimitDetails from './SpendingLimitDetails'
@@ -79,6 +79,21 @@ interface PoliciesProps {
 }
 
 const NO_SERVED_ROWS: ReadonlySet<string> = new Set()
+
+/** The listed row of an opened policy: a change keeps its root, while the id of its row can pass to another row. */
+const findListed = (opened: Policy, policies: Policy[]): Policy | undefined => {
+  const root = isAllowlistPolicy(opened) ? changeRootOf(opened) : undefined
+  const sameChange =
+    root &&
+    policies.find(
+      (policy) =>
+        isAllowlistPolicy(policy) &&
+        changeRootOf(policy) === root &&
+        isCancelRow(policy) === isCancelRow(opened) &&
+        isSamePolicySafe(policy.safe, opened.safe),
+    )
+  return sameChange || policies.find((policy) => policy.id === opened.id)
+}
 
 /**
  * What the panel of a row that left the list opens instead: `null` closes it, `undefined` keeps it to say why the row
@@ -189,7 +204,7 @@ const Policies = ({
   // Read back from the list rather than freezing the row: a refetch reaches the open panel, and a
   // policy that leaves the response takes its panel with it. A pending one stays to report why it left.
   const listedPolicy = useMemo(
-    () => (openPolicy ? policies.find((policy) => policy.id === openPolicy.id) : undefined),
+    () => (openPolicy ? findListed(openPolicy, policies) : undefined),
     [policies, openPolicy],
   )
   const replacement =
