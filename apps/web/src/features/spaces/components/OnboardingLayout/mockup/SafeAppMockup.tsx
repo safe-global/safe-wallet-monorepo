@@ -3,7 +3,6 @@ import { useMemo } from 'react'
 import { useGetMultipleSafeOverviewsQuery } from '@/store/api/gateway'
 import useWallet from '@/hooks/wallets/useWallet'
 import { formatCurrencyPrecise } from '@safe-global/utils/utils/formatNumber'
-import type { SafeItem } from '@safe-global/views/hooks/safes/types'
 import MockupSidebar from './MockupSidebar'
 import MockupContent from './MockupContent'
 import { useIsXlViewport } from './useIsXlViewport'
@@ -15,7 +14,7 @@ export type {
 } from '@safe-global/views/features/spaces/components/OnboardingLayout/mockup/types'
 import useCurrency from '@/hooks/useCurrency'
 
-const EMPTY_SAFES: SafeItem[] = []
+const EMPTY_SAFES: NonNullable<SafeAppMockupProps['balanceSafes']> = []
 
 const SafeAppMockup = ({ name, highlight, accounts, balanceSafes }: SafeAppMockupProps) => {
   const trimmed = name.trim()

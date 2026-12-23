@@ -1,13 +1,16 @@
 import { faker } from '@faker-js/faker'
+import { http, HttpResponse } from 'msw'
+import { GATEWAY_URL } from '@/config/gateway'
 import type { AddedSafesState } from '@/store/addedSafesSlice'
 import type { AddressBookState } from '@/store/addressBookSlice'
 import type { DraftSafe, WorkspaceDraft } from '../../../public/store/workspaceDraftSlice'
 import { server } from '@/tests/server'
 import { signedInAuthState } from '@/tests/builders/authState'
+import { safeOverviewBuilder } from '@/tests/builders/portfolioSummary'
 import { trialPaymentLinkBuilder } from '@/tests/builders/trialPaymentLink'
 import { fakeUserId, fakeWorkspaceName, workspaceDraftBuilder } from '@/tests/builders/workspaceDraft'
 import { trialPlansHandler, userHandler, workspacesHandler } from '@/tests/msw/workspaceWizard'
-import { fakerChecksummedAddress, renderWithUserEvent, screen, waitFor } from '@/tests/test-utils'
+import { fakerChecksummedAddress, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
 import SafesStep from '../steps/SafesStep'
 import WizardReady from '../WizardReady'
 
@@ -66,6 +69,27 @@ const renderSafesStep = ({ draft = {}, addedSafes = {}, addressBook = {} }: Rend
 const nextButton = () => screen.getByRole('button', { name: 'Next' })
 const skipLink = () => screen.queryByRole('button', { name: 'Skip, add Safe accounts later' })
 
+// The preview sits in the layout's side panel, which queries balances only from Tailwind's `xl` width.
+const XL_VIEWPORT = '(min-width: 1280px)'
+const preview = () => within(screen.getByRole('complementary'))
+
+/** Answers the preview's overview request with these fiat totals, by Safe address. */
+const overviewsHandler = (fiatByAddress: Record<string, string>) => {
+  const fiat = new Map(Object.entries(fiatByAddress).map(([address, total]) => [address.toLowerCase(), total]))
+  return http.get(`${GATEWAY_URL}/v2/safes`, ({ request }) => {
+    const keys = new URL(request.url).searchParams.get('safes')?.split(',') ?? []
+    return HttpResponse.json(
+      keys.map((key) => {
+        const [chainId, address] = key.split(':')
+        const fiatTotal = fiat.get(address.toLowerCase()) ?? '0'
+        return safeOverviewBuilder()
+          .with({ chainId, address: { value: address }, fiatTotal })
+          .build()
+      }),
+    )
+  })
+}
+
 describe('SafesStep', () => {
   beforeEach(() => {
     localStorage.clear()
@@ -109,5 +133,40 @@ describe('SafesStep', () => {
 
     expect(await screen.findByText('Name your Safe accounts')).toBeInTheDocument()
     expect(skipLink()).not.toBeInTheDocument()
+  })
+
+  describe('preview', () => {
+    let matchMedia: jest.SpyInstance
+
+    beforeEach(() => {
+      const desktop = window.matchMedia
+      matchMedia = jest
+        .spyOn(window, 'matchMedia')
+        .mockImplementation((query: string) => ({ ...desktop(query), matches: query === XL_VIEWPORT }))
+    })
+
+    afterEach(() => matchMedia.mockRestore())
+
+    it('totals the picked Safes while the user picks and unpicks them', async () => {
+      const [saved, picked] = draftSafes(2)
+      const addressBook = namedInAddressBook([saved, picked])
+      server.use(overviewsHandler({ [saved.address]: '69.61', [picked.address]: '46.41' }))
+      const { user } = renderSafesStep({
+        draft: { safes: [saved] },
+        addedSafes: addedToTheApp([saved, picked]),
+        addressBook,
+      })
+
+      // The step renders once the user is known; then the saved Safe's row and the total show its balance.
+      await screen.findByRole('complementary')
+      expect(await preview().findAllByText(/69\.61/)).toHaveLength(2)
+
+      await user.click(await screen.findByRole('checkbox', { name: `Select ${addressBook[CHAIN_ID][picked.address]}` }))
+      expect(await preview().findByText(/116\.02/)).toBeInTheDocument()
+
+      await user.click(screen.getByRole('checkbox', { name: `Select ${addressBook[CHAIN_ID][saved.address]}` }))
+      await waitFor(() => expect(preview().getAllByText(/46\.41/)).toHaveLength(2))
+      expect(preview().queryByText(/69\.61|116\.02/)).not.toBeInTheDocument()
+    })
   })
 })
