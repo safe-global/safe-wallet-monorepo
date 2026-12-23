@@ -68,7 +68,23 @@ jest.mock('../../../NewTransactionButton/SidebarActionButton', () => ({
 }))
 
 jest.mock('@safe-global/utils/utils/chains', () => ({
+  FEATURES: { SAFE_PRO_PLANS_PAGE: 'SAFE_PRO_PLANS_PAGE' },
   isNonCriticalUpdate: () => false,
+}))
+
+const mockUseHasFeature = jest.fn()
+jest.mock('@/hooks/useChains', () => ({
+  useHasFeature: (feature: string) => mockUseHasFeature(feature),
+}))
+
+const mockIsSafeProEnabled = jest.fn()
+jest.mock('@/hooks/useIsSafeProEnabled', () => ({
+  useIsSafeProEnabled: () => mockIsSafeProEnabled(),
+}))
+
+const mockIsSafeProAnnouncementEnabled = jest.fn()
+jest.mock('@/features/safe-pro-announcement/public/hooks/useIsSafeProAnnouncementEnabled', () => ({
+  useIsSafeProAnnouncementEnabled: () => mockIsSafeProAnnouncementEnabled(),
 }))
 
 jest.mock('../../../../../public/hooks/useCurrentSpaceId', () => ({
@@ -86,7 +102,11 @@ jest.mock('@/utils/colors', () => ({
 jest.mock('../../NavItem/NavItem', () => ({
   NavItem: ({ item }: { item: ResolvedSidebarItem | null }) =>
     item ? (
-      <div data-testid={item.testId ?? `sidebar-item-${item.label.toLowerCase()}`} data-active={item.isActive}>
+      <div
+        data-testid={item.testId ?? `sidebar-item-${item.label.toLowerCase()}`}
+        data-active={item.isActive}
+        data-link={JSON.stringify('link' in item ? item.link : undefined)}
+      >
         {item.label}
         {!!item.badge && <span aria-label={`${item.badge} ${item.label} notifications`}>{item.badge}</span>}
         {item.indicator && <span aria-hidden />}
@@ -188,6 +208,9 @@ jest.mock('../../SpaceSelectorDropdown/SpaceSelectorDropdown', () => ({
     ),
 }))
 
+const mockNavItemLink = (testId: string): { pathname: string; query: Record<string, unknown> } | undefined =>
+  JSON.parse(screen.getByTestId(testId).getAttribute('data-link') ?? 'null') ?? undefined
+
 const createBackHeader = (overrides: Partial<SafeWorkspaceHeaderBackToSpace> = {}): SafeWorkspaceHeaderBackToSpace => ({
   variant: 'backToSpace',
   spaceName: 'Test Safe',
@@ -246,6 +269,9 @@ describe('SafeSidebarVariant', () => {
     mockUseSidebarHydrated.mockReturnValue(true)
     mockUseAppSelector.mockReturnValue(true)
     mockUseUsersGetWithWalletsV1Query.mockReturnValue({ currentData: { id: CURRENT_USER_ID } })
+    mockUseHasFeature.mockReturnValue(false)
+    mockIsSafeProEnabled.mockReturnValue(false)
+    mockIsSafeProAnnouncementEnabled.mockReturnValue(false)
   })
 
   it('renders all navigation sections', () => {
@@ -371,6 +397,73 @@ describe('SafeSidebarVariant', () => {
       )
 
       expect(container.querySelector('span[aria-hidden]')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('Plans', () => {
+    const renderSidebar = (workspaceHeader: SafeWorkspaceHeaderBackToSpace | SafeWorkspaceHeaderAddToWorkspace) =>
+      render(
+        <SafeSidebarVariant
+          workspaceHeader={workspaceHeader}
+          mainNavItems={mockMainNavItems}
+          defiGroup={mockDefiGroup}
+        />,
+      )
+
+    it('hides Plans when the Safe Pro plans page flag is off', () => {
+      mockUseHasFeature.mockReturnValue(false)
+
+      renderSidebar(createAddHeader())
+
+      expect(screen.queryByTestId('sidebar-plans-item')).not.toBeInTheDocument()
+    })
+
+    it('opens the Workspace plans page when the Safe is viewed from a Workspace', () => {
+      mockUseHasFeature.mockReturnValue(true)
+      mockIsSafeProAnnouncementEnabled.mockReturnValue(true)
+
+      renderSidebar(createBackHeader({ spaceId: 'space-1' }))
+
+      expect(mockNavItemLink('sidebar-plans-item')).toEqual({
+        pathname: AppRoutes.spaces.plans,
+        query: { spaceId: 'space-1' },
+      })
+    })
+
+    it('hides Plans in a Workspace when Safe Pro is neither live nor announced', () => {
+      mockUseHasFeature.mockReturnValue(true)
+
+      renderSidebar(createBackHeader({ spaceId: 'space-1' }))
+
+      expect(screen.queryByTestId('sidebar-plans-item')).not.toBeInTheDocument()
+    })
+
+    it('opens the Safe Pro plans page when the Safe is viewed outside a Workspace', () => {
+      mockUseHasFeature.mockReturnValue(true)
+
+      renderSidebar(createAddHeader())
+
+      expect(mockNavItemLink('sidebar-plans-item')?.pathname).toBe(AppRoutes.safePro)
+    })
+
+    it('marks Plans as selected on the Safe Pro plans page', () => {
+      mockUseHasFeature.mockReturnValue(true)
+      const mockUseRouter = jest.requireMock('next/router').useRouter as jest.Mock
+      mockUseRouter.mockReturnValue({ push: jest.fn(), query: {}, pathname: AppRoutes.safePro })
+
+      renderSidebar(createAddHeader())
+
+      expect(screen.getByTestId('sidebar-plans-item')).toHaveAttribute('data-active', 'true')
+    })
+
+    it('places Plans directly after Settings', () => {
+      mockUseHasFeature.mockReturnValue(true)
+
+      renderSidebar(createAddHeader())
+
+      expect(screen.getByTestId('sidebar-settings-item').nextElementSibling).toBe(
+        screen.getByTestId('sidebar-plans-item'),
+      )
     })
   })
 

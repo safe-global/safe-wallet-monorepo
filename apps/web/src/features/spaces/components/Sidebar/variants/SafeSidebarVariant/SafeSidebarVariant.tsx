@@ -1,6 +1,6 @@
 import { type ReactElement } from 'react'
 import { useRouter } from 'next/router'
-import { Settings } from 'lucide-react'
+import { ListChecks, Settings } from 'lucide-react'
 import { motion } from 'motion/react'
 import {
   SidebarContent,
@@ -23,7 +23,10 @@ import { SidebarActionButton } from '../../NewTransactionButton/SidebarActionBut
 import { SafeSidebarWorkspaceHeader } from '../SafeSidebarWorkspaceHeader/SafeSidebarWorkspaceHeader'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { ImplementationVersionState } from '@safe-global/store/gateway/types'
-import { isNonCriticalUpdate } from '@safe-global/utils/utils/chains'
+import { FEATURES, isNonCriticalUpdate } from '@safe-global/utils/utils/chains'
+import { useHasFeature } from '@/hooks/useChains'
+import { useIsSafeProEnabled } from '@/hooks/useIsSafeProEnabled'
+import { useIsSafeProAnnouncementEnabled } from '@/features/safe-pro-announcement/public/hooks/useIsSafeProAnnouncementEnabled'
 import useIsCounterfactualSafe from '@/features/counterfactual/public/hooks/useIsCounterfactualSafe'
 import { useIsHydrated } from '@/hooks/useIsHydrated'
 import { useSafeQueryParam } from '@/hooks/useSafeAddressFromUrl'
@@ -72,6 +75,24 @@ export const SafeSidebarVariant = ({
     testId: 'sidebar-settings-item',
   }
 
+  const isInWorkspace = workspaceHeader.variant === 'backToSpace'
+  const isAnnounced = useIsSafeProAnnouncementEnabled()
+  const isSafePro = useIsSafeProEnabled()
+  const isPlansEnabled =
+    useHasFeature(FEATURES.SAFE_PRO_PLANS_PAGE) === true && (!isInWorkspace || isAnnounced || isSafePro)
+  const plansLink = isInWorkspace
+    ? { pathname: AppRoutes.spaces.plans, query: { spaceId: workspaceHeader.spaceId } }
+    : { pathname: AppRoutes.safePro, query: settingsHref.query }
+  const plansItem: ResolvedSidebarNavItem = {
+    icon: ListChecks,
+    label: 'Plans',
+    href: plansLink.pathname,
+    link: plansLink,
+    isActive: router.pathname === plansLink.pathname,
+    disabled: false,
+    testId: 'sidebar-plans-item',
+  }
+
   const shouldRenderWorkspaceHeaderGroup =
     workspaceHeader.variant === 'backToSpace' || (isUserSignedIn && !(isHydrated && isCounterfactualSafe))
 
@@ -112,6 +133,7 @@ export const SafeSidebarVariant = ({
                   <NavItem key={item?.href ?? `skeleton-main-${index}`} item={item} isLoading={isLoading} />
                 ))}
                 <NavItem item={settingsItem} isLoading={isLoading} />
+                {isPlansEnabled && <NavItem item={plansItem} isLoading={isLoading} />}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
