@@ -11,10 +11,15 @@ import useSafeInfo from '@/hooks/useSafeInfo'
 import { useAllowlistAddressInfo } from '../RecipientAllowlistFlow/hooks/useAllowlistAddressInfo'
 import { useStoredConfigurationRequest } from '../hooks/useStoredConfigurationRequest'
 import { useTransactionCalls } from '../RecipientAllowlistFlow/hooks/useTransactionCalls'
-import NamedPolicyConfigurationsReview from '../RecipientAllowlistFlow/ReviewStep/NamedPolicyConfigurationsReview'
-import type { PolicyGuardRulesProps } from './index'
+import PolicyConfigurationChanges from '../RecipientAllowlistFlow/ReviewStep/PolicyConfigurationChanges'
 
 const NO_CALLS: never[] = []
+
+export type RequestedConfigurationsProps = {
+  transaction?: MetaTransactionData
+  /** An executed transaction gets no warning about configurations that can't be shown: nobody signs it any more. */
+  isExecuted?: boolean
+}
 
 type RequestProps = { request: MetaTransactionData; isExecuted: boolean }
 
@@ -31,7 +36,7 @@ const RequestConfigurations = ({ request, isExecuted }: RequestProps): ReactElem
   const configurations = getCallConfigurations(request, stored.configurations)
   if (configurations) {
     return (
-      <NamedPolicyConfigurationsReview
+      <PolicyConfigurationChanges
         chainId={chainId}
         safeAddress={safeAddress}
         configurations={configurations}
@@ -46,7 +51,10 @@ const RequestConfigurations = ({ request, isExecuted }: RequestProps): ReactElem
  * The configurations that a transaction requests from a known policy guard, for where the generic actions list shows its calls,
  * such as a batch that also does something else: each request's stored configurations, or the warning when they can't be shown.
  */
-const RequestedConfigurations = ({ transaction, isExecuted = false }: PolicyGuardRulesProps): ReactElement | null => {
+const RequestedConfigurations = ({
+  transaction,
+  isExecuted = false,
+}: RequestedConfigurationsProps): ReactElement | null => {
   const chainId = useChainId()
   const calls = useTransactionCalls(transaction) ?? NO_CALLS
   const requests = calls.filter((call) => isPolicyGuardCall(chainId, call) && getRequestedRoot(call))
