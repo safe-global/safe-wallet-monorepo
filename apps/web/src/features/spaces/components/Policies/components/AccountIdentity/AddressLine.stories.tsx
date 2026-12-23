@@ -25,7 +25,6 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Hovering the short address shows it in full. */
 export const Default: Story = {}
 
 export const WithCopyButton: Story = {

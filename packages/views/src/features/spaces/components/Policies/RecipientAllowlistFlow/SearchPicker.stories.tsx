@@ -15,7 +15,6 @@ const tokenIcon = (symbol: string) => (
 
 const NATIVE_ADDRESS = '0x0000000000000000000000000000000000000000'
 
-/** As the allowlist lists a token: its name beside the symbol, its contract below, none for the native coin. */
 const token = (symbol: string, name: string, address: string): SearchPickerItem => ({
   id: address.toLowerCase(),
   label: symbol,

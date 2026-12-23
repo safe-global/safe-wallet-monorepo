@@ -21,7 +21,6 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
-/** A chain without a block explorer: the address and its copy button only. */
 export const WithoutExplorer: Story = {
   args: {
     explorerHref: undefined,

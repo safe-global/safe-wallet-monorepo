@@ -172,13 +172,15 @@ describe('AllowlistDrawer', () => {
 
     render(<AllowlistDrawer {...SHARED} policy={policy} viewer={MOCK_VIEWERS.signer} />)
 
-    const address = within(screen.getAllByTestId('allowlist-token-island')[0]).getByTestId('allowlist-token-address')
-    expect(address).toHaveTextContent(shortenAddress(usdc.address))
-    expect(within(address).getByTestId('copy-btn-icon')).toBeInTheDocument()
-    expect(await within(address).findByRole('link', { name: 'View on block explorer' })).toHaveAttribute(
-      'href',
-      `https://explorer.example/address/${usdc.address}`,
+    const address = within(screen.getAllByTestId('allowlist-token-island')[0]).getByTestId(
+      'allowlist-token-short-address',
     )
+    const shortAddress = shortenAddress(usdc.address)
+    expect(address).toHaveTextContent(shortAddress)
+    expect(within(address).getByRole('button', { name: `Copy ${shortAddress}` })).toBeInTheDocument()
+    expect(
+      await within(address).findByRole('link', { name: `View ${shortAddress} on block explorer` }),
+    ).toHaveAttribute('href', `https://explorer.example/address/${usdc.address}`)
   })
 
   it('should show the native asset without a contract address', () => {
@@ -189,7 +191,7 @@ describe('AllowlistDrawer', () => {
 
     setup(asActivePolicy(policy))
 
-    expect(screen.queryByTestId('allowlist-token-address')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('allowlist-token-short-address')).not.toBeInTheDocument()
   })
 
   it('should, when the row of a change stands beside the rules in force, disable Edit and say why', () => {

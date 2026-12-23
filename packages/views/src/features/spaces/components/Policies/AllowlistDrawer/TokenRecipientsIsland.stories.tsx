@@ -54,10 +54,9 @@ type Story = StoryObj<typeof meta>
 /** A token of the rules in force and the recipients it can be sent to. */
 export const InForce: Story = {}
 
-/** The token's contract under its symbol; the app adds the copy button and the block explorer link. */
 export const WithContractAddress: Story = {
   args: {
-    addressValue: <ShortAddress address={USDC_ADDRESS} />,
+    shortAddressValue: <ShortAddress address={USDC_ADDRESS} />,
   },
 }
 
@@ -82,7 +81,7 @@ export const Edited: Story = {
 export const Removed: Story = {
   args: {
     badge: badge('removed'),
-    addressValue: <ShortAddress address={USDC_ADDRESS} />,
+    shortAddressValue: <ShortAddress address={USDC_ADDRESS} />,
     isRemoved: true,
     children: (
       <IslandRecipient badge={badge('removed')} isRemoved>

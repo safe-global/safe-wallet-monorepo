@@ -118,6 +118,17 @@ describe('TokenField', () => {
     )
   })
 
+  it('should, when a token has a name but no symbol, show the name as its label without a dot', async () => {
+    const unnamed = tokenOptionBuilder().with({ symbol: '', name: 'Treasury Share', group: 'held' }).build()
+    const { user } = renderField({ heldTokens: held({ options: [unnamed], addresses: [unnamed.address] }) })
+
+    await user.click(search())
+
+    expect(screen.getByRole('option', { name: /Treasury Share/ })).toHaveTextContent(
+      new RegExp(`^Treasury Share${checksumAddress(unnamed.address)}`),
+    )
+  })
+
   it('should, when the pasted address is an untrusted ERC-20, show the warning in place of its address', async () => {
     const pasted = fakerChecksummedAddress()
     const token = erc20TokenMetadataBuilder().with({ address: pasted, symbol: 'FAKE', trusted: false }).build()
