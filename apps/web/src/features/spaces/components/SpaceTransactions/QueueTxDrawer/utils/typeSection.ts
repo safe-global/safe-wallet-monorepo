@@ -35,6 +35,7 @@ import { isList, parseDecodedValue } from '@/components/transactions/TxDetails/T
 import { getOrderSurplus, isOrderPartiallyFilled } from '@/features/swap/public/utils'
 import { getActionCount, getOrderLabel } from '../../utils'
 import type { DrawerTxSource, NativeCurrency } from '../types'
+import { isTrustedDelegateTarget } from './delegate'
 import { hasOwnSection } from './summary'
 import {
   formatNativeValue,
@@ -154,16 +155,36 @@ const getCallTransfer = (
   return isNativeCall(call) ? getNativeTransfer(call, txData, native) : getTokenTransfer(call, txData)
 }
 
-const toBatchActions = (calls: MultiSend[], txData: TransactionData, native?: NativeCurrency): BatchAction[] =>
+const toBatchActions = (
+  calls: MultiSend[],
+  txData: TransactionData,
+  chainId: string,
+  native?: NativeCurrency,
+): BatchAction[] =>
   calls.map((call, index) => ({
     id: String(index),
     method: getCallMethod(call),
     call: call.dataDecoded?.method,
     to: toAddressParty(call.to, txData.addressInfoIndex),
     value: isZeroValue(call.value) ? undefined : nativeValue(call.value, native),
-    parameters: toParameterRows(call.dataDecoded?.parameters, txData.addressInfoIndex),
+    parameters: [
+      ...getActionOperationRow(call, chainId),
+      ...toParameterRows(call.dataDecoded?.parameters, txData.addressInfoIndex),
+    ],
     transfer: getCallTransfer(call, txData, native),
   }))
+
+const getActionOperationRow = (call: MultiSend, chainId: string): QueueTxRow[] => {
+  if (call.operation !== Operation.DELEGATE) {
+    return []
+  }
+  return [{ label: 'Operation', value: delegateBadge(isTrustedDelegateTarget(call.to, chainId)) }]
+}
+
+const delegateBadge = (trusted: boolean): QueueTxValue =>
+  trusted
+    ? { kind: 'badge', text: 'Delegate call', variant: 'outline' }
+    : { kind: 'badge', text: 'Unexpected delegate call', variant: 'warning' }
 
 const getBatchActions = (source: DrawerTxSource, native: NativeCurrency | undefined, failed: boolean): BatchActions => {
   if (source.detailsLoading) {
@@ -174,21 +195,14 @@ const getBatchActions = (source: DrawerTxSource, native: NativeCurrency | undefi
     return failed ? { state: 'error' } : { state: 'ready', items: [] }
   }
   const calls = getMultiSendCalls(txData)
-  return { state: 'ready', items: calls ? toBatchActions(calls, txData, native) : [] }
+  return { state: 'ready', items: calls ? toBatchActions(calls, txData, source.chainId, native) : [] }
 }
 
 const getOperationRow = (txData?: TransactionData | null): QueueTxRow[] => {
   if (txData?.operation !== Operation.DELEGATE) {
     return []
   }
-  return [
-    {
-      label: 'Operation',
-      value: txData.trustedDelegateCallTarget
-        ? { kind: 'badge', text: 'Delegate call', variant: 'outline' }
-        : { kind: 'badge', text: 'Unexpected delegate call', variant: 'warning' },
-    },
-  ]
+  return [{ label: 'Operation', value: delegateBadge(!!txData.trustedDelegateCallTarget) }]
 }
 
 /** "1 WETH = 3,120.5 USDC", from the order's amounts; undefined when an amount is zero */

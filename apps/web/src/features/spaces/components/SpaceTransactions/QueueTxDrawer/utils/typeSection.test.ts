@@ -17,6 +17,7 @@ import {
   swapOrderTxInfo,
   transferTxInfo,
   twapOrderTxInfo,
+  migrateTxInfo,
 } from './test-helpers'
 
 const plain = (text: string) => ({ kind: 'text', text, tone: undefined })
@@ -492,6 +493,27 @@ describe('getTypeSection', () => {
       const items =
         result.kind === TypeSectionKind.BATCH && result.actions.state === 'ready' ? result.actions.items : []
       expect(items.map((item) => item.call)).toEqual(['approve', undefined, undefined])
+    })
+
+    it('marks an action that delegate calls, trusting only the L2 migration contract', () => {
+      const calls: MultiSend[] = [
+        { operation: 1, value: '0', to: randomAddress(), data: '0x12345678' },
+        { operation: 1, value: '0', to: migrateTxInfo().to.value, data: '0x12345678' },
+        { operation: 0, value: '0', to: randomAddress(), data: '0x12345678' },
+      ]
+      const details = transactionDetailsBuilder()
+        .with({ txData: multiSendData(calls) })
+        .build()
+
+      const result = section(batchTx(), { details })
+
+      const items =
+        result.kind === TypeSectionKind.BATCH && result.actions.state === 'ready' ? result.actions.items : []
+      expect(items.map((item) => item.parameters.find((row) => row.label === 'Operation')?.value)).toEqual([
+        { kind: 'badge', text: 'Unexpected delegate call', variant: 'warning' },
+        { kind: 'badge', text: 'Delegate call', variant: 'outline' },
+        undefined,
+      ])
     })
 
     it('names the items of an address[] argument of a call from the address index', () => {
