@@ -58,8 +58,8 @@ export const useInvestmentForm = (
 ) => {
   const { safe } = useSafeInfo()
   const owners = safe.owners.map((owner) => owner.value)
-  const [pickedId, setPickedId] = useState(opportunity?.id ?? options[0]?.id ?? '')
-  const [first, setFirst] = useState(() => prefill(opportunity ?? options[0]))
+  const [pickedId, setPickedId] = useState(opportunity?.id ?? '')
+  const [first, setFirst] = useState(() => prefill(opportunity ?? undefined))
   const [where, setWhere] = useState<Where>(nested ? 'nested' : 'this')
   const [fromSafe, setFromSafe] = useState(safes?.[0])
   const [name, setName] = useState('')
@@ -69,7 +69,7 @@ export const useInvestmentForm = (
   const [schedule, setSchedule] = useState<Schedule>('once')
   const [each, setEach] = useState('100000')
   const [frequency, setFrequency] = useState<Frequency>('month')
-  const investment = options.find((item) => item.id === pickedId) ?? opportunity ?? options[0]
+  const investment = options.find((item) => item.id === pickedId) ?? opportunity ?? undefined
   const pick = (id: string) => {
     const next = options.find((item) => item.id === id)
     if (next && next.asset !== investment?.asset) {
@@ -215,8 +215,6 @@ const prefill = (opportunity?: Opportunity) => {
   return amount > 0 ? String(amount) : ''
 }
 
-const optionLabel = (option: Opportunity) => `${option.name} · ${formatApy(option.apy)} · ${option.exitShort}`
-
 const fromHint = (opportunity?: Opportunity) => {
   const asset = opportunity?.asset ?? ''
   const { amount, chain } = idleBalance(asset)
@@ -231,27 +229,6 @@ const AmountInput = ({ form }: { form: InvestmentForm }) => (
       value={form.first}
       onChange={(event) => form.setFirst(event.target.value)}
     />
-  </Section>
-)
-
-const InvestmentCards = ({ form }: { form: InvestmentForm }) => (
-  <Section label={COPY.investment}>
-    <RadioGroup
-      aria-label={COPY.investment}
-      value={form.pickedId}
-      onValueChange={(next) => form.setPickedId(String(next))}
-      className="gap-2"
-    >
-      {form.options.map((option) => (
-        <ChoiceCard
-          key={option.id}
-          value={option.id}
-          title={option.name}
-          badge={<span className="ml-auto tabular-nums">{formatApy(option.apy)}</span>}
-          description={`${option.asset} · ${option.runBy} · ${option.exitShort}`}
-        />
-      ))}
-    </RadioGroup>
   </Section>
 )
 
@@ -277,43 +254,12 @@ const FromField = ({ form }: { form: InvestmentForm }) =>
     </Section>
   ) : null
 
-/** `cards` puts the amount first and lists the opportunities as radio cards. */
-export const AmountFields = ({ form, cards }: { form: InvestmentForm; cards?: boolean }) => {
-  if (cards) {
-    return (
-      <>
-        <FromField form={form} />
-        <AmountInput form={form} />
-        <InvestmentCards form={form} />
-      </>
-    )
-  }
-  return (
-    <>
-      {!form.opportunity && (
-        <Section label={COPY.investment}>
-          <Select
-            items={form.options.map((option) => ({ value: option.id, label: optionLabel(option) }))}
-            value={form.pickedId}
-            onValueChange={(next) => next && form.setPickedId(String(next))}
-          >
-            <SelectTrigger aria-label={COPY.investment} className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {form.options.map((option) => (
-                <SelectItem key={option.id} value={option.id}>
-                  {optionLabel(option)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Section>
-      )}
-      <AmountInput form={form} />
-    </>
-  )
-}
+export const AmountFields = ({ form }: { form: InvestmentForm }) => (
+  <>
+    <FromField form={form} />
+    <AmountInput form={form} />
+  </>
+)
 
 export const WhereFields = ({ form, labelled = true }: { form: InvestmentForm; labelled?: boolean }) => (
   <>

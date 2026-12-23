@@ -88,6 +88,15 @@ export const buildShelf = (opportunities: Opportunity[]): { groups: ShelfGroup[]
   return { groups, more }
 }
 
+export const matches = (item: Opportunity, search: string): boolean =>
+  !search || `${item.name} ${item.runBy} ${item.asset}`.toLowerCase().includes(search.toLowerCase())
+
+/** Everything a deposit can go into on this plan, in the table's default order. Treasury and Apps share it. */
+export const depositOptions = (opportunities: Opportunity[], plan: DefiV1Plan): Opportunity[] => {
+  const { groups, more } = buildShelf(opportunities)
+  return [...groups.flatMap((group) => group.items), ...more].sort(byExitTime).filter((item) => !isLocked(item, plan))
+}
+
 /** What the idle-cash prompt may point to: cash-like, same-day exit, open to this Safe, and never a paid slot. */
 export const nudgeOptions = (opportunities: Opportunity[], plan: DefiV1Plan): Opportunity[] =>
   opportunities

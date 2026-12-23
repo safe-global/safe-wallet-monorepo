@@ -76,7 +76,6 @@ export const DEFI_V1_COPY = {
   nudgeInlineCta: 'Earn with same-day exit',
   proOnly: 'Safe Pro',
   kyc: 'KYC once',
-  sponsored: 'Sponsored',
   locked: 'Available with Safe Pro',
   apyLabel: 'Current rate',
   exitLabel: 'Exit time',
@@ -130,7 +129,6 @@ export const DEFI_V1_COPY = {
   toolbar: {
     searchPlaceholder: 'Search opportunities, assets, and providers…',
     groupBy: 'Group',
-    view: { cards: 'Card view', table: 'Table view' },
     compare: 'Compare',
     filter: 'Filter',
     clear: 'Clear',
@@ -332,6 +330,14 @@ export const DEFI_V1_COPY = {
       `After setup, ${threshold} of ${owners} signers can deposit and withdraw in it.`,
     customise: 'Customise setup',
     investment: 'Opportunity',
+    choose: {
+      title: 'Deposit',
+      lead: 'Choose an opportunity',
+      search: 'Search opportunities',
+      empty: 'No opportunities match your search',
+      change: 'Change',
+      netApy: 'net APY',
+    },
     oneTime: 'One time',
     recurringLabel: 'Recurring',
     oneTimeHint: 'Deposit this amount once',
@@ -356,8 +362,6 @@ export const DEFI_V1_COPY = {
     cadence: { week: 'Weekly', month: 'Monthly', quarter: 'Quarterly' },
     addsEvery: (amount: string, cadence: string) => `Adds ${amount} ${cadence.toLowerCase()}`,
     alerts: {
-      needsSignatures: 'Needs signatures',
-      needsSignaturesDetail: (amount: string) => `${amount} is waiting for signers to approve`,
       budgetUsed: 'Budget used',
       budgetUsedDetail: 'Signers of this Safe raise the budget to keep depositing',
       budgetLow: 'Budget low',
@@ -450,7 +454,6 @@ export const DEFI_V1_COPY = {
     },
     submit: 'Propose transaction',
   },
-  sponsoredHint: 'The provider pays to be listed here, so it shows first in opportunities.',
   apyCard: {
     net: 'Net APY',
     base: 'Base rate',

@@ -31,8 +31,11 @@ import type { AppsV1Config } from '../context'
 import { APPS_V1_COPY } from '../copy'
 import { DepositDialog } from '../../components/DepositDialog'
 import { SetUpInvestmentFlow } from '../../components/SetUpInvestmentStepper'
+import { useDefiV1 } from '../../context'
+import { OPPORTUNITIES } from '../../opportunities'
+import { depositOptions } from '../../shelf'
 import type { Opportunity } from '../../types'
-import { EARN_OPTIONS, EARN_SHELF, EARN_TOTAL, appNameFor } from '../earn'
+import { EARN_SHELF, EARN_TOTAL, appNameFor } from '../earn'
 import { AppPreviewDrawer } from './AppPreviewDrawer'
 import { AppsGrid } from './AppsGrid'
 import { AppsSearch } from './AppsSearch'
@@ -131,6 +134,7 @@ export const AppsV1View = ({
   const [isAddingCustom, setIsAddingCustom] = useState(false)
   const [removing, setRemoving] = useState<SafeApp | null>(null)
   const [depositFor, setDepositFor] = useState<Opportunity | null>(null)
+  const plan = useDefiV1()?.plan ?? 'free'
   const sharedHandled = useRef(false)
   const hasSafe = !config.noSafe && Boolean(router.query.safe)
   const sharedParam = typeof router.query.app === 'string' ? router.query.app : undefined
@@ -317,7 +321,7 @@ export const AppsV1View = ({
           <SetUpInvestmentFlow
             key={depositFor.id}
             opportunity={depositFor}
-            options={EARN_OPTIONS}
+            options={depositOptions(OPPORTUNITIES, plan)}
             nested={false}
             onClose={() => setDepositFor(null)}
             onCreate={() => undefined}

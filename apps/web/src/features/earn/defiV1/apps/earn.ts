@@ -20,9 +20,6 @@ export const EARN_SHELF: Opportunity[] = [...Object.values(EARN_BY_APP), ...MORE
 /** Everything on the Earn page, for the section count. */
 export const EARN_TOTAL = OPPORTUNITIES.length
 
-/** What a deposit can switch to inside the flow: everything open to every plan. */
-export const EARN_OPTIONS: Opportunity[] = OPPORTUNITIES.filter((item) => item.access === 'all' && !item.kyc)
-
 /** The listed app's name for an Earn opportunity, to reuse its icon. */
 export const appNameFor = (opportunityId: string): string | undefined =>
   Object.keys(EARN_BY_APP).find((name) => EARN_BY_APP[name] === opportunityId)
