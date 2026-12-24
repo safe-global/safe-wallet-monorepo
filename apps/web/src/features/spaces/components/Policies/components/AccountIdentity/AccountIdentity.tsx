@@ -6,7 +6,9 @@ import { getInitials, getSafeDisplayInfo } from '@safe-global/views/components/c
 import { Avatar, AvatarFallback, AvatarImage } from '@safe-global/views/components/ui/avatar'
 import { Skeleton } from '@safe-global/views/components/ui/skeleton'
 import { Typography } from '@safe-global/views/components/ui/typography'
-import AddressLine from './AddressLine'
+import AddressLine from '@safe-global/views/features/spaces/components/Policies/components/AccountIdentity/AddressLine'
+import { checksumAddress } from '@safe-global/utils/utils/addresses'
+import CopyAddressButton from '@/components/common/CopyAddressButton'
 
 export type { AccountIdentityProps } from '@safe-global/views/features/spaces/components/Policies/components/AccountIdentity/types'
 
@@ -47,7 +49,10 @@ const AccountIdentity = ({ address, name, showCopyButton, href }: AccountIdentit
               {name}
             </Typography>,
           )}
-        <AddressLine address={address} showCopyButton={showCopyButton}>
+        <AddressLine
+          address={address}
+          copyButton={showCopyButton && <CopyAddressButton address={checksumAddress(address)} />}
+        >
           {/* Without a name the address is the account's only label, so it stops reading as muted metadata */}
           {name ? addressLabel : withLink(addressLabel)}
         </AddressLine>

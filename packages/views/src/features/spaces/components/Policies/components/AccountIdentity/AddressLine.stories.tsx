@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { Typography } from '@safe-global/views/components/ui/typography'
+import CopyAddressButton from '@/components/common/CopyAddressButton'
 import AddressLine from './AddressLine'
 
 const ADDRESS = '0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238'
@@ -29,13 +30,13 @@ export const Default: Story = {}
 
 export const WithCopyButton: Story = {
   args: {
-    showCopyButton: true,
+    copyButton: <CopyAddressButton address={ADDRESS} />,
   },
 }
 
 export const WithCopyButtonAndExplorerLink: Story = {
   args: {
-    showCopyButton: true,
+    copyButton: <CopyAddressButton address={ADDRESS} />,
     explorerHref: `https://sepolia.etherscan.io/address/${ADDRESS}`,
   },
 }

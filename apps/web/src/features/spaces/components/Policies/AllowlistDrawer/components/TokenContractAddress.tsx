@@ -1,24 +1,17 @@
 import type { ReactElement } from 'react'
+import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
-import { Typography } from '@safe-global/views/components/ui/typography'
-import AddressLine from '../../components/AccountIdentity/AddressLine'
+import TokenContractAddressView from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/TokenContractAddress'
+import CopyAddressButton from '@/components/common/CopyAddressButton'
 
-const TokenContractAddress = ({ address, explorerHref }: { address: string; explorerHref?: string }): ReactElement => {
-  const shortAddress = shortenAddress(address)
-
-  return (
-    <AddressLine
-      address={address}
-      showCopyButton
-      copyLabel={`Copy ${shortAddress}`}
-      explorerHref={explorerHref}
-      explorerLabel={`View ${shortAddress} on block explorer`}
-    >
-      <Typography variant="paragraph-mini" color="muted" className="truncate font-mono">
-        {shortAddress}
-      </Typography>
-    </AddressLine>
-  )
-}
+const TokenContractAddress = ({ address, explorerHref }: { address: string; explorerHref?: string }): ReactElement => (
+  <TokenContractAddressView
+    address={address}
+    explorerHref={explorerHref}
+    copyButton={
+      <CopyAddressButton address={checksumAddress(address)} initialToolTipText={`Copy ${shortenAddress(address)}`} />
+    }
+  />
+)
 
 export default TokenContractAddress

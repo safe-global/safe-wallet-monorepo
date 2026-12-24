@@ -1,15 +1,12 @@
 import type { ReactElement, ReactNode } from 'react'
-import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import ExplorerLinkButton from '@safe-global/views/components/common/AccountRow/ExplorerLinkButton'
 import { TOOLTIP_DELAY_MS } from '@safe-global/views/components/common/AccountRow/utils'
-import CopyAddressButton from '@/components/common/CopyAddressButton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 
 type AddressLineProps = {
   address: string
   children: ReactNode
-  showCopyButton?: boolean
-  copyLabel?: string
+  copyButton?: ReactNode
   explorerHref?: string
   explorerLabel?: string
 }
@@ -17,8 +14,7 @@ type AddressLineProps = {
 const AddressLine = ({
   address,
   children,
-  showCopyButton,
-  copyLabel,
+  copyButton,
   explorerHref,
   explorerLabel,
 }: AddressLineProps): ReactElement => (
@@ -30,7 +26,7 @@ const AddressLine = ({
       <TooltipContent className="pointer-events-none select-none font-mono">{address}</TooltipContent>
     </Tooltip>
 
-    {showCopyButton && <CopyAddressButton address={checksumAddress(address)} initialToolTipText={copyLabel} />}
+    {copyButton}
     {explorerHref && <ExplorerLinkButton href={explorerHref} title={explorerLabel} testId="address-explorer-link" />}
   </span>
 )
