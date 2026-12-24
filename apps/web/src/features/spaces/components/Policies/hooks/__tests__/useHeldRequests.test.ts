@@ -4,6 +4,11 @@ import type {
   SpacePoliciesGetPendingPoliciesV1ApiResponse,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { renderHook } from '@/tests/test-utils'
+import {
+  createInvalidateRootTx,
+  createRequestConfigurationTx,
+  createRequestConfigurationTxs,
+} from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { useSpacePoliciesGetPendingPoliciesV1Query } from '@/store/api/gateway/spacePolicies'
 import { useCurrentSpaceId } from '../../../../public/hooks/useCurrentSpaceId'
 import { useHeldRequests } from '../useHeldRequests'
@@ -41,12 +46,28 @@ describe('useHeldRequests', () => {
 
   it('should, when the guard holds a requested change for the Safe, return its root', () => {
     const requested = delayedChange({ status: 'pending-application' })
-    const expired = delayedChange({ status: 'expired' })
-    mockPendingChanges({ currentData: [requested, expired] })
+    const signing = delayedChange({ status: 'application-in-signing' })
+    mockPendingChanges({ currentData: [requested, signing] })
 
     const { result } = renderHook(() => useHeldRequests(CHAIN_ID, SAFE, GUARD))
 
-    expect(result.current.roots).toEqual([requested.root, expired.root])
+    expect(result.current.roots).toEqual([requested.root, signing.root])
+  })
+
+  it('should, when a root has expired, have it requested again without invalidateRoot, unlike a root in its delay', () => {
+    const expired = delayedChange({ status: 'expired' })
+    const inDelay = delayedChange({ status: 'pending-application' })
+    mockPendingChanges({ currentData: [expired, inDelay] })
+
+    const { result } = renderHook(() => useHeldRequests(CHAIN_ID, SAFE, GUARD))
+
+    expect(createRequestConfigurationTxs(GUARD, [expired.root], result.current.roots)).toEqual([
+      createRequestConfigurationTx(GUARD, expired.root),
+    ])
+    expect(createRequestConfigurationTxs(GUARD, [inDelay.root], result.current.roots)).toEqual([
+      createInvalidateRootTx(GUARD, inDelay.root),
+      createRequestConfigurationTx(GUARD, inDelay.root),
+    ])
   })
 
   it('should, when a change is a draft, still in signing or on another guard, leave its root out', () => {
