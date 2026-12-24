@@ -2,17 +2,13 @@ import type { ReactElement, ReactNode } from 'react'
 import NextLink from 'next/link'
 import type { AccountIdentityProps } from '@safe-global/views/features/spaces/components/Policies/components/AccountIdentity/types'
 import { getIdenticonSrc } from '@safe-global/views/components/common/Identicon'
-import { checksumAddress } from '@safe-global/utils/utils/addresses'
-import {
-  getInitials,
-  getSafeDisplayInfo,
-  TOOLTIP_DELAY_MS,
-} from '@safe-global/views/components/common/AccountRow/utils'
-import CopyAddressButton from '@/components/common/CopyAddressButton'
+import { getInitials, getSafeDisplayInfo } from '@safe-global/views/components/common/AccountRow/utils'
 import { Avatar, AvatarFallback, AvatarImage } from '@safe-global/views/components/ui/avatar'
 import { Skeleton } from '@safe-global/views/components/ui/skeleton'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import { Typography } from '@safe-global/views/components/ui/typography'
+import AddressLine from '@safe-global/views/features/spaces/components/Policies/components/AccountIdentity/AddressLine'
+import { checksumAddress } from '@safe-global/utils/utils/addresses'
+import CopyAddressButton from '@/components/common/CopyAddressButton'
 
 export type { AccountIdentityProps } from '@safe-global/views/features/spaces/components/Policies/components/AccountIdentity/types'
 
@@ -53,17 +49,13 @@ const AccountIdentity = ({ address, name, showCopyButton, href }: AccountIdentit
               {name}
             </Typography>,
           )}
-        <span className="flex min-w-0 items-center gap-1">
-          <Tooltip delay={TOOLTIP_DELAY_MS} disableHoverablePopup>
-            <TooltipTrigger render={<span />} className="flex min-w-0">
-              {/* Without a name the address is the account's only label, so it stops reading as muted metadata */}
-              {name ? addressLabel : withLink(addressLabel)}
-            </TooltipTrigger>
-            <TooltipContent className="pointer-events-none select-none font-mono">{address}</TooltipContent>
-          </Tooltip>
-
-          {showCopyButton && <CopyAddressButton address={checksumAddress(address)} />}
-        </span>
+        <AddressLine
+          address={address}
+          copyButton={showCopyButton && <CopyAddressButton address={checksumAddress(address)} />}
+        >
+          {/* Without a name the address is the account's only label, so it stops reading as muted metadata */}
+          {name ? addressLabel : withLink(addressLabel)}
+        </AddressLine>
       </span>
     </div>
   )

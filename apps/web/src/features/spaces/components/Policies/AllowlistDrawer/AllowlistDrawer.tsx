@@ -4,6 +4,8 @@ import { DrawerBody } from '@safe-global/views/components/common/Drawer/componen
 import { useChain } from '@/hooks/useChains'
 import { usePolicyGuardDelay } from '@/features/policy-guard/public/hooks/usePolicyGuardDelay'
 import { getBlockExplorerLink } from '@/utils/chains'
+import { sameAddress } from '@safe-global/utils/utils/addresses'
+import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { AppRoutes } from '@/config/routes'
 import { buildSafeHref } from '../../../utils/safeHref'
 import { useUrlSpaceId } from '@/hooks/useUrlSpaceId'
@@ -51,6 +53,7 @@ import { toAllowlistIslands } from '../utils/allowlistIslands'
 import AccountIdentity from '../components/AccountIdentity/AccountIdentity'
 import AllowlistActions from './components/AllowlistActions'
 import ChangeBadge from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/ChangeBadge'
+import TokenContractAddress from './components/TokenContractAddress'
 import ActivatedBanner from './components/ActivatedBanner'
 import FailedBanner from './components/FailedBanner'
 import ApplyStatus from './components/ApplyStatus'
@@ -239,6 +242,14 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
                     key={token.address}
                     icon={<TokenIcon logoUri={token.logoUri} tokenSymbol={token.symbol} size={24} />}
                     symbol={token.symbol}
+                    shortAddressValue={
+                      !sameAddress(token.address, ZERO_ADDRESS) && (
+                        <TokenContractAddress
+                          address={token.address}
+                          explorerHref={chain && getBlockExplorerLink(chain, token.address)?.href}
+                        />
+                      )
+                    }
                     isRemoved={token.change === 'removed'}
                     badge={token.change && <ChangeBadge change={token.change} />}
                   >

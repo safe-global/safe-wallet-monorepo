@@ -151,6 +151,49 @@ describe('AllowlistDrawer', () => {
     expect(within(island).getAllByTestId('allowlist-recipient')).toHaveLength(2)
   })
 
+  it("should show each token's contract address short under its symbol, with a copy button and a block explorer link", async () => {
+    const policy = mockActiveAllowlist()
+    const [{ token: usdc }] = policy.data.entries
+    const chain = chainBuilder()
+      .with({
+        chainId: policy.safe.chainId,
+        blockExplorerUriTemplate: {
+          address: 'https://explorer.example/address/{{address}}',
+          txHash: 'https://explorer.example/tx/{{txHash}}',
+          api: 'https://explorer.example/api',
+        },
+      })
+      .build()
+    server.use(
+      http.get(`${GATEWAY_URL}/v2/chains`, () =>
+        HttpResponse.json({ count: 1, next: null, previous: null, results: [chain] }),
+      ),
+    )
+
+    render(<AllowlistDrawer {...SHARED} policy={policy} viewer={MOCK_VIEWERS.signer} />)
+
+    const address = within(screen.getAllByTestId('allowlist-token-island')[0]).getByTestId(
+      'allowlist-token-short-address',
+    )
+    const shortAddress = shortenAddress(usdc.address)
+    expect(address).toHaveTextContent(shortAddress)
+    expect(within(address).getByRole('button', { name: `Copy ${shortAddress}` })).toBeInTheDocument()
+    expect(
+      await within(address).findByRole('link', { name: `View ${shortAddress} on block explorer` }),
+    ).toHaveAttribute('href', `https://explorer.example/address/${usdc.address}`)
+  })
+
+  it('should show the native asset without a contract address', () => {
+    const eth = { address: ZERO_ADDRESS, symbol: 'ETH', decimals: 18, logoUri: null }
+    const policy = mockAllowlistPolicy({
+      data: { entries: [{ token: eth, recipients: [{ account: MOCK_ADDRESSES.alice, permission: 'ALWAYS' }] }] },
+    })
+
+    setup(asActivePolicy(policy))
+
+    expect(screen.queryByTestId('allowlist-token-short-address')).not.toBeInTheDocument()
+  })
+
   it('should, when the row of a change stands beside the rules in force, disable Edit and say why', () => {
     render(
       <AllowlistDrawer
