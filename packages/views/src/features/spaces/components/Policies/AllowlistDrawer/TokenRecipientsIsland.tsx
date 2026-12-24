@@ -43,7 +43,7 @@ const TokenLabel = ({ symbol, address, addressValue, shortAddressValue, isRemove
       </span>
     )}
     {addressValue && (
-      <span className="flex min-w-0" data-testid="allowlist-token-address">
+      <span className="block min-w-0" data-testid="allowlist-token-address">
         {addressValue}
       </span>
     )}
