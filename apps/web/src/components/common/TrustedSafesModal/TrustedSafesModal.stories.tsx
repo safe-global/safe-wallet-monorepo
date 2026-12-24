@@ -6,7 +6,7 @@ import { createHandlers } from '@/stories/mocks/handlers'
 
 const baseMockModal: UseTrustedSafesModalReturn = {
   isOpen: true,
-  availableItems: [
+  visibleItems: [
     {
       chainId: '1',
       address: '0x1234567890abcdef1234567890abcdef12345678',
@@ -14,7 +14,6 @@ const baseMockModal: UseTrustedSafesModalReturn = {
       isPinned: false,
       isReadOnly: false,
       lastVisited: 0,
-      isSelected: false,
       similarityGroup: undefined,
     },
     {
@@ -24,7 +23,6 @@ const baseMockModal: UseTrustedSafesModalReturn = {
       isPinned: true,
       isReadOnly: false,
       lastVisited: 0,
-      isSelected: true,
       similarityGroup: undefined,
     },
     {
@@ -34,7 +32,6 @@ const baseMockModal: UseTrustedSafesModalReturn = {
       isPinned: false,
       isReadOnly: true,
       lastVisited: 0,
-      isSelected: false,
       similarityGroup: undefined,
     },
   ],
@@ -90,7 +87,6 @@ export const WithChanges: Story = {
     modal: {
       ...baseMockModal,
       hasChanges: true,
-      availableItems: baseMockModal.availableItems.map((safe, i) => (i === 0 ? { ...safe, isSelected: true } : safe)),
       selectedAddresses: new Set([
         '0x1234567890abcdef1234567890abcdef12345678',
         '0xabcdef1234567890abcdef1234567890abcdef12',
@@ -103,8 +99,8 @@ export const WithSimilarAddresses: Story = {
   args: {
     modal: {
       ...baseMockModal,
-      availableItems: [
-        ...baseMockModal.availableItems,
+      visibleItems: [
+        ...baseMockModal.visibleItems,
         {
           chainId: '1',
           address: '0x123456eeeeeeeeeeeeeeeeeeeeeeeeee12345678',
@@ -112,7 +108,6 @@ export const WithSimilarAddresses: Story = {
           isPinned: false,
           isReadOnly: false,
           lastVisited: 0,
-          isSelected: false,
           similarityGroup: '123456_5678',
         },
       ],
@@ -125,8 +120,8 @@ export const WithPendingConfirmation: Story = {
     modal: {
       ...baseMockModal,
       pendingConfirmation: '0x123456eeeeeeeeeeeeeeeeeeeeeeeeee12345678',
-      availableItems: [
-        ...baseMockModal.availableItems,
+      visibleItems: [
+        ...baseMockModal.visibleItems,
         {
           chainId: '1',
           address: '0x123456eeeeeeeeeeeeeeeeeeeeeeeeee12345678',
@@ -134,7 +129,6 @@ export const WithPendingConfirmation: Story = {
           isPinned: false,
           isReadOnly: false,
           lastVisited: 0,
-          isSelected: false,
           similarityGroup: '123456_5678',
         },
       ],
@@ -147,7 +141,7 @@ export const Loading: Story = {
     modal: {
       ...baseMockModal,
       isLoading: true,
-      availableItems: [],
+      visibleItems: [],
     },
   },
 }
@@ -156,7 +150,7 @@ export const Empty: Story = {
   args: {
     modal: {
       ...baseMockModal,
-      availableItems: [],
+      visibleItems: [],
     },
   },
 }
@@ -174,7 +168,6 @@ export const WithSelectAllConfirmation: Story = {
           isPinned: false,
           isReadOnly: false,
           lastVisited: 0,
-          isSelected: false,
           similarityGroup: '123456_5678',
         },
         {
@@ -184,7 +177,6 @@ export const WithSelectAllConfirmation: Story = {
           isPinned: false,
           isReadOnly: false,
           lastVisited: 0,
-          isSelected: false,
           similarityGroup: '123456_5678',
         },
       ],

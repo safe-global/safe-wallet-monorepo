@@ -27,10 +27,10 @@ jest.mock('../SafeAccountTableRow', () => ({
     showDivider,
   }: {
     line: { key: string; displayName: string }
-    onToggle?: () => void
+    onToggle?: (line: { key: string }) => void
     onRename?: (line: { key: string }) => void
     checkbox?: RowCheckbox
-    onSelectToggle?: (next: boolean) => void
+    onSelectToggle?: (line: { key: string }, next: boolean) => void
     dragHandleProps?: object | null
     rowRef?: (el: HTMLElement | null) => void
     rowDraggableProps?: object
@@ -54,13 +54,13 @@ jest.mock('../SafeAccountTableRow', () => ({
             data-checked={checkbox.checked}
             data-indeterminate={checkbox.indeterminate}
             data-disabled={checkbox.disabled}
-            onClick={() => onSelectToggle?.(!checkbox.checked)}
+            onClick={() => onSelectToggle?.(line, !checkbox.checked)}
             type="button"
           />
         )}
         {line.displayName}
         {onToggle && (
-          <button data-testid={`toggle-${line.key}`} onClick={onToggle} type="button">
+          <button data-testid={`toggle-${line.key}`} onClick={() => onToggle(line)} type="button">
             toggle
           </button>
         )}

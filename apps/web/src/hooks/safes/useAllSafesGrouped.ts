@@ -6,7 +6,7 @@ import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { type AddressBookState, selectAllAddressBooks } from '@/store/addressBookSlice'
 import type { VisitedSafesState } from '@/store/visitedSafesSlice'
 import useWallet from '@/hooks/wallets/useWallet'
-import useAllOwnedSafes from './useAllOwnedSafes'
+import useAllOwnedSafes, { NO_OWNED_SAFES } from './useAllOwnedSafes'
 import { useAppSelector } from '@/store'
 import { isMultiChainSafeItem } from './isMultiChainSafeItem'
 import type { MultiChainSafeItem } from '@safe-global/views/hooks/safes/types'
@@ -112,7 +112,7 @@ export const useAllSafesGrouped = (customSafes?: SafeItems, fetchOwnedSafes = tr
 
 export const useOwnedSafesGrouped = () => {
   const { address: walletAddress = '' } = useWallet() || {}
-  const [allOwned = {}] = useAllOwnedSafes(walletAddress)
+  const [allOwned = NO_OWNED_SAFES] = useAllOwnedSafes(walletAddress)
   const allSafeNames = useAppSelector(selectAllAddressBooks)
   const safeItems = _buildSafeItems(allOwned, allSafeNames)
 

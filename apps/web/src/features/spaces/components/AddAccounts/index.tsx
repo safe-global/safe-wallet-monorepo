@@ -6,7 +6,7 @@ import { flattenSafeItems } from '@/hooks/safes/useAllSafesGrouped'
 import { useSafesSearch } from '@/hooks/safes/useSafesSearch'
 import { getComparator } from '@/hooks/safes/comparators'
 import { _buildSafeItem } from '@/hooks/safes/useAllSafes'
-import useAllOwnedSafes from '@/hooks/safes/useAllOwnedSafes'
+import useAllOwnedSafes, { NO_OWNED_SAFES } from '@/hooks/safes/useAllOwnedSafes'
 import AddManually, { type AddManuallyFormValues } from './AddManually'
 import { getSafeId } from '@safe-global/views/features/spaces/components/SelectSafesOnboarding/utils/safeIds'
 import { applySafeSelectionToggle, getSelectedLeafKeys } from '../SelectSafesOnboarding/utils/selection'
@@ -159,7 +159,7 @@ const AddAccounts = ({
   // Get safe data. Only enumerate owned safes (the captcha-protected owners endpoint) once the modal
   // is open: the trusted list itself is built from added safes, so `allOwned` only feeds the per-row
   // read-only flag — which nothing needs while the dialog is closed and this trigger sits mounted.
-  const [allOwned = {}] = useAllOwnedSafes(isOpen ? walletAddress : '')
+  const [allOwned = NO_OWNED_SAFES] = useAllOwnedSafes(isOpen ? walletAddress : '')
   const allAdded = useAppSelector(selectAllAddedSafes)
   const allUndeployed = useAppSelector(selectUndeployedSafes)
   const allVisitedSafes = useAppSelector(selectAllVisitedSafes)
