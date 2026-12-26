@@ -40112,11 +40112,11 @@ __metadata:
   linkType: hard
 
 "rrweb-snapshot@npm:^2.0.0-alpha.18":
-  version: 2.0.0-alpha.18
-  resolution: "rrweb-snapshot@npm:2.0.0-alpha.18"
+  version: 2.4.1
+  resolution: "rrweb-snapshot@npm:2.4.1"
   dependencies:
-    postcss: "npm:^8.4.38"
-  checksum: 10/5dbc717cf80057855d43c7afdbffc117af5074dc627c5b1375234512f1b04c03756836605cf8cb9615639a244fe6d5b2a139955a4ab131a2050dab7808332aa2
+    postcss: "npm:^8.5.32"
+  checksum: 10/541c5972f5f80b9e317b34125e7d6a2c0ba62732094da2a276fa95505fd69477d9e12a918b962010ae42d6f75fc013079cc1593c642bfcc33dbfe03d2354b309
   languageName: node
   linkType: hard
 
