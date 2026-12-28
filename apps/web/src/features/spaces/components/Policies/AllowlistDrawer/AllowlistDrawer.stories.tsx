@@ -245,6 +245,19 @@ export const AwaitingGuardRemovalModuleGuardOnly: Story = {
   args: { policy: mockAllowlistAwaitingGuardRemoval({ enabled: false, missingGuardSlot: 'transaction' }) },
 }
 
+/** Another guard sits in the module slot, which Remove guard would clear too: the button is disabled and says why. */
+export const AwaitingGuardRemovalOtherGuard: Story = {
+  args: { policy: mockAllowlistAwaitingGuardRemoval(), guardRemovalCheck: 'other-module-guard' },
+}
+
+export const AwaitingGuardRemovalCheckingGuards: Story = {
+  args: { policy: mockAllowlistAwaitingGuardRemoval(), guardRemovalCheck: 'loading' },
+}
+
+export const AwaitingGuardRemovalGuardCheckFailed: Story = {
+  args: { policy: mockAllowlistAwaitingGuardRemoval(), guardRemovalCheck: 'failed' },
+}
+
 export const AwaitingGuardRemovalNotASigner: Story = {
   args: { policy: mockAllowlistAwaitingGuardRemoval(), viewer: MOCK_VIEWERS.nonSigner },
 }

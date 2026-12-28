@@ -273,6 +273,17 @@ export const REMOVE_GUARD_CONNECT_HELPER = 'Connect a signer or proposer wallet 
 
 export const REMOVE_GUARD_NOT_A_SIGNER_HELPER = 'Only signers and proposers of this Safe account can remove the guard.'
 
+/** Under a disabled Remove guard: the Safe's guards are not read yet, or the removal would take another guard off too. */
+export const GUARD_REMOVAL_CHECK_NOTE = {
+  loading: 'Checking the guards on this Safe account…',
+  failed: "Couldn't check the guards on this Safe account. Reload to try again.",
+  'other-module-guard':
+    "This Safe account has another module guard, which this would remove too. Remove the transaction guard in the Safe's settings instead.",
+  'other-transaction-guard':
+    "This Safe account has another transaction guard, which this would remove too. Remove the module guard in the Safe's settings instead.",
+  'other-guards': GUARD_REMOVED_LINE,
+} as const
+
 export const MANAGE_LOCKED_HELPER = 'Upgrade to Business to edit or remove the recipient allowlist.'
 
 export const APPLY_LOCKED_HELPER = 'Upgrade to Business to apply this allowlist.'

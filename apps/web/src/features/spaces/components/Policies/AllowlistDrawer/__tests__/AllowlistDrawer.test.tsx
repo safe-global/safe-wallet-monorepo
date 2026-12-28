@@ -1030,6 +1030,25 @@ describe('AllowlistDrawer', () => {
     ).toBeInTheDocument()
   })
 
+  it('should disable Remove guard and say why, when another module guard on the Safe would be removed too', () => {
+    render(
+      <AllowlistDrawer
+        {...SHARED}
+        policy={mockAllowlistAwaitingGuardRemoval()}
+        viewer={MOCK_VIEWERS.signer}
+        onRemoveGuard={jest.fn()}
+        guardRemovalCheck="other-module-guard"
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Remove guard' })).toBeDisabled()
+    expect(
+      screen.getByText(
+        "This Safe account has another module guard, which this would remove too. Remove the transaction guard in the Safe's settings instead.",
+      ),
+    ).toBeInTheDocument()
+  })
+
   it('should, when the plan of the Workspace does not include policies and an applied removal waits for the guard removal, disable Remove guard and ask a signer for the upgrade', () => {
     render(
       <AllowlistDrawer

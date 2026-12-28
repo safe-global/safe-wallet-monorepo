@@ -34,6 +34,7 @@ import {
   APPLY_SIGNER_HELPER,
   guardRemovalBannerLine,
   GUARD_REMOVAL_BANNER_TITLE,
+  GUARD_REMOVAL_CHECK_NOTE,
   guardRemovalPendingBannerTitle,
   GUARD_REMOVED_LINE,
   REMOVE_GUARD_CONNECT_HELPER,
@@ -144,6 +145,9 @@ export type PartlyEnabledAllowlistDrawerState = {
 
 /** The Safe's queue has not answered yet, or could not be read. */
 export type QueueUnknown = 'loading' | 'failed'
+
+/** What the Safe's guard slots, read on chain, say about the guard removal: `ok`, or why it is held back. */
+export type GuardRemovalCheck = 'ok' | keyof typeof GUARD_REMOVAL_CHECK_NOTE
 
 /** Whether a lower-nonce transaction must execute first; unknown while the Safe's nonce is. */
 export type LowerNonceCheck = boolean | QueueUnknown
@@ -263,6 +267,15 @@ const resolveRemoveGuard = (
 
   return { ...base, action: 'remove-guard', disabled: false, helper: APPLY_SIGNER_HELPER }
 }
+
+/** CGW lists only the slots that hold the policy guard, so only the chain shows another guard that the removal would clear. */
+export const withGuardRemovalCheck = (
+  state: AllowlistDrawerState,
+  check: GuardRemovalCheck = 'ok',
+): AllowlistDrawerState =>
+  state.kind === 'remove-guard' && state.action === 'remove-guard' && !state.disabled && check !== 'ok'
+    ? { ...state, disabled: true, helper: GUARD_REMOVAL_CHECK_NOTE[check] }
+    : state
 
 const resolveCancel = (operation: AllowlistScheduledChange['operation'], viewer: Viewer): CancelAction | undefined => {
   const change = cancellableChangeOf(operation)
