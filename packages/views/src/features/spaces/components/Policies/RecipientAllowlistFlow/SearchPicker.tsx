@@ -67,8 +67,8 @@ const AddressDetail = ({ address }: { address: string }): ReactElement => (
 
 const OPTION_ROW = 'flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm hover:bg-muted'
 
-const matches = ({ id, label, detail, searchText }: SearchPickerItem, search: string): boolean =>
-  !search || [label, detail, searchText, id].join(' ').toLowerCase().includes(search)
+const matches = ({ id, label, labelDetail, detail, searchText }: SearchPickerItem, search: string): boolean =>
+  !search || [label, labelDetail, detail, searchText, id].join(' ').toLowerCase().includes(search)
 
 /** A persistent search field: focusing it lists everything, typing filters, and the list stays open to pick several. */
 const SearchPicker = ({

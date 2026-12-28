@@ -104,6 +104,16 @@ describe('SearchPicker', () => {
     expect(screen.getByRole('option', { name: /WETH/ })).toBeInTheDocument()
   })
 
+  it('should, when the user types a label detail, list the item that shows it', async () => {
+    const named = item('LINK', { labelDetail: 'ChainLink Token' })
+    const { user } = renderWithUserEvent(<Picker groups={[{ id: 'tokens', items: [USDC, named] }]} />)
+
+    await user.type(field(), 'chainlink')
+
+    expect(screen.getAllByRole('option')).toHaveLength(1)
+    expect(screen.getByRole('option', { name: /LINK/ })).toBeInTheDocument()
+  })
+
   it('should, when nothing matches, show the empty label', async () => {
     const { user } = renderWithUserEvent(<Picker />)
 
