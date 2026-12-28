@@ -44,7 +44,6 @@ import { usePoliciesClock } from '../hooks/usePoliciesClock'
 import {
   isQueuedBlock,
   resolveAllowlistDrawerState,
-  withChangeBlock,
   type ActiveAllowlistPolicy,
   type AllowlistChangeBlock,
   type AllowlistDrawerState,
@@ -100,7 +99,7 @@ type ActiveAllowlistDrawerProps = AllowlistDrawerBaseProps & {
   justActivated?: boolean
   /** The Safe's spending limits that bypass the allowlist because the guard is not in the module slot. */
   uncoveredSpendingLimitCount?: number
-  /** Why no transaction can be started from the panel now. */
+  /** Why these rules can't be changed now. */
   changeBlock?: AllowlistChangeBlock
 }
 
@@ -167,10 +166,7 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
     pendingProps?.isBehindLowerNonce,
     activeProps?.changeBlock,
   )
-  const state = withChangeBlock(
-    withRelatedTransactions(ownState, policy, viewer, props.related ?? NO_RELATED, now),
-    activeProps?.changeBlock,
-  )
+  const state = withRelatedTransactions(ownState, policy, viewer, props.related ?? NO_RELATED, now)
   const notice = 'notice' in state ? state.notice : undefined
   const { onOpenPolicy } = props
   const cancel = props.related?.cancel

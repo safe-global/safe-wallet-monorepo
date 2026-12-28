@@ -93,12 +93,6 @@ export const ActiveWithChangeInProgress: Story = { args: { changeBlock: { reason
 /** The Safe's queue holds a transaction that requests, applies or cancels a change of the allowlist. */
 export const ActiveWithQueuedTransaction: Story = { args: { changeBlock: { reason: 'queued' } } }
 export const ActiveWithQueuedGuardChange: Story = { args: { changeBlock: { reason: 'guard-queued' } } }
-export const ReadyToApplyWithQueuedTransaction: Story = {
-  args: { policy: mockReadyToApplyAllowlist('update'), changeBlock: { reason: 'queued' } },
-}
-export const RemoveGuardWithQueuedGuardChange: Story = {
-  args: { policy: mockAllowlistAwaitingGuardRemoval(), changeBlock: { reason: 'guard-queued' } },
-}
 
 export const ActiveNotASigner: Story = { args: { viewer: MOCK_VIEWERS.nonSigner } }
 

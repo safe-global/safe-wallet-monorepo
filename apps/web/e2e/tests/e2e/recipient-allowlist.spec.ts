@@ -219,16 +219,14 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       'The Policies page does not show the requested edit as in delay',
     ).toContainText('In delay', { timeout: CGW_POLICY_CACHE_TIMEOUT_MS })
     await allowlist.openPanel(safe.address, 'edit')
-    await expect(allowlist.applyCountdownButton).toBeDisabled()
-    await expect(allowlist.cancelChangeButton).toBeEnabled()
+    await expect(allowlist.disabledPanelAction).toBeVisible()
     await expect(allowlist.reviewTransactionButton).toHaveCount(0)
 
     await skipDelayUntil(env, safePage, readyAt)
     await allowlist.closePanel()
     await allowlist.openPanel(safe.address, 'edit')
     await expect(allowlist.reviewTransactionButton).toBeEnabled()
-    await expect(allowlist.applyCountdownButton).toHaveCount(0)
-    await expect(allowlist.cancelChangeButton).toBeEnabled()
+    await expect(allowlist.disabledPanelAction).toHaveCount(0)
 
     await allowlist.reviewTransactionButton.click()
     await expect(allowlist.setupCalls).toHaveText(APPLY_CALLS)
@@ -323,16 +321,14 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     ).toContainText('In delay', { timeout: CGW_POLICY_CACHE_TIMEOUT_MS })
     await journey.connectAs('alice')
     await allowlist.openPanel(safe.address, 'edit')
-    await expect(allowlist.applyCountdownButton).toBeDisabled()
-    await expect(allowlist.cancelChangeButton).toBeEnabled()
+    await expect(allowlist.disabledPanelAction).toBeVisible()
     await expect(allowlist.reviewTransactionButton).toHaveCount(0)
 
     await skipDelayUntil(env, safePage, readyAt)
     await allowlist.closePanel()
     await allowlist.openPanel(safe.address, 'edit')
     await expect(allowlist.reviewTransactionButton).toBeEnabled()
-    await expect(allowlist.applyCountdownButton).toHaveCount(0)
-    await expect(allowlist.cancelChangeButton).toBeEnabled()
+    await expect(allowlist.disabledPanelAction).toHaveCount(0)
 
     await allowlist.reviewTransactionButton.click()
     await expect(allowlist.setupCalls).toHaveText(APPLY_CALLS)
@@ -477,8 +473,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       'The Policies page does not show the requested removal as in delay',
     ).toContainText('In delay', { timeout: CGW_POLICY_CACHE_TIMEOUT_MS })
     await allowlist.openPanel(safe.address, 'removal')
-    await expect(allowlist.applyCountdownButton).toBeDisabled()
-    await expect(allowlist.cancelChangeButton).toBeEnabled()
+    await expect(allowlist.disabledPanelAction).toBeVisible()
     await expect(allowlist.reviewTransactionButton).toHaveCount(0)
 
     await skipDelayUntil(env, safePage, readyAt)
