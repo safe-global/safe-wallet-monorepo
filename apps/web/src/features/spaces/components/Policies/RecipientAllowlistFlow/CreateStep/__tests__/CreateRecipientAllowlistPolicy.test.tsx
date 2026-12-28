@@ -708,6 +708,23 @@ describe('CreateRecipientAllowlistPolicy', () => {
     },
   )
 
+  it('should, when the guard lacks the module slot and a queued transaction sets a guard, hold the removal and say why', () => {
+    accounts([option(SAFE_A)])
+    guard({ status: 'partial', missingSlot: 'module' })
+    spacePolicies([onSafe(mockPartlyEnabledAllowlist('module'), SAFE_A)])
+    const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
+    jest.mocked(useQueuedGuardTransactions).mockReturnValue({
+      transactions: [{ safeTxHash, nonce: faker.number.int({ max: 500 }), appliedRoots: [], setsGuard: true }],
+    })
+
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+
+    expect(screen.getByRole('button', { name: REMOVE_ALLOWLIST_LABEL })).toBeDisabled()
+    expect(screen.getByTestId('change-block-note')).toHaveTextContent(
+      "A queued transaction changes this Safe's guard. Reject or delete it first.",
+    )
+  })
+
   it('should, when the guard lacks the module slot and the Safe has no allowlist, say to contact support', () => {
     accounts([option(SAFE_A)])
     guard({ status: 'partial', missingSlot: 'module' })

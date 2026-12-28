@@ -107,17 +107,35 @@ describe('useAllowlistChangeBlock', () => {
     expect(blockOf([EXPIRED, cancel], { transactions: [] })).toBeUndefined()
   })
 
-  it.each([
-    ['an expired change and its cancel are listed', EXPIRED, undefined],
-    ['a change waits out the delay', IN_DELAY, { reason: 'requested' }],
-  ])('should, when the guard is only in the module slot and %s, not read the queue', (_, change, expected) => {
-    const partlyEnabled = { ...mockPartlyEnabledAllowlist('transaction'), safe: IN_FORCE.safe }
-    const policies = [partlyEnabled, change, mockAllowlistCancel(change)]
+  it('should, without an allowlist, not block', () => {
     jest.mocked(useQueuedGuardTransactions).mockReturnValue({ transactions: [] })
 
-    expect(renderHook(() => useAllowlistChangeBlock(policies, partlyEnabled)).result.current).toEqual(expected)
-    expect(useQueuedGuardTransactions).toHaveBeenLastCalledWith(partlyEnabled.safe, undefined)
+    expect(renderHook(() => useAllowlistChangeBlock([], undefined)).result.current).toBeUndefined()
   })
+
+  it.each([
+    ['only in the transaction slot', 'module', { reason: 'guard-queued', row: undefined }],
+    ['only in the module slot, where it checks no owner', 'transaction', undefined],
+  ] as const)('should, when the guard is %s, answer a queued guard setter accordingly', (_, missingSlot, expected) => {
+    const partlyEnabled = mockPartlyEnabledAllowlist(missingSlot)
+    jest.mocked(useQueuedGuardTransactions).mockReturnValue({ transactions: [queuedTransaction({ setsGuard: true })] })
+
+    expect(renderHook(() => useAllowlistChangeBlock([partlyEnabled], partlyEnabled)).result.current).toEqual(expected)
+  })
+
+  it.each(['module', 'transaction'] as const)(
+    'should, when the guard lacks the %s slot and the cancel of an expired change is queued, name the row of the cancel',
+    (missingSlot) => {
+      const partlyEnabled = { ...mockPartlyEnabledAllowlist(missingSlot), safe: IN_FORCE.safe }
+      const cancel = mockAllowlistCancel(EXPIRED)
+      const queued = queuedTransaction({ safeTxHash: cancel.safeTxHash })
+      jest.mocked(useQueuedGuardTransactions).mockReturnValue({ transactions: [queued] })
+
+      expect(
+        renderHook(() => useAllowlistChangeBlock([partlyEnabled, EXPIRED, cancel], partlyEnabled)).result.current,
+      ).toEqual({ reason: 'queued', row: cancel })
+    },
+  )
 })
 
 describe('useStuckChangeBlock', () => {

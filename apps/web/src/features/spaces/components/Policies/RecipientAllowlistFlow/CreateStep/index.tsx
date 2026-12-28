@@ -43,7 +43,7 @@ import { allowlistSizeParams } from '../../utils/allowlistTracking'
 import { trackEvent } from '@/services/analytics'
 import { POLICY_EVENTS } from '@/services/analytics/events/policies'
 import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
-import { useAllowlistSetupBlock } from '../../hooks/useAllowlistChangeBlock'
+import { useAllowlistChangeBlock, useAllowlistSetupBlock } from '../../hooks/useAllowlistChangeBlock'
 import { usePoliciesClock } from '../../hooks/usePoliciesClock'
 import { useIsEditMode } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
 import GuardStatusBanner, {
@@ -139,6 +139,8 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
     missingGuardSlot && partlyEnabledAllowlist?.missingGuardSlot === missingGuardSlot
       ? partlyEnabledAllowlist
       : undefined
+  const removalBlock = useAllowlistChangeBlock(spacePolicies.policies, allowlistToRemove)
+  const changeBlock = canSetUp ? setupBlock : removalBlock
   const replaceFlow = (flow: ReactElement) => {
     setTxFlow(undefined)
     setTimeout(() => setTxFlow(flow))
@@ -262,6 +264,7 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
                 allowlistToRemove && (
                   <Button
                     variant="outline"
+                    disabled={!!removalBlock}
                     onClick={() =>
                       replaceFlow(
                         <RemoveAllowlistFlow
@@ -296,7 +299,7 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
             />
           )}
 
-          {account && canSetUp && setupBlock && <ChangeBlockAlert block={setupBlock} safe={account} />}
+          {account && changeBlock && <ChangeBlockAlert block={changeBlock} safe={account} />}
 
           {account && canContinue && (
             <OpenApprovalsWarning

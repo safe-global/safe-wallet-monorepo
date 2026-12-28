@@ -216,6 +216,23 @@ describe('AllowlistDrawer', () => {
     expect(screen.queryByTestId('change-block-note')).not.toBeInTheDocument()
   })
 
+  it('should, when the guard lacks the module slot and a queued transaction changes the guard, hold Remove and link to the queue', () => {
+    render(
+      <AllowlistDrawer
+        {...SHARED}
+        policy={mockPartlyEnabledAllowlist('module')}
+        viewer={MOCK_VIEWERS.signer}
+        onRemove={jest.fn()}
+        changeBlock={{ reason: 'guard-queued' }}
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
+    expect(screen.getByTestId('change-block-note')).toHaveTextContent(
+      "A queued transaction changes this Safe's guard. Reject or delete it first.",
+    )
+  })
+
   it('should offer a signer Edit above Remove, when the allowlist is active', async () => {
     const { user } = setup(mockActiveAllowlist())
 

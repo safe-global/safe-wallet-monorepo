@@ -8,7 +8,7 @@ import {
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import type { PolicyGuardTarget } from '@/features/policy-guard/public/types'
 import type { ActiveAllowlistPolicy, AllowlistChangeBlock } from '../AllowlistDrawer/resolveState'
-import { isEditable } from '../RecipientAllowlistFlow/utils/existingAllowlists'
+import { isEditable, isPartlyEnabled } from '../RecipientAllowlistFlow/utils/existingAllowlists'
 import { changeOperationOf, changeRootOf, findCancelRow } from '../utils/allowlistCancel'
 import {
   changeRowsBeside,
@@ -34,9 +34,11 @@ const showsTransaction = (row: AllowlistRow, { safeTxHash, appliedRoots }: Queue
 const resolveChangeBlock = (
   policies: readonly Policy[],
   allowlist: ActiveAllowlistPolicy,
-  { transactions: [queued], unknown }: QueuedGuardTransactions,
+  { transactions, unknown }: QueuedGuardTransactions,
   nowMs: number,
 ): AllowlistChangeBlock | undefined => {
+  // In the module slot only, the guard checks no owner transaction, so it refuses no queued guard setter
+  const queued = transactions.find(({ setsGuard }) => !setsGuard || allowlist.missingGuardSlot !== 'transaction')
   if (queued) {
     return {
       reason: queued.setsGuard ? 'guard-queued' : 'queued',
@@ -54,25 +56,31 @@ const resolveChangeBlock = (
 
 const NO_SAFE: PolicySafe = { chainId: '', address: '' }
 
-const refusingGuardOf = (allowlist: ActiveAllowlistPolicy): string | undefined =>
-  isEditable(allowlist) && allowlist.enforcement.via === 'guard' ? allowlist.enforcement.guardAddress : undefined
+/** The guard that a new change of the allowlist is requested on. */
+const requestGuardOf = (allowlist: ActiveAllowlistPolicy | undefined): string | undefined =>
+  allowlist && (isEditable(allowlist) || isPartlyEnabled(allowlist)) && allowlist.enforcement.via === 'guard'
+    ? allowlist.enforcement.guardAddress
+    : undefined
 
-/** Why the Safe's allowlist can't be edited or removed now; `undefined` once it can. */
+/** Why the Safe's allowlist can't be edited or removed now; `undefined` once it can, or without an allowlist. */
 export const useAllowlistChangeBlock = (
   policies: readonly Policy[],
-  allowlist: ActiveAllowlistPolicy,
+  allowlist: ActiveAllowlistPolicy | undefined,
 ): AllowlistChangeBlock | undefined => {
   const now = usePoliciesClock()
-  const refusingGuard = refusingGuardOf(allowlist)
-  const queue = useQueuedGuardTransactions(allowlist.safe, refusingGuard)
+  const requestGuard = requestGuardOf(allowlist)
+  const queue = useQueuedGuardTransactions(allowlist?.safe ?? NO_SAFE, requestGuard)
 
   return useMemo(() => {
-    if (refusingGuard) {
+    if (!allowlist) {
+      return undefined
+    }
+    if (requestGuard) {
       return resolveChangeBlock(policies, allowlist, queue, now)
     }
 
     return hasChangeInProgress(policies, allowlist, now) ? { reason: 'requested' } : undefined
-  }, [policies, allowlist, refusingGuard, queue, now])
+  }, [policies, allowlist, requestGuard, queue, now])
 }
 
 const isWaitingChange = (row: AllowlistRow, nowMs: number): boolean =>

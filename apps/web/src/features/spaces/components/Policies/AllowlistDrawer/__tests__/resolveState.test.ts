@@ -284,6 +284,28 @@ describe('resolveAllowlistDrawerState', () => {
     })
   })
 
+  it.each([
+    ['hold the removal from a signer', MOCK_VIEWERS.signer, { action: 'remove', disabled: true, isBlocked: true }],
+    [
+      'still ask for a wallet when none is connected',
+      MOCK_VIEWERS.disconnected,
+      { action: 'connect', disabled: false },
+    ],
+  ])('should, while the queue of a partly enabled allowlist loads, %s', (_, viewer, expected) => {
+    const state = resolveAllowlistDrawerState(
+      mockPartlyEnabledAllowlist('module'),
+      viewer,
+      'Treasury',
+      undefined,
+      Date.now(),
+      '1 minute',
+      undefined,
+      { reason: 'loading' },
+    )
+
+    expect(state).toMatchObject(expected)
+  })
+
   it('should show a change waiting out the delay even when the allowlist is not enforced', () => {
     const policy = { ...mockAllowlistChangePending(), enabled: false }
 
