@@ -3,14 +3,15 @@
     "id": "FEAT-01",
     "project": "web",
     "area": "features",
-    "title": "Keep feature boundaries: public API outside, direct imports inside",
-    "rule": "Outside a web feature, use only its public API (barrel, contract, `useLoadFeature` handle), never deep component, hook, service, data, utils, or generated paths; a lint-permitted deep import of a pure helper from a boot path is the exception. Inside a feature, import siblings directly, never the feature's own barrel or lazy handle. A new feature ships that boundary (barrel, contract typed to the component's current props, public types, hooks exported without lazy-loading calls) and owns its flag and availability gating; consumers mount it bare unless the flag also drives their own layout.",
-    "check": "Did this add, expand, or import across or within a feature? If yes, do outside consumers use only its public API, do files inside avoid its own barrel, and does a new feature expose the standard boundary with its gating inside?",
+    "title": "Keep feature boundaries: import from public/ outside, relatively inside",
+    "rule": "A web feature's `public/` folder is its only entry point: code outside the feature imports the one file it needs from there, never a private component, hook, service or util. There is no `index.ts` under `public/` and no value re-export in `src/features`. Inside a feature, import relatively and statically, never through the feature's own public wrapper; `dynamic()` belongs only in public components. A public component owns its flag: it is gated and lazy (`gatedDynamic`), so consumers mount it without a flag check unless the flag also drives their own layout. It uses plain `dynamic()` with a one-line reason when it must render with the flag off, and it is static when it wraps children, sits inline in a fixed slot, or would hide risk information before signing if its chunk failed. A public hook returns a cheap value, and a neutral one while its flag is off. Code two features need belongs to neither: it moves to the global folders or, for shared data, to Redux.",
+    "check": "Did this add, expand, or import across or within a feature? If yes, do outside consumers import only files under its `public/`, does private code use relative static imports, is each public component gated or static for a stated reason, and does each public hook return a neutral value with the flag off?",
     "exampleRefs": [
       "web/examples/feature-boundaries.md#feature-public-api",
       "web/examples/feature-boundaries.md#place-feature-subfolders-next-to-their-consumers",
       "web/examples/feature-boundaries.md#use-relative-imports-inside-a-feature-export-only-the-public-surface",
-      "web/examples/feature-boundaries.md#sibling-files-inside-a-feature-use-relative-imports"
+      "web/examples/feature-boundaries.md#sibling-files-inside-a-feature-use-relative-imports",
+      "web/examples/feature-boundaries.md#feat-01-keep-risk-information-out-of-a-lazy-wrapper"
     ],
     "reviewLearningIds": [
       "RL-20260225-001",
@@ -30,7 +31,10 @@
       "RL-20260916-002",
       "RL-20260220-002",
       "RL-20260309-001",
-      "RL-20260309-005"
+      "RL-20260309-005",
+      "RL-20261118-001",
+      "RL-20261118-002",
+      "RL-20261118-003"
     ]
   },
   {
@@ -72,7 +76,8 @@
       "RL-20261009-004",
       "RL-20261016-002",
       "RL-20261027-008",
-      "RL-20261103-005"
+      "RL-20261103-005",
+      "RL-20261119-004"
     ]
   },
   {
@@ -80,8 +85,8 @@
     "project": "web",
     "area": "abstractions",
     "title": "Extract repeated styling into named structure",
-    "rule": "Repeated or long styling or wrapper-markup patterns should move into a small component, class helper, or CSS module when that makes call sites readable and consistent.",
-    "check": "Did this repeat a long class list, shadow, layout, or wrapper-markup pattern? If yes, should it be named once and reused?",
+    "rule": "Repeated or long styling or wrapper-markup patterns should move into a small component, class helper, or CSS module when that makes call sites readable and consistent. A new look for a shared primitive is a variant on it, never a wrapper or descendant selector that restyles it from outside.",
+    "check": "Did this repeat a long class list, shadow, layout, or wrapper-markup pattern? If yes, should it be named once and reused, and is a new look for a shared primitive a variant on it?",
     "exampleRefs": [
       "web/examples/feature-boundaries.md#repeated-style-shape",
       "web/examples/feature-boundaries.md#code-02-move-heavy-tailwind-class-strings-into-css-modules",
@@ -96,7 +101,8 @@
       "RL-20260612-009",
       "RL-20260623-001",
       "RL-20260806-007",
-      "RL-20261013-004"
+      "RL-20261013-004",
+      "RL-20261117-001"
     ]
   },
   {
@@ -152,7 +158,8 @@
       "RL-20261021-008",
       "RL-20261023-002",
       "RL-20261027-010",
-      "RL-20261102-002"
+      "RL-20261102-002",
+      "RL-20261118-002"
     ]
   },
   {
@@ -205,7 +212,9 @@
       "RL-20260611-001",
       "RL-20260909-007",
       "RL-20260925-003",
-      "RL-20261111-002"
+      "RL-20261111-002",
+      "RL-20261116-001",
+      "RL-20261118-007"
     ]
   },
   {
@@ -213,8 +222,8 @@
     "project": "general",
     "area": "state",
     "title": "Choose RTK Query read state by UX meaning",
-    "rule": "Pick the flag by whether existing data should stay visible: `isLoading` is the first load only, `isFetching` includes refetches, and a load-more control stays mounted and disabled while the next page fetches. A failed refetch keeps the last `data`: access-derived hooks drop it on 403/404, other errors keep it as transient. A new arg's load shows as `currentData === undefined` (`isLoading` stays false), and a failed dependency query renders as an error, not as empty. A loader shows only while a request is in flight: a failed or impossible load renders an error or the reason an action is disabled, never a permanent skeleton or spinner.",
-    "check": "Did this render from RTK Query or other async read state? If yes, does a refetch hide content only when it should, can a failed refetch leave stale or forbidden data on screen, can an arg change or failed dependency read as a confident empty answer, and can a failure read as still loading?",
+    "rule": "Pick the flag by whether existing data should stay visible: `isLoading` is the first load only, `isFetching` includes refetches, and a load-more control stays mounted and disabled while the next page fetches. A failed refetch keeps the last `data`: access-derived hooks drop it on 403/404, other errors keep it as transient. A new arg's load shows as `currentData === undefined` (`isLoading` stays false), and a failed dependency query renders as an error, not as empty. A loader shows only while a request is in flight: a failed or impossible load renders an error or the reason an action is disabled, never a permanent skeleton or spinner. A detail view over a cached query that no mutation invalidates refetches when it opens.",
+    "check": "Did this render from RTK Query or other async read state? If yes, does a refetch hide content only when it should, can a failed refetch leave stale or forbidden data on screen, can an arg change or failed dependency read as a confident empty answer, can a failure read as still loading, and can a cached detail contradict the row it opens from?",
     "exampleRefs": [
       "examples/general/data-integrity.md#loading-vs-fetching",
       "examples/general/data-integrity.md#rtk-02-skip-queries-until-the-resource-id-is-resolved"
@@ -228,7 +237,9 @@
       "RL-20260609-010",
       "RL-20260930-003",
       "RL-20261016-001",
-      "RL-20261020-001"
+      "RL-20261020-001",
+      "RL-20261117-003",
+      "RL-20260608-011"
     ]
   },
   {
@@ -328,7 +339,8 @@
       "RL-20261027-007",
       "RL-20261103-003",
       "RL-20261103-007",
-      "RL-20261106-002"
+      "RL-20261106-002",
+      "RL-20261119-003"
     ]
   },
   {
@@ -417,7 +429,7 @@
     "project": "general",
     "area": "testing",
     "title": "Assertions must fail on the regression they claim to cover",
-    "rule": "Assertions and fixtures must fail loudly when the behavior or fixture data they rely on disappears, and only then: E2E and component-test helpers assert only what the user sees or the navigation that follows, not implementation details such as a link `href` or `aria-expanded`.",
+    "rule": "Assertions and fixtures must fail loudly when the behavior or fixture data they rely on disappears, and only then: E2E and component-test helpers assert only what the user sees or the navigation that follows, not implementation details such as a link `href` or `aria-expanded`. A state that a timer sets or resets is asserted on the fake clock, never against the real delay.",
     "check": "Did this add or update a test assertion? If yes, would it fail if the bug reappeared or fixture data vanished, and keep passing through a refactor that keeps the behavior?",
     "exampleRefs": [
       "examples/general/testing.md#negative-assertions",
@@ -460,7 +472,8 @@
       "RL-20261102-001",
       "RL-20261103-006",
       "RL-20261103-008",
-      "RL-20261109-003"
+      "RL-20261109-003",
+      "RL-20261118-009"
     ]
   },
   {
@@ -528,7 +541,7 @@
     "project": "general",
     "area": "testing",
     "title": "Moved behavior needs replacement coverage and matching mocks",
-    "rule": "When logic moves from one hook/component to another, removed tests must be replaced at the new owner and consumer mocks must match real prop contracts; a removed safeguard (a wait, a guard) is replaced by a check of the invariant that made it redundant. Mocks follow the code: they target the exact module specifier it imports (barrel vs deep path), return stable references where the real hook does, and mocks for dependencies it no longer uses are removed. A test that replaces deleted E2E coverage makes every assertion the deleted test made, drives the interaction instead of asserting presence, and covers each link the value crosses (prop, provider, context, persisted store and its hydration) with the wired child real or a mock that renders and acts on its props, never state set by hand; an embedded third-party widget's own UI is exempt, the params the wallet passes it are not. CI path filters and test or story discovery cover the new location.",
+    "rule": "When logic moves from one hook/component to another, removed tests must be replaced at the new owner and consumer mocks must match real prop contracts; a removed safeguard (a wait, a guard) is replaced by a check of the invariant that made it redundant. Mocks follow the code: they target the exact module specifier it imports (public wrapper vs private file), return stable references where the real hook does, and mocks for dependencies it no longer uses are removed. A test that replaces deleted E2E coverage makes every assertion the deleted test made, drives the interaction instead of asserting presence, and covers each link the value crosses (prop, provider, context, persisted store and its hydration) with the wired child real or a mock that renders and acts on its props, never state set by hand; an embedded third-party widget's own UI is exempt, the params the wallet passes it are not. CI path filters and test or story discovery cover the new location.",
     "check": "Did this move or remove a return field, prop, branch, safeguard, or dependency, or replace E2E coverage with component tests? If yes, did equivalent tests move to the new owner, do the tests' mocks still match what the code imports, does the replacement keep every assertion and exercise each link and interaction the deleted test crossed, and do CI triggers still run them?",
     "exampleRefs": [
       "examples/general/testing.md#test-04-extend-ci-path-filters-when-tests-or-stories-move",
@@ -616,7 +629,7 @@
     "project": "web",
     "area": "observability",
     "title": "Promote telemetry only when user impact justifies it",
-    "rule": "Log and error levels follow user impact: expected retries, browser noise, and duplicate signals stay below error so they don't flood SLOs. An analytics event fired from a shared component takes its entry point or label as a prop, with a dedicated label per surface, never a hardcoded or borrowed one, and event properties come from the call that fires it, never from global state a caller must set first. Impression events fire once per mount and only while shown, an event emitted before the analytics client is ready is queued rather than dropped or marked tracked, session-wide properties are registered globally, and a refactor keeps an existing event's properties and values.",
+    "rule": "Log and error levels follow user impact: expected retries, browser noise, and duplicate signals stay below error so they don't flood SLOs. An analytics event fired from a shared component takes its entry point or label as a prop, with a dedicated label per surface, never a hardcoded or borrowed one, and event properties come from the call that fires it, never from global state a caller must set first; an event about a user's choice fires from the user's action, not from comparing state the app can rewrite. Impression events fire once per mount and only while shown, an event emitted before the analytics client is ready is queued rather than dropped or marked tracked, session-wide properties are registered globally, and a refactor keeps an existing event's properties and values.",
     "check": "Did this change logging/RUM/error levels or fire an analytics event? If yes, is the level justified by user impact, is the event attributed to its real entry point by the call that fires it, do impressions fire once and only when visible, and do existing events keep their properties?",
     "exampleRefs": [
       "examples/general/api-and-packages.md#obs-01-use-the-shared-analytics-param-key",
@@ -637,7 +650,9 @@
       "RL-20261013-003",
       "RL-20261019-001",
       "RL-20261021-009",
-      "RL-20261027-003"
+      "RL-20261027-003",
+      "RL-20261116-002",
+      "RL-20260302-003"
     ]
   },
   {
@@ -910,7 +925,8 @@
       "RL-20260820-002",
       "RL-20260916-005",
       "RL-20260311-013",
-      "RL-20261015-002"
+      "RL-20261015-002",
+      "RL-20261118-006"
     ],
     "project": "general"
   },
@@ -918,8 +934,8 @@
     "id": "TEST-05",
     "area": "testing",
     "title": "Pick the right test fixture surface: builders for unit tests, MSW fixtures for integration",
-    "rule": "Use Builder.new<T>().with({...}) data for unit tests so the field under test is isolated and randomized data exposes hidden assumptions. Reach for MSW fixtures only when the test mocks the network layer and needs a realistic CGW response. Helpers that derive test data return values the app's validators accept (re-checksum a derived address).",
-    "check": "Unit tests under `*.test.ts(x)` must not import from `config/test/msw/fixtures/`, and derived test values (addresses) pass the app's own validators.",
+    "rule": "Use Builder.new<T>().with({...}) data for unit tests so the field under test is isolated and randomized data exposes hidden assumptions. Reach for MSW fixtures only when the test mocks the network layer and needs a realistic CGW response. Helpers that derive test data return values the app's validators accept (re-checksum a derived address). Logic that depends on how RTK Query fills its data (arg change, refetch, skip) is tested with the real hook over MSW, never with a mocked query hook.",
+    "check": "Unit tests under `*.test.ts(x)` must not import from `config/test/msw/fixtures/`, and derived test values (addresses) pass the app's own validators, and does a test of query states run the real hook over MSW?",
     "exampleRefs": [
       "examples/general/testing.md#builders-vs-msw-fixtures",
       "examples/general/testing.md#test-05-derived-test-addresses-stay-valid"
@@ -932,7 +948,9 @@
       "RL-20260811-004",
       "RL-20260826-001",
       "RL-20260916-003",
-      "RL-20261028-004"
+      "RL-20261028-004",
+      "RL-20261118-008",
+      "RL-20260811-006"
     ],
     "project": "web"
   },
@@ -943,7 +961,13 @@
     "rule": "A hook, handler, or component that does several things (fetch, resolve, and map; a multi-case switch; a long try/finally) splits into named hooks, functions, or one component per case. Helpers take at most 4 positional parameters: close over shared hook state in a local builder or pass one `deps` object, and group props that travel together into one object.",
     "check": "Did this add or grow a hook, handler, or component a reviewer must read top to bottom, or a helper with 5+ positional args? If yes, can its steps become named units and its arguments a closure or one object?",
     "exampleRefs": ["examples/general/api-and-packages.md#close-over-hook-deps-instead-of-threading-6-args"],
-    "reviewLearningIds": ["RL-20260311-005", "RL-20260929-002", "RL-20261016-003", "RL-20261103-001"],
+    "reviewLearningIds": [
+      "RL-20260311-005",
+      "RL-20260929-002",
+      "RL-20261016-003",
+      "RL-20261103-001",
+      "RL-20261119-003"
+    ],
     "project": "general"
   },
   {
@@ -1006,11 +1030,12 @@
     "id": "TX-03",
     "area": "transactions",
     "title": "Gate submit on readiness of the data that decides it",
-    "rule": "Block submit until data that sets the on-chain amount or decides whether the action is disabled or warned (token decimals, tx details) has loaded; a `!!data && condition` gate reads as enabled while loading, and a default value silently corrupts the amount. Gate only on data that decides the action. A scoped flow whose SDK or provider is missing throws rather than falling back to the app-wide one.",
-    "check": "Did this submit path depend on token metadata or other loaded data? If yes, is submission disabled until that data is confirmed loaded, does every gate decide this action, and does a missing scoped dependency throw instead of falling back?",
+    "rule": "Block submit until data that sets the on-chain amount or decides whether the action is disabled or warned (token decimals, tx details) has loaded; a `!!data && condition` gate reads as enabled while loading, and a default value silently corrupts the amount. Gate only on data that decides the action. A scoped flow whose SDK or provider is missing throws rather than falling back to the app-wide one, and so does a signing step whose chosen option (payer, gas token) is not ready.",
+    "check": "Did this submit path depend on token metadata or other loaded data? If yes, is submission disabled until that data is confirmed loaded, does every gate decide this action, and does a missing scoped dependency or chosen option throw instead of falling back?",
     "exampleRefs": [
       "examples/general/transactions.md#gate-submit-on-token-data-readiness-never-fall-back-to-default-decimals",
-      "examples/general/transactions.md#tx-03-throw-when-a-scoped-dependency-is-missing"
+      "examples/general/transactions.md#tx-03-throw-when-a-scoped-dependency-is-missing",
+      "examples/general/transactions.md#tx-03-refuse-to-sign-when-the-chosen-option-is-not-ready"
     ],
     "reviewLearningIds": [
       "RL-20260303-002",
@@ -1018,7 +1043,8 @@
       "RL-20260713-002",
       "RL-20260714-001",
       "RL-20260928-003",
-      "RL-20261002-002"
+      "RL-20261002-002",
+      "RL-20261119-002"
     ],
     "project": "web"
   },
@@ -1036,7 +1062,7 @@
     "id": "STATE-03",
     "area": "state",
     "title": "Async attempts start clean, run once, and recover on every exit",
-    "rule": "Before a retry, submit, or new input (re-upload, file drop) starts async work, synchronously clear the prior result and error, and surface rejected input. Guard against double-submit with a ref set synchronously, not a state flag; set in-flight state after early returns or clear it in `finally`, and close a dialog that shows its own error only on success. In a multi-step submit, order writes so one failure cannot skip another, let a retry redo what is still owed, and drop a built result when a blocker appears.",
+    "rule": "Before a retry, submit, or new input (re-upload, file drop) starts async work, synchronously clear the prior result and error, and surface rejected input. Guard against double-submit with a ref set synchronously, not a state flag; set in-flight state after early returns or clear it in `finally`, and close a dialog or clear what the user typed only on success, which a cancelled or refused action is not. In a multi-step submit, order writes so one failure cannot skip another, let a retry redo what is still owed, and drop a built result when a blocker appears.",
     "check": "Does this retry, submit, or re-trigger path clear the previous result and error first, block a double-submit synchronously, leave no exit with the in-flight flag stuck or its error hidden, and stop a partial failure or retry from skipping a step or keeping a stale result?",
     "exampleRefs": [
       "examples/general/data-integrity.md#reset-error-state-in-retry-handlers",
@@ -1051,7 +1077,8 @@
       "RL-20260918-002",
       "RL-20260924-001",
       "RL-20261002-001",
-      "RL-20260303-003"
+      "RL-20260303-003",
+      "RL-20261118-007"
     ],
     "project": "general"
   },
@@ -1177,7 +1204,9 @@
       "RL-20260909-008",
       "RL-20260930-005",
       "RL-20261021-011",
-      "RL-20261106-001"
+      "RL-20261106-001",
+      "RL-20260609-005",
+      "RL-20261117-004"
     ],
     "project": "web"
   },
@@ -1185,7 +1214,7 @@
     "id": "CODE-06",
     "area": "abstractions",
     "title": "Own the lifecycle of async work",
-    "rule": "An async call outside normal awaited control flow (an `onClick={asyncFn}`, a cleanup `disconnect()`, a background effect, a clipboard read) is awaited in a `try/catch` or an IIFE that handles rejection, even when an error state already renders, unless the callee already catches and logs. Timers and awaited calls that set state afterwards are cleared or guarded on unmount, and a run that a newer run superseded applies nothing (the cleanup sets a cancelled flag).",
+    "rule": "An async call outside normal awaited control flow (an `onClick={asyncFn}`, a cleanup `disconnect()`, a background effect, a clipboard read) is awaited in a `try/catch` or an IIFE that handles rejection, even when an error state already renders, unless the callee already catches and logs. Timers and awaited calls that set state afterwards are cleared or guarded on unmount, and a run that a newer run superseded applies nothing (the cleanup sets a cancelled flag). Copies of one entity from several requests are ordered by the server's timestamp, not by arrival.",
     "check": "Did this add an async call, timer, or awaited state update in a handler, effect, or hook? If yes, is rejection handled, and is it cleared or guarded on unmount and ignored once a newer run supersedes it?",
     "exampleRefs": ["examples/general/gateway-hooks.md#code-06-await-or-catch-fire-and-forget-async"],
     "reviewLearningIds": [
@@ -1197,7 +1226,8 @@
       "RL-20260715-001",
       "RL-20260806-006",
       "RL-20261021-004",
-      "RL-20261029-004"
+      "RL-20261029-004",
+      "RL-20261119-001"
     ],
     "project": "general"
   },
@@ -1367,7 +1397,8 @@
       "RL-20260811-005",
       "RL-20260820-003",
       "RL-20261028-001",
-      "RL-20261026-001"
+      "RL-20261026-001",
+      "RL-20261118-005"
     ]
   },
   {
@@ -1407,8 +1438,8 @@
     "project": "general",
     "area": "forms",
     "title": "Form values track what inputs show and what they depend on",
-    "rule": "An unfinished or invalid entry never maps to the empty form value; store an invalid sentinel or set a field error so submit stays blocked. When a field's dependency changes (selected token, signer list), clear it explicitly (RHF `resetField` restores the registered default) and give it a validation rule that re-runs. React to user edits in change handlers, since effects on a watched value also fire on `reset()`/`setValue`. A lookup-based `validate` fails on a miss, and edit-form options include every stored value. An edit whose target keeps entries it is not told to change loads the stored set and submits every removal explicitly. A default the field shows but the user did not touch stays unset in the value handed on, so the consumer fetches it fresh when it acts.",
-    "check": "Did this add or change a form field, a dependent field, or a reaction to a watched value? If yes, does the form value match what the input shows, is the dependent field cleared and revalidated, do edit reactions fire only on user input, do lookup validators fail on a miss and edit options include stored values, does an edit submit its removals explicitly, and does an untouched default stay unset so the consumer re-fetches it?",
+    "rule": "An unfinished or invalid entry never maps to the empty form value; store an invalid sentinel or set a field error so submit stays blocked. When a field's dependency changes (selected token, signer list), clear it explicitly (RHF `resetField` restores the registered default) and give it a validation rule that re-runs. React to user edits in change handlers, since effects on a watched value also fire on `reset()`/`setValue`. A lookup-based `validate` fails on a miss, and edit-form options include every stored value. An edit whose target keeps entries it is not told to change loads the stored set and submits every removal explicitly. A default the field shows but the user did not touch stays unset in the value handed on, so the consumer fetches it fresh when it acts. An input carries the backend's limit (`maxLength`) instead of letting the request fail.",
+    "check": "Did this add or change a form field, a dependent field, or a reaction to a watched value? If yes, does the form value match what the input shows, is the dependent field cleared and revalidated, do edit reactions fire only on user input, does the input carry the backend's limit, do lookup validators fail on a miss and edit options include stored values, does an edit submit its removals explicitly, and does an untouched default stay unset so the consumer re-fetches it?",
     "exampleRefs": ["examples/general/data-integrity.md#clear-dependent-form-fields-with-setvalue-not-resetfield"],
     "reviewLearningIds": [
       "RL-20260821-001",
@@ -1416,7 +1447,8 @@
       "RL-20260907-001",
       "RL-20260930-007",
       "RL-20261028-006",
-      "RL-20261112-001"
+      "RL-20261112-001",
+      "RL-20261117-002"
     ]
   },
   {
@@ -1424,7 +1456,7 @@
     "project": "web",
     "area": "testing",
     "title": "Visual changes get a Storybook state",
-    "rule": "A new visible component or state, and every visual or layout bug fix, gets a Storybook story rendering that state (error, long content, nesting, dismissed) so the visual-regression run catches a recurrence; class-string snapshots and DOM unit tests don't verify geometry. Stories rely on the global `mswLoader` from the preview and never register it locally, pass callbacks as `fn()`, and apply a scenario decorator once per story (meta and story decorators stack). A story seeds or clears every persisted value its state reads (consent, localStorage), mocks every request its flags turn on (MSW passes unhandled requests to the live gateway), and renders recorded fixtures in their own Safe and chain, so the named state looks the same on every run; shown dates come from `mockNow()`, but an age the component measures against its own clock starts from `Date.now()`. Storybook setup (static dirs, MSW handlers, aliases) changes in `.storybook` and `.storybook-vite` together.",
+    "rule": "A new visible component or state, and every visual or layout bug fix, gets a Storybook story rendering that state (error, long content, nesting, dismissed) so the visual-regression run catches a recurrence; class-string snapshots and DOM unit tests don't verify geometry. Stories rely on the global `mswLoader` from the preview and never register it locally, pass callbacks as `fn()`, and apply a scenario decorator once per story (meta and story decorators stack); a shared decorator that preloads query data yields to a story's own handler. A story seeds or clears every persisted value its state reads (consent, localStorage), mocks every request its flags turn on (MSW passes unhandled requests to the live gateway), and renders recorded fixtures in their own Safe and chain, so the named state looks the same on every run; shown dates come from `mockNow()`, but an age the component measures against its own clock starts from `Date.now()`. Storybook setup (static dirs, MSW handlers, aliases) changes in `.storybook` and `.storybook-vite` together.",
     "check": "Did this add a visible component or state, or fix a visual/layout bug? If yes, is there a story rendering exactly that state, including long, empty, and loading content, with one decorator per story, does it render the same regardless of persisted state, network, and run time, and does a setup change reach both Storybook configs?",
     "exampleRefs": [
       "examples/general/testing.md#test-07-clear-persisted-state-a-storys-named-state-depends-on",
@@ -1438,7 +1470,8 @@
       "RL-20261020-002",
       "RL-20261023-004",
       "RL-20261110-002",
-      "RL-20261111-007"
+      "RL-20261111-007",
+      "RL-20261113-001"
     ]
   },
   {
@@ -1490,5 +1523,27 @@
     "check": "Did this add or change a cache step, `restore-keys`, a deploy or publish job, or a `workflow_run` job? If yes, can a run that PR code controls write an entry that a credentialed or deploy build restores?",
     "exampleRefs": ["examples/general/api-and-packages.md#ci-06-restore-prefix-cache-keys-on-pull-requests-only"],
     "reviewLearningIds": ["RL-20261029-003"]
+  },
+  {
+    "id": "CI-07",
+    "project": "general",
+    "area": "ci",
+    "title": "Prove a lint restriction catches every form of the violation",
+    "rule": "A lint restriction reports every way to write the forbidden thing (alias, relative and cross-folder paths, `import()`, re-exports) in every file it is meant for. In flat config a later block that sets the same rule replaces the earlier options, so test, story and script blocks repeat the shared entries, and `no-restricted-imports` never sees `import()`. Probe each form before relying on the rule.",
+    "check": "Did this add or change a lint restriction, or a config block that sets a rule another block sets? If yes, was each import form probed, in source, test and story files?",
+    "exampleRefs": [
+      "examples/general/api-and-packages.md#ci-07-repeat-shared-entries-in-every-block-that-sets-the-rule"
+    ],
+    "reviewLearningIds": ["RL-20261118-004"]
+  },
+  {
+    "id": "TEST-08",
+    "project": "web",
+    "area": "testing",
+    "title": "Test at the lowest level that can show the behaviour",
+    "rule": "Write each test at the lowest level that can show the behaviour: a component that renders a gateway response or reacts to a click is tested in Jest, and Playwright covers only what needs a real browser or several real services together. A new check on a flow an existing journey already runs is added to that journey, not run as a second one.",
+    "check": "Did this add a Playwright test or step? If yes, does it repeat what a component test can show, or a flow another journey already runs?",
+    "exampleRefs": [],
+    "reviewLearningIds": ["RL-20261119-004"]
   }
 ]

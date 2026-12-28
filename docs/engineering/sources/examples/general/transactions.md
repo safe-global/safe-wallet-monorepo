@@ -132,3 +132,27 @@ const getLatestBlockGasLimit = async (scope?: Scope) => {
 ### Why
 
 While the scoped provider is reset, the fallback silently reads the URL chain instead of the scoped Safe's chain. Falling back only when no scope exists keeps Safe-level flows unchanged and turns the scoped gap into a loud error.
+
+## TX-03 — Refuse to sign when the chosen option is not ready
+
+Source: PR #9088 (RL-20261119-002)
+
+### Avoid
+
+```ts
+// the user picked "Safe pays"; without a quote the tx is signed as signer-pays
+if (!isPayFromSafe || !feeGasToken) return unchanged
+```
+
+### Prefer
+
+```ts
+if (!isPayFromSafe) return unchanged
+if (!feeGasToken) {
+  throw new Error('The fee quote for paying from the Safe account is not ready. Try again in a moment.')
+}
+```
+
+### Why
+
+A refetch can clear the quote while the choice stays, so the disabled button does not cover every path. The thrown error reaches the submit form, and the user never signs something other than what the card says.

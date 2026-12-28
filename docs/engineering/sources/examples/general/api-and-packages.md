@@ -609,3 +609,27 @@ prepare-release:
 ### Why
 
 The dispatch form lets anyone pick any branch, so without the ref guard a wrong pick tags, publishes and promotes unmerged code.
+
+## CI-07 — Repeat shared entries in every block that sets the rule
+
+Source: PR #9742, #9744, #9765 (RL-20261118-004)
+
+### Avoid
+
+```js
+{ files: ['src/**'], rules: { 'no-restricted-syntax': ['error', ...boundaryRules] } },
+// replaces the options above for tests, so a test may cross the boundary
+{ files: ['**/*.test.*'], rules: { 'no-restricted-syntax': ['error', ...testRules] } },
+```
+
+### Prefer
+
+```js
+{ files: ['src/**'], rules: { 'no-restricted-syntax': ['error', ...boundaryRules] } },
+{ files: ['**/*.test.*'], rules: { 'no-restricted-syntax': ['error', ...testRules, ...boundaryRules] } },
+// boundaryRules also holds an ImportExpression selector: no-restricted-imports ignores import()
+```
+
+### Why
+
+Flat config does not merge the options of one rule across blocks; the last matching block wins. A probe file per import form shows the gap at once, while a clean lint run does not.

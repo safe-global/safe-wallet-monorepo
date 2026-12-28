@@ -1133,7 +1133,8 @@
     "sourceWindowId": "CLOSED-20260324-20260331",
     "prNumbers": [
       7549,
-      7531
+      7531,
+      9757
     ],
     "prState": "merged",
     "reviewCommentIds": [
@@ -1142,11 +1143,13 @@
       3001788194,
       3008577370,
       3008609524,
-      3008630510
+      3008630510,
+      4598060847,
+      4598938742
     ],
     "reviewIds": [],
     "issueCommentIds": [],
-    "learning": "When lazy feature components can render null while loading, surrounding chrome such as dividers must be gated on readiness too so users never see partial standalone UI.",
+    "learning": "When lazy feature components can render null while loading, surrounding chrome such as dividers must be gated on readiness too so users never see partial standalone UI. A sign-in screen showed its `OR` separator as soon as the flag was on while both buttons were still lazy, and kept it if a chunk failed; the separator and buttons now load as one gated component with a loading-state test (#9757).",
     "ruleIds": [
       "FEAT-01",
       "TEST-02"
@@ -1348,15 +1351,22 @@
     "title": "Drop-in component replacements must preserve the original prop surface",
     "sourceWindowId": "CLOSED-20260407-20260414",
     "prNumbers": [
-      7500
+      7500,
+      9726
     ],
     "prState": "merged",
     "reviewCommentIds": [
-      2966591564
+      2966591564,
+      4586822824,
+      4587322956,
+      4613266375,
+      4613844152,
+      4566921558,
+      4583529241
     ],
     "reviewIds": [],
     "issueCommentIds": [],
-    "learning": "When swapping a third-party component for an in-house implementation under the same export name, the new component must accept and honor the props the old one supported (here, Moti's `show` for forced visibility). Hard-coding visibility from internal state silently changes behavior at every call site that passed the original prop, which is exactly the kind of regression that 'drop-in replacement' framing is meant to prevent.",
+    "learning": "When swapping a third-party component for an in-house implementation under the same export name, the new component must accept and honor the props the old one supported (here, Moti's `show` for forced visibility). Hard-coding visibility from internal state silently changes behavior at every call site that passed the original prop, which is exactly the kind of regression that 'drop-in replacement' framing is meant to prevent. A custom initial-focus callback replaced the dialog library's default and lost its touch branch, so a tap opened the virtual keyboard, and its handling of keyboard opens without a trigger; each default was restored with a test (#9726).",
     "ruleIds": [
       "API-01"
     ]
@@ -2466,7 +2476,8 @@
     "sourceWindowId": "CLOSED-20260224-20260303",
     "prNumbers": [
       7290,
-      7306
+      7306,
+      9661
     ],
     "prState": "merged",
     "reviewCommentIds": [
@@ -2476,12 +2487,16 @@
     ],
     "reviewIds": [
       3873382799,
-      3875226161
+      3875226161,
+      5917657289
     ],
-    "issueCommentIds": [],
-    "learning": "When a global header/layout is replaced with a new variant (Header → Topbar), each entry point of the old component must be re-implemented or explicitly removed: the sidebar opener (`setSidebarOpen`), the batch toggle (`setBatchOpen`), and ambient hooks like `useShowNotificationsRenewalMessage` were lost when only the visible chrome was migrated, leaving features unreachable in production.",
+    "issueCommentIds": [
+      6921395269
+    ],
+    "learning": "When a global header/layout is replaced with a new variant (Header → Topbar), each entry point of the old component must be re-implemented or explicitly removed: the sidebar opener (`setSidebarOpen`), the batch toggle (`setBatchOpen`), and ambient hooks like `useShowNotificationsRenewalMessage` were lost when only the visible chrome was migrated, leaving features unreachable in production. Opening Send in an in-place Safe scope instead of navigating to the Safe disabled spending limits there, so a spending-limit-only signer could no longer send from the Workspace, and moved menu actions lost their analytics events; the navigation was restored and the events added (#9661).",
     "ruleIds": [
-      "UX-03"
+      "UX-03",
+      "OBS-01"
     ]
   },
   {
@@ -3538,17 +3553,20 @@
     "title": "Hand-written gateway module kept alongside the generated slice for the same endpoints",
     "sourceWindowId": "CLOSED-20260602-20260609",
     "prNumbers": [
-      7991
+      7991,
+      9660
     ],
     "prState": "merged",
     "reviewCommentIds": [],
     "reviewIds": [
-      4418139049
+      4418139049,
+      5917663448
     ],
     "issueCommentIds": [
-      4612312861
+      4612312861,
+      6917699543
     ],
-    "learning": "Once codegen produces an RTK slice for an endpoint, move consumers to the generated hooks and types and delete the hand-written module in the same change. Keeping both leaves a manually maintained copy that drifts from the schema.",
+    "learning": "Once codegen produces an RTK slice for an endpoint, move consumers to the generated hooks and types and delete the hand-written module in the same change. Keeping both leaves a manually maintained copy that drifts from the schema. A queue read through two hand-written endpoints beside the generated one kept three cache entries for one URL; the hand-written ones were deleted and a hook derives the sections from the generated query (#9660).",
     "ruleIds": [
       "API-03"
     ]
@@ -3916,17 +3934,22 @@
     "title": "Action enabled while the data that decides its disabled/warn state is still loading",
     "sourceWindowId": "CLOSED-20260602-20260609",
     "prNumbers": [
-      7714
+      7714,
+      9785
     ],
     "prState": "merged",
-    "reviewCommentIds": [],
+    "reviewCommentIds": [
+      4616083157,
+      4616924157
+    ],
     "reviewIds": [],
     "issueCommentIds": [
       4632463637
     ],
-    "learning": "A gating predicate written as `!!data && condition` evaluates to false while data loads, which leaves the action enabled. A fast click then bypasses the disable or warning the data would have triggered. Treat 'details not loaded yet' as disabled for any control whose enablement or confirmation depends on that data.",
+    "learning": "A gating predicate written as `!!data && condition` evaluates to false while data loads, which leaves the action enabled. A fast click then bypasses the disable or warning the data would have triggered. Treat 'details not loaded yet' as disabled for any control whose enablement or confirmation depends on that data. An approval button's duplicate warning came from the address book, whose loading and error state never reached the tab, so approving could overwrite a contact unwarned; the tab now waits for both queries (#9785).",
     "ruleIds": [
-      "TX-03"
+      "TX-03",
+      "RTK-02"
     ]
   },
   {
@@ -4426,21 +4449,25 @@
     "title": "Forced branch and flag-off branch lacked regression tests",
     "sourceWindowId": "CLOSED-20260608-20260616",
     "prNumbers": [
-      8038
+      8038,
+      9755
     ],
     "prState": "merged",
     "reviewCommentIds": [
       3380321510,
-      3380786727
+      3380786727,
+      4598059554,
+      4598935515
     ],
     "reviewIds": [],
     "issueCommentIds": [
       4659549689,
       4660011886
     ],
-    "learning": "When a change forces a branch, test the forced path end to end through the user action (for example clicking Create and asserting the persisted payload). Also add a test that the flow is not blocked when the gating flag is off.",
+    "learning": "When a change forces a branch, test the forced path end to end through the user action (for example clicking Create and asserting the persisted payload). Also add a test that the flow is not blocked when the gating flag is off. A refactor added a flag condition to the threat-analysis path while every test forced the flag on; a flag-off case that fails without the gate was added (#9755).",
     "ruleIds": [
-      "TEST-02"
+      "TEST-02",
+      "WEB-07"
     ]
   },
   {
@@ -5615,16 +5642,20 @@
     "title": "Second query with different args re-fetches data already cached",
     "sourceWindowId": "CLOSED-20260706-20260714",
     "prNumbers": [
-      8249
+      8249,
+      9666
     ],
     "prState": "merged",
     "reviewCommentIds": [],
-    "reviewIds": [],
+    "reviewIds": [
+      5917660410
+    ],
     "issueCommentIds": [
       4877630098,
-      4879228181
+      4879228181,
+      6921402148
     ],
-    "learning": "Consumers that need data another query already loaded must call it with the same args, or read the cached result first and widen only when something is missing. A different arg (trusted=false, all vs deployed-only list) is a separate cache entry and a second network request, not a dedup.",
+    "learning": "Consumers that need data another query already loaded must call it with the same args, or read the cached result first and widen only when something is missing. A different arg (trusted=false, all vs deployed-only list) is a separate cache entry and a second network request, not a dedup. A table and its background poller passed differently shaped args for one queue URL, so the table never refreshed; empty filters are now `undefined` in both, with a test of one request per tick (#9666).",
     "ruleIds": [
       "DATA-06"
     ]
@@ -5709,16 +5740,23 @@
     "title": "Validated the sanitized name but submitted the raw one",
     "sourceWindowId": "CLOSED-20260706-20260714",
     "prNumbers": [
-      8228
+      8228,
+      9475,
+      9773
     ],
     "prState": "merged",
-    "reviewCommentIds": [],
+    "reviewCommentIds": [
+      4412174963,
+      4582713463,
+      4601533124,
+      4602053683
+    ],
     "reviewIds": [],
     "issueCommentIds": [
       4845269043,
       4852156678
     ],
-    "learning": "If validation runs on a normalized or sanitized value, every submit path must send that same normalized value. Otherwise the UI enables submit for input the backend rejects, and different flows diverge.",
+    "learning": "If validation runs on a normalized or sanitized value, every submit path must send that same normalized value. Otherwise the UI enables submit for input the backend rejects, and different flows diverge. A bulk-add dialog validated only typed names although an empty field saved the unchecked suggestion, and a tag menu checked names on create but not on rename; both now validate and normalize the value that is saved (#9475, #9773).",
     "ruleIds": [
       "DATA-06"
     ]
@@ -6670,15 +6708,17 @@
     "title": "Nested next/dynamic boundary inside an already lazy-loaded feature",
     "sourceWindowId": "CLOSED-20260803-20260811",
     "prNumbers": [
-      8438
+      8438,
+      9758
     ],
     "prState": "merged",
     "reviewCommentIds": [
-      3714022201
+      3714022201,
+      4598061499
     ],
     "reviewIds": [],
     "issueCommentIds": [],
-    "learning": "Do not wrap a component in `next/dynamic` inside a feature that is already reached through feature-level lazy loading. The extra chunk renders an empty loading state on first client render, so the component (and any children passed to it) flashes out; export it directly through the feature's public API.",
+    "learning": "Do not wrap a component in `next/dynamic` inside a feature that is already reached through feature-level lazy loading. The extra chunk renders an empty loading state on first client render, so the component (and any children passed to it) flashes out; export it directly through the feature's public API. After the move to `public/` folders a dashboard still loaded a private widget with `dynamic()` although its page wrapper was already lazy, and its test needed a workaround for the cached chunk; it is a static import now (#9758).",
     "ruleIds": [
       "FEAT-01"
     ]
@@ -7064,17 +7104,29 @@
     "title": "`as unknown as` cast to build a partial domain object in tests",
     "sourceWindowId": "CLOSED-20260810-20260818",
     "prNumbers": [
-      8288
+      8288,
+      9721,
+      9767,
+      9773
     ],
     "prState": "merged",
     "reviewCommentIds": [
-      3727921495
+      3727921495,
+      4586813901,
+      4586815358,
+      4586814745,
+      4613943124,
+      4601315004,
+      4614172631,
+      4602489193,
+      4610739018
     ],
     "reviewIds": [],
     "issueCommentIds": [],
-    "learning": "Build valid domain objects in tests (via a builder or full literal) instead of `({ ... }) as unknown as T`. The double cast hides missing required fields from the type checker.",
+    "learning": "Build valid domain objects in tests (via a builder or full literal) instead of `({ ... }) as unknown as T`. The double cast hides missing required fields from the type checker. A wallet context cast through `unknown`, hand-built Safe Apps and chains, and expected values hidden in builder defaults became builders whose relevant fields the test sets or derives (#9721, #9767, #9773).",
     "ruleIds": [
-      "TYPE-01"
+      "TYPE-01",
+      "TEST-05"
     ]
   },
   {
@@ -7546,12 +7598,24 @@
       8604,
       8598,
       8552,
-      8589
+      8589,
+      9765,
+      9777,
+      9801,
+      9802
     ],
     "prState": "merged",
     "reviewCommentIds": [
       3872299624,
-      3870936250
+      3870936250,
+      4626458333,
+      4630087052,
+      4602810119,
+      4610532728,
+      4599058677,
+      4599209851,
+      4626652218,
+      4630105936
     ],
     "reviewIds": [],
     "issueCommentIds": [
@@ -7559,7 +7623,7 @@
       5398145747,
       5426106142
     ],
-    "learning": "A visual or layout bug fix needs a Storybook story that renders the broken state (nesting, long content, error state, dismissed state) so the visual-regression run catches a recurrence. Class-string snapshots and DOM unit tests don't verify geometry, and components with no story have no visual coverage at all.",
+    "learning": "A visual or layout bug fix needs a Storybook story that renders the broken state (nesting, long content, error state, dismissed state) so the visual-regression run catches a recurrence. Class-string snapshots and DOM unit tests don't verify geometry, and components with no story have no visual coverage at all. Truncation fixes, a new primitive and a new composite had no story, and an error-state story was tagged out of screenshots; each got a story that Argos captures, with long text at a narrow width (#9765, #9777, #9801, #9802).",
     "ruleIds": [
       "TEST-07"
     ]
@@ -8821,7 +8885,10 @@
       9643,
       9633,
       9658,
-      9609
+      9609,
+      9738,
+      9758,
+      9759
     ],
     "prState": "merged",
     "reviewCommentIds": [
@@ -8837,7 +8904,11 @@
       4525331959,
       4526104829,
       4538089000,
-      4538345908
+      4538345908,
+      4588583377,
+      4598061506,
+      4598062072,
+      4598941027
     ],
     "reviewIds": [
       5838848567
@@ -8845,7 +8916,7 @@
     "issueCommentIds": [
       6765779829
     ],
-    "learning": "A change to a test framework version, a workspace script or the compiler updates the nearest AGENTS.md (the root one when it applies to every workspace) in the same change with the constraints it introduces, such as Jest 30's non-configurable `window.location`. Guidance about a tool states how it actually behaves: `verify` snapshots the changed-file list when it starts, so only a run started after the last edit counts. Splitting the Storybook render sweep into modules, adding reduced motion and the external-page placeholder, and letting its clock run each updated `apps/web/.storybook/AGENTS.md` or the Storybook guide in the same PR, and putting Argos on PRs fixed the guide that said it never ran there (#9643, #9633, #9658, #9609).",
+    "learning": "A change to a test framework version, a workspace script or the compiler updates the nearest AGENTS.md (the root one when it applies to every workspace) in the same change with the constraints it introduces, such as Jest 30's non-configurable `window.location`. Guidance about a tool states how it actually behaves: `verify` snapshots the changed-file list when it starts, so only a run started after the last edit counts. Splitting the Storybook render sweep into modules, adding reduced motion and the external-page placeholder, and letting its clock run each updated `apps/web/.storybook/AGENTS.md` or the Storybook guide in the same PR, and putting Argos on PRs fixed the guide that said it never ran there (#9643, #9633, #9658, #9609). The move to `public/` folders left lines in `apps/web/AGENTS.md` and the feature guide that named removed files and handles, and the rewritten guide had lost the step that adds the flag; each was corrected in the stack (#9738, #9758, #9759).",
     "ruleIds": [
       "DOC-01"
     ]
@@ -8983,16 +9054,25 @@
     "title": "Open panel rendered from a stored snapshot of a polled entity",
     "sourceWindowId": "CLOSED-20260921-20261002",
     "prNumbers": [
-      8818
+      8818,
+      9261,
+      9475,
+      9773
     ],
     "prState": "merged",
-    "reviewCommentIds": [],
+    "reviewCommentIds": [
+      4440660148,
+      4585180245,
+      4412174943,
+      4582715749,
+      4610740434
+    ],
     "reviewIds": [],
     "issueCommentIds": [
       5866979626,
       5867362126
     ],
-    "learning": "A side panel opened from a polled list kept the policy object captured at click time, so usage stayed frozen and a revoked policy kept its panel. Keep only the selected id in state and read the entity from the live list each render; the panel then follows refetches, closes when the entity leaves the response, and picks up a pending-to-active transition without extra code.",
+    "learning": "A side panel opened from a polled list kept the policy object captured at click time, so usage stayed frozen and a revoked policy kept its panel. Keep only the selected id in state and read the entity from the live list each render; the panel then follows refetches, closes when the entity leaves the response, and picks up a pending-to-active transition without extra code. A tags dialog worked from a stored copy of its contact, a filter kept the id of a deleted tag, and a table selection kept keys of rows that had left the list; each now keeps ids only and resolves or prunes them against the live list during render (#9261, #9475, #9773).",
     "ruleIds": [
       "WEB-06"
     ]
@@ -9005,7 +9085,11 @@
       8820,
       8759,
       8756,
-      8717
+      8717,
+      9753,
+      9754,
+      9756,
+      9765
     ],
     "prState": "closed/merged",
     "reviewCommentIds": [
@@ -9016,11 +9100,21 @@
       4122289681,
       4131698297,
       4070105188,
-      4072246888
+      4072246888,
+      4598058398,
+      4598933255,
+      4598058990,
+      4598934158,
+      4598060239,
+      4598937676,
+      4598060235,
+      4598937257,
+      4599058688,
+      4599210537
     ],
     "reviewIds": [],
     "issueCommentIds": [],
-    "learning": "Reviewers remove what nothing reaches: a new table prop no caller passes, a banner branch the parent's `canRelay` gate makes unreachable, a field nothing reads (whose doc comment had gone stale), and a catalogue entry commented out instead of deleted. Every prop, field, export or branch a change adds has a consumer that can reach it; dead code is deleted, not commented out.",
+    "learning": "Reviewers remove what nothing reaches: a new table prop no caller passes, a banner branch the parent's `canRelay` gate makes unreachable, a field nothing reads (whose doc comment had gone stale), and a catalogue entry commented out instead of deleted. Every prop, field, export or branch a change adds has a consumer that can reach it; dead code is deleted, not commented out. Once gating moved into the public wrappers, loader components that only rendered their child and a second flag parameter for an impossible state were deleted (#9753, #9754, #9756, #9765).",
     "ruleIds": [
       "API-01"
     ]
@@ -9037,7 +9131,10 @@
       8771,
       8768,
       8741,
-      8709
+      8709,
+      9261,
+      9475,
+      9663
     ],
     "prState": "closed/merged",
     "reviewCommentIds": [
@@ -9060,17 +9157,27 @@
       4048374169,
       4048450791,
       4025743369,
-      4037685030
+      4037685030,
+      4440659066,
+      4582778894,
+      4440660152,
+      4582809739,
+      4440660189,
+      4582817183,
+      4440658966,
+      4582767218
     ],
     "reviewIds": [
-      5289733284
+      5289733284,
+      5917651238
     ],
     "issueCommentIds": [
       5794666928,
       5909357657,
-      5910085541
+      5910085541,
+      6921398351
     ],
-    "learning": "Before writing a helper, use the one the repo already has: `uniqWith(list, sameAddress)` and `lodash/chunk` instead of a new dedupe or chunk function, `maybePlural` instead of a local plural, the existing href builder or `filterSpacesByStatus` instead of a near copy, `ROUTES` and named constants (`SECONDS_PER_DAY`) instead of literals, and `sameAddress` against `ZERO_ADDRESS`. A check several places need (the spending-limit pair match, `isSameAllowance`) lives once, and the submit gate, transaction builder and summary all call it, so a weaker copy cannot let through a change the builder then rejects.",
+    "learning": "Before writing a helper, use the one the repo already has: `uniqWith(list, sameAddress)` and `lodash/chunk` instead of a new dedupe or chunk function, `maybePlural` instead of a local plural, the existing href builder or `filterSpacesByStatus` instead of a near copy, `ROUTES` and named constants (`SECONDS_PER_DAY`) instead of literals, and `sameAddress` against `ZERO_ADDRESS`. A check several places need (the spending-limit pair match, `isSameAllowance`) lives once, and the submit gate, transaction builder and summary all call it, so a weaker copy cannot let through a change the builder then rejects. A hand-rolled plural, an address match through `toLowerCase`, an id filter, an id-set comparison and a debounce were again replaced by the one shared helper (#9261, #9475, #9663).",
     "ruleIds": [
       "DATA-04",
       "DATA-06"
@@ -9407,7 +9514,13 @@
       8746,
       8619,
       9624,
-      9590
+      9590,
+      9474,
+      9726,
+      9744,
+      9777,
+      9796,
+      9802
     ],
     "prState": "merged",
     "reviewCommentIds": [
@@ -9445,7 +9558,18 @@
       4070198216,
       4514613852,
       4525591896,
-      4484882869
+      4484882869,
+      4440658085,
+      4582789371,
+      4586823479,
+      4587323444,
+      4598044906,
+      4602810144,
+      4610535863,
+      4627780536,
+      4630110103,
+      4620034270,
+      4626710230
     ],
     "reviewIds": [
       5363932414
@@ -9455,7 +9579,7 @@
       5759378297,
       5761599021
     ],
-    "learning": "Reviewers keep cutting comments back to one line of non-obvious why: multi-line JSDoc that narrates what the code does, comments that cite a decision or ticket (`decision Q44`), and comments that explain a change to the reviewer are removed or condensed. The regression intent of a test moves into its test name instead of a comment above it. Ticket and decision traceability belongs in the PR description. In Playwright specs a timing comment in a test body was removed and a fee-quote comment became the constant `FEE_SERVICE_MOCK_QUOTE` (#9624, #9590).",
+    "learning": "Reviewers keep cutting comments back to one line of non-obvious why: multi-line JSDoc that narrates what the code does, comments that cite a decision or ticket (`decision Q44`), and comments that explain a change to the reviewer are removed or condensed. The regression intent of a test moves into its test name instead of a comment above it. Ticket and decision traceability belongs in the PR description. In Playwright specs a timing comment in a test body was removed and a fee-quote comment became the constant `FEE_SERVICE_MOCK_QUOTE` (#9624, #9590). Multi-line JSDoc on hooks, listeners and primitives and all comments in tests were cut to one line or removed again (#9474, #9726, #9744, #9777, #9796, #9802).",
     "ruleIds": [
       "DOC-01"
     ]
@@ -9501,13 +9625,19 @@
     "prNumbers": [
       8868,
       8789,
-      8706
+      8706,
+      9760,
+      9796
     ],
     "prState": "merged",
     "reviewCommentIds": [
       4154519915,
       4154793288,
-      4025690005
+      4025690005,
+      4598095214,
+      4598941575,
+      4620034240,
+      4626681598
     ],
     "reviewIds": [
       5315562819
@@ -9516,7 +9646,7 @@
       5829600686,
       5830509435
     ],
-    "learning": "Edits to another surface whose design lands in a different PR (the policy catalogue tiles) are removed from a gating PR, and a tweak to a shared `ui/` primitive suggested in review (a muted description prop on `Alert`) goes into its own PR rather than the feature change that noticed it. A reviewer asked why a WalletConnect feature PR changed the `PageLayout` sidebar props; the merged diff no longer touches `PageLayout` (#8706).",
+    "learning": "Edits to another surface whose design lands in a different PR (the policy catalogue tiles) are removed from a gating PR, and a tweak to a shared `ui/` primitive suggested in review (a muted description prop on `Alert`) goes into its own PR rather than the feature change that noticed it. A reviewer asked why a WalletConnect feature PR changed the `PageLayout` sidebar props; the merged diff no longer touches `PageLayout` (#8706). A file-move PR changed a story's wrapper, which went into its own PR, and an E2E PR that fixed a production gate was retitled from tests to fix (#9760, #9796).",
     "ruleIds": [
       "REVIEW-01"
     ]
@@ -10297,16 +10427,24 @@
     "sourceWindowId": "CLOSED-20261008-20261016",
     "prNumbers": [
       8979,
-      9093
+      9093,
+      9662,
+      9774
     ],
     "prState": "merged",
     "reviewCommentIds": [
       4208795693,
-      4282608792
+      4282608792,
+      4601559763,
+      4602114358
     ],
-    "reviewIds": [],
-    "issueCommentIds": [],
-    "learning": "A chooser that asks once per visit to a Safe stored the answered Safe and compared it with the current one, so leaving and reopening the same Safe skipped the question; it now remounts per visit with `key={safeKey}`. A risk confirmation was reset by an effect keyed on the transaction and findings; the provider now stores the key of the confirmed risk and derives `isRiskConfirmed` from it. State that belongs to one entity resets by remounting on that entity or is derived from the id it was set for, not by an effect.",
+    "reviewIds": [
+      5917658828
+    ],
+    "issueCommentIds": [
+      6921396918
+    ],
+    "learning": "A chooser that asks once per visit to a Safe stored the answered Safe and compared it with the current one, so leaving and reopening the same Safe skipped the question; it now remounts per visit with `key={safeKey}`. A risk confirmation was reset by an effect keyed on the transaction and findings; the provider now stores the key of the confirmed risk and derives `isRiskConfirmed` from it. State that belongs to one entity resets by remounting on that entity or is derived from the id it was set for, not by an effect. Filters, search text and an open bulk-add dialog survived a change of the URL's Workspace, so the next Workspace was queried or written with the previous selection; the subtree is now keyed by `spaceId` (#9662, #9774).",
     "ruleIds": [
       "STATE-02"
     ]
@@ -10810,7 +10948,9 @@
     "title": "Presentational flow parts kept in the app instead of packages/views",
     "sourceWindowId": "CLOSED-20261015-20261023",
     "prNumbers": [
-      9142
+      9142,
+      9660,
+      9662
     ],
     "prState": "merged",
     "reviewCommentIds": [
@@ -10821,9 +10961,15 @@
       4323911482,
       4324429333
     ],
-    "reviewIds": [],
-    "issueCommentIds": [],
-    "learning": "A flow subtitle with no app dependencies moved into `@safe-global/views`. A preview that renders the web `Identicon` stayed in the app, since views cannot import it, like the spending-limit and proposer previews; intro explainers wired to app constants stayed too.",
+    "reviewIds": [
+      5917663448,
+      5917658828
+    ],
+    "issueCommentIds": [
+      6917699543,
+      6921396918
+    ],
+    "learning": "A flow subtitle with no app dependencies moved into `@safe-global/views`. A preview that renders the web `Identicon` stayed in the app, since views cannot import it, like the spending-limit and proposer previews; intro explainers wired to app constants stayed too. Props-only rows, states, filter menus and alerts of the Workspace queue were written in `apps/web`, next to a second chain logo view; they moved to `packages/views` with stories, and the app keeps the containers that call hooks (#9660, #9662).",
     "ruleIds": [
       "PKG-02"
     ]
@@ -11167,25 +11313,37 @@
       9370,
       9426,
       9397,
-      9402
+      9402,
+      9685,
+      9721,
+      9773,
+      9802
     ],
     "prState": "merged",
     "reviewCommentIds": [
       4361163149,
       4375787434,
       4376204266,
-      4376253520
+      4376253520,
+      4627780528,
+      4630108381,
+      4602489173,
+      4610737271,
+      4613264186,
+      4613944657
     ],
     "reviewIds": [
       5679131981,
       5684693941,
-      5686981409
+      5686981409,
+      5878278939,
+      5889899474
     ],
     "issueCommentIds": [
       6464804729,
       6475014471
     ],
-    "learning": "A positive `waitFor` passed on the first render because the pre-check default already allowed Execute, so the smart-account case stayed green when the rule broke; a relay test mutated the tx in place while the real SDK returns a signed copy, hiding a dropped assignment. A `toHaveCount(0)` for a button that only exists in a closed dropdown passed either way, a withdrawal fixture with one validator could not catch a first-only loop, and a queue smoke test derived its expected rows from raw API order instead of the newest proposal per nonce and required its conflict precondition outside the rows the widget shows. Each fix was confirmed by a mutation that now fails.",
+    "learning": "A positive `waitFor` passed on the first render because the pre-check default already allowed Execute, so the smart-account case stayed green when the rule broke; a relay test mutated the tx in place while the real SDK returns a signed copy, hiding a dropped assignment. A `toHaveCount(0)` for a button that only exists in a closed dropdown passed either way, a withdrawal fixture with one validator could not catch a first-only loop, and a queue smoke test derived its expected rows from raw API order instead of the newest proposal per nonce and required its conflict precondition outside the rows the widget shows. Each fix was confirmed by a mutation that now fails. Null assertions ran before the receipt decision landed, a story play typed without asserting, a page-selection test had only one page, and two conditions of a return value were never flipped; each now fails when the behaviour is removed (#9685, #9721, #9773, #9802).",
     "ruleIds": [
       "TEST-01"
     ]
@@ -11221,9 +11379,11 @@
       9462,
       9412,
       9625,
-      9609
+      9609,
+      9145,
+      9716
     ],
-    "prState": "merged",
+    "prState": "closed/merged",
     "reviewCommentIds": [
       4411699281,
       4411748009,
@@ -11238,12 +11398,14 @@
       4524137478
     ],
     "reviewIds": [
-      5665960883
+      5665960883,
+      5859200036
     ],
     "issueCommentIds": [
-      6473748326
+      6473748326,
+      6852870240
     ],
-    "learning": "Once lint, type-check, unit-test and isolated E2E results became required, a skipped job read as a pass. Path lists missed `config/**`, root tooling (`.prettierrc`, `turbo.json`, `yarn.config.cjs`, `knip.json`) and `expo-plugins/**`; the change detector matched only a renamed file's new path; and a manual spec filter that matched nothing let every shard pass empty. The fixes add the inputs, match `previous_filename` too, and make the planner throw on an empty selection. The Argos visual check had three more ways to pass without the review: a PR that removed sheets uploaded with `--subset`, which ignores removals (it now uploads a full build); the upload list had no trailing newline, so `while read` dropped its last sheet; and a failed sweep posted no Argos status, so a `Storybook visual tests result` job now fails the run (#9625, #9609).",
+    "learning": "Once lint, type-check, unit-test and isolated E2E results became required, a skipped job read as a pass. Path lists missed `config/**`, root tooling (`.prettierrc`, `turbo.json`, `yarn.config.cjs`, `knip.json`) and `expo-plugins/**`; the change detector matched only a renamed file's new path; and a manual spec filter that matched nothing let every shard pass empty. The fixes add the inputs, match `previous_filename` too, and make the planner throw on an empty selection. The Argos visual check had three more ways to pass without the review: a PR that removed sheets uploaded with `--subset`, which ignores removals (it now uploads a full build); the upload list had no trailing newline, so `while read` dropped its last sheet; and a failed sweep posted no Argos status, so a `Storybook visual tests result` job now fails the run (#9625, #9609). Sharding the unit tests moved the coverage threshold into a later job that the required result did not depend on, so a coverage drop no longer blocked a merge; the replacement PR adds that job to the required result (#9145, #9716).",
     "ruleIds": [
       "CI-05"
     ]
@@ -11702,7 +11864,8 @@
     "prNumbers": [
       9257,
       9267,
-      9428
+      9428,
+      9475
     ],
     "prState": "merged",
     "reviewCommentIds": [
@@ -11713,14 +11876,17 @@
       4403484631,
       4403524160,
       4403532626,
-      4410321089
+      4410321089,
+      4412174949,
+      4440658959,
+      4582719538
     ],
     "reviewIds": [],
     "issueCommentIds": [
       6340162968,
       6361256825
     ],
-    "learning": "`packages/views` is for presentation only, so designers can change the look without touching logic: permission rules, policy state resolution, CGW-to-display mapping and allowlist form state added there moved to `apps/web`. Refusal reasons written like contract docs in `packages/utils` were rewritten in plain language in the PR that delivers them, and moved to the Safe Shield component that shows them; the decoder now carries only the error name.",
+    "learning": "`packages/views` is for presentation only, so designers can change the look without touching logic: permission rules, policy state resolution, CGW-to-display mapping and allowlist form state added there moved to `apps/web`. Refusal reasons written like contract docs in `packages/utils` were rewritten in plain language in the PR that delivers them, and moved to the Safe Shield component that shows them; the decoder now carries only the error name. Tag limits, reserved names and the name validator sat in `packages/views`; they moved to `packages/utils` beside the other name rules (#9475).",
     "ruleIds": [
       "PKG-02"
     ]
@@ -11841,16 +12007,20 @@
     "sourceWindowId": "CLOSED-20261029-20261106",
     "prNumbers": [
       9500,
-      9054
+      9054,
+      9749
     ],
     "prState": "merged",
-    "reviewCommentIds": [],
+    "reviewCommentIds": [
+      4598043933,
+      4598929788
+    ],
     "reviewIds": [
       5708897164,
       5665960621
     ],
     "issueCommentIds": [],
-    "learning": "Tests kept mocking modules the code no longer used: a provider hook and an import after a refactor, and `next/dynamic` after the loader moved to `@/utils/dynamic`, which left the test failing only through a duplicate-React error. A query mock that ignored its argument let a test pass even if the hook skipped the lookup. Mocks target what the code imports now and check the arguments that decide the result.",
+    "learning": "Tests kept mocking modules the code no longer used: a provider hook and an import after a refactor, and `next/dynamic` after the loader moved to `@/utils/dynamic`, which left the test failing only through a duplicate-React error. A query mock that ignored its argument let a test pass even if the hook skipped the lookup. Mocks target what the code imports now and check the arguments that decide the result. After a move a test replaced a module with its own real implementation, which mocked nothing; it was deleted (#9749).",
     "ruleIds": [
       "TEST-04",
       "TEST-01"
@@ -12490,6 +12660,435 @@
     "learning": "The parent Safe nonce field wrote its default recommended nonce into the chosen-nonce getter, so signing skipped the force-refetched nonce and could propose a stale one when another parent transaction landed while the review was open. The field now hands on only a nonce the user picked; an untouched default stays undefined and `send()` fetches the recommended nonce when it creates the transaction.",
     "ruleIds": [
       "FORM-01"
+    ]
+  },
+  {
+    "id": "RL-20261118-001",
+    "title": "Feature boundary is the public/ folder, not a barrel or a feature handle",
+    "sourceWindowId": "CLOSED-20261112-20261120",
+    "prNumbers": [
+      9738,
+      9742,
+      9758
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      4588583390,
+      4588512621,
+      4598061499
+    ],
+    "reviewIds": [],
+    "issueCommentIds": [],
+    "learning": "A stack removed feature barrels, contracts and `useLoadFeature` handles in favour of one `public/` folder per feature whose files are imported directly. Reviewers asked that lint keep blocking deep imports from outside a feature, that index files nobody imports go, and that private code import statically, since the public wrapper already loads it. `apps/web/AGENTS.md` now states this boundary, so the rule describes `public/` instead of the barrel.",
+    "ruleIds": [
+      "FEAT-01"
+    ]
+  },
+  {
+    "id": "RL-20261118-002",
+    "title": "Lazy wrapper hid risk findings while its chunk loaded or failed",
+    "sourceWindowId": "CLOSED-20261112-20261120",
+    "prNumbers": [
+      9751,
+      9755
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      4601707497,
+      4610649688,
+      4601718297,
+      4610650366,
+      4610906893,
+      4610908835
+    ],
+    "reviewIds": [],
+    "issueCommentIds": [],
+    "learning": "Moving Safe Shield parts from static imports or a readiness fallback into lazy gated wrappers meant a chunk that loads slowly or fails rendered nothing: the signer saw the risk checkbox without the findings, or a threat card without its result. Both became static public exports, with a test that the findings show on the first render. Content a signing decision depends on is never behind a lazy boundary that renders nothing on failure.",
+    "ruleIds": [
+      "FEAT-01",
+      "API-01"
+    ]
+  },
+  {
+    "id": "RL-20261118-003",
+    "title": "Inside a feature, relative imports only",
+    "sourceWindowId": "HIST-20261118",
+    "prNumbers": [],
+    "prState": "n/a",
+    "reviewCommentIds": [],
+    "reviewIds": [],
+    "issueCommentIds": [],
+    "learning": "Whether a file inside a feature imports its sibling through the `@/features/<name>/...` alias or a relative path was an open question. The move to `public/` folders settled it: `apps/web/AGENTS.md` asks for relative imports inside a feature, and the alias form is an ESLint error for every private path.",
+    "ruleIds": [
+      "FEAT-01"
+    ]
+  },
+  {
+    "id": "RL-20261118-004",
+    "title": "Lint boundary rule missed import forms and was overridden by later config blocks",
+    "sourceWindowId": "CLOSED-20261112-20261120",
+    "prNumbers": [
+      9742,
+      9744,
+      9760,
+      9765
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      4588512610,
+      4590665341,
+      4598044848,
+      4598928686,
+      4598044899,
+      4598929061,
+      4598095222,
+      4598941935,
+      4599058625,
+      4599208853,
+      4599058638,
+      4599209229,
+      4601661498,
+      4610911061
+    ],
+    "reviewIds": [],
+    "issueCommentIds": [],
+    "learning": "A rule that closes a module boundary let violations pass in several ways: later flat-config blocks for tests, stories and story data set the same rule and so replaced it, the alias pattern missed relative paths and relative paths into a sibling feature, and `no-restricted-imports` does not check `import()`. Each gap was closed and confirmed with a probe import.",
+    "ruleIds": [
+      "CI-07"
+    ]
+  },
+  {
+    "id": "RL-20261118-005",
+    "title": "Lazy component tests passed only because an earlier test had loaded the chunk",
+    "sourceWindowId": "CLOSED-20261112-20261120",
+    "prNumbers": [
+      9751,
+      9765
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      4598046208,
+      4598931762,
+      4599058684,
+      4599210173
+    ],
+    "reviewIds": [],
+    "issueCommentIds": [],
+    "learning": "Assertions on a `dynamic()` component passed only because an earlier test in the file had already loaded its chunk, and failed when run alone; an assertion on the loading state held only for the first mount. The tests now mock the public wrapper, or load it inside `jest.isolateModules`.",
+    "ruleIds": [
+      "TEST-06"
+    ]
+  },
+  {
+    "id": "RL-20261118-006",
+    "title": "Choice stored outside the flow survived a terminal close",
+    "sourceWindowId": "CLOSED-20261112-20261120",
+    "prNumbers": [
+      9767
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      4600275900,
+      4600319648
+    ],
+    "reviewIds": [],
+    "issueCommentIds": [],
+    "learning": "A chosen parent-Safe nonce was held outside the transaction flow and cleared after propose, but not when Add to batch or a new flow closed the old one, so the next flow could reuse it and replace a queued transaction. The provider now clears it whenever a flow is applied or removed, and keeps it only across the review-to-sign step.",
+    "ruleIds": [
+      "STATE-02"
+    ]
+  },
+  {
+    "id": "RL-20261116-001",
+    "title": "Created entity filtered out until the refetch landed",
+    "sourceWindowId": "CLOSED-20261112-20261120",
+    "prNumbers": [
+      9261
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      4348175646,
+      4348420397
+    ],
+    "reviewIds": [],
+    "issueCommentIds": [],
+    "learning": "A newly created tag was selected by id before the invalidated list had refetched, so the picker dropped it and a save in that window silently omitted it. The create response is now written into the query cache on success, with a test in which the refetch never answers.",
+    "ruleIds": [
+      "RTK-01"
+    ]
+  },
+  {
+    "id": "RL-20261118-007",
+    "title": "Cancelled or refused mutation treated as success closed the dialog or cleared the input",
+    "sourceWindowId": "CLOSED-20261112-20261120",
+    "prNumbers": [
+      9475,
+      9481
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      4586974825,
+      4610858291,
+      4440658945,
+      4582762641
+    ],
+    "reviewIds": [],
+    "issueCommentIds": [],
+    "learning": "An import dialog closed and dropped the chosen file when the user cancelled step-up verification, because the handler returned `undefined` and the caller read that as success; a tag search box was cleared although the create had been refused. Handlers now report whether the action happened, and the UI closes or clears only then.",
+    "ruleIds": [
+      "STATE-03",
+      "RTK-01"
+    ]
+  },
+  {
+    "id": "RL-20261116-002",
+    "title": "Filter event fired when the app, not the user, changed the selection",
+    "sourceWindowId": "CLOSED-20261112-20261120",
+    "prNumbers": [
+      9261
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [],
+    "reviewIds": [],
+    "issueCommentIds": [
+      6338606590
+    ],
+    "learning": "A filter dropdown compared its selection between open and close, so a rename that merged two tags or a delete, both of which rewrite the ids, was reported as filtering the user never did. The event now fires only on ticks, unticks and clears.",
+    "ruleIds": [
+      "OBS-01"
+    ]
+  },
+  {
+    "id": "RL-20261117-001",
+    "title": "Shared button restyled from outside instead of by a variant",
+    "sourceWindowId": "CLOSED-20261112-20261120",
+    "prNumbers": [
+      9660,
+      9661
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [],
+    "reviewIds": [
+      5917663448,
+      5917657289
+    ],
+    "issueCommentIds": [
+      6917699543,
+      6921395269
+    ],
+    "learning": "Queue components changed the look of the shared `Button` through wrapper child selectors and `data-testid` selectors to get around the lint rule on its `className`. Both looks became variants of the button.",
+    "ruleIds": [
+      "CODE-02"
+    ]
+  },
+  {
+    "id": "RL-20261117-002",
+    "title": "Search input accepted more than the gateway does",
+    "sourceWindowId": "CLOSED-20261112-20261120",
+    "prNumbers": [
+      9663
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [],
+    "reviewIds": [
+      5917651238
+    ],
+    "issueCommentIds": [
+      6921398351
+    ],
+    "learning": "A search box had no `maxLength` although the gateway rejects search terms over 100 characters. The input now carries the limit from a named constant, with a test.",
+    "ruleIds": [
+      "FORM-01"
+    ]
+  },
+  {
+    "id": "RL-20261117-003",
+    "title": "Cached details in a tooltip contradicted the row they belong to",
+    "sourceWindowId": "CLOSED-20261112-20261120",
+    "prNumbers": [
+      9664
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [],
+    "reviewIds": [
+      5917652371
+    ],
+    "issueCommentIds": [
+      6921399282
+    ],
+    "learning": "A signers tooltip read cached transaction details that no mutation invalidated, so after a signature it listed the old signers and contradicted the count in its row. The query now refetches when the tooltip opens (`refetchOnMountOrArgChange`), with a test that fails without it.",
+    "ruleIds": [
+      "RTK-02"
+    ]
+  },
+  {
+    "id": "RL-20261119-001",
+    "title": "Older response overwrote a newer balance snapshot",
+    "sourceWindowId": "CLOSED-20261112-20261120",
+    "prNumbers": [
+      9701
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      4611862990,
+      4611891141
+    ],
+    "reviewIds": [],
+    "issueCommentIds": [],
+    "learning": "The newest of several cached portfolio summaries was picked by the time the browser received it, so a slow request that left before an invalidation could bring back the old total. The server's snapshot timestamp now decides, with the fetch time only as a tie-break, and a test covers an older snapshot that arrives later.",
+    "ruleIds": [
+      "CODE-06"
+    ]
+  },
+  {
+    "id": "RL-20261117-004",
+    "title": "Redirect target ignored its feature flag",
+    "sourceWindowId": "CLOSED-20261112-20261120",
+    "prNumbers": [
+      9693
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [],
+    "reviewIds": [
+      5917649016
+    ],
+    "issueCommentIds": [
+      6921403472
+    ],
+    "learning": "A Workspace-scoped flow sent the user to a page that redirects flag-off users elsewhere. It now goes there only when the flag is on, and to the Safe queue otherwise, with a test for each.",
+    "ruleIds": [
+      "WEB-07"
+    ]
+  },
+  {
+    "id": "RL-20261118-008",
+    "title": "Hook tests mocked the query hooks instead of the network",
+    "sourceWindowId": "CLOSED-20261112-20261120",
+    "prNumbers": [
+      9665,
+      9774
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      4602363718,
+      4610760002
+    ],
+    "reviewIds": [
+      5917653419
+    ],
+    "issueCommentIds": [
+      6921400363
+    ],
+    "learning": "Tests of loading, error and fallback behaviour mocked the RTK Query hooks and the store, so they returned whatever the test wanted and could not show how `currentData` behaves when the args change. They now run the real queries against MSW and hold or count requests.",
+    "ruleIds": [
+      "TEST-05"
+    ]
+  },
+  {
+    "id": "RL-20261118-009",
+    "title": "Assertion raced the real delay of a reset timer",
+    "sourceWindowId": "CLOSED-20261112-20261120",
+    "prNumbers": [
+      9721
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      4586813352,
+      4613942764
+    ],
+    "reviewIds": [],
+    "issueCommentIds": [],
+    "learning": "A test hovered a button and expected its 'Copied' state, which the component resets after 750 ms of real time, so a slow runner could miss it. The test moved to the fake clock.",
+    "ruleIds": [
+      "TEST-01"
+    ]
+  },
+  {
+    "id": "RL-20261113-001",
+    "title": "Storybook preload preempted a story's own handler",
+    "sourceWindowId": "CLOSED-20261112-20261120",
+    "prNumbers": [
+      9691
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      4553169920,
+      4553261459
+    ],
+    "reviewIds": [],
+    "issueCommentIds": [],
+    "learning": "A mock decorator preloaded the default chain data into the store, so RTK Query never called the chain handler a story had put in its parameters, and stories that depend on a flag rendered nothing. The decorator now preloads only when the first matching handler is its own default, with tests.",
+    "ruleIds": [
+      "TEST-07"
+    ]
+  },
+  {
+    "id": "RL-20261119-002",
+    "title": "Chosen fee payer silently fell back to signer-pays",
+    "sourceWindowId": "CLOSED-20261112-20261120",
+    "prNumbers": [
+      9088
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      4494978282,
+      4627624418,
+      4613539080,
+      4627445352
+    ],
+    "reviewIds": [],
+    "issueCommentIds": [],
+    "learning": "With the Safe chosen as fee payer but no gas token quoted yet, the merge step returned the transaction unchanged and it would have been signed as signer-pays while the card said Safe account. It now throws and the form shows the error: the gate in the UI is not enough on a signing path.",
+    "ruleIds": [
+      "TX-03"
+    ]
+  },
+  {
+    "id": "RL-20261119-003",
+    "title": "Second computation of a fee used the wrong decimals",
+    "sourceWindowId": "CLOSED-20261112-20261120",
+    "prNumbers": [
+      9088
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      4483482340,
+      4493362706
+    ],
+    "reviewIds": [],
+    "issueCommentIds": [],
+    "learning": "A hook recomputed the fee of a Safe-paid transaction and formatted the gas token's base units with the chain's native decimals, while the fee preview already did it right. The view now takes the computed fee, and the pure parts moved out of the oversized hook with their own tests.",
+    "ruleIds": [
+      "DATA-04",
+      "CODE-03"
+    ]
+  },
+  {
+    "id": "RL-20261119-004",
+    "title": "E2E journeys repeated component coverage and other journeys",
+    "sourceWindowId": "CLOSED-20261112-20261120",
+    "prNumbers": [
+      9796
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      4628511108,
+      4629033732,
+      4628544836,
+      4629032877,
+      4628582340,
+      4629112389,
+      4628595744,
+      4629129481,
+      4628614219,
+      4629147061
+    ],
+    "reviewIds": [],
+    "issueCommentIds": [],
+    "learning": "New Playwright tests repeated flows that existing journeys already run, seeded an executed transfer only to read how History labels it, which a component test shows in seconds, and carried a fourth copy of the same open-and-fill helper. The duplicates were removed or merged into existing journeys, the label check moved to Jest, and the helper moved to the page object.",
+    "ruleIds": [
+      "TEST-08",
+      "CODE-01"
     ]
   }
 ]

@@ -112,33 +112,6 @@ moves funds or signs (SEC-03) or where a cutover drops a legacy shape (DATA-03).
 Decision Needed: pick A, B or C, then narrow DATA-03 or add the trust boundary
 to the rule it belongs to.
 
-### OQ-IMPORT-01 — Alias or relative imports inside a feature
-
-Question: inside one web feature, should a file import a sibling module through
-the `@/features/<name>/...` alias or through a relative path? On #7980 a
-reviewer asked to keep `@/features/proposers/hooks/...` instead of `../hooks/...`,
-and a later commit in the same PR imported `useDelegateMutations` relatively
-"inside the feature". The FEAT-01 example "Sibling files inside a feature use
-relative imports" (RL-20260220-002) prefers relative paths, though its point is
-avoiding the barrel self-import.
-
-Evidence: [#7980 r3342764361](https://github.com/safe-global/safe-wallet-monorepo/pull/7980#discussion_r3342764361),
-[r3343179931](https://github.com/safe-global/safe-wallet-monorepo/pull/7980#discussion_r3343179931).
-
-Option A — alias deep path, never the barrel:
-
-```ts
-import { useParentSafeThreshold } from '@/features/proposers/hooks/useParentSafeThreshold'
-```
-
-Option B — relative path for anything inside the same feature:
-
-```ts
-import { useParentSafeThreshold } from '../hooks/useParentSafeThreshold'
-```
-
-Decision Needed: pick A or B, then update the FEAT-01 example to state it.
-
 ### OQ-FLAG-01 — Legacy path while a feature flag is still loading
 
 Question: may a hook pick the legacy path while a `boolean | undefined` flag
@@ -213,12 +186,13 @@ table. The author kept the literal: every other result in that table is read the
 same way, and importing the scanner module would pull it and
 `@safe-global/safe-deployments` out of the lazily loaded security feature. DATA-04
 asks for the canonical constant; FEAT-01 forbids deep imports from outside a
-feature.
+feature. Since the move to `public/` folders (#9759) lint rejects Option A, so the
+choice is between B and C.
 
 Evidence: [#9076 issuecomment-6165674918](https://github.com/safe-global/safe-wallet-monorepo/pull/9076#issuecomment-6165674918),
 [issuecomment-6166161410](https://github.com/safe-global/safe-wallet-monorepo/pull/9076#issuecomment-6166161410).
 
-Option A — import the constant from where it is defined:
+Option A (ruled out by lint) — import the constant from where it is defined:
 
 ```ts
 import { contractVersionScanner } from '@/features/security/data/scanners/contractVersion'
@@ -236,12 +210,12 @@ Option C — the feature exports its IDs from a dependency-free module of its
 public surface, and the scanner reads them from there:
 
 ```ts
-import { SCANNER_IDS } from '@/features/security'
+import { SCANNER_IDS } from '@/features/security/public/constants'
 
 const result = results[SCANNER_IDS.contractVersion]
 ```
 
-Decision Needed: pick A, B or C, then add the case to DATA-04 or FEAT-01.
+Decision Needed: pick B or C, then add the case to DATA-04 or FEAT-01.
 
 ### OQ-TEST-02 — Tests for wiring a shared component into a second app root
 

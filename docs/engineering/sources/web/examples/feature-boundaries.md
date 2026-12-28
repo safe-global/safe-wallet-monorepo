@@ -4,27 +4,35 @@ Use these examples when adding web features or wiring one feature into another.
 
 ## feature-public-api
 
+Source: PR #9738, #9742, #9758 (RL-20261118-001)
+
 Use this when one feature needs code from another feature.
 
 Prefer:
 
-```ts
-import { SecurityFeature, useSecurityScan } from '@/features/security'
-import type { ScanContext } from '@/features/security/types'
+```tsx
+// features/recovery/public/components/RecoveryList.tsx
+const RecoveryList = gatedDynamic(FEATURES.RECOVERY, () => import('../../components/RecoveryList'))
+export default RecoveryList
+
+// any consumer: import the one file, mount it without a flag check
+import RecoveryList from '@/features/recovery/public/components/RecoveryList'
+import type { ScanContext } from '@/features/security/public/types'
 ```
 
 Avoid:
 
 ```ts
-import { useSecurityScan } from '@/features/security/hooks/useSecurityScan'
+import { RecoveryList } from '@/features/recovery' // a barrel ties every importer to every export
+import RecoveryList from '@/features/recovery/components/RecoveryList' // private, ungated
 import { SCANNERS } from '@/features/security/data/scanners/registry'
 ```
 
 Why:
 
-Deep imports couple consumers to internal folders and bypass the feature
-architecture boundary. New features should expose the public surface consumers
-need before other features depend on them.
+Private paths couple consumers to internal folders and skip the flag gate. An
+index file that re-exports makes every importer depend on every exported file,
+which ties features into one import cycle.
 
 ## shared-form-components
 
@@ -557,42 +565,34 @@ The hook and headers init are only used by CaptchaProvider; keeping them in the 
 
 ## Use relative imports inside a feature; export only the public surface
 
-Source: PR (RL-20260309-005)
+Source: PR #9738, #9742 (RL-20261118-001), earlier (RL-20260309-005)
 
 ### Avoid
 
 ```ts
-// apps/web/src/features/swap/feature.ts (lazy chunk entry)
-import SwapButton from './components/SwapButton' // light
-import SwapOrder from './components/SwapOrder' // light
-import SwapWidget from './components/SwapWidget' // pulls @cowprotocol/widget-react
-// Now any useLoadFeature(SwapFeature) call downloads the entire CowSwap bundle
+// features/swap/public/constants.ts
+export { WIDGET_URL } from '../components/FallbackWidget' // a re-export, and it pulls in the heavy module
 
-// apps/web/src/features/swap/index.ts (barrel)
-export { SWAP_WIDGET_URL } from './components/FallbackSwapWidget' // heavy module
-
-// apps/web/src/features/batching/components/BatchIndicator/index.tsx
-import { useDraftBatch } from '@/features/batching' // self-import
+// features/batching/components/BatchIndicator/index.tsx
+import { useDraftBatch } from '@/features/batching/hooks/useDraftBatch' // alias to its own feature
 ```
 
 ### Prefer
 
 ```ts
-// Split the lazy contract: lightweight components in one chunk,
-// heavy widget in a separate dynamic import.
-// Move plain constants out of heavy modules:
-//   apps/web/src/features/swap/constants.ts
-export const SWAP_WIDGET_URL = 'https://swap.cow.fi/...'
-// Then re-export from the barrel safely.
+// features/swap/public/constants.ts: the constant lives here, the widget imports it
+export const WIDGET_URL = 'https://widget.example/swap'
 
-// In-feature imports stay relative:
-import { useDraftBatch } from '../hooks/useDraftBatch'
-import { addTx, removeTx } from '../store/batchSlice'
+// features/swap/components/FallbackWidget/index.tsx
+import { WIDGET_URL } from '../../public/constants'
+
+// features/batching/components/BatchIndicator/index.tsx
+import { useDraftBatch } from '../../hooks/useDraftBatch'
 ```
 
 ### Why
 
-Bundling a heavy widget alongside lightweight feature components forces every consumer of the feature contract to download the heavy module, defeating the lazy-loading goal. Self-imports through the barrel create circular deps and confuse test setups.
+What a public file imports at its top level loads for every importer, so a constant that sits in a heavy component drags that component into the analytics or boot code that reads it. Relative paths inside the feature keep the private and the public side apart.
 
 ## Validate Safe App URLs before postMessage origin checks
 
@@ -638,31 +638,26 @@ Early-return bypasses on payload shape let any cross-origin sender opt out of or
 
 ## Sibling files inside a feature use relative imports
 
-Source: PR (RL-20260220-002)
+Source: PR #9758 (RL-20261118-001), earlier (RL-20260220-002)
 
 ### Avoid
 
-```ts
-// apps/web/src/features/spaces/utils.ts
-import { MemberStatus, MemberRole } from '@/features/spaces' // self-imports the barrel
-
-// apps/web/src/features/spaces/hooks/useSpaceMembers.tsx
-import { useCurrentSpaceId } from '@/features/spaces'
+```tsx
+// features/spaces/components/Dashboard/index.tsx: the page is already lazy behind public/
+const PendingWidget = dynamic(() => import('./PendingWidget'))
+import MembersList from '@/features/spaces/public/components/MembersList' // its own lazy wrapper
 ```
 
 ### Prefer
 
-```ts
-// apps/web/src/features/spaces/utils.ts
-import { MemberStatus, MemberRole } from './hooks/useSpaceMembers'
-
-// apps/web/src/features/spaces/hooks/useSpaceMembers.tsx
-import { useCurrentSpaceId } from './useCurrentSpaceId'
+```tsx
+import PendingWidget from './PendingWidget'
+import MembersList from '../MembersList'
 ```
 
 ### Why
 
-External callers go through the public barrel; internals stay relative. Self-importing the barrel from inside the feature creates module cycles that survive tree-shaking but blow up under different bundlers, mocking systems, and re-export reordering.
+The public wrapper already loads the private code as one chunk. A second lazy boundary inside it renders an empty slot first, needs workarounds in tests, and adds nothing.
 
 ## Prefix-match pathname against route, not the reverse
 
@@ -766,3 +761,27 @@ Source: PR #9173 (RL-20261028-003)
 ### Why
 
 The tooltip popup is outside the tab order and closes on Tab, so keyboard users cannot reach its copy button or link. A popover keeps hover, opens on Enter and tap, and moves focus inside.
+
+## FEAT-01 — Keep risk information out of a lazy wrapper
+
+Source: PR #9751, #9755 (RL-20261118-002)
+
+### Avoid
+
+```tsx
+// public/components/RiskFindings.tsx: nothing renders while the chunk loads or when it fails
+export default gatedDynamic(FEATURES.X, () => import('../../components/RiskFindings'))
+```
+
+### Prefer
+
+```tsx
+import RiskFindings from '../../components/RiskFindings'
+
+// Static: a failed chunk would hide the findings next to the risk confirmation
+export default RiskFindings
+```
+
+### Why
+
+The confirm checkbox stays on screen while the lazy findings are missing, so the user confirms a risk nobody described. The flow around it is already lazy, so the static import costs no initial load.

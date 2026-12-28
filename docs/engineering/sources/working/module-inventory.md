@@ -20,16 +20,16 @@ This is a maintenance document, not routed to normal coding agents.
 
 ## Canonical "Copy This" Examples
 
-| Concern                                        | Reference                                                                                                                    |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Lazy-loaded feature with hooks + components    | `apps/web/src/features/__core__/createFeatureHandle.ts`, plus any feature whose `feature.ts` matches the flat-export pattern |
-| RTK Query persistence with cache-key filtering | endpoints under `packages/store/src/gateway/`                                                                                |
-| Test setup wrapper with providers              | `apps/web/src/tests/test-utils.tsx`                                                                                          |
-| Builder helpers                                | `apps/web/src/tests/Builder.ts` and `apps/web/src/tests/builders/*`                                                          |
-| Cypress feature-flag helper                    | `apps/web/cypress/e2e/pages/main.page.js` `injectChainFeature`                                                               |
-| Address comparison utility                     | `packages/utils/src/utils/addresses.ts` `sameAddress`                                                                        |
-| Safe version normalization                     | `getCleanSafeVersion` in `packages/utils/src/utils`                                                                          |
-| Theme generation                               | `packages/theme/src/index.ts` `generateMuiTheme`, `generateTamaguiTokens`                                                    |
+| Concern                                           | Reference                                                                                                               |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Feature entry point: gated, lazy public component | `apps/web/src/features/recovery/public/components/RecoveryList.tsx`, wrapped with `apps/web/src/utils/gatedDynamic.tsx` |
+| RTK Query persistence with cache-key filtering    | endpoints under `packages/store/src/gateway/`                                                                           |
+| Test setup wrapper with providers                 | `apps/web/src/tests/test-utils.tsx`                                                                                     |
+| Builder helpers                                   | `apps/web/src/tests/Builder.ts` and `apps/web/src/tests/builders/*`                                                     |
+| Cypress feature-flag helper                       | `apps/web/cypress/e2e/pages/main.page.js` `injectChainFeature`                                                          |
+| Address comparison utility                        | `packages/utils/src/utils/addresses.ts` `sameAddress`                                                                   |
+| Safe version normalization                        | `getCleanSafeVersion` in `packages/utils/src/utils`                                                                     |
+| Theme generation                                  | `packages/theme/src/index.ts` `generateMuiTheme`, `generateTamaguiTokens`                                               |
 
 ## Legacy / Special-Case Areas
 
