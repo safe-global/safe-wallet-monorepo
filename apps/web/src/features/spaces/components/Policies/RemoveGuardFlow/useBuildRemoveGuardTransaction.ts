@@ -9,9 +9,8 @@ import { useHasFeature } from '@/hooks/useChains'
 import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
 
 /**
- * Sets the batch that takes the guard off both slots and sets `fallbackHandler` back, which an applied removal lets
- * through. Waits while `fallbackHandler` is `undefined`; `null` means the chain has no default handler for the Safe's
- * version.
+ * Sets the batch that takes the guard off both slots and sets `fallbackHandler` back. Waits while `fallbackHandler` is
+ * `undefined`; `null` means the chain has no default handler for the Safe's version.
  */
 export const useBuildRemoveGuardTransaction = (fallbackHandler?: string | null): void => {
   const { setSafeTx, setSafeTxError } = useContext(SafeTxContext)

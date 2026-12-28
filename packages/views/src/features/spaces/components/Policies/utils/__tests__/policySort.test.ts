@@ -18,8 +18,10 @@ import {
   mockAllowlistRemovalScheduled,
   mockExpiredRequestAllowlist,
   mockFailedAllowlist,
+  mockPartlyEnabledAllowlist,
   mockPendingAllowlist,
   mockReadyToApplyAllowlist,
+  mockUnenforcedAllowlist,
 } from '@/features/spaces/public/utils/allowlistPolicies'
 import { sortPolicies, type PolicySortContext } from '../policySort'
 import { getPolicyStatus, type PendingAllowlistPolicy } from '../../types'
@@ -173,6 +175,24 @@ describe('sortPolicies with allowlist statuses', () => {
     })
 
     expect(sorted).toEqual([readyToApply, inDelay, expired, active])
+  })
+
+  it('should, when sorting by status, put a partly enforced allowlist with the ones that need the user, before the unenforced and active ones', () => {
+    const active = mockActiveAllowlist()
+    const unenforced = mockUnenforcedAllowlist()
+    const partlyEnforced = mockPartlyEnabledAllowlist('module')
+    const states: Record<string, AllowlistState> = {
+      [active.id]: 'active',
+      [unenforced.id]: 'unenforced',
+      [partlyEnforced.id]: 'partly-enforced',
+    }
+
+    const sorted = sortPolicies([active, unenforced, partlyEnforced], 'status', {
+      ...context,
+      getAllowlistState: (policy) => states[policy.id],
+    })
+
+    expect(sorted).toEqual([partlyEnforced, unenforced, active])
   })
 
   it('should, when sorting by status, put a processing allowlist on top with the activating rows, and a guard removal with the pending ones', () => {

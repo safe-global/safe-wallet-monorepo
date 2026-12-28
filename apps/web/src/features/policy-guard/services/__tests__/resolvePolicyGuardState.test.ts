@@ -47,7 +47,7 @@ describe('resolvePolicyGuardState', () => {
     })
   })
 
-  it('unknown: two different policy guards, with the module guard as the foreign one', () => {
+  it('partial: two different policy guards, with the module slot missing the transaction guard', () => {
     expect(
       resolvePolicyGuardState({
         txGuard: POLICY_GUARD_DELAY_10MIN_EXPIRY_7D,
@@ -55,8 +55,9 @@ describe('resolvePolicyGuardState', () => {
         chainId,
       }),
     ).toEqual({
-      status: 'unknown',
-      foreignGuards: [{ slot: 'module', address: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D }],
+      status: 'partial',
+      missingSlot: 'module',
+      guardAddress: POLICY_GUARD_DELAY_10MIN_EXPIRY_7D,
     })
   })
 
