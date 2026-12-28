@@ -183,12 +183,22 @@ describe('useQueuedGuardTransactions', () => {
     await waitFor(() => expect(result.current.unknown).toBe('failed'))
     expect(result.current.transactions).toEqual([expect.objectContaining({ safeTxHash: first.safeTxHash })])
 
-    serveDetails(first, second)
+    let answerRetry = () => {}
+    const retryAnswered = new Promise<void>((resolve) => {
+      answerRetry = resolve
+    })
+    server.use(
+      http.get(DETAILS_URL, async () => {
+        await retryAnswered
+        return HttpResponse.json(second.details)
+      }),
+    )
     act(() => {
       result.current.retry?.()
     })
 
     await waitFor(() => expect(result.current.unknown).toBe('loading'))
+    answerRetry()
     await expectKnown(result, first, second)
   })
 
