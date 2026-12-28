@@ -16,6 +16,7 @@ import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import { isFallbackAccess } from '@/features/policy-guard/public/services/fallbackAccess'
 import { isSetGuardAccess } from '@/features/policy-guard/public/services/guardExit'
+import { getMissingGuardSlot } from '@/features/policy-guard/public/services/missingGuardSlot'
 import { toPolicyToken } from './toPolicyToken'
 
 export type NativeTokenResolver = (chainId: string) => PolicyTokenInfo | undefined
@@ -68,17 +69,6 @@ const isEnforced = ({ transactionGuard, moduleGuard }: GuardSlotsDto): boolean =
 /** Module transactions, such as spending limits, reach the allowlist's guard only when the module slot holds it. */
 const coversModuleTransactions = ({ transactionGuard, moduleGuard }: GuardSlotsDto): boolean =>
   !!moduleGuard && (!transactionGuard || sameAddress(transactionGuard.safePolicyGuard, moduleGuard.safePolicyGuard))
-
-// A different guard in the module slot leaves the allowlist's guard out of it, as an empty slot does
-const toMissingGuardSlot = (guards: GuardSlotsDto): AllowlistGroup['missingGuardSlot'] => {
-  if (isEnforced(guards)) {
-    return undefined
-  }
-  if (guards.transactionGuard) {
-    return 'module'
-  }
-  return guards.moduleGuard ? 'transaction' : undefined
-}
 
 const toNativeRecipient = ({ target, selector, operation }: PolicyAccessDto): string | null => {
   if (operation !== 'CALL' || selector.toLowerCase() !== NATIVE_TRANSFER_SELECTOR) {
@@ -161,7 +151,10 @@ export const toAllowlists = (dtos: ActivePolicyDto[], resolveNativeToken: Native
 
     group.enabled = group.enabled && isEnforced(guards)
     group.spendingLimitsCovered = group.spendingLimitsCovered && coversModuleTransactions(guards)
-    group.missingGuardSlot ??= toMissingGuardSlot(guards)
+    group.missingGuardSlot ??= getMissingGuardSlot({
+      transaction: guards.transactionGuard?.safePolicyGuard,
+      module: guards.moduleGuard?.safePolicyGuard,
+    })
     group.guardAddress ??= (guards.transactionGuard ?? guards.moduleGuard)?.safePolicyGuard
     bySafe.set(key, group)
     return group
