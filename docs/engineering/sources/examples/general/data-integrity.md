@@ -831,3 +831,30 @@ const currentQuery = router.isReady ? router.query : getLocationQuery()
 ### Why
 
 `getLocationQuery()` already reads the query before the router is ready. A second hand-written parser can drift from it.
+
+## SEC-02 — Drop the note only when the note was refused
+
+Source: PR #9990 (RL-20261208-001)
+
+### Avoid
+
+```ts
+if (error.status < 500) {
+  notifyNoteNotSaved() // and then the retry fails with the same 422
+  return proposeWithoutNote(tx)
+}
+```
+
+### Prefer
+
+```ts
+if (!NOTE_REFUSAL_STATUSES.includes(error.status)) throw error
+logError(error)
+const proposed = await proposeWithoutNote(tx)
+notifyNoteNotSaved()
+return proposed
+```
+
+### Why
+
+Any other rejection concerns the transaction itself, so the retry fails too, after the user was told that it was created.

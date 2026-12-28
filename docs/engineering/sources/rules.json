@@ -160,7 +160,8 @@
       "RL-20261023-002",
       "RL-20261027-010",
       "RL-20261102-002",
-      "RL-20261118-002"
+      "RL-20261118-002",
+      "RL-20261209-010"
     ]
   },
   {
@@ -168,10 +169,10 @@
     "project": "general",
     "area": "api",
     "title": "Make additive hook registration idempotent",
-    "rule": "Initializers that append global hooks must be idempotent or retain and call the deregister callback before re-registering.",
-    "check": "Did this replace a setter with an additive hook API or register a global hook? If yes, is repeated initialization safe?",
+    "rule": "Initializers that append global hooks must be idempotent or retain and call the deregister callback before re-registering. A script or config plugin that patches a generated file succeeds when its block is already there, and throws only when the anchor is missing.",
+    "check": "Did this replace a setter with an additive hook API, register a global hook, or patch a generated file? If yes, is running it twice safe?",
     "exampleRefs": ["examples/general/gateway-hooks.md#idempotent-response-hooks"],
-    "reviewLearningIds": ["RL-20260506-005", "RL-20260624-009"]
+    "reviewLearningIds": ["RL-20260506-005", "RL-20260624-009", "RL-20261209-003"]
   },
   {
     "id": "API-03",
@@ -215,7 +216,8 @@
       "RL-20260925-003",
       "RL-20261111-002",
       "RL-20261116-001",
-      "RL-20261118-007"
+      "RL-20261118-007",
+      "RL-20261208-006"
     ]
   },
   {
@@ -250,8 +252,8 @@
     "project": "general",
     "area": "data",
     "title": "Preserve chain scope in address-like merges",
-    "rule": "Address-book and Safe-like merge logic must compare entries at the relevant identity granularity, usually address plus chain ID.",
-    "check": "Did this merge contacts, Safes, or address-scoped records? If yes, are non-overlapping chain IDs preserved?",
+    "rule": "Address-book and Safe-like merge logic must compare entries at the relevant identity granularity, usually address plus chain ID. Tokens merge across contracts by symbol only when they are native or trusted, since anyone can deploy a token with any symbol.",
+    "check": "Did this merge contacts, Safes, tokens, or address-scoped records? If yes, are non-overlapping chain IDs preserved, and can an unknown token join a trusted one by its symbol?",
     "exampleRefs": [
       "examples/general/data-integrity.md#per-chain-contact-merges",
       "examples/general/data-integrity.md#compare-addresses-through-sameaddress"
@@ -267,7 +269,8 @@
       "RL-20260909-006",
       "RL-20260922-001",
       "RL-20261021-003",
-      "RL-20261028-005"
+      "RL-20261028-005",
+      "RL-20261208-004"
     ]
   },
   {
@@ -313,8 +316,8 @@
     "project": "general",
     "area": "data",
     "title": "Use the canonical helper, predicate, or constant",
-    "rule": "Before adding a helper, constant, or route builder, search for the existing one (lodash `uniqWith`/`chunk`, shared formatters, `ROUTES`, E2E `TEST_ADDRESSES`/`CHAIN_IDS`) and use it; E2E helpers take hosts from the configured `baseURL`. Bounded or formatted values (tx origin, Safe version, `chainId:address`) go through their helper, not raw serialization or parsing. Domain classifications call the canonical predicate, never an inline copy or a field-presence check that legacy defaults (zero address, 0) fool, and every consumer of a shared check (submit gate, builder, summary) calls the same one. A call site that must bypass a helper keeps its fallbacks.",
-    "check": "Did this add a helper or constant, hardcode a test address, chain ID, or host, or create, parse, or classify a formatted value or domain state? If yes, does an existing helper, constant, or predicate already do it, and does any call site that bypasses one keep its fallbacks?",
+    "rule": "Before adding a helper, constant, or route builder, search for the existing one (lodash `uniqWith`/`chunk`, shared formatters, `ROUTES`, E2E `TEST_ADDRESSES`/`CHAIN_IDS`) and use it; E2E helpers take hosts from the configured `baseURL`. Bounded or formatted values (tx origin, Safe version, `chainId:address`) go through their helper, not raw serialization or parsing. Domain classifications call the canonical predicate, never an inline copy or a field-presence check that legacy defaults (zero address, 0) fool, and every consumer of a shared check (submit gate, builder, summary) calls the same one. A call site that must bypass a helper keeps its fallbacks. A backend error is classified by its status and stable code, never by its message text.",
+    "check": "Did this add a helper or constant, hardcode a test address, chain ID, or host, or create, parse, or classify a formatted value or domain state? If yes, does an existing helper, constant, or predicate already do it, does any call site that bypasses one keep its fallbacks, and is a backend error read by status or code?",
     "exampleRefs": [
       "examples/general/chain-contracts.md#normalize-versions-and-origin",
       "examples/general/testing.md#match-real-gateway-response-shapes-when-intercepting",
@@ -345,7 +348,9 @@
       "RL-20261103-007",
       "RL-20261106-002",
       "RL-20261119-003",
-      "RL-20261130-001"
+      "RL-20261130-001",
+      "RL-20261209-002",
+      "RL-20261209-004"
     ]
   },
   {
@@ -483,7 +488,8 @@
       "RL-20261118-009",
       "RL-20261126-005",
       "RL-20261130-003",
-      "RL-20261202-004"
+      "RL-20261202-004",
+      "RL-20261209-005"
     ]
   },
   {
@@ -528,7 +534,8 @@
       "RL-20261023-006",
       "RL-20261031-001",
       "RL-20261126-001",
-      "RL-20261202-002"
+      "RL-20261202-002",
+      "RL-20261209-006"
     ]
   },
   {
@@ -603,11 +610,11 @@
     "id": "TX-02",
     "project": "web",
     "area": "transactions",
-    "title": "Submit options must stay switchable",
-    "rule": "Tx-flow submit options must not auto-register or set global state in a way that hides alternatives. When the chosen option becomes unavailable at execution time, its error offers an inline switch to an available one rather than cancel-and-retry; loading/error recovery follows STATE-03.",
-    "check": "Did this add or auto-select a tx-flow submit option? If yes, can the user switch away, including when the chosen option fails?",
+    "title": "Submit options must stay switchable and carry what the flow attached",
+    "rule": "Tx-flow submit options must not auto-register or set global state in a way that hides alternatives. When the chosen option becomes unavailable at execution time, its error offers an inline switch to an available one rather than cancel-and-retry; loading/error recovery follows STATE-03. Every option (sign, execute, execute through a role, add to batch, nested signing) carries the data the flow attached, such as a note or a stored request, or is disabled, or tells the user and logs that it was not saved.",
+    "check": "Did this add or auto-select a tx-flow submit option, or attach data to a transaction? If yes, can the user switch away, including when the chosen option fails, and does every option carry the data the flow attached or say that it does not?",
     "exampleRefs": [],
-    "reviewLearningIds": ["RL-20260417-002", "RL-20260608-009"]
+    "reviewLearningIds": ["RL-20260417-002", "RL-20260608-009", "RL-20261209-001"]
   },
   {
     "id": "UX-01",
@@ -686,8 +693,8 @@
     "project": "general",
     "area": "ci",
     "title": "Scope CI concurrency and generated labels to the real target",
-    "rule": "CI concurrency groups and generated deployment labels must include the branch/ref and any static suffixes that affect the real limit. A release run gets its own group and is never cancelled, so a push to the same branch cannot stop it between the tag and the release.",
-    "check": "Did this add or edit workflow concurrency, preview URLs, or DNS labels? If yes, is the real full label/ref scoped correctly, and can a push cancel a release halfway?",
+    "rule": "CI concurrency groups and generated deployment labels must include the branch/ref and any static suffixes that affect the real limit. A release run gets its own group and is never cancelled, so a push to the same branch cannot stop it between the tag and the release. Matrix jobs name their artifacts and report files per job, or a merge step overwrites one with another.",
+    "check": "Did this add or edit workflow concurrency, preview URLs, DNS labels, or matrix artifacts? If yes, is the real full label/ref/job scoped correctly, and can a push cancel a release halfway?",
     "exampleRefs": [
       "examples/general/api-and-packages.md#ci-01-same-repo-guard-for-pullrequesttarget-workflows",
       "examples/general/api-and-packages.md#ci-01-give-releases-their-own-concurrency-group"
@@ -700,7 +707,8 @@
       "RL-20260422-001",
       "RL-20260612-002",
       "RL-20261109-002",
-      "RL-20261202-003"
+      "RL-20261202-003",
+      "RL-20261208-002"
     ]
   },
   {
@@ -887,7 +895,8 @@
       "RL-20260930-008",
       "RL-20261002-006",
       "RL-20261021-012",
-      "RL-20261023-009"
+      "RL-20261023-009",
+      "RL-20261209-008"
     ]
   },
   {
@@ -961,7 +970,7 @@
     "id": "TEST-05",
     "area": "testing",
     "title": "Pick the right test fixture surface: builders for unit tests, MSW fixtures for integration",
-    "rule": "Use Builder.new<T>().with({...}) data for unit tests so the field under test is isolated and randomized data exposes hidden assumptions. Reach for MSW fixtures only when the test mocks the network layer and needs a realistic CGW response. Helpers that derive test data return values the app's validators accept (re-checksum a derived address). Logic that depends on how RTK Query fills its data (arg change, refetch, skip) is tested with the real hook over MSW, never with a mocked query hook. Every request a test triggers has a handler, `.json` and other file paths included, because MSW lets those out without an error.",
+    "rule": "Use Builder.new<T>().with({...}) data for unit tests so the field under test is isolated and randomized data exposes hidden assumptions. Reach for MSW fixtures only when the test mocks the network layer and needs a realistic CGW response. Helpers that derive test data return values the app's validators accept (re-checksum a derived address). Logic that depends on how RTK Query fills its data (arg change, refetch, skip) or on what the gateway answers (status, error body) is tested with the real hook over MSW, never with a mocked query or mutation hook. Every request a test triggers has a handler, `.json` and other file paths included, because MSW lets those out without an error.",
     "check": "Unit tests under `*.test.ts(x)` must not import from `config/test/msw/fixtures/`, and derived test values (addresses) pass the app's own validators, and does a test of query states run the real hook over MSW?",
     "exampleRefs": [
       "examples/general/testing.md#builders-vs-msw-fixtures",
@@ -1173,7 +1182,8 @@
       "RL-20261022-003",
       "RL-20261023-003",
       "RL-20261030-001",
-      "RL-20261111-006"
+      "RL-20261111-006",
+      "RL-20261209-011"
     ],
     "project": "web"
   },
@@ -1181,7 +1191,7 @@
     "id": "DATA-06",
     "area": "data",
     "title": "Normalize shared identifiers and keys one way",
-    "rule": "Every consumer of the same identifier or input (selector, hook, persistence, validator, submit guard, payload) normalizes it identically (`getAddress`, `toLowerCase`, `trim`); divergent normalization fragments caches and lets validation pass a value submit rejects. Compare addresses with `sameAddress`, never `===` or `toLowerCase()`, and key maps by the normalized address, but render the user's casing where users compare characters by eye. Amounts compare in base units (`BigInt` wei), never as locale-formatted display strings. A cache, dedup, or list `key` covers every input that changes or distinguishes the value, consumers sharing a cached result pass identical query args, and persisted RTK cache keys use the runtime's exact serialization.",
+    "rule": "Every consumer of the same identifier or input (selector, hook, persistence, validator, submit guard, payload) normalizes it identically (`getAddress`, `toLowerCase`, `trim`); divergent normalization fragments caches and lets validation pass a value submit rejects. Compare addresses with `sameAddress`, never `===` or `toLowerCase()`, and key maps by the normalized address, but render the user's casing where users compare characters by eye. Amounts compare and sum in base units (`BigInt`, scaled to common decimals), never as floats or locale-formatted display strings. A cache, dedup, or list `key` covers every input that changes or distinguishes the value, consumers sharing a cached result pass identical query args, and persisted RTK cache keys use the runtime's exact serialization.",
     "check": "Did this compare or consume an address, identifier, amount, or user input, or build a cache, dedup, or list key, query args, or persisted cache path? If yes, does it normalize like every other consumer (`sameAddress` for addresses), and does the key cover every input and match the runtime serialization?",
     "exampleRefs": [
       "examples/general/data-integrity.md#normalize-rtk-query-cache-keys-at-one-place",
@@ -1207,7 +1217,8 @@
       "RL-20260930-001",
       "RL-20260302-001",
       "RL-20261014-004",
-      "RL-20261022-004"
+      "RL-20261022-004",
+      "RL-20261208-003"
     ],
     "project": "general"
   },
@@ -1225,7 +1236,7 @@
     "id": "WEB-07",
     "area": "auth",
     "title": "Handle the loading tri-state of feature-flag hooks",
-    "rule": "Flag and gate hooks return `undefined` while config loads; never coerce it with `?? false`. Treat it as still resolving (wait, show a loader, or allow until known), branch on `=== true`/`=== false`, and have callers consume the loading state. A gate escape hatch re-checks `isAuthenticated` so it cannot bypass the gate after sign-in. The flag-off path keeps pre-feature behaviour, and every visible change of an unlaunched feature sits behind its own flag. A guard or redirect into a flagged flow checks every flag the destination needs, or it loops or strands the user. A flag read where the URL holds no Safe (Workspace pages) is `GLOBAL`, since a per-chain flag would follow the wallet's chain.",
+    "rule": "Flag and gate hooks return `undefined` while config loads; never coerce it with `?? false`. Treat it as still resolving (wait, show a loader, or allow until known), branch on `=== true`/`=== false`, and have callers consume the loading state. A gate escape hatch re-checks `isAuthenticated` so it cannot bypass the gate after sign-in. The flag-off path keeps pre-feature behaviour, and every visible change of an unlaunched feature, and every entry it adds to a shared trust list or classifier, sits behind its own flag. A guard or redirect into a flagged flow checks every flag the destination needs, or it loops or strands the user. A flag read where the URL holds no Safe (Workspace pages) is `GLOBAL`, since a per-chain flag would follow the wallet's chain.",
     "check": "Did this read a flag or gate hook? If yes, is `undefined` handled as loading rather than false, can a premature decision lose `next`, flash the wrong UI, or bypass the gate, is every visible change behind the flag with the flag-off path unchanged, does a redirect into the flow check the same flags as its destination, and is a flag read without a Safe in the URL global?",
     "exampleRefs": ["examples/general/gateway-hooks.md#web-07-handle-the-loading-tri-state-of-feature-flags"],
     "reviewLearningIds": [
@@ -1241,7 +1252,9 @@
       "RL-20260609-005",
       "RL-20261117-004",
       "RL-20261120-001",
-      "RL-20261130-002"
+      "RL-20261130-002",
+      "RL-20261207-002",
+      "RL-20261210-001"
     ],
     "project": "web"
   },
@@ -1249,8 +1262,8 @@
     "id": "CODE-06",
     "area": "abstractions",
     "title": "Own the lifecycle of async work",
-    "rule": "An async call outside normal awaited control flow (an `onClick={asyncFn}`, a cleanup `disconnect()`, a background effect, a clipboard read) is awaited in a `try/catch` or an IIFE that handles rejection, even when an error state already renders, unless the callee already catches and logs. Timers and awaited calls that set state afterwards are cleared or guarded on unmount, and a run that a newer run superseded applies nothing (the cleanup sets a cancelled flag). Copies of one entity from several requests are ordered by the server's timestamp, not by arrival.",
-    "check": "Did this add an async call, timer, or awaited state update in a handler, effect, or hook? If yes, is rejection handled, and is it cleared or guarded on unmount and ignored once a newer run supersedes it?",
+    "rule": "An async call outside normal awaited control flow (an `onClick={asyncFn}`, a cleanup `disconnect()`, a background effect, a clipboard read) is awaited in a `try/catch` or an IIFE that handles rejection, even when an error state already renders, unless the callee already catches and logs. Timers and awaited calls that set state afterwards are cleared or guarded on unmount, and a run that a newer run superseded applies nothing (the cleanup sets a cancelled flag). Copies of one entity from several requests are ordered by the server's timestamp, not by arrival. A result on screen is hidden as soon as its inputs change, not only replaced when the next run ends.",
+    "check": "Did this add an async call, timer, or awaited state update in a handler, effect, or hook? If yes, is rejection handled, is it cleared or guarded on unmount and ignored once a newer run supersedes it, and does a result disappear when its inputs change?",
     "exampleRefs": ["examples/general/gateway-hooks.md#code-06-await-or-catch-fire-and-forget-async"],
     "reviewLearningIds": [
       "RL-20260522-002",
@@ -1262,7 +1275,8 @@
       "RL-20260806-006",
       "RL-20261021-004",
       "RL-20261029-004",
-      "RL-20261119-001"
+      "RL-20261119-001",
+      "RL-20261207-004"
     ],
     "project": "general"
   },
@@ -1301,11 +1315,12 @@
     "id": "SEC-02",
     "area": "security",
     "title": "Gate destructive operations on a confirmed cause",
-    "rule": "Irreversible operations (deleting a key, wiping a signer, removing persisted data) run only on their specific confirmed cause, never on a falsy result or any caught error; a helper that returns `undefined` for both cancellation and true loss distinguishes them and keeps the error path for the ambiguous case. Existing data stays until its replacement is durably stored. A loading, failed, or skipped read (an empty config list, a `''` chainId) is unknown, not empty: wholesale writes and removals wait for a successful read, enforced in the shared write hook, and a terminal status (deleted) needs its definitive signal.",
-    "check": "Did this add a destructive or wholesale-replacing write? If yes, does it fire only on its confirmed cause, keep existing data until the replacement is committed, and wait for a successful read rather than treating unknown as empty?",
+    "rule": "Irreversible operations (deleting a key, wiping a signer, removing persisted data) run only on their specific confirmed cause, never on a falsy result or any caught error; a helper that returns `undefined` for both cancellation and true loss distinguishes them and keeps the error path for the ambiguous case. Existing data stays until its replacement is durably stored. A loading, failed, or skipped read (an empty config list, a `''` chainId) is unknown, not empty: wholesale writes and removals wait for a successful read, enforced in the shared write hook, and a terminal status (deleted) needs its definitive signal. A fallback that resends without part of the user's input runs only on the statuses that refuse that part, and reports the loss after the resend succeeded.",
+    "check": "Did this add a destructive or wholesale-replacing write? If yes, does it fire only on its confirmed cause, keep existing data until the replacement is committed, wait for a successful read rather than treating unknown as empty, and does a fallback drop user input only when that input was refused?",
     "exampleRefs": [
       "examples/general/data-integrity.md#sec-02-gate-destructive-operations-on-a-confirmed-cause",
-      "examples/general/data-integrity.md#sec-02-treat-an-unread-source-as-unknown-before-a-wholesale-write"
+      "examples/general/data-integrity.md#sec-02-treat-an-unread-source-as-unknown-before-a-wholesale-write",
+      "examples/general/data-integrity.md#sec-02-drop-the-note-only-when-the-note-was-refused"
     ],
     "reviewLearningIds": [
       "RL-20260528-001",
@@ -1316,7 +1331,8 @@
       "RL-20260930-004",
       "RL-20260928-002",
       "RL-20261111-001",
-      "RL-20261123-001"
+      "RL-20261123-001",
+      "RL-20261208-001"
     ],
     "project": "general"
   },
@@ -1364,10 +1380,10 @@
     "project": "general",
     "area": "security",
     "title": "Allowlist backend-supplied fund recipients before signing",
-    "rule": "Transaction parameters that come back from a backend and get signed (refund/fee receiver, payee, spender) must be checked against a client-side allowlist on every signing path, rejecting on mismatch and reporting it to telemetry, so a compromised or misconfigured backend cannot redirect funds.",
-    "check": "Does this sign or propose a transaction with a recipient, spender, or fee receiver supplied by a backend? If yes, is it checked against a client-side allowlist on every signer's path?",
+    "rule": "Transaction parameters that come back from a backend and get signed (refund/fee receiver, payee, spender, the contract being called) must be checked against a client-side allowlist on every signing path, rejecting on mismatch and reporting it to telemetry, so a compromised or misconfigured backend cannot redirect funds.",
+    "check": "Does this sign or propose a transaction with a recipient, spender, fee receiver, or call target supplied by a backend? If yes, is it checked against a client-side allowlist on every signer's path?",
     "exampleRefs": ["examples/general/transactions.md#allowlist-backend-supplied-receivers-before-signing"],
-    "reviewLearningIds": ["RL-20260608-006"]
+    "reviewLearningIds": ["RL-20260608-006", "RL-20261207-003"]
   },
   {
     "id": "TYPE-01",
@@ -1417,7 +1433,8 @@
       "RL-20260908-001",
       "RL-20260930-007",
       "RL-20261008-001",
-      "RL-20261125-002"
+      "RL-20261125-002",
+      "RL-20261208-005"
     ]
   },
   {
@@ -1461,7 +1478,8 @@
       "RL-20261029-006",
       "RL-20261023-007",
       "RL-20260415-008",
-      "RL-20261126-003"
+      "RL-20261126-003",
+      "RL-20261209-007"
     ]
   },
   {
@@ -1553,7 +1571,7 @@
     "rule": "A required check gated by a change filter reports a skip as a pass, so its path lists cover every input the job reads (shared `config/**`, root tooling such as `.prettierrc`, `turbo.json`, `yarn.config.cjs`), change detection matches every file type the job checks and a renamed file's old path (`previous_filename`) as well as its new one, and a spec filter or shard plan that selects nothing fails. An incremental upload (Argos `--subset`) becomes a full one when inputs were removed, since a subset ignores removals, and a required status an external service posts is backed by a `result` job that fails when the work behind it fails. A best-effort step (deploy events, notifications) cannot fail the run: GitHub runs `run:` steps with `bash -e`, so guard each command substitution (`|| VAR=\"\"`) or `set +e` with a one-line why.",
     "check": "Did this add or change a path filter, change detector, test selection, or best-effort CI step? If yes, can a skipped, empty, or partial run report green or leave an external status pending, and can a best-effort failure turn the run red?",
     "exampleRefs": ["examples/general/api-and-packages.md#ci-05-match-a-renamed-files-old-path-too"],
-    "reviewLearningIds": ["RL-20261029-001", "RL-20261029-002", "RL-20261105-001", "RL-20261126-002"]
+    "reviewLearningIds": ["RL-20261029-001", "RL-20261029-002", "RL-20261105-001", "RL-20261126-002", "RL-20261209-009"]
   },
   {
     "id": "CI-06",
@@ -1586,5 +1604,15 @@
     "check": "Did this add a Playwright test or step? If yes, does it repeat what a component test can show, or a flow another journey already runs?",
     "exampleRefs": [],
     "reviewLearningIds": ["RL-20261119-004"]
+  },
+  {
+    "id": "TX-06",
+    "project": "general",
+    "area": "transactions",
+    "title": "Show the signer exactly what is signed",
+    "rule": "A review, summary or label that a signer reads is decoded from the data to be signed, never from form state. It names a call only when target, operation and function all match what the name says (a delegate call is never a plain one), and a call it does not recognise keeps the generic details with its value, operation and parameters. Permissions are shown as they are enforced (recipients per token, not two flat lists), and the same transaction gets the same review from every entry point.",
+    "check": "Did this add or change a review, summary, label or decoder that a signer reads? If yes, is it derived from the signed data, does a name depend on target, operation and function rather than the selector alone, and does every other call stay visible on each surface that signs it?",
+    "exampleRefs": ["examples/general/transactions.md#tx-06-a-label-needs-target-operation-and-function"],
+    "reviewLearningIds": ["RL-20261207-001"]
   }
 ]

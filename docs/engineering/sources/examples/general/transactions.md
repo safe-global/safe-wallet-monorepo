@@ -200,3 +200,26 @@ return { limits: isFresh ? currentData : undefined, loading: !isFresh && !isErro
 ### Why
 
 `isLoading` covers the first load only. The new limit is computed from the old one, so a stale read ends up in the signed amount.
+
+## TX-06 — A label needs target, operation and function
+
+Source: PR #9849 (RL-20261207-001)
+
+### Avoid
+
+```ts
+// any contract, and even a delegate call, gets the trusted name
+const label = isGuardSelector(call.data) ? 'Policy guard' : undefined
+```
+
+### Prefer
+
+```ts
+const isGuardCall = call.operation === OperationType.Call && isPolicyGuardOnChain(chainId, call.to)
+const label = isGuardCall && isGuardSelector(call.data) ? 'Policy guard' : undefined
+// without a label the row shows contract, value, operation and parameters
+```
+
+### Why
+
+A selector says nothing about where a call goes, and a delegate call runs foreign code on the Safe's own storage. A signer trusts the name and stops reading.

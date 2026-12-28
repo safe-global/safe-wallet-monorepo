@@ -29,7 +29,7 @@
 | [`TEST-03`](#test-03) | Test the pure transformation separately from orchestration | general / testing |
 | [`TEST-04`](#test-04) | Moved behavior needs replacement coverage and matching mocks | general / testing |
 | [`TX-01`](#tx-01) | Preserve immutable transaction identity | web / transactions |
-| [`TX-02`](#tx-02) | Submit options must stay switchable | web / transactions |
+| [`TX-02`](#tx-02) | Submit options must stay switchable and carry what the flow attached | web / transactions |
 | [`UX-01`](#ux-01) | Constrained text must truncate or wrap intentionally | web / ui |
 | [`UX-02`](#ux-02) | Local rows need local actions | web / ui |
 | [`OBS-01`](#obs-01) | Promote telemetry only when user impact justifies it | web / observability |
@@ -86,6 +86,7 @@
 | [`CI-06`](#ci-06) | Keep PR-controlled runs out of caches that trusted builds restore | general / ci |
 | [`CI-07`](#ci-07) | Prove a lint restriction catches every form of the violation | general / ci |
 | [`TEST-08`](#test-08) | Test at the lowest level that can show the behaviour | web / testing |
+| [`TX-06`](#tx-06) | Show the signer exactly what is signed | general / transactions |
 
 ---
 
@@ -815,7 +816,7 @@ unauthenticated so they re-login.
 <a id="api-01"></a>
 ### `API-01` Search consumers when removing or changing public exports
 
-> **general** · api · 2 examples · ↩ `RL-20260410-002` · `RL-20260428-003` · `RL-20260506-003` · `RL-20260611-009` · `RL-20260625-001` · `RL-20260702-006` · `RL-20260805-003` · `RL-20260820-007` · `RL-20260921-002` · `RL-20260930-009` · `RL-20260929-005` · `RL-20261008-008` · `RL-20261009-003` · `RL-20261014-003` · `RL-20261021-008` · `RL-20261023-002` · `RL-20261027-010` · `RL-20261102-002` · `RL-20261118-002`
+> **general** · api · 2 examples · ↩ `RL-20260410-002` · `RL-20260428-003` · `RL-20260506-003` · `RL-20260611-009` · `RL-20260625-001` · `RL-20260702-006` · `RL-20260805-003` · `RL-20260820-007` · `RL-20260921-002` · `RL-20260930-009` · `RL-20260929-005` · `RL-20261008-008` · `RL-20261009-003` · `RL-20261014-003` · `RL-20261021-008` · `RL-20261023-002` · `RL-20261027-010` · `RL-20261102-002` · `RL-20261118-002` · `RL-20261209-010`
 
 **📜 Rule**\
 Removing or changing a public export, hook return field, endpoint, compatibility API, URL-served asset, or visible copy that tests assert requires updating all tests, E2E helpers, and consumers in the same change. A drop-in replacement for a component or framework helper keeps the original's props, failure handling, and timing. Every prop, field, export, or branch a change adds has a consumer that can reach it; dead code is deleted, not commented out.
@@ -915,13 +916,13 @@ const LazyComponent = lazy(() =>
 <a id="api-02"></a>
 ### `API-02` Make additive hook registration idempotent
 
-> **general** · api · 1 example · ↩ `RL-20260506-005` · `RL-20260624-009`
+> **general** · api · 1 example · ↩ `RL-20260506-005` · `RL-20260624-009` · `RL-20261209-003`
 
 **📜 Rule**\
-Initializers that append global hooks must be idempotent or retain and call the deregister callback before re-registering.
+Initializers that append global hooks must be idempotent or retain and call the deregister callback before re-registering. A script or config plugin that patches a generated file succeeds when its block is already there, and throws only when the anchor is missing.
 
 **✅ Check**\
-> Did this replace a setter with an additive hook API or register a global hook? If yes, is repeated initialization safe?
+> Did this replace a setter with an additive hook API, register a global hook, or patch a generated file? If yes, is running it twice safe?
 
 <details>
 <summary><strong>💡 Example</strong> — <code>examples/general/gateway-hooks.md</code> § <em>idempotent-response-hooks</em></summary>
@@ -1068,7 +1069,7 @@ Hand-edited generated types vanish on the next codegen run, breaking every consu
 <a id="rtk-01"></a>
 ### `RTK-01` Handle RTK mutation results explicitly
 
-> **general** · state · 2 examples · ↩ `RL-20260407-004` · `RL-20260505-004` · `RL-20260527-001` · `RL-20260611-001` · `RL-20260909-007` · `RL-20260925-003` · `RL-20261111-002` · `RL-20261116-001` · `RL-20261118-007`
+> **general** · state · 2 examples · ↩ `RL-20260407-004` · `RL-20260505-004` · `RL-20260527-001` · `RL-20260611-001` · `RL-20260909-007` · `RL-20260925-003` · `RL-20261111-002` · `RL-20261116-001` · `RL-20261118-007` · `RL-20261208-006`
 
 **📜 Rule**\
 RTK mutation triggers resolve with a result object: `.unwrap()` or check `result.error` before showing success or updating local state. Until the post-mutation refetch settles the cache still holds the old value, so derive `dirty`/can-submit from a local saved baseline or an `awaitingCacheSync` flag, not the cache, or a duplicate submit re-enables. A mutation dispatched by hand (`endpoint.initiate()`) is `reset()` once read, or runs through the generated hook, so its results, tokens included, do not pile up in the store.
@@ -1265,13 +1266,13 @@ Add a validity guard on the ID itself to the `skip` predicate.
 <a id="data-01"></a>
 ### `DATA-01` Preserve chain scope in address-like merges
 
-> **general** · data · 2 examples · ↩ `RL-20260223-001` · `RL-20260313-010` · `RL-20260323-001` · `RL-20260415-003` · `RL-20260505-002` · `RL-20260505-005` · `RL-20260720-004` · `RL-20260909-006` · `RL-20260922-001` · `RL-20261021-003` · `RL-20261028-005`
+> **general** · data · 2 examples · ↩ `RL-20260223-001` · `RL-20260313-010` · `RL-20260323-001` · `RL-20260415-003` · `RL-20260505-002` · `RL-20260505-005` · `RL-20260720-004` · `RL-20260909-006` · `RL-20260922-001` · `RL-20261021-003` · `RL-20261028-005` · `RL-20261208-004`
 
 **📜 Rule**\
-Address-book and Safe-like merge logic must compare entries at the relevant identity granularity, usually address plus chain ID.
+Address-book and Safe-like merge logic must compare entries at the relevant identity granularity, usually address plus chain ID. Tokens merge across contracts by symbol only when they are native or trusted, since anyone can deploy a token with any symbol.
 
 **✅ Check**\
-> Did this merge contacts, Safes, or address-scoped records? If yes, are non-overlapping chain IDs preserved?
+> Did this merge contacts, Safes, tokens, or address-scoped records? If yes, are non-overlapping chain IDs preserved, and can an unknown token join a trusted one by its symbol?
 
 <details>
 <summary><strong>💡 Example 1 of 2</strong> — <code>examples/general/data-integrity.md</code> § <em>per-chain-contact-merges</em></summary>
@@ -1608,13 +1609,13 @@ The original `positions: []` patch made portfolio errors look like known-empty; 
 <a id="data-04"></a>
 ### `DATA-04` Use the canonical helper, predicate, or constant
 
-> **general** · data · 4 examples · ↩ `RL-20260220-003` · `RL-20260331-002` · `RL-20260402-002` · `RL-20260416-001` · `RL-20260423-001` · `RL-20260605-012` · `RL-20260604-003` · `RL-20260608-007` · `RL-20260615-004` · `RL-20260612-004` · `RL-20260619-001` · `RL-20260713-004` · `RL-20260722-002` · `RL-20260812-001` · `RL-20260930-001` · `RL-20261008-002` · `RL-20261014-001` · `RL-20261020-005` · `RL-20261027-007` · `RL-20261103-003` · `RL-20261103-007` · `RL-20261106-002` · `RL-20261119-003` · `RL-20261130-001`
+> **general** · data · 4 examples · ↩ `RL-20260220-003` · `RL-20260331-002` · `RL-20260402-002` · `RL-20260416-001` · `RL-20260423-001` · `RL-20260605-012` · `RL-20260604-003` · `RL-20260608-007` · `RL-20260615-004` · `RL-20260612-004` · `RL-20260619-001` · `RL-20260713-004` · `RL-20260722-002` · `RL-20260812-001` · `RL-20260930-001` · `RL-20261008-002` · `RL-20261014-001` · `RL-20261020-005` · `RL-20261027-007` · `RL-20261103-003` · `RL-20261103-007` · `RL-20261106-002` · `RL-20261119-003` · `RL-20261130-001` · `RL-20261209-002` · `RL-20261209-004`
 
 **📜 Rule**\
-Before adding a helper, constant, or route builder, search for the existing one (lodash `uniqWith`/`chunk`, shared formatters, `ROUTES`, E2E `TEST_ADDRESSES`/`CHAIN_IDS`) and use it; E2E helpers take hosts from the configured `baseURL`. Bounded or formatted values (tx origin, Safe version, `chainId:address`) go through their helper, not raw serialization or parsing. Domain classifications call the canonical predicate, never an inline copy or a field-presence check that legacy defaults (zero address, 0) fool, and every consumer of a shared check (submit gate, builder, summary) calls the same one. A call site that must bypass a helper keeps its fallbacks.
+Before adding a helper, constant, or route builder, search for the existing one (lodash `uniqWith`/`chunk`, shared formatters, `ROUTES`, E2E `TEST_ADDRESSES`/`CHAIN_IDS`) and use it; E2E helpers take hosts from the configured `baseURL`. Bounded or formatted values (tx origin, Safe version, `chainId:address`) go through their helper, not raw serialization or parsing. Domain classifications call the canonical predicate, never an inline copy or a field-presence check that legacy defaults (zero address, 0) fool, and every consumer of a shared check (submit gate, builder, summary) calls the same one. A call site that must bypass a helper keeps its fallbacks. A backend error is classified by its status and stable code, never by its message text.
 
 **✅ Check**\
-> Did this add a helper or constant, hardcode a test address, chain ID, or host, or create, parse, or classify a formatted value or domain state? If yes, does an existing helper, constant, or predicate already do it, and does any call site that bypasses one keep its fallbacks?
+> Did this add a helper or constant, hardcode a test address, chain ID, or host, or create, parse, or classify a formatted value or domain state? If yes, does an existing helper, constant, or predicate already do it, does any call site that bypasses one keep its fallbacks, and is a backend error read by status or code?
 
 <details>
 <summary><strong>💡 Example 1 of 4</strong> — <code>examples/general/chain-contracts.md</code> § <em>normalize-versions-and-origin</em></summary>
@@ -2110,7 +2111,7 @@ Each row also renders a mobile copy of the buttons that CSS hides on desktop. Co
 <a id="test-01"></a>
 ### `TEST-01` Assertions must fail on the regression they claim to cover
 
-> **general** · testing · 11 examples · ↩ `RL-20260217-001` · `RL-20260218-004` · `RL-20260303-010` · `RL-20260318-002` · `RL-20260331-005` · `RL-20260408-001` · `RL-20260408-002` · `RL-20260409-002` · `RL-20260423-002` · `RL-20260506-006` · `RL-20260608-005` · `RL-20260602-002` · `RL-20260609-001` · `RL-20260624-005` · `RL-20260803-003` · `RL-20260806-003` · `RL-20260820-008` · `RL-20260826-002` · `RL-20260911-002` · `RL-20260925-002` · `RL-20261002-003` · `RL-20261012-001` · `RL-20261022-006` · `RL-20261026-002` · `RL-20261029-005` · `RL-20261030-003` · `RL-20261102-001` · `RL-20261103-006` · `RL-20261103-008` · `RL-20261109-003` · `RL-20261118-009` · `RL-20261126-005` · `RL-20261130-003` · `RL-20261202-004`
+> **general** · testing · 11 examples · ↩ `RL-20260217-001` · `RL-20260218-004` · `RL-20260303-010` · `RL-20260318-002` · `RL-20260331-005` · `RL-20260408-001` · `RL-20260408-002` · `RL-20260409-002` · `RL-20260423-002` · `RL-20260506-006` · `RL-20260608-005` · `RL-20260602-002` · `RL-20260609-001` · `RL-20260624-005` · `RL-20260803-003` · `RL-20260806-003` · `RL-20260820-008` · `RL-20260826-002` · `RL-20260911-002` · `RL-20260925-002` · `RL-20261002-003` · `RL-20261012-001` · `RL-20261022-006` · `RL-20261026-002` · `RL-20261029-005` · `RL-20261030-003` · `RL-20261102-001` · `RL-20261103-006` · `RL-20261103-008` · `RL-20261109-003` · `RL-20261118-009` · `RL-20261126-005` · `RL-20261130-003` · `RL-20261202-004` · `RL-20261209-005`
 
 **📜 Rule**\
 Assertions and fixtures must fail loudly when the behavior or fixture data they rely on disappears, and only then: E2E and component-test helpers assert only what the user sees or the navigation that follows, not implementation details such as a link `href` or `aria-expanded`. Timed behaviour is asserted on the fake clock, never against a real delay, and an absence (not called, not shown) only after a positive sign that it had its chance to happen. An E2E journey asserts each action's exact result (status, count) on the open page, not only in the backend or after a reload.
@@ -2525,7 +2526,7 @@ A reload hides a page that never updates, and a visible row says nothing about i
 <a id="test-02"></a>
 ### `TEST-02` New branch logic needs branch-specific tests
 
-> **general** · testing · 2 examples · ↩ `RL-20260318-001` · `RL-20260324-001` · `RL-20260327-004` · `RL-20260407-001` · `RL-20260417-001` · `RL-20260420-002` · `RL-20260428-002` · `RL-20260429-001` · `RL-20260430-001` · `RL-20260430-002` · `RL-20260504-001` · `RL-20260505-002` · `RL-20260505-006` · `RL-20260506-002` · `RL-20260605-009` · `RL-20260609-005` · `RL-20260624-006` · `RL-20260630-001` · `RL-20260806-008` · `RL-20260813-002` · `RL-20260820-006` · `RL-20260909-003` · `RL-20260921-005` · `RL-20261001-002` · `RL-20261002-003` · `RL-20261013-001` · `RL-20261022-005` · `RL-20261023-006` · `RL-20261031-001` · `RL-20261126-001` · `RL-20261202-002`
+> **general** · testing · 2 examples · ↩ `RL-20260318-001` · `RL-20260324-001` · `RL-20260327-004` · `RL-20260407-001` · `RL-20260417-001` · `RL-20260420-002` · `RL-20260428-002` · `RL-20260429-001` · `RL-20260430-001` · `RL-20260430-002` · `RL-20260504-001` · `RL-20260505-002` · `RL-20260505-006` · `RL-20260506-002` · `RL-20260605-009` · `RL-20260609-005` · `RL-20260624-006` · `RL-20260630-001` · `RL-20260806-008` · `RL-20260813-002` · `RL-20260820-006` · `RL-20260909-003` · `RL-20260921-005` · `RL-20261001-002` · `RL-20261002-003` · `RL-20261013-001` · `RL-20261022-005` · `RL-20261023-006` · `RL-20261031-001` · `RL-20261126-001` · `RL-20261202-002` · `RL-20261209-006`
 
 **📜 Rule**\
 New skip, hydration, merge-priority, permission, compatibility, and conditional-rendering branches need focused tests that exercise the new branch, not only the happy path. A line that only wires existing pieces (a call argument, a prop, a provider mount, a cleanup call) has a test that fails when it is deleted.
@@ -2916,15 +2917,15 @@ Existing queued or rejection transactions must not allow edits that change the t
 ---
 
 <a id="tx-02"></a>
-### `TX-02` Submit options must stay switchable
+### `TX-02` Submit options must stay switchable and carry what the flow attached
 
-> **web** · transactions · ↩ `RL-20260417-002` · `RL-20260608-009`
+> **web** · transactions · ↩ `RL-20260417-002` · `RL-20260608-009` · `RL-20261209-001`
 
 **📜 Rule**\
-Tx-flow submit options must not auto-register or set global state in a way that hides alternatives. When the chosen option becomes unavailable at execution time, its error offers an inline switch to an available one rather than cancel-and-retry; loading/error recovery follows STATE-03.
+Tx-flow submit options must not auto-register or set global state in a way that hides alternatives. When the chosen option becomes unavailable at execution time, its error offers an inline switch to an available one rather than cancel-and-retry; loading/error recovery follows STATE-03. Every option (sign, execute, execute through a role, add to batch, nested signing) carries the data the flow attached, such as a note or a stored request, or is disabled, or tells the user and logs that it was not saved.
 
 **✅ Check**\
-> Did this add or auto-select a tx-flow submit option? If yes, can the user switch away, including when the chosen option fails?
+> Did this add or auto-select a tx-flow submit option, or attach data to a transaction? If yes, can the user switch away, including when the chosen option fails, and does every option carry the data the flow attached or say that it does not?
 
 ---
 
@@ -3157,13 +3158,13 @@ Repeated negative lookups that are expected and stable should be cached with cle
 <a id="ci-01"></a>
 ### `CI-01` Scope CI concurrency and generated labels to the real target
 
-> **general** · ci · 2 examples · ↩ `RL-20260302-002` · `RL-20260318-008` · `RL-20260326-003` · `RL-20260407-002` · `RL-20260422-001` · `RL-20260612-002` · `RL-20261109-002` · `RL-20261202-003`
+> **general** · ci · 2 examples · ↩ `RL-20260302-002` · `RL-20260318-008` · `RL-20260326-003` · `RL-20260407-002` · `RL-20260422-001` · `RL-20260612-002` · `RL-20261109-002` · `RL-20261202-003` · `RL-20261208-002`
 
 **📜 Rule**\
-CI concurrency groups and generated deployment labels must include the branch/ref and any static suffixes that affect the real limit. A release run gets its own group and is never cancelled, so a push to the same branch cannot stop it between the tag and the release.
+CI concurrency groups and generated deployment labels must include the branch/ref and any static suffixes that affect the real limit. A release run gets its own group and is never cancelled, so a push to the same branch cannot stop it between the tag and the release. Matrix jobs name their artifacts and report files per job, or a merge step overwrites one with another.
 
 **✅ Check**\
-> Did this add or edit workflow concurrency, preview URLs, or DNS labels? If yes, is the real full label/ref scoped correctly, and can a push cancel a release halfway?
+> Did this add or edit workflow concurrency, preview URLs, DNS labels, or matrix artifacts? If yes, is the real full label/ref/job scoped correctly, and can a push cancel a release halfway?
 
 <details>
 <summary><strong>💡 Example 1 of 2</strong> — <code>examples/general/api-and-packages.md</code> § <em>ci-01-same-repo-guard-for-pullrequesttarget-workflows</em></summary>
@@ -3837,7 +3838,7 @@ consumer parses: no trailing slash on origin entries.
 <a id="ux-03"></a>
 ### `UX-03` Visible behaviour changes are deliberate and confirmed
 
-> **general** · ui · ↩ `RL-20260302-003` · `RL-20260318-010` · `RL-20260410-004` · `RL-20260604-004` · `RL-20260908-002` · `RL-20260420-004` · `RL-20260619-002` · `RL-20260930-008` · `RL-20261002-006` · `RL-20261021-012` · `RL-20261023-009`
+> **general** · ui · ↩ `RL-20260302-003` · `RL-20260318-010` · `RL-20260410-004` · `RL-20260604-004` · `RL-20260908-002` · `RL-20260420-004` · `RL-20260619-002` · `RL-20260930-008` · `RL-20261002-006` · `RL-20261021-012` · `RL-20261023-009` · `RL-20261209-008`
 
 **📜 Rule**\
 A visible change the code does not mechanically imply (balances, disabled actions, copy, navigation, flows) cites the product or design decision, including copy that departs from the design file. Replacing shared chrome (topbar, sidebar, layout) or an existing input or control starts from a feature delta against the old one: carry forward the icons, indicators, entry points, row actions, test IDs, and input behaviour users rely on, and document each deliberate removal.
@@ -4089,7 +4090,7 @@ A stored id compared with the current one survives leaving and reopening the sam
 > **web** · testing · 2 examples · ↩ `RL-20260313-002` · `RL-20260713-005` · `RL-20260716-009` · `RL-20260803-001` · `RL-20260811-004` · `RL-20260826-001` · `RL-20260916-003` · `RL-20261028-004` · `RL-20261118-008` · `RL-20260811-006` · `RL-20261126-004`
 
 **📜 Rule**\
-Use Builder.new<T>().with({...}) data for unit tests so the field under test is isolated and randomized data exposes hidden assumptions. Reach for MSW fixtures only when the test mocks the network layer and needs a realistic CGW response. Helpers that derive test data return values the app's validators accept (re-checksum a derived address). Logic that depends on how RTK Query fills its data (arg change, refetch, skip) is tested with the real hook over MSW, never with a mocked query hook. Every request a test triggers has a handler, `.json` and other file paths included, because MSW lets those out without an error.
+Use Builder.new<T>().with({...}) data for unit tests so the field under test is isolated and randomized data exposes hidden assumptions. Reach for MSW fixtures only when the test mocks the network layer and needs a realistic CGW response. Helpers that derive test data return values the app's validators accept (re-checksum a derived address). Logic that depends on how RTK Query fills its data (arg change, refetch, skip) or on what the gateway answers (status, error body) is tested with the real hook over MSW, never with a mocked query or mutation hook. Every request a test triggers has a handler, `.json` and other file paths included, because MSW lets those out without an error.
 
 **✅ Check**\
 > Unit tests under `*.test.ts(x)` must not import from `config/test/msw/fixtures/`, and derived test values (addresses) pass the app's own validators, and does a test of query states run the real hook over MSW?
@@ -4897,7 +4898,7 @@ When the user picks 'Auto' for theme/appearance, forward that to the native API 
 <a id="e2e-02"></a>
 ### `E2E-02` Put E2E waits, timeouts, and failure hooks where they take effect
 
-> **web** · e2e · 2 examples · ↩ `RL-20260218-001` · `RL-20260612-001` · `RL-20260918-001` · `RL-20261022-002` · `RL-20261022-003` · `RL-20261023-003` · `RL-20261030-001` · `RL-20261111-006`
+> **web** · e2e · 2 examples · ↩ `RL-20260218-001` · `RL-20260612-001` · `RL-20260918-001` · `RL-20261022-002` · `RL-20261022-003` · `RL-20261023-003` · `RL-20261030-001` · `RL-20261111-006` · `RL-20261209-011`
 
 **📜 Rule**\
 Cypress retries the command, not the chained assertion, so timeouts must go on `cy.get(..., { timeout })`/`cy.contains(..., { timeout })` — passing timeout into `should()` or `expect()` does nothing. A test's own time budget must cover the sum of its inner waits (`test.slow()` or an explicit test timeout). A journey opens a page only after every seeded value the page reads is indexed, polling the same request variant (query params) the page sends, Transaction Service first and then CGW, since CGW caches an early empty response. A wait for something to disappear first waits for a positive signal that it appeared or that the work finished, or it passes at once. Failure-only diagnostics attach in fixture teardown or `afterEach`; inside the test body `testInfo.status` is still `passed`. The global step timeout stays tight: a step measured slower gets its own timeout with a one-line reason. Setup that runs on every page load (`addInitScript`) is registered once and reads switchable state, since several init scripts run in an undefined order.
@@ -4971,10 +4972,10 @@ Before the analysis starts there is no skeleton, so the negative wait passes at 
 <a id="data-06"></a>
 ### `DATA-06` Normalize shared identifiers and keys one way
 
-> **general** · data · 4 examples · ↩ `RL-20260218-002` · `RL-20260604-001` · `RL-20260611-006` · `RL-20260702-001` · `RL-20260710-002` · `RL-20260713-001` · `RL-20260707-003` · `RL-20260716-010` · `RL-20260818-005` · `RL-20260916-001` · `RL-20260309-007` · `RL-20260709-002` · `RL-20260716-002` · `RL-20260716-003` · `RL-20260930-001` · `RL-20260302-001` · `RL-20261014-004` · `RL-20261022-004`
+> **general** · data · 4 examples · ↩ `RL-20260218-002` · `RL-20260604-001` · `RL-20260611-006` · `RL-20260702-001` · `RL-20260710-002` · `RL-20260713-001` · `RL-20260707-003` · `RL-20260716-010` · `RL-20260818-005` · `RL-20260916-001` · `RL-20260309-007` · `RL-20260709-002` · `RL-20260716-002` · `RL-20260716-003` · `RL-20260930-001` · `RL-20260302-001` · `RL-20261014-004` · `RL-20261022-004` · `RL-20261208-003`
 
 **📜 Rule**\
-Every consumer of the same identifier or input (selector, hook, persistence, validator, submit guard, payload) normalizes it identically (`getAddress`, `toLowerCase`, `trim`); divergent normalization fragments caches and lets validation pass a value submit rejects. Compare addresses with `sameAddress`, never `===` or `toLowerCase()`, and key maps by the normalized address, but render the user's casing where users compare characters by eye. Amounts compare in base units (`BigInt` wei), never as locale-formatted display strings. A cache, dedup, or list `key` covers every input that changes or distinguishes the value, consumers sharing a cached result pass identical query args, and persisted RTK cache keys use the runtime's exact serialization.
+Every consumer of the same identifier or input (selector, hook, persistence, validator, submit guard, payload) normalizes it identically (`getAddress`, `toLowerCase`, `trim`); divergent normalization fragments caches and lets validation pass a value submit rejects. Compare addresses with `sameAddress`, never `===` or `toLowerCase()`, and key maps by the normalized address, but render the user's casing where users compare characters by eye. Amounts compare and sum in base units (`BigInt`, scaled to common decimals), never as floats or locale-formatted display strings. A cache, dedup, or list `key` covers every input that changes or distinguishes the value, consumers sharing a cached result pass identical query args, and persisted RTK cache keys use the runtime's exact serialization.
 
 **✅ Check**\
 > Did this compare or consume an address, identifier, amount, or user input, or build a cache, dedup, or list key, query args, or persisted cache path? If yes, does it normalize like every other consumer (`sameAddress` for addresses), and does the key cover every input and match the runtime serialization?
@@ -5143,10 +5144,10 @@ Drift checks for generated code must (1) include `--include-untracked` so newly 
 <a id="web-07"></a>
 ### `WEB-07` Handle the loading tri-state of feature-flag hooks
 
-> **web** · auth · 1 example · ↩ `RL-20260521-001` · `RL-20260522-001` · `RL-20260604-002` · `RL-20260609-004` · `RL-20260818-003` · `RL-20260909-008` · `RL-20260930-005` · `RL-20261021-011` · `RL-20261106-001` · `RL-20260609-005` · `RL-20261117-004` · `RL-20261120-001` · `RL-20261130-002`
+> **web** · auth · 1 example · ↩ `RL-20260521-001` · `RL-20260522-001` · `RL-20260604-002` · `RL-20260609-004` · `RL-20260818-003` · `RL-20260909-008` · `RL-20260930-005` · `RL-20261021-011` · `RL-20261106-001` · `RL-20260609-005` · `RL-20261117-004` · `RL-20261120-001` · `RL-20261130-002` · `RL-20261207-002` · `RL-20261210-001`
 
 **📜 Rule**\
-Flag and gate hooks return `undefined` while config loads; never coerce it with `?? false`. Treat it as still resolving (wait, show a loader, or allow until known), branch on `=== true`/`=== false`, and have callers consume the loading state. A gate escape hatch re-checks `isAuthenticated` so it cannot bypass the gate after sign-in. The flag-off path keeps pre-feature behaviour, and every visible change of an unlaunched feature sits behind its own flag. A guard or redirect into a flagged flow checks every flag the destination needs, or it loops or strands the user. A flag read where the URL holds no Safe (Workspace pages) is `GLOBAL`, since a per-chain flag would follow the wallet's chain.
+Flag and gate hooks return `undefined` while config loads; never coerce it with `?? false`. Treat it as still resolving (wait, show a loader, or allow until known), branch on `=== true`/`=== false`, and have callers consume the loading state. A gate escape hatch re-checks `isAuthenticated` so it cannot bypass the gate after sign-in. The flag-off path keeps pre-feature behaviour, and every visible change of an unlaunched feature, and every entry it adds to a shared trust list or classifier, sits behind its own flag. A guard or redirect into a flagged flow checks every flag the destination needs, or it loops or strands the user. A flag read where the URL holds no Safe (Workspace pages) is `GLOBAL`, since a per-chain flag would follow the wallet's chain.
 
 **✅ Check**\
 > Did this read a flag or gate hook? If yes, is `undefined` handled as loading rather than false, can a premature decision lose `next`, flash the wrong UI, or bypass the gate, is every visible change behind the flag with the flag-off path unchanged, does a redirect into the flow check the same flags as its destination, and is a flag read without a Safe in the URL global?
@@ -5196,13 +5197,13 @@ A flag hook that is `undefined` while its source loads must not be coerced to a 
 <a id="code-06"></a>
 ### `CODE-06` Own the lifecycle of async work
 
-> **general** · abstractions · 1 example · ↩ `RL-20260522-002` · `RL-20260611-005` · `RL-20260612-003` · `RL-20260612-007` · `RL-20260626-002` · `RL-20260715-001` · `RL-20260806-006` · `RL-20261021-004` · `RL-20261029-004` · `RL-20261119-001`
+> **general** · abstractions · 1 example · ↩ `RL-20260522-002` · `RL-20260611-005` · `RL-20260612-003` · `RL-20260612-007` · `RL-20260626-002` · `RL-20260715-001` · `RL-20260806-006` · `RL-20261021-004` · `RL-20261029-004` · `RL-20261119-001` · `RL-20261207-004`
 
 **📜 Rule**\
-An async call outside normal awaited control flow (an `onClick={asyncFn}`, a cleanup `disconnect()`, a background effect, a clipboard read) is awaited in a `try/catch` or an IIFE that handles rejection, even when an error state already renders, unless the callee already catches and logs. Timers and awaited calls that set state afterwards are cleared or guarded on unmount, and a run that a newer run superseded applies nothing (the cleanup sets a cancelled flag). Copies of one entity from several requests are ordered by the server's timestamp, not by arrival.
+An async call outside normal awaited control flow (an `onClick={asyncFn}`, a cleanup `disconnect()`, a background effect, a clipboard read) is awaited in a `try/catch` or an IIFE that handles rejection, even when an error state already renders, unless the callee already catches and logs. Timers and awaited calls that set state afterwards are cleared or guarded on unmount, and a run that a newer run superseded applies nothing (the cleanup sets a cancelled flag). Copies of one entity from several requests are ordered by the server's timestamp, not by arrival. A result on screen is hidden as soon as its inputs change, not only replaced when the next run ends.
 
 **✅ Check**\
-> Did this add an async call, timer, or awaited state update in a handler, effect, or hook? If yes, is rejection handled, and is it cleared or guarded on unmount and ignored once a newer run supersedes it?
+> Did this add an async call, timer, or awaited state update in a handler, effect, or hook? If yes, is rejection handled, is it cleared or guarded on unmount and ignored once a newer run supersedes it, and does a result disappear when its inputs change?
 
 <details>
 <summary><strong>💡 Example</strong> — <code>examples/general/gateway-hooks.md</code> § <em>code-06-await-or-catch-fire-and-forget-async</em></summary>
@@ -5369,16 +5370,16 @@ A bare `['SafeOverviews']` tag matches every query of that type, so one mutation
 <a id="sec-02"></a>
 ### `SEC-02` Gate destructive operations on a confirmed cause
 
-> **general** · security · 2 examples · ↩ `RL-20260528-001` · `RL-20260720-003` · `RL-20260730-001` · `RL-20260828-001` · `RL-20260917-001` · `RL-20260930-004` · `RL-20260928-002` · `RL-20261111-001` · `RL-20261123-001`
+> **general** · security · 3 examples · ↩ `RL-20260528-001` · `RL-20260720-003` · `RL-20260730-001` · `RL-20260828-001` · `RL-20260917-001` · `RL-20260930-004` · `RL-20260928-002` · `RL-20261111-001` · `RL-20261123-001` · `RL-20261208-001`
 
 **📜 Rule**\
-Irreversible operations (deleting a key, wiping a signer, removing persisted data) run only on their specific confirmed cause, never on a falsy result or any caught error; a helper that returns `undefined` for both cancellation and true loss distinguishes them and keeps the error path for the ambiguous case. Existing data stays until its replacement is durably stored. A loading, failed, or skipped read (an empty config list, a `''` chainId) is unknown, not empty: wholesale writes and removals wait for a successful read, enforced in the shared write hook, and a terminal status (deleted) needs its definitive signal.
+Irreversible operations (deleting a key, wiping a signer, removing persisted data) run only on their specific confirmed cause, never on a falsy result or any caught error; a helper that returns `undefined` for both cancellation and true loss distinguishes them and keeps the error path for the ambiguous case. Existing data stays until its replacement is durably stored. A loading, failed, or skipped read (an empty config list, a `''` chainId) is unknown, not empty: wholesale writes and removals wait for a successful read, enforced in the shared write hook, and a terminal status (deleted) needs its definitive signal. A fallback that resends without part of the user's input runs only on the statuses that refuse that part, and reports the loss after the resend succeeded.
 
 **✅ Check**\
-> Did this add a destructive or wholesale-replacing write? If yes, does it fire only on its confirmed cause, keep existing data until the replacement is committed, and wait for a successful read rather than treating unknown as empty?
+> Did this add a destructive or wholesale-replacing write? If yes, does it fire only on its confirmed cause, keep existing data until the replacement is committed, wait for a successful read rather than treating unknown as empty, and does a fallback drop user input only when that input was refused?
 
 <details>
-<summary><strong>💡 Example 1 of 2</strong> — <code>examples/general/data-integrity.md</code> § <em>sec-02-gate-destructive-operations-on-a-confirmed-cause</em></summary>
+<summary><strong>💡 Example 1 of 3</strong> — <code>examples/general/data-integrity.md</code> § <em>sec-02-gate-destructive-operations-on-a-confirmed-cause</em></summary>
 
 <br>
 
@@ -5428,7 +5429,7 @@ A function that returns `undefined`/falsy for cancelled prompts and transient lo
 </details>
 
 <details>
-<summary><strong>💡 Example 2 of 2</strong> — <code>examples/general/data-integrity.md</code> § <em>sec-02-treat-an-unread-source-as-unknown-before-a-wholesale-write</em></summary>
+<summary><strong>💡 Example 2 of 3</strong> — <code>examples/general/data-integrity.md</code> § <em>sec-02-treat-an-unread-source-as-unknown-before-a-wholesale-write</em></summary>
 
 <br>
 
@@ -5468,6 +5469,42 @@ if (isLoading || isError) return { error: SOURCE_UNAVAILABLE }
 A loading, failed or skipped read and a config that has not arrived all look like "empty". When a write replaces a field wholesale, merging against that empty result silently erases what was stored. Keep stored values while the source is unknown, and refuse the write in the shared hook rather than relying on each button to disable itself.
 
 <sub>Source: <a href="examples/general/data-integrity.md#sec-02-treat-an-unread-source-as-unknown-before-a-wholesale-write">examples/general/data-integrity.md#sec-02-treat-an-unread-source-as-unknown-before-a-wholesale-write</a></sub>
+
+</details>
+
+<details>
+<summary><strong>💡 Example 3 of 3</strong> — <code>examples/general/data-integrity.md</code> § <em>sec-02-drop-the-note-only-when-the-note-was-refused</em></summary>
+
+<br>
+
+**SEC-02 — Drop the note only when the note was refused**
+
+Source: PR #9990 (RL-20261208-001)
+
+### Avoid
+
+```ts
+if (error.status < 500) {
+  notifyNoteNotSaved() // and then the retry fails with the same 422
+  return proposeWithoutNote(tx)
+}
+```
+
+### Prefer
+
+```ts
+if (!NOTE_REFUSAL_STATUSES.includes(error.status)) throw error
+logError(error)
+const proposed = await proposeWithoutNote(tx)
+notifyNoteNotSaved()
+return proposed
+```
+
+### Why
+
+Any other rejection concerns the transaction itself, so the retry fails too, after the user was told that it was created.
+
+<sub>Source: <a href="examples/general/data-integrity.md#sec-02-drop-the-note-only-when-the-note-was-refused">examples/general/data-integrity.md#sec-02-drop-the-note-only-when-the-note-was-refused</a></sub>
 
 </details>
 
@@ -5660,13 +5697,13 @@ The tooltip popup is outside the tab order and closes on Tab, so keyboard users 
 <a id="sec-03"></a>
 ### `SEC-03` Allowlist backend-supplied fund recipients before signing
 
-> **general** · security · 1 example · ↩ `RL-20260608-006`
+> **general** · security · 1 example · ↩ `RL-20260608-006` · `RL-20261207-003`
 
 **📜 Rule**\
-Transaction parameters that come back from a backend and get signed (refund/fee receiver, payee, spender) must be checked against a client-side allowlist on every signing path, rejecting on mismatch and reporting it to telemetry, so a compromised or misconfigured backend cannot redirect funds.
+Transaction parameters that come back from a backend and get signed (refund/fee receiver, payee, spender, the contract being called) must be checked against a client-side allowlist on every signing path, rejecting on mismatch and reporting it to telemetry, so a compromised or misconfigured backend cannot redirect funds.
 
 **✅ Check**\
-> Does this sign or propose a transaction with a recipient, spender, or fee receiver supplied by a backend? If yes, is it checked against a client-side allowlist on every signer's path?
+> Does this sign or propose a transaction with a recipient, spender, fee receiver, or call target supplied by a backend? If yes, is it checked against a client-side allowlist on every signer's path?
 
 <details>
 <summary><strong>💡 Example</strong> — <code>examples/general/transactions.md</code> § <em>allowlist-backend-supplied-receivers-before-signing</em></summary>
@@ -5760,7 +5797,7 @@ return new CodedError(code, message)
 <a id="hook-01"></a>
 ### `HOOK-01` Scope hook dependencies to the real trigger with stable references
 
-> **general** · state · 2 examples · ↩ `RL-20260605-010` · `RL-20260615-006` · `RL-20260611-008` · `RL-20260624-011` · `RL-20260701-001` · `RL-20260716-004` · `RL-20260813-001` · `RL-20260908-001` · `RL-20260930-007` · `RL-20261008-001` · `RL-20261125-002`
+> **general** · state · 2 examples · ↩ `RL-20260605-010` · `RL-20260615-006` · `RL-20260611-008` · `RL-20260624-011` · `RL-20260701-001` · `RL-20260716-004` · `RL-20260813-001` · `RL-20260908-001` · `RL-20260930-007` · `RL-20261008-001` · `RL-20261125-002` · `RL-20261208-005`
 
 **📜 Rule**\
 Effect and memo dependencies name the value that should trigger the work, not a whole collection it iterates, a stand-in such as its `length` that misses same-size changes, or fast-changing overlay state (selection, hover) of an expensive memo; split a structural memo from a cheap overlay memo. Callbacks, fallbacks, and context values passed into deps or providers are referentially stable: `useCallback`/`useMemo` in the parent, and empty fallbacks (`?? []`, `?? {}`) as module-level constants.
@@ -5878,7 +5915,7 @@ Tests that assign to globals (`navigator`, `window`, `Date`, env) restore them, 
 <a id="pkg-02"></a>
 ### `PKG-02` Import only declared dependencies, through their public entrypoint
 
-> **general** · packages · ↩ `RL-20260610-001` · `RL-20260618-001` · `RL-20260629-001` · `RL-20260708-001` · `RL-20260729-001` · `RL-20260413-006` · `RL-20261009-001` · `RL-20261021-013` · `RL-20261029-006` · `RL-20261023-007` · `RL-20260415-008` · `RL-20261126-003`
+> **general** · packages · ↩ `RL-20260610-001` · `RL-20260618-001` · `RL-20260629-001` · `RL-20260708-001` · `RL-20260729-001` · `RL-20260413-006` · `RL-20261009-001` · `RL-20261021-013` · `RL-20261029-006` · `RL-20261023-007` · `RL-20260415-008` · `RL-20261126-003` · `RL-20261209-007`
 
 **📜 Rule**\
 App and package code imports only packages declared in its own `package.json`, through the package's public entrypoint (the same module tree its provider uses, React Native on mobile), and uses the repo's established library for a concern (e.g. ethers) rather than one present only transitively. A package, its tests and stories included, never imports from an app (`@/…`) and carries its own test utils. Presentational UI that needs no app module lives in `packages/views`; one that needs an app-only component stays in the app. `packages/views` holds presentation only: permission rules, status resolution, mapping gateway data to display values and form state stay in the app, and shared logic returns reason codes while the component that shows them owns the copy. A declared range starts at the version that has the API the code imports. A new package needs a reason existing dependencies cannot cover, and third-party versions never bypass the dependency age gate (`npmPreapprovedPackages` is for in-house `@safe-global/*` only).
@@ -6113,7 +6150,7 @@ An unprefixed 64-character hex private key matches the pattern and would be copi
 <a id="ci-05"></a>
 ### `CI-05` A green check means the work ran; a best-effort step cannot fail the run
 
-> **general** · ci · 1 example · ↩ `RL-20261029-001` · `RL-20261029-002` · `RL-20261105-001` · `RL-20261126-002`
+> **general** · ci · 1 example · ↩ `RL-20261029-001` · `RL-20261029-002` · `RL-20261105-001` · `RL-20261126-002` · `RL-20261209-009`
 
 **📜 Rule**\
 A required check gated by a change filter reports a skip as a pass, so its path lists cover every input the job reads (shared `config/**`, root tooling such as `.prettierrc`, `turbo.json`, `yarn.config.cjs`), change detection matches every file type the job checks and a renamed file's old path (`previous_filename`) as well as its new one, and a spec filter or shard plan that selects nothing fails. An incremental upload (Argos `--subset`) becomes a full one when inputs were removed, since a subset ignores removals, and a required status an external service posts is backed by a `result` job that fails when the work behind it fails. A best-effort step (deploy events, notifications) cannot fail the run: GitHub runs `run:` steps with `bash -e`, so guard each command substitution (`|| VAR=""`) or `set +e` with a one-line why.
@@ -6255,5 +6292,52 @@ Write each test at the lowest level that can show the behaviour: a component tha
 
 **✅ Check**\
 > Did this add a Playwright test or step? If yes, does it repeat what a component test can show, or a flow another journey already runs?
+
+---
+
+## 🌐 general › transactions
+
+<a id="tx-06"></a>
+### `TX-06` Show the signer exactly what is signed
+
+> **general** · transactions · 1 example · ↩ `RL-20261207-001`
+
+**📜 Rule**\
+A review, summary or label that a signer reads is decoded from the data to be signed, never from form state. It names a call only when target, operation and function all match what the name says (a delegate call is never a plain one), and a call it does not recognise keeps the generic details with its value, operation and parameters. Permissions are shown as they are enforced (recipients per token, not two flat lists), and the same transaction gets the same review from every entry point.
+
+**✅ Check**\
+> Did this add or change a review, summary, label or decoder that a signer reads? If yes, is it derived from the signed data, does a name depend on target, operation and function rather than the selector alone, and does every other call stay visible on each surface that signs it?
+
+<details>
+<summary><strong>💡 Example</strong> — <code>examples/general/transactions.md</code> § <em>tx-06-a-label-needs-target-operation-and-function</em></summary>
+
+<br>
+
+**TX-06 — A label needs target, operation and function**
+
+Source: PR #9849 (RL-20261207-001)
+
+### Avoid
+
+```ts
+// any contract, and even a delegate call, gets the trusted name
+const label = isGuardSelector(call.data) ? 'Policy guard' : undefined
+```
+
+### Prefer
+
+```ts
+const isGuardCall = call.operation === OperationType.Call && isPolicyGuardOnChain(chainId, call.to)
+const label = isGuardCall && isGuardSelector(call.data) ? 'Policy guard' : undefined
+// without a label the row shows contract, value, operation and parameters
+```
+
+### Why
+
+A selector says nothing about where a call goes, and a delegate call runs foreign code on the Safe's own storage. A signer trusts the name and stops reading.
+
+<sub>Source: <a href="examples/general/transactions.md#tx-06-a-label-needs-target-operation-and-function">examples/general/transactions.md#tx-06-a-label-needs-target-operation-and-function</a></sub>
+
+</details>
 
 ---
