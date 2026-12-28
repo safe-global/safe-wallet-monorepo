@@ -173,9 +173,27 @@ describe('AllowlistDrawer', () => {
     expect(screen.queryByText('View transaction')).not.toBeInTheDocument()
   })
 
-  it('should, when a row shows the queued transaction in the way, open that row from the link above the buttons', async () => {
-    const row = mockPendingAllowlistUpdate()
-    const onOpenPolicy = jest.fn()
+  it('should, when a queued transaction is in the way, hold Edit and Remove and say what to do with it', () => {
+    render(
+      <AllowlistDrawer
+        {...SHARED}
+        policy={mockActiveAllowlist()}
+        viewer={MOCK_VIEWERS.signer}
+        onEdit={mockEdit}
+        onRemove={jest.fn()}
+        changeBlock={{ reason: 'queued' }}
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
+    expect(screen.getByTestId('change-block-note')).toHaveTextContent(
+      'Execute, reject or delete the queued transaction of this allowlist first.',
+    )
+  })
+
+  it("should, when the Safe's queue could not be read, say so and read it again on Retry", async () => {
+    const retry = jest.fn()
     const { user } = renderWithUserEvent(
       <AllowlistDrawer
         {...SHARED}
@@ -183,19 +201,14 @@ describe('AllowlistDrawer', () => {
         viewer={MOCK_VIEWERS.signer}
         onEdit={mockEdit}
         onRemove={jest.fn()}
-        onOpenPolicy={onOpenPolicy}
-        changeBlock={{ reason: 'queued', row }}
+        changeBlock={{ reason: 'failed', retry }}
       />,
     )
 
-    expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
-    expect(screen.getByTestId('change-block-note')).toHaveTextContent(
-      'Execute, reject or delete the queued transaction of this allowlist first. View transaction',
-    )
-    await user.click(screen.getByRole('button', { name: 'View transaction' }))
+    expect(screen.getByTestId('change-block-note')).toHaveTextContent("Couldn't check the Safe's queue. Retry")
+    await user.click(screen.getByRole('button', { name: 'Retry' }))
 
-    expect(onOpenPolicy).toHaveBeenCalledWith(row)
+    expect(retry).toHaveBeenCalledTimes(1)
   })
 
   it('should, when a queued transaction changes the guard and the wallet can not apply the change, keep saying who can', () => {

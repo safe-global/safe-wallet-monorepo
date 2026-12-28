@@ -85,6 +85,10 @@ export const PartlyEnabledSpendingLimitsNotCovered: Story = {
   args: { policy: mockCgwUncoveredAllowlist(), uncoveredSpendingLimitCount: 2 },
 }
 
+export const PartlyEnabledWithQueuedGuardChange: Story = {
+  args: { policy: mockCgwUncoveredAllowlist(), changeBlock: { reason: 'guard-queued' } },
+}
+
 export const PartlyEnabledNotASigner: Story = {
   args: { policy: mockCgwUncoveredAllowlist(), viewer: MOCK_VIEWERS.nonSigner },
 }
@@ -97,6 +101,7 @@ export const ActiveWithChangeInProgress: Story = { args: { changeBlock: { reason
 /** The Safe's queue holds a transaction that requests, applies or cancels a change of the allowlist. */
 export const ActiveWithQueuedTransaction: Story = { args: { changeBlock: { reason: 'queued' } } }
 export const ActiveWithQueuedGuardChange: Story = { args: { changeBlock: { reason: 'guard-queued' } } }
+export const ActiveQueueCheckFailed: Story = { args: { changeBlock: { reason: 'failed', retry: fn() } } }
 export const ReadyToApplyWithQueuedGuardChange: Story = {
   args: { policy: mockReadyToApplyAllowlist('update'), changeBlock: { reason: 'guard-queued' } },
 }

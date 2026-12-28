@@ -386,10 +386,12 @@ export const CHANGE_BLOCK_TEXT: Record<'queued' | 'guard-queued' | 'requested' |
   queued: 'Execute, reject or delete the queued transaction of this allowlist first.',
   'guard-queued': "A queued transaction changes this Safe's guard. Reject or delete it first.",
   requested: "A change to this allowlist is in progress. Wait until it's done to make another.",
-  ...QUEUE_CHECK_NOTE,
+  loading: QUEUE_CHECK_NOTE.loading,
+  failed: "Couldn't check the Safe's queue.",
 }
 
 export const VIEW_TRANSACTION_LABEL = 'View transaction'
+export const RETRY_LABEL = 'Retry'
 
 /** Above the islands of the panel, one per token with its recipients. */
 export const TOKENS_AND_RECIPIENTS_TITLE = 'Tokens and recipients'

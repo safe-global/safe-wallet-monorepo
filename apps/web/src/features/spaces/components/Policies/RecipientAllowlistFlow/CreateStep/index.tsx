@@ -133,7 +133,6 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
   )
 
   const canSetUp = guard !== undefined && isGuardReady(guard)
-  const canContinue = canSetUp && !setupBlock
   const missingGuardSlot = guard?.status === 'partial' ? guard.missingSlot : undefined
   const allowlistToRemove =
     missingGuardSlot && partlyEnabledAllowlist?.missingGuardSlot === missingGuardSlot
@@ -154,7 +153,7 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
   const guardToRemove = missingGuardSlot === 'transaction' && hasNoAllowlist ? target : undefined
   const areTokensReady =
     !heldTokens.isLoading && !heldTokens.isError && !spendingLimits.isLoading && !spendingLimits.isError
-  const canGoNext = canContinue && areTokensReady && isAllowlistComplete(values) && !isUnchangedEdit
+  const canGoNext = canSetUp && !setupBlock && areTokensReady && isAllowlistComplete(values) && !isUnchangedEdit
 
   const handleNext = () => {
     if (!isEditMode) {
@@ -194,7 +193,7 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
           heldTokens={heldTokens}
           spendingLimits={spendingLimits}
           account={account}
-          showSections={!selectedSafe || canContinue}
+          showSections={!selectedSafe || canSetUp}
         >
           <SafeAccountSelector
             accounts={accounts}
@@ -299,9 +298,7 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
             />
           )}
 
-          {account && changeBlock && <ChangeBlockAlert block={changeBlock} safe={account} />}
-
-          {account && canContinue && (
+          {account && canSetUp && (
             <OpenApprovalsWarning
               onRevoke={
                 revokeAppHref
@@ -314,6 +311,8 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
             />
           )}
         </RecipientAllowlistForm>
+
+        {account && changeBlock && <ChangeBlockAlert block={changeBlock} safe={account} />}
 
         <TxCardActions>
           <Button type="button" size="submit" disabled={!canGoNext} onClick={handleNext} data-testid="next-btn">

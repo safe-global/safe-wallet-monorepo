@@ -36,7 +36,7 @@ import RemoveAllowlistFlow from '../../../RemoveAllowlistFlow'
 import RemoveGuardFlow from '../../../RemoveGuardFlow'
 import { REMOVE_GUARD_LABEL } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import { toAllowlistRules } from '../../utils/allowlistEdit'
-import { useQueuedGuardTransactions } from '../../../hooks/useQueuedGuardTransactions'
+import { useQueuedGuardTransactions, type QueuedGuardTransactions } from '../../../hooks/useQueuedGuardTransactions'
 import { useSpacePolicies } from '../../../hooks/useSpacePolicies'
 import type { GuardStatus } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/GuardStatusBanner'
 import { buildSafeAccountId, flattenSafeAccounts, groupSafeAccounts } from '../../../SafeAccountSelector/utils'
@@ -273,6 +273,38 @@ describe('CreateRecipientAllowlistPolicy', () => {
       "A queued transaction changes this Safe's guard. Reject or delete it first.",
     )
   })
+
+  it.each([
+    ['is read again', { transactions: [], unknown: 'loading' }, "Checking the Safe's queue…"],
+    ['could not be read', { transactions: [], unknown: 'failed' }, "Couldn't check the Safe's queue."],
+    [
+      'holds a new guard setter',
+      { transactions: [{ safeTxHash: '', nonce: 1, appliedRoots: [], setsGuard: true }] },
+      "A queued transaction changes this Safe's guard. Reject or delete it first.",
+    ],
+  ] satisfies [string, QueuedGuardTransactions, string][])(
+    'should, when the queue of the Safe %s while the form is filled in, hold Next with the reason and keep the form',
+    (_, queue, reason) => {
+      accounts([option(SAFE_A)])
+      guard({ status: 'none' })
+      const { rerender } = renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
+      const card = screen.getByTestId('allowlist-token-card')
+      expect(screen.getByTestId('next-btn')).toBeEnabled()
+
+      jest.mocked(useQueuedGuardTransactions).mockReturnValue(queue)
+      rerender()
+
+      expect(screen.getByTestId('next-btn')).toBeDisabled()
+      expect(screen.getByTestId('change-block-note')).toHaveTextContent(reason)
+      expect(screen.getByTestId('allowlist-token-card')).toBe(card)
+
+      jest.mocked(useQueuedGuardTransactions).mockReturnValue({ transactions: [] })
+      rerender()
+
+      expect(screen.getByTestId('next-btn')).toBeEnabled()
+      expect(screen.getByTestId('allowlist-token-card')).toBe(card)
+    },
+  )
 
   it('should, while the queue of the Safe picked is read, wait before opening the edit', () => {
     accounts([option(SAFE_A)])

@@ -5,7 +5,7 @@ import { useChain } from '@/hooks/useChains'
 import { usePolicyGuardDelay } from '@/features/policy-guard/public/hooks/usePolicyGuardDelay'
 import { getBlockExplorerLink } from '@/utils/chains'
 import { AppRoutes } from '@/config/routes'
-import { buildSafeHref, type SafeHref } from '../../../utils/safeHref'
+import { buildSafeHref } from '../../../utils/safeHref'
 import { useUrlSpaceId } from '@/hooks/useUrlSpaceId'
 import { getPolicyIcon } from '@safe-global/views/features/spaces/components/Policies/utils/policyIcon'
 import { getPolicyLabel } from '@safe-global/views/features/spaces/components/Policies/utils/policyLabel'
@@ -19,7 +19,6 @@ import PendingBanner from '@safe-global/views/features/spaces/components/Policie
 import ConfigurationMismatchAlert from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ConfigurationMismatchAlert'
 import type { PendingAllowlistPolicy, Policy } from '@safe-global/views/features/spaces/components/Policies/types'
 import type { Viewer } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/resolveState'
-import type { ChangeBlockLink } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/ChangeBlockNote'
 import CancelNotice from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/CancelNotice'
 import {
   ACTIVATED_BANNER_TITLE,
@@ -42,7 +41,6 @@ import { changeOperationOf } from '../utils/allowlistCancel'
 import { useAllowlistStatus } from '../hooks/useAllowlistStatus'
 import { usePoliciesClock } from '../hooks/usePoliciesClock'
 import {
-  isQueuedBlock,
   resolveAllowlistDrawerState,
   withChangeBlock,
   withGuardRemovalCheck,
@@ -52,6 +50,7 @@ import {
   type GuardRemovalCheck,
   type LowerNonceCheck,
 } from './resolveState'
+import { toChangeBlockAction } from './changeBlockAction'
 import { withRelatedTransactions, type RelatedTransactions } from './relatedTransactions'
 import { toAllowlistIslands } from '../utils/allowlistIslands'
 import AccountIdentity from '../components/AccountIdentity/AccountIdentity'
@@ -133,19 +132,6 @@ const APPLY_STAGE: Partial<Record<AllowlistDrawerState['kind'], ApplyStage>> = {
   scheduled: 'waiting',
   'ready-to-apply': 'ready',
   'expired-request': 'expired',
-}
-
-const toBlockLink = (
-  block: AllowlistChangeBlock | undefined,
-  onOpenPolicy: AllowlistDrawerProps['onOpenPolicy'],
-  queueHref: SafeHref | undefined,
-): ChangeBlockLink | undefined => {
-  if (!isQueuedBlock(block)) {
-    return undefined
-  }
-  const { row } = block
-
-  return row && onOpenPolicy ? { onClick: () => onOpenPolicy(row) } : queueHref && { href: queueHref }
 }
 
 const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
@@ -310,7 +296,7 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
         onCancel={props.onCancel}
         onReject={props.onReject}
         isLocked={props.isLocked}
-        blockLink={toBlockLink(props.changeBlock, onOpenPolicy, queueHref)}
+        blockAction={toChangeBlockAction(props.changeBlock, queueHref && { href: queueHref })}
         {...actions}
       />
     </Drawer>

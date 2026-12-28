@@ -10,7 +10,7 @@ import {
   getInvalidatedRoot,
   getRequestedRoot,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
-import { isGuardSetterCall } from '@/features/policy-guard/public/services/guardExit'
+import { GUARD_SETTER_METHODS, isGuardSetterCall } from '@/features/policy-guard/public/services/guardExit'
 import { toMetaTransactionData, toTransactionCalls } from '@/features/policy-guard/public/services/transactionCalls'
 import {
   isCustomTxInfo,
@@ -20,10 +20,7 @@ import {
   isTransactionQueuedItem,
 } from '@/utils/transaction-guards'
 
-/**
- * A queued transaction that requests, applies or cancels a change on the guard, or sets a guard of the Safe, as the
- * reject flow of its Safe needs it.
- */
+/** What the reject flow needs of a queued transaction that changes the rules on the guard, or a guard of the Safe. */
 export type QueuedGuardTransaction = {
   safeTxHash: string
   nonce: number
@@ -31,11 +28,8 @@ export type QueuedGuardTransaction = {
   proposer?: string
   /** The roots it applies, lower-cased: an expired change is only known by its root. */
   appliedRoots: string[]
-  /** It sets, replaces or removes a guard of the Safe. */
   setsGuard: boolean
 }
-
-const GUARD_SETTER_METHODS = ['setGuard', 'setModuleGuard']
 
 const canChangeGuard = ({ txInfo }: Transaction, guardAddress: string): boolean => {
   if (isSettingsChangeTxInfo(txInfo)) {
@@ -46,8 +40,8 @@ const canChangeGuard = ({ txInfo }: Transaction, guardAddress: string): boolean 
 }
 
 /** The queued transactions that can change the guard or its rules: a call to it, a guard setter of the Safe, or a batch. */
-export const getGuardCallCandidates = (page: QueuedItemPage | undefined, guardAddress: string): Transaction[] =>
-  (page?.results ?? [])
+export const getGuardCallCandidates = (items: QueuedItemPage['results'], guardAddress: string): Transaction[] =>
+  items
     .filter(isTransactionQueuedItem)
     .map((item) => item.transaction)
     .filter((transaction) => canChangeGuard(transaction, guardAddress))

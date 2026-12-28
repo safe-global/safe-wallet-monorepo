@@ -9,7 +9,8 @@ import { AppRoutes } from '@/config/routes'
 import { useChain } from '@/hooks/useChains'
 import { useUrlSpaceId } from '@/hooks/useUrlSpaceId'
 import { buildSafeHref } from '../../../../utils/safeHref'
-import { isQueuedBlock, type AllowlistChangeBlock } from '../../AllowlistDrawer/resolveState'
+import { toChangeBlockAction } from '../../AllowlistDrawer/changeBlockAction'
+import type { AllowlistChangeBlock } from '../../AllowlistDrawer/resolveState'
 
 const TONE: Record<AllowlistChangeBlock['reason'], StatusAlertTone> = {
   queued: 'warning',
@@ -46,7 +47,7 @@ const ChangeBlockAlert = ({ block, safe }: ChangeBlockAlertProps): ReactElement 
     <StatusAlert
       tone={TONE[block.reason]}
       description={
-        <ChangeBlockNote text={CHANGE_BLOCK_TEXT[block.reason]} link={isQueuedBlock(block) ? openQueue : undefined} />
+        <ChangeBlockNote text={CHANGE_BLOCK_TEXT[block.reason]} action={toChangeBlockAction(block, openQueue)} />
       }
     />
   )

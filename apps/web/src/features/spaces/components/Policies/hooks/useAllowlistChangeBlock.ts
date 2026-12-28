@@ -9,49 +9,29 @@ import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/p
 import type { PolicyGuardTarget } from '@/features/policy-guard/public/types'
 import type { ActiveAllowlistPolicy, AllowlistChangeBlock } from '../AllowlistDrawer/resolveState'
 import { isEditable, isPartlyEnabled } from '../RecipientAllowlistFlow/utils/existingAllowlists'
-import { changeOperationOf, changeRootOf, findCancelRow } from '../utils/allowlistCancel'
-import {
-  changeRowsBeside,
-  findCollidingRow,
-  hasChangeInProgress,
-  isExpiredChange,
-  isQueuedApply,
-  type AllowlistRow,
-} from '../utils/allowlistStatus'
-import type { QueuedGuardTransaction } from '../utils/queuedGuardTransactions'
+import { changeOperationOf, findCancelRow } from '../utils/allowlistCancel'
+import { findCollidingRow, isExpiredChange, isQueuedApply, type AllowlistRow } from '../utils/allowlistStatus'
 import { usePoliciesClock } from './usePoliciesClock'
 import { useQueuedGuardTransactions, type QueuedGuardTransactions } from './useQueuedGuardTransactions'
-
-const showsTransaction = (row: AllowlistRow, { safeTxHash, appliedRoots }: QueuedGuardTransaction): boolean => {
-  if (row.status !== 'active') {
-    return row.safeTxHash === safeTxHash
-  }
-  const root = changeRootOf(row)?.toLowerCase()
-
-  return !!root && appliedRoots.includes(root)
-}
 
 const resolveChangeBlock = (
   policies: readonly Policy[],
   allowlist: ActiveAllowlistPolicy,
-  { transactions, unknown }: QueuedGuardTransactions,
+  { transactions, unknown, retry }: QueuedGuardTransactions,
   nowMs: number,
 ): AllowlistChangeBlock | undefined => {
   // In the module slot only, the guard checks no owner transaction, so it refuses no queued guard setter
   const queued = transactions.find(({ setsGuard }) => !setsGuard || allowlist.missingGuardSlot !== 'transaction')
   if (queued) {
-    return {
-      reason: queued.setsGuard ? 'guard-queued' : 'queued',
-      row: changeRowsBeside(policies, allowlist).find((row) => showsTransaction(row, queued)),
-    }
+    return { reason: queued.setsGuard ? 'guard-queued' : 'queued' }
   }
 
   const row = findCollidingRow(policies, allowlist, nowMs)
   if (row) {
-    return row.status === 'pending' ? { reason: 'queued', row } : { reason: 'requested' }
+    return { reason: row.status === 'pending' ? 'queued' : 'requested' }
   }
 
-  return unknown && { reason: unknown }
+  return unknown && { reason: unknown, retry }
 }
 
 const NO_SAFE: PolicySafe = { chainId: '', address: '' }
@@ -71,16 +51,10 @@ export const useAllowlistChangeBlock = (
   const requestGuard = requestGuardOf(allowlist)
   const queue = useQueuedGuardTransactions(allowlist?.safe ?? NO_SAFE, requestGuard)
 
-  return useMemo(() => {
-    if (!allowlist) {
-      return undefined
-    }
-    if (requestGuard) {
-      return resolveChangeBlock(policies, allowlist, queue, now)
-    }
-
-    return hasChangeInProgress(policies, allowlist, now) ? { reason: 'requested' } : undefined
-  }, [policies, allowlist, requestGuard, queue, now])
+  return useMemo(
+    () => (allowlist && requestGuard ? resolveChangeBlock(policies, allowlist, queue, now) : undefined),
+    [policies, allowlist, requestGuard, queue, now],
+  )
 }
 
 const isWaitingChange = (row: AllowlistRow, nowMs: number): boolean =>
@@ -118,7 +92,7 @@ export const useStuckChangeBlock = (
   const now = usePoliciesClock()
   const isWaiting = isWaitingChange(change, now)
   const refusingGuard = setterRefusingGuardOf(policies, change)
-  const { transactions, unknown } = useQueuedGuardTransactions(
+  const { transactions, unknown, retry } = useQueuedGuardTransactions(
     change.safe,
     isWaiting || isQueuedApply(change) ? refusingGuard : undefined,
   )
@@ -128,15 +102,17 @@ export const useStuckChangeBlock = (
     return { reason: 'guard-queued' }
   }
 
-  return isWaiting && unknown ? { reason: unknown } : undefined
+  return isWaiting && unknown ? { reason: unknown, retry } : undefined
 }
 
 /** Why a first allowlist can't be set up on the Safe now; without a target no queue is read. */
 export const useAllowlistSetupBlock = (target: PolicyGuardTarget | undefined): AllowlistChangeBlock | undefined => {
-  const { transactions, unknown } = useQueuedGuardTransactions(
+  const { transactions, unknown, retry } = useQueuedGuardTransactions(
     target ? { chainId: target.chainId, address: target.safeAddress } : NO_SAFE,
     target && getPolicyGuardAddress(target.chainId),
   )
 
-  return transactions.some(({ setsGuard }) => setsGuard) ? { reason: 'guard-queued' } : unknown && { reason: unknown }
+  return transactions.some(({ setsGuard }) => setsGuard)
+    ? { reason: 'guard-queued' }
+    : unknown && { reason: unknown, retry }
 }

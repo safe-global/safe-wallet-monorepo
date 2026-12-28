@@ -186,7 +186,7 @@ export const hasChangeInProgress = (
   })
 
 /** The rows of the changes to the Safe's allowlist, which stand beside the row of the rules in force. */
-export const changeRowsBeside = (policies: readonly Policy[], inForce: Pick<Policy, 'id' | 'safe'>): AllowlistRow[] =>
+const changeRowsBeside = (policies: readonly Policy[], inForce: Pick<Policy, 'id' | 'safe'>): AllowlistRow[] =>
   policies.filter(
     (other): other is AllowlistRow =>
       isAllowlistPolicy(other) && other.id !== inForce.id && isSamePolicySafe(other.safe, inForce.safe),

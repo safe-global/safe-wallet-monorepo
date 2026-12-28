@@ -54,13 +54,15 @@ const HOUR = 3_600
 const DAY = 24 * HOUR
 const nowSeconds = () => Math.floor(Date.now() / 1000)
 
+const mockPush = jest.fn(() => Promise.resolve(true))
+
 const renderPage = (workspace: AllowlistWorkspace) => {
   window.history.replaceState(null, '', `/spaces/policies?spaceId=${workspace.spaceId}`)
   return renderWithUserEvent(
     <TxModalProvider>
       <SpacePoliciesPage spaceId={workspace.spaceId} />
     </TxModalProvider>,
-    { initialReduxState: signedInState(), routerProps: { query: { spaceId: workspace.spaceId } } },
+    { initialReduxState: signedInState(), routerProps: { query: { spaceId: workspace.spaceId }, push: mockPush } },
   )
 }
 
@@ -715,7 +717,17 @@ describe('Policies page with an allowlist in force and a guard transaction in th
     expect(within(drawer).getByRole('button', { name: 'Remove' })).toBeDisabled()
   }
 
-  it('should, when an edit expired with its cancel still queued, start no second edit and lead to the cancel', async () => {
+  const expectLinkToQueue = async (view: ReturnType<typeof renderPage>, drawer: HTMLElement) => {
+    await view.user.click(within(drawer).getByRole('link', { name: 'View transaction' }))
+
+    expect(mockPush).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/transactions\/queue\?safe=sep(%3A|:)0x/),
+      expect.anything(),
+      expect.anything(),
+    )
+  }
+
+  it('should, when an edit expired with its cancel still queued, start no second edit and link to the queue', async () => {
     const expired = expiredEditOf()
     const cancel = queuedCancelOf(workspace, expired, workspace.safe.nonce)
     servePending([expired, cancel])
@@ -728,12 +740,10 @@ describe('Policies page with an allowlist in force and a guard transaction in th
 
     const drawer = await openRowWithStatus(view, undefined, 'Active')
     await expectChangesHeld(drawer)
-    await view.user.click(within(drawer).getByRole('button', { name: 'View transaction' }))
-
-    expect(await screen.findByRole('button', { name: 'Reject transaction' })).toBeInTheDocument()
+    await expectLinkToQueue(view, drawer)
   })
 
-  it('should, when an edit expired with its apply still queued, hold Edit and Remove and lead to the expired edit', async () => {
+  it('should, when an edit expired with its apply still queued, hold Edit and Remove and link to the queue', async () => {
     const configurations = [erc20TransferConfiguration(fakerChecksummedAddress(), [fakerChecksummedAddress()])]
     servePending([expiredEditOf(configurations)])
     serveQueuedGuardCall(workspace, createApplyConfigurationTx(workspace.guardAddress, configurations).data)
@@ -741,12 +751,10 @@ describe('Policies page with an allowlist in force and a guard transaction in th
 
     const drawer = await openRowWithStatus(view, undefined, 'Active')
     await expectChangesHeld(drawer)
-    await view.user.click(within(drawer).getByRole('button', { name: 'View transaction' }))
-
-    expect(await screen.findByRole('button', { name: 'Reject transaction' })).toBeInTheDocument()
+    await expectLinkToQueue(view, drawer)
   })
 
-  it('should, when no row shows the queued guard transaction, hold Edit and Remove and link to the queue of the Safe', async () => {
+  it('should, when an edit is queued, hold Edit and Remove and link to the queue of the Safe', async () => {
     servePending([])
     const root = faker.string.hexadecimal({ length: 64, casing: 'lower' })
     serveQueuedGuardCall(workspace, createRequestConfigurationTx(workspace.guardAddress, root).data)
@@ -754,11 +762,7 @@ describe('Policies page with an allowlist in force and a guard transaction in th
 
     const drawer = await openRowWithStatus(view, undefined, 'Active')
     await expectChangesHeld(drawer)
-
-    expect(within(drawer).getByRole('link', { name: 'View transaction' })).toHaveAttribute(
-      'href',
-      expect.stringMatching(/^\/transactions\/queue\?safe=sep(%3A|:)0x/),
-    )
+    await expectLinkToQueue(view, drawer)
   })
 
   it('should, when a queued transaction removes the guard of the Safe, hold Edit and Remove and link to the queue', async () => {
@@ -768,11 +772,7 @@ describe('Policies page with an allowlist in force and a guard transaction in th
 
     const drawer = await openRowWithStatus(view, undefined, 'Active')
     await expectChangesHeld(drawer, "A queued transaction changes this Safe's guard. Reject or delete it first.")
-
-    expect(within(drawer).getByRole('link', { name: 'View transaction' })).toHaveAttribute(
-      'href',
-      expect.stringMatching(/^\/transactions\/queue\?safe=sep(%3A|:)0x/),
-    )
+    await expectLinkToQueue(view, drawer)
   })
 
   const GUARD_NOTE = "A queued transaction changes this Safe's guard. Reject or delete it first."

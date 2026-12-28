@@ -1,30 +1,32 @@
 import type { ReactElement } from 'react'
 import NextLink, { type LinkProps } from 'next/link'
 import { Link } from '@safe-global/views/components/ui/link'
-import { VIEW_TRANSACTION_LABEL } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 
-/** To the row that shows the transaction, or to the page that lists it. */
-export type ChangeBlockLink = { onClick: () => void } | { href: LinkProps['href'] }
+export type ChangeBlockTarget = { onClick: () => void } | { href: LinkProps['href'] }
+
+export type ChangeBlockAction = ChangeBlockTarget & { label: string }
 
 export type ChangeBlockNoteProps = {
   text?: string
-  link?: ChangeBlockLink
+  action?: ChangeBlockAction
 }
 
-/** Why the allowlist can't be changed now, with the way to the transaction that is in the way. */
-const ChangeBlockNote = ({ text, link }: ChangeBlockNoteProps): ReactElement => (
+/** Why the allowlist can't be changed now, with the way out: to the transaction in the way, or another try. */
+const ChangeBlockNote = ({ text, action }: ChangeBlockNoteProps): ReactElement => (
   <span data-testid="change-block-note">
     {text}
-    {link && (
+    {action && (
       <>
         {' '}
         <Link
-          render={'href' in link ? <NextLink href={link.href} /> : <button type="button" onClick={link.onClick} />}
+          render={
+            'href' in action ? <NextLink href={action.href} /> : <button type="button" onClick={action.onClick} />
+          }
           variant="inherit"
           className="cursor-pointer underline"
-          data-testid="change-block-link"
+          data-testid="change-block-action"
         >
-          {VIEW_TRANSACTION_LABEL}
+          {action.label}
         </Link>
       </>
     )}

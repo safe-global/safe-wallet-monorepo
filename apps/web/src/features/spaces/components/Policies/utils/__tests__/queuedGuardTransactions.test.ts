@@ -66,8 +66,6 @@ const settingsChange = (method: string): Transaction =>
     })
     .build()
 
-const pageOf = (results: QueuedItemPage['results']): QueuedItemPage => ({ results })
-
 const batchOf = (to: string, calls: MetaTransactionData[]): MetaTransactionData => ({
   to,
   value: '0',
@@ -97,7 +95,7 @@ describe('getGuardCallCandidates', () => {
     const guardAddress = fakerChecksummedAddress()
     const callToGuard = customTx(guardAddress, 'applyConfiguration')
 
-    const candidates = getGuardCallCandidates(pageOf([queuedTransactionItem(callToGuard)]), guardAddress)
+    const candidates = getGuardCallCandidates([queuedTransactionItem(callToGuard)], guardAddress)
 
     expect(candidates).toEqual([callToGuard])
   })
@@ -106,7 +104,7 @@ describe('getGuardCallCandidates', () => {
     const guardAddress = fakerChecksummedAddress()
     const callToGuard = customTx(guardAddress.toLowerCase())
 
-    const candidates = getGuardCallCandidates(pageOf([queuedTransactionItem(callToGuard)]), guardAddress)
+    const candidates = getGuardCallCandidates([queuedTransactionItem(callToGuard)], guardAddress)
 
     expect(candidates).toEqual([callToGuard])
   })
@@ -114,7 +112,7 @@ describe('getGuardCallCandidates', () => {
   it('should keep a queued batch, which can carry a call to the guard', () => {
     const batch = customTx(MULTI_SEND_CALL_ONLY, 'multiSend')
 
-    const candidates = getGuardCallCandidates(pageOf([queuedTransactionItem(batch)]), fakerChecksummedAddress())
+    const candidates = getGuardCallCandidates([queuedTransactionItem(batch)], fakerChecksummedAddress())
 
     expect(candidates).toEqual([batch])
   })
@@ -122,7 +120,7 @@ describe('getGuardCallCandidates', () => {
   it.each(['setGuard', 'setModuleGuard'])('should keep a queued %s of the Safe', (method) => {
     const guardSetter = settingsChange(method)
 
-    const candidates = getGuardCallCandidates(pageOf([queuedTransactionItem(guardSetter)]), fakerChecksummedAddress())
+    const candidates = getGuardCallCandidates([queuedTransactionItem(guardSetter)], fakerChecksummedAddress())
 
     expect(candidates).toEqual([guardSetter])
   })
@@ -130,7 +128,7 @@ describe('getGuardCallCandidates', () => {
   it('should drop a queued change of another setting of the Safe', () => {
     const ownerChange = settingsChange('addOwnerWithThreshold')
 
-    const candidates = getGuardCallCandidates(pageOf([queuedTransactionItem(ownerChange)]), fakerChecksummedAddress())
+    const candidates = getGuardCallCandidates([queuedTransactionItem(ownerChange)], fakerChecksummedAddress())
 
     expect(candidates).toEqual([])
   })
@@ -138,7 +136,7 @@ describe('getGuardCallCandidates', () => {
   it('should drop a queued call to another contract', () => {
     const callElsewhere = customTx(fakerChecksummedAddress(), 'applyConfiguration')
 
-    const candidates = getGuardCallCandidates(pageOf([queuedTransactionItem(callElsewhere)]), fakerChecksummedAddress())
+    const candidates = getGuardCallCandidates([queuedTransactionItem(callElsewhere)], fakerChecksummedAddress())
 
     expect(candidates).toEqual([])
   })
@@ -157,7 +155,7 @@ describe('getGuardCallCandidates', () => {
       })
       .build()
 
-    const candidates = getGuardCallCandidates(pageOf([queuedTransactionItem(transfer)]), guardAddress)
+    const candidates = getGuardCallCandidates([queuedTransactionItem(transfer)], guardAddress)
 
     expect(candidates).toEqual([])
   })
@@ -165,19 +163,15 @@ describe('getGuardCallCandidates', () => {
   it('should skip the labels and conflict headers of the queue', () => {
     const guardAddress = fakerChecksummedAddress()
     const callToGuard = customTx(guardAddress)
-    const page = pageOf([
+    const items: QueuedItemPage['results'] = [
       { type: 'LABEL', label: 'Next' },
       { type: 'CONFLICT_HEADER', nonce: 7 },
       queuedTransactionItem(callToGuard, 'HasNext'),
-    ])
+    ]
 
-    const candidates = getGuardCallCandidates(page, guardAddress)
+    const candidates = getGuardCallCandidates(items, guardAddress)
 
     expect(candidates).toEqual([callToGuard])
-  })
-
-  it('should, while the queue has not loaded, return no candidate', () => {
-    expect(getGuardCallCandidates(undefined, fakerChecksummedAddress())).toEqual([])
   })
 })
 

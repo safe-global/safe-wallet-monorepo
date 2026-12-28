@@ -64,7 +64,6 @@ import {
   getAllowlistOutcome,
   getApplyStage,
   isFullySigned,
-  type AllowlistRow,
 } from '../utils/allowlistStatus'
 
 /** The cancel of a requested change (`invalidateRoot`), offered under the panel's own action. */
@@ -172,12 +171,13 @@ export type AllowlistPendingDrawerState = PendingDrawerState & {
 type QueuedChangeBlock = {
   /** `guard-queued`: the transaction sets, replaces or removes a guard of the Safe. */
   reason: 'queued' | 'guard-queued'
-  /** The row that shows the queued transaction; unset for one that no row shows. */
-  row?: AllowlistRow
 }
 
+type RequestedChangeBlock = { reason: 'requested' }
+
 /** Why the allowlist can't be changed now, or a first one can't be set up. */
-export type AllowlistChangeBlock = QueuedChangeBlock | { reason: 'requested' | QueueUnknown }
+export type AllowlistChangeBlock =
+  QueuedChangeBlock | RequestedChangeBlock | { reason: QueueUnknown; retry?: () => void }
 
 export const isQueuedBlock = (block: AllowlistChangeBlock | undefined): block is QueuedChangeBlock =>
   block?.reason === 'queued' || block?.reason === 'guard-queued'
@@ -209,7 +209,7 @@ const blockedBy = ({ reason }: AllowlistChangeBlock) =>
   ({ disabled: true, isBlocked: true, helper: CHANGE_BLOCK_TEXT[reason] }) as const
 
 /** Whether the block is certain, so that it comes before what the viewer could do about the allowlist. */
-const isKnownBlock = (block: AllowlistChangeBlock | undefined): block is AllowlistChangeBlock =>
+const isKnownBlock = (block: AllowlistChangeBlock | undefined): block is QueuedChangeBlock | RequestedChangeBlock =>
   isQueuedBlock(block) || block?.reason === 'requested'
 
 const resolveActive = (viewer: Viewer, changeBlock?: AllowlistChangeBlock): AllowlistActiveDrawerState => {

@@ -51,37 +51,18 @@ describe('useAllowlistChangeBlock', () => {
     expect(blockOf([EXPIRED], { transactions: [] })).toBeUndefined()
   })
 
-  it('should, when the apply of an expired change is queued, name the row of that change', () => {
-    const apply = queuedTransaction({ appliedRoots: [EXPIRED.scheduledChange?.root ?? ''] })
-
-    expect(blockOf([EXPIRED], { transactions: [apply] })).toEqual({ reason: 'queued', row: EXPIRED })
-  })
-
-  it('should, when the cancel of an expired change is queued, name the row of the cancel', () => {
-    const cancel = mockAllowlistCancel(EXPIRED)
-    const queued = queuedTransaction({ safeTxHash: cancel.safeTxHash })
-
-    expect(blockOf([EXPIRED, cancel], { transactions: [queued] })).toEqual({ reason: 'queued', row: cancel })
-  })
-
-  it('should, when no row shows the queued transaction, block without a row', () => {
-    expect(blockOf([], { transactions: [queuedTransaction()] })).toEqual({ reason: 'queued', row: undefined })
+  it('should, when a transaction of the allowlist is queued, block', () => {
+    expect(blockOf([], { transactions: [queuedTransaction()] })).toEqual({ reason: 'queued' })
   })
 
   it('should, when the queued transaction sets a guard of the Safe, block for that reason', () => {
-    expect(blockOf([], { transactions: [queuedTransaction({ setsGuard: true })] })).toEqual({
-      reason: 'guard-queued',
-      row: undefined,
-    })
+    expect(blockOf([], { transactions: [queuedTransaction({ setsGuard: true })] })).toEqual({ reason: 'guard-queued' })
   })
 
-  it('should, when a row shows a queued cancel before the queue is read, name that row already', () => {
+  it('should, when a row shows a queued cancel before the queue is read, block for that already', () => {
     const cancel = mockAllowlistCancel(EXPIRED)
 
-    expect(blockOf([EXPIRED, cancel], { transactions: [], unknown: 'loading' })).toEqual({
-      reason: 'queued',
-      row: cancel,
-    })
+    expect(blockOf([EXPIRED, cancel], { transactions: [], unknown: 'loading' })).toEqual({ reason: 'queued' })
   })
 
   it('should, when a requested change waits out the delay with nothing queued, block until it is done', () => {
@@ -89,15 +70,18 @@ describe('useAllowlistChangeBlock', () => {
   })
 
   it.each(['loading', 'failed'] as const)('should, while the answer of the queue is %s, block', (unknown) => {
-    expect(blockOf([], { transactions: [], unknown })).toEqual({ reason: unknown })
+    const retry = jest.fn()
+
+    expect(blockOf([], { transactions: [], unknown, retry })).toEqual({ reason: unknown, retry })
   })
 
-  it('should, when the allowlist waits for its guard to come off, not read the queue', () => {
+  it('should, when the allowlist waits for its guard to come off, neither read the queue nor block', () => {
     const removed = mockAllowlistAwaitingGuardRemoval()
     jest.mocked(useQueuedGuardTransactions).mockReturnValue({ transactions: [] })
 
-    renderHook(() => useAllowlistChangeBlock([removed], removed))
+    const { result } = renderHook(() => useAllowlistChangeBlock([removed], removed))
 
+    expect(result.current).toBeUndefined()
     expect(useQueuedGuardTransactions).toHaveBeenLastCalledWith(removed.safe, undefined)
   })
 
@@ -114,7 +98,7 @@ describe('useAllowlistChangeBlock', () => {
   })
 
   it.each([
-    ['only in the transaction slot', 'module', { reason: 'guard-queued', row: undefined }],
+    ['only in the transaction slot', 'module', { reason: 'guard-queued' }],
     ['only in the module slot, where it checks no owner', 'transaction', undefined],
   ] as const)('should, when the guard is %s, answer a queued guard setter accordingly', (_, missingSlot, expected) => {
     const partlyEnabled = mockPartlyEnabledAllowlist(missingSlot)
@@ -124,7 +108,7 @@ describe('useAllowlistChangeBlock', () => {
   })
 
   it.each(['module', 'transaction'] as const)(
-    'should, when the guard lacks the %s slot and the cancel of an expired change is queued, name the row of the cancel',
+    'should, when the guard lacks the %s slot and the cancel of an expired change is queued, block',
     (missingSlot) => {
       const partlyEnabled = { ...mockPartlyEnabledAllowlist(missingSlot), safe: IN_FORCE.safe }
       const cancel = mockAllowlistCancel(EXPIRED)
@@ -133,7 +117,7 @@ describe('useAllowlistChangeBlock', () => {
 
       expect(
         renderHook(() => useAllowlistChangeBlock([partlyEnabled, EXPIRED, cancel], partlyEnabled)).result.current,
-      ).toEqual({ reason: 'queued', row: cancel })
+      ).toEqual({ reason: 'queued' })
     },
   )
 })
