@@ -136,8 +136,9 @@ export const APPLY_REMOVAL_SUMMARY_TITLE = 'Apply the removal to delete the allo
 export const applyRemovalSummaryDescription = (missingSlot?: GuardSlotName): string =>
   `The waiting period is over. Once this transaction is executed, the allowlist's rules are deleted and the guard can be removed. Until it is, ${guardRemovalConsequence(missingSlot)}.`
 export const SETUP_FALLBACK_HANDLER_TITLE = 'The setup replaces the fallback handler'
-export const getSetupFallbackHandlerDescription = (fallbackHandler: string): string =>
-  `This Safe account uses the fallback handler ${fallbackHandler}. The setup replaces it with the TokenCallbackHandler, and the removal does not bring it back.`
+export const SETUP_FALLBACK_HANDLER_LEAD = 'This Safe account uses this fallback handler:'
+export const SETUP_FALLBACK_HANDLER_TAIL =
+  'The setup replaces it with the TokenCallbackHandler, and the removal does not bring it back.'
 export const REMOVE_GUARD_REVIEW_STEP_TITLE = 'Remove guard'
 export const REMOVE_GUARD_SUMMARY_TITLE = 'Take the Safe policy guard off.'
 export const REMOVE_GUARD_SUMMARY_DESCRIPTION =

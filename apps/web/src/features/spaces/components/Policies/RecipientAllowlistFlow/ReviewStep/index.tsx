@@ -3,7 +3,6 @@ import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { Typography } from '@safe-global/views/components/ui/typography'
-import StatusAlert from '@safe-global/views/components/common/StatusAlert'
 import AllowlistSummary from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/AllowlistSummary'
 import {
   EDIT_SUMMARY_DETAILS,
@@ -11,8 +10,6 @@ import {
   getEditReviewDescription,
   getEditSummaryTitle,
   getNextSignersText,
-  getSetupFallbackHandlerDescription,
-  SETUP_FALLBACK_HANDLER_TITLE,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import {
   getAllowlistSafeLabel,
@@ -41,6 +38,7 @@ import { useRecipientAllowlistSafeAccounts } from '../hooks/useRecipientAllowlis
 import { useContinueWithRequests } from '../../hooks/useContinueWithRequests'
 import AllowlistPolicyDetails from './AllowlistPolicyDetails'
 import AllowlistSetupActions from './AllowlistSetupActions'
+import SetupFallbackHandlerWarning from './SetupFallbackHandlerWarning'
 import { getInstalledFallback } from './ruleKind'
 import { useBuildAllowlistTransaction } from './useBuildAllowlistTransaction'
 
@@ -146,13 +144,8 @@ const ReviewRecipientAllowlist = ({ children, ...props }: ReviewTransactionProps
         />
       )}
 
-      {replacedFallbackHandler && (
-        <StatusAlert
-          tone="warning"
-          title={SETUP_FALLBACK_HANDLER_TITLE}
-          description={getSetupFallbackHandlerDescription(replacedFallbackHandler)}
-          data-testid="setup-fallback-handler-warning"
-        />
+      {replacedFallbackHandler && chainId && (
+        <SetupFallbackHandlerWarning chainId={chainId} fallbackHandler={replacedFallbackHandler} />
       )}
 
       {hasSummary && selected && (
