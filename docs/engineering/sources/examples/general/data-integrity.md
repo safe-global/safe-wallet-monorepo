@@ -858,3 +858,24 @@ return proposed
 ### Why
 
 Any other rejection concerns the transaction itself, so the retry fails too, after the user was told that it was created.
+
+## RTK-02 — Read an empty batch as a failure
+
+Source: PR #10023 (RL-20261215-001)
+
+### Avoid
+
+```ts
+const total = sumBy(overviews ?? [], (overview) => Number(overview.fiatTotal)) // 0 when every read failed
+```
+
+### Prefer
+
+```ts
+const isFailed = isError || (!isLoading && safes.length > 0 && overviews?.length === 0)
+return isFailed ? { isFailed } : { total: sumFiat(overviews) }
+```
+
+### Why
+
+The batch swallows the errors of its items, so a funded Workspace looks empty and `isError` stays false.

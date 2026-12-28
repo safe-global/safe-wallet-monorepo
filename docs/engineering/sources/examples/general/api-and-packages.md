@@ -633,3 +633,25 @@ Source: PR #9742, #9744, #9765 (RL-20261118-004)
 ### Why
 
 Flat config does not merge the options of one rule across blocks; the last matching block wins. A probe file per import form shows the gap at once, while a clean lint run does not.
+
+## SEC-06 — Report what could not be verified
+
+Source: PR #9737 (RL-20261211-006)
+
+### Avoid
+
+```ts
+const calls = tryDecodeBatch(tx.data)
+if (!calls) return undefined // the signer sees no warning
+```
+
+### Prefer
+
+```ts
+const calls = tryDecodeBatch(tx.data)
+if (!calls) return couldNotVerifyWarning
+```
+
+### Why
+
+The signer reads silence as safe. A check that cannot read its input has no result, and has to say so.

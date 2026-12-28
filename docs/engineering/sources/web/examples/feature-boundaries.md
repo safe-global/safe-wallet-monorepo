@@ -785,3 +785,28 @@ export default RiskFindings
 ### Why
 
 The confirm checkbox stays on screen while the lazy findings are missing, so the user confirms a risk nobody described. The flow around it is already lazy, so the static import costs no initial load.
+
+## WEB-08 — Push on open, replace while open
+
+Source: PR #9987 (RL-20261211-004)
+
+### Avoid
+
+```ts
+const openTx = (tx: string) => router.push({ pathname, query: { ...query, tx } }) // also used by Next and Previous
+const closeTx = () => router.replace({ pathname, query: withoutTx(query) }) // leaves the pushed entry behind
+```
+
+### Prefer
+
+```ts
+const openTx = (tx: string) => {
+  const navigate = query.tx ? router.replace : router.push
+  return navigate({ pathname, query: { ...query, tx } })
+}
+const closeTx = () => (hasOwnEntry ? router.back() : router.replace({ pathname, query: withoutTx(query) }))
+```
+
+### Why
+
+After stepping through ten items, Back should close the drawer once, not show the nine earlier items. The leftover entry of the first version also makes the first Back after closing do nothing.

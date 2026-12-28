@@ -225,11 +225,12 @@
     "project": "general",
     "area": "state",
     "title": "Choose RTK Query read state by UX meaning",
-    "rule": "Pick the flag by whether existing data should stay visible: `isLoading` is the first load only, `isFetching` includes refetches, and a load-more control stays mounted and disabled while the next page fetches. A failed refetch keeps the last `data`: access-derived hooks drop it on 403/404, other errors keep it as transient. A new arg's load shows as `currentData === undefined` (`isLoading` stays false), and a failed dependency query renders as an error, not as empty. A loader shows only while a request is in flight: a failed or impossible load renders an error or the reason an action is disabled, never a permanent skeleton or spinner. A detail view over a cached query that no mutation invalidates refetches when it opens.",
+    "rule": "Pick the flag by whether existing data should stay visible: `isLoading` is the first load only, `isFetching` includes refetches, and a load-more control stays mounted and disabled while the next page fetches. A failed refetch keeps the last `data`: access-derived hooks drop it on 403/404, other errors keep it as transient. A new arg's load shows as `currentData === undefined` (`isLoading` stays false), and a failed dependency query renders as an error, not as empty; a batch that drops failed items instead of erroring has failed when items were asked for and none came back. A loader shows only while a request is in flight: a failed or impossible load renders an error or the reason an action is disabled, never a permanent skeleton or spinner. A detail view over a cached query that no mutation invalidates refetches when it opens.",
     "check": "Did this render from RTK Query or other async read state? If yes, does a refetch hide content only when it should, can a failed refetch leave stale or forbidden data on screen, can an arg change or failed dependency read as a confident empty answer, can a failure read as still loading, and can a cached detail contradict the row it opens from?",
     "exampleRefs": [
       "examples/general/data-integrity.md#loading-vs-fetching",
-      "examples/general/data-integrity.md#rtk-02-skip-queries-until-the-resource-id-is-resolved"
+      "examples/general/data-integrity.md#rtk-02-skip-queries-until-the-resource-id-is-resolved",
+      "examples/general/data-integrity.md#rtk-02-read-an-empty-batch-as-a-failure"
     ],
     "reviewLearningIds": [
       "RL-20260302-005",
@@ -244,7 +245,8 @@
       "RL-20261117-003",
       "RL-20260608-011",
       "RL-20261130-004",
-      "RL-20261202-001"
+      "RL-20261202-001",
+      "RL-20261215-001"
     ]
   },
   {
@@ -284,15 +286,15 @@
       "examples/general/data-integrity.md#data-02-empty-state-gating-across-multiple-collections",
       "examples/general/data-integrity.md#data-02-hide-native-token-without-erasing-aggregator-balances"
     ],
-    "reviewLearningIds": ["RL-20260320-001", "RL-20260415-002", "RL-20260505-003"]
+    "reviewLearningIds": ["RL-20260320-001", "RL-20260415-002", "RL-20260505-003", "RL-20261214-004"]
   },
   {
     "id": "DATA-03",
     "project": "general",
     "area": "data",
     "title": "Preserve fallback data when adding new response shapes",
-    "rule": "When upstream responses gain a new shape, merge field-by-field and preserve legacy fallback mappings for omitted optional sections, unless a cutover documented in the PR drops the legacy shape deliberately. Fallback/degraded results carry the same mode flags as the success branch and pass the same schema (no relative placeholder where an absolute URI is required).",
-    "check": "Did this add support for a new response shape? If yes, do partial new payloads still preserve legacy data, and do fallback values pass the same schema as real ones?",
+    "rule": "When upstream responses gain a new shape, merge field-by-field and preserve legacy fallback mappings for omitted optional sections, unless a cutover documented in the PR drops the legacy shape deliberately. Fallback/degraded results carry the same mode flags as the success branch, every view or export derived from them keeps those flags (a partial subtotal is labelled partial), and they pass the same schema (no relative placeholder where an absolute URI is required).",
+    "check": "Did this add support for a new response shape? If yes, do partial new payloads still preserve legacy data, does every view and export show that a result is partial, and do fallback values pass the same schema as real ones?",
     "exampleRefs": [
       "examples/general/data-integrity.md#fallback-preserving-maps",
       "examples/general/data-integrity.md#data-03-drop-analysis-results-when-their-fetch-errored",
@@ -308,7 +310,8 @@
       "RL-20260610-003",
       "RL-20260609-009",
       "RL-20261110-003",
-      "RL-20261130-005"
+      "RL-20261130-005",
+      "RL-20261214-003"
     ]
   },
   {
@@ -439,7 +442,7 @@
     "project": "general",
     "area": "testing",
     "title": "Assertions must fail on the regression they claim to cover",
-    "rule": "Assertions and fixtures must fail loudly when the behavior or fixture data they rely on disappears, and only then: E2E and component-test helpers assert only what the user sees or the navigation that follows, not implementation details such as a link `href` or `aria-expanded`. Timed behaviour is asserted on the fake clock, never against a real delay, and an absence (not called, not shown) only after a positive sign that it had its chance to happen. An E2E journey asserts each action's exact result (status, count) on the open page, not only in the backend or after a reload.",
+    "rule": "Assertions and fixtures must fail loudly when the behavior or fixture data they rely on disappears, and only then: E2E and component-test helpers assert only what the user sees or the navigation that follows, not implementation details such as a link `href` or `aria-expanded`. Timed behaviour is asserted on the fake clock, never against a real delay, and an absence (not called, not shown) only after a positive sign that it had its chance to happen. An E2E journey asserts each action's exact result (status, count) on the open page, not only in the backend or after a reload. A known gap is pinned by asserting today's behaviour, not with `it.failing`, which passes on any error.",
     "check": "Did this add or update a test assertion? If yes, would it fail if the bug reappeared or fixture data vanished, keep passing through a refactor that keeps the behavior, and does a journey check the exact result on the page the user sees?",
     "exampleRefs": [
       "examples/general/testing.md#negative-assertions",
@@ -489,7 +492,9 @@
       "RL-20261126-005",
       "RL-20261130-003",
       "RL-20261202-004",
-      "RL-20261209-005"
+      "RL-20261209-005",
+      "RL-20261211-005",
+      "RL-20261214-002"
     ]
   },
   {
@@ -621,8 +626,8 @@
     "project": "web",
     "area": "ui",
     "title": "Constrained text must truncate or wrap intentionally",
-    "rule": "Long user-provided identifiers such as email addresses and names must fit constrained UI the same way wallet addresses do, and a group of action buttons wraps (`max-w-full flex-wrap`) instead of overflowing at narrow widths.",
-    "check": "Did this add user-provided text or a group of action buttons to a constrained sidebar, card, badge, menu, or toolbar? If yes, is overflow handled intentionally at a narrow width?",
+    "rule": "Long user-provided identifiers such as email addresses and names must fit constrained UI the same way wallet addresses do, and a group of action buttons wraps (`max-w-full flex-wrap`) instead of overflowing at narrow widths. A difference that is only layout uses CSS breakpoints (`max-md:`), not `useIsMobile`, which is `false` on the first render.",
+    "check": "Did this add user-provided text or a group of action buttons to a constrained sidebar, card, badge, menu, or toolbar? If yes, is overflow handled intentionally at a narrow width, and is a layout-only difference done in CSS?",
     "exampleRefs": [],
     "reviewLearningIds": [
       "RL-20260217-005",
@@ -634,7 +639,8 @@
       "RL-20260921-003",
       "RL-20261001-005",
       "RL-20261008-007",
-      "RL-20261027-004"
+      "RL-20261027-004",
+      "RL-20261211-003"
     ]
   },
   {
@@ -675,7 +681,9 @@
       "RL-20261021-009",
       "RL-20261027-003",
       "RL-20261116-002",
-      "RL-20260302-003"
+      "RL-20260302-003",
+      "RL-20261214-006",
+      "RL-20261214-007"
     ]
   },
   {
@@ -726,8 +734,8 @@
     "project": "general",
     "area": "docs",
     "title": "Keep docs, comments, and agent guidance true to the code",
-    "rule": "Moved or split docs keep every removed section or call it out. Comments next to a changed condition or contract change with it and give the non-obvious why in one line, without restating code, decision history, or ticket IDs (the dated change log in `components/ui` headers is deliberate: it keeps them in sync with Figma); a test states its regression intent in its name. Runbooks name real branches and fallback commands, processor disclosures match the integrated SDKs, and a framework, script, or tool change updates the nearest AGENTS.md with how the tool really behaves.",
-    "check": "Did this move docs, add a comment, change logic a comment describes, or change a runbook, disclosure, framework, script, or tool? If yes, is every removed section accounted for, is each comment one line of why that matches the code, and do runbooks, disclosures, and AGENTS.md match the real setup?",
+    "rule": "Moved or split docs keep every removed section or call it out. Comments next to a changed condition or contract change with it and give the non-obvious why in one line, without restating code, decision history, or ticket IDs (the dated change log in `components/ui` headers is deliberate: it keeps them in sync with Figma). An exported function whose correct use its signature does not show may document that contract, and only that; a test states its regression intent in its name. Runbooks name real branches and fallback commands, processor disclosures match the integrated SDKs, and a framework, script, or tool change updates the nearest AGENTS.md with how the tool really behaves.",
+    "check": "Did this move docs, add a comment, change logic a comment describes, or change a runbook, disclosure, framework, script, or tool? If yes, is every removed section accounted for, is each comment one line of why, or the caller contract of an exported function, that matches the code, and do runbooks, disclosures, and AGENTS.md match the real setup?",
     "exampleRefs": [
       "examples/general/comments-and-docs.md#doc-01-one-line-of-why-no-narration-or-ticket-ids",
       "examples/general/comments-and-docs.md#doc-01-name-e2e-tests-with-should-and-when"
@@ -763,7 +771,9 @@
       "RL-20261023-005",
       "RL-20261102-003",
       "RL-20261103-004",
-      "RL-20261104-001"
+      "RL-20261104-001",
+      "RL-20261214-001",
+      "RL-20261216-001"
     ]
   },
   {
@@ -836,7 +846,8 @@
       "RL-20260729-002",
       "RL-20260825-002",
       "RL-20260907-002",
-      "RL-20260909-001"
+      "RL-20260909-001",
+      "RL-20261211-002"
     ]
   },
   {
@@ -970,8 +981,8 @@
     "id": "TEST-05",
     "area": "testing",
     "title": "Pick the right test fixture surface: builders for unit tests, MSW fixtures for integration",
-    "rule": "Use Builder.new<T>().with({...}) data for unit tests so the field under test is isolated and randomized data exposes hidden assumptions. Reach for MSW fixtures only when the test mocks the network layer and needs a realistic CGW response. Helpers that derive test data return values the app's validators accept (re-checksum a derived address). Logic that depends on how RTK Query fills its data (arg change, refetch, skip) or on what the gateway answers (status, error body) is tested with the real hook over MSW, never with a mocked query or mutation hook. Every request a test triggers has a handler, `.json` and other file paths included, because MSW lets those out without an error.",
-    "check": "Unit tests under `*.test.ts(x)` must not import from `config/test/msw/fixtures/`, and derived test values (addresses) pass the app's own validators, and does a test of query states run the real hook over MSW?",
+    "rule": "Use Builder.new<T>().with({...}) data for unit tests so the field under test is isolated and randomized data exposes hidden assumptions. Reach for MSW fixtures only when the test mocks the network layer and needs a realistic CGW response. Test data, derived values included, is what the code can really receive and the app's validators accept (a 66-character hash, a re-checksummed address). Logic that depends on how RTK Query fills its data (arg change, refetch, skip) or on what the gateway answers (status, error body) is tested with the real hook over MSW, never with a mocked query or mutation hook. Every request a test triggers has a handler, `.json` and other file paths included, because MSW lets those out without an error.",
+    "check": "Unit tests under `*.test.ts(x)` must not import from `config/test/msw/fixtures/`, are test values ones the code can really receive, and does a test of query states run the real hook over MSW?",
     "exampleRefs": [
       "examples/general/testing.md#builders-vs-msw-fixtures",
       "examples/general/testing.md#test-05-derived-test-addresses-stay-valid"
@@ -987,7 +998,8 @@
       "RL-20261028-004",
       "RL-20261118-008",
       "RL-20260811-006",
-      "RL-20261126-004"
+      "RL-20261126-004",
+      "RL-20261216-002"
     ],
     "project": "web"
   },
@@ -1093,19 +1105,19 @@
   {
     "id": "NUM-01",
     "area": "numerics",
-    "title": "Serialize numbers for on-chain and signing use exactly",
-    "rule": "When converting fiat or float values into bigint/decimal-string representations, format intermediate math without scientific notation: JS toString() emits '1e-7' for very small numbers, which downstream BigInt parsers reject. Coerce only the named field of a signing payload (e.g. EIP-712 `domain.chainId`), never by key name at any depth, and assert the signing hash is unchanged.",
-    "check": "Does this convert a Number to a decimal string for on-chain use, or coerce fields of a signing payload? If yes, is it formatted with toFixed/Decimal.js, and is coercion scoped to the named field?",
+    "title": "Serialize numbers and signing payloads exactly",
+    "rule": "When converting fiat or float values into bigint/decimal-string representations, format intermediate math without scientific notation: JS toString() emits '1e-7' for very small numbers, which downstream BigInt parsers reject. Coerce only the named field of a signing payload (e.g. EIP-712 `domain.chainId`), never by key name at any depth, and assert the signing hash is unchanged. Data enriched for display is mapped back to exactly the encoded fields before it reaches an encoder.",
+    "check": "Does this convert a Number to a decimal string for on-chain use, coerce fields of a signing payload, or encode objects that a view also uses? If yes, is it formatted with toFixed/Decimal.js, is coercion scoped to the named field, and does only what is encoded reach the encoder?",
     "exampleRefs": ["examples/general/data-integrity.md#avoid-scientific-notation-in-derived-decimal-strings"],
-    "reviewLearningIds": ["RL-20260303-004", "RL-20260707-002"],
+    "reviewLearningIds": ["RL-20260303-004", "RL-20260707-002", "RL-20261216-005"],
     "project": "general"
   },
   {
     "id": "STATE-03",
     "area": "state",
     "title": "Async attempts start clean, run once, and recover on every exit",
-    "rule": "Before a retry, submit, or new input (re-upload, file drop) starts async work, synchronously clear the prior result and error, and surface rejected input. Guard against double-submit with a ref set synchronously, not a state flag; set in-flight state after early returns or clear it in `finally`, and close a dialog or clear what the user typed only on success, which a cancelled or refused action is not. In a multi-step submit, order writes so one failure cannot skip another, let a retry redo what is still owed, and drop a built result when a blocker appears.",
-    "check": "Does this retry, submit, or re-trigger path clear the previous result and error first, block a double-submit synchronously, leave no exit with the in-flight flag stuck or its error hidden, and stop a partial failure or retry from skipping a step or keeping a stale result?",
+    "rule": "Before a retry, submit, or new input (re-upload, file drop) starts async work, synchronously clear the prior result and error, and surface rejected input. Guard against double-submit with a ref set synchronously, not a state flag; set in-flight state after early returns or clear it in `finally`, and close a dialog or clear what the user typed only on success, which a cancelled or refused action is not. In a multi-step submit, order writes so one failure cannot skip another, let a retry redo what is still owed, name what was lost when the rollback fails too, and drop a built result when a blocker appears. A toggle computes its next value in the functional updater, since two quick presses can read the same render.",
+    "check": "Does this retry, submit, or re-trigger path clear the previous result and error first, block a double-submit synchronously, leave no exit with the in-flight flag stuck or its error hidden (closing mid-save included), and stop a partial failure or retry from skipping a step or keeping a stale result?",
     "exampleRefs": [
       "examples/general/data-integrity.md#reset-error-state-in-retry-handlers",
       "examples/general/transactions.md#synchronous-ref-guard-against-double-submit"
@@ -1120,7 +1132,8 @@
       "RL-20260924-001",
       "RL-20261002-001",
       "RL-20260303-003",
-      "RL-20261118-007"
+      "RL-20261118-007",
+      "RL-20261216-004"
     ],
     "project": "general"
   },
@@ -1191,7 +1204,7 @@
     "id": "DATA-06",
     "area": "data",
     "title": "Normalize shared identifiers and keys one way",
-    "rule": "Every consumer of the same identifier or input (selector, hook, persistence, validator, submit guard, payload) normalizes it identically (`getAddress`, `toLowerCase`, `trim`); divergent normalization fragments caches and lets validation pass a value submit rejects. Compare addresses with `sameAddress`, never `===` or `toLowerCase()`, and key maps by the normalized address, but render the user's casing where users compare characters by eye. Amounts compare and sum in base units (`BigInt`, scaled to common decimals), never as floats or locale-formatted display strings. A cache, dedup, or list `key` covers every input that changes or distinguishes the value, consumers sharing a cached result pass identical query args, and persisted RTK cache keys use the runtime's exact serialization.",
+    "rule": "Every consumer of the same identifier or input (selector, hook, persistence, validator, submit guard, payload) normalizes it identically (`getAddress`, `toLowerCase`, `trim`); divergent normalization fragments caches and lets validation pass a value submit rejects. Compare addresses with `sameAddress`, never `===` or `toLowerCase()`, and key maps by the normalized address, but render the user's casing where users compare characters by eye. Amounts compare and sum in base units (`BigInt`, scaled to common decimals), never as floats or locale-formatted display strings, and values in different currencies are never summed or plotted together. A cache, dedup, or list `key` covers every input that changes or distinguishes the value, consumers sharing a cached result pass identical query args, and persisted RTK cache keys use the runtime's exact serialization.",
     "check": "Did this compare or consume an address, identifier, amount, or user input, or build a cache, dedup, or list key, query args, or persisted cache path? If yes, does it normalize like every other consumer (`sameAddress` for addresses), and does the key cover every input and match the runtime serialization?",
     "exampleRefs": [
       "examples/general/data-integrity.md#normalize-rtk-query-cache-keys-at-one-place",
@@ -1218,7 +1231,8 @@
       "RL-20260302-001",
       "RL-20261014-004",
       "RL-20261022-004",
-      "RL-20261208-003"
+      "RL-20261208-003",
+      "RL-20261214-005"
     ],
     "project": "general"
   },
@@ -1276,7 +1290,8 @@
       "RL-20261021-004",
       "RL-20261029-004",
       "RL-20261119-001",
-      "RL-20261207-004"
+      "RL-20261207-004",
+      "RL-20261214-008"
     ],
     "project": "general"
   },
@@ -1297,7 +1312,8 @@
       "RL-20260806-009",
       "RL-20260921-009",
       "RL-20260925-001",
-      "RL-20261007-001"
+      "RL-20261007-001",
+      "RL-20261216-003"
     ],
     "project": "general"
   },
@@ -1353,8 +1369,8 @@
     "project": "web",
     "area": "ui",
     "title": "Keep interactive elements operable, unnested, and truly disabled",
-    "rule": "Clickable elements are keyboard-operable (`<button type=\"button\">`, or `role` + `tabIndex` + an Enter/Space handler) and never nested in another interactive element; no action, a retry included, is reachable only on hover (`mouseenter`). Primitives that can render as links, and controls that must stay focusable for nested actions, disable with `aria-disabled` plus blocked pointer events. Repeated controls and indicators are named after their item, a state shown only as an icon carries visually hidden text rather than an `aria-label` on a non-interactive element, and a clickable row keeps its row role, uses a real button for focus, and ignores key events bubbled from nested controls. Controls inside a hover surface (copy buttons, links) live in a Popover with `openOnHover`, never a Tooltip, whose popup is outside the tab order.",
-    "check": "Did this add or change a clickable element or shared interactive primitive? If yes, is it keyboard-operable and unnested with no hover-only action, does its disabled state block and announce, does each repeated control have a distinct accessible name, and can the keyboard reach controls inside a hover surface?",
+    "rule": "Clickable elements are keyboard-operable (`<button type=\"button\">`, or `role` + `tabIndex` + an Enter/Space handler) and never nested in another interactive element; no action, a retry included, is reachable only on hover (`mouseenter`). Primitives that can render as links, and controls that must stay focusable for nested actions, disable with `aria-disabled` plus blocked pointer events. Repeated controls and indicators are named after their item, a state shown only as an icon carries visually hidden text rather than an `aria-label` on a non-interactive element, and a clickable row keeps its row role, uses a real button for focus, and ignores key events bubbled from nested controls. Controls inside a hover surface (copy buttons, links) live in a Popover with `openOnHover`, never a Tooltip, whose popup is outside the tab order. A composite role comes with its whole pattern (`tab` with `tabpanel`); a plain view switch is a group of toggle buttons with `aria-pressed`.",
+    "check": "Did this add or change a clickable element or shared interactive primitive? If yes, is it keyboard-operable and unnested with no hover-only action, does its disabled state block and announce, does each repeated control have a distinct accessible name, can the keyboard reach controls inside a hover surface, and is every composite role complete?",
     "exampleRefs": [
       "web/examples/feature-boundaries.md#disable-link-rendered-buttons-with-aria-disabled",
       "web/examples/feature-boundaries.md#a11y-01-name-repeated-controls-after-their-item",
@@ -1372,7 +1388,8 @@
       "RL-20260929-003",
       "RL-20261021-005",
       "RL-20261028-003",
-      "RL-20261111-004"
+      "RL-20261111-004",
+      "RL-20261214-009"
     ]
   },
   {
@@ -1463,7 +1480,7 @@
     "project": "general",
     "area": "packages",
     "title": "Import only declared dependencies, through their public entrypoint",
-    "rule": "App and package code imports only packages declared in its own `package.json`, through the package's public entrypoint (the same module tree its provider uses, React Native on mobile), and uses the repo's established library for a concern (e.g. ethers) rather than one present only transitively. A package, its tests and stories included, never imports from an app (`@/…`) and carries its own test utils. Presentational UI that needs no app module lives in `packages/views`; one that needs an app-only component stays in the app. `packages/views` holds presentation only: permission rules, status resolution, mapping gateway data to display values and form state stay in the app, and shared logic returns reason codes while the component that shows them owns the copy. A declared range starts at the version that has the API the code imports. A new package needs a reason existing dependencies cannot cover, and third-party versions never bypass the dependency age gate (`npmPreapprovedPackages` is for in-house `@safe-global/*` only).",
+    "rule": "App and package code imports only packages declared in its own `package.json`, through the package's public entrypoint (the same module tree its provider uses, React Native on mobile), and uses the repo's established library for a concern (e.g. ethers) rather than one present only transitively. A package, its tests and stories included, never imports from an app (`@/…`) and carries its own test utils. Presentational UI that needs no app module lives in `packages/views`; one that needs an app-only component stays in the app. `packages/views` holds presentation only: permission rules, status resolution, mapping gateway data to display values and form state stay in the app, and shared logic returns reason codes while the component that shows them owns the copy. A view shows an affordance that the app must wire (a shortcut hint, an action) only when the caller passes it. A declared range starts at the version that has the API the code imports. A new package needs a reason existing dependencies cannot cover, and third-party versions never bypass the dependency age gate (`npmPreapprovedPackages` is for in-house `@safe-global/*` only).",
     "check": "Did this import a package or add a dependency? If yes, is it declared by this workspace, the library the repo already uses for that job, and imported through the entrypoint its provider uses, does package code import nothing from an app, and does `packages/views` code stay presentational?",
     "exampleRefs": [],
     "reviewLearningIds": [
@@ -1479,7 +1496,8 @@
       "RL-20261023-007",
       "RL-20260415-008",
       "RL-20261126-003",
-      "RL-20261209-007"
+      "RL-20261209-007",
+      "RL-20261211-001"
     ]
   },
   {
@@ -1558,20 +1576,30 @@
     "project": "general",
     "area": "security",
     "title": "Enforce safety boundaries with allowlists",
-    "rule": "A check that guards a safety boundary (what an error message may carry, what a sandboxed mock may import, which hosts an isolated test may reach) passes only an explicit list of known-safe values and rejects the rest. A denylist or a loose pattern lets an unanticipated value through: a 64-character hex key matches an alphanumeric code regex, and `openSync` slips past a list of write calls.",
-    "check": "Does this add or widen a check that keeps secrets, writes, or requests inside a boundary? If yes, does it name what is allowed (types, bindings, origin and host pairs) rather than what is forbidden?",
-    "exampleRefs": ["examples/general/api-and-packages.md#sec-06-keep-only-values-known-to-be-safe"],
-    "reviewLearningIds": ["RL-20261021-001"]
+    "rule": "A check that guards a safety boundary (what an error message may carry, what a sandboxed mock may import, which hosts an isolated test may reach) passes only an explicit list of known-safe values and rejects the rest. A denylist or a loose pattern lets an unanticipated value through: a 64-character hex key matches an alphanumeric code regex, and `openSync` slips past a list of write calls. A check that warns a signer fails closed: when it cannot inspect its input (decode error, depth limit, unknown wrapper) it reports that it could not verify, never nothing.",
+    "check": "Does this add or widen a check that keeps secrets, writes, or requests inside a boundary? If yes, does it name what is allowed (types, bindings, origin and host pairs) rather than what is forbidden, and what does it report when it cannot read its input?",
+    "exampleRefs": [
+      "examples/general/api-and-packages.md#sec-06-keep-only-values-known-to-be-safe",
+      "examples/general/api-and-packages.md#sec-06-report-what-could-not-be-verified"
+    ],
+    "reviewLearningIds": ["RL-20261021-001", "RL-20261211-006"]
   },
   {
     "id": "CI-05",
     "project": "general",
     "area": "ci",
     "title": "A green check means the work ran; a best-effort step cannot fail the run",
-    "rule": "A required check gated by a change filter reports a skip as a pass, so its path lists cover every input the job reads (shared `config/**`, root tooling such as `.prettierrc`, `turbo.json`, `yarn.config.cjs`), change detection matches every file type the job checks and a renamed file's old path (`previous_filename`) as well as its new one, and a spec filter or shard plan that selects nothing fails. An incremental upload (Argos `--subset`) becomes a full one when inputs were removed, since a subset ignores removals, and a required status an external service posts is backed by a `result` job that fails when the work behind it fails. A best-effort step (deploy events, notifications) cannot fail the run: GitHub runs `run:` steps with `bash -e`, so guard each command substitution (`|| VAR=\"\"`) or `set +e` with a one-line why.",
+    "rule": "A required check gated by a change filter reports a skip as a pass, so its path lists cover every input the job reads (shared `config/**`, root tooling such as `.prettierrc`, `yarn.config.cjs`), change detection matches every file type the job checks and a renamed file's old path (`previous_filename`) as well as its new one, and a spec filter or shard plan that selects nothing fails. CI checks the same files as the local changed-file check, so neither passes what the other rejects. An incremental upload (Argos `--subset`) becomes a full one when inputs were removed, since a subset ignores removals, and a required status an external service posts is backed by a `result` job that fails when the work behind it fails. A best-effort step (deploy events, notifications) cannot fail the run: GitHub runs `run:` steps with `bash -e`, so guard each command substitution (`|| VAR=\"\"`) or `set +e` with a one-line why.",
     "check": "Did this add or change a path filter, change detector, test selection, or best-effort CI step? If yes, can a skipped, empty, or partial run report green or leave an external status pending, and can a best-effort failure turn the run red?",
     "exampleRefs": ["examples/general/api-and-packages.md#ci-05-match-a-renamed-files-old-path-too"],
-    "reviewLearningIds": ["RL-20261029-001", "RL-20261029-002", "RL-20261105-001", "RL-20261126-002", "RL-20261209-009"]
+    "reviewLearningIds": [
+      "RL-20261029-001",
+      "RL-20261029-002",
+      "RL-20261105-001",
+      "RL-20261126-002",
+      "RL-20261209-009",
+      "RL-20261217-001"
+    ]
   },
   {
     "id": "CI-06",
@@ -1610,9 +1638,19 @@
     "project": "general",
     "area": "transactions",
     "title": "Show the signer exactly what is signed",
-    "rule": "A review, summary or label that a signer reads is decoded from the data to be signed, never from form state. It names a call only when target, operation and function all match what the name says (a delegate call is never a plain one), and a call it does not recognise keeps the generic details with its value, operation and parameters. Permissions are shown as they are enforced (recipients per token, not two flat lists), and the same transaction gets the same review from every entry point.",
-    "check": "Did this add or change a review, summary, label or decoder that a signer reads? If yes, is it derived from the signed data, does a name depend on target, operation and function rather than the selector alone, and does every other call stay visible on each surface that signs it?",
+    "rule": "A review, summary or label that a signer reads is decoded from the data to be signed, never from form state. It names a call only when target, operation and function all match what the name says (a delegate call never reads as \"Send X to Y\"), shows the address next to a contact name, and a call it does not recognise keeps the generic details with its value, operation and parameters. Permissions are shown as they are enforced (recipients per token, not two flat lists), and the same transaction gets the same review from every entry point.",
+    "check": "Did this add or change a review, summary, label or decoder that a signer reads? If yes, is it derived from the signed data, does a name depend on target, operation and function rather than the selector alone, is an address shown next to each name, and does every other call stay visible on each surface that signs it?",
     "exampleRefs": ["examples/general/transactions.md#tx-06-a-label-needs-target-operation-and-function"],
-    "reviewLearningIds": ["RL-20261207-001"]
+    "reviewLearningIds": ["RL-20261207-001", "RL-20261216-006"]
+  },
+  {
+    "id": "WEB-08",
+    "project": "web",
+    "area": "navigation",
+    "title": "Give an opened overlay one history entry",
+    "rule": "When the URL holds which overlay is open (a drawer, a selected item), opening it pushes one history entry, moving between items inside it replaces that entry, and closing it steps back over it. An overlay that a link opened, or whose page URL changed since, has no entry of its own to step over, so it closes with `replace`.",
+    "check": "Did this write UI state to the URL? If yes, does Back close what was opened instead of leaving the page or walking through every step, also after a deep link?",
+    "exampleRefs": ["web/examples/feature-boundaries.md#web-08-push-on-open-replace-while-open"],
+    "reviewLearningIds": ["RL-20261211-004"]
   }
 ]

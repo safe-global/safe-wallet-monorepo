@@ -55,7 +55,7 @@
 | [`CODE-05`](#code-05) | Compute and name derived values before the return | general / abstractions |
 | [`FEAT-04`](#feat-04) | Coordinate edits to shared UI primitives with in-flight design-system PRs | web / features |
 | [`TX-03`](#tx-03) | Gate submit on readiness of the data that decides it | web / transactions |
-| [`NUM-01`](#num-01) | Serialize numbers for on-chain and signing use exactly | general / numerics |
+| [`NUM-01`](#num-01) | Serialize numbers and signing payloads exactly | general / numerics |
 | [`STATE-03`](#state-03) | Async attempts start clean, run once, and recover on every exit | general / state |
 | [`MOB-07`](#mob-07) | Mount navigators before running navigation effects | mobile / navigation |
 | [`TX-05`](#tx-05) | Centralize transaction-derived analyses in SafeShield | web / transactions |
@@ -87,6 +87,7 @@
 | [`CI-07`](#ci-07) | Prove a lint restriction catches every form of the violation | general / ci |
 | [`TEST-08`](#test-08) | Test at the lowest level that can show the behaviour | web / testing |
 | [`TX-06`](#tx-06) | Show the signer exactly what is signed | general / transactions |
+| [`WEB-08`](#web-08) | Give an opened overlay one history entry | web / navigation |
 
 ---
 
@@ -1172,16 +1173,16 @@ failure.
 <a id="rtk-02"></a>
 ### `RTK-02` Choose RTK Query read state by UX meaning
 
-> **general** · state · 2 examples · ↩ `RL-20260302-005` · `RL-20260415-006` · `RL-20260420-001` · `RL-20260615-001` · `RL-20260615-010` · `RL-20260609-010` · `RL-20260930-003` · `RL-20261016-001` · `RL-20261020-001` · `RL-20261117-003` · `RL-20260608-011` · `RL-20261130-004` · `RL-20261202-001`
+> **general** · state · 3 examples · ↩ `RL-20260302-005` · `RL-20260415-006` · `RL-20260420-001` · `RL-20260615-001` · `RL-20260615-010` · `RL-20260609-010` · `RL-20260930-003` · `RL-20261016-001` · `RL-20261020-001` · `RL-20261117-003` · `RL-20260608-011` · `RL-20261130-004` · `RL-20261202-001` · `RL-20261215-001`
 
 **📜 Rule**\
-Pick the flag by whether existing data should stay visible: `isLoading` is the first load only, `isFetching` includes refetches, and a load-more control stays mounted and disabled while the next page fetches. A failed refetch keeps the last `data`: access-derived hooks drop it on 403/404, other errors keep it as transient. A new arg's load shows as `currentData === undefined` (`isLoading` stays false), and a failed dependency query renders as an error, not as empty. A loader shows only while a request is in flight: a failed or impossible load renders an error or the reason an action is disabled, never a permanent skeleton or spinner. A detail view over a cached query that no mutation invalidates refetches when it opens.
+Pick the flag by whether existing data should stay visible: `isLoading` is the first load only, `isFetching` includes refetches, and a load-more control stays mounted and disabled while the next page fetches. A failed refetch keeps the last `data`: access-derived hooks drop it on 403/404, other errors keep it as transient. A new arg's load shows as `currentData === undefined` (`isLoading` stays false), and a failed dependency query renders as an error, not as empty; a batch that drops failed items instead of erroring has failed when items were asked for and none came back. A loader shows only while a request is in flight: a failed or impossible load renders an error or the reason an action is disabled, never a permanent skeleton or spinner. A detail view over a cached query that no mutation invalidates refetches when it opens.
 
 **✅ Check**\
 > Did this render from RTK Query or other async read state? If yes, does a refetch hide content only when it should, can a failed refetch leave stale or forbidden data on screen, can an arg change or failed dependency read as a confident empty answer, can a failure read as still loading, and can a cached detail contradict the row it opens from?
 
 <details>
-<summary><strong>💡 Example 1 of 2</strong> — <code>examples/general/data-integrity.md</code> § <em>loading-vs-fetching</em></summary>
+<summary><strong>💡 Example 1 of 3</strong> — <code>examples/general/data-integrity.md</code> § <em>loading-vs-fetching</em></summary>
 
 <br>
 
@@ -1219,7 +1220,7 @@ to hide already-loaded content unless that is the intended UX.
 </details>
 
 <details>
-<summary><strong>💡 Example 2 of 2</strong> — <code>examples/general/data-integrity.md</code> § <em>rtk-02-skip-queries-until-the-resource-id-is-resolved</em></summary>
+<summary><strong>💡 Example 2 of 3</strong> — <code>examples/general/data-integrity.md</code> § <em>rtk-02-skip-queries-until-the-resource-id-is-resolved</em></summary>
 
 <br>
 
@@ -1256,6 +1257,36 @@ hydration, producing avoidable failing requests and a flash of empty state.
 Add a validity guard on the ID itself to the `skip` predicate.
 
 <sub>Source: <a href="examples/general/data-integrity.md#rtk-02-skip-queries-until-the-resource-id-is-resolved">examples/general/data-integrity.md#rtk-02-skip-queries-until-the-resource-id-is-resolved</a></sub>
+
+</details>
+
+<details>
+<summary><strong>💡 Example 3 of 3</strong> — <code>examples/general/data-integrity.md</code> § <em>rtk-02-read-an-empty-batch-as-a-failure</em></summary>
+
+<br>
+
+**RTK-02 — Read an empty batch as a failure**
+
+Source: PR #10023 (RL-20261215-001)
+
+### Avoid
+
+```ts
+const total = sumBy(overviews ?? [], (overview) => Number(overview.fiatTotal)) // 0 when every read failed
+```
+
+### Prefer
+
+```ts
+const isFailed = isError || (!isLoading && safes.length > 0 && overviews?.length === 0)
+return isFailed ? { isFailed } : { total: sumFiat(overviews) }
+```
+
+### Why
+
+The batch swallows the errors of its items, so a funded Workspace looks empty and `isError` stays false.
+
+<sub>Source: <a href="examples/general/data-integrity.md#rtk-02-read-an-empty-batch-as-a-failure">examples/general/data-integrity.md#rtk-02-read-an-empty-batch-as-a-failure</a></sub>
 
 </details>
 
@@ -1366,7 +1397,7 @@ for (const owner of overview.owners ?? []) {
 <a id="data-02"></a>
 ### `DATA-02` Empty-state checks must include every visible collection
 
-> **general** · data · 2 examples · ↩ `RL-20260320-001` · `RL-20260415-002` · `RL-20260505-003`
+> **general** · data · 2 examples · ↩ `RL-20260320-001` · `RL-20260415-002` · `RL-20260505-003` · `RL-20261214-004`
 
 **📜 Rule**\
 UI empty-state predicates must include every collection that can render tabs, rows, actions, or badges.
@@ -1461,13 +1492,13 @@ Counterfactual Safes can hold ERC-20s indexed by an off-chain aggregator (Zerion
 <a id="data-03"></a>
 ### `DATA-03` Preserve fallback data when adding new response shapes
 
-> **general** · data · 3 examples · ↩ `RL-20260310-011` · `RL-20260318-009` · `RL-20260409-001` · `RL-20260522-004` · `RL-20260526-002` · `RL-20260612-005` · `RL-20260610-003` · `RL-20260609-009` · `RL-20261110-003` · `RL-20261130-005`
+> **general** · data · 3 examples · ↩ `RL-20260310-011` · `RL-20260318-009` · `RL-20260409-001` · `RL-20260522-004` · `RL-20260526-002` · `RL-20260612-005` · `RL-20260610-003` · `RL-20260609-009` · `RL-20261110-003` · `RL-20261130-005` · `RL-20261214-003`
 
 **📜 Rule**\
-When upstream responses gain a new shape, merge field-by-field and preserve legacy fallback mappings for omitted optional sections, unless a cutover documented in the PR drops the legacy shape deliberately. Fallback/degraded results carry the same mode flags as the success branch and pass the same schema (no relative placeholder where an absolute URI is required).
+When upstream responses gain a new shape, merge field-by-field and preserve legacy fallback mappings for omitted optional sections, unless a cutover documented in the PR drops the legacy shape deliberately. Fallback/degraded results carry the same mode flags as the success branch, every view or export derived from them keeps those flags (a partial subtotal is labelled partial), and they pass the same schema (no relative placeholder where an absolute URI is required).
 
 **✅ Check**\
-> Did this add support for a new response shape? If yes, do partial new payloads still preserve legacy data, and do fallback values pass the same schema as real ones?
+> Did this add support for a new response shape? If yes, do partial new payloads still preserve legacy data, does every view and export show that a result is partial, and do fallback values pass the same schema as real ones?
 
 <details>
 <summary><strong>💡 Example 1 of 3</strong> — <code>examples/general/data-integrity.md</code> § <em>fallback-preserving-maps</em></summary>
@@ -2111,10 +2142,10 @@ Each row also renders a mobile copy of the buttons that CSS hides on desktop. Co
 <a id="test-01"></a>
 ### `TEST-01` Assertions must fail on the regression they claim to cover
 
-> **general** · testing · 11 examples · ↩ `RL-20260217-001` · `RL-20260218-004` · `RL-20260303-010` · `RL-20260318-002` · `RL-20260331-005` · `RL-20260408-001` · `RL-20260408-002` · `RL-20260409-002` · `RL-20260423-002` · `RL-20260506-006` · `RL-20260608-005` · `RL-20260602-002` · `RL-20260609-001` · `RL-20260624-005` · `RL-20260803-003` · `RL-20260806-003` · `RL-20260820-008` · `RL-20260826-002` · `RL-20260911-002` · `RL-20260925-002` · `RL-20261002-003` · `RL-20261012-001` · `RL-20261022-006` · `RL-20261026-002` · `RL-20261029-005` · `RL-20261030-003` · `RL-20261102-001` · `RL-20261103-006` · `RL-20261103-008` · `RL-20261109-003` · `RL-20261118-009` · `RL-20261126-005` · `RL-20261130-003` · `RL-20261202-004` · `RL-20261209-005`
+> **general** · testing · 11 examples · ↩ `RL-20260217-001` · `RL-20260218-004` · `RL-20260303-010` · `RL-20260318-002` · `RL-20260331-005` · `RL-20260408-001` · `RL-20260408-002` · `RL-20260409-002` · `RL-20260423-002` · `RL-20260506-006` · `RL-20260608-005` · `RL-20260602-002` · `RL-20260609-001` · `RL-20260624-005` · `RL-20260803-003` · `RL-20260806-003` · `RL-20260820-008` · `RL-20260826-002` · `RL-20260911-002` · `RL-20260925-002` · `RL-20261002-003` · `RL-20261012-001` · `RL-20261022-006` · `RL-20261026-002` · `RL-20261029-005` · `RL-20261030-003` · `RL-20261102-001` · `RL-20261103-006` · `RL-20261103-008` · `RL-20261109-003` · `RL-20261118-009` · `RL-20261126-005` · `RL-20261130-003` · `RL-20261202-004` · `RL-20261209-005` · `RL-20261211-005` · `RL-20261214-002`
 
 **📜 Rule**\
-Assertions and fixtures must fail loudly when the behavior or fixture data they rely on disappears, and only then: E2E and component-test helpers assert only what the user sees or the navigation that follows, not implementation details such as a link `href` or `aria-expanded`. Timed behaviour is asserted on the fake clock, never against a real delay, and an absence (not called, not shown) only after a positive sign that it had its chance to happen. An E2E journey asserts each action's exact result (status, count) on the open page, not only in the backend or after a reload.
+Assertions and fixtures must fail loudly when the behavior or fixture data they rely on disappears, and only then: E2E and component-test helpers assert only what the user sees or the navigation that follows, not implementation details such as a link `href` or `aria-expanded`. Timed behaviour is asserted on the fake clock, never against a real delay, and an absence (not called, not shown) only after a positive sign that it had its chance to happen. An E2E journey asserts each action's exact result (status, count) on the open page, not only in the backend or after a reload. A known gap is pinned by asserting today's behaviour, not with `it.failing`, which passes on any error.
 
 **✅ Check**\
 > Did this add or update a test assertion? If yes, would it fail if the bug reappeared or fixture data vanished, keep passing through a refactor that keeps the behavior, and does a journey check the exact result on the page the user sees?
@@ -2934,13 +2965,13 @@ Tx-flow submit options must not auto-register or set global state in a way that 
 <a id="ux-01"></a>
 ### `UX-01` Constrained text must truncate or wrap intentionally
 
-> **web** · ui · ↩ `RL-20260217-005` · `RL-20260219-002` · `RL-20260506-001` · `RL-20260612-006` · `RL-20260828-004` · `RL-20260909-005` · `RL-20260921-003` · `RL-20261001-005` · `RL-20261008-007` · `RL-20261027-004`
+> **web** · ui · ↩ `RL-20260217-005` · `RL-20260219-002` · `RL-20260506-001` · `RL-20260612-006` · `RL-20260828-004` · `RL-20260909-005` · `RL-20260921-003` · `RL-20261001-005` · `RL-20261008-007` · `RL-20261027-004` · `RL-20261211-003`
 
 **📜 Rule**\
-Long user-provided identifiers such as email addresses and names must fit constrained UI the same way wallet addresses do, and a group of action buttons wraps (`max-w-full flex-wrap`) instead of overflowing at narrow widths.
+Long user-provided identifiers such as email addresses and names must fit constrained UI the same way wallet addresses do, and a group of action buttons wraps (`max-w-full flex-wrap`) instead of overflowing at narrow widths. A difference that is only layout uses CSS breakpoints (`max-md:`), not `useIsMobile`, which is `false` on the first render.
 
 **✅ Check**\
-> Did this add user-provided text or a group of action buttons to a constrained sidebar, card, badge, menu, or toolbar? If yes, is overflow handled intentionally at a narrow width?
+> Did this add user-provided text or a group of action buttons to a constrained sidebar, card, badge, menu, or toolbar? If yes, is overflow handled intentionally at a narrow width, and is a layout-only difference done in CSS?
 
 ---
 
@@ -3011,7 +3042,7 @@ server-side store before exposing the action.
 <a id="obs-01"></a>
 ### `OBS-01` Promote telemetry only when user impact justifies it
 
-> **web** · observability · 3 examples · ↩ `RL-20260319-001` · `RL-20260417-003` · `RL-20260601-002` · `RL-20260625-002` · `RL-20260720-005` · `RL-20260729-005` · `RL-20260824-002` · `RL-20260914-002` · `RL-20260921-007` · `RL-20261007-001` · `RL-20261013-003` · `RL-20261019-001` · `RL-20261021-009` · `RL-20261027-003` · `RL-20261116-002` · `RL-20260302-003`
+> **web** · observability · 3 examples · ↩ `RL-20260319-001` · `RL-20260417-003` · `RL-20260601-002` · `RL-20260625-002` · `RL-20260720-005` · `RL-20260729-005` · `RL-20260824-002` · `RL-20260914-002` · `RL-20260921-007` · `RL-20261007-001` · `RL-20261013-003` · `RL-20261019-001` · `RL-20261021-009` · `RL-20261027-003` · `RL-20261116-002` · `RL-20260302-003` · `RL-20261214-006` · `RL-20261214-007`
 
 **📜 Rule**\
 Log and error levels follow user impact: expected retries, browser noise, and duplicate signals stay below error so they don't flood SLOs. An analytics event fired from a shared component takes its entry point or label as a prop, with a dedicated label per surface, never a hardcoded or borrowed one, and event properties come from the call that fires it, never from global state a caller must set first; an event about a user's choice fires from the user's action, not from comparing state the app can rewrite. Impression events fire once per mount and only while shown, an event emitted before the analytics client is ready is queued rather than dropped or marked tracked, session-wide properties are registered globally, and a refactor keeps an existing event's properties and values.
@@ -3256,13 +3287,13 @@ User-controlled strings used as map keys must not index inherited object propert
 <a id="doc-01"></a>
 ### `DOC-01` Keep docs, comments, and agent guidance true to the code
 
-> **general** · docs · 2 examples · ↩ `RL-20260303-008` · `RL-20260318-012` · `RL-20260408-003` · `RL-20260430-003` · `RL-20260602-001` · `RL-20260615-003` · `RL-20260622-003` · `RL-20260702-003` · `RL-20260716-008` · `RL-20260803-002` · `RL-20260805-004` · `RL-20260820-001` · `RL-20260825-001` · `RL-20260909-002` · `RL-20260921-001` · `RL-20261001-001` · `RL-20261008-006` · `RL-20260415-001` · `RL-20260615-007` · `RL-20260928-001` · `RL-20261013-002` · `RL-20261014-002` · `RL-20261015-001` · `RL-20261020-004` · `RL-20261021-006` · `RL-20261021-007` · `RL-20261027-009` · `RL-20261023-005` · `RL-20261102-003` · `RL-20261103-004` · `RL-20261104-001`
+> **general** · docs · 2 examples · ↩ `RL-20260303-008` · `RL-20260318-012` · `RL-20260408-003` · `RL-20260430-003` · `RL-20260602-001` · `RL-20260615-003` · `RL-20260622-003` · `RL-20260702-003` · `RL-20260716-008` · `RL-20260803-002` · `RL-20260805-004` · `RL-20260820-001` · `RL-20260825-001` · `RL-20260909-002` · `RL-20260921-001` · `RL-20261001-001` · `RL-20261008-006` · `RL-20260415-001` · `RL-20260615-007` · `RL-20260928-001` · `RL-20261013-002` · `RL-20261014-002` · `RL-20261015-001` · `RL-20261020-004` · `RL-20261021-006` · `RL-20261021-007` · `RL-20261027-009` · `RL-20261023-005` · `RL-20261102-003` · `RL-20261103-004` · `RL-20261104-001` · `RL-20261214-001` · `RL-20261216-001`
 
 **📜 Rule**\
-Moved or split docs keep every removed section or call it out. Comments next to a changed condition or contract change with it and give the non-obvious why in one line, without restating code, decision history, or ticket IDs (the dated change log in `components/ui` headers is deliberate: it keeps them in sync with Figma); a test states its regression intent in its name. Runbooks name real branches and fallback commands, processor disclosures match the integrated SDKs, and a framework, script, or tool change updates the nearest AGENTS.md with how the tool really behaves.
+Moved or split docs keep every removed section or call it out. Comments next to a changed condition or contract change with it and give the non-obvious why in one line, without restating code, decision history, or ticket IDs (the dated change log in `components/ui` headers is deliberate: it keeps them in sync with Figma). An exported function whose correct use its signature does not show may document that contract, and only that; a test states its regression intent in its name. Runbooks name real branches and fallback commands, processor disclosures match the integrated SDKs, and a framework, script, or tool change updates the nearest AGENTS.md with how the tool really behaves.
 
 **✅ Check**\
-> Did this move docs, add a comment, change logic a comment describes, or change a runbook, disclosure, framework, script, or tool? If yes, is every removed section accounted for, is each comment one line of why that matches the code, and do runbooks, disclosures, and AGENTS.md match the real setup?
+> Did this move docs, add a comment, change logic a comment describes, or change a runbook, disclosure, framework, script, or tool? If yes, is every removed section accounted for, is each comment one line of why, or the caller contract of an exported function, that matches the code, and do runbooks, disclosures, and AGENTS.md match the real setup?
 
 <details>
 <summary><strong>💡 Example 1 of 2</strong> — <code>examples/general/comments-and-docs.md</code> § <em>doc-01-one-line-of-why-no-narration-or-ticket-ids</em></summary>
@@ -3612,7 +3643,7 @@ Early-return bypasses on payload shape let any cross-origin sender opt out of or
 <a id="ui-01"></a>
 ### `UI-01` Use theme tokens and hosted assets
 
-> **general** · ui · 1 example · ↩ `RL-20260219-003` · `RL-20260312-003` · `RL-20260317-001` · `RL-20260327-003` · `RL-20260327-005` · `RL-20260608-001` · `RL-20260608-003` · `RL-20260605-013` · `RL-20260608-010` · `RL-20260609-007` · `RL-20260624-004` · `RL-20260701-002` · `RL-20260713-003` · `RL-20260729-002` · `RL-20260825-002` · `RL-20260907-002` · `RL-20260909-001`
+> **general** · ui · 1 example · ↩ `RL-20260219-003` · `RL-20260312-003` · `RL-20260317-001` · `RL-20260327-003` · `RL-20260327-005` · `RL-20260608-001` · `RL-20260608-003` · `RL-20260605-013` · `RL-20260608-010` · `RL-20260609-007` · `RL-20260624-004` · `RL-20260701-002` · `RL-20260713-003` · `RL-20260729-002` · `RL-20260825-002` · `RL-20260907-002` · `RL-20260909-001` · `RL-20261211-002`
 
 **📜 Rule**\
 UI colors and reusable assets should use theme variables/tokens and hosted files instead of hardcoded hex values or embedded base64 data.
@@ -4087,13 +4118,13 @@ A stored id compared with the current one survives leaving and reopening the sam
 <a id="test-05"></a>
 ### `TEST-05` Pick the right test fixture surface: builders for unit tests, MSW fixtures for integration
 
-> **web** · testing · 2 examples · ↩ `RL-20260313-002` · `RL-20260713-005` · `RL-20260716-009` · `RL-20260803-001` · `RL-20260811-004` · `RL-20260826-001` · `RL-20260916-003` · `RL-20261028-004` · `RL-20261118-008` · `RL-20260811-006` · `RL-20261126-004`
+> **web** · testing · 2 examples · ↩ `RL-20260313-002` · `RL-20260713-005` · `RL-20260716-009` · `RL-20260803-001` · `RL-20260811-004` · `RL-20260826-001` · `RL-20260916-003` · `RL-20261028-004` · `RL-20261118-008` · `RL-20260811-006` · `RL-20261126-004` · `RL-20261216-002`
 
 **📜 Rule**\
-Use Builder.new<T>().with({...}) data for unit tests so the field under test is isolated and randomized data exposes hidden assumptions. Reach for MSW fixtures only when the test mocks the network layer and needs a realistic CGW response. Helpers that derive test data return values the app's validators accept (re-checksum a derived address). Logic that depends on how RTK Query fills its data (arg change, refetch, skip) or on what the gateway answers (status, error body) is tested with the real hook over MSW, never with a mocked query or mutation hook. Every request a test triggers has a handler, `.json` and other file paths included, because MSW lets those out without an error.
+Use Builder.new<T>().with({...}) data for unit tests so the field under test is isolated and randomized data exposes hidden assumptions. Reach for MSW fixtures only when the test mocks the network layer and needs a realistic CGW response. Test data, derived values included, is what the code can really receive and the app's validators accept (a 66-character hash, a re-checksummed address). Logic that depends on how RTK Query fills its data (arg change, refetch, skip) or on what the gateway answers (status, error body) is tested with the real hook over MSW, never with a mocked query or mutation hook. Every request a test triggers has a handler, `.json` and other file paths included, because MSW lets those out without an error.
 
 **✅ Check**\
-> Unit tests under `*.test.ts(x)` must not import from `config/test/msw/fixtures/`, and derived test values (addresses) pass the app's own validators, and does a test of query states run the real hook over MSW?
+> Unit tests under `*.test.ts(x)` must not import from `config/test/msw/fixtures/`, are test values ones the code can really receive, and does a test of query states run the real hook over MSW?
 
 <details>
 <summary><strong>💡 Example 1 of 2</strong> — <code>examples/general/testing.md</code> § <em>builders-vs-msw-fixtures</em></summary>
@@ -4682,15 +4713,15 @@ return { limits: isFresh ? currentData : undefined, loading: !isFresh && !isErro
 ## 🌐 general › numerics
 
 <a id="num-01"></a>
-### `NUM-01` Serialize numbers for on-chain and signing use exactly
+### `NUM-01` Serialize numbers and signing payloads exactly
 
-> **general** · numerics · 1 example · ↩ `RL-20260303-004` · `RL-20260707-002`
+> **general** · numerics · 1 example · ↩ `RL-20260303-004` · `RL-20260707-002` · `RL-20261216-005`
 
 **📜 Rule**\
-When converting fiat or float values into bigint/decimal-string representations, format intermediate math without scientific notation: JS toString() emits '1e-7' for very small numbers, which downstream BigInt parsers reject. Coerce only the named field of a signing payload (e.g. EIP-712 `domain.chainId`), never by key name at any depth, and assert the signing hash is unchanged.
+When converting fiat or float values into bigint/decimal-string representations, format intermediate math without scientific notation: JS toString() emits '1e-7' for very small numbers, which downstream BigInt parsers reject. Coerce only the named field of a signing payload (e.g. EIP-712 `domain.chainId`), never by key name at any depth, and assert the signing hash is unchanged. Data enriched for display is mapped back to exactly the encoded fields before it reaches an encoder.
 
 **✅ Check**\
-> Does this convert a Number to a decimal string for on-chain use, or coerce fields of a signing payload? If yes, is it formatted with toFixed/Decimal.js, and is coercion scoped to the named field?
+> Does this convert a Number to a decimal string for on-chain use, coerce fields of a signing payload, or encode objects that a view also uses? If yes, is it formatted with toFixed/Decimal.js, is coercion scoped to the named field, and does only what is encoded reach the encoder?
 
 <details>
 <summary><strong>💡 Example</strong> — <code>examples/general/data-integrity.md</code> § <em>avoid-scientific-notation-in-derived-decimal-strings</em></summary>
@@ -4737,13 +4768,13 @@ JS `toString()` switches to exponent form below ~1e-6. Token amount parsers do n
 <a id="state-03"></a>
 ### `STATE-03` Async attempts start clean, run once, and recover on every exit
 
-> **general** · state · 2 examples · ↩ `RL-20260306-006` · `RL-20260605-011` · `RL-20260609-008` · `RL-20260720-002` · `RL-20260824-001` · `RL-20260918-002` · `RL-20260924-001` · `RL-20261002-001` · `RL-20260303-003` · `RL-20261118-007`
+> **general** · state · 2 examples · ↩ `RL-20260306-006` · `RL-20260605-011` · `RL-20260609-008` · `RL-20260720-002` · `RL-20260824-001` · `RL-20260918-002` · `RL-20260924-001` · `RL-20261002-001` · `RL-20260303-003` · `RL-20261118-007` · `RL-20261216-004`
 
 **📜 Rule**\
-Before a retry, submit, or new input (re-upload, file drop) starts async work, synchronously clear the prior result and error, and surface rejected input. Guard against double-submit with a ref set synchronously, not a state flag; set in-flight state after early returns or clear it in `finally`, and close a dialog or clear what the user typed only on success, which a cancelled or refused action is not. In a multi-step submit, order writes so one failure cannot skip another, let a retry redo what is still owed, and drop a built result when a blocker appears.
+Before a retry, submit, or new input (re-upload, file drop) starts async work, synchronously clear the prior result and error, and surface rejected input. Guard against double-submit with a ref set synchronously, not a state flag; set in-flight state after early returns or clear it in `finally`, and close a dialog or clear what the user typed only on success, which a cancelled or refused action is not. In a multi-step submit, order writes so one failure cannot skip another, let a retry redo what is still owed, name what was lost when the rollback fails too, and drop a built result when a blocker appears. A toggle computes its next value in the functional updater, since two quick presses can read the same render.
 
 **✅ Check**\
-> Does this retry, submit, or re-trigger path clear the previous result and error first, block a double-submit synchronously, leave no exit with the in-flight flag stuck or its error hidden, and stop a partial failure or retry from skipping a step or keeping a stale result?
+> Does this retry, submit, or re-trigger path clear the previous result and error first, block a double-submit synchronously, leave no exit with the in-flight flag stuck or its error hidden (closing mid-save included), and stop a partial failure or retry from skipping a step or keeping a stale result?
 
 <details>
 <summary><strong>💡 Example 1 of 2</strong> — <code>examples/general/data-integrity.md</code> § <em>reset-error-state-in-retry-handlers</em></summary>
@@ -4972,10 +5003,10 @@ Before the analysis starts there is no skeleton, so the negative wait passes at 
 <a id="data-06"></a>
 ### `DATA-06` Normalize shared identifiers and keys one way
 
-> **general** · data · 4 examples · ↩ `RL-20260218-002` · `RL-20260604-001` · `RL-20260611-006` · `RL-20260702-001` · `RL-20260710-002` · `RL-20260713-001` · `RL-20260707-003` · `RL-20260716-010` · `RL-20260818-005` · `RL-20260916-001` · `RL-20260309-007` · `RL-20260709-002` · `RL-20260716-002` · `RL-20260716-003` · `RL-20260930-001` · `RL-20260302-001` · `RL-20261014-004` · `RL-20261022-004` · `RL-20261208-003`
+> **general** · data · 4 examples · ↩ `RL-20260218-002` · `RL-20260604-001` · `RL-20260611-006` · `RL-20260702-001` · `RL-20260710-002` · `RL-20260713-001` · `RL-20260707-003` · `RL-20260716-010` · `RL-20260818-005` · `RL-20260916-001` · `RL-20260309-007` · `RL-20260709-002` · `RL-20260716-002` · `RL-20260716-003` · `RL-20260930-001` · `RL-20260302-001` · `RL-20261014-004` · `RL-20261022-004` · `RL-20261208-003` · `RL-20261214-005`
 
 **📜 Rule**\
-Every consumer of the same identifier or input (selector, hook, persistence, validator, submit guard, payload) normalizes it identically (`getAddress`, `toLowerCase`, `trim`); divergent normalization fragments caches and lets validation pass a value submit rejects. Compare addresses with `sameAddress`, never `===` or `toLowerCase()`, and key maps by the normalized address, but render the user's casing where users compare characters by eye. Amounts compare and sum in base units (`BigInt`, scaled to common decimals), never as floats or locale-formatted display strings. A cache, dedup, or list `key` covers every input that changes or distinguishes the value, consumers sharing a cached result pass identical query args, and persisted RTK cache keys use the runtime's exact serialization.
+Every consumer of the same identifier or input (selector, hook, persistence, validator, submit guard, payload) normalizes it identically (`getAddress`, `toLowerCase`, `trim`); divergent normalization fragments caches and lets validation pass a value submit rejects. Compare addresses with `sameAddress`, never `===` or `toLowerCase()`, and key maps by the normalized address, but render the user's casing where users compare characters by eye. Amounts compare and sum in base units (`BigInt`, scaled to common decimals), never as floats or locale-formatted display strings, and values in different currencies are never summed or plotted together. A cache, dedup, or list `key` covers every input that changes or distinguishes the value, consumers sharing a cached result pass identical query args, and persisted RTK cache keys use the runtime's exact serialization.
 
 **✅ Check**\
 > Did this compare or consume an address, identifier, amount, or user input, or build a cache, dedup, or list key, query args, or persisted cache path? If yes, does it normalize like every other consumer (`sameAddress` for addresses), and does the key cover every input and match the runtime serialization?
@@ -5197,7 +5228,7 @@ A flag hook that is `undefined` while its source loads must not be coerced to a 
 <a id="code-06"></a>
 ### `CODE-06` Own the lifecycle of async work
 
-> **general** · abstractions · 1 example · ↩ `RL-20260522-002` · `RL-20260611-005` · `RL-20260612-003` · `RL-20260612-007` · `RL-20260626-002` · `RL-20260715-001` · `RL-20260806-006` · `RL-20261021-004` · `RL-20261029-004` · `RL-20261119-001` · `RL-20261207-004`
+> **general** · abstractions · 1 example · ↩ `RL-20260522-002` · `RL-20260611-005` · `RL-20260612-003` · `RL-20260612-007` · `RL-20260626-002` · `RL-20260715-001` · `RL-20260806-006` · `RL-20261021-004` · `RL-20261029-004` · `RL-20261119-001` · `RL-20261207-004` · `RL-20261214-008`
 
 **📜 Rule**\
 An async call outside normal awaited control flow (an `onClick={asyncFn}`, a cleanup `disconnect()`, a background effect, a clipboard read) is awaited in a `try/catch` or an IIFE that handles rejection, even when an error state already renders, unless the callee already catches and logs. Timers and awaited calls that set state afterwards are cleared or guarded on unmount, and a run that a newer run superseded applies nothing (the cleanup sets a cancelled flag). Copies of one entity from several requests are ordered by the server's timestamp, not by arrival. A result on screen is hidden as soon as its inputs change, not only replaced when the next run ends.
@@ -5262,7 +5293,7 @@ An `onClick={asyncFn}` handler and an un-awaited cleanup call both let a rejecte
 <a id="num-02"></a>
 ### `NUM-02` Validate numeric coercion of external string inputs
 
-> **general** · numerics · 1 example · ↩ `RL-20260522-003` · `RL-20260526-002` · `RL-20260526-003` · `RL-20260615-011` · `RL-20260611-007` · `RL-20260626-001` · `RL-20260806-009` · `RL-20260921-009` · `RL-20260925-001` · `RL-20261007-001`
+> **general** · numerics · 1 example · ↩ `RL-20260522-003` · `RL-20260526-002` · `RL-20260526-003` · `RL-20260615-011` · `RL-20260611-007` · `RL-20260626-001` · `RL-20260806-009` · `RL-20260921-009` · `RL-20260925-001` · `RL-20261007-001` · `RL-20261216-003`
 
 **📜 Rule**\
 `Number(x)` turns `''` and whitespace into `0` and junk into `NaN`. Parse external strings through a guarded helper (reject nullish, trim, treat empty as unknown, `Number.isFinite` the result) before using them as API args, aggregates, or status decisions, keeping known zero distinct from unknown. Where the valid floor is known, compare exactly (`=== 1`, not `<= 1`) so malformed input surfaces.
@@ -5573,13 +5604,13 @@ A top-level `permissions: {}` removes the inherited `contents: read` scope, so e
 <a id="a11y-01"></a>
 ### `A11Y-01` Keep interactive elements operable, unnested, and truly disabled
 
-> **web** · ui · 3 examples · ↩ `RL-20260605-002` · `RL-20260605-006` · `RL-20260624-002` · `RL-20260624-003` · `RL-20260729-003` · `RL-20260805-001` · `RL-20260811-003` · `RL-20260921-006` · `RL-20260929-003` · `RL-20261021-005` · `RL-20261028-003` · `RL-20261111-004`
+> **web** · ui · 3 examples · ↩ `RL-20260605-002` · `RL-20260605-006` · `RL-20260624-002` · `RL-20260624-003` · `RL-20260729-003` · `RL-20260805-001` · `RL-20260811-003` · `RL-20260921-006` · `RL-20260929-003` · `RL-20261021-005` · `RL-20261028-003` · `RL-20261111-004` · `RL-20261214-009`
 
 **📜 Rule**\
-Clickable elements are keyboard-operable (`<button type="button">`, or `role` + `tabIndex` + an Enter/Space handler) and never nested in another interactive element; no action, a retry included, is reachable only on hover (`mouseenter`). Primitives that can render as links, and controls that must stay focusable for nested actions, disable with `aria-disabled` plus blocked pointer events. Repeated controls and indicators are named after their item, a state shown only as an icon carries visually hidden text rather than an `aria-label` on a non-interactive element, and a clickable row keeps its row role, uses a real button for focus, and ignores key events bubbled from nested controls. Controls inside a hover surface (copy buttons, links) live in a Popover with `openOnHover`, never a Tooltip, whose popup is outside the tab order.
+Clickable elements are keyboard-operable (`<button type="button">`, or `role` + `tabIndex` + an Enter/Space handler) and never nested in another interactive element; no action, a retry included, is reachable only on hover (`mouseenter`). Primitives that can render as links, and controls that must stay focusable for nested actions, disable with `aria-disabled` plus blocked pointer events. Repeated controls and indicators are named after their item, a state shown only as an icon carries visually hidden text rather than an `aria-label` on a non-interactive element, and a clickable row keeps its row role, uses a real button for focus, and ignores key events bubbled from nested controls. Controls inside a hover surface (copy buttons, links) live in a Popover with `openOnHover`, never a Tooltip, whose popup is outside the tab order. A composite role comes with its whole pattern (`tab` with `tabpanel`); a plain view switch is a group of toggle buttons with `aria-pressed`.
 
 **✅ Check**\
-> Did this add or change a clickable element or shared interactive primitive? If yes, is it keyboard-operable and unnested with no hover-only action, does its disabled state block and announce, does each repeated control have a distinct accessible name, and can the keyboard reach controls inside a hover surface?
+> Did this add or change a clickable element or shared interactive primitive? If yes, is it keyboard-operable and unnested with no hover-only action, does its disabled state block and announce, does each repeated control have a distinct accessible name, can the keyboard reach controls inside a hover surface, and is every composite role complete?
 
 <details>
 <summary><strong>💡 Example 1 of 3</strong> — <code>web/examples/feature-boundaries.md</code> § <em>disable-link-rendered-buttons-with-aria-disabled</em></summary>
@@ -5915,10 +5946,10 @@ Tests that assign to globals (`navigator`, `window`, `Date`, env) restore them, 
 <a id="pkg-02"></a>
 ### `PKG-02` Import only declared dependencies, through their public entrypoint
 
-> **general** · packages · ↩ `RL-20260610-001` · `RL-20260618-001` · `RL-20260629-001` · `RL-20260708-001` · `RL-20260729-001` · `RL-20260413-006` · `RL-20261009-001` · `RL-20261021-013` · `RL-20261029-006` · `RL-20261023-007` · `RL-20260415-008` · `RL-20261126-003` · `RL-20261209-007`
+> **general** · packages · ↩ `RL-20260610-001` · `RL-20260618-001` · `RL-20260629-001` · `RL-20260708-001` · `RL-20260729-001` · `RL-20260413-006` · `RL-20261009-001` · `RL-20261021-013` · `RL-20261029-006` · `RL-20261023-007` · `RL-20260415-008` · `RL-20261126-003` · `RL-20261209-007` · `RL-20261211-001`
 
 **📜 Rule**\
-App and package code imports only packages declared in its own `package.json`, through the package's public entrypoint (the same module tree its provider uses, React Native on mobile), and uses the repo's established library for a concern (e.g. ethers) rather than one present only transitively. A package, its tests and stories included, never imports from an app (`@/…`) and carries its own test utils. Presentational UI that needs no app module lives in `packages/views`; one that needs an app-only component stays in the app. `packages/views` holds presentation only: permission rules, status resolution, mapping gateway data to display values and form state stay in the app, and shared logic returns reason codes while the component that shows them owns the copy. A declared range starts at the version that has the API the code imports. A new package needs a reason existing dependencies cannot cover, and third-party versions never bypass the dependency age gate (`npmPreapprovedPackages` is for in-house `@safe-global/*` only).
+App and package code imports only packages declared in its own `package.json`, through the package's public entrypoint (the same module tree its provider uses, React Native on mobile), and uses the repo's established library for a concern (e.g. ethers) rather than one present only transitively. A package, its tests and stories included, never imports from an app (`@/…`) and carries its own test utils. Presentational UI that needs no app module lives in `packages/views`; one that needs an app-only component stays in the app. `packages/views` holds presentation only: permission rules, status resolution, mapping gateway data to display values and form state stay in the app, and shared logic returns reason codes while the component that shows them owns the copy. A view shows an affordance that the app must wire (a shortcut hint, an action) only when the caller passes it. A declared range starts at the version that has the API the code imports. A new package needs a reason existing dependencies cannot cover, and third-party versions never bypass the dependency age gate (`npmPreapprovedPackages` is for in-house `@safe-global/*` only).
 
 **✅ Check**\
 > Did this import a package or add a dependency? If yes, is it declared by this workspace, the library the repo already uses for that job, and imported through the entrypoint its provider uses, does package code import nothing from an app, and does `packages/views` code stay presentational?
@@ -6099,16 +6130,16 @@ Enable an action by the exact permission the backend enforces (the grant's deleg
 <a id="sec-06"></a>
 ### `SEC-06` Enforce safety boundaries with allowlists
 
-> **general** · security · 1 example · ↩ `RL-20261021-001`
+> **general** · security · 2 examples · ↩ `RL-20261021-001` · `RL-20261211-006`
 
 **📜 Rule**\
-A check that guards a safety boundary (what an error message may carry, what a sandboxed mock may import, which hosts an isolated test may reach) passes only an explicit list of known-safe values and rejects the rest. A denylist or a loose pattern lets an unanticipated value through: a 64-character hex key matches an alphanumeric code regex, and `openSync` slips past a list of write calls.
+A check that guards a safety boundary (what an error message may carry, what a sandboxed mock may import, which hosts an isolated test may reach) passes only an explicit list of known-safe values and rejects the rest. A denylist or a loose pattern lets an unanticipated value through: a 64-character hex key matches an alphanumeric code regex, and `openSync` slips past a list of write calls. A check that warns a signer fails closed: when it cannot inspect its input (decode error, depth limit, unknown wrapper) it reports that it could not verify, never nothing.
 
 **✅ Check**\
-> Does this add or widen a check that keeps secrets, writes, or requests inside a boundary? If yes, does it name what is allowed (types, bindings, origin and host pairs) rather than what is forbidden?
+> Does this add or widen a check that keeps secrets, writes, or requests inside a boundary? If yes, does it name what is allowed (types, bindings, origin and host pairs) rather than what is forbidden, and what does it report when it cannot read its input?
 
 <details>
-<summary><strong>💡 Example</strong> — <code>examples/general/api-and-packages.md</code> § <em>sec-06-keep-only-values-known-to-be-safe</em></summary>
+<summary><strong>💡 Example 1 of 2</strong> — <code>examples/general/api-and-packages.md</code> § <em>sec-06-keep-only-values-known-to-be-safe</em></summary>
 
 <br>
 
@@ -6143,6 +6174,37 @@ An unprefixed 64-character hex private key matches the pattern and would be copi
 
 </details>
 
+<details>
+<summary><strong>💡 Example 2 of 2</strong> — <code>examples/general/api-and-packages.md</code> § <em>sec-06-report-what-could-not-be-verified</em></summary>
+
+<br>
+
+**SEC-06 — Report what could not be verified**
+
+Source: PR #9737 (RL-20261211-006)
+
+### Avoid
+
+```ts
+const calls = tryDecodeBatch(tx.data)
+if (!calls) return undefined // the signer sees no warning
+```
+
+### Prefer
+
+```ts
+const calls = tryDecodeBatch(tx.data)
+if (!calls) return couldNotVerifyWarning
+```
+
+### Why
+
+The signer reads silence as safe. A check that cannot read its input has no result, and has to say so.
+
+<sub>Source: <a href="examples/general/api-and-packages.md#sec-06-report-what-could-not-be-verified">examples/general/api-and-packages.md#sec-06-report-what-could-not-be-verified</a></sub>
+
+</details>
+
 ---
 
 ## 🌐 general › ci
@@ -6150,10 +6212,10 @@ An unprefixed 64-character hex private key matches the pattern and would be copi
 <a id="ci-05"></a>
 ### `CI-05` A green check means the work ran; a best-effort step cannot fail the run
 
-> **general** · ci · 1 example · ↩ `RL-20261029-001` · `RL-20261029-002` · `RL-20261105-001` · `RL-20261126-002` · `RL-20261209-009`
+> **general** · ci · 1 example · ↩ `RL-20261029-001` · `RL-20261029-002` · `RL-20261105-001` · `RL-20261126-002` · `RL-20261209-009` · `RL-20261217-001`
 
 **📜 Rule**\
-A required check gated by a change filter reports a skip as a pass, so its path lists cover every input the job reads (shared `config/**`, root tooling such as `.prettierrc`, `turbo.json`, `yarn.config.cjs`), change detection matches every file type the job checks and a renamed file's old path (`previous_filename`) as well as its new one, and a spec filter or shard plan that selects nothing fails. An incremental upload (Argos `--subset`) becomes a full one when inputs were removed, since a subset ignores removals, and a required status an external service posts is backed by a `result` job that fails when the work behind it fails. A best-effort step (deploy events, notifications) cannot fail the run: GitHub runs `run:` steps with `bash -e`, so guard each command substitution (`|| VAR=""`) or `set +e` with a one-line why.
+A required check gated by a change filter reports a skip as a pass, so its path lists cover every input the job reads (shared `config/**`, root tooling such as `.prettierrc`, `yarn.config.cjs`), change detection matches every file type the job checks and a renamed file's old path (`previous_filename`) as well as its new one, and a spec filter or shard plan that selects nothing fails. CI checks the same files as the local changed-file check, so neither passes what the other rejects. An incremental upload (Argos `--subset`) becomes a full one when inputs were removed, since a subset ignores removals, and a required status an external service posts is backed by a `result` job that fails when the work behind it fails. A best-effort step (deploy events, notifications) cannot fail the run: GitHub runs `run:` steps with `bash -e`, so guard each command substitution (`|| VAR=""`) or `set +e` with a one-line why.
 
 **✅ Check**\
 > Did this add or change a path filter, change detector, test selection, or best-effort CI step? If yes, can a skipped, empty, or partial run report green or leave an external status pending, and can a best-effort failure turn the run red?
@@ -6300,13 +6362,13 @@ Write each test at the lowest level that can show the behaviour: a component tha
 <a id="tx-06"></a>
 ### `TX-06` Show the signer exactly what is signed
 
-> **general** · transactions · 1 example · ↩ `RL-20261207-001`
+> **general** · transactions · 1 example · ↩ `RL-20261207-001` · `RL-20261216-006`
 
 **📜 Rule**\
-A review, summary or label that a signer reads is decoded from the data to be signed, never from form state. It names a call only when target, operation and function all match what the name says (a delegate call is never a plain one), and a call it does not recognise keeps the generic details with its value, operation and parameters. Permissions are shown as they are enforced (recipients per token, not two flat lists), and the same transaction gets the same review from every entry point.
+A review, summary or label that a signer reads is decoded from the data to be signed, never from form state. It names a call only when target, operation and function all match what the name says (a delegate call never reads as "Send X to Y"), shows the address next to a contact name, and a call it does not recognise keeps the generic details with its value, operation and parameters. Permissions are shown as they are enforced (recipients per token, not two flat lists), and the same transaction gets the same review from every entry point.
 
 **✅ Check**\
-> Did this add or change a review, summary, label or decoder that a signer reads? If yes, is it derived from the signed data, does a name depend on target, operation and function rather than the selector alone, and does every other call stay visible on each surface that signs it?
+> Did this add or change a review, summary, label or decoder that a signer reads? If yes, is it derived from the signed data, does a name depend on target, operation and function rather than the selector alone, is an address shown next to each name, and does every other call stay visible on each surface that signs it?
 
 <details>
 <summary><strong>💡 Example</strong> — <code>examples/general/transactions.md</code> § <em>tx-06-a-label-needs-target-operation-and-function</em></summary>
@@ -6337,6 +6399,55 @@ const label = isGuardCall && isGuardSelector(call.data) ? 'Policy guard' : undef
 A selector says nothing about where a call goes, and a delegate call runs foreign code on the Safe's own storage. A signer trusts the name and stops reading.
 
 <sub>Source: <a href="examples/general/transactions.md#tx-06-a-label-needs-target-operation-and-function">examples/general/transactions.md#tx-06-a-label-needs-target-operation-and-function</a></sub>
+
+</details>
+
+---
+
+## 🌐 web › navigation
+
+<a id="web-08"></a>
+### `WEB-08` Give an opened overlay one history entry
+
+> **web** · navigation · 1 example · ↩ `RL-20261211-004`
+
+**📜 Rule**\
+When the URL holds which overlay is open (a drawer, a selected item), opening it pushes one history entry, moving between items inside it replaces that entry, and closing it steps back over it. An overlay that a link opened, or whose page URL changed since, has no entry of its own to step over, so it closes with `replace`.
+
+**✅ Check**\
+> Did this write UI state to the URL? If yes, does Back close what was opened instead of leaving the page or walking through every step, also after a deep link?
+
+<details>
+<summary><strong>💡 Example</strong> — <code>web/examples/feature-boundaries.md</code> § <em>web-08-push-on-open-replace-while-open</em></summary>
+
+<br>
+
+**WEB-08 — Push on open, replace while open**
+
+Source: PR #9987 (RL-20261211-004)
+
+### Avoid
+
+```ts
+const openTx = (tx: string) => router.push({ pathname, query: { ...query, tx } }) // also used by Next and Previous
+const closeTx = () => router.replace({ pathname, query: withoutTx(query) }) // leaves the pushed entry behind
+```
+
+### Prefer
+
+```ts
+const openTx = (tx: string) => {
+  const navigate = query.tx ? router.replace : router.push
+  return navigate({ pathname, query: { ...query, tx } })
+}
+const closeTx = () => (hasOwnEntry ? router.back() : router.replace({ pathname, query: withoutTx(query) }))
+```
+
+### Why
+
+After stepping through ten items, Back should close the drawer once, not show the nine earlier items. The leftover entry of the first version also makes the first Back after closing do nothing.
+
+<sub>Source: <a href="web/examples/feature-boundaries.md#web-08-push-on-open-replace-while-open">web/examples/feature-boundaries.md#web-08-push-on-open-replace-while-open</a></sub>
 
 </details>
 
