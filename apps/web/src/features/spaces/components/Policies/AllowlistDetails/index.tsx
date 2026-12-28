@@ -9,7 +9,7 @@ import RemoveAllowlistFlow from '../RemoveAllowlistFlow'
 import RemoveGuardFlow from '../RemoveGuardFlow'
 import EditRecipientAllowlistFlow from '../RecipientAllowlistFlow/EditFlow'
 import { toAllowlistRules } from '../RecipientAllowlistFlow/utils/allowlistEdit'
-import { useAllowlistChangeBlock } from '../hooks/useAllowlistChangeBlock'
+import { useAllowlistChangeBlock, useStuckChangeBlock } from '../hooks/useAllowlistChangeBlock'
 import { usePoliciesClock } from '../hooks/usePoliciesClock'
 import { useOpenRejectTransaction } from '../hooks/useOpenRejectTransaction'
 import { findCancelRow } from '../utils/allowlistCancel'
@@ -52,6 +52,7 @@ const AllowlistDetails = ({
   const content = useAllowlistDetails(policy, policies)
   const now = usePoliciesClock()
   const changeBlock = useAllowlistChangeBlock(policies, policy)
+  const stuckChangeBlock = useStuckChangeBlock(policies, policy)
   const cancel = useMemo(() => findCancelRow(policies, policy), [policies, policy])
   const isExpiredEditOrRemoval = isExpiredChange(policy, now) && policy.scheduledChange?.operation !== 'create'
   const queuedApply = useQueuedApplyOfExpiredChange(policy, isExpiredEditOrRemoval)
@@ -89,7 +90,7 @@ const AllowlistDetails = ({
       policy={policy}
       {...content}
       justActivated={justActivated}
-      changeBlock={changeBlock}
+      changeBlock={policy.scheduledChange ? stuckChangeBlock : changeBlock}
       isLocked={isLocked}
       onApply={onApply}
       onCancel={onCancel}

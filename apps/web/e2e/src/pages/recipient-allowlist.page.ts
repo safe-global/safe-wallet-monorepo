@@ -32,7 +32,9 @@ export class RecipientAllowlistPage {
   /** The panel's main action: opens the review of the apply, or of the queued transaction while it is signed */
   readonly reviewTransactionButton: Locator
   /** The panel's action while a requested change waits out the guard's delay, offered disabled */
-  readonly disabledPanelAction: Locator
+  readonly applyCountdownButton: Locator
+  /** In the panel of a requested change; disabled until the queue of the Safe is read */
+  readonly cancelChangeButton: Locator
   readonly editButton: Locator
   /** In the panel of the rules in force: opens the review of the removal request */
   readonly removeButton: Locator
@@ -54,7 +56,8 @@ export class RecipientAllowlistPage {
     this.panel = page.getByRole('dialog', { name: 'Allowlist' })
     this.panelStatus = this.panel.getByTestId('allowlist-status-tags')
     this.reviewTransactionButton = this.panel.getByRole('button', { name: 'Review transaction' })
-    this.disabledPanelAction = this.panel.getByRole('button', { disabled: true })
+    this.applyCountdownButton = this.panel.getByRole('button', { name: /^Apply in / })
+    this.cancelChangeButton = this.panel.getByRole('button', { name: /^Cancel (edit|removal)$/ })
     this.editButton = this.panel.getByRole('button', { name: 'Edit', exact: true })
     this.removeButton = this.panel.getByRole('button', { name: 'Remove', exact: true })
     this.removeGuardButton = this.panel.getByRole('button', { name: 'Remove guard', exact: true })

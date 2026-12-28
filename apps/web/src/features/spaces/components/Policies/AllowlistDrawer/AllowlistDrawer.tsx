@@ -44,6 +44,7 @@ import { usePoliciesClock } from '../hooks/usePoliciesClock'
 import {
   isQueuedBlock,
   resolveAllowlistDrawerState,
+  withChangeBlock,
   type ActiveAllowlistPolicy,
   type AllowlistChangeBlock,
   type AllowlistDrawerState,
@@ -73,6 +74,8 @@ type AllowlistDrawerBaseProps = {
   onCancel?: () => void
   /** The Safe's other queued transactions that change what the panel says and offers. */
   related?: RelatedTransactions
+  /** Why the rules in force can't be changed now, or why the change of the row can't be applied or cancelled. */
+  changeBlock?: AllowlistChangeBlock
   /** Opens the panel of another row, such as the cancel queued for this row's change. */
   onOpenPolicy?: (policy: Policy) => void
   /** Opens the reject flow of the single Safe for the transaction the panel asks to clean up. */
@@ -99,8 +102,6 @@ type ActiveAllowlistDrawerProps = AllowlistDrawerBaseProps & {
   justActivated?: boolean
   /** The Safe's spending limits that bypass the allowlist because the guard is not in the module slot. */
   uncoveredSpendingLimitCount?: number
-  /** Why these rules can't be changed now. */
-  changeBlock?: AllowlistChangeBlock
 }
 
 type PendingAllowlistDrawerProps = AllowlistDrawerBaseProps & {
@@ -164,9 +165,12 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
     now,
     changeDelay,
     pendingProps?.isBehindLowerNonce,
-    activeProps?.changeBlock,
+    props.changeBlock,
   )
-  const state = withRelatedTransactions(ownState, policy, viewer, props.related ?? NO_RELATED, now)
+  const state = withChangeBlock(
+    withRelatedTransactions(ownState, policy, viewer, props.related ?? NO_RELATED, now),
+    props.changeBlock,
+  )
   const notice = 'notice' in state ? state.notice : undefined
   const { onOpenPolicy } = props
   const cancel = props.related?.cancel
@@ -194,7 +198,6 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
         onRemoveGuard: activeProps.onRemoveGuard,
         onApply: activeProps.onApply,
         onDiscard: activeProps.onDiscard,
-        blockLink: toBlockLink(activeProps.changeBlock, onOpenPolicy, queueHref),
         applyLaterLabel: scheduledChange ? applyInLabel(scheduledChange.appliesAt, now) : undefined,
       }
     : { transactionLink: pendingProps?.transactionLink, onReviewTransaction: pendingProps?.onReviewTransaction }
@@ -298,6 +301,7 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
         onCancel={props.onCancel}
         onReject={props.onReject}
         isLocked={props.isLocked}
+        blockLink={toBlockLink(props.changeBlock, onOpenPolicy, queueHref)}
         {...actions}
       />
     </Drawer>

@@ -27,6 +27,7 @@ import type {
   CancelAction,
   ExpiredRequestDrawerState,
   ReadyToApplyDrawerState,
+  RemoveGuardDrawerState,
 } from '../resolveState'
 import PolicyDrawerActions from '../../components/PolicyDrawerActions/PolicyDrawerActions'
 import type { PolicyDrawerActionsProps } from '../../components/PolicyDrawerActions/PolicyDrawerActions'
@@ -39,7 +40,7 @@ export type AllowlistActionsProps = {
   onEdit?: () => void
   /** Requests the removal; without it the button stays disabled. */
   onRemove?: () => void
-  /** To the queued transaction that keeps the rules in force from being changed. */
+  /** To the queued transaction that is in the way of the panel's own. */
   blockLink?: ChangeBlockLink
   /** Takes the guard off once a removal is applied; without it the button stays disabled. */
   onRemoveGuard?: () => void
@@ -60,9 +61,20 @@ export type AllowlistActionsProps = {
   isLocked?: boolean
 }
 
-type CancelProps = Pick<AllowlistActionsProps, 'onConnectWallet' | 'onCancel' | 'isLocked'> & { cancel: CancelAction }
+type CancelProps = Pick<AllowlistActionsProps, 'onConnectWallet' | 'onCancel' | 'isLocked' | 'blockLink'> & {
+  cancel: CancelAction
+}
 
-const RequestedChangeCancel = ({ cancel, onConnectWallet, onCancel, isLocked }: CancelProps): ReactElement => {
+const cancelHint = (cancel: CancelAction, isLocked: boolean | undefined): string | undefined =>
+  isLocked && !cancel.disabled ? CANCEL_LOCKED_HELPER[cancel.change] : cancel.helper
+
+const RequestedChangeCancel = ({
+  cancel,
+  onConnectWallet,
+  onCancel,
+  isLocked,
+  blockLink,
+}: CancelProps): ReactElement => {
   if (cancel.action === 'connect') {
     return <CancelChangeAction label="Connect wallet" onClick={onConnectWallet} hint={cancel.helper} />
   }
@@ -72,7 +84,7 @@ const RequestedChangeCancel = ({ cancel, onConnectWallet, onCancel, isLocked }: 
       label={CANCEL_LABEL[cancel.change]}
       onClick={onCancel}
       disabled={cancel.disabled || isLocked}
-      hint={isLocked && !cancel.disabled ? CANCEL_LOCKED_HELPER[cancel.change] : cancel.helper}
+      hint={cancel.isBlocked ? <ChangeBlockNote text={cancel.helper} link={blockLink} /> : cancelHint(cancel, isLocked)}
     />
   )
 }
@@ -111,7 +123,9 @@ const ManageActions = ({ state, onEdit, onRemove, isLocked, blockLink }: ManageP
   )
 }
 
-type ApplyProps = Pick<AllowlistActionsProps, 'onApply' | 'onCancel' | 'isLocked'> & { state: ReadyToApplyDrawerState }
+type ApplyProps = Pick<AllowlistActionsProps, 'onApply' | 'onCancel' | 'isLocked' | 'blockLink'> & {
+  state: ReadyToApplyDrawerState
+}
 
 const applyHint = (state: ReadyToApplyDrawerState, isLocked: boolean | undefined): string | undefined => {
   if (!isLocked || state.disabled) {
@@ -121,11 +135,11 @@ const applyHint = (state: ReadyToApplyDrawerState, isLocked: boolean | undefined
   return state.cancel ? APPLY_OR_CANCEL_LOCKED_HELPER : APPLY_LOCKED_HELPER
 }
 
-const ApplyActions = ({ state, onApply, onCancel, isLocked }: ApplyProps): ReactElement => (
+const ApplyActions = ({ state, onApply, onCancel, isLocked, blockLink }: ApplyProps): ReactElement => (
   <PolicyDrawerActions
     actionLabel="Review transaction"
     onClick={onApply}
-    hint={applyHint(state, isLocked)}
+    hint={state.isBlocked ? <ChangeBlockNote text={state.helper} link={blockLink} /> : applyHint(state, isLocked)}
     disabled={state.disabled || isLocked || !onApply}
   >
     {state.cancel && onCancel && (
@@ -151,6 +165,17 @@ const DiscardAction = ({ state, onDiscard, isLocked }: DiscardProps): ReactEleme
     label={DISCARD_LABEL}
     onClick={onDiscard}
     hint={isLocked && !state.disabled ? DISCARD_LOCKED_HELPER : state.helper}
+    disabled={state.disabled || isLocked}
+  />
+)
+
+type RemoveGuardProps = Pick<AllowlistActionsProps, 'onRemoveGuard' | 'isLocked'> & { state: RemoveGuardDrawerState }
+
+const RemoveGuardAction = ({ state, onRemoveGuard, isLocked }: RemoveGuardProps): ReactElement => (
+  <HandlerAction
+    label={REMOVE_GUARD_LABEL}
+    onClick={onRemoveGuard}
+    hint={isLocked && !state.disabled ? REMOVE_GUARD_LOCKED_HELPER : state.helper}
     disabled={state.disabled || isLocked}
   />
 )
@@ -182,6 +207,7 @@ const AllowlistActions = ({
         onConnectWallet={onConnectWallet}
         onCancel={onCancel}
         isLocked={isLocked}
+        blockLink={blockLink}
       />
     )
   }
@@ -209,14 +235,7 @@ const AllowlistActions = ({
       )
 
     case 'remove-guard':
-      return (
-        <PolicyDrawerActions
-          actionLabel={REMOVE_GUARD_LABEL}
-          onClick={onRemoveGuard}
-          hint={isLocked && !state.disabled ? REMOVE_GUARD_LOCKED_HELPER : state.helper}
-          disabled={state.disabled || isLocked || !onRemoveGuard}
-        />
-      )
+      return <RemoveGuardAction state={state} onRemoveGuard={onRemoveGuard} isLocked={isLocked} />
 
     case 'discard':
       return <DiscardAction state={state} onDiscard={onDiscard} isLocked={isLocked} />
@@ -232,7 +251,9 @@ const AllowlistActions = ({
       )
 
     case 'apply':
-      return <ApplyActions state={state} onApply={onApply} onCancel={onCancel} isLocked={isLocked} />
+      return (
+        <ApplyActions state={state} onApply={onApply} onCancel={onCancel} isLocked={isLocked} blockLink={blockLink} />
+      )
 
     case 'apply-later':
       return (

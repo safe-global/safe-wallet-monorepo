@@ -196,6 +196,24 @@ describe('AllowlistDrawer', () => {
     expect(onOpenPolicy).toHaveBeenCalledWith(row)
   })
 
+  it('should, when a queued transaction changes the guard and the wallet can not apply the change, keep saying who can', () => {
+    render(
+      <AllowlistDrawer
+        {...SHARED}
+        policy={mockReadyToApplyAllowlist('update')}
+        viewer={MOCK_VIEWERS.nonSigner}
+        onApply={jest.fn()}
+        onCancel={jest.fn()}
+        changeBlock={{ reason: 'guard-queued' }}
+      />,
+    )
+
+    expect(
+      screen.getByText('Only signers and proposers of this Safe account can apply or cancel this change.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByTestId('change-block-note')).not.toBeInTheDocument()
+  })
+
   it('should offer a signer Edit above Remove, when the allowlist is active', async () => {
     const { user } = setup(mockActiveAllowlist())
 

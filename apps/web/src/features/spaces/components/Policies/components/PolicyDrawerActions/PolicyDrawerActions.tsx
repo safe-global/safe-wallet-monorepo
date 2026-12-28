@@ -10,7 +10,7 @@ export type PolicyDrawerActionsProps = {
   onClick?: () => void
   /** Renders the action as a link, so it can also open in a new tab. */
   href?: LinkProps['href']
-  hint?: string
+  hint?: ReactNode
   /** What the action waits for, under the button, such as a check that is still running. */
   note?: string
   variant?: 'default' | 'secondary'

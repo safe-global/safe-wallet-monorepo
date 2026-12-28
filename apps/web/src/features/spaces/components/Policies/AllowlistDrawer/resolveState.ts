@@ -66,6 +66,7 @@ export type CancelAction = {
   action: 'cancel' | 'connect'
   disabled: boolean
   helper?: string
+  isBlocked?: true
 }
 
 /** What the panels of a change and of its cancel say about each other, under their banner. */
@@ -96,6 +97,7 @@ export type ReadyToApplyDrawerState = {
   /** Unset for a setup, while the panel's own action connects a wallet, and once a cancel is queued. */
   cancel?: CancelAction
   notice?: CancelNotice
+  isBlocked?: true
 }
 
 /** The apply window closed: the requested root can no longer be applied. */
@@ -154,7 +156,7 @@ type QueuedChangeBlock = {
   row?: AllowlistRow
 }
 
-/** Why the rules in force can't be changed now, or a first allowlist can't be set up. */
+/** Why the allowlist can't be changed now, or a first one can't be set up. */
 export type AllowlistChangeBlock = QueuedChangeBlock | { reason: 'requested' | QueueUnknown }
 
 export const isQueuedBlock = (block: AllowlistChangeBlock | undefined): block is QueuedChangeBlock =>
@@ -449,4 +451,28 @@ export const resolveAllowlistDrawerState = (
   }
 
   return policy.enabled ? resolveActive(viewer, changeBlock) : UNENFORCED_STATE
+}
+
+const blockCancel = (cancel: CancelAction, helper: string): CancelAction =>
+  cancel.action === 'cancel' && !cancel.disabled ? { ...cancel, disabled: true, helper, isBlocked: true } : cancel
+
+const blockApply = (state: ReadyToApplyDrawerState, helper: string): ReadyToApplyDrawerState =>
+  state.action === 'apply' && !state.disabled
+    ? { ...state, disabled: true, helper, isBlocked: true, cancel: state.cancel && { ...state.cancel, disabled: true } }
+    : state
+
+/** Holds the apply and the cancel of a requested change; a viewer who can start neither keeps their own reason. */
+export const withChangeBlock = (state: AllowlistDrawerState, block?: AllowlistChangeBlock): AllowlistDrawerState => {
+  if (!block) {
+    return state
+  }
+  const helper = CHANGE_BLOCK_TEXT[block.reason]
+
+  if (state.kind === 'ready-to-apply') {
+    return blockApply(state, helper)
+  }
+
+  return (state.kind === 'scheduled' || state.kind === 'pending') && state.cancel
+    ? { ...state, cancel: blockCancel(state.cancel, helper) }
+    : state
 }

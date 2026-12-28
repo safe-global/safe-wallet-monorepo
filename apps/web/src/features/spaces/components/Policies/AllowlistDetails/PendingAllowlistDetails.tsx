@@ -9,6 +9,7 @@ import { useIsWalletProposerOfSafe } from '../hooks/useIsWalletProposerOfSafe'
 import { useOpenRejectTransaction } from '../hooks/useOpenRejectTransaction'
 import { usePendingTransactionLinks } from '../hooks/usePendingTransactionLinks'
 import { usePolicyDetailsBase } from '../hooks/usePolicyDetailsBase'
+import { useStuckChangeBlock } from '../hooks/useAllowlistChangeBlock'
 import { useIsBehindLowerNonce } from './hooks/useIsBehindLowerNonce'
 import { useIsRequestRootMismatch } from './hooks/useIsRequestRootMismatch'
 import { useOpenCancelAllowlist } from './hooks/useOpenCancelAllowlist'
@@ -73,6 +74,7 @@ const PendingAllowlistDetails = ({
   const isCancel = isCancelRow(policy)
   const cancelled = isCancel ? getQueuedCancelRequest(policy, requestedConfigurations) : undefined
   const related = useQueuedRowRelations(policy, policies)
+  const changeBlock = useStuckChangeBlock(policies, policy)
   const { txFlow, setTxFlow } = useContext(TxModalContext)
   const onReviewTransaction =
     txSummary && !isUnlisted
@@ -106,6 +108,7 @@ const PendingAllowlistDetails = ({
       viewer={{ ...viewer, isProposer }}
       onCancel={isUnlisted ? undefined : openCancel}
       related={isUnlisted ? undefined : { ...related, hasQueuedApply }}
+      changeBlock={changeBlock}
       onOpenPolicy={onOpenPolicy}
       onReject={onReject}
       isLocked={isLocked}

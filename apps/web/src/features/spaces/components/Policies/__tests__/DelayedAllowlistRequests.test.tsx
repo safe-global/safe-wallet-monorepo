@@ -175,7 +175,7 @@ const serveQueuedGuardCall = (
   )
 }
 
-const serveQueuedGuardRemoval = ({ safe }: AllowlistWorkspace) => {
+const serveQueuedGuardRemoval = ({ safe }: AllowlistWorkspace, nonce = safe.nonce) => {
   const safeAddress = safe.address.value
   const { data } = createSetGuardTx(safeAddress, ZERO_ADDRESS)
   const details = transactionDetailsBuilder()
@@ -184,7 +184,7 @@ const serveQueuedGuardRemoval = ({ safe }: AllowlistWorkspace) => {
       txData: transactionDataBuilder()
         .with({ to: { value: safeAddress }, hexData: data, operation: 0 })
         .build(),
-      detailedExecutionInfo: multisigExecutionDetailsBuilder().build(),
+      detailedExecutionInfo: multisigExecutionDetailsBuilder().with({ nonce }).build(),
     })
     .build()
   serveQueuedTransaction(
@@ -197,14 +197,14 @@ const serveQueuedGuardRemoval = ({ safe }: AllowlistWorkspace) => {
   )
 }
 
-const queuedApplyOfEdit = (workspace: AllowlistWorkspace) =>
+const queuedApplyOfEdit = (workspace: AllowlistWorkspace, nonce = workspace.safe.nonce) =>
   delayedGuardRequest(workspace, {
     status: 'application-in-signing',
     readyAt: nowSeconds() - HOUR,
     expiresAt: nowSeconds() + 6 * DAY,
     transaction: {
       safeTxHash: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
-      nonce: workspace.safe.nonce,
+      nonce,
       confirmations: 1,
       confirmationsRequired: 2,
       proposedAt: nowSeconds() - HOUR,
@@ -775,20 +775,35 @@ describe('Policies page with an allowlist in force and a guard transaction in th
     )
   })
 
-  it('should, when an edit is ready to apply and a queued transaction removes the guard, still offer the apply and the cancel', async () => {
+  const GUARD_NOTE = "A queued transaction changes this Safe's guard. Reject or delete it first."
+
+  it('should, when an edit is ready to apply and a queued transaction removes the guard, hold the apply and the cancel and link to the queue', async () => {
     servePending([delayedGuardRequest(workspace, { readyAt: nowSeconds() - HOUR, expiresAt: nowSeconds() + 6 * DAY })])
     serveQueuedGuardRemoval(workspace)
     const view = renderPage(workspace)
 
     const drawer = await openRowWithStatus(view, 'Edit', 'Ready to apply')
 
-    await waitFor(() => expect(within(drawer).getByRole('button', { name: 'Review transaction' })).toBeEnabled())
-    expect(within(drawer).getByRole('button', { name: 'Cancel edit' })).toBeEnabled()
+    expect(await within(drawer).findByText(GUARD_NOTE)).toBeInTheDocument()
+    expect(within(drawer).getByRole('button', { name: 'Review transaction' })).toBeDisabled()
+    expect(within(drawer).getByRole('button', { name: 'Cancel edit' })).toBeDisabled()
+    expect(within(drawer).getByRole('link', { name: 'View transaction' })).toBeInTheDocument()
   })
 
-  it('should, when the apply of an edit is queued and a queued transaction removes the guard, let a signer cancel the edit', async () => {
-    servePending([queuedApplyOfEdit(workspace)])
+  it('should, when an edit is in delay and a queued transaction removes the guard, hold the cancel', async () => {
+    servePending([delayedGuardRequest(workspace, { readyAt: nowSeconds() + HOUR, expiresAt: nowSeconds() + 7 * DAY })])
     serveQueuedGuardRemoval(workspace)
+    const view = renderPage(workspace)
+
+    const drawer = await openRowWithStatus(view, 'Edit', 'In delay')
+
+    expect(await within(drawer).findByText(GUARD_NOTE)).toBeInTheDocument()
+    expect(within(drawer).getByRole('button', { name: 'Cancel edit' })).toBeDisabled()
+  })
+
+  it('should, when a queued transaction removes the guard after the queued apply of an edit, let a signer cancel the edit', async () => {
+    servePending([queuedApplyOfEdit(workspace)])
+    serveQueuedGuardRemoval(workspace, workspace.safe.nonce + 1)
     recordPreviews()
     const view = renderPage(workspace)
 
@@ -797,6 +812,17 @@ describe('Policies page with an allowlist in force and a guard transaction in th
     await view.user.click(within(drawer).getByRole('button', { name: 'Cancel edit' }))
 
     expect(await screen.findByTestId('cancel-allowlist-summary', {}, { timeout: 5_000 })).toBeInTheDocument()
+  })
+
+  it('should, when a queued transaction removes the guard before the queued apply of an edit, hold the cancel', async () => {
+    servePending([queuedApplyOfEdit(workspace, workspace.safe.nonce + 1)])
+    serveQueuedGuardRemoval(workspace)
+    const view = renderPage(workspace)
+
+    const drawer = await openRowWithStatus(view, 'Edit', 'Apply pending · 1/2')
+
+    expect(await within(drawer).findByText(GUARD_NOTE)).toBeInTheDocument()
+    expect(within(drawer).getByRole('button', { name: 'Cancel edit' })).toBeDisabled()
   })
 
   it('should, when an edit expired with nothing left in the queue, offer Edit and Remove', async () => {

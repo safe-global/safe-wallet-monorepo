@@ -9,10 +9,13 @@ import {
   mockAllowlistCancel,
   mockAllowlistChangePending,
   mockExpiredRequestAllowlist,
+  mockPendingAllowlist,
+  mockReadyToApplyAllowlist,
   withChangeRoot,
 } from '../../../../public/utils/allowlistPolicies'
+import type { AllowlistRow } from '../../utils/allowlistStatus'
 import type { QueuedGuardTransaction } from '../../utils/queuedGuardTransactions'
-import { useAllowlistChangeBlock, useAllowlistSetupBlock } from '../useAllowlistChangeBlock'
+import { useAllowlistChangeBlock, useAllowlistSetupBlock, useStuckChangeBlock } from '../useAllowlistChangeBlock'
 import { useQueuedGuardTransactions, type QueuedGuardTransactions } from '../useQueuedGuardTransactions'
 
 jest.mock('../useQueuedGuardTransactions', () => ({ useQueuedGuardTransactions: jest.fn() }))
@@ -95,6 +98,58 @@ describe('useAllowlistChangeBlock', () => {
     renderHook(() => useAllowlistChangeBlock([removed], removed))
 
     expect(useQueuedGuardTransactions).toHaveBeenLastCalledWith(removed.safe, undefined)
+  })
+})
+
+describe('useStuckChangeBlock', () => {
+  const NONCE = 20
+  const cancel = { ...mockAllowlistCancel(IN_DELAY), nonce: NONCE }
+  const queuedApply = mockPendingAllowlist({ operation: 'update', step: 'apply', nonce: NONCE })
+  const setterAt = (nonce: number): QueuedGuardTransactions => ({
+    transactions: [queuedTransaction({ setsGuard: true, nonce })],
+  })
+
+  const stuckBlockOf = (rows: Policy[], change: AllowlistRow, queue: QueuedGuardTransactions) => {
+    jest.mocked(useQueuedGuardTransactions).mockReturnValue(queue)
+    return renderHook(() => useStuckChangeBlock(rows, change)).result.current
+  }
+
+  it('should, when a requested change would get the next nonce and a guard setter is queued, block', () => {
+    expect(stuckBlockOf([IN_DELAY], IN_DELAY, setterAt(NONCE))).toEqual({ reason: 'guard-queued' })
+  })
+
+  it('should, when another transaction of the guard is queued, not block a requested change', () => {
+    expect(stuckBlockOf([IN_DELAY], IN_DELAY, { transactions: [queuedTransaction()] })).toBeUndefined()
+  })
+
+  it.each(['loading', 'failed'] as const)(
+    'should, while the answer of the queue is %s, block a requested change but not the cancel of a queued apply',
+    (unknown) => {
+      const queue = { transactions: [], unknown }
+
+      expect(stuckBlockOf([IN_DELAY], IN_DELAY, queue)).toEqual({ reason: unknown })
+      expect(stuckBlockOf([queuedApply], queuedApply, queue)).toBeUndefined()
+    },
+  )
+
+  it.each([
+    ['the apply that takes the nonce of a queued cancel', [IN_DELAY, cancel], IN_DELAY],
+    ['the cancel that takes the nonce of a queued apply', [queuedApply], queuedApply],
+  ])('should block %s only behind a guard setter with a lower nonce', (_, rows, change) => {
+    expect(stuckBlockOf(rows, change, setterAt(NONCE - 1))).toEqual({ reason: 'guard-queued' })
+    expect(stuckBlockOf(rows, change, setterAt(NONCE))).toBeUndefined()
+    expect(stuckBlockOf(rows, change, setterAt(NONCE + 1))).toBeUndefined()
+  })
+
+  it.each([
+    ['has no requested change', IN_FORCE],
+    ['shows a setup, which has no rules in force', mockReadyToApplyAllowlist('create')],
+    ['shows an expired change', EXPIRED],
+    ['shows a queued cancel', cancel],
+  ])('should, when the row %s, not read the queue', (_, row) => {
+    stuckBlockOf([row], row, { transactions: [] })
+
+    expect(useQueuedGuardTransactions).toHaveBeenLastCalledWith(row.safe, undefined)
   })
 })
 
