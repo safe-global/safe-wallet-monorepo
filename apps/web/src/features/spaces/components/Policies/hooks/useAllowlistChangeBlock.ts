@@ -1,5 +1,10 @@
 import { useMemo } from 'react'
-import type { Policy, PolicySafe } from '@safe-global/views/features/spaces/components/Policies/types'
+import {
+  isActiveAllowlistPolicy,
+  isSamePolicySafe,
+  type Policy,
+  type PolicySafe,
+} from '@safe-global/views/features/spaces/components/Policies/types'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import type { PolicyGuardTarget } from '@/features/policy-guard/public/types'
 import type { ActiveAllowlistPolicy, AllowlistChangeBlock } from '../AllowlistDrawer/resolveState'
@@ -80,21 +85,34 @@ const reusedNonceOf = (policies: readonly Policy[], change: AllowlistRow): numbe
   return queued?.status === 'pending' ? queued.nonce : undefined
 }
 
-/**
- * Why the row's change can't be applied or cancelled now: while rules are in force the guard refuses a queued call
- * that sets a guard, so everything behind it is stuck. A setup has no rules in force yet.
- */
+/** In the module slot only, the guard checks no owner transaction, so it refuses no queued guard setter. */
+const isGuardOnlyInModuleSlot = (policies: readonly Policy[], safe: PolicySafe): boolean =>
+  policies.some(
+    (policy) =>
+      isActiveAllowlistPolicy(policy) &&
+      isSamePolicySafe(policy.safe, safe) &&
+      policy.missingGuardSlot === 'transaction',
+  )
+
+/** The guard that refuses a queued guard setter ahead of the change's apply or cancel; a setup has no rules in force. */
+const setterRefusingGuardOf = (policies: readonly Policy[], change: AllowlistRow): string | undefined =>
+  changeOperationOf(change) !== 'create' &&
+  change.enforcement.via === 'guard' &&
+  !isGuardOnlyInModuleSlot(policies, change.safe)
+    ? change.enforcement.guardAddress
+    : undefined
+
+/** Why the row's change can't be applied or cancelled now: everything behind a refused transaction is stuck. */
 export const useStuckChangeBlock = (
   policies: readonly Policy[],
   change: AllowlistRow,
 ): AllowlistChangeBlock | undefined => {
   const now = usePoliciesClock()
   const isWaiting = isWaitingChange(change, now)
-  const { enforcement } = change
-  const canGetStuck = (isWaiting || isQueuedApply(change)) && changeOperationOf(change) !== 'create'
+  const refusingGuard = setterRefusingGuardOf(policies, change)
   const { transactions, unknown } = useQueuedGuardTransactions(
     change.safe,
-    canGetStuck && enforcement.via === 'guard' ? enforcement.guardAddress : undefined,
+    isWaiting || isQueuedApply(change) ? refusingGuard : undefined,
   )
   const reusedNonce = reusedNonceOf(policies, change)
 

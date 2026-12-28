@@ -13,7 +13,7 @@ import {
   CANCEL_PROCESSING_TOOLTIP,
   EXPIRED_TOOLTIP,
   FAILED_TOOLTIP,
-  GUARD_REMOVAL_TOOLTIP,
+  guardRemovalTooltip,
   PROCESSING_TOOLTIP,
   SIGNING_EXPIRED_TOOLTIP,
   awaitingSignaturesTooltip,
@@ -302,7 +302,7 @@ const getActiveTooltip = (
   nowMs: number,
 ): string | undefined => {
   if (state === 'guard-removal-pending') {
-    return GUARD_REMOVAL_TOOLTIP
+    return guardRemovalTooltip(policy.missingGuardSlot)
   }
   if (state === 'unenforced' || state === 'partly-enforced') {
     return policy.missingGuardSlot && missingGuardSlotTooltip(policy.missingGuardSlot)

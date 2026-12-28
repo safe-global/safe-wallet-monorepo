@@ -73,6 +73,18 @@ export const PartlyEnabledWithoutAllowlist: Story = {
 export const PartlyEnabledWithoutTransactionGuard: Story = {
   args: {
     guard: { status: 'partial', missingSlot: 'transaction' },
+    removeAllowlistAction: (
+      <Button variant="outline" size="sm">
+        Remove allowlist
+      </Button>
+    ),
+  },
+}
+
+/** No rule can be left behind, so the guard can come off right away. */
+export const PartlyEnabledWithoutTransactionGuardOrAllowlist: Story = {
+  args: {
+    guard: { status: 'partial', missingSlot: 'transaction' },
     removeGuardAction: (
       <Button variant="outline" size="sm">
         Remove guard

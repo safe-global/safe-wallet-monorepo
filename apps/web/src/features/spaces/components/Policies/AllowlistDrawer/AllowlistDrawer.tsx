@@ -45,9 +45,11 @@ import {
   isQueuedBlock,
   resolveAllowlistDrawerState,
   withChangeBlock,
+  withGuardRemovalCheck,
   type ActiveAllowlistPolicy,
   type AllowlistChangeBlock,
   type AllowlistDrawerState,
+  type GuardRemovalCheck,
   type LowerNonceCheck,
 } from './resolveState'
 import { withRelatedTransactions, type RelatedTransactions } from './relatedTransactions'
@@ -92,6 +94,8 @@ type ActiveAllowlistDrawerProps = AllowlistDrawerBaseProps & {
   onRemove?: () => void
   /** Opens the guard removal, which takes the guard off both slots. */
   onRemoveGuard?: () => void
+  /** Holds the guard removal back until the Safe's guard slots are read and hold no other guard. */
+  guardRemovalCheck?: GuardRemovalCheck
   /** Drops an expired request. */
   onDiscard?: () => void
   /** The Safe's threshold and owner count, which the ready-to-apply banner names. */
@@ -167,9 +171,12 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
     pendingProps?.isBehindLowerNonce,
     props.changeBlock,
   )
-  const state = withChangeBlock(
-    withRelatedTransactions(ownState, policy, viewer, props.related ?? NO_RELATED, now),
-    props.changeBlock,
+  const state = withGuardRemovalCheck(
+    withChangeBlock(
+      withRelatedTransactions(ownState, policy, viewer, props.related ?? NO_RELATED, now),
+      props.changeBlock,
+    ),
+    activeProps?.guardRemovalCheck,
   )
   const notice = 'notice' in state ? state.notice : undefined
   const { onOpenPolicy } = props

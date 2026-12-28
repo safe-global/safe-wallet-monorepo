@@ -118,7 +118,7 @@ describe('GuardStatusBanner', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
-  it('should, when only the transaction guard slot is empty, not offer to remove the allowlist', () => {
+  it('should, when only the transaction guard slot is empty and the Safe has an allowlist, say the owners can still send anything and offer to remove the allowlist', () => {
     render(
       <GuardStatusBanner
         guard={{ status: 'partial', missingSlot: 'transaction' }}
@@ -127,10 +127,26 @@ describe('GuardStatusBanner', () => {
       />,
     )
 
-    expect(screen.queryByRole('button', { name: 'Remove allowlist' })).not.toBeInTheDocument()
+    expect(screen.getByTestId('guard-status-destructive')).toHaveTextContent(
+      'so the owners can still send any token to any address. To fix this, remove the allowlist and set it up again.',
+    )
+    expect(screen.getByRole('button', { name: 'Remove allowlist' })).toBeInTheDocument()
   })
 
-  it('should, when only the transaction guard slot is empty, say the owners can still send anything and offer to remove the guard', () => {
+  it('should, when only the transaction guard slot is empty and the allowlist is not loaded, offer a retry', () => {
+    render(
+      <GuardStatusBanner
+        guard={{ status: 'partial', missingSlot: 'transaction' }}
+        safeName="Treasury"
+        onRetry={jest.fn()}
+      />,
+    )
+
+    expect(screen.getByTestId('guard-status-destructive')).not.toHaveTextContent('To fix this')
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+  })
+
+  it('should, when only the transaction guard slot is empty and the Safe has no allowlist, say the owners can still send anything and offer to remove the guard', () => {
     render(
       <GuardStatusBanner
         guard={{ status: 'partial', missingSlot: 'transaction' }}

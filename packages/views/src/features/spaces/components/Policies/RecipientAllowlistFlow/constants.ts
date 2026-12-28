@@ -3,6 +3,8 @@ import {
   POLICY_GUARD_DELAY_SECONDS,
 } from '@safe-global/utils/features/policy-guard/constants'
 import { formatDurationFromMilliseconds } from '@safe-global/utils/utils/formatters'
+import type { GuardSlotName } from '@safe-global/views/features/spaces/components/Policies/types'
+import { guardRemovalConsequence } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 
 /** How long a policy change waits before it applies, e.g. `3 minutes`. */
 export const formatPolicyChangeDelay = (delaySeconds: number): string =>
@@ -131,8 +133,8 @@ export const removeSummaryDescription = (changeDelay: string): string =>
   `After ${changeDelay}, a second transaction needs to be executed to delete its rules, and a third to take the guard off. Until the second one is executed, the allowlist stays active.`
 export const APPLY_REMOVAL_REVIEW_STEP_TITLE = 'Apply removal'
 export const APPLY_REMOVAL_SUMMARY_TITLE = 'Apply the removal to delete the allowlist.'
-export const APPLY_REMOVAL_SUMMARY_DESCRIPTION =
-  "The waiting period is over. Once this transaction is executed, the allowlist's rules are deleted and the guard can be removed. Until it is, this Safe account can't send anything."
+export const applyRemovalSummaryDescription = (missingSlot?: GuardSlotName): string =>
+  `The waiting period is over. Once this transaction is executed, the allowlist's rules are deleted and the guard can be removed. Until it is, ${guardRemovalConsequence(missingSlot)}.`
 export const UNKNOWN_FALLBACK_HANDLER_TITLE = 'The setup replaces the fallback handler'
 export const getUnknownFallbackHandlerDescription = (fallbackHandler: string): string =>
   `This Safe account uses the fallback handler ${fallbackHandler}, which we don't know. The setup replaces it with the TokenCallbackHandler.`

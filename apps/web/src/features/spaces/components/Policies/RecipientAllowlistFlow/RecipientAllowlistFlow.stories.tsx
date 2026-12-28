@@ -704,6 +704,26 @@ export const ApplyRemovalReview: Story = {
   play: ({ canvasElement }) => expectSetupActions(canvasElement),
 }
 
+/** The guard holds only the module slot, so the summary says that modules stay blocked, not the Safe account. */
+export const ApplyRemovalReviewModuleGuardOnly: Story = {
+  render: () => (
+    <ApplyAllowlistFlow
+      chainId={CHAIN_ID}
+      safeAddress={EF_SAFE}
+      guardAddress={POLICY_GUARD}
+      operation="remove"
+      missingGuardSlot="transaction"
+      configurations={buildAllowlistRemovalConfigurations({
+        chainId: CHAIN_ID,
+        safeAddress: EF_SAFE,
+        rules: allowlistRules,
+      })}
+    />
+  ),
+  parameters: { msw: { handlers: guardInstalledHandlers } },
+  play: ({ canvasElement }) => expectSetupActions(canvasElement),
+}
+
 const removeGuardHandlers = (fallbackHandler: string) => [
   safeInfoHandler('1.5.0', POLICY_GUARD, { value: fallbackHandler, name: null, logoUri: null }),
   ...guardInstalledHandlers,

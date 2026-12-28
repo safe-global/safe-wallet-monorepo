@@ -636,8 +636,9 @@ describe('CreateRecipientAllowlistPolicy', () => {
     expect(screen.queryByTestId('open-approvals-warning')).not.toBeInTheDocument()
   })
 
-  it('should, when the guard lacks the transaction slot, close the setup and then start the removal of the guard from the banner', async () => {
+  it('should, when the guard lacks the transaction slot and the Safe has no allowlist, close the setup and then start the removal of the guard from the banner', async () => {
     accounts([option(SAFE_A)])
+    spacePolicies([])
     guard({ status: 'partial', missingSlot: 'transaction' })
     renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
 
@@ -666,26 +667,46 @@ describe('CreateRecipientAllowlistPolicy', () => {
     expect(screen.queryByTestId('open-approvals-warning')).not.toBeInTheDocument()
   })
 
-  it('should, when the guard lacks the module slot, close the setup and then start the removal of the Safe allowlist from the banner', async () => {
-    const partlyEnabled = onSafe(mockPartlyEnabledAllowlist('module'), SAFE_A)
+  it('should, when the guard lacks the transaction slot and the policies failed to load, offer a retry and not the removal of the guard', () => {
     accounts([option(SAFE_A)])
-    guard({ status: 'partial', missingSlot: 'module' })
-    spacePolicies([partlyEnabled])
+    guard({ status: 'partial', missingSlot: 'transaction' })
+    jest.mocked(useSpacePolicies).mockReturnValue({
+      policies: [],
+      allowlistApplyRequests: new Map(),
+      isLoading: false,
+      isError: true,
+      refetch: jest.fn(),
+    })
     renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
 
-    await userEvent.click(screen.getByRole('button', { name: REMOVE_ALLOWLIST_LABEL }))
-
-    expect(mockSetTxFlow).toHaveBeenNthCalledWith(1, undefined)
-    expect(mockSetTxFlow).toHaveBeenNthCalledWith(
-      2,
-      <RemoveAllowlistFlow
-        chainId={SEPOLIA}
-        safeAddress={SAFE_A}
-        guardAddress={partlyEnabled.enforcement.via === 'guard' ? partlyEnabled.enforcement.guardAddress : ''}
-        rules={toAllowlistRules(partlyEnabled.data.entries)}
-      />,
-    )
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: REMOVE_GUARD_LABEL })).not.toBeInTheDocument()
   })
+
+  it.each(['module', 'transaction'] as const)(
+    'should, when the guard lacks the %s slot, close the setup and then start the removal of the Safe allowlist from the banner',
+    async (missingSlot) => {
+      const partlyEnabled = onSafe(mockPartlyEnabledAllowlist(missingSlot), SAFE_A)
+      accounts([option(SAFE_A)])
+      guard({ status: 'partial', missingSlot })
+      spacePolicies([partlyEnabled])
+      renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+
+      expect(screen.queryByRole('button', { name: REMOVE_GUARD_LABEL })).not.toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: REMOVE_ALLOWLIST_LABEL }))
+
+      expect(mockSetTxFlow).toHaveBeenNthCalledWith(1, undefined)
+      expect(mockSetTxFlow).toHaveBeenNthCalledWith(
+        2,
+        <RemoveAllowlistFlow
+          chainId={SEPOLIA}
+          safeAddress={SAFE_A}
+          guardAddress={partlyEnabled.enforcement.via === 'guard' ? partlyEnabled.enforcement.guardAddress : ''}
+          rules={toAllowlistRules(partlyEnabled.data.entries)}
+        />,
+      )
+    },
+  )
 
   it('should, when the guard lacks the module slot and the Safe has no allowlist, say to contact support', () => {
     accounts([option(SAFE_A)])

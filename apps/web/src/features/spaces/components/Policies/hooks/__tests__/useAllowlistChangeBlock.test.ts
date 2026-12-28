@@ -160,6 +160,14 @@ describe('useStuckChangeBlock', () => {
     expect(stuckBlockOf(rows, change, setterAt(NONCE + 1))).toBeUndefined()
   })
 
+  it('should, when the guard is only in the module slot, not read the queue', () => {
+    const partlyEnabled = { ...mockPartlyEnabledAllowlist('transaction'), safe: IN_DELAY.safe }
+
+    stuckBlockOf([partlyEnabled, IN_DELAY], IN_DELAY, { transactions: [] })
+
+    expect(useQueuedGuardTransactions).toHaveBeenLastCalledWith(IN_DELAY.safe, undefined)
+  })
+
   it.each([
     ['has no requested change', IN_FORCE],
     ['shows a setup, which has no rules in force', mockReadyToApplyAllowlist('create')],

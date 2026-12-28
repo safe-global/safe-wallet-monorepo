@@ -31,9 +31,9 @@ export type GuardStatusBannerProps = {
   renderAddress?: (address: string, name: string) => ReactNode
   /** Reads the guards again, and the Space's policies that the remove action needs. */
   onRetry?: () => void
-  /** Removes the Safe's allowlist, the way out when only the module guard slot is empty. */
+  /** Removes the Safe's allowlist, the way out when one guard slot is empty. */
   removeAllowlistAction?: ReactNode
-  /** Removes the guard, the way out when only the transaction guard slot is empty. */
+  /** Removes the guard, the way out when only the transaction guard slot is empty and the Safe has no allowlist. */
   removeGuardAction?: ReactNode
   /** The Space's policies are loaded and none is an allowlist on this Safe, so there is nothing to remove or retry. */
   hasNoAllowlist?: boolean
@@ -94,15 +94,24 @@ const RetryButton = ({ onRetry }: { onRetry?: () => void }): ReactNode =>
     </Button>
   )
 
-type ModuleSlotMissingProps = Pick<GuardStatusBannerProps, 'removeAllowlistAction' | 'onRetry' | 'hasNoAllowlist'>
+type PartlyEnabledProps = Pick<
+  GuardStatusBannerProps,
+  'removeAllowlistAction' | 'removeGuardAction' | 'onRetry' | 'hasNoAllowlist'
+> & { missingSlot: GuardSlotName }
 
-const getModuleSlotMissingFix = ({
+const getPartlyEnabledFix = ({
+  missingSlot,
   removeAllowlistAction,
+  removeGuardAction,
   onRetry,
   hasNoAllowlist,
-}: ModuleSlotMissingProps): { helper: string; action?: ReactNode } => {
+}: PartlyEnabledProps): { helper: string; action?: ReactNode } => {
   if (removeAllowlistAction) {
     return { helper: PARTLY_ENABLED_REMOVE_HELPER, action: removeAllowlistAction }
+  }
+  // The guard in the transaction slot would reject its own removal
+  if (removeGuardAction && missingSlot === 'transaction') {
+    return { helper: PARTLY_ENABLED_REMOVE_GUARD_HELPER, action: removeGuardAction }
   }
   if (hasNoAllowlist) {
     return {
@@ -116,13 +125,18 @@ const getModuleSlotMissingFix = ({
   }
 }
 
-const ModuleSlotMissingBanner = (props: ModuleSlotMissingProps): ReactElement => {
-  const { helper, action } = getModuleSlotMissingFix(props)
+const PARTLY_ENABLED_CONSEQUENCE: Record<GuardSlotName, string> = {
+  module:
+    "It checks transactions signed by the owners, but it isn't set as the module guard, so transactions sent through modules skip your policies.",
+  transaction: `It checks transactions sent through modules, but it isn't set as the transaction guard, so ${OWNERS_UNCHECKED_CONSEQUENCE}.`,
+}
+
+const PartlyEnabledBanner = (props: PartlyEnabledProps): ReactElement => {
+  const { helper, action } = getPartlyEnabledFix(props)
 
   return (
     <Banner variant="destructive" title="The Safe policy guard is only partly enabled" action={action}>
-      It checks transactions signed by the owners, but it isn&apos;t set as the module guard, so transactions sent
-      through modules skip your policies. {helper}
+      {PARTLY_ENABLED_CONSEQUENCE[props.missingSlot]} {helper}
     </Banner>
   )
 }
@@ -160,17 +174,14 @@ const GuardStatusBanner = ({
       )
 
     case 'partial':
-      return guard.missingSlot === 'module' ? (
-        <ModuleSlotMissingBanner
+      return (
+        <PartlyEnabledBanner
+          missingSlot={guard.missingSlot}
           removeAllowlistAction={removeAllowlistAction}
+          removeGuardAction={removeGuardAction}
           onRetry={onRetry}
           hasNoAllowlist={hasNoAllowlist}
         />
-      ) : (
-        <Banner variant="destructive" title="The Safe policy guard is only partly enabled" action={removeGuardAction}>
-          It checks transactions sent through modules, but it isn&apos;t set as the transaction guard, so{' '}
-          {OWNERS_UNCHECKED_CONSEQUENCE}. {PARTLY_ENABLED_REMOVE_GUARD_HELPER}
-        </Banner>
       )
 
     case 'unsupported':

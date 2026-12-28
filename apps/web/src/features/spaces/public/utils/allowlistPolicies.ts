@@ -225,12 +225,15 @@ export const mockAllowlistRemovalScheduled = (): AllowlistPolicy & { status: 'ac
   )
 
 /** The removal is applied: no rule is left, and the guard only lets itself be taken off. */
-export const mockAllowlistAwaitingGuardRemoval = (): AllowlistPolicy & { status: 'active' } =>
+export const mockAllowlistAwaitingGuardRemoval = (
+  overrides: Partial<AllowlistPolicy> = {},
+): AllowlistPolicy & { status: 'active' } =>
   asActivePolicy(
     mockAllowlistPolicy({
       id: '0xallowlist-awaiting-guard-removal',
       data: { entries: [] },
       awaitingGuardRemoval: true,
+      ...overrides,
     }),
   )
 

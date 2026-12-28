@@ -1,7 +1,10 @@
 import { formatTimeUntil, formatUtcDayTime } from '@safe-global/utils/utils/date'
 import type { PolicyStatusVariant } from './components/PolicyStatusChip'
 import type { GuardSlotName } from '@safe-global/views/features/spaces/components/Policies/types'
-import { OWNERS_UNCHECKED_CONSEQUENCE } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
+import {
+  OWNERS_UNCHECKED_CONSEQUENCE,
+  guardRemovalConsequence,
+} from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 
 /** The states of a recipient allowlist that have a status of their own. */
 export type AllowlistState =
@@ -138,8 +141,8 @@ export const EXPIRED_TOOLTIP = 'It was not applied in time. The current rules st
 
 export const SIGNING_EXPIRED_TOOLTIP = 'It can no longer be signed. The current rules stay in force.'
 
-export const GUARD_REMOVAL_TOOLTIP =
-  "Waiting for a signer to remove the guard. Until then, this Safe account can't send anything."
+export const guardRemovalTooltip = (missingSlot?: GuardSlotName): string =>
+  `Waiting for a signer to remove the guard. Until then, ${guardRemovalConsequence(missingSlot)}.`
 
 /** Why an allowlist whose guard holds only one slot is not fully enforced. */
 export const missingGuardSlotTooltip = (slot: GuardSlotName): string =>

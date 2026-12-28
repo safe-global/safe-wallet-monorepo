@@ -8,15 +8,16 @@ import { fakerChecksummedAddress, render, screen, waitFor, within } from '@/test
 import * as txFlowModule from '@/components/tx-flow/TxFlow'
 import {
   APPLY_REMOVAL_REVIEW_STEP_TITLE,
-  APPLY_REMOVAL_SUMMARY_DESCRIPTION,
   APPLY_REMOVAL_SUMMARY_TITLE,
   APPLY_REVIEW_STEP_TITLE,
   APPLY_SUMMARY_DESCRIPTION,
   APPLY_SUMMARY_TITLE,
   CANCEL_SAME_NONCE_NOTE,
+  applyRemovalSummaryDescription,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { buildAllowlistRemovalConfigurations } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
+import type { GuardSlotName } from '@safe-global/views/features/spaces/components/Policies/types'
 import {
   buildAllowlistWorkspace,
   decodeApplyConfiguration,
@@ -74,7 +75,11 @@ describe('ApplyAllowlistFlow', () => {
 
   const renderFlow = (
     configurations: PolicyConfiguration[],
-    { nonce, onSubmit }: { nonce?: number; onSubmit?: txFlowModule.SubmitCallback } = {},
+    {
+      nonce,
+      onSubmit,
+      missingGuardSlot,
+    }: { nonce?: number; onSubmit?: txFlowModule.SubmitCallback; missingGuardSlot?: GuardSlotName } = {},
   ) =>
     render(
       <ApplyAllowlistFlow
@@ -84,6 +89,7 @@ describe('ApplyAllowlistFlow', () => {
         operation={faker.helpers.arrayElement(['create', 'update', 'remove'] as const)}
         configurations={configurations}
         nonce={nonce}
+        missingGuardSlot={missingGuardSlot}
         onSubmit={onSubmit}
       />,
       { initialReduxState: signedInState() },
@@ -152,7 +158,7 @@ describe('ApplyAllowlistFlow', () => {
 
   it.each([
     ['an edit', rules, APPLY_SUMMARY_DESCRIPTION],
-    ['a removal', removal, APPLY_REMOVAL_SUMMARY_DESCRIPTION],
+    ['a removal', removal, applyRemovalSummaryDescription()],
   ])(
     'should say that only one of the apply and the cancel can be executed, when the apply of %s takes the nonce of a queued cancel',
     async (_, configurations, description) => {
@@ -162,6 +168,26 @@ describe('ApplyAllowlistFlow', () => {
 
       expect(await screen.findByTestId('apply-allowlist-summary', {}, { timeout: 5_000 })).toHaveTextContent(
         `${description} ${CANCEL_SAME_NONCE_NOTE}`,
+      )
+    },
+  )
+
+  it.each([
+    ['in both slots', undefined, "Until it is, this Safe account can't send anything."],
+    [
+      'only in the module slot',
+      'transaction' as const,
+      "Until it is, modules can't send anything from this Safe account.",
+    ],
+  ])(
+    'should, when a removal is applied with the guard %s, say what stays blocked until the guard is removed',
+    async (_, missingGuardSlot, consequence) => {
+      servePreview()
+
+      renderFlow(removal(), { missingGuardSlot })
+
+      expect(await screen.findByTestId('apply-allowlist-summary', {}, { timeout: 5_000 })).toHaveTextContent(
+        consequence,
       )
     },
   )

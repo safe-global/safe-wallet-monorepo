@@ -181,31 +181,35 @@ const DiscardAction = ({ state, onDiscard, isLocked }: DiscardProps): ReactEleme
   />
 )
 
-const REMOVAL = {
-  remove: { label: 'Remove', lockedHelper: MANAGE_LOCKED_HELPER },
-  'remove-guard': { label: REMOVE_GUARD_LABEL, lockedHelper: REMOVE_GUARD_LOCKED_HELPER },
-} as const
-
-type RemovalProps = Pick<AllowlistActionsProps, 'isLocked' | 'blockLink'> & {
-  action: keyof typeof REMOVAL
-  state: RemoveGuardDrawerState | PartlyEnabledAllowlistDrawerState
-  onClick?: () => void
+type RemoveProps = Pick<AllowlistActionsProps, 'onRemove' | 'isLocked' | 'blockLink'> & {
+  state: PartlyEnabledAllowlistDrawerState
 }
 
-const removalHint = ({ action, state, isLocked, blockLink }: RemovalProps): ReactNode => {
-  if ('isBlocked' in state && state.isBlocked) {
+const removeHint = ({ state, isLocked, blockLink }: RemoveProps): ReactNode => {
+  if (state.isBlocked) {
     return <ChangeBlockNote text={state.helper} link={blockLink} />
   }
 
-  return isLocked && !state.disabled ? REMOVAL[action].lockedHelper : state.helper
+  return isLocked && !state.disabled ? MANAGE_LOCKED_HELPER : state.helper
 }
 
-const RemovalAction = (props: RemovalProps): ReactElement => (
+const RemoveAction = (props: RemoveProps): ReactElement => (
   <HandlerAction
-    label={REMOVAL[props.action].label}
-    onClick={props.onClick}
-    hint={removalHint(props)}
+    label="Remove"
+    onClick={props.onRemove}
+    hint={removeHint(props)}
     disabled={props.state.disabled || props.isLocked}
+  />
+)
+
+type RemoveGuardProps = Pick<AllowlistActionsProps, 'onRemoveGuard' | 'isLocked'> & { state: RemoveGuardDrawerState }
+
+const RemoveGuardAction = ({ state, onRemoveGuard, isLocked }: RemoveGuardProps): ReactElement => (
+  <HandlerAction
+    label={REMOVE_GUARD_LABEL}
+    onClick={onRemoveGuard}
+    hint={isLocked && !state.disabled ? REMOVE_GUARD_LOCKED_HELPER : state.helper}
+    disabled={state.disabled || isLocked}
   />
 )
 
@@ -250,16 +254,10 @@ const AllowlistActions = ({
       )
 
     case 'remove':
+      return <RemoveAction state={state} onRemove={onRemove} isLocked={isLocked} blockLink={blockLink} />
+
     case 'remove-guard':
-      return (
-        <RemovalAction
-          action={state.action}
-          state={state}
-          onClick={state.action === 'remove' ? onRemove : onRemoveGuard}
-          isLocked={isLocked}
-          blockLink={blockLink}
-        />
-      )
+      return <RemoveGuardAction state={state} onRemoveGuard={onRemoveGuard} isLocked={isLocked} />
 
     case 'discard':
       return <DiscardAction state={state} onDiscard={onDiscard} isLocked={isLocked} />

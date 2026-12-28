@@ -421,6 +421,18 @@ describe('mapActivePolicies', () => {
       })
     })
 
+    it('should, when the guard of an applied removal is only in the module slot, keep the row waiting for the guard to come off', () => {
+      const [policy, ...rest] = toAllowlists([withGuards(mockGuardExitDto(), { moduleGuard: CONTRACTS })])
+
+      expect(rest).toEqual([])
+      expect(policy).toMatchObject({
+        missingGuardSlot: 'transaction',
+        awaitingGuardRemoval: true,
+        data: { entries: [] },
+        enforcement: { via: 'guard', guardAddress: GUARD },
+      })
+    })
+
     it('should leave no row, when the guard came off after the removal', () => {
       expect(toAllowlists([withGuards(mockGuardExitDto(), {})])).toEqual([])
     })
