@@ -61,6 +61,8 @@ enum ErrorCodes {
   _662 = '662: Error saving the Workspace currency',
   _663 = '663: Error exporting a Workspace report statement',
   _664 = '664: Error adding Safes back to a Workspace after a failed swap',
+  _665 = '665: Error reading the policy of a guard setter',
+  _666 = '666: Error loading the reader of the policy of a guard setter',
 
   _700 = '700: Failed to read from local/session storage',
   _701 = '701: Failed to write to local/session storage',

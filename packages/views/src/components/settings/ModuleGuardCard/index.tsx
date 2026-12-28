@@ -10,9 +10,11 @@ type ModuleGuardCardProps = {
   onRetry: () => void
   /** The address of the module guard and its delete button; nothing when no module guard is set */
   children?: ReactNode
+  /** Below the module guard, for example why it can't be removed. */
+  note?: ReactNode
 }
 
-const ModuleGuardEntry = ({ isLoading, hasError, onRetry, children }: ModuleGuardCardProps) => {
+const ModuleGuardEntry = ({ isLoading, hasError, onRetry, children, note }: ModuleGuardCardProps) => {
   if (isLoading) {
     return <Skeleton className="mt-4 h-14 w-full" />
   }
@@ -30,9 +32,12 @@ const ModuleGuardEntry = ({ isLoading, hasError, onRetry, children }: ModuleGuar
   }
 
   return (
-    <div className="mt-4 flex items-center justify-between rounded-md border border-[var(--color-success-dark)] bg-[var(--color-secondary-background)] p-2">
-      {children}
-    </div>
+    <>
+      <div className="mt-4 flex items-center justify-between rounded-md border border-[var(--color-success-dark)] bg-[var(--color-secondary-background)] p-2">
+        {children}
+      </div>
+      {note}
+    </>
   )
 }
 

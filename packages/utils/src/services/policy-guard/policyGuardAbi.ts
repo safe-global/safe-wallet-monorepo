@@ -13,6 +13,7 @@ export const POLICY_GUARD_CONFIGURATION_ABI = [
 export const POLICY_GUARD_ABI = [
   ...POLICY_GUARD_CONFIGURATION_ABI,
   'function DELAY() view returns (uint256)',
+  'function getPolicy(address safe, address to, bytes data, uint8 operation) view returns (uint256 access, address policy)',
   'function checkTransaction(address to,uint256 value,bytes data,uint8 operation,uint256 safeTxGas,uint256 baseGas,uint256 gasPrice,address gasToken,address refundReceiver,bytes signatures,address msgSender)',
   // AccessDenied and PolicyReverted are policy verdicts; the rest refuse the transaction's shape.
   'error AccessDenied(address policy)',

@@ -14,6 +14,9 @@ import { TxModalContext } from '@/components/tx-flow'
 import { RemoveGuardFlow } from '@/components/tx-flow/flows/RemoveGuardFlow'
 import { HelpCenterArticle } from '@safe-global/utils/config/constants'
 import SettingsCard from '@safe-global/views/components/settings/SettingsCard'
+import GuardSetterNote from '@/components/settings/GuardSetterNote'
+import { useGuardSetterAccess } from '@/features/policy-guard/public/hooks/useGuardSetterAccess'
+import { SET_GUARD_SELECTOR } from '@/features/policy-guard/public/services/guardExit'
 
 const NoTransactionGuard = () => {
   return <Typography className="mt-4 text-muted-foreground">No transaction guard set</Typography>
@@ -21,23 +24,28 @@ const NoTransactionGuard = () => {
 
 const GuardDisplay = ({ guardAddress, chainId }: { guardAddress: string; chainId: string }) => {
   const { setTxFlow } = useContext(TxModalContext)
+  const setGuardAccess = useGuardSetterAccess(SET_GUARD_SELECTOR)
 
   return (
-    <div className={css.guardDisplay}>
-      <EthHashInfo shortAddress={false} address={guardAddress} showCopyButton hasExplorer chainId={chainId} />
-      <CheckWallet>
-        {(isOk) => (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => setTxFlow(<RemoveGuardFlow address={guardAddress} />)}
-            disabled={!isOk}
-          >
-            <DeleteIcon className="size-4 text-destructive" />
-          </Button>
-        )}
-      </CheckWallet>
-    </div>
+    <>
+      <div className={css.guardDisplay}>
+        <EthHashInfo shortAddress={false} address={guardAddress} showCopyButton hasExplorer chainId={chainId} />
+        <CheckWallet>
+          {(isOk) => (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setTxFlow(<RemoveGuardFlow address={guardAddress} />)}
+              disabled={!isOk || !setGuardAccess.isAllowed}
+              title="Remove transaction guard"
+            >
+              <DeleteIcon className="size-4 text-destructive" />
+            </Button>
+          )}
+        </CheckWallet>
+      </div>
+      <GuardSetterNote {...setGuardAccess} />
+    </>
   )
 }
 

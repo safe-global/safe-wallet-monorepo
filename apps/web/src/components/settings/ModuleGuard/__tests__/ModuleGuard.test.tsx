@@ -2,7 +2,9 @@ import userEvent from '@testing-library/user-event'
 import CheckWallet from '@/components/common/CheckWallet'
 import { TxModalContext } from '@/components/tx-flow'
 import { RemoveModuleGuardFlow } from '@/components/tx-flow/flows/RemoveModuleGuardFlow'
+import { useGuardSetterAccess } from '@/features/policy-guard/public/hooks/useGuardSetterAccess'
 import { useModuleGuard } from '@/features/policy-guard/public/hooks/useModuleGuard'
+import { SET_MODULE_GUARD_SELECTOR } from '@/features/policy-guard/public/services/guardExit'
 import { mockSafeInfo } from '@/tests/mocks/hooks'
 import { fakerChecksummedAddress, render, screen } from '@/tests/test-utils'
 import ModuleGuard from '..'
@@ -10,8 +12,34 @@ import ModuleGuard from '..'
 jest.mock('@/hooks/useSafeInfo')
 jest.mock('@/components/common/CheckWallet')
 jest.mock('@/features/policy-guard/public/hooks/useModuleGuard')
+jest.mock('@/features/policy-guard/public/hooks/useGuardSetterAccess')
 
 describe('ModuleGuard', () => {
+  beforeEach(() => {
+    jest.mocked(useGuardSetterAccess).mockReturnValue({ isAllowed: true, isRefused: false, refetch: jest.fn() })
+  })
+
+  it('should, when the policy guard refuses the call, disable the delete button and say why', () => {
+    mockSafeInfo({ chainId: '11155111' })
+    jest.mocked(CheckWallet).mockImplementation(({ children }) => children(true))
+    jest.mocked(useModuleGuard).mockReturnValue({
+      isSupported: true,
+      moduleGuard: fakerChecksummedAddress(),
+      isLoading: false,
+      error: undefined,
+      refetch: jest.fn(),
+    })
+    jest.mocked(useGuardSetterAccess).mockReturnValue({ isAllowed: false, isRefused: true, refetch: jest.fn() })
+
+    render(<ModuleGuard />)
+
+    expect(screen.getByRole('button', { name: 'Remove module guard' })).toBeDisabled()
+    expect(
+      screen.getByText('This Safe account has an active allowlist. Remove the allowlist on the Policies page first.'),
+    ).toBeInTheDocument()
+    expect(useGuardSetterAccess).toHaveBeenCalledWith(SET_MODULE_GUARD_SELECTOR)
+  })
+
   it('should, when the Safe has a module guard, show the address of the module guard', () => {
     const moduleGuard = fakerChecksummedAddress()
     mockSafeInfo({ chainId: '11155111' })
