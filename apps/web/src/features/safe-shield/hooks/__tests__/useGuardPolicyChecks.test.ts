@@ -135,6 +135,18 @@ describe('useGuardPolicyChecks', () => {
     ])
   })
 
+  it('should, when another guard is given, ask it instead of the transaction guard of the Safe', async () => {
+    mockSafe(null)
+    const safeTx = nativeTransfer()
+    const call = jest.fn().mockResolvedValue('0x')
+    mockProvider(call)
+
+    const { result } = renderHook(() => useGuardPolicyChecks(safeTx, true, POLICY_GUARD_DELAY_5MIN_EXPIRY_7D))
+
+    await waitFor(() => expect(result.current.verdict).toEqual({ status: 'allowed' }))
+    expect(call).toHaveBeenCalledWith(expect.objectContaining({ to: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D }))
+  })
+
   it('is pending and gives no verdict before the guard has answered', () => {
     mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
     const safeTx = nativeTransfer()

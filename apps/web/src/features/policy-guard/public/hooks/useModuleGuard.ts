@@ -16,14 +16,20 @@ type UseModuleGuardResult = {
   refetch: () => void
 }
 
-export const useModuleGuard = (): UseModuleGuardResult => {
-  const { safe, safeAddress, safeLoaded } = useSafeInfo()
+const useGuardSlotsRead = (isNeeded: boolean) => {
+  const { safe, safeAddress } = useSafeInfo()
+  const customRpc = useAppSelector(selectRpc)[safe.chainId]
+
+  return useGetGuardSlotsQuery(
+    isNeeded ? { chainId: safe.chainId, safeAddress, txHistoryTag: safe.txHistoryTag ?? '', customRpc } : skipToken,
+  )
+}
+
+export const useModuleGuard = ({ skip }: { skip?: boolean } = {}): UseModuleGuardResult => {
+  const { safe, safeLoaded } = useSafeInfo()
   const isSupported = safeLoaded && hasSafeFeature(SafeFeature.SAFE_MODULE_GUARD, safe.version)
 
-  const customRpc = useAppSelector(selectRpc)[safe.chainId]
-  const guardSlotsQuery = useGetGuardSlotsQuery(
-    isSupported ? { chainId: safe.chainId, safeAddress, txHistoryTag: safe.txHistoryTag ?? '', customRpc } : skipToken,
-  )
+  const guardSlotsQuery = useGuardSlotsRead(isSupported && !skip)
   const guardSlots = guardSlotsQuery.currentData
   const isModuleGuardSet = !!guardSlots && guardSlots.moduleGuard !== ZERO_ADDRESS
 

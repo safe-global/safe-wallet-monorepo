@@ -104,11 +104,10 @@ const getVerdict = async (guard: Guard, { call, transfers }: GuardedTransaction)
   }
 }
 
-const useCallableGuard = (): Guard | undefined => {
+const useCallableGuard = (guardAddress: string | undefined): Guard | undefined => {
   const { safeAddress, safe } = useSafeInfo()
   const provider = useWeb3ReadOnly()
   const isEnabled = useHasFeature(FEATURES.POLICY_RECIPIENT_ALLOWLIST) === true
-  const guardAddress = safe.guard?.value
   const address = isEnabled && isPolicyGuardOnChain(safe.chainId, guardAddress) ? guardAddress : undefined
 
   return useMemo(
@@ -119,14 +118,16 @@ const useCallableGuard = (): Guard | undefined => {
 
 /**
  * Simulates the guard's checkTransaction with the Safe as caller. The verdict is always the one on the given transaction.
+ * The Safe's transaction guard is asked unless another guard is given.
  * Without Safe Pro no transfers are returned or checked one by one, because the recipient check is locked.
  */
 export const useGuardPolicyChecks = (
   safeTx: SafeTransaction | undefined,
   hasProFeatures: boolean,
+  guardAddress?: string,
 ): GuardPolicyCheck => {
   const { safe } = useSafeInfo()
-  const guard = useCallableGuard()
+  const guard = useCallableGuard(guardAddress ?? safe.guard?.value)
 
   const current = useMemoDeepCompare(() => {
     if (!guard || !safeTx) {

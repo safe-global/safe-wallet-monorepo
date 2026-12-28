@@ -175,7 +175,7 @@ const CreateTokenTransfer = ({ txNonce }: CreateTokenTransferProps): ReactElemen
   )
 
   useSafeShieldForRecipients(recipientAddresses)
-  useDraftTransferGuardCheck(recipientsWatched, balancesItems)
+  useDraftTransferGuardCheck(recipientsWatched, balancesItems, type)
 
   return (
     <TxCard>

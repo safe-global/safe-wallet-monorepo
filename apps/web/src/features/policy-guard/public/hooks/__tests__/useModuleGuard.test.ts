@@ -208,4 +208,24 @@ describe('useModuleGuard', () => {
     expect(result.current.isSupported).toBe(false)
     expect(query).toHaveBeenCalledWith(skipToken)
   })
+
+  it('should, when the caller skips the read, not read the guard slots', () => {
+    const safe = extendedSafeInfoBuilder().with({ version: '1.5.0' }).build()
+    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+      safe,
+      safeAddress: safe.address.value,
+      safeLoaded: true,
+      safeLoading: false,
+      safeError: undefined,
+    })
+    const query = jest.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
+      currentData: undefined,
+      isFetching: false,
+      refetch: jest.fn(),
+    } as unknown as GuardSlotsQuery)
+
+    renderHook(() => useModuleGuard({ skip: true }))
+
+    expect(query).toHaveBeenCalledWith(skipToken)
+  })
 })

@@ -10,12 +10,14 @@ import type {
   SafeAnalysisResult,
 } from '@safe-global/utils/features/safe-shield/types'
 
+export type DraftTx = { safeTx: SafeTransaction; guardAddress?: string }
+
 type SafeShieldContextType = {
   setRecipientAddresses: Dispatch<SetStateAction<string[] | undefined>>
   setPoisoningAddresses: Dispatch<SetStateAction<string[] | undefined>>
   setSafeTx: Dispatch<SetStateAction<SafeTransaction | undefined>>
   setAnalysisOnlyTx: Dispatch<SetStateAction<SafeTransaction | undefined>>
-  setDraftTx: Dispatch<SetStateAction<SafeTransaction | undefined>>
+  setDraftTx: Dispatch<SetStateAction<DraftTx | undefined>>
   /** The Safe's policy guard refuses the transaction, so it will revert. */
   isBlockedByPolicyGuard: boolean
   /** The policy guard's refusal when the recipient analysis does not show it. */
@@ -85,11 +87,14 @@ export const useSafeShieldForAddressPoisoning = (addresses: Array<string | undef
   return recipient
 }
 
-/** Register a transaction a flow is still composing, so the policy guard check runs before it is built. */
-export const useSafeShieldForDraftTx = (draftTx: SafeTransaction | undefined) => {
+/**
+ * Register a transaction a flow is still composing, so the policy guard check runs before it is built.
+ * Pass `guardAddress` when another guard than the Safe's transaction guard will check it.
+ */
+export const useSafeShieldForDraftTx = (safeTx: SafeTransaction | undefined, guardAddress?: string) => {
   const { setDraftTx } = useSafeShield()
 
-  useEffectDeepCompare(() => setDraftTx(draftTx), [draftTx?.data, setDraftTx])
+  useEffectDeepCompare(() => setDraftTx(safeTx && { safeTx, guardAddress }), [safeTx?.data, guardAddress, setDraftTx])
 }
 
 const useRegisterTx = (

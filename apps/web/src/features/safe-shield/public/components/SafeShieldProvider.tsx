@@ -8,7 +8,7 @@ import useUntrustedSafeAnalysis from '../../hooks/useUntrustedSafeAnalysis'
 import { useGuardPolicyChecks } from '../../hooks/useGuardPolicyChecks'
 import { usePolicyRefusal } from '../../hooks/usePolicyRefusal'
 import type { SafeTransaction } from '@safe-global/types-kit'
-import { SafeShieldContext } from '../hooks/useSafeShield'
+import { SafeShieldContext, type DraftTx } from '../hooks/useSafeShield'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import {
   type ThreatAnalysisResults,
@@ -62,7 +62,7 @@ export const SafeShieldProvider = ({ children }: { children: ReactNode }) => {
   const [safeTx, setSafeTx] = useState<SafeTransaction | undefined>(undefined)
   const [analysisOnlyTx, setAnalysisOnlyTx] = useState<SafeTransaction | undefined>(undefined)
   const registeredTx = analysisOnlyTx ?? safeTx
-  const [draftTx, setDraftTx] = useState<SafeTransaction | undefined>(undefined)
+  const [draftTx, setDraftTx] = useState<DraftTx | undefined>(undefined)
 
   const { hasProFeatures: hasProAccess, isSafePro } = useSafeProAccess()
   const scopeContext = useSafeScopeContext()
@@ -80,7 +80,11 @@ export const SafeShieldProvider = ({ children }: { children: ReactNode }) => {
   const [deadlockResults] = deadlock
 
   const safeShieldTx = registeredTx || safeTxContext.safeTx
-  const guardCheck = useGuardPolicyChecks(analysisOnlyTx ? undefined : (safeShieldTx ?? draftTx), hasProFeatures)
+  const guardCheck = useGuardPolicyChecks(
+    analysisOnlyTx ? undefined : (safeShieldTx ?? draftTx?.safeTx),
+    hasProFeatures,
+    safeShieldTx ? undefined : draftTx?.guardAddress,
+  )
   const policyRefusal = usePolicyRefusal(guardCheck)
 
   // Add the address-poisoning check to the recipient analysis (create-step recipients + review-step
