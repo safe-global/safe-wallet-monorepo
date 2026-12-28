@@ -70,6 +70,9 @@ const isEnforced = ({ transactionGuard, moduleGuard }: GuardSlotsDto): boolean =
 const coversModuleTransactions = ({ transactionGuard, moduleGuard }: GuardSlotsDto): boolean =>
   !!moduleGuard && (!transactionGuard || sameAddress(transactionGuard.safePolicyGuard, moduleGuard.safePolicyGuard))
 
+const toMissingGuardSlot = ({ transactionGuard, moduleGuard }: GuardSlotsDto): AllowlistGroup['missingGuardSlot'] =>
+  getMissingGuardSlot({ transaction: transactionGuard?.safePolicyGuard, module: moduleGuard?.safePolicyGuard })
+
 const toNativeRecipient = ({ target, selector, operation }: PolicyAccessDto): string | null => {
   if (operation !== 'CALL' || selector.toLowerCase() !== NATIVE_TRANSFER_SELECTOR) {
     return null
@@ -151,10 +154,7 @@ export const toAllowlists = (dtos: ActivePolicyDto[], resolveNativeToken: Native
 
     group.enabled = group.enabled && isEnforced(guards)
     group.spendingLimitsCovered = group.spendingLimitsCovered && coversModuleTransactions(guards)
-    group.missingGuardSlot ??= getMissingGuardSlot({
-      transaction: guards.transactionGuard?.safePolicyGuard,
-      module: guards.moduleGuard?.safePolicyGuard,
-    })
+    group.missingGuardSlot ??= toMissingGuardSlot(guards)
     group.guardAddress ??= (guards.transactionGuard ?? guards.moduleGuard)?.safePolicyGuard
     bySafe.set(key, group)
     return group
