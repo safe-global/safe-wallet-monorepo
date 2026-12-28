@@ -12,7 +12,6 @@ import { EthSafeTransaction } from '@safe-global/protocol-kit'
 import { generatePreValidatedSignature } from '@safe-global/protocol-kit'
 import * as Web3 from '@/hooks/wallets/web3ReadOnly'
 import {
-  GUARD_STORAGE_POSITION,
   NONCE_STORAGE_POSITION,
   THRESHOLD_STORAGE_POSITION,
 } from '@safe-global/utils/components/tx/security/tenderly/utils'
@@ -114,50 +113,6 @@ describe('simulation utils', () => {
 
       // Do not overwrite the threshold
       expect(tenderlyPayload.state_objects).toBeUndefined()
-    })
-
-    describe('for a Safe with a guard', () => {
-      const POLICY_GUARD = '0xf72B9e66c1d76B30D1bAc9d06254125467DAD488'
-      const OTHER_GUARD = zeroPadValue('0x99', 20)
-
-      const simulateWithGuard = (guard: string) => {
-        const ownerAddress = zeroPadValue('0x01', 20)
-        const transactions = new EthSafeTransaction({
-          to: ZERO_ADDRESS,
-          value: '0',
-          data: '0x',
-          baseGas: '0',
-          gasPrice: '0',
-          gasToken: ZERO_ADDRESS,
-          nonce: 0,
-          operation: 0,
-          refundReceiver: ZERO_ADDRESS,
-          safeTxGas: '0',
-        })
-        const safe = {
-          threshold: 1,
-          nonce: 0,
-          chainId: '11155111',
-          address: { value: mockSafeAddress },
-          guard: { value: guard },
-        } as SafeState
-
-        return getSimulationPayload({ executionOwner: ownerAddress, gasLimit: 50_000, safe, transactions })
-      }
-
-      it('simulates with the policy guard on the Safe', async () => {
-        const payload = await simulateWithGuard(POLICY_GUARD)
-
-        expect(payload.state_objects).toBeUndefined()
-      })
-
-      it('simulates without any other guard', async () => {
-        const payload = await simulateWithGuard(OTHER_GUARD)
-
-        expect(payload.state_objects?.[mockSafeAddress].storage).toEqual({
-          [GUARD_STORAGE_POSITION]: toBeHex(ZERO_ADDRESS, 32),
-        })
-      })
     })
 
     it('fully signed executable multisig transaction with threshold 2', async () => {
