@@ -473,7 +473,8 @@
       "RL-20261103-006",
       "RL-20261103-008",
       "RL-20261109-003",
-      "RL-20261118-009"
+      "RL-20261118-009",
+      "RL-20261126-005"
     ]
   },
   {
@@ -481,9 +482,12 @@
     "project": "general",
     "area": "testing",
     "title": "New branch logic needs branch-specific tests",
-    "rule": "New skip, hydration, merge-priority, permission, compatibility, and conditional-rendering branches need focused tests that exercise the new branch, not only the happy path.",
-    "check": "Did this add branching behavior? If yes, is the new branch covered by a test that would fail if the branch were removed?",
-    "exampleRefs": ["examples/general/testing.md#branch-specific-tests"],
+    "rule": "New skip, hydration, merge-priority, permission, compatibility, and conditional-rendering branches need focused tests that exercise the new branch, not only the happy path. A line that only wires existing pieces (a call argument, a prop, a provider mount, a cleanup call) has a test that fails when it is deleted.",
+    "check": "Did this add branching behavior or wire existing pieces together? If yes, is the new branch covered by a test that would fail if the branch were removed, and does deleting a newly wired argument, prop or provider fail a test?",
+    "exampleRefs": [
+      "examples/general/testing.md#branch-specific-tests",
+      "examples/general/testing.md#test-02-test-the-wiring-through-the-parent"
+    ],
     "reviewLearningIds": [
       "RL-20260318-001",
       "RL-20260324-001",
@@ -513,7 +517,8 @@
       "RL-20261013-001",
       "RL-20261022-005",
       "RL-20261023-006",
-      "RL-20261031-001"
+      "RL-20261031-001",
+      "RL-20261126-001"
     ]
   },
   {
@@ -533,7 +538,8 @@
       "RL-20260413-007",
       "RL-20260605-014",
       "RL-20260731-001",
-      "RL-20260825-003"
+      "RL-20260825-003",
+      "RL-20261126-001"
     ]
   },
   {
@@ -619,10 +625,10 @@
     "project": "web",
     "area": "ui",
     "title": "Local rows need local actions",
-    "rule": "Rows that come from local/private data must not show server-backed actions unless they have been promoted or mapped to a server entity.",
-    "check": "Did this merge local/private/server rows into one table? If yes, are row actions valid for that row source?",
+    "rule": "Rows that come from local/private data must not show server-backed actions unless they have been promoted or mapped to a server entity. An edit action writes to the source whose value the row shows; when it cannot, it is disabled with the reason.",
+    "check": "Did this merge local/private/server rows into one table? If yes, are row actions valid for that row source, and does the row show the new value after an edit?",
     "exampleRefs": ["web/examples/feature-boundaries.md#ux-02-hide-server-backed-actions-on-local-only-rows"],
-    "reviewLearningIds": ["RL-20260415-005"]
+    "reviewLearningIds": ["RL-20260415-005", "RL-20261125-001"]
   },
   {
     "id": "OBS-01",
@@ -839,10 +845,10 @@
     "project": "web",
     "area": "config",
     "title": "Add env vars only for new values; match defaults to parsers",
-    "rule": "Add an env var only for a value no existing source provides: the config service already serves per-chain data such as `rpcUri`, and a value fixed for the app is a constant. Default values for env-var-driven config must satisfy the same parser or strict check the runtime applies to non-default values. For origin allowlists, omit trailing slashes since browser-supplied origins are slashless.",
-    "check": "Did this introduce an env var or change its default? If yes, does the config service or a constant already provide the value? Run the default through the consuming check; would the strict path accept it without normalization?",
+    "rule": "Add an env var only for a value no existing source provides: the config service already serves per-chain data such as `rpcUri`, and a value fixed for the app is a constant. Default values for env-var-driven config must satisfy the same parser or strict check the runtime applies to non-default values. For origin allowlists, omit trailing slashes since browser-supplied origins are slashless. A new env var that names a host is pinned in the isolated E2E environment (`e2e/environment/run.mjs`).",
+    "check": "Did this introduce an env var or change its default? If yes, does the config service or a constant already provide the value? Run the default through the consuming check; would the strict path accept it without normalization? For a host, is it pinned in the isolated E2E environment?",
     "exampleRefs": ["web/examples/config-and-env.md#config-01-match-env-var-defaults-to-consumer-parsers"],
-    "reviewLearningIds": ["RL-20260326-005", "RL-20261008-004"]
+    "reviewLearningIds": ["RL-20260326-005", "RL-20261008-004", "RL-20261120-004"]
   },
   {
     "id": "UX-03",
@@ -910,8 +916,8 @@
     "id": "STATE-02",
     "area": "state",
     "title": "Reset context state when its precondition flips",
-    "rule": "When an effect writes derived values into a context based on a precondition, the false branch explicitly resets them; do not rely on the next true branch to overwrite them. Telemetry user context (`setUser`, `addUserExtraInfo`, `identify`) is cleared the same way when its entity becomes absent. A component whose local state belongs to one entity remounts with `key={entityId}` or derives that state from the id it was set for, instead of resetting it in an effect.",
-    "check": "Does this conditional context or telemetry-context write also clear its values when the condition turns false or the entity disappears, so consumers never see stale data, and does entity-scoped local state reset through a `key` or a stored id instead of an effect?",
+    "rule": "When an effect writes derived values into a context based on a precondition, the false branch explicitly resets them; do not rely on the next true branch to overwrite them. Telemetry user context (`setUser`, `addUserExtraInfo`, `identify`) is cleared the same way when its entity becomes absent. A component whose local state belongs to one entity remounts with `key={entityId}` or derives that state from the id it was set for, instead of resetting it in an effect. A persisted slice with user data also resets when the session expires, not only on logout, and an entry past its age limit is purged, not hidden.",
+    "check": "Does this conditional context or telemetry-context write also clear its values when the condition turns false or the entity disappears, so consumers never see stale data, does entity-scoped local state reset through a `key` or a stored id instead of an effect, and is persisted user data cleared when the session expires?",
     "exampleRefs": [
       "examples/general/data-integrity.md#state-02-reset-context-state-when-its-precondition-flips",
       "mobile/examples/permissions.md#clear-telemetry-context-when-the-entity-becomes-null",
@@ -926,7 +932,8 @@
       "RL-20260916-005",
       "RL-20260311-013",
       "RL-20261015-002",
-      "RL-20261118-006"
+      "RL-20261118-006",
+      "RL-20261120-002"
     ],
     "project": "general"
   },
@@ -934,7 +941,7 @@
     "id": "TEST-05",
     "area": "testing",
     "title": "Pick the right test fixture surface: builders for unit tests, MSW fixtures for integration",
-    "rule": "Use Builder.new<T>().with({...}) data for unit tests so the field under test is isolated and randomized data exposes hidden assumptions. Reach for MSW fixtures only when the test mocks the network layer and needs a realistic CGW response. Helpers that derive test data return values the app's validators accept (re-checksum a derived address). Logic that depends on how RTK Query fills its data (arg change, refetch, skip) is tested with the real hook over MSW, never with a mocked query hook.",
+    "rule": "Use Builder.new<T>().with({...}) data for unit tests so the field under test is isolated and randomized data exposes hidden assumptions. Reach for MSW fixtures only when the test mocks the network layer and needs a realistic CGW response. Helpers that derive test data return values the app's validators accept (re-checksum a derived address). Logic that depends on how RTK Query fills its data (arg change, refetch, skip) is tested with the real hook over MSW, never with a mocked query hook. Every request a test triggers has a handler, `.json` and other file paths included, because MSW lets those out without an error.",
     "check": "Unit tests under `*.test.ts(x)` must not import from `config/test/msw/fixtures/`, and derived test values (addresses) pass the app's own validators, and does a test of query states run the real hook over MSW?",
     "exampleRefs": [
       "examples/general/testing.md#builders-vs-msw-fixtures",
@@ -950,7 +957,8 @@
       "RL-20260916-003",
       "RL-20261028-004",
       "RL-20261118-008",
-      "RL-20260811-006"
+      "RL-20260811-006",
+      "RL-20261126-004"
     ],
     "project": "web"
   },
@@ -1030,12 +1038,13 @@
     "id": "TX-03",
     "area": "transactions",
     "title": "Gate submit on readiness of the data that decides it",
-    "rule": "Block submit until data that sets the on-chain amount or decides whether the action is disabled or warned (token decimals, tx details) has loaded; a `!!data && condition` gate reads as enabled while loading, and a default value silently corrupts the amount. Gate only on data that decides the action. A scoped flow whose SDK or provider is missing throws rather than falling back to the app-wide one, and so does a signing step whose chosen option (payer, gas token) is not ready.",
-    "check": "Did this submit path depend on token metadata or other loaded data? If yes, is submission disabled until that data is confirmed loaded, does every gate decide this action, and does a missing scoped dependency or chosen option throw instead of falling back?",
+    "rule": "Block submit until data that sets the on-chain amount or decides whether the action is disabled or warned (token decimals, tx details) has loaded; a `!!data && condition` gate reads as enabled while loading, and a default value silently corrupts the amount. Gate only on data that decides the action. A scoped flow whose SDK or provider is missing throws rather than falling back to the app-wide one, and so does a signing step whose chosen option (payer, gas token) is not ready. A failed read is unknown, not a negative verdict such as \"insufficient balance\", and a failed optional read does not block submit.",
+    "check": "Did this submit path depend on token metadata or other loaded data? If yes, is submission disabled until that data is confirmed loaded, does every gate decide this action, does a missing scoped dependency or chosen option throw instead of falling back, and does a failed read stay unknown?",
     "exampleRefs": [
       "examples/general/transactions.md#gate-submit-on-token-data-readiness-never-fall-back-to-default-decimals",
       "examples/general/transactions.md#tx-03-throw-when-a-scoped-dependency-is-missing",
-      "examples/general/transactions.md#tx-03-refuse-to-sign-when-the-chosen-option-is-not-ready"
+      "examples/general/transactions.md#tx-03-refuse-to-sign-when-the-chosen-option-is-not-ready",
+      "examples/general/transactions.md#tx-03-derive-a-warning-from-loaded-data-only"
     ],
     "reviewLearningIds": [
       "RL-20260303-002",
@@ -1044,7 +1053,8 @@
       "RL-20260714-001",
       "RL-20260928-003",
       "RL-20261002-002",
-      "RL-20261119-002"
+      "RL-20261119-002",
+      "RL-20261124-001"
     ],
     "project": "web"
   },
@@ -1192,8 +1202,8 @@
     "id": "WEB-07",
     "area": "auth",
     "title": "Handle the loading tri-state of feature-flag hooks",
-    "rule": "Flag and gate hooks return `undefined` while config loads; never coerce it with `?? false`. Treat it as still resolving (wait, show a loader, or allow until known), branch on `=== true`/`=== false`, and have callers consume the loading state. A gate escape hatch re-checks `isAuthenticated` so it cannot bypass the gate after sign-in. The flag-off path keeps pre-feature behaviour, and every visible change of an unlaunched feature sits behind its own flag.",
-    "check": "Did this read a flag or gate hook? If yes, is `undefined` handled as loading rather than false, can a premature decision lose `next`, flash the wrong UI, or bypass the gate, and is every visible change behind the flag with the flag-off path unchanged?",
+    "rule": "Flag and gate hooks return `undefined` while config loads; never coerce it with `?? false`. Treat it as still resolving (wait, show a loader, or allow until known), branch on `=== true`/`=== false`, and have callers consume the loading state. A gate escape hatch re-checks `isAuthenticated` so it cannot bypass the gate after sign-in. The flag-off path keeps pre-feature behaviour, and every visible change of an unlaunched feature sits behind its own flag. A guard or redirect into a flagged flow checks every flag the destination needs, or it loops or strands the user.",
+    "check": "Did this read a flag or gate hook? If yes, is `undefined` handled as loading rather than false, can a premature decision lose `next`, flash the wrong UI, or bypass the gate, is every visible change behind the flag with the flag-off path unchanged, and does a redirect into the flow check the same flags as its destination?",
     "exampleRefs": ["examples/general/gateway-hooks.md#web-07-handle-the-loading-tri-state-of-feature-flags"],
     "reviewLearningIds": [
       "RL-20260521-001",
@@ -1206,7 +1216,8 @@
       "RL-20261021-011",
       "RL-20261106-001",
       "RL-20260609-005",
-      "RL-20261117-004"
+      "RL-20261117-004",
+      "RL-20261120-001"
     ],
     "project": "web"
   },
@@ -1247,7 +1258,8 @@
       "RL-20260626-001",
       "RL-20260806-009",
       "RL-20260921-009",
-      "RL-20260925-001"
+      "RL-20260925-001",
+      "RL-20261007-001"
     ],
     "project": "general"
   },
@@ -1279,7 +1291,8 @@
       "RL-20260917-001",
       "RL-20260930-004",
       "RL-20260928-002",
-      "RL-20261111-001"
+      "RL-20261111-001",
+      "RL-20261123-001"
     ],
     "project": "general"
   },
@@ -1292,7 +1305,7 @@
     "exampleRefs": [
       "examples/general/api-and-packages.md#ci-04-grant-per-job-contents-read-under-empty-workflow-permissions"
     ],
-    "reviewLearningIds": ["RL-20260526-001", "RL-20260610-004", "RL-20260824-003"],
+    "reviewLearningIds": ["RL-20260526-001", "RL-20260610-004", "RL-20260824-003", "RL-20261124-003"],
     "project": "general"
   },
   {
@@ -1379,7 +1392,8 @@
       "RL-20260813-001",
       "RL-20260908-001",
       "RL-20260930-007",
-      "RL-20261008-001"
+      "RL-20261008-001",
+      "RL-20261125-002"
     ]
   },
   {
@@ -1387,8 +1401,8 @@
     "project": "general",
     "area": "testing",
     "title": "Tests must not leak state into other tests",
-    "rule": "Tests that assign to globals (`navigator`, `window`, `Date`, env) restore them, via `jest.spyOn` + restore or save/restore in `afterEach`/`afterAll`. Only state that survives `beforeEach` leaks: `*Once` queues, unreset module state, a mocked hook value no outer `beforeEach` resets, a default object a builder stores by reference, and localStorage a persisted slice writes (`initialReduxState` does not override it); a `beforeEach` that re-sets `mockReturnValue` already isolates per-test implementations. Pin random builder fields a test depends on.",
-    "check": "Did this test mutate a global, module-level state, a persisted slice, or a shared fixture default? If yes, is it restored so test order cannot change the outcome?",
+    "rule": "Tests that assign to globals (`navigator`, `window`, `Date`, env) restore them, via `jest.spyOn` + restore or save/restore in `afterEach`/`afterAll`. Only state that survives `beforeEach` leaks: `*Once` queues, unreset module state, a mocked hook value no outer `beforeEach` resets, a default object a builder stores by reference, and localStorage a persisted slice writes (`initialReduxState` does not override it); a `beforeEach` that re-sets `mockReturnValue` already isolates per-test implementations. Pin random builder fields a test depends on. A switch on a mock server that parallel E2E workers share is scoped to the entity the spec created, never global.",
+    "check": "Did this test mutate a global, module-level state, a persisted slice, a shared fixture default, or a mock server other workers use? If yes, is it restored so test order cannot change the outcome?",
     "exampleRefs": [],
     "reviewLearningIds": [
       "RL-20260615-012",
@@ -1398,7 +1412,9 @@
       "RL-20260820-003",
       "RL-20261028-001",
       "RL-20261026-001",
-      "RL-20261118-005"
+      "RL-20261118-005",
+      "RL-20261120-003",
+      "RL-20261126-006"
     ]
   },
   {
@@ -1406,7 +1422,7 @@
     "project": "general",
     "area": "packages",
     "title": "Import only declared dependencies, through their public entrypoint",
-    "rule": "App and package code imports only packages declared in its own `package.json`, through the package's public entrypoint (the same module tree its provider uses, React Native on mobile), and uses the repo's established library for a concern (e.g. ethers) rather than one present only transitively. A package, its tests and stories included, never imports from an app (`@/…`) and carries its own test utils. Presentational UI that needs no app module lives in `packages/views`; one that needs an app-only component stays in the app. `packages/views` holds presentation only: permission rules, status resolution, mapping gateway data to display values and form state stay in the app, and shared logic returns reason codes while the component that shows them owns the copy. A new package needs a reason existing dependencies cannot cover, and third-party versions never bypass the dependency age gate (`npmPreapprovedPackages` is for in-house `@safe-global/*` only).",
+    "rule": "App and package code imports only packages declared in its own `package.json`, through the package's public entrypoint (the same module tree its provider uses, React Native on mobile), and uses the repo's established library for a concern (e.g. ethers) rather than one present only transitively. A package, its tests and stories included, never imports from an app (`@/…`) and carries its own test utils. Presentational UI that needs no app module lives in `packages/views`; one that needs an app-only component stays in the app. `packages/views` holds presentation only: permission rules, status resolution, mapping gateway data to display values and form state stay in the app, and shared logic returns reason codes while the component that shows them owns the copy. A declared range starts at the version that has the API the code imports. A new package needs a reason existing dependencies cannot cover, and third-party versions never bypass the dependency age gate (`npmPreapprovedPackages` is for in-house `@safe-global/*` only).",
     "check": "Did this import a package or add a dependency? If yes, is it declared by this workspace, the library the repo already uses for that job, and imported through the entrypoint its provider uses, does package code import nothing from an app, and does `packages/views` code stay presentational?",
     "exampleRefs": [],
     "reviewLearningIds": [
@@ -1420,7 +1436,8 @@
       "RL-20261021-013",
       "RL-20261029-006",
       "RL-20261023-007",
-      "RL-20260415-008"
+      "RL-20260415-008",
+      "RL-20261126-003"
     ]
   },
   {
@@ -1438,8 +1455,8 @@
     "project": "general",
     "area": "forms",
     "title": "Form values track what inputs show and what they depend on",
-    "rule": "An unfinished or invalid entry never maps to the empty form value; store an invalid sentinel or set a field error so submit stays blocked. When a field's dependency changes (selected token, signer list), clear it explicitly (RHF `resetField` restores the registered default) and give it a validation rule that re-runs. React to user edits in change handlers, since effects on a watched value also fire on `reset()`/`setValue`. A lookup-based `validate` fails on a miss, and edit-form options include every stored value. An edit whose target keeps entries it is not told to change loads the stored set and submits every removal explicitly. A default the field shows but the user did not touch stays unset in the value handed on, so the consumer fetches it fresh when it acts. An input carries the backend's limit (`maxLength`) instead of letting the request fail.",
-    "check": "Did this add or change a form field, a dependent field, or a reaction to a watched value? If yes, does the form value match what the input shows, is the dependent field cleared and revalidated, do edit reactions fire only on user input, does the input carry the backend's limit, do lookup validators fail on a miss and edit options include stored values, does an edit submit its removals explicitly, and does an untouched default stay unset so the consumer re-fetches it?",
+    "rule": "An unfinished or invalid entry never maps to the empty form value; store an invalid sentinel or set a field error so submit stays blocked. When a field's dependency changes (selected token, signer list), clear it explicitly (RHF `resetField` restores the registered default) and give it a validation rule that re-runs. React to user edits in change handlers, since effects on a watched value also fire on `reset()`/`setValue`. A lookup-based `validate` fails on a miss, and edit-form options include every stored value. An edit whose target keeps entries it is not told to change loads the stored set and submits every removal explicitly. A default the field shows but the user did not touch stays unset in the value handed on, so the consumer fetches it fresh when it acts. An input carries the backend's limit (`maxLength`) instead of letting the request fail. A value preselected from a URL, a draft or the current state counts only when the options hold it, and never falls back to the first option.",
+    "check": "Did this add or change a form field, a dependent field, or a reaction to a watched value? If yes, does the form value match what the input shows, is the dependent field cleared and revalidated, do edit reactions fire only on user input, does the input carry the backend's limit, do lookup validators fail on a miss and edit options include stored values, is a preselected value one of the options, does an edit submit its removals explicitly, and does an untouched default stay unset so the consumer re-fetches it?",
     "exampleRefs": ["examples/general/data-integrity.md#clear-dependent-form-fields-with-setvalue-not-resetfield"],
     "reviewLearningIds": [
       "RL-20260821-001",
@@ -1479,10 +1496,10 @@
     "project": "general",
     "area": "performance",
     "title": "Bound request fan-out and polling",
-    "rule": "A list does not fire one query per row or Workspace on render: fetch when the item's menu or detail opens, or use a narrower lookup, and error fallbacks send no more requests than the happy path. Polling stops once the result settles or times out; polling a shared cache key re-polls for every subscriber, so rows read their slice through `selectFromResult`.",
-    "check": "Did this put a query in a list row or loop, fan requests out per entity, or poll? If yes, is the request count bounded by what the user opened, does polling stop, and does each row subscribe only to its slice?",
+    "rule": "A list does not fire one query per row or Workspace on render: fetch when the item's menu or detail opens, or use a narrower lookup, and error fallbacks send no more requests than the happy path. Polling stops once the result settles or times out; polling a shared cache key re-polls for every subscriber, so rows read their slice through `selectFromResult`. Backoff reacts only to a busy service (429, 5xx, network failure; a non-JSON body carries its status in `originalStatus`) and never shortens the configured interval.",
+    "check": "Did this put a query in a list row or loop, fan requests out per entity, or poll? If yes, is the request count bounded by what the user opened, does polling stop, does each row subscribe only to its slice, and does backoff react only to a busy service?",
     "exampleRefs": [],
-    "reviewLearningIds": ["RL-20260930-006", "RL-20261002-008", "RL-20261111-003"]
+    "reviewLearningIds": ["RL-20260930-006", "RL-20261002-008", "RL-20261111-003", "RL-20261124-002"]
   },
   {
     "id": "SEC-05",
@@ -1512,7 +1529,7 @@
     "rule": "A required check gated by a change filter reports a skip as a pass, so its path lists cover every input the job reads (shared `config/**`, root tooling such as `.prettierrc`, `turbo.json`, `yarn.config.cjs`), change detection matches every file type the job checks and a renamed file's old path (`previous_filename`) as well as its new one, and a spec filter or shard plan that selects nothing fails. An incremental upload (Argos `--subset`) becomes a full one when inputs were removed, since a subset ignores removals, and a required status an external service posts is backed by a `result` job that fails when the work behind it fails. A best-effort step (deploy events, notifications) cannot fail the run: GitHub runs `run:` steps with `bash -e`, so guard each command substitution (`|| VAR=\"\"`) or `set +e` with a one-line why.",
     "check": "Did this add or change a path filter, change detector, test selection, or best-effort CI step? If yes, can a skipped, empty, or partial run report green or leave an external status pending, and can a best-effort failure turn the run red?",
     "exampleRefs": ["examples/general/api-and-packages.md#ci-05-match-a-renamed-files-old-path-too"],
-    "reviewLearningIds": ["RL-20261029-001", "RL-20261029-002", "RL-20261105-001"]
+    "reviewLearningIds": ["RL-20261029-001", "RL-20261029-002", "RL-20261105-001", "RL-20261126-002"]
   },
   {
     "id": "CI-06",

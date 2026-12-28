@@ -156,3 +156,24 @@ if (!feeGasToken) {
 ### Why
 
 A refetch can clear the quote while the choice stays, so the disabled button does not cover every path. The thrown error reaches the submit form, and the user never signs something other than what the card says.
+
+## TX-03 — Derive a warning from loaded data only
+
+Source: PR #9835 (RL-20261124-001)
+
+### Avoid
+
+```ts
+// `loading` is false after an error, so the missing balance reads as zero
+const isInsufficient = !loading && !(balance >= fee)
+```
+
+### Prefer
+
+```ts
+const isInsufficient = loaded ? balance < fee : undefined // unknown: no warning, no block
+```
+
+### Why
+
+The wallet cannot back up an "insufficient balance" warning it derived from a request that failed, and it would block a transaction the user can pay for.

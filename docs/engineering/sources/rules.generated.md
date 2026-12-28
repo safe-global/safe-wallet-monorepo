@@ -2110,7 +2110,7 @@ Each row also renders a mobile copy of the buttons that CSS hides on desktop. Co
 <a id="test-01"></a>
 ### `TEST-01` Assertions must fail on the regression they claim to cover
 
-> **general** · testing · 9 examples · ↩ `RL-20260217-001` · `RL-20260218-004` · `RL-20260303-010` · `RL-20260318-002` · `RL-20260331-005` · `RL-20260408-001` · `RL-20260408-002` · `RL-20260409-002` · `RL-20260423-002` · `RL-20260506-006` · `RL-20260608-005` · `RL-20260602-002` · `RL-20260609-001` · `RL-20260624-005` · `RL-20260803-003` · `RL-20260806-003` · `RL-20260820-008` · `RL-20260826-002` · `RL-20260911-002` · `RL-20260925-002` · `RL-20261002-003` · `RL-20261012-001` · `RL-20261022-006` · `RL-20261026-002` · `RL-20261029-005` · `RL-20261030-003` · `RL-20261102-001` · `RL-20261103-006` · `RL-20261103-008` · `RL-20261109-003` · `RL-20261118-009`
+> **general** · testing · 9 examples · ↩ `RL-20260217-001` · `RL-20260218-004` · `RL-20260303-010` · `RL-20260318-002` · `RL-20260331-005` · `RL-20260408-001` · `RL-20260408-002` · `RL-20260409-002` · `RL-20260423-002` · `RL-20260506-006` · `RL-20260608-005` · `RL-20260602-002` · `RL-20260609-001` · `RL-20260624-005` · `RL-20260803-003` · `RL-20260806-003` · `RL-20260820-008` · `RL-20260826-002` · `RL-20260911-002` · `RL-20260925-002` · `RL-20261002-003` · `RL-20261012-001` · `RL-20261022-006` · `RL-20261026-002` · `RL-20261029-005` · `RL-20261030-003` · `RL-20261102-001` · `RL-20261103-006` · `RL-20261103-008` · `RL-20261109-003` · `RL-20261118-009` · `RL-20261126-005`
 
 **📜 Rule**\
 Assertions and fixtures must fail loudly when the behavior or fixture data they rely on disappears, and only then: E2E and component-test helpers assert only what the user sees or the navigation that follows, not implementation details such as a link `href` or `aria-expanded`. A state that a timer sets or resets is asserted on the fake clock, never against the real delay.
@@ -2463,16 +2463,16 @@ The option only exists while the list is open, so a menu that fails to open stil
 <a id="test-02"></a>
 ### `TEST-02` New branch logic needs branch-specific tests
 
-> **general** · testing · 1 example · ↩ `RL-20260318-001` · `RL-20260324-001` · `RL-20260327-004` · `RL-20260407-001` · `RL-20260417-001` · `RL-20260420-002` · `RL-20260428-002` · `RL-20260429-001` · `RL-20260430-001` · `RL-20260430-002` · `RL-20260504-001` · `RL-20260505-002` · `RL-20260505-006` · `RL-20260506-002` · `RL-20260605-009` · `RL-20260609-005` · `RL-20260624-006` · `RL-20260630-001` · `RL-20260806-008` · `RL-20260813-002` · `RL-20260820-006` · `RL-20260909-003` · `RL-20260921-005` · `RL-20261001-002` · `RL-20261002-003` · `RL-20261013-001` · `RL-20261022-005` · `RL-20261023-006` · `RL-20261031-001`
+> **general** · testing · 2 examples · ↩ `RL-20260318-001` · `RL-20260324-001` · `RL-20260327-004` · `RL-20260407-001` · `RL-20260417-001` · `RL-20260420-002` · `RL-20260428-002` · `RL-20260429-001` · `RL-20260430-001` · `RL-20260430-002` · `RL-20260504-001` · `RL-20260505-002` · `RL-20260505-006` · `RL-20260506-002` · `RL-20260605-009` · `RL-20260609-005` · `RL-20260624-006` · `RL-20260630-001` · `RL-20260806-008` · `RL-20260813-002` · `RL-20260820-006` · `RL-20260909-003` · `RL-20260921-005` · `RL-20261001-002` · `RL-20261002-003` · `RL-20261013-001` · `RL-20261022-005` · `RL-20261023-006` · `RL-20261031-001` · `RL-20261126-001`
 
 **📜 Rule**\
-New skip, hydration, merge-priority, permission, compatibility, and conditional-rendering branches need focused tests that exercise the new branch, not only the happy path.
+New skip, hydration, merge-priority, permission, compatibility, and conditional-rendering branches need focused tests that exercise the new branch, not only the happy path. A line that only wires existing pieces (a call argument, a prop, a provider mount, a cleanup call) has a test that fails when it is deleted.
 
 **✅ Check**\
-> Did this add branching behavior? If yes, is the new branch covered by a test that would fail if the branch were removed?
+> Did this add branching behavior or wire existing pieces together? If yes, is the new branch covered by a test that would fail if the branch were removed, and does deleting a newly wired argument, prop or provider fail a test?
 
 <details>
-<summary><strong>💡 Example</strong> — <code>examples/general/testing.md</code> § <em>branch-specific-tests</em></summary>
+<summary><strong>💡 Example 1 of 2</strong> — <code>examples/general/testing.md</code> § <em>branch-specific-tests</em></summary>
 
 <br>
 
@@ -2509,12 +2509,47 @@ New branch logic needs a test that fails if the branch is removed.
 
 </details>
 
+<details>
+<summary><strong>💡 Example 2 of 2</strong> — <code>examples/general/testing.md</code> § <em>test-02-test-the-wiring-through-the-parent</em></summary>
+
+<br>
+
+**TEST-02 — Test the wiring through the parent**
+
+Source: PR #9837, #9859 (RL-20261126-001)
+
+### Avoid
+
+```tsx
+// the child gets its prop from the test, so the parent can drop it unnoticed
+render(<Balances safesLoading />)
+expect(screen.getByTestId('balances-skeleton')).toBeInTheDocument()
+```
+
+### Prefer
+
+```tsx
+const mockBalances = jest.fn((_props: { safesLoading: boolean }) => null)
+jest.mock('../Balances', () => ({ __esModule: true, default: (props) => mockBalances(props) }))
+
+render(<Dashboard />) // the safes request is still pending
+expect(mockBalances).toHaveBeenLastCalledWith(expect.objectContaining({ safesLoading: true }))
+```
+
+### Why
+
+A test that renders the child directly, or a mock that ignores its props, proves nothing about the line that connects them.
+
+<sub>Source: <a href="examples/general/testing.md#test-02-test-the-wiring-through-the-parent">examples/general/testing.md#test-02-test-the-wiring-through-the-parent</a></sub>
+
+</details>
+
 ---
 
 <a id="test-03"></a>
 ### `TEST-03` Test the pure transformation separately from orchestration
 
-> **general** · testing · 2 examples · ↩ `RL-20260317-003` · `RL-20260318-005` · `RL-20260413-007` · `RL-20260605-014` · `RL-20260731-001` · `RL-20260825-003`
+> **general** · testing · 2 examples · ↩ `RL-20260317-003` · `RL-20260318-005` · `RL-20260413-007` · `RL-20260605-014` · `RL-20260731-001` · `RL-20260825-003` · `RL-20261126-001`
 
 **📜 Rule**\
 When a hook/component only forwards data into a pure conversion helper, test the conversion helper output directly and keep orchestration tests focused on forwarding behavior.
@@ -2849,13 +2884,13 @@ Long user-provided identifiers such as email addresses and names must fit constr
 <a id="ux-02"></a>
 ### `UX-02` Local rows need local actions
 
-> **web** · ui · 1 example · ↩ `RL-20260415-005`
+> **web** · ui · 1 example · ↩ `RL-20260415-005` · `RL-20261125-001`
 
 **📜 Rule**\
-Rows that come from local/private data must not show server-backed actions unless they have been promoted or mapped to a server entity.
+Rows that come from local/private data must not show server-backed actions unless they have been promoted or mapped to a server entity. An edit action writes to the source whose value the row shows; when it cannot, it is disabled with the reason.
 
 **✅ Check**\
-> Did this merge local/private/server rows into one table? If yes, are row actions valid for that row source?
+> Did this merge local/private/server rows into one table? If yes, are row actions valid for that row source, and does the row show the new value after an edit?
 
 <details>
 <summary><strong>💡 Example</strong> — <code>web/examples/feature-boundaries.md</code> § <em>ux-02-hide-server-backed-actions-on-local-only-rows</em></summary>
@@ -3680,13 +3715,13 @@ Author's response: 'Doesn't matter as I can't manipulate them in production. We 
 <a id="config-01"></a>
 ### `CONFIG-01` Add env vars only for new values; match defaults to parsers
 
-> **web** · config · 1 example · ↩ `RL-20260326-005` · `RL-20261008-004`
+> **web** · config · 1 example · ↩ `RL-20260326-005` · `RL-20261008-004` · `RL-20261120-004`
 
 **📜 Rule**\
-Add an env var only for a value no existing source provides: the config service already serves per-chain data such as `rpcUri`, and a value fixed for the app is a constant. Default values for env-var-driven config must satisfy the same parser or strict check the runtime applies to non-default values. For origin allowlists, omit trailing slashes since browser-supplied origins are slashless.
+Add an env var only for a value no existing source provides: the config service already serves per-chain data such as `rpcUri`, and a value fixed for the app is a constant. Default values for env-var-driven config must satisfy the same parser or strict check the runtime applies to non-default values. For origin allowlists, omit trailing slashes since browser-supplied origins are slashless. A new env var that names a host is pinned in the isolated E2E environment (`e2e/environment/run.mjs`).
 
 **✅ Check**\
-> Did this introduce an env var or change its default? If yes, does the config service or a constant already provide the value? Run the default through the consuming check; would the strict path accept it without normalization?
+> Did this introduce an env var or change its default? If yes, does the config service or a constant already provide the value? Run the default through the consuming check; would the strict path accept it without normalization? For a host, is it pinned in the isolated E2E environment?
 
 <details>
 <summary><strong>💡 Example</strong> — <code>web/examples/config-and-env.md</code> § <em>config-01-match-env-var-defaults-to-consumer-parsers</em></summary>
@@ -3839,13 +3874,13 @@ A PR carries one ticket's worth of change so it can be reviewed, verified, and r
 <a id="state-02"></a>
 ### `STATE-02` Reset context state when its precondition flips
 
-> **general** · state · 3 examples · ↩ `RL-20260318-007` · `RL-20260605-005` · `RL-20260713-006` · `RL-20260716-006` · `RL-20260820-002` · `RL-20260916-005` · `RL-20260311-013` · `RL-20261015-002` · `RL-20261118-006`
+> **general** · state · 3 examples · ↩ `RL-20260318-007` · `RL-20260605-005` · `RL-20260713-006` · `RL-20260716-006` · `RL-20260820-002` · `RL-20260916-005` · `RL-20260311-013` · `RL-20261015-002` · `RL-20261118-006` · `RL-20261120-002`
 
 **📜 Rule**\
-When an effect writes derived values into a context based on a precondition, the false branch explicitly resets them; do not rely on the next true branch to overwrite them. Telemetry user context (`setUser`, `addUserExtraInfo`, `identify`) is cleared the same way when its entity becomes absent. A component whose local state belongs to one entity remounts with `key={entityId}` or derives that state from the id it was set for, instead of resetting it in an effect.
+When an effect writes derived values into a context based on a precondition, the false branch explicitly resets them; do not rely on the next true branch to overwrite them. Telemetry user context (`setUser`, `addUserExtraInfo`, `identify`) is cleared the same way when its entity becomes absent. A component whose local state belongs to one entity remounts with `key={entityId}` or derives that state from the id it was set for, instead of resetting it in an effect. A persisted slice with user data also resets when the session expires, not only on logout, and an entry past its age limit is purged, not hidden.
 
 **✅ Check**\
-> Does this conditional context or telemetry-context write also clear its values when the condition turns false or the entity disappears, so consumers never see stale data, and does entity-scoped local state reset through a `key` or a stored id instead of an effect?
+> Does this conditional context or telemetry-context write also clear its values when the condition turns false or the entity disappears, so consumers never see stale data, does entity-scoped local state reset through a `key` or a stored id instead of an effect, and is persisted user data cleared when the session expires?
 
 <details>
 <summary><strong>💡 Example 1 of 3</strong> — <code>examples/general/data-integrity.md</code> § <em>state-02-reset-context-state-when-its-precondition-flips</em></summary>
@@ -3989,10 +4024,10 @@ A stored id compared with the current one survives leaving and reopening the sam
 <a id="test-05"></a>
 ### `TEST-05` Pick the right test fixture surface: builders for unit tests, MSW fixtures for integration
 
-> **web** · testing · 2 examples · ↩ `RL-20260313-002` · `RL-20260713-005` · `RL-20260716-009` · `RL-20260803-001` · `RL-20260811-004` · `RL-20260826-001` · `RL-20260916-003` · `RL-20261028-004` · `RL-20261118-008` · `RL-20260811-006`
+> **web** · testing · 2 examples · ↩ `RL-20260313-002` · `RL-20260713-005` · `RL-20260716-009` · `RL-20260803-001` · `RL-20260811-004` · `RL-20260826-001` · `RL-20260916-003` · `RL-20261028-004` · `RL-20261118-008` · `RL-20260811-006` · `RL-20261126-004`
 
 **📜 Rule**\
-Use Builder.new<T>().with({...}) data for unit tests so the field under test is isolated and randomized data exposes hidden assumptions. Reach for MSW fixtures only when the test mocks the network layer and needs a realistic CGW response. Helpers that derive test data return values the app's validators accept (re-checksum a derived address). Logic that depends on how RTK Query fills its data (arg change, refetch, skip) is tested with the real hook over MSW, never with a mocked query hook.
+Use Builder.new<T>().with({...}) data for unit tests so the field under test is isolated and randomized data exposes hidden assumptions. Reach for MSW fixtures only when the test mocks the network layer and needs a realistic CGW response. Helpers that derive test data return values the app's validators accept (re-checksum a derived address). Logic that depends on how RTK Query fills its data (arg change, refetch, skip) is tested with the real hook over MSW, never with a mocked query hook. Every request a test triggers has a handler, `.json` and other file paths included, because MSW lets those out without an error.
 
 **✅ Check**\
 > Unit tests under `*.test.ts(x)` must not import from `config/test/msw/fixtures/`, and derived test values (addresses) pass the app's own validators, and does a test of query states run the real hook over MSW?
@@ -4391,16 +4426,16 @@ Before editing files under `apps/web/src/components/ui/*`, check for open PRs th
 <a id="tx-03"></a>
 ### `TX-03` Gate submit on readiness of the data that decides it
 
-> **web** · transactions · 3 examples · ↩ `RL-20260303-002` · `RL-20260608-011` · `RL-20260713-002` · `RL-20260714-001` · `RL-20260928-003` · `RL-20261002-002` · `RL-20261119-002`
+> **web** · transactions · 4 examples · ↩ `RL-20260303-002` · `RL-20260608-011` · `RL-20260713-002` · `RL-20260714-001` · `RL-20260928-003` · `RL-20261002-002` · `RL-20261119-002` · `RL-20261124-001`
 
 **📜 Rule**\
-Block submit until data that sets the on-chain amount or decides whether the action is disabled or warned (token decimals, tx details) has loaded; a `!!data && condition` gate reads as enabled while loading, and a default value silently corrupts the amount. Gate only on data that decides the action. A scoped flow whose SDK or provider is missing throws rather than falling back to the app-wide one, and so does a signing step whose chosen option (payer, gas token) is not ready.
+Block submit until data that sets the on-chain amount or decides whether the action is disabled or warned (token decimals, tx details) has loaded; a `!!data && condition` gate reads as enabled while loading, and a default value silently corrupts the amount. Gate only on data that decides the action. A scoped flow whose SDK or provider is missing throws rather than falling back to the app-wide one, and so does a signing step whose chosen option (payer, gas token) is not ready. A failed read is unknown, not a negative verdict such as "insufficient balance", and a failed optional read does not block submit.
 
 **✅ Check**\
-> Did this submit path depend on token metadata or other loaded data? If yes, is submission disabled until that data is confirmed loaded, does every gate decide this action, and does a missing scoped dependency or chosen option throw instead of falling back?
+> Did this submit path depend on token metadata or other loaded data? If yes, is submission disabled until that data is confirmed loaded, does every gate decide this action, does a missing scoped dependency or chosen option throw instead of falling back, and does a failed read stay unknown?
 
 <details>
-<summary><strong>💡 Example 1 of 3</strong> — <code>examples/general/transactions.md</code> § <em>gate-submit-on-token-data-readiness-never-fall-back-to-default-decimals</em></summary>
+<summary><strong>💡 Example 1 of 4</strong> — <code>examples/general/transactions.md</code> § <em>gate-submit-on-token-data-readiness-never-fall-back-to-default-decimals</em></summary>
 
 <br>
 
@@ -4446,7 +4481,7 @@ Defaulting to 18 silently encodes the wrong unit scale; gating on the explicit r
 </details>
 
 <details>
-<summary><strong>💡 Example 2 of 3</strong> — <code>examples/general/transactions.md</code> § <em>tx-03-throw-when-a-scoped-dependency-is-missing</em></summary>
+<summary><strong>💡 Example 2 of 4</strong> — <code>examples/general/transactions.md</code> § <em>tx-03-throw-when-a-scoped-dependency-is-missing</em></summary>
 
 <br>
 
@@ -4485,7 +4520,7 @@ While the scoped provider is reset, the fallback silently reads the URL chain in
 </details>
 
 <details>
-<summary><strong>💡 Example 3 of 3</strong> — <code>examples/general/transactions.md</code> § <em>tx-03-refuse-to-sign-when-the-chosen-option-is-not-ready</em></summary>
+<summary><strong>💡 Example 3 of 4</strong> — <code>examples/general/transactions.md</code> § <em>tx-03-refuse-to-sign-when-the-chosen-option-is-not-ready</em></summary>
 
 <br>
 
@@ -4514,6 +4549,36 @@ if (!feeGasToken) {
 A refetch can clear the quote while the choice stays, so the disabled button does not cover every path. The thrown error reaches the submit form, and the user never signs something other than what the card says.
 
 <sub>Source: <a href="examples/general/transactions.md#tx-03-refuse-to-sign-when-the-chosen-option-is-not-ready">examples/general/transactions.md#tx-03-refuse-to-sign-when-the-chosen-option-is-not-ready</a></sub>
+
+</details>
+
+<details>
+<summary><strong>💡 Example 4 of 4</strong> — <code>examples/general/transactions.md</code> § <em>tx-03-derive-a-warning-from-loaded-data-only</em></summary>
+
+<br>
+
+**TX-03 — Derive a warning from loaded data only**
+
+Source: PR #9835 (RL-20261124-001)
+
+### Avoid
+
+```ts
+// `loading` is false after an error, so the missing balance reads as zero
+const isInsufficient = !loading && !(balance >= fee)
+```
+
+### Prefer
+
+```ts
+const isInsufficient = loaded ? balance < fee : undefined // unknown: no warning, no block
+```
+
+### Why
+
+The wallet cannot back up an "insufficient balance" warning it derived from a request that failed, and it would block a transaction the user can pay for.
+
+<sub>Source: <a href="examples/general/transactions.md#tx-03-derive-a-warning-from-loaded-data-only">examples/general/transactions.md#tx-03-derive-a-warning-from-loaded-data-only</a></sub>
 
 </details>
 
@@ -4984,13 +5049,13 @@ Drift checks for generated code must (1) include `--include-untracked` so newly 
 <a id="web-07"></a>
 ### `WEB-07` Handle the loading tri-state of feature-flag hooks
 
-> **web** · auth · 1 example · ↩ `RL-20260521-001` · `RL-20260522-001` · `RL-20260604-002` · `RL-20260609-004` · `RL-20260818-003` · `RL-20260909-008` · `RL-20260930-005` · `RL-20261021-011` · `RL-20261106-001` · `RL-20260609-005` · `RL-20261117-004`
+> **web** · auth · 1 example · ↩ `RL-20260521-001` · `RL-20260522-001` · `RL-20260604-002` · `RL-20260609-004` · `RL-20260818-003` · `RL-20260909-008` · `RL-20260930-005` · `RL-20261021-011` · `RL-20261106-001` · `RL-20260609-005` · `RL-20261117-004` · `RL-20261120-001`
 
 **📜 Rule**\
-Flag and gate hooks return `undefined` while config loads; never coerce it with `?? false`. Treat it as still resolving (wait, show a loader, or allow until known), branch on `=== true`/`=== false`, and have callers consume the loading state. A gate escape hatch re-checks `isAuthenticated` so it cannot bypass the gate after sign-in. The flag-off path keeps pre-feature behaviour, and every visible change of an unlaunched feature sits behind its own flag.
+Flag and gate hooks return `undefined` while config loads; never coerce it with `?? false`. Treat it as still resolving (wait, show a loader, or allow until known), branch on `=== true`/`=== false`, and have callers consume the loading state. A gate escape hatch re-checks `isAuthenticated` so it cannot bypass the gate after sign-in. The flag-off path keeps pre-feature behaviour, and every visible change of an unlaunched feature sits behind its own flag. A guard or redirect into a flagged flow checks every flag the destination needs, or it loops or strands the user.
 
 **✅ Check**\
-> Did this read a flag or gate hook? If yes, is `undefined` handled as loading rather than false, can a premature decision lose `next`, flash the wrong UI, or bypass the gate, and is every visible change behind the flag with the flag-off path unchanged?
+> Did this read a flag or gate hook? If yes, is `undefined` handled as loading rather than false, can a premature decision lose `next`, flash the wrong UI, or bypass the gate, is every visible change behind the flag with the flag-off path unchanged, and does a redirect into the flow check the same flags as its destination?
 
 <details>
 <summary><strong>💡 Example</strong> — <code>examples/general/gateway-hooks.md</code> § <em>web-07-handle-the-loading-tri-state-of-feature-flags</em></summary>
@@ -5102,7 +5167,7 @@ An `onClick={asyncFn}` handler and an un-awaited cleanup call both let a rejecte
 <a id="num-02"></a>
 ### `NUM-02` Validate numeric coercion of external string inputs
 
-> **general** · numerics · 1 example · ↩ `RL-20260522-003` · `RL-20260526-002` · `RL-20260526-003` · `RL-20260615-011` · `RL-20260611-007` · `RL-20260626-001` · `RL-20260806-009` · `RL-20260921-009` · `RL-20260925-001`
+> **general** · numerics · 1 example · ↩ `RL-20260522-003` · `RL-20260526-002` · `RL-20260526-003` · `RL-20260615-011` · `RL-20260611-007` · `RL-20260626-001` · `RL-20260806-009` · `RL-20260921-009` · `RL-20260925-001` · `RL-20261007-001`
 
 **📜 Rule**\
 `Number(x)` turns `''` and whitespace into `0` and junk into `NaN`. Parse external strings through a guarded helper (reject nullish, trim, treat empty as unknown, `Number.isFinite` the result) before using them as API args, aggregates, or status decisions, keeping known zero distinct from unknown. Where the valid floor is known, compare exactly (`=== 1`, not `<= 1`) so malformed input surfaces.
@@ -5210,7 +5275,7 @@ A bare `['SafeOverviews']` tag matches every query of that type, so one mutation
 <a id="sec-02"></a>
 ### `SEC-02` Gate destructive operations on a confirmed cause
 
-> **general** · security · 2 examples · ↩ `RL-20260528-001` · `RL-20260720-003` · `RL-20260730-001` · `RL-20260828-001` · `RL-20260917-001` · `RL-20260930-004` · `RL-20260928-002` · `RL-20261111-001`
+> **general** · security · 2 examples · ↩ `RL-20260528-001` · `RL-20260720-003` · `RL-20260730-001` · `RL-20260828-001` · `RL-20260917-001` · `RL-20260930-004` · `RL-20260928-002` · `RL-20261111-001` · `RL-20261123-001`
 
 **📜 Rule**\
 Irreversible operations (deleting a key, wiping a signer, removing persisted data) run only on their specific confirmed cause, never on a falsy result or any caught error; a helper that returns `undefined` for both cancellation and true loss distinguishes them and keeps the error path for the ambiguous case. Existing data stays until its replacement is durably stored. A loading, failed, or skipped read (an empty config list, a `''` chainId) is unknown, not empty: wholesale writes and removals wait for a successful read, enforced in the shared write hook, and a terminal status (deleted) needs its definitive signal.
@@ -5319,7 +5384,7 @@ A loading, failed or skipped read and a config that has not arrived all look lik
 <a id="ci-04"></a>
 ### `CI-04` Declare least-privilege workflow permissions explicitly
 
-> **general** · ci · 1 example · ↩ `RL-20260526-001` · `RL-20260610-004` · `RL-20260824-003`
+> **general** · ci · 1 example · ↩ `RL-20260526-001` · `RL-20260610-004` · `RL-20260824-003` · `RL-20261124-003`
 
 **📜 Rule**\
 Every workflow declares a least-privilege `permissions:` block rather than inheriting the default token scope. Under workflow-level `permissions: {}`, every job that runs `actions/checkout` must re-declare `contents: read`, since the empty block removes the inherited scope and checkout otherwise fails.
@@ -5601,7 +5666,7 @@ return new CodedError(code, message)
 <a id="hook-01"></a>
 ### `HOOK-01` Scope hook dependencies to the real trigger with stable references
 
-> **general** · state · 2 examples · ↩ `RL-20260605-010` · `RL-20260615-006` · `RL-20260611-008` · `RL-20260624-011` · `RL-20260701-001` · `RL-20260716-004` · `RL-20260813-001` · `RL-20260908-001` · `RL-20260930-007` · `RL-20261008-001`
+> **general** · state · 2 examples · ↩ `RL-20260605-010` · `RL-20260615-006` · `RL-20260611-008` · `RL-20260624-011` · `RL-20260701-001` · `RL-20260716-004` · `RL-20260813-001` · `RL-20260908-001` · `RL-20260930-007` · `RL-20261008-001` · `RL-20261125-002`
 
 **📜 Rule**\
 Effect and memo dependencies name the value that should trigger the work, not a whole collection it iterates, a stand-in such as its `length` that misses same-size changes, or fast-changing overlay state (selection, hover) of an expensive memo; split a structural memo from a cheap overlay memo. Callbacks, fallbacks, and context values passed into deps or providers are referentially stable: `useCallback`/`useMemo` in the parent, and empty fallbacks (`?? []`, `?? {}`) as module-level constants.
@@ -5704,13 +5769,13 @@ A length stands in for the collection only until one entry is swapped for anothe
 <a id="test-06"></a>
 ### `TEST-06` Tests must not leak state into other tests
 
-> **general** · testing · ↩ `RL-20260615-012` · `RL-20260611-002` · `RL-20260806-002` · `RL-20260811-005` · `RL-20260820-003` · `RL-20261028-001` · `RL-20261026-001` · `RL-20261118-005`
+> **general** · testing · ↩ `RL-20260615-012` · `RL-20260611-002` · `RL-20260806-002` · `RL-20260811-005` · `RL-20260820-003` · `RL-20261028-001` · `RL-20261026-001` · `RL-20261118-005` · `RL-20261120-003` · `RL-20261126-006`
 
 **📜 Rule**\
-Tests that assign to globals (`navigator`, `window`, `Date`, env) restore them, via `jest.spyOn` + restore or save/restore in `afterEach`/`afterAll`. Only state that survives `beforeEach` leaks: `*Once` queues, unreset module state, a mocked hook value no outer `beforeEach` resets, a default object a builder stores by reference, and localStorage a persisted slice writes (`initialReduxState` does not override it); a `beforeEach` that re-sets `mockReturnValue` already isolates per-test implementations. Pin random builder fields a test depends on.
+Tests that assign to globals (`navigator`, `window`, `Date`, env) restore them, via `jest.spyOn` + restore or save/restore in `afterEach`/`afterAll`. Only state that survives `beforeEach` leaks: `*Once` queues, unreset module state, a mocked hook value no outer `beforeEach` resets, a default object a builder stores by reference, and localStorage a persisted slice writes (`initialReduxState` does not override it); a `beforeEach` that re-sets `mockReturnValue` already isolates per-test implementations. Pin random builder fields a test depends on. A switch on a mock server that parallel E2E workers share is scoped to the entity the spec created, never global.
 
 **✅ Check**\
-> Did this test mutate a global, module-level state, a persisted slice, or a shared fixture default? If yes, is it restored so test order cannot change the outcome?
+> Did this test mutate a global, module-level state, a persisted slice, a shared fixture default, or a mock server other workers use? If yes, is it restored so test order cannot change the outcome?
 
 ---
 
@@ -5719,10 +5784,10 @@ Tests that assign to globals (`navigator`, `window`, `Date`, env) restore them, 
 <a id="pkg-02"></a>
 ### `PKG-02` Import only declared dependencies, through their public entrypoint
 
-> **general** · packages · ↩ `RL-20260610-001` · `RL-20260618-001` · `RL-20260629-001` · `RL-20260708-001` · `RL-20260729-001` · `RL-20260413-006` · `RL-20261009-001` · `RL-20261021-013` · `RL-20261029-006` · `RL-20261023-007` · `RL-20260415-008`
+> **general** · packages · ↩ `RL-20260610-001` · `RL-20260618-001` · `RL-20260629-001` · `RL-20260708-001` · `RL-20260729-001` · `RL-20260413-006` · `RL-20261009-001` · `RL-20261021-013` · `RL-20261029-006` · `RL-20261023-007` · `RL-20260415-008` · `RL-20261126-003`
 
 **📜 Rule**\
-App and package code imports only packages declared in its own `package.json`, through the package's public entrypoint (the same module tree its provider uses, React Native on mobile), and uses the repo's established library for a concern (e.g. ethers) rather than one present only transitively. A package, its tests and stories included, never imports from an app (`@/…`) and carries its own test utils. Presentational UI that needs no app module lives in `packages/views`; one that needs an app-only component stays in the app. `packages/views` holds presentation only: permission rules, status resolution, mapping gateway data to display values and form state stay in the app, and shared logic returns reason codes while the component that shows them owns the copy. A new package needs a reason existing dependencies cannot cover, and third-party versions never bypass the dependency age gate (`npmPreapprovedPackages` is for in-house `@safe-global/*` only).
+App and package code imports only packages declared in its own `package.json`, through the package's public entrypoint (the same module tree its provider uses, React Native on mobile), and uses the repo's established library for a concern (e.g. ethers) rather than one present only transitively. A package, its tests and stories included, never imports from an app (`@/…`) and carries its own test utils. Presentational UI that needs no app module lives in `packages/views`; one that needs an app-only component stays in the app. `packages/views` holds presentation only: permission rules, status resolution, mapping gateway data to display values and form state stay in the app, and shared logic returns reason codes while the component that shows them owns the copy. A declared range starts at the version that has the API the code imports. A new package needs a reason existing dependencies cannot cover, and third-party versions never bypass the dependency age gate (`npmPreapprovedPackages` is for in-house `@safe-global/*` only).
 
 **✅ Check**\
 > Did this import a package or add a dependency? If yes, is it declared by this workspace, the library the repo already uses for that job, and imported through the entrypoint its provider uses, does package code import nothing from an app, and does `packages/views` code stay presentational?
@@ -5752,10 +5817,10 @@ Logs, error reports, and telemetry never include raw URIs, deep links, or payloa
 > **general** · forms · 1 example · ↩ `RL-20260821-001` · `RL-20260818-004` · `RL-20260907-001` · `RL-20260930-007` · `RL-20261028-006` · `RL-20261112-001` · `RL-20261117-002`
 
 **📜 Rule**\
-An unfinished or invalid entry never maps to the empty form value; store an invalid sentinel or set a field error so submit stays blocked. When a field's dependency changes (selected token, signer list), clear it explicitly (RHF `resetField` restores the registered default) and give it a validation rule that re-runs. React to user edits in change handlers, since effects on a watched value also fire on `reset()`/`setValue`. A lookup-based `validate` fails on a miss, and edit-form options include every stored value. An edit whose target keeps entries it is not told to change loads the stored set and submits every removal explicitly. A default the field shows but the user did not touch stays unset in the value handed on, so the consumer fetches it fresh when it acts. An input carries the backend's limit (`maxLength`) instead of letting the request fail.
+An unfinished or invalid entry never maps to the empty form value; store an invalid sentinel or set a field error so submit stays blocked. When a field's dependency changes (selected token, signer list), clear it explicitly (RHF `resetField` restores the registered default) and give it a validation rule that re-runs. React to user edits in change handlers, since effects on a watched value also fire on `reset()`/`setValue`. A lookup-based `validate` fails on a miss, and edit-form options include every stored value. An edit whose target keeps entries it is not told to change loads the stored set and submits every removal explicitly. A default the field shows but the user did not touch stays unset in the value handed on, so the consumer fetches it fresh when it acts. An input carries the backend's limit (`maxLength`) instead of letting the request fail. A value preselected from a URL, a draft or the current state counts only when the options hold it, and never falls back to the first option.
 
 **✅ Check**\
-> Did this add or change a form field, a dependent field, or a reaction to a watched value? If yes, does the form value match what the input shows, is the dependent field cleared and revalidated, do edit reactions fire only on user input, does the input carry the backend's limit, do lookup validators fail on a miss and edit options include stored values, does an edit submit its removals explicitly, and does an untouched default stay unset so the consumer re-fetches it?
+> Did this add or change a form field, a dependent field, or a reaction to a watched value? If yes, does the form value match what the input shows, is the dependent field cleared and revalidated, do edit reactions fire only on user input, does the input carry the backend's limit, do lookup validators fail on a miss and edit options include stored values, is a preselected value one of the options, does an edit submit its removals explicitly, and does an untouched default stay unset so the consumer re-fetches it?
 
 <details>
 <summary><strong>💡 Example</strong> — <code>examples/general/data-integrity.md</code> § <em>clear-dependent-form-fields-with-setvalue-not-resetfield</em></summary>
@@ -5875,13 +5940,13 @@ The component compares the timestamp with its own `Date.now()`, while `mockNow()
 <a id="perf-02"></a>
 ### `PERF-02` Bound request fan-out and polling
 
-> **general** · performance · ↩ `RL-20260930-006` · `RL-20261002-008` · `RL-20261111-003`
+> **general** · performance · ↩ `RL-20260930-006` · `RL-20261002-008` · `RL-20261111-003` · `RL-20261124-002`
 
 **📜 Rule**\
-A list does not fire one query per row or Workspace on render: fetch when the item's menu or detail opens, or use a narrower lookup, and error fallbacks send no more requests than the happy path. Polling stops once the result settles or times out; polling a shared cache key re-polls for every subscriber, so rows read their slice through `selectFromResult`.
+A list does not fire one query per row or Workspace on render: fetch when the item's menu or detail opens, or use a narrower lookup, and error fallbacks send no more requests than the happy path. Polling stops once the result settles or times out; polling a shared cache key re-polls for every subscriber, so rows read their slice through `selectFromResult`. Backoff reacts only to a busy service (429, 5xx, network failure; a non-JSON body carries its status in `originalStatus`) and never shortens the configured interval.
 
 **✅ Check**\
-> Did this put a query in a list row or loop, fan requests out per entity, or poll? If yes, is the request count bounded by what the user opened, does polling stop, and does each row subscribe only to its slice?
+> Did this put a query in a list row or loop, fan requests out per entity, or poll? If yes, is the request count bounded by what the user opened, does polling stop, does each row subscribe only to its slice, and does backoff react only to a busy service?
 
 ---
 
@@ -5954,7 +6019,7 @@ An unprefixed 64-character hex private key matches the pattern and would be copi
 <a id="ci-05"></a>
 ### `CI-05` A green check means the work ran; a best-effort step cannot fail the run
 
-> **general** · ci · 1 example · ↩ `RL-20261029-001` · `RL-20261029-002` · `RL-20261105-001`
+> **general** · ci · 1 example · ↩ `RL-20261029-001` · `RL-20261029-002` · `RL-20261105-001` · `RL-20261126-002`
 
 **📜 Rule**\
 A required check gated by a change filter reports a skip as a pass, so its path lists cover every input the job reads (shared `config/**`, root tooling such as `.prettierrc`, `turbo.json`, `yarn.config.cjs`), change detection matches every file type the job checks and a renamed file's old path (`previous_filename`) as well as its new one, and a spec filter or shard plan that selects nothing fails. An incremental upload (Argos `--subset`) becomes a full one when inputs were removed, since a subset ignores removals, and a required status an external service posts is backed by a `result` job that fails when the work behind it fails. A best-effort step (deploy events, notifications) cannot fail the run: GitHub runs `run:` steps with `bash -e`, so guard each command substitution (`|| VAR=""`) or `set +e` with a one-line why.

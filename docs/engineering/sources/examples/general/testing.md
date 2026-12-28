@@ -748,3 +748,29 @@ Source: PR #9667 (RL-20261111-007)
 ### Why
 
 The component compares the timestamp with its own `Date.now()`, while `mockNow()` rounds down to the minute, so later in the minute the 10-second-old cooldown reads as expired. Only absolute dates a story shows come from `mockNow()`.
+
+## TEST-02 — Test the wiring through the parent
+
+Source: PR #9837, #9859 (RL-20261126-001)
+
+### Avoid
+
+```tsx
+// the child gets its prop from the test, so the parent can drop it unnoticed
+render(<Balances safesLoading />)
+expect(screen.getByTestId('balances-skeleton')).toBeInTheDocument()
+```
+
+### Prefer
+
+```tsx
+const mockBalances = jest.fn((_props: { safesLoading: boolean }) => null)
+jest.mock('../Balances', () => ({ __esModule: true, default: (props) => mockBalances(props) }))
+
+render(<Dashboard />) // the safes request is still pending
+expect(mockBalances).toHaveBeenLastCalledWith(expect.objectContaining({ safesLoading: true }))
+```
+
+### Why
+
+A test that renders the child directly, or a mock that ignores its props, proves nothing about the line that connects them.
