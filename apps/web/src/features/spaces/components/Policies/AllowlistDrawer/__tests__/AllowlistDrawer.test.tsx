@@ -196,6 +196,53 @@ describe('AllowlistDrawer', () => {
     expect(onOpenPolicy).toHaveBeenCalledWith(row)
   })
 
+  describe('with another guard transaction in the queue', () => {
+    const NOTE = "A queued transaction changes this Safe's guard. Reject or delete it first."
+    const renderBlocked = (policy: ActiveAllowlistPolicy, viewer: Viewer = MOCK_VIEWERS.signer) =>
+      render(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={policy}
+          viewer={viewer}
+          onApply={jest.fn()}
+          onCancel={jest.fn()}
+          onRemoveGuard={jest.fn()}
+          changeBlock={{ reason: 'guard-queued' }}
+        />,
+      )
+
+    it('should disable the apply and the cancel of a change that is ready to apply, and say why once', () => {
+      renderBlocked(mockReadyToApplyAllowlist('update'))
+
+      expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Cancel edit' })).toBeDisabled()
+      expect(screen.getByTestId('change-block-note')).toHaveTextContent(NOTE)
+    })
+
+    it('should disable the cancel of a change that waits out the delay and say why', () => {
+      renderBlocked(mockAllowlistChangePending())
+
+      expect(screen.getByRole('button', { name: 'Cancel edit' })).toBeDisabled()
+      expect(screen.getByTestId('change-block-note')).toHaveTextContent(NOTE)
+    })
+
+    it('should disable Remove guard and say why', () => {
+      renderBlocked(mockAllowlistAwaitingGuardRemoval())
+
+      expect(screen.getByRole('button', { name: 'Remove guard' })).toBeDisabled()
+      expect(screen.getByTestId('change-block-note')).toHaveTextContent(NOTE)
+    })
+
+    it('should, when the wallet can not start a transaction, keep saying who can', () => {
+      renderBlocked(mockAllowlistAwaitingGuardRemoval(), MOCK_VIEWERS.nonSigner)
+
+      expect(
+        screen.getByText('Only signers and proposers of this Safe account can remove the guard.'),
+      ).toBeInTheDocument()
+      expect(screen.queryByTestId('change-block-note')).not.toBeInTheDocument()
+    })
+  })
+
   it('should offer a signer Edit above Remove, when the allowlist is active', async () => {
     const { user } = setup(mockActiveAllowlist())
 

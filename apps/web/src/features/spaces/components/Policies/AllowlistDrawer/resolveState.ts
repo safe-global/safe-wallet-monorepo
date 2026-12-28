@@ -84,6 +84,7 @@ export type ScheduledDrawerState = {
   /** Unset for a setup, and once a cancel is queued. */
   cancel?: CancelAction
   notice?: CancelNotice
+  isBlocked?: true
 }
 
 /** The delay is over: `applyConfiguration` can be proposed until the apply window closes. */
@@ -96,6 +97,7 @@ export type ReadyToApplyDrawerState = {
   /** Unset for a setup, while the panel's own action connects a wallet, and once a cancel is queued. */
   cancel?: CancelAction
   notice?: CancelNotice
+  isBlocked?: true
 }
 
 /** The apply window closed: the requested root can no longer be applied. */
@@ -117,6 +119,7 @@ export type RemoveGuardDrawerState = {
   helper?: string
   bannerTitle: string
   bannerLine2: string
+  isBlocked?: true
 }
 
 /** The guard is not in both slots. No flow can put it back yet, so there is nothing to offer. */
@@ -147,14 +150,18 @@ export type AllowlistPendingDrawerState = PendingDrawerState & {
   reject?: true
 }
 
-/** Why the rules in force can't be changed now. */
-export type AllowlistChangeBlock =
-  | {
-      reason: 'queued'
-      /** The row that shows the queued transaction; unset for one that no row shows. */
-      row?: AllowlistRow
-    }
-  | { reason: 'requested' | QueueUnknown }
+type QueuedChangeBlock = {
+  /** `guard-queued`: the transaction sets, replaces or removes a guard of the Safe. */
+  reason: 'queued' | 'guard-queued'
+  /** The row that shows the queued transaction; unset for one that no row shows. */
+  row?: AllowlistRow
+}
+
+/** Why no transaction that changes the allowlist or its guard can be started now. */
+export type AllowlistChangeBlock = QueuedChangeBlock | { reason: 'requested' | QueueUnknown }
+
+export const isQueuedBlock = (block: AllowlistChangeBlock | undefined): block is QueuedChangeBlock =>
+  block?.reason === 'queued' || block?.reason === 'guard-queued'
 
 export type AllowlistActiveDrawerState = ActiveDrawerState & { isBlocked?: true }
 
@@ -187,7 +194,7 @@ const blockedBy = ({ reason }: AllowlistChangeBlock): AllowlistActiveDrawerState
 })
 
 const resolveActive = (viewer: Viewer, changeBlock?: AllowlistChangeBlock): AllowlistActiveDrawerState => {
-  if (changeBlock?.reason === 'queued' || changeBlock?.reason === 'requested') {
+  if (isQueuedBlock(changeBlock) || changeBlock?.reason === 'requested') {
     return blockedBy(changeBlock)
   }
   if (!viewer.address) {
@@ -445,4 +452,41 @@ export const resolveAllowlistDrawerState = (
   }
 
   return policy.enabled ? resolveActive(viewer, changeBlock) : UNENFORCED_STATE
+}
+
+const blockCancel = (cancel: CancelAction, helper?: string): CancelAction => ({ ...cancel, disabled: true, helper })
+
+const blockScheduled = (state: ScheduledDrawerState, helper: string): ScheduledDrawerState => {
+  const { cancel } = state
+
+  return cancel?.action === 'cancel' && !cancel.disabled
+    ? { ...state, cancel: blockCancel(cancel, helper), isBlocked: true }
+    : state
+}
+
+const blockApply = (state: ReadyToApplyDrawerState, helper: string): ReadyToApplyDrawerState =>
+  state.action === 'apply' && !state.disabled
+    ? { ...state, disabled: true, helper, cancel: state.cancel && blockCancel(state.cancel), isBlocked: true }
+    : state
+
+const blockRemoveGuard = (state: RemoveGuardDrawerState, helper: string): RemoveGuardDrawerState =>
+  state.action === 'remove-guard' && !state.disabled ? { ...state, disabled: true, helper, isBlocked: true } : state
+
+/** The panel of a requested change or of an applied removal, while another transaction is in the way of its own. */
+export const withChangeBlock = (state: AllowlistDrawerState, block?: AllowlistChangeBlock): AllowlistDrawerState => {
+  if (!block) {
+    return state
+  }
+  const helper = CHANGE_BLOCK_TEXT[block.reason]
+
+  switch (state.kind) {
+    case 'scheduled':
+      return blockScheduled(state, helper)
+    case 'ready-to-apply':
+      return blockApply(state, helper)
+    case 'remove-guard':
+      return blockRemoveGuard(state, helper)
+    default:
+      return state
+  }
 }

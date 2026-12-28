@@ -71,6 +71,9 @@ jest.mock('@/features/policy-guard/public/hooks/usePolicyGuardDelay', () => ({
 jest.mock('../../hooks/useRecipientAllowlistSafeAccounts', () => ({ useRecipientAllowlistSafeAccounts: jest.fn() }))
 jest.mock('../../hooks/useGuardStatus', () => ({ useGuardStatus: jest.fn() }))
 jest.mock('../../hooks/useHeldTokenAddresses')
+jest.mock('../../../hooks/useQueuedGuardTransactions', () => ({
+  useQueuedGuardTransactions: () => ({ transactions: [] }),
+}))
 jest.mock('@/hooks/useSpendingLimitTokenOptions', () => ({
   __esModule: true,
   default: jest.fn(),

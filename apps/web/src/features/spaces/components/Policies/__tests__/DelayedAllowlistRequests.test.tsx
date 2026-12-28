@@ -6,12 +6,18 @@ import type {
   PendingDelayedGuardPoliciesDto,
   PendingGuardPoliciesCancellationDto,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
-import type { PreviewTransactionDto } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
+import type {
+  PreviewTransactionDto,
+  Transaction,
+  TransactionDetails,
+} from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { GATEWAY_URL } from '@/config/gateway'
 import {
   createApplyConfigurationTx,
   createInvalidateRootTx,
   createRequestConfigurationTx,
+  createSetGuardTx,
   getConfigurationRoot,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { server } from '@/tests/server'
@@ -135,23 +141,19 @@ const QUEUE_URL = `${GATEWAY_URL}/v1/chains/:chainId/safes/:safeAddress/transact
 
 const serveEmptyQueue = () => server.use(http.get(QUEUE_URL, () => HttpResponse.json({ results: [] })))
 
+const serveQueuedTransaction = (txInfo: Transaction['txInfo'], details: TransactionDetails) => {
+  const transaction = multisigTransactionBuilder().with({ txInfo }).build()
+  server.use(
+    http.get(QUEUE_URL, () => HttpResponse.json({ results: [queuedTransactionItem(transaction)] })),
+    http.get(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`, () => HttpResponse.json(details)),
+  )
+}
+
 const serveQueuedGuardCall = (
   { guardAddress }: AllowlistWorkspace,
   data: string,
   safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' }),
 ) => {
-  const transaction = multisigTransactionBuilder()
-    .with({
-      txInfo: {
-        type: 'Custom',
-        to: { value: guardAddress },
-        dataSize: '68',
-        value: '0',
-        isCancellation: false,
-        methodName: null,
-      },
-    })
-    .build()
   const details = transactionDetailsBuilder()
     .with({
       txData: transactionDataBuilder()
@@ -160,9 +162,38 @@ const serveQueuedGuardCall = (
       detailedExecutionInfo: multisigExecutionDetailsBuilder().with({ safeTxHash }).build(),
     })
     .build()
-  server.use(
-    http.get(QUEUE_URL, () => HttpResponse.json({ results: [queuedTransactionItem(transaction)] })),
-    http.get(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`, () => HttpResponse.json(details)),
+  serveQueuedTransaction(
+    {
+      type: 'Custom',
+      to: { value: guardAddress },
+      dataSize: '68',
+      value: '0',
+      isCancellation: false,
+      methodName: null,
+    },
+    details,
+  )
+}
+
+const serveQueuedGuardRemoval = ({ safe }: AllowlistWorkspace) => {
+  const safeAddress = safe.address.value
+  const { data } = createSetGuardTx(safeAddress, ZERO_ADDRESS)
+  const details = transactionDetailsBuilder()
+    .with({
+      safeAddress,
+      txData: transactionDataBuilder()
+        .with({ to: { value: safeAddress }, hexData: data, operation: 0 })
+        .build(),
+      detailedExecutionInfo: multisigExecutionDetailsBuilder().build(),
+    })
+    .build()
+  serveQueuedTransaction(
+    {
+      type: 'SettingsChange',
+      dataDecoded: { method: 'setGuard', parameters: null },
+      settingsInfo: { type: 'DELETE_GUARD', guard: null },
+    },
+    details,
   )
 }
 
@@ -674,10 +705,11 @@ describe('Policies page with an allowlist in force and a guard transaction in th
       pending,
     })
 
-  const expectChangesHeld = async (drawer: HTMLElement) => {
-    expect(
-      await within(drawer).findByText('Execute, reject or delete the queued transaction of this allowlist first.'),
-    ).toBeInTheDocument()
+  const expectChangesHeld = async (
+    drawer: HTMLElement,
+    reason = 'Execute, reject or delete the queued transaction of this allowlist first.',
+  ) => {
+    expect(await within(drawer).findByText(reason)).toBeInTheDocument()
     expect(within(drawer).getByRole('button', { name: 'Edit' })).toBeDisabled()
     expect(within(drawer).getByRole('button', { name: 'Remove' })).toBeDisabled()
   }
@@ -726,6 +758,34 @@ describe('Policies page with an allowlist in force and a guard transaction in th
       'href',
       expect.stringMatching(/^\/transactions\/queue\?safe=sep(%3A|:)0x/),
     )
+  })
+
+  it('should, when a queued transaction removes the guard of the Safe, hold Edit and Remove and link to the queue', async () => {
+    servePending([])
+    serveQueuedGuardRemoval(workspace)
+    const view = renderPage(workspace)
+
+    const drawer = await openRowWithStatus(view, undefined, 'Active')
+    await expectChangesHeld(drawer, "A queued transaction changes this Safe's guard. Reject or delete it first.")
+
+    expect(within(drawer).getByRole('link', { name: 'View transaction' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\/transactions\/queue\?safe=sep(%3A|:)0x/),
+    )
+  })
+
+  it('should, when an edit is ready to apply and a queued transaction removes the guard, hold the apply and the cancel', async () => {
+    servePending([delayedGuardRequest(workspace, { readyAt: nowSeconds() - HOUR, expiresAt: nowSeconds() + 6 * DAY })])
+    serveQueuedGuardRemoval(workspace)
+    const view = renderPage(workspace)
+
+    const drawer = await openRowWithStatus(view, 'Edit', 'Ready to apply')
+
+    expect(
+      await within(drawer).findByText("A queued transaction changes this Safe's guard. Reject or delete it first."),
+    ).toBeInTheDocument()
+    expect(within(drawer).getByRole('button', { name: 'Review transaction' })).toBeDisabled()
+    expect(within(drawer).getByRole('button', { name: 'Cancel edit' })).toBeDisabled()
   })
 
   it('should, when an edit expired with nothing left in the queue, offer Edit and Remove', async () => {

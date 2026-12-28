@@ -260,6 +260,7 @@ describe('AllowlistDetails of an expired change', () => {
     safeTxHash: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
     proposer: fakerChecksummedAddress(),
     appliedRoots: [],
+    setsGuard: false,
   })
 
   it.each([

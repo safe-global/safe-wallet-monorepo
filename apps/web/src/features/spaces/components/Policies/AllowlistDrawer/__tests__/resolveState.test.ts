@@ -218,6 +218,27 @@ describe('resolveAllowlistDrawerState', () => {
     },
   )
 
+  it('should, when a queued transaction changes the guard of the Safe, hold the edit and ask to reject or delete it', () => {
+    const state = resolveAllowlistDrawerState(
+      mockActiveAllowlist(),
+      MOCK_VIEWERS.signer,
+      'Treasury',
+      undefined,
+      Date.now(),
+      '1 minute',
+      undefined,
+      { reason: 'guard-queued' },
+    )
+
+    expect(state).toEqual({
+      kind: 'active',
+      action: 'manage',
+      disabled: true,
+      isBlocked: true,
+      helper: "A queued transaction changes this Safe's guard. Reject or delete it first.",
+    })
+  })
+
   it.each([
     ['hold the edit from a signer', MOCK_VIEWERS.signer, { disabled: true, isBlocked: true, action: 'manage' }],
     [

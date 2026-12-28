@@ -226,22 +226,43 @@ describe('CreateRecipientAllowlistPolicy', () => {
     expect(onEditAllowlist).toHaveBeenCalledWith(live)
   })
 
-  it('should, when the queue of the Safe picked holds a change of its live allowlist, say so instead of opening the edit', () => {
+  it.each([
+    [
+      'a change of its live allowlist',
+      false,
+      'Execute, reject or delete the queued transaction of this allowlist first.',
+    ],
+    ['a change of its guard', true, "A queued transaction changes this Safe's guard. Reject or delete it first."],
+  ])('should, when the queue of the Safe picked holds %s, say so instead of opening the edit', (_, setsGuard, text) => {
     accounts([option(SAFE_A)])
     guard({ status: 'known' })
     spacePolicies([onSafe(mockActiveAllowlist(), SAFE_A)])
     const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
-    jest
-      .mocked(useQueuedGuardTransactions)
-      .mockReturnValue({ transactions: [{ safeTxHash, nonce: faker.number.int({ max: 500 }), appliedRoots: [] }] })
+    jest.mocked(useQueuedGuardTransactions).mockReturnValue({
+      transactions: [{ safeTxHash, nonce: faker.number.int({ max: 500 }), appliedRoots: [], setsGuard }],
+    })
 
     const { onEditAllowlist } = renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
 
     expect(onEditAllowlist).not.toHaveBeenCalled()
-    expect(screen.getByTestId('change-block-note')).toHaveTextContent(
-      'Execute, reject or delete the queued transaction of this allowlist first.',
-    )
+    expect(screen.getByTestId('change-block-note')).toHaveTextContent(text)
     expect(mockUseGuardStatus).toHaveBeenLastCalledWith(undefined)
+  })
+
+  it('should, when a queued transaction sets a guard of a Safe without an allowlist, hold the setup and say why', () => {
+    accounts([option(SAFE_A)])
+    guard({ status: 'none' })
+    const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
+    jest.mocked(useQueuedGuardTransactions).mockReturnValue({
+      transactions: [{ safeTxHash, nonce: faker.number.int({ max: 500 }), appliedRoots: [], setsGuard: true }],
+    })
+
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
+
+    expect(screen.getByTestId('next-btn')).toBeDisabled()
+    expect(screen.getByTestId('change-block-note')).toHaveTextContent(
+      "A queued transaction changes this Safe's guard. Reject or delete it first.",
+    )
   })
 
   it('should, while the queue of the Safe picked is read, wait before opening the edit', () => {

@@ -21,6 +21,7 @@ import useHeldTokenAddresses from '../hooks/useHeldTokenAddresses'
 import { getAllowlistSafeLabel } from '../utils/allowlistDisplay'
 import { useSpendingLimitTokens } from '../hooks/useSpendingLimitTokens'
 import { toSpendingLimitTokenOption } from '../utils/spendingLimitTokens'
+import ChangeBlockAlert from './ChangeBlockAlert'
 import ExistingAllowlist from './ExistingAllowlist'
 import RecipientAllowlistForm from './RecipientAllowlistForm'
 import {
@@ -35,6 +36,7 @@ import { allowlistSizeParams } from '../../utils/allowlistTracking'
 import { trackEvent } from '@/services/analytics'
 import { POLICY_EVENTS } from '@/services/analytics/events/policies'
 import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
+import { useAllowlistSetupBlock } from '../../hooks/useAllowlistChangeBlock'
 import { usePoliciesClock } from '../../hooks/usePoliciesClock'
 import { useIsEditMode } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
 import GuardStatusBanner, {
@@ -97,6 +99,7 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
       ? { chainId: selectedSafe.chainId, safeAddress: selectedSafe.address }
       : undefined
   const { guard, retry } = useGuardStatus(target)
+  const setupBlock = useAllowlistSetupBlock(isEditMode ? undefined : target)
 
   const spendingLimits = useSpendingLimitTokens(spacePolicies)
   const heldTokens = useHeldTokenAddresses(spendingLimits.tokens.map(toSpendingLimitTokenOption))
@@ -116,7 +119,8 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
     [baseline, rules],
   )
 
-  const canContinue = guard !== undefined && READY_GUARD_STATES.includes(guard.status)
+  const isGuardReady = guard !== undefined && READY_GUARD_STATES.includes(guard.status)
+  const canContinue = isGuardReady && !setupBlock
   const areTokensReady =
     !heldTokens.isLoading && !heldTokens.isError && !spendingLimits.isLoading && !spendingLimits.isError
   const canGoNext = canContinue && areTokensReady && isAllowlistComplete(values) && !isUnchangedEdit
@@ -223,6 +227,8 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
               onRetry={retry}
             />
           )}
+
+          {account && isGuardReady && setupBlock && <ChangeBlockAlert block={setupBlock} safe={account} />}
 
           {account && canContinue && (
             <OpenApprovalsWarning

@@ -344,9 +344,10 @@ export const QUEUE_CHECK_NOTE: Record<'loading' | 'failed', string> = {
   failed: "Couldn't check the Safe's queue. Reload to try again.",
 }
 
-/** On the rules in force: why they can't be edited or removed now. */
-export const CHANGE_BLOCK_TEXT: Record<'queued' | 'requested' | 'loading' | 'failed', string> = {
+/** Why no transaction that changes the allowlist or its guard can be started now. */
+export const CHANGE_BLOCK_TEXT: Record<'queued' | 'guard-queued' | 'requested' | 'loading' | 'failed', string> = {
   queued: 'Execute, reject or delete the queued transaction of this allowlist first.',
+  'guard-queued': "A queued transaction changes this Safe's guard. Reject or delete it first.",
   requested: "A change to this allowlist is in progress. Wait until it's done to make another.",
   ...QUEUE_CHECK_NOTE,
 }

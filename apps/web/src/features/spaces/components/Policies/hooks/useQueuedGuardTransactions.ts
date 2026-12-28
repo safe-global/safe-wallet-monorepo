@@ -53,8 +53,8 @@ const answerOf = (
 }
 
 /**
- * The transactions on the first page of the Safe's queue that request, apply or cancel a change on the guard, whoever
- * created them. Without a guard the queue is not read.
+ * The transactions on the first page of the Safe's queue that request, apply or cancel a change on the guard, or set a
+ * guard of the Safe, whoever created them. Without a guard the queue is not read.
  */
 export const useQueuedGuardTransactions = (
   { chainId, address: safeAddress }: PolicySafe,

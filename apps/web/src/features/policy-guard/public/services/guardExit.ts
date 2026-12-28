@@ -7,6 +7,12 @@ export const SET_MODULE_GUARD_SELECTOR = '0xe068df37'
 export const SET_FALLBACK_HANDLER_SELECTOR = '0xf08a0323'
 export const SAFE_SETTER_SELECTORS = [SET_GUARD_SELECTOR, SET_MODULE_GUARD_SELECTOR, SET_FALLBACK_HANDLER_SELECTOR]
 
+const GUARD_SETTER_SELECTORS = [SET_GUARD_SELECTOR, SET_MODULE_GUARD_SELECTOR]
+
+/** Whether the call sets, replaces or removes a guard of the Safe, in either slot. */
+export const isGuardSetterCall = ({ to, data }: { to: string; data: string }, safeAddress: string): boolean =>
+  sameAddress(to, safeAddress) && GUARD_SETTER_SELECTORS.includes(data.slice(0, 10).toLowerCase())
+
 /** The Safe's own `setGuard`: only a removal lets it through the guard, so a rule on it marks one. */
 export const isSetGuardAccess = (
   { target, selector }: { target: string; selector: string },

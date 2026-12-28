@@ -1,5 +1,6 @@
 import { faker } from '@faker-js/faker'
 import { Interface } from 'ethers'
+import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { encodeMultiSendData } from '@safe-global/protocol-kit'
 import { getMultiSendCallOnlyDeployment } from '@safe-global/safe-deployments'
 import { OperationType, type MetaTransactionData } from '@safe-global/types-kit'
@@ -21,7 +22,12 @@ import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import {
   createApplyConfigurationTx,
   createInvalidateRootTx,
+  createFirstSetupTxs,
+  createRemoveGuardTxs,
   createRequestConfigurationTx,
+  createSetFallbackHandlerTx,
+  createSetGuardTx,
+  createSetModuleGuardTx,
   getConfigurationRoot,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { getGuardCallCandidates, toQueuedGuardTransaction } from '../queuedGuardTransactions'
@@ -49,6 +55,17 @@ const customTx = (to: string, methodName: string | null = null): Transaction =>
     })
     .build()
 
+const settingsChange = (method: string): Transaction =>
+  multisigTransactionBuilder()
+    .with({
+      txInfo: {
+        type: 'SettingsChange',
+        dataDecoded: { method, parameters: null },
+        settingsInfo: { type: 'DELETE_GUARD', guard: null },
+      },
+    })
+    .build()
+
 const pageOf = (results: QueuedItemPage['results']): QueuedItemPage => ({ results })
 
 const batchOf = (to: string, calls: MetaTransactionData[]): MetaTransactionData => ({
@@ -63,9 +80,11 @@ const batchOf = (to: string, calls: MetaTransactionData[]): MetaTransactionData 
 const queuedDetailsOf = (
   call: MetaTransactionData,
   execution: Partial<MultisigExecutionDetails> = {},
+  safeAddress = fakerChecksummedAddress(),
 ): TransactionDetails =>
   transactionDetailsBuilder()
     .with({
+      safeAddress,
       txData: transactionDataBuilder()
         .with({ to: { value: call.to }, hexData: call.data, operation: call.operation ?? OperationType.Call })
         .build(),
@@ -98,6 +117,22 @@ describe('getGuardCallCandidates', () => {
     const candidates = getGuardCallCandidates(pageOf([queuedTransactionItem(batch)]), fakerChecksummedAddress())
 
     expect(candidates).toEqual([batch])
+  })
+
+  it.each(['setGuard', 'setModuleGuard'])('should keep a queued %s of the Safe', (method) => {
+    const guardSetter = settingsChange(method)
+
+    const candidates = getGuardCallCandidates(pageOf([queuedTransactionItem(guardSetter)]), fakerChecksummedAddress())
+
+    expect(candidates).toEqual([guardSetter])
+  })
+
+  it('should drop a queued change of another setting of the Safe', () => {
+    const ownerChange = settingsChange('addOwnerWithThreshold')
+
+    const candidates = getGuardCallCandidates(pageOf([queuedTransactionItem(ownerChange)]), fakerChecksummedAddress())
+
+    expect(candidates).toEqual([])
   })
 
   it('should drop a queued call to another contract', () => {
@@ -164,6 +199,7 @@ describe('toQueuedGuardTransaction', () => {
       nonce,
       proposer,
       appliedRoots: [getConfigurationRoot(configurations)],
+      setsGuard: false,
     })
   })
 
@@ -214,6 +250,46 @@ describe('toQueuedGuardTransaction', () => {
     expect(toQueuedGuardTransaction({ chainId: CHAIN_ID, guardAddress }, queuedDetailsOf(batch))).toEqual(
       expect.objectContaining({ appliedRoots: [getConfigurationRoot(configurations)] }),
     )
+  })
+
+  describe('of a transaction that sets a guard of the Safe', () => {
+    const safeAddress = fakerChecksummedAddress()
+    const guardAddress = fakerChecksummedAddress()
+
+    const guardSetters: Array<[string, MetaTransactionData]> = [
+      ['removes the guard', createSetGuardTx(safeAddress, ZERO_ADDRESS)],
+      ['replaces the guard with another one', createSetGuardTx(safeAddress, fakerChecksummedAddress())],
+      ['sets the policy guard', createSetGuardTx(safeAddress, guardAddress)],
+      ['removes the module guard', createSetModuleGuardTx(safeAddress, ZERO_ADDRESS)],
+    ]
+    const findGuardSetter = (call: MetaTransactionData) =>
+      toQueuedGuardTransaction({ chainId: CHAIN_ID, guardAddress }, queuedDetailsOf(call, {}, safeAddress))
+
+    it.each(guardSetters)('should, when it %s, find it', (_, call) => {
+      expect(findGuardSetter(call)).toEqual(expect.objectContaining({ appliedRoots: [], setsGuard: true }))
+    })
+
+    it.each(guardSetters)('should, when it %s in a batch, find it', (_, call) => {
+      const batch = batchOf(MULTI_SEND_CALL_ONLY, [{ to: fakerChecksummedAddress(), value: '0', data: '0x' }, call])
+
+      expect(findGuardSetter(batch)).toEqual(expect.objectContaining({ appliedRoots: [], setsGuard: true }))
+    })
+
+    it.each([
+      ['guard removal', createRemoveGuardTxs(safeAddress, fakerChecksummedAddress())],
+      ['first setup', createFirstSetupTxs({ safeAddress, guardAddress, configurations: configurationsOf() })],
+    ])('should find the %s that our own flow creates', (_, calls) => {
+      expect(findGuardSetter(batchOf(MULTI_SEND_CALL_ONLY, calls))).toEqual(
+        expect.objectContaining({ setsGuard: true }),
+      )
+    })
+
+    it.each([
+      ['sets the fallback handler of the Safe', createSetFallbackHandlerTx(safeAddress, fakerChecksummedAddress())],
+      ['sets the guard of another Safe', createSetGuardTx(fakerChecksummedAddress(), guardAddress)],
+    ])('should, when it only %s, find nothing', (_, call) => {
+      expect(findGuardSetter(call)).toBeUndefined()
+    })
   })
 
   it('should, when the batch goes to a contract that is no official MultiSendCallOnly, find nothing', () => {
