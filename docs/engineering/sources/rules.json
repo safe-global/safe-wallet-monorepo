@@ -78,7 +78,8 @@
       "RL-20261027-008",
       "RL-20261103-005",
       "RL-20261119-004",
-      "RL-20261130-001"
+      "RL-20261130-001",
+      "RL-20261222-002"
     ]
   },
   {
@@ -161,7 +162,8 @@
       "RL-20261027-010",
       "RL-20261102-002",
       "RL-20261118-002",
-      "RL-20261209-010"
+      "RL-20261209-010",
+      "RL-20261221-001"
     ]
   },
   {
@@ -246,7 +248,8 @@
       "RL-20260608-011",
       "RL-20261130-004",
       "RL-20261202-001",
-      "RL-20261215-001"
+      "RL-20261215-001",
+      "RL-20261222-005"
     ]
   },
   {
@@ -353,7 +356,8 @@
       "RL-20261119-003",
       "RL-20261130-001",
       "RL-20261209-002",
-      "RL-20261209-004"
+      "RL-20261209-004",
+      "RL-20261222-002"
     ]
   },
   {
@@ -494,7 +498,8 @@
       "RL-20261202-004",
       "RL-20261209-005",
       "RL-20261211-005",
-      "RL-20261214-002"
+      "RL-20261214-002",
+      "RL-20261222-001"
     ]
   },
   {
@@ -540,7 +545,8 @@
       "RL-20261031-001",
       "RL-20261126-001",
       "RL-20261202-002",
-      "RL-20261209-006"
+      "RL-20261209-006",
+      "RL-20261222-001"
     ]
   },
   {
@@ -598,7 +604,8 @@
       "RL-20261030-003",
       "RL-20261102-001",
       "RL-20261104-002",
-      "RL-20261111-005"
+      "RL-20261111-005",
+      "RL-20261222-004"
     ]
   },
   {
@@ -640,7 +647,8 @@
       "RL-20261001-005",
       "RL-20261008-007",
       "RL-20261027-004",
-      "RL-20261211-003"
+      "RL-20261211-003",
+      "RL-20261223-001"
     ]
   },
   {
@@ -1276,7 +1284,7 @@
     "id": "CODE-06",
     "area": "abstractions",
     "title": "Own the lifecycle of async work",
-    "rule": "An async call outside normal awaited control flow (an `onClick={asyncFn}`, a cleanup `disconnect()`, a background effect, a clipboard read) is awaited in a `try/catch` or an IIFE that handles rejection, even when an error state already renders, unless the callee already catches and logs. Timers and awaited calls that set state afterwards are cleared or guarded on unmount, and a run that a newer run superseded applies nothing (the cleanup sets a cancelled flag). Copies of one entity from several requests are ordered by the server's timestamp, not by arrival. A result on screen is hidden as soon as its inputs change, not only replaced when the next run ends.",
+    "rule": "An async call outside normal awaited control flow (an `onClick={asyncFn}`, a cleanup `disconnect()`, a background effect, a clipboard read) is awaited in a `try/catch` or an IIFE that handles rejection, even when an error state already renders, unless the callee already catches and logs. Timers and awaited calls that set state afterwards are cleared or guarded on unmount, and a run that a newer run or a later user choice superseded applies nothing (the cleanup sets a cancelled flag). Copies of one entity from several requests are ordered by the server's timestamp, not by arrival. A result on screen is hidden as soon as its inputs change, not only replaced when the next run ends.",
     "check": "Did this add an async call, timer, or awaited state update in a handler, effect, or hook? If yes, is rejection handled, is it cleared or guarded on unmount and ignored once a newer run supersedes it, and does a result disappear when its inputs change?",
     "exampleRefs": ["examples/general/gateway-hooks.md#code-06-await-or-catch-fire-and-forget-async"],
     "reviewLearningIds": [
@@ -1313,7 +1321,8 @@
       "RL-20260921-009",
       "RL-20260925-001",
       "RL-20261007-001",
-      "RL-20261216-003"
+      "RL-20261216-003",
+      "RL-20261222-005"
     ],
     "project": "general"
   },
@@ -1480,7 +1489,7 @@
     "project": "general",
     "area": "packages",
     "title": "Import only declared dependencies, through their public entrypoint",
-    "rule": "App and package code imports only packages declared in its own `package.json`, through the package's public entrypoint (the same module tree its provider uses, React Native on mobile), and uses the repo's established library for a concern (e.g. ethers) rather than one present only transitively. A package, its tests and stories included, never imports from an app (`@/…`) and carries its own test utils. Presentational UI that needs no app module lives in `packages/views`; one that needs an app-only component stays in the app. `packages/views` holds presentation only: permission rules, status resolution, mapping gateway data to display values and form state stay in the app, and shared logic returns reason codes while the component that shows them owns the copy. A view shows an affordance that the app must wire (a shortcut hint, an action) only when the caller passes it. A declared range starts at the version that has the API the code imports. A new package needs a reason existing dependencies cannot cover, and third-party versions never bypass the dependency age gate (`npmPreapprovedPackages` is for in-house `@safe-global/*` only).",
+    "rule": "App and package code imports only packages declared in its own `package.json`, through the package's public entrypoint (the same module tree its provider uses, React Native on mobile), and uses the repo's established library for a concern (e.g. ethers) rather than one present only transitively. A package, its tests and stories included, never imports from an app (`@/…`) and carries its own test utils. Presentational UI that needs no app module lives in `packages/views`; one that needs an app-only component stays in the app. `packages/views` holds presentation only: permission rules, status resolution, mapping gateway data to display values and form state stay in the app, and shared logic returns reason codes while the component that shows them owns the copy. A view shows an affordance that the app must wire (a shortcut hint, an action) only when the caller passes it. A declared range starts at the version that has the API the code imports, and a bump dedupes `yarn.lock` so that no second copy of the package stays. A new package needs a reason existing dependencies cannot cover, and third-party versions never bypass the dependency age gate (`npmPreapprovedPackages` is for in-house `@safe-global/*` only).",
     "check": "Did this import a package or add a dependency? If yes, is it declared by this workspace, the library the repo already uses for that job, and imported through the entrypoint its provider uses, does package code import nothing from an app, and does `packages/views` code stay presentational?",
     "exampleRefs": [],
     "reviewLearningIds": [
@@ -1497,7 +1506,8 @@
       "RL-20260415-008",
       "RL-20261126-003",
       "RL-20261209-007",
-      "RL-20261211-001"
+      "RL-20261211-001",
+      "RL-20261221-002"
     ]
   },
   {
@@ -1548,7 +1558,8 @@
       "RL-20261023-004",
       "RL-20261110-002",
       "RL-20261111-007",
-      "RL-20261113-001"
+      "RL-20261113-001",
+      "RL-20261218-001"
     ]
   },
   {
@@ -1638,10 +1649,13 @@
     "project": "general",
     "area": "transactions",
     "title": "Show the signer exactly what is signed",
-    "rule": "A review, summary or label that a signer reads is decoded from the data to be signed, never from form state. It names a call only when target, operation and function all match what the name says (a delegate call never reads as \"Send X to Y\"), shows the address next to a contact name, and a call it does not recognise keeps the generic details with its value, operation and parameters. Permissions are shown as they are enforced (recipients per token, not two flat lists), and the same transaction gets the same review from every entry point.",
+    "rule": "A review, summary or label that a signer reads is decoded from the data to be signed, never from form state. It names a call only when target, operation and function all match what the name says (a delegate call never reads as \"Send X to Y\"), shows the address next to a contact name, and a call it does not recognise keeps the generic details with its value, operation and parameters. A tailored view replaces those details only when it covers every call in the batch, and says so when it cannot show something. Addresses appear in full where the signer compares them, and a wildcard value reads as what it allows (\"Any address\"). Permissions are shown as they are enforced (recipients per token, not two flat lists), and the same transaction gets the same review from every entry point.",
     "check": "Did this add or change a review, summary, label or decoder that a signer reads? If yes, is it derived from the signed data, does a name depend on target, operation and function rather than the selector alone, is an address shown next to each name, and does every other call stay visible on each surface that signs it?",
-    "exampleRefs": ["examples/general/transactions.md#tx-06-a-label-needs-target-operation-and-function"],
-    "reviewLearningIds": ["RL-20261207-001", "RL-20261216-006"]
+    "exampleRefs": [
+      "examples/general/transactions.md#tx-06-a-label-needs-target-operation-and-function",
+      "examples/general/transactions.md#tx-06-replace-the-generic-details-only-for-a-batch-you-fully-cover"
+    ],
+    "reviewLearningIds": ["RL-20261207-001", "RL-20261216-006", "RL-20261222-003", "RL-20261223-001"]
   },
   {
     "id": "WEB-08",

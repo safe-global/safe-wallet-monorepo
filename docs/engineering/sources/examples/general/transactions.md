@@ -223,3 +223,25 @@ const label = isGuardCall && isGuardSelector(call.data) ? 'Policy guard' : undef
 ### Why
 
 A selector says nothing about where a call goes, and a delegate call runs foreign code on the Safe's own storage. A signer trusts the name and stops reading.
+
+## TX-06 — Replace the generic details only for a batch you fully cover
+
+Source: PR #10232 (RL-20261222-003)
+
+### Avoid
+
+```tsx
+const isPolicyChange = calls.some(isGuardCall) // the transfer in the same batch disappears
+return isPolicyChange ? <PolicyRules calls={calls} /> : <BatchDetails calls={calls} />
+```
+
+### Prefer
+
+```tsx
+const isOnlyPolicyChange = calls.every((call) => BigInt(call.value) === 0n && isGuardConfigurationCall(call))
+return isOnlyPolicyChange ? <PolicyRules calls={calls} /> : <BatchDetails calls={calls} />
+```
+
+### Why
+
+One recognised call says nothing about the others. The signer would approve a transfer that no part of the screen mentions.

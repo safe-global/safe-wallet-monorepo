@@ -295,7 +295,7 @@ The confirm checkbox stays on screen while the lazy findings are missing, so the
 <a id="code-01"></a>
 ### `CODE-01` Extract shared UI only when behavior is actually shared
 
-> **web** · abstractions · 4 examples · ↩ `RL-20260227-002` · `RL-20260318-011` · `RL-20260327-006` · `RL-20260331-006` · `RL-20260505-006` · `RL-20260505-011` · `RL-20260605-007` · `RL-20260611-004` · `RL-20260610-002` · `RL-20260622-001` · `RL-20260624-001` · `RL-20260701-003` · `RL-20260709-001` · `RL-20260716-001` · `RL-20260722-001` · `RL-20260731-002` · `RL-20260806-004` · `RL-20260828-003` · `RL-20260911-003` · `RL-20260916-004` · `RL-20260930-002` · `RL-20261008-003` · `RL-20261009-004` · `RL-20261016-002` · `RL-20261027-008` · `RL-20261103-005` · `RL-20261119-004` · `RL-20261130-001`
+> **web** · abstractions · 4 examples · ↩ `RL-20260227-002` · `RL-20260318-011` · `RL-20260327-006` · `RL-20260331-006` · `RL-20260505-006` · `RL-20260505-011` · `RL-20260605-007` · `RL-20260611-004` · `RL-20260610-002` · `RL-20260622-001` · `RL-20260624-001` · `RL-20260701-003` · `RL-20260709-001` · `RL-20260716-001` · `RL-20260722-001` · `RL-20260731-002` · `RL-20260806-004` · `RL-20260828-003` · `RL-20260911-003` · `RL-20260916-004` · `RL-20260930-002` · `RL-20261008-003` · `RL-20261009-004` · `RL-20261016-002` · `RL-20261027-008` · `RL-20261103-005` · `RL-20261119-004` · `RL-20261130-001` · `RL-20261222-002`
 
 **📜 Rule**\
 When two components share form, state, loading, and error flow, prefer one configurable component over near-duplicate implementations. Logic copied between call sites or between web and mobile moves once into a shared hook or `packages/utils`, and a helper peer modules share gets its own module rather than one peer importing it from another.
@@ -817,7 +817,7 @@ unauthenticated so they re-login.
 <a id="api-01"></a>
 ### `API-01` Search consumers when removing or changing public exports
 
-> **general** · api · 2 examples · ↩ `RL-20260410-002` · `RL-20260428-003` · `RL-20260506-003` · `RL-20260611-009` · `RL-20260625-001` · `RL-20260702-006` · `RL-20260805-003` · `RL-20260820-007` · `RL-20260921-002` · `RL-20260930-009` · `RL-20260929-005` · `RL-20261008-008` · `RL-20261009-003` · `RL-20261014-003` · `RL-20261021-008` · `RL-20261023-002` · `RL-20261027-010` · `RL-20261102-002` · `RL-20261118-002` · `RL-20261209-010`
+> **general** · api · 2 examples · ↩ `RL-20260410-002` · `RL-20260428-003` · `RL-20260506-003` · `RL-20260611-009` · `RL-20260625-001` · `RL-20260702-006` · `RL-20260805-003` · `RL-20260820-007` · `RL-20260921-002` · `RL-20260930-009` · `RL-20260929-005` · `RL-20261008-008` · `RL-20261009-003` · `RL-20261014-003` · `RL-20261021-008` · `RL-20261023-002` · `RL-20261027-010` · `RL-20261102-002` · `RL-20261118-002` · `RL-20261209-010` · `RL-20261221-001`
 
 **📜 Rule**\
 Removing or changing a public export, hook return field, endpoint, compatibility API, URL-served asset, or visible copy that tests assert requires updating all tests, E2E helpers, and consumers in the same change. A drop-in replacement for a component or framework helper keeps the original's props, failure handling, and timing. Every prop, field, export, or branch a change adds has a consumer that can reach it; dead code is deleted, not commented out.
@@ -1173,7 +1173,7 @@ failure.
 <a id="rtk-02"></a>
 ### `RTK-02` Choose RTK Query read state by UX meaning
 
-> **general** · state · 3 examples · ↩ `RL-20260302-005` · `RL-20260415-006` · `RL-20260420-001` · `RL-20260615-001` · `RL-20260615-010` · `RL-20260609-010` · `RL-20260930-003` · `RL-20261016-001` · `RL-20261020-001` · `RL-20261117-003` · `RL-20260608-011` · `RL-20261130-004` · `RL-20261202-001` · `RL-20261215-001`
+> **general** · state · 3 examples · ↩ `RL-20260302-005` · `RL-20260415-006` · `RL-20260420-001` · `RL-20260615-001` · `RL-20260615-010` · `RL-20260609-010` · `RL-20260930-003` · `RL-20261016-001` · `RL-20261020-001` · `RL-20261117-003` · `RL-20260608-011` · `RL-20261130-004` · `RL-20261202-001` · `RL-20261215-001` · `RL-20261222-005`
 
 **📜 Rule**\
 Pick the flag by whether existing data should stay visible: `isLoading` is the first load only, `isFetching` includes refetches, and a load-more control stays mounted and disabled while the next page fetches. A failed refetch keeps the last `data`: access-derived hooks drop it on 403/404, other errors keep it as transient. A new arg's load shows as `currentData === undefined` (`isLoading` stays false), and a failed dependency query renders as an error, not as empty; a batch that drops failed items instead of erroring has failed when items were asked for and none came back. A loader shows only while a request is in flight: a failed or impossible load renders an error or the reason an action is disabled, never a permanent skeleton or spinner. A detail view over a cached query that no mutation invalidates refetches when it opens.
@@ -1640,7 +1640,7 @@ The original `positions: []` patch made portfolio errors look like known-empty; 
 <a id="data-04"></a>
 ### `DATA-04` Use the canonical helper, predicate, or constant
 
-> **general** · data · 4 examples · ↩ `RL-20260220-003` · `RL-20260331-002` · `RL-20260402-002` · `RL-20260416-001` · `RL-20260423-001` · `RL-20260605-012` · `RL-20260604-003` · `RL-20260608-007` · `RL-20260615-004` · `RL-20260612-004` · `RL-20260619-001` · `RL-20260713-004` · `RL-20260722-002` · `RL-20260812-001` · `RL-20260930-001` · `RL-20261008-002` · `RL-20261014-001` · `RL-20261020-005` · `RL-20261027-007` · `RL-20261103-003` · `RL-20261103-007` · `RL-20261106-002` · `RL-20261119-003` · `RL-20261130-001` · `RL-20261209-002` · `RL-20261209-004`
+> **general** · data · 4 examples · ↩ `RL-20260220-003` · `RL-20260331-002` · `RL-20260402-002` · `RL-20260416-001` · `RL-20260423-001` · `RL-20260605-012` · `RL-20260604-003` · `RL-20260608-007` · `RL-20260615-004` · `RL-20260612-004` · `RL-20260619-001` · `RL-20260713-004` · `RL-20260722-002` · `RL-20260812-001` · `RL-20260930-001` · `RL-20261008-002` · `RL-20261014-001` · `RL-20261020-005` · `RL-20261027-007` · `RL-20261103-003` · `RL-20261103-007` · `RL-20261106-002` · `RL-20261119-003` · `RL-20261130-001` · `RL-20261209-002` · `RL-20261209-004` · `RL-20261222-002`
 
 **📜 Rule**\
 Before adding a helper, constant, or route builder, search for the existing one (lodash `uniqWith`/`chunk`, shared formatters, `ROUTES`, E2E `TEST_ADDRESSES`/`CHAIN_IDS`) and use it; E2E helpers take hosts from the configured `baseURL`. Bounded or formatted values (tx origin, Safe version, `chainId:address`) go through their helper, not raw serialization or parsing. Domain classifications call the canonical predicate, never an inline copy or a field-presence check that legacy defaults (zero address, 0) fool, and every consumer of a shared check (submit gate, builder, summary) calls the same one. A call site that must bypass a helper keeps its fallbacks. A backend error is classified by its status and stable code, never by its message text.
@@ -2142,7 +2142,7 @@ Each row also renders a mobile copy of the buttons that CSS hides on desktop. Co
 <a id="test-01"></a>
 ### `TEST-01` Assertions must fail on the regression they claim to cover
 
-> **general** · testing · 11 examples · ↩ `RL-20260217-001` · `RL-20260218-004` · `RL-20260303-010` · `RL-20260318-002` · `RL-20260331-005` · `RL-20260408-001` · `RL-20260408-002` · `RL-20260409-002` · `RL-20260423-002` · `RL-20260506-006` · `RL-20260608-005` · `RL-20260602-002` · `RL-20260609-001` · `RL-20260624-005` · `RL-20260803-003` · `RL-20260806-003` · `RL-20260820-008` · `RL-20260826-002` · `RL-20260911-002` · `RL-20260925-002` · `RL-20261002-003` · `RL-20261012-001` · `RL-20261022-006` · `RL-20261026-002` · `RL-20261029-005` · `RL-20261030-003` · `RL-20261102-001` · `RL-20261103-006` · `RL-20261103-008` · `RL-20261109-003` · `RL-20261118-009` · `RL-20261126-005` · `RL-20261130-003` · `RL-20261202-004` · `RL-20261209-005` · `RL-20261211-005` · `RL-20261214-002`
+> **general** · testing · 11 examples · ↩ `RL-20260217-001` · `RL-20260218-004` · `RL-20260303-010` · `RL-20260318-002` · `RL-20260331-005` · `RL-20260408-001` · `RL-20260408-002` · `RL-20260409-002` · `RL-20260423-002` · `RL-20260506-006` · `RL-20260608-005` · `RL-20260602-002` · `RL-20260609-001` · `RL-20260624-005` · `RL-20260803-003` · `RL-20260806-003` · `RL-20260820-008` · `RL-20260826-002` · `RL-20260911-002` · `RL-20260925-002` · `RL-20261002-003` · `RL-20261012-001` · `RL-20261022-006` · `RL-20261026-002` · `RL-20261029-005` · `RL-20261030-003` · `RL-20261102-001` · `RL-20261103-006` · `RL-20261103-008` · `RL-20261109-003` · `RL-20261118-009` · `RL-20261126-005` · `RL-20261130-003` · `RL-20261202-004` · `RL-20261209-005` · `RL-20261211-005` · `RL-20261214-002` · `RL-20261222-001`
 
 **📜 Rule**\
 Assertions and fixtures must fail loudly when the behavior or fixture data they rely on disappears, and only then: E2E and component-test helpers assert only what the user sees or the navigation that follows, not implementation details such as a link `href` or `aria-expanded`. Timed behaviour is asserted on the fake clock, never against a real delay, and an absence (not called, not shown) only after a positive sign that it had its chance to happen. An E2E journey asserts each action's exact result (status, count) on the open page, not only in the backend or after a reload. A known gap is pinned by asserting today's behaviour, not with `it.failing`, which passes on any error.
@@ -2557,7 +2557,7 @@ A reload hides a page that never updates, and a visible row says nothing about i
 <a id="test-02"></a>
 ### `TEST-02` New branch logic needs branch-specific tests
 
-> **general** · testing · 2 examples · ↩ `RL-20260318-001` · `RL-20260324-001` · `RL-20260327-004` · `RL-20260407-001` · `RL-20260417-001` · `RL-20260420-002` · `RL-20260428-002` · `RL-20260429-001` · `RL-20260430-001` · `RL-20260430-002` · `RL-20260504-001` · `RL-20260505-002` · `RL-20260505-006` · `RL-20260506-002` · `RL-20260605-009` · `RL-20260609-005` · `RL-20260624-006` · `RL-20260630-001` · `RL-20260806-008` · `RL-20260813-002` · `RL-20260820-006` · `RL-20260909-003` · `RL-20260921-005` · `RL-20261001-002` · `RL-20261002-003` · `RL-20261013-001` · `RL-20261022-005` · `RL-20261023-006` · `RL-20261031-001` · `RL-20261126-001` · `RL-20261202-002` · `RL-20261209-006`
+> **general** · testing · 2 examples · ↩ `RL-20260318-001` · `RL-20260324-001` · `RL-20260327-004` · `RL-20260407-001` · `RL-20260417-001` · `RL-20260420-002` · `RL-20260428-002` · `RL-20260429-001` · `RL-20260430-001` · `RL-20260430-002` · `RL-20260504-001` · `RL-20260505-002` · `RL-20260505-006` · `RL-20260506-002` · `RL-20260605-009` · `RL-20260609-005` · `RL-20260624-006` · `RL-20260630-001` · `RL-20260806-008` · `RL-20260813-002` · `RL-20260820-006` · `RL-20260909-003` · `RL-20260921-005` · `RL-20261001-002` · `RL-20261002-003` · `RL-20261013-001` · `RL-20261022-005` · `RL-20261023-006` · `RL-20261031-001` · `RL-20261126-001` · `RL-20261202-002` · `RL-20261209-006` · `RL-20261222-001`
 
 **📜 Rule**\
 New skip, hydration, merge-priority, permission, compatibility, and conditional-rendering branches need focused tests that exercise the new branch, not only the happy path. A line that only wires existing pieces (a call argument, a prop, a provider mount, a cleanup call) has a test that fails when it is deleted.
@@ -2740,7 +2740,7 @@ Re-declaring the capability shape in two places lets them drift the moment a new
 <a id="test-04"></a>
 ### `TEST-04` Moved behavior needs replacement coverage and matching mocks
 
-> **general** · testing · 5 examples · ↩ `RL-20260428-002` · `RL-20260428-003` · `RL-20260615-005` · `RL-20260623-002` · `RL-20260701-004` · `RL-20260714-002` · `RL-20260722-003` · `RL-20260806-001` · `RL-20260812-002` · `RL-20260921-010` · `RL-20261001-002` · `RL-20261009-002` · `RL-20261022-001` · `RL-20261023-001` · `RL-20261027-001` · `RL-20261027-002` · `RL-20261030-003` · `RL-20261102-001` · `RL-20261104-002` · `RL-20261111-005`
+> **general** · testing · 5 examples · ↩ `RL-20260428-002` · `RL-20260428-003` · `RL-20260615-005` · `RL-20260623-002` · `RL-20260701-004` · `RL-20260714-002` · `RL-20260722-003` · `RL-20260806-001` · `RL-20260812-002` · `RL-20260921-010` · `RL-20261001-002` · `RL-20261009-002` · `RL-20261022-001` · `RL-20261023-001` · `RL-20261027-001` · `RL-20261027-002` · `RL-20261030-003` · `RL-20261102-001` · `RL-20261104-002` · `RL-20261111-005` · `RL-20261222-004`
 
 **📜 Rule**\
 When logic moves from one hook/component to another, removed tests must be replaced at the new owner and consumer mocks must match real prop contracts; a removed safeguard (a wait, a guard) is replaced by a check of the invariant that made it redundant. Mocks follow the code: they target the exact module specifier it imports (public wrapper vs private file), return stable references where the real hook does, and mocks for dependencies it no longer uses are removed. A test that replaces deleted E2E coverage makes every assertion the deleted test made, drives the interaction instead of asserting presence, and covers each link the value crosses (prop, provider, context, persisted store and its hydration) with the wired child real or a mock that renders and acts on its props, never state set by hand; an embedded third-party widget's own UI is exempt, the params the wallet passes it are not. CI path filters and test or story discovery cover the new location.
@@ -2965,7 +2965,7 @@ Tx-flow submit options must not auto-register or set global state in a way that 
 <a id="ux-01"></a>
 ### `UX-01` Constrained text must truncate or wrap intentionally
 
-> **web** · ui · ↩ `RL-20260217-005` · `RL-20260219-002` · `RL-20260506-001` · `RL-20260612-006` · `RL-20260828-004` · `RL-20260909-005` · `RL-20260921-003` · `RL-20261001-005` · `RL-20261008-007` · `RL-20261027-004` · `RL-20261211-003`
+> **web** · ui · ↩ `RL-20260217-005` · `RL-20260219-002` · `RL-20260506-001` · `RL-20260612-006` · `RL-20260828-004` · `RL-20260909-005` · `RL-20260921-003` · `RL-20261001-005` · `RL-20261008-007` · `RL-20261027-004` · `RL-20261211-003` · `RL-20261223-001`
 
 **📜 Rule**\
 Long user-provided identifiers such as email addresses and names must fit constrained UI the same way wallet addresses do, and a group of action buttons wraps (`max-w-full flex-wrap`) instead of overflowing at narrow widths. A difference that is only layout uses CSS breakpoints (`max-md:`), not `useIsMobile`, which is `false` on the first render.
@@ -5231,7 +5231,7 @@ A flag hook that is `undefined` while its source loads must not be coerced to a 
 > **general** · abstractions · 1 example · ↩ `RL-20260522-002` · `RL-20260611-005` · `RL-20260612-003` · `RL-20260612-007` · `RL-20260626-002` · `RL-20260715-001` · `RL-20260806-006` · `RL-20261021-004` · `RL-20261029-004` · `RL-20261119-001` · `RL-20261207-004` · `RL-20261214-008`
 
 **📜 Rule**\
-An async call outside normal awaited control flow (an `onClick={asyncFn}`, a cleanup `disconnect()`, a background effect, a clipboard read) is awaited in a `try/catch` or an IIFE that handles rejection, even when an error state already renders, unless the callee already catches and logs. Timers and awaited calls that set state afterwards are cleared or guarded on unmount, and a run that a newer run superseded applies nothing (the cleanup sets a cancelled flag). Copies of one entity from several requests are ordered by the server's timestamp, not by arrival. A result on screen is hidden as soon as its inputs change, not only replaced when the next run ends.
+An async call outside normal awaited control flow (an `onClick={asyncFn}`, a cleanup `disconnect()`, a background effect, a clipboard read) is awaited in a `try/catch` or an IIFE that handles rejection, even when an error state already renders, unless the callee already catches and logs. Timers and awaited calls that set state afterwards are cleared or guarded on unmount, and a run that a newer run or a later user choice superseded applies nothing (the cleanup sets a cancelled flag). Copies of one entity from several requests are ordered by the server's timestamp, not by arrival. A result on screen is hidden as soon as its inputs change, not only replaced when the next run ends.
 
 **✅ Check**\
 > Did this add an async call, timer, or awaited state update in a handler, effect, or hook? If yes, is rejection handled, is it cleared or guarded on unmount and ignored once a newer run supersedes it, and does a result disappear when its inputs change?
@@ -5293,7 +5293,7 @@ An `onClick={asyncFn}` handler and an un-awaited cleanup call both let a rejecte
 <a id="num-02"></a>
 ### `NUM-02` Validate numeric coercion of external string inputs
 
-> **general** · numerics · 1 example · ↩ `RL-20260522-003` · `RL-20260526-002` · `RL-20260526-003` · `RL-20260615-011` · `RL-20260611-007` · `RL-20260626-001` · `RL-20260806-009` · `RL-20260921-009` · `RL-20260925-001` · `RL-20261007-001` · `RL-20261216-003`
+> **general** · numerics · 1 example · ↩ `RL-20260522-003` · `RL-20260526-002` · `RL-20260526-003` · `RL-20260615-011` · `RL-20260611-007` · `RL-20260626-001` · `RL-20260806-009` · `RL-20260921-009` · `RL-20260925-001` · `RL-20261007-001` · `RL-20261216-003` · `RL-20261222-005`
 
 **📜 Rule**\
 `Number(x)` turns `''` and whitespace into `0` and junk into `NaN`. Parse external strings through a guarded helper (reject nullish, trim, treat empty as unknown, `Number.isFinite` the result) before using them as API args, aggregates, or status decisions, keeping known zero distinct from unknown. Where the valid floor is known, compare exactly (`=== 1`, not `<= 1`) so malformed input surfaces.
@@ -5946,10 +5946,10 @@ Tests that assign to globals (`navigator`, `window`, `Date`, env) restore them, 
 <a id="pkg-02"></a>
 ### `PKG-02` Import only declared dependencies, through their public entrypoint
 
-> **general** · packages · ↩ `RL-20260610-001` · `RL-20260618-001` · `RL-20260629-001` · `RL-20260708-001` · `RL-20260729-001` · `RL-20260413-006` · `RL-20261009-001` · `RL-20261021-013` · `RL-20261029-006` · `RL-20261023-007` · `RL-20260415-008` · `RL-20261126-003` · `RL-20261209-007` · `RL-20261211-001`
+> **general** · packages · ↩ `RL-20260610-001` · `RL-20260618-001` · `RL-20260629-001` · `RL-20260708-001` · `RL-20260729-001` · `RL-20260413-006` · `RL-20261009-001` · `RL-20261021-013` · `RL-20261029-006` · `RL-20261023-007` · `RL-20260415-008` · `RL-20261126-003` · `RL-20261209-007` · `RL-20261211-001` · `RL-20261221-002`
 
 **📜 Rule**\
-App and package code imports only packages declared in its own `package.json`, through the package's public entrypoint (the same module tree its provider uses, React Native on mobile), and uses the repo's established library for a concern (e.g. ethers) rather than one present only transitively. A package, its tests and stories included, never imports from an app (`@/…`) and carries its own test utils. Presentational UI that needs no app module lives in `packages/views`; one that needs an app-only component stays in the app. `packages/views` holds presentation only: permission rules, status resolution, mapping gateway data to display values and form state stay in the app, and shared logic returns reason codes while the component that shows them owns the copy. A view shows an affordance that the app must wire (a shortcut hint, an action) only when the caller passes it. A declared range starts at the version that has the API the code imports. A new package needs a reason existing dependencies cannot cover, and third-party versions never bypass the dependency age gate (`npmPreapprovedPackages` is for in-house `@safe-global/*` only).
+App and package code imports only packages declared in its own `package.json`, through the package's public entrypoint (the same module tree its provider uses, React Native on mobile), and uses the repo's established library for a concern (e.g. ethers) rather than one present only transitively. A package, its tests and stories included, never imports from an app (`@/…`) and carries its own test utils. Presentational UI that needs no app module lives in `packages/views`; one that needs an app-only component stays in the app. `packages/views` holds presentation only: permission rules, status resolution, mapping gateway data to display values and form state stay in the app, and shared logic returns reason codes while the component that shows them owns the copy. A view shows an affordance that the app must wire (a shortcut hint, an action) only when the caller passes it. A declared range starts at the version that has the API the code imports, and a bump dedupes `yarn.lock` so that no second copy of the package stays. A new package needs a reason existing dependencies cannot cover, and third-party versions never bypass the dependency age gate (`npmPreapprovedPackages` is for in-house `@safe-global/*` only).
 
 **✅ Check**\
 > Did this import a package or add a dependency? If yes, is it declared by this workspace, the library the repo already uses for that job, and imported through the entrypoint its provider uses, does package code import nothing from an app, and does `packages/views` code stay presentational?
@@ -6024,7 +6024,7 @@ const onChangeToken = () => {
 <a id="test-07"></a>
 ### `TEST-07` Visual changes get a Storybook state
 
-> **web** · testing · 2 examples · ↩ `RL-20260827-001` · `RL-20260911-005` · `RL-20260921-008` · `RL-20260930-012` · `RL-20261020-002` · `RL-20261023-004` · `RL-20261110-002` · `RL-20261111-007` · `RL-20261113-001`
+> **web** · testing · 2 examples · ↩ `RL-20260827-001` · `RL-20260911-005` · `RL-20260921-008` · `RL-20260930-012` · `RL-20261020-002` · `RL-20261023-004` · `RL-20261110-002` · `RL-20261111-007` · `RL-20261113-001` · `RL-20261218-001`
 
 **📜 Rule**\
 A new visible component or state, and every visual or layout bug fix, gets a Storybook story rendering that state (error, long content, nesting, dismissed) so the visual-regression run catches a recurrence; class-string snapshots and DOM unit tests don't verify geometry. Stories rely on the global `mswLoader` from the preview and never register it locally, pass callbacks as `fn()`, and apply a scenario decorator once per story (meta and story decorators stack); a shared decorator that preloads query data yields to a story's own handler. A story seeds or clears every persisted value its state reads (consent, localStorage), mocks every request its flags turn on (MSW passes unhandled requests to the live gateway), and renders recorded fixtures in their own Safe and chain, so the named state looks the same on every run; shown dates come from `mockNow()`, but an age the component measures against its own clock starts from `Date.now()`. Storybook setup (static dirs, MSW handlers, aliases) changes in `.storybook` and `.storybook-vite` together.
@@ -6362,16 +6362,16 @@ Write each test at the lowest level that can show the behaviour: a component tha
 <a id="tx-06"></a>
 ### `TX-06` Show the signer exactly what is signed
 
-> **general** · transactions · 1 example · ↩ `RL-20261207-001` · `RL-20261216-006`
+> **general** · transactions · 2 examples · ↩ `RL-20261207-001` · `RL-20261216-006` · `RL-20261222-003` · `RL-20261223-001`
 
 **📜 Rule**\
-A review, summary or label that a signer reads is decoded from the data to be signed, never from form state. It names a call only when target, operation and function all match what the name says (a delegate call never reads as "Send X to Y"), shows the address next to a contact name, and a call it does not recognise keeps the generic details with its value, operation and parameters. Permissions are shown as they are enforced (recipients per token, not two flat lists), and the same transaction gets the same review from every entry point.
+A review, summary or label that a signer reads is decoded from the data to be signed, never from form state. It names a call only when target, operation and function all match what the name says (a delegate call never reads as "Send X to Y"), shows the address next to a contact name, and a call it does not recognise keeps the generic details with its value, operation and parameters. A tailored view replaces those details only when it covers every call in the batch, and says so when it cannot show something. Addresses appear in full where the signer compares them, and a wildcard value reads as what it allows ("Any address"). Permissions are shown as they are enforced (recipients per token, not two flat lists), and the same transaction gets the same review from every entry point.
 
 **✅ Check**\
 > Did this add or change a review, summary, label or decoder that a signer reads? If yes, is it derived from the signed data, does a name depend on target, operation and function rather than the selector alone, is an address shown next to each name, and does every other call stay visible on each surface that signs it?
 
 <details>
-<summary><strong>💡 Example</strong> — <code>examples/general/transactions.md</code> § <em>tx-06-a-label-needs-target-operation-and-function</em></summary>
+<summary><strong>💡 Example 1 of 2</strong> — <code>examples/general/transactions.md</code> § <em>tx-06-a-label-needs-target-operation-and-function</em></summary>
 
 <br>
 
@@ -6399,6 +6399,37 @@ const label = isGuardCall && isGuardSelector(call.data) ? 'Policy guard' : undef
 A selector says nothing about where a call goes, and a delegate call runs foreign code on the Safe's own storage. A signer trusts the name and stops reading.
 
 <sub>Source: <a href="examples/general/transactions.md#tx-06-a-label-needs-target-operation-and-function">examples/general/transactions.md#tx-06-a-label-needs-target-operation-and-function</a></sub>
+
+</details>
+
+<details>
+<summary><strong>💡 Example 2 of 2</strong> — <code>examples/general/transactions.md</code> § <em>tx-06-replace-the-generic-details-only-for-a-batch-you-fully-cover</em></summary>
+
+<br>
+
+**TX-06 — Replace the generic details only for a batch you fully cover**
+
+Source: PR #10232 (RL-20261222-003)
+
+### Avoid
+
+```tsx
+const isPolicyChange = calls.some(isGuardCall) // the transfer in the same batch disappears
+return isPolicyChange ? <PolicyRules calls={calls} /> : <BatchDetails calls={calls} />
+```
+
+### Prefer
+
+```tsx
+const isOnlyPolicyChange = calls.every((call) => BigInt(call.value) === 0n && isGuardConfigurationCall(call))
+return isOnlyPolicyChange ? <PolicyRules calls={calls} /> : <BatchDetails calls={calls} />
+```
+
+### Why
+
+One recognised call says nothing about the others. The signer would approve a transfer that no part of the screen mentions.
+
+<sub>Source: <a href="examples/general/transactions.md#tx-06-replace-the-generic-details-only-for-a-batch-you-fully-cover">examples/general/transactions.md#tx-06-replace-the-generic-details-only-for-a-batch-you-fully-cover</a></sub>
 
 </details>
 

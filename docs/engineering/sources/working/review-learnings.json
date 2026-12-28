@@ -9222,7 +9222,9 @@
       10197,
       10198,
       10089,
-      10067
+      10067,
+      10225,
+      10258
     ],
     "prState": "closed/merged",
     "reviewCommentIds": [
@@ -9274,14 +9276,20 @@
       4914707358,
       4914893212,
       4943539509,
-      4944158142
+      4944158142,
+      4948435147,
+      5001060128
     ],
     "reviewIds": [
       5289733284,
       5917651238,
       6354958392,
       6354990007,
-      6354929718
+      6354929718,
+      6374415969,
+      6374486099,
+      6440048764,
+      6440705531
     ],
     "issueCommentIds": [
       5794666928,
@@ -9289,7 +9297,7 @@
       5910085541,
       6921398351
     ],
-    "learning": "Before writing a helper, use the one the repo already has: `uniqWith(list, sameAddress)` and `lodash/chunk` instead of a new dedupe or chunk function, `maybePlural` instead of a local plural, the existing href builder or `filterSpacesByStatus` instead of a near copy, `ROUTES` and named constants (`SECONDS_PER_DAY`) instead of literals, and `sameAddress` against `ZERO_ADDRESS`. A check several places need (the spending-limit pair match, `isSameAllowance`) lives once, and the submit gate, transaction builder and summary all call it, so a weaker copy cannot let through a change the builder then rejects. A hand-rolled plural, an address match through `toLowerCase`, an id filter, an id-set comparison and a debounce were again replaced by the one shared helper (#9261, #9475, #9663). Across ten PRs, tests and views re-declared builders, `ZERO_ADDRESS`, a party mapper, a placeholder image and ABI selectors that already existed; all use the existing one now (#10023, #10024, #10155, #10189, #10195, #10196, #10197, #10198, #10089, #10067).",
+    "learning": "Before writing a helper, use the one the repo already has: `uniqWith(list, sameAddress)` and `lodash/chunk` instead of a new dedupe or chunk function, `maybePlural` instead of a local plural, the existing href builder or `filterSpacesByStatus` instead of a near copy, `ROUTES` and named constants (`SECONDS_PER_DAY`) instead of literals, and `sameAddress` against `ZERO_ADDRESS`. A check several places need (the spending-limit pair match, `isSameAllowance`) lives once, and the submit gate, transaction builder and summary all call it, so a weaker copy cannot let through a change the builder then rejects. A hand-rolled plural, an address match through `toLowerCase`, an id filter, an id-set comparison and a debounce were again replaced by the one shared helper (#9261, #9475, #9663). Across ten PRs, tests and views re-declared builders, `ZERO_ADDRESS`, a party mapper, a placeholder image and ABI selectors that already existed; all use the existing one now (#10023, #10024, #10155, #10189, #10195, #10196, #10197, #10198, #10089, #10067). A mapper that named addresses the renderer already names was dropped, and a native `title` gave way to the shared `TruncatedText`, which shows the full value only when text is cut off (#10225, #10258).",
     "ruleIds": [
       "DATA-04",
       "DATA-06"
@@ -9672,7 +9680,8 @@
       10026,
       10155,
       10198,
-      10207
+      10207,
+      10277
     ],
     "prState": "merged",
     "reviewCommentIds": [
@@ -9764,12 +9773,14 @@
       4916189436,
       4932059094,
       4932126966,
-      4932640241
+      4932640241,
+      5019832419
     ],
     "reviewIds": [
       5363932414,
       5916797709,
-      5940829489
+      5940829489,
+      6463735882
     ],
     "issueCommentIds": [
       5908104603,
@@ -9777,7 +9788,7 @@
       5761599021,
       6948209172
     ],
-    "learning": "Reviewers keep cutting comments back to one line of non-obvious why: multi-line JSDoc that narrates what the code does, comments that cite a decision or ticket (`decision Q44`), and comments that explain a change to the reviewer are removed or condensed. The regression intent of a test moves into its test name instead of a comment above it. Ticket and decision traceability belongs in the PR description. In Playwright specs a timing comment in a test body was removed and a fee-quote comment became the constant `FEE_SERVICE_MOCK_QUOTE` (#9624, #9590). Multi-line JSDoc on hooks, listeners and primitives and all comments in tests were cut to one line or removed again (#9474, #9726, #9744, #9777, #9796, #9802). Multi-line JSDoc and comments in unit and E2E tests were cut again; a comment that explained an E2E wait became a named page-object method (#9736, #9964, #10008, #9849, #9566, #10039, #10056). JSDoc blocks with arguments and returns that restate the signature, and comments inside tests, were cut in eight more PRs (#9963, #10023, #10024, #10025, #10026, #10155, #10198, #10207).",
+    "learning": "Reviewers keep cutting comments back to one line of non-obvious why: multi-line JSDoc that narrates what the code does, comments that cite a decision or ticket (`decision Q44`), and comments that explain a change to the reviewer are removed or condensed. The regression intent of a test moves into its test name instead of a comment above it. Ticket and decision traceability belongs in the PR description. In Playwright specs a timing comment in a test body was removed and a fee-quote comment became the constant `FEE_SERVICE_MOCK_QUOTE` (#9624, #9590). Multi-line JSDoc on hooks, listeners and primitives and all comments in tests were cut to one line or removed again (#9474, #9726, #9744, #9777, #9796, #9802). Multi-line JSDoc and comments in unit and E2E tests were cut again; a comment that explained an E2E wait became a named page-object method (#9736, #9964, #10008, #9849, #9566, #10039, #10056). JSDoc blocks with arguments and returns that restate the signature, and comments inside tests, were cut in eight more PRs (#9963, #10023, #10024, #10025, #10026, #10155, #10198, #10207). Half of a comment on the gas payment helper repeated the next two lines and was cut (#10277).",
     "ruleIds": [
       "DOC-01"
     ]
@@ -9827,7 +9838,9 @@
       9760,
       9796,
       9840,
-      9851
+      9851,
+      10239,
+      10241
     ],
     "prState": "merged",
     "reviewCommentIds": [
@@ -9840,17 +9853,23 @@
       4626681598,
       4678612850,
       4678830209,
-      4678874447
+      4678874447,
+      4963367294,
+      4967260676
     ],
     "reviewIds": [
       5315562819,
-      6038600806
+      6038600806,
+      6392835637,
+      6395410776,
+      6397810987,
+      6439993598
     ],
     "issueCommentIds": [
       5829600686,
       5830509435
     ],
-    "learning": "Edits to another surface whose design lands in a different PR (the policy catalogue tiles) are removed from a gating PR, and a tweak to a shared `ui/` primitive suggested in review (a muted description prop on `Alert`) goes into its own PR rather than the feature change that noticed it. A reviewer asked why a WalletConnect feature PR changed the `PageLayout` sidebar props; the merged diff no longer touches `PageLayout` (#8706). A file-move PR changed a story's wrapper, which went into its own PR, and an E2E PR that fixed a production gate was retitled from tests to fix (#9760, #9796). A tooltip change to a shared card and an unrelated router type change were taken out of feature and removal PRs (#9840, #9851).",
+    "learning": "Edits to another surface whose design lands in a different PR (the policy catalogue tiles) are removed from a gating PR, and a tweak to a shared `ui/` primitive suggested in review (a muted description prop on `Alert`) goes into its own PR rather than the feature change that noticed it. A reviewer asked why a WalletConnect feature PR changed the `PageLayout` sidebar props; the merged diff no longer touches `PageLayout` (#8706). A file-move PR changed a story's wrapper, which went into its own PR, and an E2E PR that fixed a production gate was retitled from tests to fix (#9760, #9796). A tooltip change to a shared card and an unrelated router type change were taken out of feature and removal PRs (#9840, #9851). A changed image request and a hover title that came along in a test PR and in a fix PR each moved to a PR of their own (#10239, #10241).",
     "ruleIds": [
       "REVIEW-01"
     ]
@@ -10221,20 +10240,32 @@
     "prNumbers": [
       8913,
       8950,
-      8958
+      8958,
+      10090,
+      10232,
+      10219
     ],
-    "prState": "merged",
+    "prState": "closed/merged",
     "reviewCommentIds": [
       4182658284,
       4183382387,
       4193459381,
       4194394806,
       4196438460,
-      4196932032
+      4196932032,
+      4980806835,
+      4998676336,
+      5030995804,
+      5030995812,
+      5032569090,
+      5032569350,
+      4976570170
     ],
-    "reviewIds": [],
+    "reviewIds": [
+      6409416726
+    ],
     "issueCommentIds": [],
-    "learning": "`disabledReason` next to a selector-wide `disabled` flag became `disabledAddressReason`, `visible` became `visibleTokens`, and a test block named 'upgraded Gnosis' (Safenet, Gnosis Chain or Gnosis Safe?) became 'Safenet deployment on Gnosis Chain' across tests, fixture and PR title.",
+    "learning": "`disabledReason` next to a selector-wide `disabled` flag became `disabledAddressReason`, `visible` became `visibleTokens`, and a test block named 'upgraded Gnosis' (Safenet, Gnosis Chain or Gnosis Safe?) became 'Safenet deployment on Gnosis Chain' across tests, fixture and PR title. Guard constants named after nothing a reader could see now carry their delay and expiry, and a component called `Named…` got a name that says what it shows (`PolicyConfigurationChanges`) (#10090, #10232, #10219).",
     "ruleIds": [
       "CODE-05"
     ]
@@ -11649,9 +11680,11 @@
       9773,
       9802,
       9841,
-      9869
+      9869,
+      10076,
+      10219
     ],
-    "prState": "merged",
+    "prState": "closed/merged",
     "reviewCommentIds": [
       4361163149,
       4375787434,
@@ -11666,7 +11699,10 @@
       4665558128,
       4666970813,
       4666283924,
-      4698881873
+      4698881873,
+      4978874199,
+      4982576469,
+      5006396666
     ],
     "reviewIds": [
       5679131981,
@@ -11678,9 +11714,10 @@
     ],
     "issueCommentIds": [
       6464804729,
-      6475014471
+      6475014471,
+      7947251743
     ],
-    "learning": "A positive `waitFor` passed on the first render because the pre-check default already allowed Execute, so the smart-account case stayed green when the rule broke; a relay test mutated the tx in place while the real SDK returns a signed copy, hiding a dropped assignment. A `toHaveCount(0)` for a button that only exists in a closed dropdown passed either way, a withdrawal fixture with one validator could not catch a first-only loop, and a queue smoke test derived its expected rows from raw API order instead of the newest proposal per nonce and required its conflict precondition outside the rows the widget shows. Each fix was confirmed by a mutation that now fails. Null assertions ran before the receipt decision landed, a story play typed without asserting, a page-selection test had only one page, and two conditions of a return value were never flipped; each now fails when the behaviour is removed (#9685, #9721, #9773, #9802). Two tests slept 50 ms of real time to show that a late response or card never appeared, and could pass before it landed; they now release the request and wait for its result, or advance the fake clock (#9841, #9869).",
+    "learning": "A positive `waitFor` passed on the first render because the pre-check default already allowed Execute, so the smart-account case stayed green when the rule broke; a relay test mutated the tx in place while the real SDK returns a signed copy, hiding a dropped assignment. A `toHaveCount(0)` for a button that only exists in a closed dropdown passed either way, a withdrawal fixture with one validator could not catch a first-only loop, and a queue smoke test derived its expected rows from raw API order instead of the newest proposal per nonce and required its conflict precondition outside the rows the widget shows. Each fix was confirmed by a mutation that now fails. Null assertions ran before the receipt decision landed, a story play typed without asserting, a page-selection test had only one page, and two conditions of a return value were never flipped; each now fails when the behaviour is removed (#9685, #9721, #9773, #9802). Two tests slept 50 ms of real time to show that a late response or card never appeared, and could pass before it landed; they now release the request and wait for its result, or advance the fake clock (#9841, #9869). A synchronous test asserted that a promise callback had not run, and another waited a fixed 50 ms before asserting absence; both now wait for the work to settle first (#10076, #10219).",
     "ruleIds": [
       "TEST-01"
     ]
@@ -11833,18 +11870,21 @@
     "sourceWindowId": "CLOSED-20261022-20261030",
     "prNumbers": [
       9446,
-      9482
+      9482,
+      10201
     ],
     "prState": "merged",
     "reviewCommentIds": [
       4402114164,
       4402703212,
       4413455436,
-      4413827535
+      4413827535,
+      4979134334,
+      4982890212
     ],
     "reviewIds": [],
     "issueCommentIds": [],
-    "learning": "After `await connect()` the WalletConnect input scheduled a timeout even when closing the popup had unmounted it; the continuation now returns early once unmounted. A router guard re-check wrote its result after a newer check for another page had settled, rewinding the allowed path; the effect cleanup now sets a cancelled flag so a superseded run records nothing and does not redirect. Both fixes came with tests that fail without the guard.",
+    "learning": "After `await connect()` the WalletConnect input scheduled a timeout even when closing the popup had unmounted it; the continuation now returns early once unmounted. A router guard re-check wrote its result after a newer check for another page had settled, rewinding the allowed path; the effect cleanup now sets a cancelled flag so a superseded run records nothing and does not redirect. Both fixes came with tests that fail without the guard. After a submit, a hook opened the new row as soon as it was listed, also over a panel the user had opened since; it now forgets the pending row once the user opens another one (#10201).",
     "ruleIds": [
       "CODE-06"
     ]
@@ -13098,9 +13138,10 @@
       9742,
       9758,
       9849,
-      10025
+      10025,
+      10219
     ],
-    "prState": "merged",
+    "prState": "closed/merged",
     "reviewCommentIds": [
       4588583390,
       4588512621,
@@ -13114,11 +13155,14 @@
       4856245384,
       4859712416,
       4859713077,
-      4859713756
+      4859713756,
+      4975470898
     ],
-    "reviewIds": [],
+    "reviewIds": [
+      6409416726
+    ],
     "issueCommentIds": [],
-    "learning": "A stack removed feature barrels, contracts and `useLoadFeature` handles in favour of one `public/` folder per feature whose files are imported directly. Reviewers asked that lint keep blocking deep imports from outside a feature, that index files nobody imports go, and that private code import statically, since the public wrapper already loads it. `apps/web/AGENTS.md` now states this boundary, so the rule describes `public/` instead of the barrel. A service and a test imported a type and a private helper from another feature, which tied the two together; the type and the test moved to their owner (#9849). A public component used an ungated `dynamic()` and left the flag to the route; it uses the gated wrapper now (#10025).",
+    "learning": "A stack removed feature barrels, contracts and `useLoadFeature` handles in favour of one `public/` folder per feature whose files are imported directly. Reviewers asked that lint keep blocking deep imports from outside a feature, that index files nobody imports go, and that private code import statically, since the public wrapper already loads it. `apps/web/AGENTS.md` now states this boundary, so the rule describes `public/` instead of the barrel. A service and a test imported a type and a private helper from another feature, which tied the two together; the type and the test moved to their owner (#9849). A public component used an ungated `dynamic()` and left the flag to the route; it uses the gated wrapper now (#10025). A component imported its own feature's lazy public wrapper, which left an empty section until the chunk loaded; inside a feature the file is imported directly (#10219).",
     "ruleIds": [
       "FEAT-01"
     ]
@@ -14187,7 +14231,9 @@
     "sourceWindowId": "CLOSED-20261126-20261204",
     "prNumbers": [
       9929,
-      9670
+      9670,
+      10241,
+      10090
     ],
     "prState": "merged",
     "reviewCommentIds": [],
@@ -14196,10 +14242,17 @@
       6087172375,
       6090518780,
       6132328169,
-      6135515004
+      6135515004,
+      6397810987,
+      6439993598,
+      6441189430,
+      6440371292,
+      6440465319
     ],
-    "issueCommentIds": [],
-    "learning": "Descriptions and titles still said that a spec had not run, listed an untouched package in the blast radius, or named an approach the review had replaced. They were brought in line with the final diff before the merge.",
+    "issueCommentIds": [
+      7912615433
+    ],
+    "learning": "Descriptions and titles still said that a spec had not run, listed an untouched package in the blast radius, or named an approach the review had replaced. They were brought in line with the final diff before the merge. A title still named a hover change that had moved out, and a lockfile dedupe reached mobile and four other workspaces while the blast radius said no mobile impact; both were corrected (#10241, #10090).",
     "ruleIds": [
       "REVIEW-01"
     ]
@@ -14539,7 +14592,8 @@
       10022,
       10145,
       10199,
-      10089
+      10089,
+      10090
     ],
     "prState": "merged",
     "reviewCommentIds": [
@@ -14565,7 +14619,9 @@
       4870379745,
       4912723477,
       4913907320,
-      4932049263
+      4932049263,
+      5000705699,
+      5001051422
     ],
     "reviewIds": [
       6245866107,
@@ -14573,14 +14629,17 @@
       6245872058,
       6262270111,
       6259683791,
-      6355075782
+      6355075782,
+      6439603630,
+      6440021938,
+      6440063217
     ],
     "issueCommentIds": [
       7550809215,
       7584416649,
       7593039785
     ],
-    "learning": "A state that disables submit, a forwarded prop, a rate-limit exemption, a cache invalidation, a failure notification and a build script that replaced a library had no test that would fail if they were removed. Each got one. A loading branch on the signing screen, row clicks, a Discard fix, an analytics event and a flag-off redirect also lacked a test that fails without them (#10024, #10022, #10145, #10199, #10089).",
+    "learning": "A state that disables submit, a forwarded prop, a rate-limit exemption, a cache invalidation, a failure notification and a build script that replaced a library had no test that would fail if they were removed. Each got one. A loading branch on the signing screen, row clicks, a Discard fix, an analytics event and a flag-off redirect also lacked a test that fails without them (#10024, #10022, #10145, #10199, #10089). After a package bump the source covered ten chains while the tests still pinned three; the cases now run on all ten (#10090).",
     "ruleIds": [
       "TEST-02"
     ]
@@ -14934,17 +14993,21 @@
     "title": "Test relied on input the code can never receive",
     "sourceWindowId": "CLOSED-20261210-20261218",
     "prNumbers": [
-      10190
+      10190,
+      10225
     ],
     "prState": "merged",
     "reviewCommentIds": [
-      4932033873
+      4932033873,
+      4948435186
     ],
     "reviewIds": [
-      6354845384
+      6354845384,
+      6374415969,
+      6374486099
     ],
     "issueCommentIds": [],
-    "learning": "A test fed a 162-character hash to assert a truncation, although real hashes have 66 characters and are never shortened, so it depended on a limit hidden in a helper. The case and the matching claim in the description were dropped.",
+    "learning": "A test fed a 162-character hash to assert a truncation, although real hashes have 66 characters and are never shortened, so it depended on a limit hidden in a helper. The case and the matching claim in the description were dropped. In a later PR, literal contact names, token names and logos in a fixture were replaced with faker values (#10225).",
     "ruleIds": [
       "TEST-05"
     ]
@@ -15295,6 +15358,223 @@
     "learning": "New lint rules recorded their existing violations only for `src`, while the local check of changed files also lints E2E files, scripts and root configs, so the next edit there would have failed on old violations. CI lints the whole workspace now.",
     "ruleIds": [
       "CI-05"
+    ]
+  },
+  {
+    "id": "RL-20261222-001",
+    "title": "Tests that stayed green when the thing they protect was broken",
+    "sourceWindowId": "CLOSED-20261217-20261228",
+    "prNumbers": [
+      10225,
+      10090,
+      10277
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      4948435168,
+      5019832408
+    ],
+    "reviewIds": [
+      6374415969,
+      6374486099,
+      6439603630,
+      6440021938,
+      6463327656,
+      6463735882
+    ],
+    "issueCommentIds": [],
+    "learning": "A batch test never checked which contract a method is called on, a package bump left a chain test on a guard that no longer exists on any chain, and an E2E test of a flag passed also when every trial got the quota. The tests now assert the contract party and its address, use a deployment that exists on the other chain only, and check a trial without the flag as well.",
+    "ruleIds": [
+      "TEST-01",
+      "TEST-02"
+    ]
+  },
+  {
+    "id": "RL-20261218-001",
+    "title": "Truncation checked by class name in jsdom",
+    "sourceWindowId": "CLOSED-20261217-20261228",
+    "prNumbers": [
+      10239
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      4963367311
+    ],
+    "reviewIds": [
+      6392835637,
+      6395410776
+    ],
+    "issueCommentIds": [],
+    "learning": "A test checked for the `truncate` class to prove that a name stays on one line, which jsdom cannot show because it has no layout. The test went, and a long name in the story fixture lets the visual snapshots cover it.",
+    "ruleIds": [
+      "TEST-07"
+    ]
+  },
+  {
+    "id": "RL-20261222-002",
+    "title": "Fix or hook kept at one call site while another needed it",
+    "sourceWindowId": "CLOSED-20261217-20261228",
+    "prNumbers": [
+      10239,
+      10241,
+      10219
+    ],
+    "prState": "closed/merged",
+    "reviewCommentIds": [
+      4963367331,
+      4967260707,
+      4964632857,
+      4975470888
+    ],
+    "reviewIds": [
+      6397810987,
+      6439993598,
+      6407918233,
+      6409416726
+    ],
+    "issueCommentIds": [],
+    "learning": "A workaround for a library quirk sat in one logo component although every user of the shared avatar image has it; it moved into the primitive. An image-preload test setup was extracted at its second copy. A hook that decides which view a signer gets existed twice, and a fix to one copy left the other surfaces on the old behaviour; one shared hook serves them now.",
+    "ruleIds": [
+      "CODE-01",
+      "DATA-04"
+    ]
+  },
+  {
+    "id": "RL-20261221-001",
+    "title": "Changed env value not updated in the CI workflow",
+    "sourceWindowId": "CLOSED-20261217-20261228",
+    "prNumbers": [
+      10090
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [],
+    "reviewIds": [
+      6414873370
+    ],
+    "issueCommentIds": [
+      7906342586
+    ],
+    "learning": "A new guard delay was set in the local E2E runner, but the backend E2E workflow still passed the old value, for which no guard exists any more, so the suite failed. The workflow now sets the same value.",
+    "ruleIds": [
+      "API-01"
+    ]
+  },
+  {
+    "id": "RL-20261221-002",
+    "title": "Lockfile kept two versions of a bumped dependency",
+    "sourceWindowId": "CLOSED-20261217-20261228",
+    "prNumbers": [
+      10090
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      5000705709,
+      5001298296
+    ],
+    "reviewIds": [
+      6440021938,
+      6440371292
+    ],
+    "issueCommentIds": [],
+    "learning": "After a bump in one workspace, `yarn.lock` still resolved an SDK's range of the same package to the older version, so two copies were installed. The ranges now share one entry, and the description names the workspaces the dedupe reaches.",
+    "ruleIds": [
+      "PKG-02"
+    ]
+  },
+  {
+    "id": "RL-20261222-003",
+    "title": "Tailored view of a batch hid the other calls it contained",
+    "sourceWindowId": "CLOSED-20261217-20261228",
+    "prNumbers": [
+      10219
+    ],
+    "prState": "closed",
+    "reviewCommentIds": [
+      4964632828,
+      4975470888,
+      4975470901,
+      5006396649,
+      5006396657
+    ],
+    "reviewIds": [
+      6394434717,
+      6407918233,
+      6409416726,
+      6446732520
+    ],
+    "issueCommentIds": [
+      7947251743
+    ],
+    "learning": "A readable view of policy rules replaced the generic batch section whenever one call matched, so a transfer in the same batch lost its value and parameters, first in one place and then in two others that kept their own copy of the check. The view now replaces the generic one only when every call belongs to it and sends no value. In every other case the generic list stays, each request in the batch shows its rules, and all surfaces say so when the rules cannot be shown.",
+    "ruleIds": [
+      "TX-06"
+    ]
+  },
+  {
+    "id": "RL-20261223-001",
+    "title": "Signing review shortened addresses and lost the wildcard meaning",
+    "sourceWindowId": "CLOSED-20261217-20261228",
+    "prNumbers": [
+      10232,
+      10219
+    ],
+    "prState": "closed/merged",
+    "reviewCommentIds": [
+      5021139902,
+      5021172182,
+      5032451836,
+      5032463583,
+      4964632841
+    ],
+    "reviewIds": [
+      6407918233
+    ],
+    "issueCommentIds": [],
+    "learning": "A new review shortened recipient and token addresses that the old one showed in full, and showed a rule for any address as a transfer to the zero address. Long addresses were also clipped at the default drawer width. Addresses are shown in full and wrap, and the wildcard reads \"Any address\" again.",
+    "ruleIds": [
+      "TX-06",
+      "UX-01"
+    ]
+  },
+  {
+    "id": "RL-20261222-004",
+    "title": "Test compared the passed element instead of rendering the flow",
+    "sourceWindowId": "CLOSED-20261217-20261228",
+    "prNumbers": [
+      10201
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      4979134644,
+      4982898851
+    ],
+    "reviewIds": [],
+    "issueCommentIds": [],
+    "learning": "A test for opening the reject flow from the Policies page only compared the element that a hook passed on, so nothing showed that the flow works in the scope of the row's Safe. A test now renders the real flow in that scope.",
+    "ruleIds": [
+      "TEST-04"
+    ]
+  },
+  {
+    "id": "RL-20261222-005",
+    "title": "Unknown quota treated as a zero quota",
+    "sourceWindowId": "CLOSED-20261217-20261228",
+    "prNumbers": [
+      10277
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      5019832379
+    ],
+    "reviewIds": [
+      6463327656,
+      6463735882
+    ],
+    "issueCommentIds": [],
+    "learning": "While entitlements were loading or had failed, a `null` meter counted as no quota, so a trial that keeps its sponsored transactions was told they start with a paid plan. Only a known quota of 0 withholds them now, and an unknown one shows a dash.",
+    "ruleIds": [
+      "NUM-02",
+      "RTK-02"
     ]
   }
 ]
