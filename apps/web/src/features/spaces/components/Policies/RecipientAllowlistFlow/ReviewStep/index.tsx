@@ -11,8 +11,8 @@ import {
   getEditReviewDescription,
   getEditSummaryTitle,
   getNextSignersText,
-  getUnknownFallbackHandlerDescription,
-  UNKNOWN_FALLBACK_HANDLER_TITLE,
+  getSetupFallbackHandlerDescription,
+  SETUP_FALLBACK_HANDLER_TITLE,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import {
   getAllowlistSafeLabel,
@@ -29,7 +29,7 @@ import ReviewTransaction, { type ReviewTransactionProps } from '@/components/tx/
 import ReviewTransactionSkeleton from '@/components/tx/ReviewTransactionV2/ReviewTransactionSkeleton'
 import { usePolicyGuardDelay } from '@/features/policy-guard/public/hooks/usePolicyGuardDelay'
 import { getCallConfigurations } from '@/features/policy-guard/public/services/policyGuardEncoders'
-import { isUnknownFallbackHandler } from '@/features/policy-guard/public/services/fallbackHandlers'
+import { isCustomFallbackHandler } from '@/features/policy-guard/public/services/fallbackHandlers'
 import { useSafeNameResolver } from '@/hooks/useAllAddressBooks'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import useWallet from '@/hooks/wallets/useWallet'
@@ -123,10 +123,10 @@ const ReviewRecipientAllowlist = ({ children, ...props }: ReviewTransactionProps
   }
 
   const hasSummary = Boolean(guardState && selected && chainId)
-  // Only a first setup sets the fallback handler.
+  // Only a first setup sets the fallback handler, and only one other than the CompatibilityFallbackHandler is replaced.
   const currentFallbackHandler = scope?.safe?.fallbackHandler?.value
   const replacedFallbackHandler =
-    guardState?.status === 'none' && chainId && isUnknownFallbackHandler(chainId, currentFallbackHandler)
+    guardState?.status === 'none' && chainId && isCustomFallbackHandler(chainId, currentFallbackHandler)
       ? currentFallbackHandler
       : undefined
 
@@ -149,9 +149,9 @@ const ReviewRecipientAllowlist = ({ children, ...props }: ReviewTransactionProps
       {replacedFallbackHandler && (
         <StatusAlert
           tone="warning"
-          title={UNKNOWN_FALLBACK_HANDLER_TITLE}
-          description={getUnknownFallbackHandlerDescription(replacedFallbackHandler)}
-          data-testid="unknown-fallback-handler-warning"
+          title={SETUP_FALLBACK_HANDLER_TITLE}
+          description={getSetupFallbackHandlerDescription(replacedFallbackHandler)}
+          data-testid="setup-fallback-handler-warning"
         />
       )}
 

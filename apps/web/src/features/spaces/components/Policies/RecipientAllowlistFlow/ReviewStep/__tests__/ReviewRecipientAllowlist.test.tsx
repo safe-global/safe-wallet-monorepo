@@ -23,6 +23,7 @@ import { createAllowlistSetupTxs } from '@/features/policy-guard/public/services
 import { getConfigurationRoot } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import { getDefaultFallbackHandlerAddress } from '@/features/policy-guard/public/services/fallbackHandlers'
+import { TWAP_FALLBACK_HANDLER } from '@/features/swap/public/utils'
 import { SAFE_SETTER_SELECTORS } from '@/features/policy-guard/public/services/guardExit'
 import { POLICY_GUARD_DELAY_SECONDS } from '@safe-global/utils/features/policy-guard/constants'
 import { mockSafeInfo, mockWallet } from '@/tests/mocks/hooks'
@@ -269,15 +270,23 @@ describe('ReviewRecipientAllowlist', () => {
 
       renderReview({}, recipients, { rules }, withFallbackHandler(unknownHandler))
 
-      expect(screen.getByTestId('unknown-fallback-handler-warning')).toHaveTextContent(unknownHandler)
+      expect(screen.getByTestId('setup-fallback-handler-warning')).toHaveTextContent(unknownHandler)
     })
 
-    it('should, when the handler is an official Safe deployment, not warn', () => {
+    it("should, when a first setup replaces CoW's TWAP handler, warn and show that handler", () => {
+      built({ status: 'none' })
+
+      renderReview({}, recipients, { rules }, withFallbackHandler(TWAP_FALLBACK_HANDLER))
+
+      expect(screen.getByTestId('setup-fallback-handler-warning')).toHaveTextContent(TWAP_FALLBACK_HANDLER)
+    })
+
+    it('should, when the handler is the CompatibilityFallbackHandler, not warn', () => {
       built({ status: 'none' })
 
       renderReview({}, recipients, { rules }, withFallbackHandler(getDefaultFallbackHandlerAddress(SEPOLIA, '1.4.1')!))
 
-      expect(screen.queryByTestId('unknown-fallback-handler-warning')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('setup-fallback-handler-warning')).not.toBeInTheDocument()
     })
 
     it('should, when the guard is already set and the setup keeps the handler, not warn', () => {
@@ -285,7 +294,7 @@ describe('ReviewRecipientAllowlist', () => {
 
       renderReview({}, recipients, { rules }, withFallbackHandler(checksumAddress(faker.finance.ethereumAddress())))
 
-      expect(screen.queryByTestId('unknown-fallback-handler-warning')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('setup-fallback-handler-warning')).not.toBeInTheDocument()
     })
   })
 
