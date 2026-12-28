@@ -1240,15 +1240,24 @@
     "title": "E2E test must assert the specific behavior its description claims",
     "sourceWindowId": "CLOSED-20260331-20260407",
     "prNumbers": [
-      7533
+      7533,
+      9929
     ],
     "prState": "merged",
     "reviewCommentIds": [
-      2992067766
+      2992067766,
+      4719549029,
+      4719552902,
+      4719575829,
+      4719580750,
+      4720620745,
+      4720621196,
+      4720621908,
+      4720622965
     ],
     "reviewIds": [],
     "issueCommentIds": [],
-    "learning": "When a test description claims to validate a computed value (e.g. \"correct sum of all protocol fiat values\"), the assertion must actually verify that computation; merely checking that any matching value is visible lets regressions in the computation pass silently.",
+    "learning": "When a test description claims to validate a computed value (e.g. \"correct sum of all protocol fiat values\"), the assertion must actually verify that computation; merely checking that any matching value is visible lets regressions in the computation pass silently. Journeys for the Workspace queue reloaded the page and asserted only that a row is visible, or checked signatures and execution only in the backend; they now stay on the open page and assert the exact status, count and removal after each action (#9929).",
     "ruleIds": [
       "TEST-01"
     ]
@@ -7129,7 +7138,8 @@
       9721,
       9767,
       9773,
-      9858
+      9858,
+      9828
     ],
     "prState": "merged",
     "reviewCommentIds": [
@@ -7143,11 +7153,18 @@
       4602489193,
       4610739018,
       4678603566,
-      4679067200
+      4679067200,
+      4665559959,
+      4665559971,
+      4678568581,
+      4678569739
     ],
-    "reviewIds": [],
+    "reviewIds": [
+      6021372943,
+      6037579967
+    ],
     "issueCommentIds": [],
-    "learning": "Build valid domain objects in tests (via a builder or full literal) instead of `({ ... }) as unknown as T`. The double cast hides missing required fields from the type checker. A wallet context cast through `unknown`, hand-built Safe Apps and chains, and expected values hidden in builder defaults became builders whose relevant fields the test sets or derives (#9721, #9767, #9773). Pending-transaction state cast through `unknown` became typed builders (#9858).",
+    "learning": "Build valid domain objects in tests (via a builder or full literal) instead of `({ ... }) as unknown as T`. The double cast hides missing required fields from the type checker. A wallet context cast through `unknown`, hand-built Safe Apps and chains, and expected values hidden in builder defaults became builders whose relevant fields the test sets or derives (#9721, #9767, #9773). Pending-transaction state cast through `unknown` became typed builders (#9858). A mobile test cast a partial transaction through `unknown` and built hashes by hand; it now constructs the real object with the shared factories (#9828).",
     "ruleIds": [
       "TYPE-01",
       "TEST-05"
@@ -10470,7 +10487,10 @@
       9841,
       9840,
       9870,
-      9823
+      9823,
+      9941,
+      9670,
+      9968
     ],
     "prState": "merged",
     "reviewCommentIds": [
@@ -10497,13 +10517,22 @@
       4683243153,
       4693024012,
       4640998106,
-      4641202895
+      4641202895,
+      4723798704,
+      4725862377,
+      4725944646,
+      4754934154,
+      4756248408,
+      4753769281,
+      4768237732
     ],
     "reviewIds": [
-      5469694383
+      5469694383,
+      6093524907,
+      6132328169
     ],
     "issueCommentIds": [],
-    "learning": "Reviewers again cut comments back to one line of non-obvious why: a two-line comment restating a reset effect, multi-paragraph spec headers, verbose comments across a nested-signer PR, and a JSDoc that cited a ticket (`PLA-1897`). Each was condensed to one line or removed, and the ticket reference was dropped. Header blocks, JSDoc and test comments that restated names, code or the PR description were removed again (#9799, #9837, #9839, #9820, #9841, #9840, #9870, #9823).",
+    "learning": "Reviewers again cut comments back to one line of non-obvious why: a two-line comment restating a reset effect, multi-paragraph spec headers, verbose comments across a nested-signer PR, and a JSDoc that cited a ticket (`PLA-1897`). Each was condensed to one line or removed, and the ticket reference was dropped. Header blocks, JSDoc and test comments that restated names, code or the PR description were removed again (#9799, #9837, #9839, #9820, #9841, #9840, #9870, #9823). JSDoc that told history or restated the signature was cut to its one non-obvious sentence (#9941, #9670, #9968).",
     "ruleIds": [
       "DOC-01"
     ]
@@ -11061,7 +11090,8 @@
       9662,
       9746,
       9841,
-      9858
+      9858,
+      9670
     ],
     "prState": "merged",
     "reviewCommentIds": [
@@ -11076,17 +11106,21 @@
       4668399598,
       4678652372,
       4679753522,
-      4682025681
+      4682025681,
+      4754934133,
+      4756241794
     ],
     "reviewIds": [
       5917663448,
-      5917658828
+      5917658828,
+      6132328169,
+      6135426509
     ],
     "issueCommentIds": [
       6917699543,
       6921396918
     ],
-    "learning": "A flow subtitle with no app dependencies moved into `@safe-global/views`. A preview that renders the web `Identicon` stayed in the app, since views cannot import it, like the spending-limit and proposer previews; intro explainers wired to app constants stayed too. Props-only rows, states, filter menus and alerts of the Workspace queue were written in `apps/web`, next to a second chain logo view; they moved to `packages/views` with stories, and the app keeps the containers that call hooks (#9660, #9662). Status, time and avatar markup of the queue was again written in the app and moved to `packages/views` with stories (#9746, #9841, #9858).",
+    "learning": "A flow subtitle with no app dependencies moved into `@safe-global/views`. A preview that renders the web `Identicon` stayed in the app, since views cannot import it, like the spending-limit and proposer previews; intro explainers wired to app constants stayed too. Props-only rows, states, filter menus and alerts of the Workspace queue were written in `apps/web`, next to a second chain logo view; they moved to `packages/views` with stories, and the app keeps the containers that call hooks (#9660, #9662). Status, time and avatar markup of the queue was again written in the app and moved to `packages/views` with stories (#9746, #9841, #9858). New option markup of a filter form moved from the app to `packages/views`; the form keeps only the controller and the ref (#9670).",
     "ruleIds": [
       "PKG-02"
     ]
@@ -11098,7 +11132,8 @@
     "prNumbers": [
       9283,
       9224,
-      9118
+      9118,
+      9906
     ],
     "prState": "merged",
     "reviewCommentIds": [
@@ -11107,11 +11142,17 @@
       4325640175,
       4325666402,
       4290970006,
-      4292036184
+      4292036184,
+      4710590943,
+      4710879316,
+      4710930029
     ],
-    "reviewIds": [],
+    "reviewIds": [
+      6076934127,
+      6078747099
+    ],
     "issueCommentIds": [],
-    "learning": "Cypress checks were deleted in favour of Jest, but the replacements could not catch the regression: `ReviewBatch` mocked `DecodedTxs`, `BatchSidebar` mocked `BatchTxList` as `() => null`, and the Topbar test only asserted the buttons exist. The fixes render the real list, make the mock render a delete button per item that calls `onDelete`, and click each control to open its popup.",
+    "learning": "Cypress checks were deleted in favour of Jest, but the replacements could not catch the regression: `ReviewBatch` mocked `DecodedTxs`, `BatchSidebar` mocked `BatchTxList` as `() => null`, and the Topbar test only asserted the buttons exist. The fixes render the real list, make the mock render a delete button per item that calls `onDelete`, and click each control to open its popup. A scope-pool test swapped the real context provider for a copy that subscribed differently, so a broken shared cache entry would have stayed green; it renders the real provider now and MSW answers the request (#9906).",
     "ruleIds": [
       "TEST-04"
     ]
@@ -11478,19 +11519,22 @@
     "sourceWindowId": "CLOSED-20261022-20261030",
     "prNumbers": [
       9396,
-      9414
+      9414,
+      9929
     ],
     "prState": "merged",
     "reviewCommentIds": [],
     "reviewIds": [
       5666453724,
-      5679132883
+      5679132883,
+      6087263170
     ],
     "issueCommentIds": [
       6442236570,
-      6478542077
+      6478542077,
+      7221889835
     ],
-    "learning": "A Swap button count over the whole asset row passed on the CSS-hidden mobile copy when the desktop Actions cell lost its button, and a journey looked for the Safe name anywhere on the page instead of in `safe-header-info`. Both now query inside the container the deleted Cypress check used.",
+    "learning": "A Swap button count over the whole asset row passed on the CSS-hidden mobile copy when the desktop Actions cell lost its button, and a journey looked for the Safe name anywhere on the page instead of in `safe-header-info`. Both now query inside the container the deleted Cypress check used. A page object looked up a row's menu button by nonce across the whole page, although nonces repeat across Safes, chains and replacements; it now looks inside the row (#9929).",
     "ruleIds": [
       "E2E-01"
     ]
@@ -11681,7 +11725,8 @@
       9709,
       9859,
       9870,
-      9841
+      9841,
+      9939
     ],
     "prState": "merged",
     "reviewCommentIds": [
@@ -11698,14 +11743,18 @@
       4683243146,
       4693022676,
       4665556290,
-      4666969781
+      4666969781,
+      4720936954,
+      4737307796
     ],
-    "reviewIds": [],
+    "reviewIds": [
+      6090084451
+    ],
     "issueCommentIds": [
       6447645892,
       6447940887
     ],
-    "learning": "Earn and Swap visual Cypress tests were deleted only after `ConsentAccepted` stories set the consent the page reads and Storybook swapped the live CoW iframe for a fixed placeholder. A new CSV action component got a story and a test that opens its dialogs, not only enabled and disabled checks. Wizard steps, a header skeleton, empty states and a dimmed table state shipped without a story until review asked for one (#9709, #9859, #9870, #9841).",
+    "learning": "Earn and Swap visual Cypress tests were deleted only after `ConsentAccepted` stories set the consent the page reads and Storybook swapped the live CoW iframe for a fixed placeholder. A new CSV action component got a story and a test that opens its dialogs, not only enabled and disabled checks. Wizard steps, a header skeleton, empty states and a dimmed table state shipped without a story until review asked for one (#9709, #9859, #9870, #9841). A new \"add tag\" control never showed in Storybook because the stories left out the callback that enables it (#9939).",
     "ruleIds": [
       "TEST-07"
     ]
@@ -12120,16 +12169,19 @@
     "title": "Seed wait polled a different request variant than the page sends",
     "sourceWindowId": "CLOSED-20261029-20261106",
     "prNumbers": [
-      9499
+      9499,
+      9943
     ],
     "prState": "merged",
     "reviewCommentIds": [
       4416019548,
-      4420910757
+      4420910757,
+      4723753120,
+      4725862733
     ],
     "reviewIds": [],
     "issueCommentIds": [],
-    "learning": "A Workspace seed waited on `/v2/safes` without `trusted=false`, while the dashboard requests that variant. CGW caches each URL separately, so a ready default variant said nothing about the entry the page reads; the seed now polls the exact request the page sends.",
+    "learning": "A Workspace seed waited on `/v2/safes` without `trusted=false`, while the dashboard requests that variant. CGW caches each URL separately, so a ready default variant said nothing about the entry the page reads; the seed now polls the exact request the page sends. A journey asked for the native balance before its second token was funded, so CGW cached a response without that token; every token is now seeded and indexed before the first request (#9943).",
     "ruleIds": [
       "E2E-02"
     ]
@@ -12510,16 +12562,20 @@
     "title": "New WalletConnect suggestion flow shipped without a chain feature flag",
     "sourceWindowId": "CLOSED-20261105-20261113",
     "prNumbers": [
-      8706
+      8706,
+      9670
     ],
     "prState": "merged",
     "reviewCommentIds": [
       4023797485,
       4248242798
     ],
-    "reviewIds": [],
+    "reviewIds": [
+      6132328169,
+      6135426509
+    ],
     "issueCommentIds": [],
-    "learning": "A new step in the WalletConnect connection flow showed whenever a Safe App registry match existed. It is now gated on the chain feature `WC_SAFE_APP_SUGGESTION` through `useHasFeature`; with the flag off the Safe App lookup is skipped and the connection flow is unchanged, so the feature has a per-chain kill switch.",
+    "learning": "A new step in the WalletConnect connection flow showed whenever a Safe App registry match existed. It is now gated on the chain feature `WC_SAFE_APP_SUGGESTION` through `useHasFeature`; with the flag off the Safe App lookup is skipped and the connection flow is unchanged, so the feature has a per-chain kill switch. A search that changed its default result for every user got a flag with the old search as the flag-off path, although it was written as a fix (#9670).",
     "ruleIds": [
       "WEB-07"
     ]
@@ -12632,16 +12688,19 @@
     "title": "Storybook setup changed in only one of its two configs",
     "sourceWindowId": "CLOSED-20261105-20261113",
     "prNumbers": [
-      9604
+      9604,
+      9931
     ],
     "prState": "merged",
     "reviewCommentIds": [
       4511283971,
-      4512148571
+      4512148571,
+      4718384832,
+      4718570411
     ],
     "reviewIds": [],
     "issueCommentIds": [],
-    "learning": "Local mock assets, the MSW image handler and the `IframeIcon` swap were added to `.storybook` only, so the Vite Storybook kept loading remote CDNs. They now live in `.storybook-vite` too (through a resolve plugin, since a string alias misses a relative import), and the `/v2/chains` fallback was mirrored there as well.",
+    "learning": "Local mock assets, the MSW image handler and the `IframeIcon` swap were added to `.storybook` only, so the Vite Storybook kept loading remote CDNs. They now live in `.storybook-vite` too (through a resolve plugin, since a string alias misses a relative import), and the `/v2/chains` fallback was mirrored there as well. A fixed app version that keeps screenshots stable was first set in one of the two configs only (#9931).",
     "ruleIds": [
       "TEST-07"
     ]
@@ -13149,16 +13208,23 @@
     "title": "Assertion raced the real delay of a reset timer",
     "sourceWindowId": "CLOSED-20261112-20261120",
     "prNumbers": [
-      9721
+      9721,
+      9906
     ],
     "prState": "merged",
     "reviewCommentIds": [
       4586813352,
-      4613942764
+      4613942764,
+      4710590952,
+      4710881841,
+      4710930420
     ],
-    "reviewIds": [],
+    "reviewIds": [
+      6076934127,
+      6078747099
+    ],
     "issueCommentIds": [],
-    "learning": "A test hovered a button and expected its 'Copied' state, which the component resets after 750 ms of real time, so a slow runner could miss it. The test moved to the fake clock.",
+    "learning": "A test hovered a button and expected its 'Copied' state, which the component resets after 750 ms of real time, so a slow runner could miss it. The test moved to the fake clock. \"Does not refetch\" tests slept 50 ms although the poll runs every 15 seconds, so they could not fail; they now advance the fake clock by two full intervals (#9906).",
     "ruleIds": [
       "TEST-01"
     ]
@@ -13273,7 +13339,8 @@
       9825,
       9859,
       9698,
-      9843
+      9843,
+      9941
     ],
     "prState": "merged",
     "reviewCommentIds": [
@@ -13291,13 +13358,18 @@
       4696947296,
       4697819231,
       4666393437,
-      4666750326
+      4666750326,
+      4724270068,
+      4725871655
     ],
-    "reviewIds": [],
+    "reviewIds": [
+      6094135770,
+      6096388824
+    ],
     "issueCommentIds": [
       7009308599
     ],
-    "learning": "A call argument, a prop, a provider mount, a payer condition and a clear-on-success call could each be removed without failing a test, because the tests passed `undefined`, built their own wrapper or mocked the child that receives the value. Each got a test that fails when the line is dropped. A change that only wires existing pieces needs that proof as much as a new branch does.",
+    "learning": "A call argument, a prop, a provider mount, a payer condition and a clear-on-success call could each be removed without failing a test, because the tests passed `undefined`, built their own wrapper or mocked the child that receives the value. Each got a test that fails when the line is dropped. A change that only wires existing pieces needs that proof as much as a new branch does. A loading flag passed through a transfer row could be dropped unnoticed, since the child tests set it by hand; a flow-level test now runs the real chain (#9941).",
     "ruleIds": [
       "TEST-02",
       "TEST-03"
@@ -13643,6 +13715,234 @@
     "learning": "A `jest.useRealTimers()` in one test left the tests after it in that file on the wall clock instead of the configured date. The shared setup now reinstalls the clock before each test, each suite sets one clock for the whole file, and lint rejects the call.",
     "ruleIds": [
       "TEST-06"
+    ]
+  },
+  {
+    "id": "RL-20261130-001",
+    "title": "Second copy of an E2E helper moved to the shared module",
+    "sourceWindowId": "CLOSED-20261126-20261204",
+    "prNumbers": [
+      9929
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [],
+    "reviewIds": [
+      6087263170
+    ],
+    "issueCommentIds": [
+      7221889835
+    ],
+    "learning": "A type guard and result accessors were written again in E2E specs and mocks although a sibling already had them. The accessors moved into the shared API module, next to the existing one, and every copy was replaced: test code follows the same rule as product code.",
+    "ruleIds": [
+      "CODE-01",
+      "DATA-04"
+    ]
+  },
+  {
+    "id": "RL-20261130-002",
+    "title": "Per-chain flag read on a page with no Safe in its URL",
+    "sourceWindowId": "CLOSED-20261126-20261204",
+    "prNumbers": [
+      9929
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      4718009880,
+      4718368254,
+      4720619955
+    ],
+    "reviewIds": [
+      6086454272,
+      6087172375,
+      6090518780
+    ],
+    "issueCommentIds": [],
+    "learning": "A Workspace page read a `PER_CHAIN` flag. With no Safe in the URL the flag hook checks the wallet's or the default chain, so a member whose wallet was on another chain was redirected away. The flag became `GLOBAL`.",
+    "ruleIds": [
+      "WEB-07"
+    ]
+  },
+  {
+    "id": "RL-20261130-003",
+    "title": "Narrowing with `&&` inside `expect` hid the real failure",
+    "sourceWindowId": "CLOSED-20261126-20261204",
+    "prNumbers": [
+      9929
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [],
+    "reviewIds": [
+      6087263170
+    ],
+    "issueCommentIds": [
+      7221889835
+    ],
+    "learning": "`expect(tx?.type === 'MULTISIG' && tx.proposer).toBe(address)` fails with \"expected false\" when the type is wrong. A shared accessor now narrows the value and throws with the type it got, so the failure names its cause.",
+    "ruleIds": [
+      "TEST-01"
+    ]
+  },
+  {
+    "id": "RL-20261130-004",
+    "title": "Cached allowances shown as loaded while they were refetched",
+    "sourceWindowId": "CLOSED-20261126-20261204",
+    "prNumbers": [
+      9942
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      4723953280,
+      4725862607
+    ],
+    "reviewIds": [
+      6093783524,
+      6096454493
+    ],
+    "issueCommentIds": [],
+    "learning": "With a refetch on mount the cached data stays while `isLoading` is false, so the create and review steps worked from old spending limits. The hook now returns only a read that finished after the mount and reports loading until then, with a test for the second mount.",
+    "ruleIds": [
+      "TX-03",
+      "RTK-02"
+    ]
+  },
+  {
+    "id": "RL-20261130-005",
+    "title": "Shared loader dropped the known token decimals it used to get",
+    "sourceWindowId": "CLOSED-20261126-20261204",
+    "prNumbers": [
+      9942
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      4723755790,
+      4725862487
+    ],
+    "reviewIds": [],
+    "issueCommentIds": [],
+    "learning": "Moving to a shared chain read left out the known token metadata the old loader received, so a token whose `decimals` call fails fell back to 18 and an edited limit could encode a wrong amount. Known symbol and decimals now win over the chain read, with a test for the failed call.",
+    "ruleIds": [
+      "TX-03",
+      "DATA-03"
+    ]
+  },
+  {
+    "id": "RL-20261202-001",
+    "title": "Count of the previous filter shown while the new page loaded",
+    "sourceWindowId": "CLOSED-20261126-20261204",
+    "prNumbers": [
+      9670
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      4754934098,
+      4756211580
+    ],
+    "reviewIds": [
+      6132328169,
+      6135426509
+    ],
+    "issueCommentIds": [],
+    "learning": "Page state kept across a filter change showed \"0 found\" for the old filter next to the skeleton of the new one. The count is now hidden while loading and on error, with a test that switches the filter.",
+    "ruleIds": [
+      "RTK-02",
+      "STATE-02"
+    ]
+  },
+  {
+    "id": "RL-20261202-002",
+    "title": "Conditions, a request parameter and a release script without a test",
+    "sourceWindowId": "CLOSED-20261126-20261204",
+    "prNumbers": [
+      9670,
+      9970
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      4754934115,
+      4754934120,
+      4756215987,
+      4756233004,
+      4754078711,
+      4767909185
+    ],
+    "reviewIds": [
+      6132328169,
+      6135426509
+    ],
+    "issueCommentIds": [],
+    "learning": "Two pagination conditions could be dropped with every test green, nothing checked that a filter reached the request because one suite mocked the call, and inline workflow shell decided which release is latest without any test. Each condition got its case, the MSW test asserts the request, and the shell moved into a script with cases for malformed, missing, pre-release and older tags.",
+    "ruleIds": [
+      "TEST-02"
+    ]
+  },
+  {
+    "id": "RL-20261202-003",
+    "title": "Release decisions made before a long approval and by parallel runs",
+    "sourceWindowId": "CLOSED-20261126-20261204",
+    "prNumbers": [
+      9970,
+      9971
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      4754132202,
+      4767908789,
+      4767788156,
+      4767788173,
+      4767926485,
+      4767926941
+    ],
+    "reviewIds": [],
+    "issueCommentIds": [],
+    "learning": "Whether a release moves the `latest` markers was computed before the build and the environment approval, two release builds could overwrite each other, and a suffixed tag would have outranked the final one. The decision is now recomputed right before the write, release image builds share one concurrency group that never cancels, and only plain version tags count.",
+    "ruleIds": [
+      "CI-02",
+      "CI-01"
+    ]
+  },
+  {
+    "id": "RL-20261202-004",
+    "title": "E2E spec registered for a flag but never asserted its effect",
+    "sourceWindowId": "CLOSED-20261126-20261204",
+    "prNumbers": [
+      9968
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [
+      4753249229,
+      4768235953
+    ],
+    "reviewIds": [
+      6130129354,
+      6130864277
+    ],
+    "issueCommentIds": [],
+    "learning": "A spec was listed as the coverage of a released flag but asserted nothing the flag changes, so removing the flag left it green. It now waits for the flagged request and asserts the total it returns.",
+    "ruleIds": [
+      "TEST-01"
+    ]
+  },
+  {
+    "id": "RL-20261202-005",
+    "title": "PR description kept claims the final diff made false",
+    "sourceWindowId": "CLOSED-20261126-20261204",
+    "prNumbers": [
+      9929,
+      9670
+    ],
+    "prState": "merged",
+    "reviewCommentIds": [],
+    "reviewIds": [
+      6086454272,
+      6087172375,
+      6090518780,
+      6132328169,
+      6135515004
+    ],
+    "issueCommentIds": [],
+    "learning": "Descriptions and titles still said that a spec had not run, listed an untouched package in the blast radius, or named an approach the review had replaced. They were brought in line with the final diff before the merge.",
+    "ruleIds": [
+      "REVIEW-01"
     ]
   }
 ]

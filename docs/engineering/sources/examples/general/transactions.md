@@ -177,3 +177,26 @@ const isInsufficient = loaded ? balance < fee : undefined // unknown: no warning
 ### Why
 
 The wallet cannot back up an "insufficient balance" warning it derived from a request that failed, and it would block a transaction the user can pay for.
+
+## TX-03 — Wait for the fresh read when it sets an amount
+
+Source: PR #9942 (RL-20261130-004)
+
+### Avoid
+
+```ts
+const { currentData, isLoading } = useQuery(args, { refetchOnMountOrArgChange: true })
+return { limits: currentData, loading: isLoading } // false while old limits are refetched
+```
+
+### Prefer
+
+```ts
+const { currentData, isError, fulfilledTimeStamp = 0 } = useQuery(args, { refetchOnMountOrArgChange: true })
+const isFresh = fulfilledTimeStamp >= mountedAt
+return { limits: isFresh ? currentData : undefined, loading: !isFresh && !isError }
+```
+
+### Why
+
+`isLoading` covers the first load only. The new limit is computed from the old one, so a stale read ends up in the signed amount.

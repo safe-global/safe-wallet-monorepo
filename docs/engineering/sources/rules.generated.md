@@ -293,7 +293,7 @@ The confirm checkbox stays on screen while the lazy findings are missing, so the
 <a id="code-01"></a>
 ### `CODE-01` Extract shared UI only when behavior is actually shared
 
-> **web** · abstractions · 4 examples · ↩ `RL-20260227-002` · `RL-20260318-011` · `RL-20260327-006` · `RL-20260331-006` · `RL-20260505-006` · `RL-20260505-011` · `RL-20260605-007` · `RL-20260611-004` · `RL-20260610-002` · `RL-20260622-001` · `RL-20260624-001` · `RL-20260701-003` · `RL-20260709-001` · `RL-20260716-001` · `RL-20260722-001` · `RL-20260731-002` · `RL-20260806-004` · `RL-20260828-003` · `RL-20260911-003` · `RL-20260916-004` · `RL-20260930-002` · `RL-20261008-003` · `RL-20261009-004` · `RL-20261016-002` · `RL-20261027-008` · `RL-20261103-005` · `RL-20261119-004`
+> **web** · abstractions · 4 examples · ↩ `RL-20260227-002` · `RL-20260318-011` · `RL-20260327-006` · `RL-20260331-006` · `RL-20260505-006` · `RL-20260505-011` · `RL-20260605-007` · `RL-20260611-004` · `RL-20260610-002` · `RL-20260622-001` · `RL-20260624-001` · `RL-20260701-003` · `RL-20260709-001` · `RL-20260716-001` · `RL-20260722-001` · `RL-20260731-002` · `RL-20260806-004` · `RL-20260828-003` · `RL-20260911-003` · `RL-20260916-004` · `RL-20260930-002` · `RL-20261008-003` · `RL-20261009-004` · `RL-20261016-002` · `RL-20261027-008` · `RL-20261103-005` · `RL-20261119-004` · `RL-20261130-001`
 
 **📜 Rule**\
 When two components share form, state, loading, and error flow, prefer one configurable component over near-duplicate implementations. Logic copied between call sites or between web and mobile moves once into a shared hook or `packages/utils`, and a helper peer modules share gets its own module rather than one peer importing it from another.
@@ -1171,7 +1171,7 @@ failure.
 <a id="rtk-02"></a>
 ### `RTK-02` Choose RTK Query read state by UX meaning
 
-> **general** · state · 2 examples · ↩ `RL-20260302-005` · `RL-20260415-006` · `RL-20260420-001` · `RL-20260615-001` · `RL-20260615-010` · `RL-20260609-010` · `RL-20260930-003` · `RL-20261016-001` · `RL-20261020-001` · `RL-20261117-003` · `RL-20260608-011`
+> **general** · state · 2 examples · ↩ `RL-20260302-005` · `RL-20260415-006` · `RL-20260420-001` · `RL-20260615-001` · `RL-20260615-010` · `RL-20260609-010` · `RL-20260930-003` · `RL-20261016-001` · `RL-20261020-001` · `RL-20261117-003` · `RL-20260608-011` · `RL-20261130-004` · `RL-20261202-001`
 
 **📜 Rule**\
 Pick the flag by whether existing data should stay visible: `isLoading` is the first load only, `isFetching` includes refetches, and a load-more control stays mounted and disabled while the next page fetches. A failed refetch keeps the last `data`: access-derived hooks drop it on 403/404, other errors keep it as transient. A new arg's load shows as `currentData === undefined` (`isLoading` stays false), and a failed dependency query renders as an error, not as empty. A loader shows only while a request is in flight: a failed or impossible load renders an error or the reason an action is disabled, never a permanent skeleton or spinner. A detail view over a cached query that no mutation invalidates refetches when it opens.
@@ -1460,7 +1460,7 @@ Counterfactual Safes can hold ERC-20s indexed by an off-chain aggregator (Zerion
 <a id="data-03"></a>
 ### `DATA-03` Preserve fallback data when adding new response shapes
 
-> **general** · data · 3 examples · ↩ `RL-20260310-011` · `RL-20260318-009` · `RL-20260409-001` · `RL-20260522-004` · `RL-20260526-002` · `RL-20260612-005` · `RL-20260610-003` · `RL-20260609-009` · `RL-20261110-003`
+> **general** · data · 3 examples · ↩ `RL-20260310-011` · `RL-20260318-009` · `RL-20260409-001` · `RL-20260522-004` · `RL-20260526-002` · `RL-20260612-005` · `RL-20260610-003` · `RL-20260609-009` · `RL-20261110-003` · `RL-20261130-005`
 
 **📜 Rule**\
 When upstream responses gain a new shape, merge field-by-field and preserve legacy fallback mappings for omitted optional sections, unless a cutover documented in the PR drops the legacy shape deliberately. Fallback/degraded results carry the same mode flags as the success branch and pass the same schema (no relative placeholder where an absolute URI is required).
@@ -1608,7 +1608,7 @@ The original `positions: []` patch made portfolio errors look like known-empty; 
 <a id="data-04"></a>
 ### `DATA-04` Use the canonical helper, predicate, or constant
 
-> **general** · data · 4 examples · ↩ `RL-20260220-003` · `RL-20260331-002` · `RL-20260402-002` · `RL-20260416-001` · `RL-20260423-001` · `RL-20260605-012` · `RL-20260604-003` · `RL-20260608-007` · `RL-20260615-004` · `RL-20260612-004` · `RL-20260619-001` · `RL-20260713-004` · `RL-20260722-002` · `RL-20260812-001` · `RL-20260930-001` · `RL-20261008-002` · `RL-20261014-001` · `RL-20261020-005` · `RL-20261027-007` · `RL-20261103-003` · `RL-20261103-007` · `RL-20261106-002` · `RL-20261119-003`
+> **general** · data · 4 examples · ↩ `RL-20260220-003` · `RL-20260331-002` · `RL-20260402-002` · `RL-20260416-001` · `RL-20260423-001` · `RL-20260605-012` · `RL-20260604-003` · `RL-20260608-007` · `RL-20260615-004` · `RL-20260612-004` · `RL-20260619-001` · `RL-20260713-004` · `RL-20260722-002` · `RL-20260812-001` · `RL-20260930-001` · `RL-20261008-002` · `RL-20261014-001` · `RL-20261020-005` · `RL-20261027-007` · `RL-20261103-003` · `RL-20261103-007` · `RL-20261106-002` · `RL-20261119-003` · `RL-20261130-001`
 
 **📜 Rule**\
 Before adding a helper, constant, or route builder, search for the existing one (lodash `uniqWith`/`chunk`, shared formatters, `ROUTES`, E2E `TEST_ADDRESSES`/`CHAIN_IDS`) and use it; E2E helpers take hosts from the configured `baseURL`. Bounded or formatted values (tx origin, Safe version, `chainId:address`) go through their helper, not raw serialization or parsing. Domain classifications call the canonical predicate, never an inline copy or a field-presence check that legacy defaults (zero address, 0) fool, and every consumer of a shared check (submit gate, builder, summary) calls the same one. A call site that must bypass a helper keeps its fallbacks.
@@ -2110,16 +2110,16 @@ Each row also renders a mobile copy of the buttons that CSS hides on desktop. Co
 <a id="test-01"></a>
 ### `TEST-01` Assertions must fail on the regression they claim to cover
 
-> **general** · testing · 9 examples · ↩ `RL-20260217-001` · `RL-20260218-004` · `RL-20260303-010` · `RL-20260318-002` · `RL-20260331-005` · `RL-20260408-001` · `RL-20260408-002` · `RL-20260409-002` · `RL-20260423-002` · `RL-20260506-006` · `RL-20260608-005` · `RL-20260602-002` · `RL-20260609-001` · `RL-20260624-005` · `RL-20260803-003` · `RL-20260806-003` · `RL-20260820-008` · `RL-20260826-002` · `RL-20260911-002` · `RL-20260925-002` · `RL-20261002-003` · `RL-20261012-001` · `RL-20261022-006` · `RL-20261026-002` · `RL-20261029-005` · `RL-20261030-003` · `RL-20261102-001` · `RL-20261103-006` · `RL-20261103-008` · `RL-20261109-003` · `RL-20261118-009` · `RL-20261126-005`
+> **general** · testing · 11 examples · ↩ `RL-20260217-001` · `RL-20260218-004` · `RL-20260303-010` · `RL-20260318-002` · `RL-20260331-005` · `RL-20260408-001` · `RL-20260408-002` · `RL-20260409-002` · `RL-20260423-002` · `RL-20260506-006` · `RL-20260608-005` · `RL-20260602-002` · `RL-20260609-001` · `RL-20260624-005` · `RL-20260803-003` · `RL-20260806-003` · `RL-20260820-008` · `RL-20260826-002` · `RL-20260911-002` · `RL-20260925-002` · `RL-20261002-003` · `RL-20261012-001` · `RL-20261022-006` · `RL-20261026-002` · `RL-20261029-005` · `RL-20261030-003` · `RL-20261102-001` · `RL-20261103-006` · `RL-20261103-008` · `RL-20261109-003` · `RL-20261118-009` · `RL-20261126-005` · `RL-20261130-003` · `RL-20261202-004`
 
 **📜 Rule**\
-Assertions and fixtures must fail loudly when the behavior or fixture data they rely on disappears, and only then: E2E and component-test helpers assert only what the user sees or the navigation that follows, not implementation details such as a link `href` or `aria-expanded`. A state that a timer sets or resets is asserted on the fake clock, never against the real delay.
+Assertions and fixtures must fail loudly when the behavior or fixture data they rely on disappears, and only then: E2E and component-test helpers assert only what the user sees or the navigation that follows, not implementation details such as a link `href` or `aria-expanded`. Timed behaviour is asserted on the fake clock, never against a real delay, and an absence (not called, not shown) only after a positive sign that it had its chance to happen. An E2E journey asserts each action's exact result (status, count) on the open page, not only in the backend or after a reload.
 
 **✅ Check**\
-> Did this add or update a test assertion? If yes, would it fail if the bug reappeared or fixture data vanished, and keep passing through a refactor that keeps the behavior?
+> Did this add or update a test assertion? If yes, would it fail if the bug reappeared or fixture data vanished, keep passing through a refactor that keeps the behavior, and does a journey check the exact result on the page the user sees?
 
 <details>
-<summary><strong>💡 Example 1 of 9</strong> — <code>examples/general/testing.md</code> § <em>negative-assertions</em></summary>
+<summary><strong>💡 Example 1 of 11</strong> — <code>examples/general/testing.md</code> § <em>negative-assertions</em></summary>
 
 <br>
 
@@ -2150,7 +2150,7 @@ renders with the new text.
 </details>
 
 <details>
-<summary><strong>💡 Example 2 of 9</strong> — <code>examples/general/testing.md</code> § <em>test-01-assert-the-specific-behavior-the-description-claims</em></summary>
+<summary><strong>💡 Example 2 of 11</strong> — <code>examples/general/testing.md</code> § <em>test-01-assert-the-specific-behavior-the-description-claims</em></summary>
 
 <br>
 
@@ -2193,7 +2193,7 @@ the description.
 </details>
 
 <details>
-<summary><strong>💡 Example 3 of 9</strong> — <code>examples/general/testing.md</code> § <em>test-01-mock-external-lookups-instead-of-relying-on-real-fixture-state</em></summary>
+<summary><strong>💡 Example 3 of 11</strong> — <code>examples/general/testing.md</code> § <em>test-01-mock-external-lookups-instead-of-relying-on-real-fixture-state</em></summary>
 
 <br>
 
@@ -2246,7 +2246,7 @@ to lock in current behavior.
 </details>
 
 <details>
-<summary><strong>💡 Example 4 of 9</strong> — <code>examples/general/testing.md</code> § <em>test-01-test-the-debounce-not-just-the-post-debounce-assertion</em></summary>
+<summary><strong>💡 Example 4 of 11</strong> — <code>examples/general/testing.md</code> § <em>test-01-test-the-debounce-not-just-the-post-debounce-assertion</em></summary>
 
 <br>
 
@@ -2287,7 +2287,7 @@ An assertion that holds on render zero never exercises the debounced behavior, s
 </details>
 
 <details>
-<summary><strong>💡 Example 5 of 9</strong> — <code>examples/general/testing.md</code> § <em>overwriting-localstorage-fixtures-must-include-implicit-app-seeded-entries</em></summary>
+<summary><strong>💡 Example 5 of 11</strong> — <code>examples/general/testing.md</code> § <em>overwriting-localstorage-fixtures-must-include-implicit-app-seeded-entries</em></summary>
 
 <br>
 
@@ -2328,7 +2328,7 @@ If the helper writes the whole key (not a merge), any state the app would popula
 </details>
 
 <details>
-<summary><strong>💡 Example 6 of 9</strong> — <code>examples/general/testing.md</code> § <em>test-01-click-links-without-asserting-their-href</em></summary>
+<summary><strong>💡 Example 6 of 11</strong> — <code>examples/general/testing.md</code> § <em>test-01-click-links-without-asserting-their-href</em></summary>
 
 <br>
 
@@ -2359,7 +2359,7 @@ The `href` check makes every spec that uses the helper depend on how the link en
 </details>
 
 <details>
-<summary><strong>💡 Example 7 of 9</strong> — <code>examples/general/testing.md</code> § <em>test-01-check-a-value-is-complete-before-testing-containment</em></summary>
+<summary><strong>💡 Example 7 of 11</strong> — <code>examples/general/testing.md</code> § <em>test-01-check-a-value-is-complete-before-testing-containment</em></summary>
 
 <br>
 
@@ -2390,7 +2390,7 @@ Every string contains `''`, so when the device shows no hash the first assertion
 </details>
 
 <details>
-<summary><strong>💡 Example 8 of 9</strong> — <code>examples/general/testing.md</code> § <em>test-01-flush-async-work-before-a-positive-assertion</em></summary>
+<summary><strong>💡 Example 8 of 11</strong> — <code>examples/general/testing.md</code> § <em>test-01-flush-async-work-before-a-positive-assertion</em></summary>
 
 <br>
 
@@ -2424,7 +2424,7 @@ The pre-check default already registers Execute, so a positive `waitFor` passes 
 </details>
 
 <details>
-<summary><strong>💡 Example 9 of 9</strong> — <code>examples/general/testing.md</code> § <em>test-01-helpers-wait-for-what-they-act-on-not-for-an-attribute</em></summary>
+<summary><strong>💡 Example 9 of 11</strong> — <code>examples/general/testing.md</code> § <em>test-01-helpers-wait-for-what-they-act-on-not-for-an-attribute</em></summary>
 
 <br>
 
@@ -2458,12 +2458,74 @@ The option only exists while the list is open, so a menu that fails to open stil
 
 </details>
 
+<details>
+<summary><strong>💡 Example 10 of 11</strong> — <code>examples/general/testing.md</code> § <em>test-01-give-an-absence-its-chance-to-happen</em></summary>
+
+<br>
+
+**TEST-01 — Give an absence its chance to happen**
+
+Source: PR #9906 (RL-20261118-009)
+
+### Avoid
+
+```ts
+await new Promise((resolve) => setTimeout(resolve, 50))
+expect(requests).toHaveLength(1) // the poll runs every 15 s
+```
+
+### Prefer
+
+```ts
+await advanceClock(POLLING_INTERVAL * 2)
+expect(requests).toHaveLength(1)
+```
+
+### Why
+
+50 ms of real time cannot show what a 15 second poll does, and a slow runner can even see the wrong moment. Two full intervals on the fake clock fail when the poll keeps running.
+
+<sub>Source: <a href="examples/general/testing.md#test-01-give-an-absence-its-chance-to-happen">examples/general/testing.md#test-01-give-an-absence-its-chance-to-happen</a></sub>
+
+</details>
+
+<details>
+<summary><strong>💡 Example 11 of 11</strong> — <code>examples/general/testing.md</code> § <em>test-01-assert-the-state-on-the-open-page</em></summary>
+
+<br>
+
+**TEST-01 — Assert the state on the open page**
+
+Source: PR #9929 (RL-20260331-005)
+
+### Avoid
+
+```ts
+await page.reload() // skips the polling and listeners that keep the page current
+await expect(queue.row(nonce)).toBeVisible() // passes for any status
+```
+
+### Prefer
+
+```ts
+await expect(queue.rows).toHaveCount(1)
+await expect(queue.signatures(nonce)).toHaveAccessibleName('Waiting on others. 1 of 2 signatures')
+```
+
+### Why
+
+A reload hides a page that never updates, and a visible row says nothing about its status or count.
+
+<sub>Source: <a href="examples/general/testing.md#test-01-assert-the-state-on-the-open-page">examples/general/testing.md#test-01-assert-the-state-on-the-open-page</a></sub>
+
+</details>
+
 ---
 
 <a id="test-02"></a>
 ### `TEST-02` New branch logic needs branch-specific tests
 
-> **general** · testing · 2 examples · ↩ `RL-20260318-001` · `RL-20260324-001` · `RL-20260327-004` · `RL-20260407-001` · `RL-20260417-001` · `RL-20260420-002` · `RL-20260428-002` · `RL-20260429-001` · `RL-20260430-001` · `RL-20260430-002` · `RL-20260504-001` · `RL-20260505-002` · `RL-20260505-006` · `RL-20260506-002` · `RL-20260605-009` · `RL-20260609-005` · `RL-20260624-006` · `RL-20260630-001` · `RL-20260806-008` · `RL-20260813-002` · `RL-20260820-006` · `RL-20260909-003` · `RL-20260921-005` · `RL-20261001-002` · `RL-20261002-003` · `RL-20261013-001` · `RL-20261022-005` · `RL-20261023-006` · `RL-20261031-001` · `RL-20261126-001`
+> **general** · testing · 2 examples · ↩ `RL-20260318-001` · `RL-20260324-001` · `RL-20260327-004` · `RL-20260407-001` · `RL-20260417-001` · `RL-20260420-002` · `RL-20260428-002` · `RL-20260429-001` · `RL-20260430-001` · `RL-20260430-002` · `RL-20260504-001` · `RL-20260505-002` · `RL-20260505-006` · `RL-20260506-002` · `RL-20260605-009` · `RL-20260609-005` · `RL-20260624-006` · `RL-20260630-001` · `RL-20260806-008` · `RL-20260813-002` · `RL-20260820-006` · `RL-20260909-003` · `RL-20260921-005` · `RL-20261001-002` · `RL-20261002-003` · `RL-20261013-001` · `RL-20261022-005` · `RL-20261023-006` · `RL-20261031-001` · `RL-20261126-001` · `RL-20261202-002`
 
 **📜 Rule**\
 New skip, hydration, merge-priority, permission, compatibility, and conditional-rendering branches need focused tests that exercise the new branch, not only the happy path. A line that only wires existing pieces (a call argument, a prop, a provider mount, a cleanup call) has a test that fails when it is deleted.
@@ -3095,7 +3157,7 @@ Repeated negative lookups that are expected and stable should be cached with cle
 <a id="ci-01"></a>
 ### `CI-01` Scope CI concurrency and generated labels to the real target
 
-> **general** · ci · 2 examples · ↩ `RL-20260302-002` · `RL-20260318-008` · `RL-20260326-003` · `RL-20260407-002` · `RL-20260422-001` · `RL-20260612-002` · `RL-20261109-002`
+> **general** · ci · 2 examples · ↩ `RL-20260302-002` · `RL-20260318-008` · `RL-20260326-003` · `RL-20260407-002` · `RL-20260422-001` · `RL-20260612-002` · `RL-20261109-002` · `RL-20261202-003`
 
 **📜 Rule**\
 CI concurrency groups and generated deployment labels must include the branch/ref and any static suffixes that affect the real limit. A release run gets its own group and is never cancelled, so a push to the same branch cannot stop it between the tag and the release.
@@ -3610,13 +3672,13 @@ Reviewer flagged a 143 KB main-bundle increase from the bundled SVG. CSS mask ke
 <a id="ci-02"></a>
 ### `CI-02` Release workflows must compute against the pre-change state
 
-> **general** · ci · 1 example · ↩ `RL-20260326-002` · `RL-20260326-003` · `RL-20260327-001` · `RL-20261109-001` · `RL-20261110-001`
+> **general** · ci · 1 example · ↩ `RL-20260326-002` · `RL-20260326-003` · `RL-20260327-001` · `RL-20261109-001` · `RL-20261110-001` · `RL-20261202-003`
 
 **📜 Rule**\
-Release workflows must read previous tags, changelog ranges, and duplicate namespaces before creating the new tag or artifact that changes those queries. A dispatched release runs only from its release branch (`github.ref == 'refs/heads/dev'`), and a marker that a step is done (a cached baseline manifest) is saved only after that step succeeds, so a failed run is redone.
+Release workflows must read previous tags, changelog ranges, and duplicate namespaces before creating the new tag or artifact that changes those queries. A dispatched release runs only from its release branch (`github.ref == 'refs/heads/dev'`), and a marker that a step is done (a cached baseline manifest) is saved only after that step succeeds, so a failed run is redone. A decision that a build or approval wait can outdate (which tag is latest) is made again right before the write, and runs that move the same marker are serialized.
 
 **✅ Check**\
-> Did this workflow create a tag, release, changelog, baseline, or artifact? If yes, are previous-state queries computed before the new state is created, can a dispatch from another branch release, and is a done-marker saved only after its step succeeds?
+> Did this workflow create a tag, release, changelog, baseline, or artifact? If yes, are previous-state queries computed before the new state is created, can a dispatch from another branch release, is a done-marker saved only after its step succeeds, and is a decision made before a wait repeated before the write?
 
 <details>
 <summary><strong>💡 Example</strong> — <code>examples/general/api-and-packages.md</code> § <em>ci-02-release-only-from-the-release-branch</em></summary>
@@ -3859,13 +3921,13 @@ When introducing or adjusting a z-index, place it on a documented scale of exist
 <a id="review-01"></a>
 ### `REVIEW-01` Keep each PR to one stated scope
 
-> **general** · review · ↩ `RL-20260318-004` · `RL-20260603-002` · `RL-20260818-001` · `RL-20260907-003` · `RL-20260909-009` · `RL-20260921-011` · `RL-20261001-003` · `RL-20261002-007` · `RL-20261019-002`
+> **general** · review · ↩ `RL-20260318-004` · `RL-20260603-002` · `RL-20260818-001` · `RL-20260907-003` · `RL-20260909-009` · `RL-20260921-011` · `RL-20261001-003` · `RL-20261002-007` · `RL-20261019-002` · `RL-20261202-005`
 
 **📜 Rule**\
-A PR carries one ticket's worth of change so it can be reviewed, verified, and reverted alone: no unrelated production refactors in CI, tooling, or test-infrastructure PRs, no unrelated UI in a critical fix, and no AI working docs or review screenshots. Port and restore PRs keep behaviour parity and send pre-existing bugs to a separate fix.
+A PR carries one ticket's worth of change so it can be reviewed, verified, and reverted alone: no unrelated production refactors in CI, tooling, or test-infrastructure PRs, no unrelated UI in a critical fix, and no AI working docs or review screenshots. Port and restore PRs keep behaviour parity and send pre-existing bugs to a separate fix. The title and description, blast radius and risks included, describe the final diff, not the first push.
 
 **✅ Check**\
-> Does this PR contain changes outside its stated scope, or scratch files and review assets? If yes, split or remove them.
+> Does this PR contain changes outside its stated scope, or scratch files and review assets? If yes, split or remove them. Does the description still match the final diff?
 
 ---
 
@@ -3874,7 +3936,7 @@ A PR carries one ticket's worth of change so it can be reviewed, verified, and r
 <a id="state-02"></a>
 ### `STATE-02` Reset context state when its precondition flips
 
-> **general** · state · 3 examples · ↩ `RL-20260318-007` · `RL-20260605-005` · `RL-20260713-006` · `RL-20260716-006` · `RL-20260820-002` · `RL-20260916-005` · `RL-20260311-013` · `RL-20261015-002` · `RL-20261118-006` · `RL-20261120-002`
+> **general** · state · 3 examples · ↩ `RL-20260318-007` · `RL-20260605-005` · `RL-20260713-006` · `RL-20260716-006` · `RL-20260820-002` · `RL-20260916-005` · `RL-20260311-013` · `RL-20261015-002` · `RL-20261118-006` · `RL-20261120-002` · `RL-20261202-001`
 
 **📜 Rule**\
 When an effect writes derived values into a context based on a precondition, the false branch explicitly resets them; do not rely on the next true branch to overwrite them. Telemetry user context (`setUser`, `addUserExtraInfo`, `identify`) is cleared the same way when its entity becomes absent. A component whose local state belongs to one entity remounts with `key={entityId}` or derives that state from the id it was set for, instead of resetting it in an effect. A persisted slice with user data also resets when the session expires, not only on logout, and an entry past its age limit is purged, not hidden.
@@ -4426,16 +4488,16 @@ Before editing files under `apps/web/src/components/ui/*`, check for open PRs th
 <a id="tx-03"></a>
 ### `TX-03` Gate submit on readiness of the data that decides it
 
-> **web** · transactions · 4 examples · ↩ `RL-20260303-002` · `RL-20260608-011` · `RL-20260713-002` · `RL-20260714-001` · `RL-20260928-003` · `RL-20261002-002` · `RL-20261119-002` · `RL-20261124-001`
+> **web** · transactions · 5 examples · ↩ `RL-20260303-002` · `RL-20260608-011` · `RL-20260713-002` · `RL-20260714-001` · `RL-20260928-003` · `RL-20261002-002` · `RL-20261119-002` · `RL-20261124-001` · `RL-20261130-004` · `RL-20261130-005`
 
 **📜 Rule**\
-Block submit until data that sets the on-chain amount or decides whether the action is disabled or warned (token decimals, tx details) has loaded; a `!!data && condition` gate reads as enabled while loading, and a default value silently corrupts the amount. Gate only on data that decides the action. A scoped flow whose SDK or provider is missing throws rather than falling back to the app-wide one, and so does a signing step whose chosen option (payer, gas token) is not ready. A failed read is unknown, not a negative verdict such as "insufficient balance", and a failed optional read does not block submit.
+Block submit until data that sets the on-chain amount or decides whether the action is disabled or warned (token decimals, tx details) has loaded; a `!!data && condition` gate reads as enabled while loading, and a default value silently corrupts the amount. Cached data that is being refetched counts as not loaded when it sets an amount. Gate only on data that decides the action. A scoped flow whose SDK or provider is missing throws rather than falling back to the app-wide one, and so does a signing step whose chosen option (payer, gas token) is not ready. A failed read is unknown, not a negative verdict such as "insufficient balance", and a failed optional read does not block submit.
 
 **✅ Check**\
-> Did this submit path depend on token metadata or other loaded data? If yes, is submission disabled until that data is confirmed loaded, does every gate decide this action, does a missing scoped dependency or chosen option throw instead of falling back, and does a failed read stay unknown?
+> Did this submit path depend on token metadata or other loaded data? If yes, is submission disabled until that data is confirmed loaded and fresh, does every gate decide this action, does a missing scoped dependency or chosen option throw instead of falling back, and does a failed read stay unknown?
 
 <details>
-<summary><strong>💡 Example 1 of 4</strong> — <code>examples/general/transactions.md</code> § <em>gate-submit-on-token-data-readiness-never-fall-back-to-default-decimals</em></summary>
+<summary><strong>💡 Example 1 of 5</strong> — <code>examples/general/transactions.md</code> § <em>gate-submit-on-token-data-readiness-never-fall-back-to-default-decimals</em></summary>
 
 <br>
 
@@ -4481,7 +4543,7 @@ Defaulting to 18 silently encodes the wrong unit scale; gating on the explicit r
 </details>
 
 <details>
-<summary><strong>💡 Example 2 of 4</strong> — <code>examples/general/transactions.md</code> § <em>tx-03-throw-when-a-scoped-dependency-is-missing</em></summary>
+<summary><strong>💡 Example 2 of 5</strong> — <code>examples/general/transactions.md</code> § <em>tx-03-throw-when-a-scoped-dependency-is-missing</em></summary>
 
 <br>
 
@@ -4520,7 +4582,7 @@ While the scoped provider is reset, the fallback silently reads the URL chain in
 </details>
 
 <details>
-<summary><strong>💡 Example 3 of 4</strong> — <code>examples/general/transactions.md</code> § <em>tx-03-refuse-to-sign-when-the-chosen-option-is-not-ready</em></summary>
+<summary><strong>💡 Example 3 of 5</strong> — <code>examples/general/transactions.md</code> § <em>tx-03-refuse-to-sign-when-the-chosen-option-is-not-ready</em></summary>
 
 <br>
 
@@ -4553,7 +4615,7 @@ A refetch can clear the quote while the choice stays, so the disabled button doe
 </details>
 
 <details>
-<summary><strong>💡 Example 4 of 4</strong> — <code>examples/general/transactions.md</code> § <em>tx-03-derive-a-warning-from-loaded-data-only</em></summary>
+<summary><strong>💡 Example 4 of 5</strong> — <code>examples/general/transactions.md</code> § <em>tx-03-derive-a-warning-from-loaded-data-only</em></summary>
 
 <br>
 
@@ -4579,6 +4641,38 @@ const isInsufficient = loaded ? balance < fee : undefined // unknown: no warning
 The wallet cannot back up an "insufficient balance" warning it derived from a request that failed, and it would block a transaction the user can pay for.
 
 <sub>Source: <a href="examples/general/transactions.md#tx-03-derive-a-warning-from-loaded-data-only">examples/general/transactions.md#tx-03-derive-a-warning-from-loaded-data-only</a></sub>
+
+</details>
+
+<details>
+<summary><strong>💡 Example 5 of 5</strong> — <code>examples/general/transactions.md</code> § <em>tx-03-wait-for-the-fresh-read-when-it-sets-an-amount</em></summary>
+
+<br>
+
+**TX-03 — Wait for the fresh read when it sets an amount**
+
+Source: PR #9942 (RL-20261130-004)
+
+### Avoid
+
+```ts
+const { currentData, isLoading } = useQuery(args, { refetchOnMountOrArgChange: true })
+return { limits: currentData, loading: isLoading } // false while old limits are refetched
+```
+
+### Prefer
+
+```ts
+const { currentData, isError, fulfilledTimeStamp = 0 } = useQuery(args, { refetchOnMountOrArgChange: true })
+const isFresh = fulfilledTimeStamp >= mountedAt
+return { limits: isFresh ? currentData : undefined, loading: !isFresh && !isError }
+```
+
+### Why
+
+`isLoading` covers the first load only. The new limit is computed from the old one, so a stale read ends up in the signed amount.
+
+<sub>Source: <a href="examples/general/transactions.md#tx-03-wait-for-the-fresh-read-when-it-sets-an-amount">examples/general/transactions.md#tx-03-wait-for-the-fresh-read-when-it-sets-an-amount</a></sub>
 
 </details>
 
@@ -5049,13 +5143,13 @@ Drift checks for generated code must (1) include `--include-untracked` so newly 
 <a id="web-07"></a>
 ### `WEB-07` Handle the loading tri-state of feature-flag hooks
 
-> **web** · auth · 1 example · ↩ `RL-20260521-001` · `RL-20260522-001` · `RL-20260604-002` · `RL-20260609-004` · `RL-20260818-003` · `RL-20260909-008` · `RL-20260930-005` · `RL-20261021-011` · `RL-20261106-001` · `RL-20260609-005` · `RL-20261117-004` · `RL-20261120-001`
+> **web** · auth · 1 example · ↩ `RL-20260521-001` · `RL-20260522-001` · `RL-20260604-002` · `RL-20260609-004` · `RL-20260818-003` · `RL-20260909-008` · `RL-20260930-005` · `RL-20261021-011` · `RL-20261106-001` · `RL-20260609-005` · `RL-20261117-004` · `RL-20261120-001` · `RL-20261130-002`
 
 **📜 Rule**\
-Flag and gate hooks return `undefined` while config loads; never coerce it with `?? false`. Treat it as still resolving (wait, show a loader, or allow until known), branch on `=== true`/`=== false`, and have callers consume the loading state. A gate escape hatch re-checks `isAuthenticated` so it cannot bypass the gate after sign-in. The flag-off path keeps pre-feature behaviour, and every visible change of an unlaunched feature sits behind its own flag. A guard or redirect into a flagged flow checks every flag the destination needs, or it loops or strands the user.
+Flag and gate hooks return `undefined` while config loads; never coerce it with `?? false`. Treat it as still resolving (wait, show a loader, or allow until known), branch on `=== true`/`=== false`, and have callers consume the loading state. A gate escape hatch re-checks `isAuthenticated` so it cannot bypass the gate after sign-in. The flag-off path keeps pre-feature behaviour, and every visible change of an unlaunched feature sits behind its own flag. A guard or redirect into a flagged flow checks every flag the destination needs, or it loops or strands the user. A flag read where the URL holds no Safe (Workspace pages) is `GLOBAL`, since a per-chain flag would follow the wallet's chain.
 
 **✅ Check**\
-> Did this read a flag or gate hook? If yes, is `undefined` handled as loading rather than false, can a premature decision lose `next`, flash the wrong UI, or bypass the gate, is every visible change behind the flag with the flag-off path unchanged, and does a redirect into the flow check the same flags as its destination?
+> Did this read a flag or gate hook? If yes, is `undefined` handled as loading rather than false, can a premature decision lose `next`, flash the wrong UI, or bypass the gate, is every visible change behind the flag with the flag-off path unchanged, does a redirect into the flow check the same flags as its destination, and is a flag read without a Safe in the URL global?
 
 <details>
 <summary><strong>💡 Example</strong> — <code>examples/general/gateway-hooks.md</code> § <em>web-07-handle-the-loading-tri-state-of-feature-flags</em></summary>

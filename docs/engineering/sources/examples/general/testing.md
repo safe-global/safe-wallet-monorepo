@@ -774,3 +774,47 @@ expect(mockBalances).toHaveBeenLastCalledWith(expect.objectContaining({ safesLoa
 ### Why
 
 A test that renders the child directly, or a mock that ignores its props, proves nothing about the line that connects them.
+
+## TEST-01 — Give an absence its chance to happen
+
+Source: PR #9906 (RL-20261118-009)
+
+### Avoid
+
+```ts
+await new Promise((resolve) => setTimeout(resolve, 50))
+expect(requests).toHaveLength(1) // the poll runs every 15 s
+```
+
+### Prefer
+
+```ts
+await advanceClock(POLLING_INTERVAL * 2)
+expect(requests).toHaveLength(1)
+```
+
+### Why
+
+50 ms of real time cannot show what a 15 second poll does, and a slow runner can even see the wrong moment. Two full intervals on the fake clock fail when the poll keeps running.
+
+## TEST-01 — Assert the state on the open page
+
+Source: PR #9929 (RL-20260331-005)
+
+### Avoid
+
+```ts
+await page.reload() // skips the polling and listeners that keep the page current
+await expect(queue.row(nonce)).toBeVisible() // passes for any status
+```
+
+### Prefer
+
+```ts
+await expect(queue.rows).toHaveCount(1)
+await expect(queue.signatures(nonce)).toHaveAccessibleName('Waiting on others. 1 of 2 signatures')
+```
+
+### Why
+
+A reload hides a page that never updates, and a visible row says nothing about its status or count.

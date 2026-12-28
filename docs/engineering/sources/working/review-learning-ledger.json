@@ -3,18 +3,18 @@
   "state": "closed",
   "coveredClosedAtRange": {
     "start": "2026-02-17T00:00:00Z",
-    "end": "2026-11-27T00:00:00Z"
+    "end": "2026-12-04T00:00:00Z"
   },
   "overlapHours": 2,
   "lastRun": {
     "mode": "compound",
     "repo": "safe-global/safe-wallet-monorepo",
-    "sourceWindowId": "CLOSED-20261119-20261127",
-    "since": "2026-11-19T22:00:00Z",
-    "until": "2026-11-27T00:00:00Z",
-    "prs": 93,
-    "comments": 765,
-    "learnings": 37,
+    "sourceWindowId": "CLOSED-20261126-20261204",
+    "since": "2026-11-26T22:00:00Z",
+    "until": "2026-12-04T00:00:00Z",
+    "prs": 45,
+    "comments": 219,
+    "learnings": 22,
     "fetchedAt": "2026-12-28T15:00:00Z"
   }
 }

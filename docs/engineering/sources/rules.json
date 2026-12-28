@@ -77,7 +77,8 @@
       "RL-20261016-002",
       "RL-20261027-008",
       "RL-20261103-005",
-      "RL-20261119-004"
+      "RL-20261119-004",
+      "RL-20261130-001"
     ]
   },
   {
@@ -239,7 +240,9 @@
       "RL-20261016-001",
       "RL-20261020-001",
       "RL-20261117-003",
-      "RL-20260608-011"
+      "RL-20260608-011",
+      "RL-20261130-004",
+      "RL-20261202-001"
     ]
   },
   {
@@ -301,7 +304,8 @@
       "RL-20260612-005",
       "RL-20260610-003",
       "RL-20260609-009",
-      "RL-20261110-003"
+      "RL-20261110-003",
+      "RL-20261130-005"
     ]
   },
   {
@@ -340,7 +344,8 @@
       "RL-20261103-003",
       "RL-20261103-007",
       "RL-20261106-002",
-      "RL-20261119-003"
+      "RL-20261119-003",
+      "RL-20261130-001"
     ]
   },
   {
@@ -429,8 +434,8 @@
     "project": "general",
     "area": "testing",
     "title": "Assertions must fail on the regression they claim to cover",
-    "rule": "Assertions and fixtures must fail loudly when the behavior or fixture data they rely on disappears, and only then: E2E and component-test helpers assert only what the user sees or the navigation that follows, not implementation details such as a link `href` or `aria-expanded`. A state that a timer sets or resets is asserted on the fake clock, never against the real delay.",
-    "check": "Did this add or update a test assertion? If yes, would it fail if the bug reappeared or fixture data vanished, and keep passing through a refactor that keeps the behavior?",
+    "rule": "Assertions and fixtures must fail loudly when the behavior or fixture data they rely on disappears, and only then: E2E and component-test helpers assert only what the user sees or the navigation that follows, not implementation details such as a link `href` or `aria-expanded`. Timed behaviour is asserted on the fake clock, never against a real delay, and an absence (not called, not shown) only after a positive sign that it had its chance to happen. An E2E journey asserts each action's exact result (status, count) on the open page, not only in the backend or after a reload.",
+    "check": "Did this add or update a test assertion? If yes, would it fail if the bug reappeared or fixture data vanished, keep passing through a refactor that keeps the behavior, and does a journey check the exact result on the page the user sees?",
     "exampleRefs": [
       "examples/general/testing.md#negative-assertions",
       "examples/general/testing.md#test-01-assert-the-specific-behavior-the-description-claims",
@@ -440,7 +445,9 @@
       "examples/general/testing.md#test-01-click-links-without-asserting-their-href",
       "examples/general/testing.md#test-01-check-a-value-is-complete-before-testing-containment",
       "examples/general/testing.md#test-01-flush-async-work-before-a-positive-assertion",
-      "examples/general/testing.md#test-01-helpers-wait-for-what-they-act-on-not-for-an-attribute"
+      "examples/general/testing.md#test-01-helpers-wait-for-what-they-act-on-not-for-an-attribute",
+      "examples/general/testing.md#test-01-give-an-absence-its-chance-to-happen",
+      "examples/general/testing.md#test-01-assert-the-state-on-the-open-page"
     ],
     "reviewLearningIds": [
       "RL-20260217-001",
@@ -474,7 +481,9 @@
       "RL-20261103-008",
       "RL-20261109-003",
       "RL-20261118-009",
-      "RL-20261126-005"
+      "RL-20261126-005",
+      "RL-20261130-003",
+      "RL-20261202-004"
     ]
   },
   {
@@ -518,7 +527,8 @@
       "RL-20261022-005",
       "RL-20261023-006",
       "RL-20261031-001",
-      "RL-20261126-001"
+      "RL-20261126-001",
+      "RL-20261202-002"
     ]
   },
   {
@@ -689,7 +699,8 @@
       "RL-20260407-002",
       "RL-20260422-001",
       "RL-20260612-002",
-      "RL-20261109-002"
+      "RL-20261109-002",
+      "RL-20261202-003"
     ]
   },
   {
@@ -825,10 +836,17 @@
     "project": "general",
     "area": "ci",
     "title": "Release workflows must compute against the pre-change state",
-    "rule": "Release workflows must read previous tags, changelog ranges, and duplicate namespaces before creating the new tag or artifact that changes those queries. A dispatched release runs only from its release branch (`github.ref == 'refs/heads/dev'`), and a marker that a step is done (a cached baseline manifest) is saved only after that step succeeds, so a failed run is redone.",
-    "check": "Did this workflow create a tag, release, changelog, baseline, or artifact? If yes, are previous-state queries computed before the new state is created, can a dispatch from another branch release, and is a done-marker saved only after its step succeeds?",
+    "rule": "Release workflows must read previous tags, changelog ranges, and duplicate namespaces before creating the new tag or artifact that changes those queries. A dispatched release runs only from its release branch (`github.ref == 'refs/heads/dev'`), and a marker that a step is done (a cached baseline manifest) is saved only after that step succeeds, so a failed run is redone. A decision that a build or approval wait can outdate (which tag is latest) is made again right before the write, and runs that move the same marker are serialized.",
+    "check": "Did this workflow create a tag, release, changelog, baseline, or artifact? If yes, are previous-state queries computed before the new state is created, can a dispatch from another branch release, is a done-marker saved only after its step succeeds, and is a decision made before a wait repeated before the write?",
     "exampleRefs": ["examples/general/api-and-packages.md#ci-02-release-only-from-the-release-branch"],
-    "reviewLearningIds": ["RL-20260326-002", "RL-20260326-003", "RL-20260327-001", "RL-20261109-001", "RL-20261110-001"]
+    "reviewLearningIds": [
+      "RL-20260326-002",
+      "RL-20260326-003",
+      "RL-20260327-001",
+      "RL-20261109-001",
+      "RL-20261110-001",
+      "RL-20261202-003"
+    ]
   },
   {
     "id": "MOB-05",
@@ -896,8 +914,8 @@
     "id": "REVIEW-01",
     "area": "review",
     "title": "Keep each PR to one stated scope",
-    "rule": "A PR carries one ticket's worth of change so it can be reviewed, verified, and reverted alone: no unrelated production refactors in CI, tooling, or test-infrastructure PRs, no unrelated UI in a critical fix, and no AI working docs or review screenshots. Port and restore PRs keep behaviour parity and send pre-existing bugs to a separate fix.",
-    "check": "Does this PR contain changes outside its stated scope, or scratch files and review assets? If yes, split or remove them.",
+    "rule": "A PR carries one ticket's worth of change so it can be reviewed, verified, and reverted alone: no unrelated production refactors in CI, tooling, or test-infrastructure PRs, no unrelated UI in a critical fix, and no AI working docs or review screenshots. Port and restore PRs keep behaviour parity and send pre-existing bugs to a separate fix. The title and description, blast radius and risks included, describe the final diff, not the first push.",
+    "check": "Does this PR contain changes outside its stated scope, or scratch files and review assets? If yes, split or remove them. Does the description still match the final diff?",
     "exampleRefs": [],
     "reviewLearningIds": [
       "RL-20260318-004",
@@ -908,7 +926,8 @@
       "RL-20260921-011",
       "RL-20261001-003",
       "RL-20261002-007",
-      "RL-20261019-002"
+      "RL-20261019-002",
+      "RL-20261202-005"
     ],
     "project": "general"
   },
@@ -933,7 +952,8 @@
       "RL-20260311-013",
       "RL-20261015-002",
       "RL-20261118-006",
-      "RL-20261120-002"
+      "RL-20261120-002",
+      "RL-20261202-001"
     ],
     "project": "general"
   },
@@ -1038,13 +1058,14 @@
     "id": "TX-03",
     "area": "transactions",
     "title": "Gate submit on readiness of the data that decides it",
-    "rule": "Block submit until data that sets the on-chain amount or decides whether the action is disabled or warned (token decimals, tx details) has loaded; a `!!data && condition` gate reads as enabled while loading, and a default value silently corrupts the amount. Gate only on data that decides the action. A scoped flow whose SDK or provider is missing throws rather than falling back to the app-wide one, and so does a signing step whose chosen option (payer, gas token) is not ready. A failed read is unknown, not a negative verdict such as \"insufficient balance\", and a failed optional read does not block submit.",
-    "check": "Did this submit path depend on token metadata or other loaded data? If yes, is submission disabled until that data is confirmed loaded, does every gate decide this action, does a missing scoped dependency or chosen option throw instead of falling back, and does a failed read stay unknown?",
+    "rule": "Block submit until data that sets the on-chain amount or decides whether the action is disabled or warned (token decimals, tx details) has loaded; a `!!data && condition` gate reads as enabled while loading, and a default value silently corrupts the amount. Cached data that is being refetched counts as not loaded when it sets an amount. Gate only on data that decides the action. A scoped flow whose SDK or provider is missing throws rather than falling back to the app-wide one, and so does a signing step whose chosen option (payer, gas token) is not ready. A failed read is unknown, not a negative verdict such as \"insufficient balance\", and a failed optional read does not block submit.",
+    "check": "Did this submit path depend on token metadata or other loaded data? If yes, is submission disabled until that data is confirmed loaded and fresh, does every gate decide this action, does a missing scoped dependency or chosen option throw instead of falling back, and does a failed read stay unknown?",
     "exampleRefs": [
       "examples/general/transactions.md#gate-submit-on-token-data-readiness-never-fall-back-to-default-decimals",
       "examples/general/transactions.md#tx-03-throw-when-a-scoped-dependency-is-missing",
       "examples/general/transactions.md#tx-03-refuse-to-sign-when-the-chosen-option-is-not-ready",
-      "examples/general/transactions.md#tx-03-derive-a-warning-from-loaded-data-only"
+      "examples/general/transactions.md#tx-03-derive-a-warning-from-loaded-data-only",
+      "examples/general/transactions.md#tx-03-wait-for-the-fresh-read-when-it-sets-an-amount"
     ],
     "reviewLearningIds": [
       "RL-20260303-002",
@@ -1054,7 +1075,9 @@
       "RL-20260928-003",
       "RL-20261002-002",
       "RL-20261119-002",
-      "RL-20261124-001"
+      "RL-20261124-001",
+      "RL-20261130-004",
+      "RL-20261130-005"
     ],
     "project": "web"
   },
@@ -1202,8 +1225,8 @@
     "id": "WEB-07",
     "area": "auth",
     "title": "Handle the loading tri-state of feature-flag hooks",
-    "rule": "Flag and gate hooks return `undefined` while config loads; never coerce it with `?? false`. Treat it as still resolving (wait, show a loader, or allow until known), branch on `=== true`/`=== false`, and have callers consume the loading state. A gate escape hatch re-checks `isAuthenticated` so it cannot bypass the gate after sign-in. The flag-off path keeps pre-feature behaviour, and every visible change of an unlaunched feature sits behind its own flag. A guard or redirect into a flagged flow checks every flag the destination needs, or it loops or strands the user.",
-    "check": "Did this read a flag or gate hook? If yes, is `undefined` handled as loading rather than false, can a premature decision lose `next`, flash the wrong UI, or bypass the gate, is every visible change behind the flag with the flag-off path unchanged, and does a redirect into the flow check the same flags as its destination?",
+    "rule": "Flag and gate hooks return `undefined` while config loads; never coerce it with `?? false`. Treat it as still resolving (wait, show a loader, or allow until known), branch on `=== true`/`=== false`, and have callers consume the loading state. A gate escape hatch re-checks `isAuthenticated` so it cannot bypass the gate after sign-in. The flag-off path keeps pre-feature behaviour, and every visible change of an unlaunched feature sits behind its own flag. A guard or redirect into a flagged flow checks every flag the destination needs, or it loops or strands the user. A flag read where the URL holds no Safe (Workspace pages) is `GLOBAL`, since a per-chain flag would follow the wallet's chain.",
+    "check": "Did this read a flag or gate hook? If yes, is `undefined` handled as loading rather than false, can a premature decision lose `next`, flash the wrong UI, or bypass the gate, is every visible change behind the flag with the flag-off path unchanged, does a redirect into the flow check the same flags as its destination, and is a flag read without a Safe in the URL global?",
     "exampleRefs": ["examples/general/gateway-hooks.md#web-07-handle-the-loading-tri-state-of-feature-flags"],
     "reviewLearningIds": [
       "RL-20260521-001",
@@ -1217,7 +1240,8 @@
       "RL-20261106-001",
       "RL-20260609-005",
       "RL-20261117-004",
-      "RL-20261120-001"
+      "RL-20261120-001",
+      "RL-20261130-002"
     ],
     "project": "web"
   },
