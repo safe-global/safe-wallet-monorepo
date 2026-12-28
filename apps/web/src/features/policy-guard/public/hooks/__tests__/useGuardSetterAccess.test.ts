@@ -1,10 +1,11 @@
 import { skipToken } from '@reduxjs/toolkit/query'
+import { POLLING_INTERVAL } from '@/config/constants'
+import { initialState as settingsInitialState } from '@/store/settingsSlice'
 import { mockSafeInfo } from '@/tests/mocks/hooks'
-import { fakerChecksummedAddress, renderHook } from '@/tests/test-utils'
+import { act, fakerChecksummedAddress, renderHook } from '@/tests/test-utils'
 import * as setterPolicyApi from '../../../store/setterPolicyApi'
 import { requirePolicy } from '../../services/allowlistConfigurations'
 import { SET_GUARD_SELECTOR } from '../../services/guardExit'
-import { getPolicyEngineAddress } from '../../services/policyEngineDeployments'
 import { useGuardSetterAccess } from '../useGuardSetterAccess'
 
 jest.mock('@/hooks/useSafeInfo')
@@ -12,72 +13,100 @@ jest.mock('@/hooks/useSafeInfo')
 type SetterPolicyQuery = ReturnType<typeof setterPolicyApi.useGetSetterPolicyQuery>
 
 const SEPOLIA = '11155111'
+const CUSTOM_RPC = 'https://custom.rpc'
 const POLICY_GUARD = requirePolicy(SEPOLIA, 'SafePolicyGuard')
+const DENIED = { currentData: requirePolicy(SEPOLIA, 'DenyPolicy') }
+const ALLOWED = { currentData: requirePolicy(SEPOLIA, 'AllowPolicy') }
+const FAILED = { error: new Error('rpc down') }
 const refetch = jest.fn()
 
-const mockAnswer = (answer: { currentData?: string; error?: Error }) =>
+const mockAnswer = (answer: { currentData?: string; error?: Error; isFetching?: boolean }) =>
   jest
     .spyOn(setterPolicyApi, 'useGetSetterPolicyQuery')
-    .mockReturnValue({ refetch, ...answer } as unknown as SetterPolicyQuery)
+    .mockReturnValue({ refetch, isFetching: false, ...answer } as unknown as SetterPolicyQuery)
 
-const accessWithGuard = (guard: string | undefined) => {
-  const safe = mockSafeInfo({ chainId: SEPOLIA, guard: guard ? { value: guard } : null, txHistoryTag: '7' })
-  return { safe, access: renderHook(() => useGuardSetterAccess(SET_GUARD_SELECTOR)).result.current }
+const renderAccess = (transactionGuard: string | undefined = POLICY_GUARD) => {
+  const safe = mockSafeInfo({ chainId: SEPOLIA, txHistoryTag: '7' })
+  const hook = renderHook(() => useGuardSetterAccess(SET_GUARD_SELECTOR, transactionGuard), {
+    initialReduxState: {
+      settings: { ...settingsInitialState, env: { ...settingsInitialState.env, rpc: { [SEPOLIA]: CUSTOM_RPC } } },
+    },
+  })
+  return { safe, ...hook }
+}
+
+const passRereads = (count: number) => {
+  for (let index = 0; index < count; index++) {
+    act(() => jest.advanceTimersByTime(POLLING_INTERVAL))
+  }
 }
 
 describe('useGuardSetterAccess', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ advanceTimers: false })
+    refetch.mockReset()
+  })
+
   afterEach(() => jest.restoreAllMocks())
 
-  it('should, when the policy guard denies the call, refuse it', () => {
-    const query = mockAnswer({ currentData: getPolicyEngineAddress(SEPOLIA, 'DenyPolicy') })
+  it('should ask the policy guard about the call of the Safe to itself, through the custom RPC', () => {
+    const query = mockAnswer(ALLOWED)
 
-    const { safe, access } = accessWithGuard(POLICY_GUARD)
+    const { safe } = renderAccess()
 
-    expect(access).toEqual({ isAllowed: false, isRefused: true, error: undefined, refetch })
     expect(query).toHaveBeenCalledWith({
       chainId: SEPOLIA,
       guardAddress: POLICY_GUARD,
       safeAddress: safe.address.value,
       setterSelector: SET_GUARD_SELECTOR,
       txHistoryTag: '7',
-      customRpc: undefined,
+      customRpc: CUSTOM_RPC,
     })
   })
 
-  it('should, when an applied removal allows the call, allow it', () => {
-    mockAnswer({ currentData: getPolicyEngineAddress(SEPOLIA, 'AllowPolicy') })
+  it.each([
+    ['the policy guard denies the call', DENIED, 'refused'],
+    ['an applied removal allows the call', ALLOWED, 'allowed'],
+    ['the policy guard has not answered', { isFetching: true }, 'checking'],
+    ['the read fails', FAILED, 'failed'],
+    ['a failed read runs again', { ...FAILED, isFetching: true }, 'checking'],
+    ['a new read fails after an answer', { ...DENIED, ...FAILED }, 'refused'],
+  ])('should, when %s, answer accordingly', (_, answer, status) => {
+    mockAnswer(answer)
 
-    const { access } = accessWithGuard(POLICY_GUARD)
-
-    expect(access).toEqual({ isAllowed: true, isRefused: false, error: undefined, refetch })
+    expect(renderAccess().result.current).toEqual({ status, refetch })
   })
 
-  it('should, while the policy guard has not answered, neither allow nor refuse the call', () => {
-    mockAnswer({})
+  it('should, when a refusal came from a node behind the applied removal, read again and allow the call', () => {
+    mockAnswer(DENIED)
+    refetch.mockImplementation(() => mockAnswer(ALLOWED))
+    const { result } = renderAccess()
+    expect(result.current.status).toBe('refused')
 
-    const { access } = accessWithGuard(POLICY_GUARD)
+    passRereads(1)
 
-    expect(access).toEqual({ isAllowed: false, isRefused: false, error: undefined, refetch })
+    expect(result.current.status).toBe('allowed')
   })
 
-  it('should, when the read fails, not allow the call and return the error', () => {
-    const error = new Error('rpc down')
-    mockAnswer({ error })
+  it.each([
+    ['refusal', DENIED],
+    ['failure', FAILED],
+  ])('should, when a %s lasts, stop reading after three more reads', (_, answer) => {
+    mockAnswer(answer)
+    renderAccess()
 
-    const { access } = accessWithGuard(POLICY_GUARD)
+    passRereads(5)
 
-    expect(access).toEqual({ isAllowed: false, isRefused: false, error, refetch })
+    expect(refetch).toHaveBeenCalledTimes(3)
   })
 
   it.each([
     ['another guard', fakerChecksummedAddress()],
-    ['no guard', undefined],
+    ['no guard', ''],
   ])('should, when the Safe has %s, allow the call without a read', (_, guard) => {
     const query = mockAnswer({})
 
-    const { access } = accessWithGuard(guard)
-
-    expect(access.isAllowed).toBe(true)
+    expect(renderAccess(guard).result.current.status).toBe('allowed')
     expect(query).toHaveBeenCalledWith(skipToken)
   })
 })

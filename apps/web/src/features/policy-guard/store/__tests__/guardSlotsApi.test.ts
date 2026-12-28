@@ -1,8 +1,6 @@
 import type { JsonRpcProvider } from 'ethers'
-import { apiSliceWithChainsConfig, chainsAdapter, chainsInitialState } from '@safe-global/store/gateway'
-import { CONFIG_SERVICE_KEY } from '@/config/constants'
-import { makeStore } from '@/store'
 import { chainBuilder } from '@/tests/builders/chains'
+import { makeStoreWithChains } from '@/tests/storeWithChains'
 import { getReadOnlyProvider } from '@/hooks/wallets/getReadOnlyProvider'
 import { GUARD_STORAGE_SLOT, MODULE_GUARD_STORAGE_SLOT } from '../../public/constants'
 import { guardSlotsApi } from '../guardSlotsApi'
@@ -16,22 +14,10 @@ const SAFE = '0x3333333333333333333333333333333333333333'
 const slotOf = (address: string) => `0x${'0'.repeat(24)}${address.slice(2).toLowerCase()}`
 const sepolia = chainBuilder().with({ chainId: '11155111' }).build()
 
-const setupStore = async (chains = [sepolia]) => {
-  const store = makeStore()
-  await store.dispatch(
-    apiSliceWithChainsConfig.util.upsertQueryData(
-      'getChainsConfigV2',
-      CONFIG_SERVICE_KEY,
-      chainsAdapter.setAll(chainsInitialState, chains),
-    ),
-  )
-  return store
-}
-
 const mockStorage = (getStorage: jest.Mock) =>
   mockGetProvider.mockResolvedValue({ getStorage } as unknown as JsonRpcProvider)
 
-const read = (store: Awaited<ReturnType<typeof setupStore>>, txHistoryTag = '1') =>
+const read = (store: Awaited<ReturnType<typeof makeStoreWithChains>>, txHistoryTag = '1') =>
   store.dispatch(
     guardSlotsApi.endpoints.getGuardSlots.initiate({ chainId: '11155111', safeAddress: SAFE, txHistoryTag }),
   )
@@ -40,7 +26,7 @@ describe('guardSlotsApi.getGuardSlots', () => {
   beforeEach(() => mockGetProvider.mockReset())
 
   it('reads both guard slots of the Safe', async () => {
-    const store = await setupStore()
+    const store = await makeStoreWithChains([sepolia])
     const getStorage = jest.fn().mockResolvedValue(slotOf(GUARD))
     mockStorage(getStorage)
     await expect(read(store).unwrap()).resolves.toEqual({ txGuard: GUARD, moduleGuard: GUARD })
@@ -49,7 +35,7 @@ describe('guardSlotsApi.getGuardSlots', () => {
   })
 
   it('reads through the custom RPC given in the args', async () => {
-    const store = await setupStore()
+    const store = await makeStoreWithChains([sepolia])
     mockStorage(jest.fn().mockResolvedValue(slotOf(GUARD)))
     await store
       .dispatch(
@@ -65,7 +51,7 @@ describe('guardSlotsApi.getGuardSlots', () => {
   })
 
   it('reads again when the custom RPC changes', async () => {
-    const store = await setupStore()
+    const store = await makeStoreWithChains([sepolia])
     const getStorage = jest.fn().mockResolvedValue(slotOf(GUARD))
     mockStorage(getStorage)
     const args = { chainId: '11155111', safeAddress: SAFE, txHistoryTag: '1' }
@@ -77,7 +63,7 @@ describe('guardSlotsApi.getGuardSlots', () => {
   })
 
   it('reads once for many subscribers of the same Safe', async () => {
-    const store = await setupStore()
+    const store = await makeStoreWithChains([sepolia])
     const getStorage = jest.fn().mockResolvedValue(slotOf(GUARD))
     mockStorage(getStorage)
     await Promise.all([read(store).unwrap(), read(store).unwrap(), read(store).unwrap()])
@@ -85,7 +71,7 @@ describe('guardSlotsApi.getGuardSlots', () => {
   })
 
   it('reads again after the Safe executes a transaction', async () => {
-    const store = await setupStore()
+    const store = await makeStoreWithChains([sepolia])
     const getStorage = jest.fn().mockResolvedValue(slotOf(GUARD))
     mockStorage(getStorage)
     await read(store, '1').unwrap()
@@ -94,26 +80,26 @@ describe('guardSlotsApi.getGuardSlots', () => {
   })
 
   it('returns an error when the chain has no RPC', async () => {
-    const store = await setupStore()
+    const store = await makeStoreWithChains([sepolia])
     mockGetProvider.mockResolvedValue(undefined)
     await expect(read(store).unwrap()).rejects.toBeInstanceOf(Error)
   })
 
   it('returns an error when the chain config is missing', async () => {
-    const store = await setupStore([])
+    const store = await makeStoreWithChains([])
     await expect(read(store).unwrap()).rejects.toBeInstanceOf(Error)
     expect(mockGetProvider).not.toHaveBeenCalled()
   })
 
   it('returns the read error', async () => {
-    const store = await setupStore()
+    const store = await makeStoreWithChains([sepolia])
     const rpcError = new Error('rpc down')
     mockStorage(jest.fn().mockRejectedValue(rpcError))
     await expect(read(store).unwrap()).rejects.toBe(rpcError)
   })
 
   it('keeps the previous error on the entry while it is read again', async () => {
-    const store = await setupStore()
+    const store = await makeStoreWithChains([sepolia])
     const rpcError = new Error('rpc down')
     let resolveRetry: (value: string) => void = () => {}
     const retried = new Promise<string>((resolve) => (resolveRetry = resolve))

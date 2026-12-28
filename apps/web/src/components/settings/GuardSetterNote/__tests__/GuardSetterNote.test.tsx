@@ -1,29 +1,36 @@
-import userEvent from '@testing-library/user-event'
+import { faker } from '@faker-js/faker'
+import { useCurrentSpaceId } from '@/features/spaces/public/hooks/useCurrentSpaceId'
+import * as useChains from '@/hooks/useChains'
 import { render, screen } from '@/tests/test-utils'
 import GuardSetterNote from '..'
 
-const NOTE = 'This Safe account has an active allowlist. Remove the allowlist on the Policies page first.'
+jest.mock('@/features/spaces/public/hooks/useCurrentSpaceId')
+
+const SPACE_ID = faker.string.uuid()
+
+const renderRefused = ({ spaceId, isPoliciesEnabled }: { spaceId: string | null; isPoliciesEnabled: boolean }) => {
+  jest.mocked(useCurrentSpaceId).mockReturnValue(spaceId)
+  jest.spyOn(useChains, 'useHasFeature').mockReturnValue(isPoliciesEnabled)
+  render(<GuardSetterNote status="refused" refetch={jest.fn()} />)
+}
 
 describe('GuardSetterNote', () => {
-  it('should, when the guard refuses the removal, point to the Policies page', () => {
-    render(<GuardSetterNote isAllowed={false} isRefused refetch={jest.fn()} />)
+  it('should, when the Workspace is known, link to its Policies page', () => {
+    renderRefused({ spaceId: SPACE_ID, isPoliciesEnabled: true })
 
-    expect(screen.getByText(NOTE)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Policies page' })).toHaveAttribute(
+      'href',
+      `/spaces/policies?spaceId=${SPACE_ID}`,
+    )
   })
 
-  it('should, when the check fails, show the error and check again on retry', async () => {
-    const refetch = jest.fn()
-    render(<GuardSetterNote isAllowed={false} isRefused={false} error={new Error('rpc down')} refetch={refetch} />)
+  it.each([
+    ['the Workspace is not known', { spaceId: null, isPoliciesEnabled: true }],
+    ['the Policies page is off', { spaceId: SPACE_ID, isPoliciesEnabled: false }],
+  ])('should, when %s, name the page without a link', (_, setup) => {
+    renderRefused(setup)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
-
-    expect(screen.getByText('Failed to check whether the guard can be removed')).toBeInTheDocument()
-    expect(refetch).toHaveBeenCalledTimes(1)
-  })
-
-  it('should, when the removal is allowed, render nothing', () => {
-    const { container } = render(<GuardSetterNote isAllowed isRefused={false} refetch={jest.fn()} />)
-
-    expect(container).toBeEmptyDOMElement()
+    expect(screen.getByText(/Policies page/)).toBeInTheDocument()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 })

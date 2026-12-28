@@ -15,8 +15,8 @@ import DeleteIcon from '@/public/images/common/delete.svg'
 const ModuleGuard = () => {
   const { safe } = useSafeInfo()
   const { setTxFlow } = useContext(TxModalContext)
-  const { isSupported, moduleGuard, isLoading, error, refetch } = useModuleGuard()
-  const setModuleGuardAccess = useGuardSetterAccess(SET_MODULE_GUARD_SELECTOR)
+  const { isSupported, transactionGuard, moduleGuard, isLoading, error, refetch } = useModuleGuard()
+  const setModuleGuardAccess = useGuardSetterAccess(SET_MODULE_GUARD_SELECTOR, transactionGuard)
 
   if (!isSupported) {
     return null
@@ -38,7 +38,7 @@ const ModuleGuard = () => {
                 variant="ghost"
                 size="icon-sm"
                 onClick={() => setTxFlow(<RemoveModuleGuardFlow address={moduleGuard} />)}
-                disabled={!isOk || !setModuleGuardAccess.isAllowed}
+                disabled={!isOk || setModuleGuardAccess.status !== 'allowed'}
                 title="Remove module guard"
               >
                 <DeleteIcon className="size-4 text-destructive" />

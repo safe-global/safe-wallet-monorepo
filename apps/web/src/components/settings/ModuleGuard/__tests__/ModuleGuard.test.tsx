@@ -14,31 +14,40 @@ jest.mock('@/components/common/CheckWallet')
 jest.mock('@/features/policy-guard/public/hooks/useModuleGuard')
 jest.mock('@/features/policy-guard/public/hooks/useGuardSetterAccess')
 
+const GUARD_SETTER_NOTE = {
+  refused: /The policy guard refuses this removal/,
+  checking: 'Checking whether the guard can be removed…',
+  failed: 'Failed to check whether the guard can be removed',
+}
+
 describe('ModuleGuard', () => {
   beforeEach(() => {
-    jest.mocked(useGuardSetterAccess).mockReturnValue({ isAllowed: true, isRefused: false, refetch: jest.fn() })
+    jest.mocked(useGuardSetterAccess).mockReturnValue({ status: 'allowed', refetch: jest.fn() })
   })
 
-  it('should, when the policy guard refuses the call, disable the delete button and say why', () => {
-    mockSafeInfo({ chainId: '11155111' })
-    jest.mocked(CheckWallet).mockImplementation(({ children }) => children(true))
-    jest.mocked(useModuleGuard).mockReturnValue({
-      isSupported: true,
-      moduleGuard: fakerChecksummedAddress(),
-      isLoading: false,
-      error: undefined,
-      refetch: jest.fn(),
-    })
-    jest.mocked(useGuardSetterAccess).mockReturnValue({ isAllowed: false, isRefused: true, refetch: jest.fn() })
+  it.each(['refused', 'checking', 'failed'] as const)(
+    'should, when the check of the transaction guard is %s, disable the delete button and say why',
+    (status) => {
+      const transactionGuard = fakerChecksummedAddress()
+      mockSafeInfo({ chainId: '11155111' })
+      jest.mocked(CheckWallet).mockImplementation(({ children }) => children(true))
+      jest.mocked(useModuleGuard).mockReturnValue({
+        isSupported: true,
+        transactionGuard,
+        moduleGuard: fakerChecksummedAddress(),
+        isLoading: false,
+        error: undefined,
+        refetch: jest.fn(),
+      })
+      jest.mocked(useGuardSetterAccess).mockReturnValue({ status, refetch: jest.fn() })
 
-    render(<ModuleGuard />)
+      render(<ModuleGuard />)
 
-    expect(screen.getByRole('button', { name: 'Remove module guard' })).toBeDisabled()
-    expect(
-      screen.getByText('This Safe account has an active allowlist. Remove the allowlist on the Policies page first.'),
-    ).toBeInTheDocument()
-    expect(useGuardSetterAccess).toHaveBeenCalledWith(SET_MODULE_GUARD_SELECTOR)
-  })
+      expect(screen.getByRole('button', { name: 'Remove module guard' })).toBeDisabled()
+      expect(screen.getByText(GUARD_SETTER_NOTE[status])).toBeInTheDocument()
+      expect(useGuardSetterAccess).toHaveBeenCalledWith(SET_MODULE_GUARD_SELECTOR, transactionGuard)
+    },
+  )
 
   it('should, when the Safe has a module guard, show the address of the module guard', () => {
     const moduleGuard = fakerChecksummedAddress()

@@ -1,23 +1,18 @@
 import type { ReactElement } from 'react'
-import InlineRetryError from '@safe-global/views/components/common/InlineRetryError'
-import { Typography } from '@safe-global/views/components/ui/typography'
+import { FEATURES } from '@safe-global/utils/utils/chains'
+import GuardSetterNoteView from '@safe-global/views/components/settings/GuardSetterNote'
+import { AppRoutes } from '@/config/routes'
 import type { GuardSetterAccess } from '@/features/policy-guard/public/hooks/useGuardSetterAccess'
+import { useCurrentSpaceId } from '@/features/spaces/public/hooks/useCurrentSpaceId'
+import { useHasFeature } from '@/hooks/useChains'
 
-/** Why a guard of the Safe can't be removed now. */
-const GuardSetterNote = ({ isRefused, error, refetch }: GuardSetterAccess): ReactElement | null => {
-  if (error) {
-    return (
-      <div className="mt-2">
-        <InlineRetryError message="Failed to check whether the guard can be removed" onRetry={refetch} />
-      </div>
-    )
-  }
+const GuardSetterNote = ({ status, refetch }: GuardSetterAccess): ReactElement => {
+  const spaceId = useCurrentSpaceId()
+  const isPoliciesEnabled = useHasFeature(FEATURES.POLICIES)
+  const policiesHref =
+    spaceId && isPoliciesEnabled ? { pathname: AppRoutes.spaces.policies, query: { spaceId } } : undefined
 
-  return isRefused ? (
-    <Typography variant="paragraph-small" color="muted" className="mt-2 block">
-      This Safe account has an active allowlist. Remove the allowlist on the Policies page first.
-    </Typography>
-  ) : null
+  return <GuardSetterNoteView status={status} onRetry={refetch} policiesHref={policiesHref} />
 }
 
 export default GuardSetterNote

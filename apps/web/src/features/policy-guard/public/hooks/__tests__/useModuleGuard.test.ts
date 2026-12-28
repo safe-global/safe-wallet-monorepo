@@ -42,7 +42,8 @@ describe('useModuleGuard', () => {
     })
   })
 
-  it('should, when the module guard slot holds the zero address, return no module guard', () => {
+  it('should, when only the module guard slot holds the zero address, return just the transaction guard', () => {
+    const transactionGuard = fakerChecksummedAddress()
     const safe = extendedSafeInfoBuilder().with({ version: '1.5.0' }).build()
     jest.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe,
@@ -52,7 +53,7 @@ describe('useModuleGuard', () => {
       safeError: undefined,
     })
     jest.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
-      currentData: { txGuard: fakerChecksummedAddress(), moduleGuard: ZERO_ADDRESS },
+      currentData: { txGuard: transactionGuard, moduleGuard: ZERO_ADDRESS },
       isFetching: false,
       refetch: jest.fn(),
     } as unknown as GuardSlotsQuery)
@@ -60,6 +61,7 @@ describe('useModuleGuard', () => {
     const { result } = renderHook(() => useModuleGuard())
 
     expect(result.current.isSupported).toBe(true)
+    expect(result.current.transactionGuard).toBe(transactionGuard)
     expect(result.current.moduleGuard).toBeUndefined()
     expect(result.current.isLoading).toBe(false)
     expect(result.current.error).toBeUndefined()

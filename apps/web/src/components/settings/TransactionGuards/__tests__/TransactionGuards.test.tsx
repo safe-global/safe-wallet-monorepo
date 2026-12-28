@@ -18,6 +18,11 @@ jest.mock('@/components/common/CheckWallet', () => ({
 jest.mock('@/features/policy-guard/public/hooks/useGuardSetterAccess')
 
 const MOCK_GUARD = zeroPadValue('0x01', 20)
+const GUARD_SETTER_NOTE = {
+  refused: /The policy guard refuses this removal/,
+  checking: 'Checking whether the guard can be removed…',
+  failed: 'Failed to check whether the guard can be removed',
+}
 const EMPTY_LABEL = 'No transaction guard set'
 
 describe('TransactionGuards', () => {
@@ -33,7 +38,7 @@ describe('TransactionGuards', () => {
     })
 
   beforeEach(() => {
-    jest.mocked(useGuardSetterAccess).mockReturnValue({ isAllowed: true, isRefused: false, refetch: jest.fn() })
+    jest.mocked(useGuardSetterAccess).mockReturnValue({ status: 'allowed', refetch: jest.fn() })
   })
 
   it('should, when the guard can be removed, open the flow that removes it', async () => {
@@ -52,27 +57,19 @@ describe('TransactionGuards', () => {
     )
   })
 
-  it('should, when the policy guard refuses the call, disable the delete button and say why', () => {
-    mockSafeWithGuard()
-    jest.mocked(useGuardSetterAccess).mockReturnValue({ isAllowed: false, isRefused: true, refetch: jest.fn() })
+  it.each(['refused', 'checking', 'failed'] as const)(
+    'should, when the check of the guard is %s, disable the delete button and say why',
+    (status) => {
+      mockSafeWithGuard()
+      jest.mocked(useGuardSetterAccess).mockReturnValue({ status, refetch: jest.fn() })
 
-    render(<TransactionGuards />)
+      render(<TransactionGuards />)
 
-    expect(screen.getByRole('button', { name: 'Remove transaction guard' })).toBeDisabled()
-    expect(
-      screen.getByText('This Safe account has an active allowlist. Remove the allowlist on the Policies page first.'),
-    ).toBeInTheDocument()
-    expect(useGuardSetterAccess).toHaveBeenCalledWith(SET_GUARD_SELECTOR)
-  })
-
-  it('should, while the policy guard has not answered, disable the delete button', () => {
-    mockSafeWithGuard()
-    jest.mocked(useGuardSetterAccess).mockReturnValue({ isAllowed: false, isRefused: false, refetch: jest.fn() })
-
-    render(<TransactionGuards />)
-
-    expect(screen.getByRole('button', { name: 'Remove transaction guard' })).toBeDisabled()
-  })
+      expect(screen.getByRole('button', { name: 'Remove transaction guard' })).toBeDisabled()
+      expect(screen.getByText(GUARD_SETTER_NOTE[status])).toBeInTheDocument()
+      expect(useGuardSetterAccess).toHaveBeenCalledWith(SET_GUARD_SELECTOR, MOCK_GUARD)
+    },
+  )
 
   it('should render placeholder label without an tx guard', async () => {
     jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({

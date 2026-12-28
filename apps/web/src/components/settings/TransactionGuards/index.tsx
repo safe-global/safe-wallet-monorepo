@@ -24,7 +24,7 @@ const NoTransactionGuard = () => {
 
 const GuardDisplay = ({ guardAddress, chainId }: { guardAddress: string; chainId: string }) => {
   const { setTxFlow } = useContext(TxModalContext)
-  const setGuardAccess = useGuardSetterAccess(SET_GUARD_SELECTOR)
+  const setGuardAccess = useGuardSetterAccess(SET_GUARD_SELECTOR, guardAddress)
 
   return (
     <>
@@ -36,7 +36,7 @@ const GuardDisplay = ({ guardAddress, chainId }: { guardAddress: string; chainId
               variant="ghost"
               size="icon-sm"
               onClick={() => setTxFlow(<RemoveGuardFlow address={guardAddress} />)}
-              disabled={!isOk || !setGuardAccess.isAllowed}
+              disabled={!isOk || setGuardAccess.status !== 'allowed'}
               title="Remove transaction guard"
             >
               <DeleteIcon className="size-4 text-destructive" />

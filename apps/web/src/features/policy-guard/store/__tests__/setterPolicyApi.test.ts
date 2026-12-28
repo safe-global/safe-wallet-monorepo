@@ -1,9 +1,7 @@
-import { AbiCoder, type JsonRpcProvider } from 'ethers'
-import { apiSliceWithChainsConfig, chainsAdapter, chainsInitialState } from '@safe-global/store/gateway'
-import { CONFIG_SERVICE_KEY } from '@/config/constants'
+import { AbiCoder, Interface, type JsonRpcProvider } from 'ethers'
 import { getReadOnlyProvider } from '@/hooks/wallets/getReadOnlyProvider'
-import { makeStore } from '@/store'
 import { chainBuilder } from '@/tests/builders/chains'
+import { makeStoreWithChains } from '@/tests/storeWithChains'
 import { fakerChecksummedAddress } from '@/tests/test-utils'
 import { SET_GUARD_SELECTOR } from '../../public/services/guardExit'
 import { setterPolicyApi, type SetterPolicyArgs } from '../setterPolicyApi'
@@ -11,24 +9,15 @@ import { setterPolicyApi, type SetterPolicyArgs } from '../setterPolicyApi'
 jest.mock('@/hooks/wallets/getReadOnlyProvider', () => ({ getReadOnlyProvider: jest.fn() }))
 
 const SEPOLIA = '11155111'
+const sepolia = chainBuilder().with({ chainId: SEPOLIA }).build()
+const GET_POLICY = new Interface(['function getPolicy(address,address,bytes,uint8)'])
 const args: SetterPolicyArgs = {
   chainId: SEPOLIA,
   guardAddress: fakerChecksummedAddress(),
   safeAddress: fakerChecksummedAddress(),
   setterSelector: SET_GUARD_SELECTOR,
   txHistoryTag: '1',
-}
-
-const setupStore = async () => {
-  const store = makeStore()
-  await store.dispatch(
-    apiSliceWithChainsConfig.util.upsertQueryData(
-      'getChainsConfigV2',
-      CONFIG_SERVICE_KEY,
-      chainsAdapter.setAll(chainsInitialState, [chainBuilder().with({ chainId: SEPOLIA }).build()]),
-    ),
-  )
-  return store
+  customRpc: 'https://custom.rpc',
 }
 
 const mockAnswer = (policy: string) => {
@@ -38,18 +27,23 @@ const mockAnswer = (policy: string) => {
 }
 
 describe('setterPolicyApi.getSetterPolicy', () => {
-  it('should return the policy that the guard answers', async () => {
-    const store = await setupStore()
+  it('should ask the guard through the custom RPC and return the policy that it answers', async () => {
+    const store = await makeStoreWithChains([sepolia])
     const policy = fakerChecksummedAddress()
-    mockAnswer(policy)
+    const call = mockAnswer(policy)
 
     const result = store.dispatch(setterPolicyApi.endpoints.getSetterPolicy.initiate(args))
 
     await expect(result.unwrap()).resolves.toBe(policy)
+    expect(getReadOnlyProvider).toHaveBeenCalledWith(sepolia, 'https://custom.rpc')
+    expect(call).toHaveBeenCalledWith({
+      to: args.guardAddress,
+      data: GET_POLICY.encodeFunctionData('getPolicy', [args.safeAddress, args.safeAddress, SET_GUARD_SELECTOR, 0]),
+    })
   })
 
   it('should read again, when the Safe has a new transaction', async () => {
-    const store = await setupStore()
+    const store = await makeStoreWithChains([sepolia])
     const call = mockAnswer(fakerChecksummedAddress())
 
     await store.dispatch(setterPolicyApi.endpoints.getSetterPolicy.initiate(args)).unwrap()
