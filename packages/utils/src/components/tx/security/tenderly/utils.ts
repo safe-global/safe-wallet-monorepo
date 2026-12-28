@@ -6,6 +6,7 @@ import {
   TENDERLY_PROJECT_NAME,
   TENDERLY_SIMULATE_ENDPOINT_URL,
 } from '@safe-global/utils/config/constants'
+import { isPolicyGuardOnChain } from '@safe-global/utils/services/policy-guard/policyGuardDeployments'
 import { FEATURES, hasFeature } from '@safe-global/utils/utils/chains'
 import type { NestedTxStatus } from '@safe-global/utils/components/tx/security/tenderly/types'
 import {
@@ -207,9 +208,11 @@ const getNonceOverwrite = (params: SimulationTxParams): number | undefined => {
     return txNonce
   }
 }
-const getGuardOverwrite = (params: SimulationTxParams): string | undefined => {
-  const hasGuard = params.safe.guard?.value !== undefined && params.safe.guard.value !== ZERO_ADDRESS
-  if (hasGuard) {
+// The policy guard decides whether the transaction executes, so the simulation runs with it; other guards come off
+const getGuardOverwrite = ({ safe }: SimulationTxParams): string | undefined => {
+  const guard = safe.guard?.value
+  const hasGuard = guard !== undefined && guard !== ZERO_ADDRESS
+  if (hasGuard && !isPolicyGuardOnChain(safe.chainId, guard)) {
     return ZERO_ADDRESS
   }
 }

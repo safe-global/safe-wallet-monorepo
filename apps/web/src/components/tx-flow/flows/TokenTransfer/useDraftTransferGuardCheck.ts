@@ -9,7 +9,7 @@ import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/c
 import type { TokenTransferParams } from '@safe-global/views/components/tx-flow/flows/TokenTransfer/types'
 import { useHasFeature } from '@/hooks/useChains'
 import useSafeInfo from '@/hooks/useSafeInfo'
-import { isPolicyGuardOnChain } from '@/features/policy-guard/public/services/policyEngineDeployments'
+import { isPolicyGuardOnChain } from '@safe-global/utils/services/policy-guard/policyGuardDeployments'
 import { useSafeShieldForDraftTx } from '@/features/safe-shield/public/hooks/useSafeShield'
 import { createMultiTokenTransferParams } from '@/services/tx/tokenTransferParams'
 import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
