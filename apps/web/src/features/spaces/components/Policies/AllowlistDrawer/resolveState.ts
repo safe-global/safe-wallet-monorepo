@@ -32,9 +32,9 @@ import {
   APPLY_OR_CANCEL_SIGNER_HELPER,
   APPLY_EXECUTED_LINE,
   APPLY_SIGNER_HELPER,
-  GUARD_REMOVAL_BANNER_LINE,
+  guardRemovalBannerLine,
   GUARD_REMOVAL_BANNER_TITLE,
-  GUARD_REMOVAL_PENDING_BANNER_TITLE,
+  guardRemovalPendingBannerTitle,
   GUARD_REMOVED_LINE,
   REMOVE_GUARD_CONNECT_HELPER,
   REMOVE_GUARD_NOT_A_SIGNER_HELPER,
@@ -43,7 +43,6 @@ import {
   PARTLY_ENABLED_BANNER_TITLE,
   partlyEnabledBannerLine,
   PARTLY_ENABLED_REMOVE_HELPER,
-  PARTLY_ENABLED_REMOVE_GUARD_HELPER,
   REMOVE_CONNECT_HELPER,
   NOT_A_SIGNER_REMOVE_HELPER,
   CANCEL_BANNER_TITLE,
@@ -133,10 +132,10 @@ export type UnenforcedAllowlistDrawerState = {
   bannerLine2: string
 }
 
-/** The guard holds one slot, and the way out is to remove what is there. */
+/** The guard holds one slot, and the way out is to remove the allowlist, which deletes its rules before the guard. */
 export type PartlyEnabledAllowlistDrawerState = {
   kind: 'unenforced'
-  action: 'remove' | 'remove-guard' | 'connect'
+  action: 'remove' | 'connect'
   disabled: boolean
   helper?: string
   bannerTitle: string
@@ -209,35 +208,11 @@ const UNENFORCED_STATE: UnenforcedAllowlistDrawerState = {
   bannerLine2: UNENFORCED_BANNER_LINE,
 }
 
-type PartlyEnabledExit = {
-  action: 'remove' | 'remove-guard'
-  helper: string
-  connectHelper: string
-  notASignerHelper: string
-}
-
-// In the transaction slot the guard checks the owners, so only a removal request passes; in the module slot it does not.
-const PARTLY_ENABLED_EXIT: Record<GuardSlotName, PartlyEnabledExit> = {
-  module: {
-    action: 'remove',
-    helper: PARTLY_ENABLED_REMOVE_HELPER,
-    connectHelper: REMOVE_CONNECT_HELPER,
-    notASignerHelper: NOT_A_SIGNER_REMOVE_HELPER,
-  },
-  transaction: {
-    action: 'remove-guard',
-    helper: PARTLY_ENABLED_REMOVE_GUARD_HELPER,
-    connectHelper: REMOVE_GUARD_CONNECT_HELPER,
-    notASignerHelper: REMOVE_GUARD_NOT_A_SIGNER_HELPER,
-  },
-}
-
 const resolvePartlyEnabled = (
   missingSlot: GuardSlotName,
   viewer: Viewer,
   isChangeInProgress: boolean,
 ): PartlyEnabledAllowlistDrawerState => {
-  const exit = PARTLY_ENABLED_EXIT[missingSlot]
   const base = {
     kind: 'unenforced',
     bannerTitle: PARTLY_ENABLED_BANNER_TITLE,
@@ -245,16 +220,16 @@ const resolvePartlyEnabled = (
   } as const
 
   if (isChangeInProgress) {
-    return { ...base, action: exit.action, disabled: true, helper: CHANGE_IN_PROGRESS_HELPER }
+    return { ...base, action: 'remove', disabled: true, helper: CHANGE_IN_PROGRESS_HELPER }
   }
   if (!viewer.address) {
-    return { ...base, action: 'connect', disabled: false, helper: exit.connectHelper }
+    return { ...base, action: 'connect', disabled: false, helper: REMOVE_CONNECT_HELPER }
   }
   if (cannotStartTransaction(viewer)) {
-    return { ...base, action: exit.action, disabled: true, helper: reasonOnceKnown(viewer, exit.notASignerHelper) }
+    return { ...base, action: 'remove', disabled: true, helper: reasonOnceKnown(viewer, NOT_A_SIGNER_REMOVE_HELPER) }
   }
 
-  return { ...base, action: exit.action, disabled: false, helper: exit.helper }
+  return { ...base, action: 'remove', disabled: false, helper: PARTLY_ENABLED_REMOVE_HELPER }
 }
 
 const resolveUnenforced = (
@@ -264,11 +239,14 @@ const resolveUnenforced = (
 ): UnenforcedAllowlistDrawerState | PartlyEnabledAllowlistDrawerState =>
   missingGuardSlot ? resolvePartlyEnabled(missingGuardSlot, viewer, isChangeInProgress) : UNENFORCED_STATE
 
-const resolveRemoveGuard = (viewer: Viewer): RemoveGuardDrawerState => {
+const resolveRemoveGuard = (
+  viewer: Viewer,
+  missingGuardSlot: AllowlistPolicy['missingGuardSlot'],
+): RemoveGuardDrawerState => {
   const base = {
     kind: 'remove-guard',
     bannerTitle: GUARD_REMOVAL_BANNER_TITLE,
-    bannerLine2: GUARD_REMOVAL_BANNER_LINE,
+    bannerLine2: guardRemovalBannerLine(missingGuardSlot),
   } as const
 
   if (!viewer.address) {
@@ -369,7 +347,9 @@ const pendingBannerTitle = (policy: PendingAllowlistPolicy): string => {
     return CANCEL_BANNER_TITLE[delayedChangeOf(policy.operation)]
   }
 
-  return policy.step === 'remove-guard' ? GUARD_REMOVAL_PENDING_BANNER_TITLE : PENDING_BANNER_TITLE[policy.operation]
+  return policy.step === 'remove-guard'
+    ? guardRemovalPendingBannerTitle(policy.missingGuardSlot)
+    : PENDING_BANNER_TITLE[policy.operation]
 }
 
 const pendingExecuteLine = (policy: PendingAllowlistPolicy): string =>
@@ -490,7 +470,7 @@ export const resolveAllowlistDrawerState = (
   }
 
   if (policy.awaitingGuardRemoval) {
-    return resolveRemoveGuard(viewer)
+    return resolveRemoveGuard(viewer, policy.missingGuardSlot)
   }
   if (policy.scheduledChange) {
     return resolveScheduled(policy.scheduledChange, viewer, nowMs)

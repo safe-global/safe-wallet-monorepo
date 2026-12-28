@@ -144,16 +144,18 @@ describe('existingAllowlists', () => {
   })
 
   describe('findPartlyEnabledAllowlist', () => {
-    it('should, when the guard of the allowlist lacks the module slot, return it', () => {
-      const partlyEnabled = onSafe(mockPartlyEnabledAllowlist('module'))
+    it.each(['module', 'transaction'] as const)(
+      'should, when its guard lacks the %s slot, return it',
+      (missingSlot) => {
+        const partlyEnabled = onSafe(mockPartlyEnabledAllowlist(missingSlot))
 
-      expect(findPartlyEnabledAllowlist([onSafe(mockActiveSpendingLimit()), partlyEnabled], SAFE, Date.now())).toBe(
-        partlyEnabled,
-      )
-    })
+        expect(findPartlyEnabledAllowlist([onSafe(mockActiveSpendingLimit()), partlyEnabled], SAFE, Date.now())).toBe(
+          partlyEnabled,
+        )
+      },
+    )
 
     it.each([
-      ['its guard lacks the transaction slot', () => mockPartlyEnabledAllowlist('transaction')],
       ['it is enforced', mockActiveAllowlist],
       ['no slot holds its guard', mockUnenforcedAllowlist],
       [

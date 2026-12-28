@@ -134,10 +134,11 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
   )
 
   const canContinue = guard !== undefined && isGuardReady(guard)
-  // The guard rejects this setup, so removing the Safe's allowlist is the only step left
+  const missingGuardSlot = guard?.status === 'partial' ? guard.missingSlot : undefined
   const allowlistToRemove =
-    guard?.status === 'partial' && guard.missingSlot === 'module' ? partlyEnabledAllowlist : undefined
-  const guardToRemove = guard?.status === 'partial' && guard.missingSlot === 'transaction' ? target : undefined
+    missingGuardSlot && partlyEnabledAllowlist?.missingGuardSlot === missingGuardSlot
+      ? partlyEnabledAllowlist
+      : undefined
   const replaceFlow = (flow: ReactElement) => {
     setTxFlow(undefined)
     setTimeout(() => setTxFlow(flow))
@@ -147,6 +148,8 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
     isSpacePoliciesLoaded &&
     !!scope &&
     !hasAllowlist(spacePolicies.policies, { chainId: scope.chainId, address: scope.safeAddress })
+  // Rules outlive the guard, so it can come off on its own only when the Safe has none
+  const guardToRemove = missingGuardSlot === 'transaction' && hasNoAllowlist ? target : undefined
   const areTokensReady =
     !heldTokens.isLoading && !heldTokens.isError && !spendingLimits.isLoading && !spendingLimits.isError
   const canGoNext = canContinue && areTokensReady && isAllowlistComplete(values) && !isUnchangedEdit

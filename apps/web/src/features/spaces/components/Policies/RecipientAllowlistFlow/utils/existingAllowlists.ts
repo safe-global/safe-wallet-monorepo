@@ -55,10 +55,10 @@ export const findEditableAllowlist = (
 
 type GuardAllowlistPolicy = ActiveAllowlistPolicy & { enforcement: { via: 'guard'; guardAddress: string } }
 
-/** Its guard holds only the transaction slot, where it rejects the setup; removing the allowlist is the way out. */
+/** Its guard holds only one slot; removing the allowlist, which deletes its rules, is the way out. */
 const isPartlyEnabled = (policy: AllowlistRow): policy is GuardAllowlistPolicy =>
   policy.status === 'active' &&
-  policy.missingGuardSlot === 'module' &&
+  !!policy.missingGuardSlot &&
   policy.enforcement.via === 'guard' &&
   !policy.scheduledChange &&
   !policy.awaitingGuardRemoval

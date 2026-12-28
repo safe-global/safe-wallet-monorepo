@@ -1142,44 +1142,44 @@ describe('AllowlistDrawer', () => {
     expect(screen.queryByText('Upgrade to Business to edit or remove the recipient allowlist.')).not.toBeInTheDocument()
   })
 
-  it('should, when only the transaction guard slot is empty, say the allowlist is not fully applied, read partially enforced and let a signer remove the guard', async () => {
-    const onRemoveGuard = jest.fn()
+  it('should, when only the transaction guard slot is empty, say the allowlist is not fully applied, read partially enforced and let a signer remove it', async () => {
+    const onRemove = jest.fn()
     const { user } = renderWithUserEvent(
       <AllowlistDrawer
         {...SHARED}
         policy={mockPartlyEnabledAllowlist('transaction')}
         viewer={MOCK_VIEWERS.signer}
-        onRemoveGuard={onRemoveGuard}
+        onRemove={onRemove}
       />,
     )
 
     expect(screen.getByText('Safe policy guard only partly enabled')).toBeInTheDocument()
     expect(
       screen.getByText(
-        "Allowlist not fully applied: the Safe policy guard isn't set as the transaction guard, so the owners can still send any token to any address. To fix this, remove the guard and set the allowlist up again.",
+        "Allowlist not fully applied: the Safe policy guard isn't set as the transaction guard, so the owners can still send any token to any address. To fix this, remove the allowlist and set it up again.",
       ),
     ).toBeInTheDocument()
     expect(screen.getByTestId('policy-status-partly-enforced')).toHaveTextContent('Partially enforced')
 
-    await user.click(screen.getByRole('button', { name: 'Remove guard' }))
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
 
-    expect(onRemoveGuard).toHaveBeenCalledTimes(1)
+    expect(onRemove).toHaveBeenCalledTimes(1)
   })
 
-  it('should, when only the transaction guard slot is empty and the plan of the Workspace does not include policies, disable Remove guard and ask a signer for the upgrade', () => {
+  it('should, when only the transaction guard slot is empty and the plan of the Workspace does not include policies, disable Remove and ask a signer for the upgrade', () => {
     render(
       <AllowlistDrawer
         {...SHARED}
         policy={mockPartlyEnabledAllowlist('transaction')}
         viewer={MOCK_VIEWERS.signer}
-        onRemoveGuard={jest.fn()}
+        onRemove={jest.fn()}
         isLocked
       />,
     )
 
-    expect(screen.getByRole('button', { name: 'Remove guard' })).toBeDisabled()
-    expect(screen.getByText('Upgrade to Business to remove the guard.')).toBeInTheDocument()
-    expect(screen.queryByText('To fix this, remove the guard and set the allowlist up again.')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
+    expect(screen.getByText('Upgrade to Business to edit or remove the recipient allowlist.')).toBeInTheDocument()
+    expect(screen.queryByText('To fix this, remove the allowlist and set it up again.')).not.toBeInTheDocument()
   })
 
   it('confirms a just activated allowlist with a green banner naming the Safe and counting the recipients', () => {

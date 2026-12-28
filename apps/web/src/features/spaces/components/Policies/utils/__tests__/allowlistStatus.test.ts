@@ -365,6 +365,14 @@ describe('getAllowlistStatus', () => {
     })
   })
 
+  it('should, when the guard that waits to come off is only in the module slot, say that modules are blocked', () => {
+    const status = getAllowlistStatus(mockAllowlistAwaitingGuardRemoval({ missingGuardSlot: 'transaction' }), NOW_MS)
+
+    expect(status.tooltip).toBe(
+      "Waiting for a signer to remove the guard. Until then, modules can't send anything from this Safe account.",
+    )
+  })
+
   it("should, when the Safe's threshold is not known yet, read guard removal and pending without signatures", () => {
     const status = getAllowlistStatus(mockAllowlistAwaitingGuardRemoval(), NOW_MS)
 

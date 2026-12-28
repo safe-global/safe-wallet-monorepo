@@ -58,7 +58,7 @@ const isAllowlistDto = (dto: ActivePolicyDto): dto is AllowlistDto =>
 const isGuardExitDto = (dto: ActivePolicyDto): dto is ActivePolicyDto & { enforcement: GuardEnforcement } =>
   dto.type === 'allow' &&
   dto.enforcement.via === 'guard' &&
-  !!dto.enforcement.guards.transactionGuard &&
+  !!(dto.enforcement.guards.transactionGuard ?? dto.enforcement.guards.moduleGuard) &&
   isSetGuardAccess(dto.enforcement.access, dto.safe.address)
 
 // CGW calls a policy enabled with the guard in either slot, but the rules hold only when one guard is in both
