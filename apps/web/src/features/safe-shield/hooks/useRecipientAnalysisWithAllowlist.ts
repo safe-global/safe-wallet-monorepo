@@ -7,14 +7,13 @@ import type { GuardPolicyCheck } from './useGuardPolicyChecks'
 /** The recipient analysis with the allowlist's results; it keeps loading until the guard has checked the transfers. */
 export const useRecipientAnalysisWithAllowlist = (
   [analysis, error, isLoading]: AsyncResult<RecipientAnalysisResults>,
-  guardCheck: GuardPolicyCheck | undefined,
+  { verdict, transfers, isPending }: GuardPolicyCheck,
 ): AsyncResult<RecipientAnalysisResults> => {
-  const { verdict, transfers, isPending } = guardCheck ?? {}
-  const hasTransfers = !!transfers?.length
+  const hasTransfers = transfers.length > 0
   const results = useMemo(
-    () => (transfers?.length && verdict ? addAllowlistResults(analysis, transfers, verdict) : analysis),
+    () => (transfers.length > 0 && verdict ? addAllowlistResults(analysis, transfers, verdict) : analysis),
     [analysis, transfers, verdict],
   )
 
-  return [results, error, isLoading || (hasTransfers && !!isPending)]
+  return [results, error, isLoading || (hasTransfers && isPending)]
 }

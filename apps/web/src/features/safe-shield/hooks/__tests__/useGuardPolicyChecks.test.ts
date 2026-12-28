@@ -85,7 +85,7 @@ describe('useGuardPolicyChecks', () => {
     const call = jest.fn()
     mockProvider(call)
 
-    const { result } = renderHook(() => useGuardPolicyChecks(safeTx))
+    const { result } = renderHook(() => useGuardPolicyChecks(safeTx, true))
 
     await waitFor(() => expect(result.current).toEqual(NOTHING_CHECKED))
     expect(call).not.toHaveBeenCalled()
@@ -97,7 +97,7 @@ describe('useGuardPolicyChecks', () => {
     const call = jest.fn()
     mockProvider(call)
 
-    const { result } = renderHook(() => useGuardPolicyChecks(safeTx))
+    const { result } = renderHook(() => useGuardPolicyChecks(safeTx, true))
 
     await waitFor(() => expect(result.current).toEqual(NOTHING_CHECKED))
     expect(call).not.toHaveBeenCalled()
@@ -110,7 +110,7 @@ describe('useGuardPolicyChecks', () => {
     const call = jest.fn()
     mockProvider(call)
 
-    renderHook(() => useGuardPolicyChecks(safeTx))
+    renderHook(() => useGuardPolicyChecks(safeTx, true))
 
     await waitFor(() => expect(call).not.toHaveBeenCalled())
   })
@@ -121,7 +121,7 @@ describe('useGuardPolicyChecks', () => {
     const call = jest.fn().mockResolvedValue('0x')
     mockProvider(call)
 
-    const { result } = renderHook(() => useGuardPolicyChecks(safeTx))
+    const { result } = renderHook(() => useGuardPolicyChecks(safeTx, true))
 
     await waitFor(() => expect(result.current.verdict).toEqual({ status: 'allowed' }))
     expect(call.mock.calls).toEqual([
@@ -140,7 +140,7 @@ describe('useGuardPolicyChecks', () => {
     const safeTx = nativeTransfer()
     mockProvider(jest.fn().mockReturnValue(new Promise(() => {})))
 
-    const { result } = renderHook(() => useGuardPolicyChecks(safeTx))
+    const { result } = renderHook(() => useGuardPolicyChecks(safeTx, true))
 
     expect(result.current).toMatchObject({ verdict: undefined, isPending: true })
   })
@@ -149,7 +149,7 @@ describe('useGuardPolicyChecks', () => {
     mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
     const call = jest.fn().mockResolvedValueOnce('0x')
     mockProvider(call.mockReturnValue(new Promise(() => {})))
-    const { result, rerender } = renderHook(({ safeTx }) => useGuardPolicyChecks(safeTx), {
+    const { result, rerender } = renderHook(({ safeTx }) => useGuardPolicyChecks(safeTx, true), {
       initialProps: { safeTx: nativeTransfer() },
     })
     await waitFor(() => expect(result.current.verdict).toEqual({ status: 'allowed' }))
@@ -163,7 +163,7 @@ describe('useGuardPolicyChecks', () => {
     mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
     const safeTx = nativeTransfer()
     jest.spyOn(web3, 'useWeb3ReadOnly').mockReturnValue(undefined)
-    const { result, rerender } = renderHook(() => useGuardPolicyChecks(safeTx))
+    const { result, rerender } = renderHook(() => useGuardPolicyChecks(safeTx, true))
     expect(result.current).toEqual(NOTHING_CHECKED)
 
     mockProvider(jest.fn().mockResolvedValue('0x'))
@@ -178,7 +178,7 @@ describe('useGuardPolicyChecks', () => {
     mockProvider(jest.fn().mockResolvedValueOnce('0x').mockRejectedValue(ACCESS_DENIED))
     const shown: (string | undefined)[] = []
     const { result, rerender } = renderHook(() => {
-      const check = useGuardPolicyChecks(safeTx)
+      const check = useGuardPolicyChecks(safeTx, true)
       shown.push(check.verdict?.status)
       return check
     })
@@ -208,7 +208,7 @@ describe('useGuardPolicyChecks', () => {
     )
     const safeTx = batchTo(recipients)
 
-    const { result } = renderHook(() => useGuardPolicyChecks(safeTx))
+    const { result } = renderHook(() => useGuardPolicyChecks(safeTx, true))
 
     await waitFor(() =>
       expect(result.current.verdict).toMatchObject({
@@ -224,13 +224,14 @@ describe('useGuardPolicyChecks', () => {
     const safeTx = batchTo([allowed, blocked])
     mockProvider(refusingCallsWith([blocked], ACCESS_DENIED))
 
-    const { result } = renderHook(() => useGuardPolicyChecks(safeTx))
+    const { result } = renderHook(() => useGuardPolicyChecks(safeTx, true))
 
     await waitFor(() =>
       expect(result.current.verdict).toEqual({
         status: 'blocked',
         refusal: { status: 'no-policy' },
         refusedTransfers: [expect.objectContaining({ recipient: blocked, refusal: { status: 'no-policy' } })],
+        uncheckedTransfers: [],
       }),
     )
   })
@@ -241,31 +242,79 @@ describe('useGuardPolicyChecks', () => {
     const safeTx = nativeTransfer({ gasPrice: '1', refundReceiver })
     mockProvider(refusingCallsWith([refundReceiver], NON_ZERO_GAS_PRICE))
 
-    const { result } = renderHook(() => useGuardPolicyChecks(safeTx))
+    const { result } = renderHook(() => useGuardPolicyChecks(safeTx, true))
 
     await waitFor(() =>
       expect(result.current.verdict).toEqual({
         status: 'blocked',
         refusal: { status: 'unsupported', reason: 'NonZeroGasPrice' },
         refusedTransfers: [],
+        uncheckedTransfers: [],
       }),
     )
   })
 
-  it('keeps the refusal, without naming transfers, when checking them one by one fails', async () => {
+  it('keeps the results of the other transfers when the check of one is rate-limited', async () => {
     mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
-    const safeTx = nativeTransfer()
-    mockProvider(jest.fn().mockRejectedValueOnce(ACCESS_DENIED).mockRejectedValue(new Error('network error')))
-
-    const { result } = renderHook(() => useGuardPolicyChecks(safeTx))
-
-    await waitFor(() =>
-      expect(result.current.verdict).toEqual({
-        status: 'blocked',
-        refusal: { status: 'no-policy' },
-        refusedTransfers: undefined,
+    const [allowed, blocked, unchecked] = Array.from({ length: 3 }, () => fakerChecksummedAddress())
+    const checkOf = (to: string) => encodeGuardCheck({ to, value: '1', data: '0x', operation: 0 })
+    const answers: Record<string, () => string> = {
+      [checkOf(allowed)]: () => '0x',
+      [checkOf(unchecked)]: () => {
+        throw RATE_LIMIT
+      },
+    }
+    mockProvider(
+      jest.fn(async ({ data }: { data: string }) => {
+        const answer = answers[data]
+        if (answer) {
+          return answer()
+        }
+        throw ACCESS_DENIED
       }),
     )
+    const safeTx = batchTo([allowed, blocked, unchecked])
+
+    const { result } = renderHook(() => useGuardPolicyChecks(safeTx, true))
+
+    await waitFor(() =>
+      expect(result.current.verdict).toMatchObject({
+        status: 'blocked',
+        refusedTransfers: [{ recipient: blocked }],
+        uncheckedTransfers: [{ recipient: unchecked }],
+      }),
+    )
+  })
+
+  it('keeps the refusal and logs one error when no transfer can be checked', async () => {
+    mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
+    const recipients = [fakerChecksummedAddress(), fakerChecksummedAddress()]
+    const safeTx = batchTo(recipients)
+    mockProvider(jest.fn().mockRejectedValueOnce(ACCESS_DENIED).mockRejectedValue(new Error('network error')))
+
+    const { result } = renderHook(() => useGuardPolicyChecks(safeTx, true))
+
+    await waitFor(() =>
+      expect(result.current.verdict).toMatchObject({
+        status: 'blocked',
+        refusal: { status: 'no-policy' },
+        refusedTransfers: [],
+        uncheckedTransfers: recipients.map((recipient) => ({ recipient })),
+      }),
+    )
+    expect(logError).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks the guard only once about a refused batch without Safe Pro', async () => {
+    mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
+    const safeTx = batchTo(Array.from({ length: 25 }, () => fakerChecksummedAddress()))
+    const call = jest.fn().mockRejectedValue(ACCESS_DENIED)
+    mockProvider(call)
+
+    const { result } = renderHook(() => useGuardPolicyChecks(safeTx, false))
+
+    await waitFor(() => expect(result.current).toMatchObject({ verdict: { status: 'blocked' }, transfers: [] }))
+    expect(call).toHaveBeenCalledTimes(1)
   })
 
   it.each([
@@ -276,7 +325,7 @@ describe('useGuardPolicyChecks', () => {
     const safeTx = nativeTransfer()
     const provider = mockProvider(jest.fn().mockRejectedValue(error))
 
-    const { result } = renderHook(() => useGuardPolicyChecks(safeTx))
+    const { result } = renderHook(() => useGuardPolicyChecks(safeTx, true))
 
     await waitFor(() => expect(result.current).toMatchObject({ verdict: { status: 'failed' }, isPending: false }))
     expect(logError).toHaveBeenCalledWith(ErrorCodes._656, error, getRpcErrorContext(provider as never))
@@ -287,7 +336,7 @@ describe('useGuardPolicyChecks', () => {
     const safeTx = nativeTransfer()
     mockProvider(jest.fn().mockRejectedValue(RATE_LIMIT))
 
-    const { result } = renderHook(() => useGuardPolicyChecks(safeTx))
+    const { result } = renderHook(() => useGuardPolicyChecks(safeTx, true))
 
     await waitFor(() => expect(result.current.verdict).toEqual({ status: 'failed' }))
     expect(logError).not.toHaveBeenCalled()
@@ -298,7 +347,7 @@ describe('useGuardPolicyChecks', () => {
     const call = jest.fn()
     mockProvider(call)
 
-    const { result } = renderHook(() => useGuardPolicyChecks(undefined))
+    const { result } = renderHook(() => useGuardPolicyChecks(undefined, true))
 
     await waitFor(() => expect(result.current).toEqual(NOTHING_CHECKED))
     expect(call).not.toHaveBeenCalled()

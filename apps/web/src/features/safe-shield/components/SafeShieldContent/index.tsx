@@ -21,7 +21,7 @@ import UntrustedSafeWarning from '../UntrustedSafeWarning'
 import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
 import isEmpty from 'lodash/isEmpty'
 import type { SafeTransaction } from '@safe-global/types-kit'
-import { CARD_ORDER, PRO_CARD_ORDER, getRevealDelays } from '../../utils/revealDelays'
+import { BASE_DELAY, CARD_ORDER, PRO_CARD_ORDER, getRevealDelays } from '../../utils/revealDelays'
 import { hasThreatCardResults } from '../../utils/hasThreatCardResults'
 import { SAFE_SHIELD_EVENTS } from '@/services/analytics/events/safe-shield'
 import type { HypernativeAuthStatus } from '@/features/hypernative/public/hooks/useHypernativeOAuth'
@@ -33,6 +33,7 @@ import HnCustomChecksCard from '@/features/hypernative/public/components/HnCusto
 
 export const SafeShieldContent = ({
   recipient,
+  policyRefusal = [undefined, undefined, false],
   contract,
   threat,
   deadlock,
@@ -49,6 +50,7 @@ export const SafeShieldContent = ({
   isOffchainMessage = false,
 }: {
   recipient: AsyncResult<RecipientAnalysisResults>
+  policyRefusal?: AsyncResult<RecipientAnalysisResults>
   contract: AsyncResult<ContractAnalysisResults>
   threat: AsyncResult<ThreatAnalysisResults>
   deadlock: AsyncResult<DeadlockAnalysisResults>
@@ -69,19 +71,21 @@ export const SafeShieldContent = ({
   const isSafenetEnabled = useIsSafenetChecksEnabled()
   const hasOwnTenderly = useHasOwnTenderly()
   const [recipientResults = {}, _recipientError, recipientLoading = false] = recipient
+  const [refusalResults = {}, _refusalError, refusalLoading = false] = policyRefusal
   const [contractResults = {}, _contractError, contractLoading = false] = contract
   const [threatResults = {}, _threatError, threatLoading = false] = threat
   const [deadlockResults = {}, _deadlockError, deadlockLoading = false] = deadlock
 
   const highlightedSeverity = overallStatus?.severity
-  const loading = recipientLoading || contractLoading || threatLoading || deadlockLoading
+  const loading = recipientLoading || refusalLoading || contractLoading || threatLoading || deadlockLoading
   const shouldShowContent = !loading
 
   const recipientEmpty = isEmpty(recipientResults)
+  const refusalEmpty = isEmpty(refusalResults)
   const contractEmpty = isEmpty(contractResults)
-  const threatEmpty = !isThreatAnalysisShown || !hasThreatCardResults(threatResults)
+  const threatEmpty = !hasThreatCardResults(threatResults)
   const deadlockEmpty = isEmpty(deadlockResults)
-  const analysesEmpty = recipientEmpty && contractEmpty && threatEmpty && deadlockEmpty
+  const analysesEmpty = recipientEmpty && refusalEmpty && contractEmpty && threatEmpty && deadlockEmpty
   const allEmpty = analysesEmpty && !safeTx
 
   const revealDelays = getRevealDelays(isSafePro ? PRO_CARD_ORDER : CARD_ORDER, {
@@ -137,6 +141,15 @@ export const SafeShieldContent = ({
           {/* Untrusted Safe warning - shown at top when Safe is not pinned */}
           {safeAnalysis && onAddToTrustedList && (
             <UntrustedSafeWarning safeAnalysis={safeAnalysis} onAddToTrustedList={onAddToTrustedList} />
+          )}
+
+          {!refusalEmpty && (
+            <AnalysisGroupCard
+              data-testid="policy-refusal-group-card"
+              data={refusalResults}
+              delay={BASE_DELAY}
+              highlightedSeverity={highlightedSeverity}
+            />
           )}
 
           {!isSafePro && (

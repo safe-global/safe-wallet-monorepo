@@ -27,8 +27,13 @@ export type RefusedTransfer = GuardedTransfer & { refusal: GuardCheckResult }
 
 export type GuardVerdict =
   | { status: 'allowed' }
-  /** `refusedTransfers` is undefined when the transfers could not be checked one by one. */
-  | { status: 'blocked'; refusal: GuardCheckResult; refusedTransfers?: RefusedTransfer[] }
+  /** `uncheckedTransfers` are the ones the guard could not be asked about. */
+  | {
+      status: 'blocked'
+      refusal: GuardCheckResult
+      refusedTransfers: RefusedTransfer[]
+      uncheckedTransfers: GuardedTransfer[]
+    }
   | { status: 'failed' }
 
 export type GuardPolicyCheck = {
@@ -62,34 +67,37 @@ const logCheckError = (error: unknown, provider: JsonRpcProvider) => {
   }
 }
 
-const getRefusedTransfers = async (
-  guard: Guard,
-  transfers: GuardedTransfer[],
-): Promise<RefusedTransfer[] | undefined> => {
+type TransferCheck = { transfer: GuardedTransfer; refusal?: GuardCheckResult; error?: unknown }
+
+const checkTransfer = async (guard: Guard, transfer: GuardedTransfer): Promise<TransferCheck> => {
   try {
-    const refused: RefusedTransfer[] = []
-    for (const batch of chunk(transfers, MAX_PARALLEL_CHECKS)) {
-      const refusals = await Promise.all(batch.map(({ call }) => getRefusal(guard, call)))
-      refused.push(
-        ...batch.flatMap((transfer, index) => {
-          const refusal = refusals[index]
-          return refusal ? [{ ...transfer, refusal }] : []
-        }),
-      )
-    }
-    return refused
+    return { transfer, refusal: await getRefusal(guard, transfer.call) }
   } catch (error) {
-    logCheckError(error, guard.provider)
-    return undefined
+    return { transfer, error }
+  }
+}
+
+const checkTransfers = async (guard: Guard, transfers: GuardedTransfer[]) => {
+  const checks: TransferCheck[] = []
+  for (const batch of chunk(transfers, MAX_PARALLEL_CHECKS)) {
+    checks.push(...(await Promise.all(batch.map((transfer) => checkTransfer(guard, transfer)))))
+  }
+
+  const failed = checks.filter(({ error }) => error !== undefined)
+  // One RPC outage fails many checks, so only the first error is logged
+  if (failed.length > 0) {
+    logCheckError(failed[0].error, guard.provider)
+  }
+  return {
+    refusedTransfers: checks.flatMap(({ transfer, refusal }) => (refusal ? [{ ...transfer, refusal }] : [])),
+    uncheckedTransfers: failed.map(({ transfer }) => transfer),
   }
 }
 
 const getVerdict = async (guard: Guard, { call, transfers }: GuardedTransaction): Promise<GuardVerdict> => {
   try {
     const refusal = await getRefusal(guard, call)
-    return refusal
-      ? { status: 'blocked', refusal, refusedTransfers: await getRefusedTransfers(guard, transfers) }
-      : { status: 'allowed' }
+    return refusal ? { status: 'blocked', refusal, ...(await checkTransfers(guard, transfers)) } : { status: 'allowed' }
   } catch (error) {
     logCheckError(error, guard.provider)
     return { status: 'failed' }
@@ -109,15 +117,24 @@ const useCallableGuard = (): Guard | undefined => {
   )
 }
 
-/** Simulates the guard's checkTransaction with the Safe as caller. The verdict is always the one on the given transaction. */
-export const useGuardPolicyChecks = (safeTx: SafeTransaction | undefined): GuardPolicyCheck => {
+/**
+ * Simulates the guard's checkTransaction with the Safe as caller. The verdict is always the one on the given transaction.
+ * Without Safe Pro no transfers are returned or checked one by one, because the recipient check is locked.
+ */
+export const useGuardPolicyChecks = (
+  safeTx: SafeTransaction | undefined,
+  hasProFeatures: boolean,
+): GuardPolicyCheck => {
   const { safe } = useSafeInfo()
   const guard = useCallableGuard()
 
-  const current = useMemoDeepCompare(
-    () => (guard && safeTx ? toGuardedTransaction(safe.chainId, safeTx) : undefined),
-    [!!guard, safe.chainId, safeTx?.data],
-  )
+  const current = useMemoDeepCompare(() => {
+    if (!guard || !safeTx) {
+      return undefined
+    }
+    const transaction = toGuardedTransaction(safe.chainId, safeTx)
+    return hasProFeatures ? transaction : { ...transaction, transfers: [] }
+  }, [!!guard, safe.chainId, safeTx?.data, hasProFeatures])
   const settled = useDebounce(current, DEBOUNCE_MS)
 
   const [checked] = useAsync(() => {

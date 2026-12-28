@@ -14,6 +14,7 @@ const SafeShieldWidget = (): ReactElement => {
     deadlock,
     safeTx,
     isBlockedByPolicyGuard,
+    policyRefusal,
     safeAnalysis,
     addToTrustedList,
     hasProFeatures,
@@ -36,6 +37,7 @@ const SafeShieldWidget = (): ReactElement => {
       deadlock={deadlock}
       safeTx={safeTx}
       isBlockedByPolicyGuard={isBlockedByPolicyGuard}
+      policyRefusal={policyRefusal}
       hypernativeAuth={!eligibilityLoading && isHypernativeEligible ? hypernativeAuth : undefined}
       showHypernativeInfo={showHnInfo}
       showHypernativeActiveStatus={showHnActiveStatus}

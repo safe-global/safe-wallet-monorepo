@@ -6,6 +6,7 @@ import { useRecipientAnalysis } from '../../hooks/useRecipientAnalysis'
 import { useThreatAnalysis } from '../../hooks/useThreatAnalysis'
 import useUntrustedSafeAnalysis from '../../hooks/useUntrustedSafeAnalysis'
 import { useGuardPolicyChecks } from '../../hooks/useGuardPolicyChecks'
+import { usePolicyRefusal } from '../../hooks/usePolicyRefusal'
 import type { SafeTransaction } from '@safe-global/types-kit'
 import { SafeShieldContext } from '../hooks/useSafeShield'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
@@ -59,6 +60,8 @@ export const SafeShieldProvider = ({ children }: { children: ReactNode }) => {
   // Addresses registered for the poisoning check only (flows without recipient analysis)
   const [poisoningAddresses, setPoisoningAddresses] = useState<string[] | undefined>(undefined)
   const [safeTx, setSafeTx] = useState<SafeTransaction | undefined>(undefined)
+  const [analysisOnlyTx, setAnalysisOnlyTx] = useState<SafeTransaction | undefined>(undefined)
+  const registeredTx = analysisOnlyTx ?? safeTx
   const [draftTx, setDraftTx] = useState<SafeTransaction | undefined>(undefined)
 
   const { hasProFeatures: hasProAccess, isSafePro } = useSafeProAccess()
@@ -67,17 +70,18 @@ export const SafeShieldProvider = ({ children }: { children: ReactNode }) => {
   const isPickingSafe = scopeContext !== undefined && scopeContext.scope === undefined
   const hasProFeatures = hasProAccess || isPickingSafe
   const recipientOnlyAnalysis = useRecipientAnalysis(hasProFeatures ? recipientAddresses : undefined)
-  const counterpartyAnalysis = useCounterpartyAnalysis(safeTx, hasProFeatures)
+  const counterpartyAnalysis = useCounterpartyAnalysis(registeredTx, hasProFeatures)
   const [{ token: hypernativeAuthToken }] = useAuthToken()
 
-  const threat = useThreatAnalysis(safeTx, hypernativeAuthToken) ?? [undefined, undefined, false]
+  const threat = useThreatAnalysis(registeredTx, hypernativeAuthToken) ?? [undefined, undefined, false]
   const [threatAnalysisResult] = threat
 
   const deadlock = counterpartyAnalysis.deadlock
   const [deadlockResults] = deadlock
 
-  const safeShieldTx = safeTx || safeTxContext.safeTx
-  const guardCheck = useGuardPolicyChecks(safeShieldTx ?? draftTx)
+  const safeShieldTx = registeredTx || safeTxContext.safeTx
+  const guardCheck = useGuardPolicyChecks(analysisOnlyTx ? undefined : (safeShieldTx ?? draftTx), hasProFeatures)
+  const policyRefusal = usePolicyRefusal(guardCheck)
 
   // Add the address-poisoning check to the recipient analysis (create-step recipients + review-step
   // counterparty), plus poisoning-only entries for registered non-recipient addresses.
@@ -85,7 +89,7 @@ export const SafeShieldProvider = ({ children }: { children: ReactNode }) => {
     recipientOnlyAnalysis || counterpartyAnalysis.recipient,
     poisoningAddresses,
   )
-  const recipient = useRecipientAnalysisWithAllowlist(recipientWithPoisoning, hasProFeatures ? guardCheck : undefined)
+  const recipient = useRecipientAnalysisWithAllowlist(recipientWithPoisoning, guardCheck)
   const [recipientData] = recipient
 
   // Any address-poisoning look-alike requires explicit risk confirmation
@@ -126,8 +130,10 @@ export const SafeShieldProvider = ({ children }: { children: ReactNode }) => {
         setPoisoningAddresses,
         setSafeTx,
         safeTx: safeShieldTx,
+        setAnalysisOnlyTx,
         setDraftTx,
         isBlockedByPolicyGuard: guardCheck.verdict?.status === 'blocked',
+        policyRefusal,
         recipient,
         contract,
         threat,

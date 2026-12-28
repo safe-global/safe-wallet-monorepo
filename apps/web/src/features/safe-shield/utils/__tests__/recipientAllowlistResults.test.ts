@@ -28,12 +28,21 @@ const refusing = (...transfers: GuardedTransfer[]): GuardVerdict => ({
   status: 'blocked',
   refusal: NOT_LISTED,
   refusedTransfers: transfers.map((transfer) => ({ ...transfer, refusal: NOT_LISTED })),
+  uncheckedTransfers: [],
+})
+
+const refusingUnchecked = (refused: GuardedTransfer[], unchecked: GuardedTransfer[]): GuardVerdict => ({
+  status: 'blocked',
+  refusal: NOT_LISTED,
+  refusedTransfers: refused.map((transfer) => ({ ...transfer, refusal: NOT_LISTED })),
+  uncheckedTransfers: unchecked,
 })
 
 const refusingAsUnsupported = (reason: string): GuardVerdict => ({
   status: 'blocked',
   refusal: { status: 'unsupported', reason },
   refusedTransfers: [],
+  uncheckedTransfers: [],
 })
 
 const unfamiliar = (address: string): RecipientAnalysisResults => {
@@ -193,11 +202,69 @@ describe('addAllowlistResults', () => {
     ])
   })
 
+  it('keeps the results of the other recipients when one transfer could not be checked', () => {
+    const allowed = transferTo(fakerChecksummedAddress())
+    const blocked = transferTo(fakerChecksummedAddress())
+    const unchecked = transferTo(fakerChecksummedAddress())
+
+    const results = addAllowlistResults(
+      undefined,
+      [allowed, blocked, unchecked],
+      refusingUnchecked([blocked], [unchecked]),
+    )
+
+    expect(mapVisibleAnalysisResults(results)).toEqual([
+      expect.objectContaining({
+        severity: Severity.CRITICAL,
+        title: 'Not on the recipient allowlist',
+        addresses: [expect.objectContaining({ address: blocked.recipient })],
+      }),
+      expect.objectContaining({
+        severity: Severity.WARN,
+        title: 'Recipient allowlist check failed',
+        addresses: [expect.objectContaining({ address: unchecked.recipient })],
+      }),
+    ])
+  })
+
+  it('blocks only the unchecked recipient when no other transfer is refused', () => {
+    const allowed = transferTo(fakerChecksummedAddress())
+    const unchecked = transferTo(fakerChecksummedAddress())
+
+    const results = addAllowlistResults(undefined, [allowed, unchecked], refusingUnchecked([], [unchecked]))
+
+    expect(mapVisibleAnalysisResults(results)).toEqual([
+      expect.objectContaining({
+        severity: Severity.CRITICAL,
+        title: 'Blocked by the recipient allowlist',
+        addresses: [expect.objectContaining({ address: unchecked.recipient })],
+      }),
+    ])
+  })
+
+  it('lists transferFrom and safeTransferFrom refusals separately, each with its reason', () => {
+    const pulled = transferTo(fakerChecksummedAddress(), 'transferFrom')
+    const safelyPulled = transferTo(fakerChecksummedAddress(), 'safeTransferFrom')
+
+    const results = addAllowlistResults(undefined, [pulled, safelyPulled], refusing(pulled, safelyPulled))
+
+    expect(mapVisibleAnalysisResults(results)).toEqual([
+      expect.objectContaining({
+        description: 'The recipient allowlist does not allow transferFrom. The transaction will fail.',
+        addresses: [expect.objectContaining({ address: pulled.recipient })],
+      }),
+      expect.objectContaining({
+        description: 'The recipient allowlist does not allow safeTransferFrom. The transaction will fail.',
+        addresses: [expect.objectContaining({ address: safelyPulled.recipient })],
+      }),
+    ])
+  })
+
   it('claims nothing about a single recipient when the transfers could not be checked one by one', () => {
     const recipient = fakerChecksummedAddress()
-    const verdict: GuardVerdict = { status: 'blocked', refusal: NOT_LISTED }
+    const transfer = transferTo(recipient)
 
-    const results = addAllowlistResults(unfamiliar(recipient), [transferTo(recipient)], verdict)
+    const results = addAllowlistResults(unfamiliar(recipient), [transfer], refusingUnchecked([], [transfer]))
 
     const types = mapVisibleAnalysisResults(results).map(({ type }) => type)
     expect(types[0]).toBe(RecipientStatus.BLOCKED_BY_ALLOWLIST)

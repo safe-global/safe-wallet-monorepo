@@ -605,6 +605,31 @@ describe('mapConsolidatedAnalysisResults', () => {
       )
     })
 
+    it('lists blocked recipients separately for each reason', () => {
+      const blockedBecause = (description: string): GroupedAnalysisResults => ({
+        [StatusGroup.RECIPIENT_ALLOWLIST]: [
+          {
+            type: RecipientStatus.BLOCKED_BY_ALLOWLIST,
+            severity: Severity.CRITICAL,
+            title: faker.lorem.words(),
+            description,
+          },
+        ],
+      })
+      const groups = ['first reason', 'second reason', 'first reason'].map(blockedBecause)
+      const addresses = groups.map(() => faker.finance.ethereumAddress())
+      const byAddress = Object.fromEntries(groups.map((group, index) => [addresses[index], group]))
+
+      const results = mapConsolidatedAnalysisResults(byAddress, groups)
+
+      expect(
+        results.map(({ description, addresses }) => [description, addresses?.map(({ address }) => address)]),
+      ).toEqual([
+        ['first reason', [addresses[0], addresses[2]]],
+        ['second reason', [addresses[1]]],
+      ])
+    })
+
     it('says that all recipients are on the allowlist', () => {
       const groups = [RecipientStatus.ON_ALLOWLIST, RecipientStatus.ON_ALLOWLIST].map(allowlistResult)
       const byAddress = Object.fromEntries(groups.map((group) => [faker.finance.ethereumAddress(), group]))

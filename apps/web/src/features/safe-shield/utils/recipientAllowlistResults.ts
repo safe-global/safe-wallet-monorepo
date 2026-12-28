@@ -13,6 +13,7 @@ import type { GuardVerdict, RefusedTransfer } from '../hooks/useGuardPolicyCheck
 import type { GuardedTransfer } from './toGuardedTransaction'
 
 type AllowlistResult = AnalysisResult<StatusGroupType<StatusGroup.RECIPIENT_ALLOWLIST>>
+type BlockedVerdict = Extract<GuardVerdict, { status: 'blocked' }>
 type RecipientGroups = RecipientAnalysisResults[string]
 
 const ALLOWED: AllowlistResult = {
@@ -60,6 +61,20 @@ const toRefusedTransferResult = ({ method, refusal }: RefusedTransfer): Allowlis
   return refusal.status === 'unsupported' ? blockedBecause(describeReason(refusal)) : NOT_ALLOWED
 }
 
+const isAmong = (transfers: GuardedTransfer[], recipient: string): boolean =>
+  transfers.some((transfer) => sameAddress(transfer.recipient, recipient))
+
+/** The refusal must stay visible, so it goes to the unchecked recipients, or to all when every transfer is allowed. */
+const getResultWithoutRefusedTransfer = (
+  recipient: string,
+  { refusal, uncheckedTransfers }: BlockedVerdict,
+): AllowlistResult => {
+  const isOnlyUncheckedSuspect = uncheckedTransfers.length > 0 && refusal.status !== 'unsupported'
+  return isOnlyUncheckedSuspect && !isAmong(uncheckedTransfers, recipient)
+    ? ALLOWED
+    : blockedBecause(describeReason(refusal))
+}
+
 const toAllowlistResult = (recipient: string, verdict: GuardVerdict): AllowlistResult => {
   if (verdict.status === 'failed') {
     return CHECK_FAILED
@@ -67,19 +82,22 @@ const toAllowlistResult = (recipient: string, verdict: GuardVerdict): AllowlistR
   if (verdict.status === 'allowed') {
     return ALLOWED
   }
-  if (!verdict.refusedTransfers?.length) {
-    return blockedBecause(describeReason(verdict.refusal))
-  }
   const refused = verdict.refusedTransfers.find((transfer) => sameAddress(transfer.recipient, recipient))
-  return refused ? toRefusedTransferResult(refused) : ALLOWED
+  if (refused) {
+    return toRefusedTransferResult(refused)
+  }
+  if (verdict.refusedTransfers.length === 0) {
+    return getResultWithoutRefusedTransfer(recipient, verdict)
+  }
+  return isAmong(verdict.uncheckedTransfers, recipient) ? CHECK_FAILED : ALLOWED
 }
 
 /** Whether the guard lets every transfer to this recipient through, also when it refuses the transaction as a whole. */
 const isRecipientAllowed = (recipient: string, verdict: GuardVerdict): boolean =>
   verdict.status === 'allowed' ||
   (verdict.status === 'blocked' &&
-    !!verdict.refusedTransfers &&
-    !verdict.refusedTransfers.some((transfer) => sameAddress(transfer.recipient, recipient)))
+    !isAmong(verdict.refusedTransfers, recipient) &&
+    !isAmong(verdict.uncheckedTransfers, recipient))
 
 const FAMILIARITY_WARNINGS: readonly string[] = [
   RecipientStatus.UNKNOWN_RECIPIENT,
@@ -104,6 +122,11 @@ const withAllowlistResult = (groups: RecipientGroups, recipient: string, verdict
     ...(isRecipientAllowed(recipient, verdict) ? withoutFamiliarityWarnings(others) : others),
   }
 }
+
+/** The refusal of a blocked transaction whose recipients are not checked, in the shape of an analysis. */
+export const getTransactionRefusal = ({ refusal }: BlockedVerdict): RecipientAnalysisResults => ({
+  '0x': { [StatusGroup.RECIPIENT_ALLOWLIST]: [blockedBecause(describeReason(refusal))] },
+})
 
 /** Adds the allowlist's result on each recipient of the transfers to the recipient analysis. */
 export const addAllowlistResults = (

@@ -9,7 +9,7 @@ import { ThreatAnalysisBuilder } from '@safe-global/utils/features/safe-shield/b
 import { faker } from '@faker-js/faker'
 import type { GuardVerdict } from './hooks/useGuardPolicyChecks'
 import type { GuardedTransfer } from './utils/toGuardedTransaction'
-import { addAllowlistResults } from './utils/recipientAllowlistResults'
+import { addAllowlistResults, getTransactionRefusal } from './utils/recipientAllowlistResults'
 import { StoreDecorator } from '@/stories/storeDecorator'
 import { RouterDecorator } from '@/stories/routerDecorator'
 import { Provider } from 'react-redux'
@@ -540,6 +540,7 @@ export const RecipientNotOnAllowlist: Story = {
       status: 'blocked',
       refusal: { status: 'no-policy' },
       refusedTransfers: [{ ...allowlistTransfer(secondRecipientAddress), refusal: { status: 'no-policy' } }],
+      uncheckedTransfers: [],
     },
     [recipientAddress, secondRecipientAddress],
   ),
@@ -553,6 +554,7 @@ export const GasRefundBlockedByAllowlist: Story = {
     status: 'blocked',
     refusal: { status: 'unsupported', reason: 'NonZeroGasPrice' },
     refusedTransfers: [],
+    uncheckedTransfers: [],
   }),
   parameters: {
     docs: {
@@ -564,4 +566,26 @@ export const GasRefundBlockedByAllowlist: Story = {
 export const AllowlistCheckFailed: Story = {
   args: allowlistArgs({ status: 'failed' }),
   parameters: { docs: { description: { story: 'SafeShieldWidget when the allowlist could not be checked' } } },
+}
+
+export const TransactionBlockedByAllowlist: Story = {
+  args: {
+    ...FullAnalysisBuilder.empty().threat(FullAnalysisBuilder.noThreat().build().threat).build(),
+    policyRefusal: [
+      getTransactionRefusal({
+        status: 'blocked',
+        refusal: { status: 'no-policy' },
+        refusedTransfers: [],
+        uncheckedTransfers: [],
+      }),
+      undefined,
+      false,
+    ],
+    isBlockedByPolicyGuard: true,
+  },
+  parameters: {
+    docs: {
+      description: { story: 'SafeShieldWidget when the allowlist blocks a transaction that transfers nothing' },
+    },
+  },
 }

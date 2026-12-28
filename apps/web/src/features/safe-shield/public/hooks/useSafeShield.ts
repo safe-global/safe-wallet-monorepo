@@ -14,9 +14,12 @@ type SafeShieldContextType = {
   setRecipientAddresses: Dispatch<SetStateAction<string[] | undefined>>
   setPoisoningAddresses: Dispatch<SetStateAction<string[] | undefined>>
   setSafeTx: Dispatch<SetStateAction<SafeTransaction | undefined>>
+  setAnalysisOnlyTx: Dispatch<SetStateAction<SafeTransaction | undefined>>
   setDraftTx: Dispatch<SetStateAction<SafeTransaction | undefined>>
   /** The Safe's policy guard refuses the transaction, so it will revert. */
   isBlockedByPolicyGuard: boolean
+  /** The policy guard's refusal when the recipient analysis does not show it. */
+  policyRefusal: AsyncResult<RecipientAnalysisResults>
   safeTx?: SafeTransaction
   recipient: AsyncResult<RecipientAnalysisResults>
   contract: AsyncResult<ContractAnalysisResults>
@@ -89,13 +92,10 @@ export const useSafeShieldForDraftTx = (draftTx: SafeTransaction | undefined) =>
   useEffectDeepCompare(() => setDraftTx(draftTx), [draftTx?.data, setDraftTx])
 }
 
-/**
- * Hook to register transaction data for Safe Shield analysis
- * @param txData - Transaction data to analyze
- */
-export const useSafeShieldForTxData = (txData: SafeTransaction | undefined) => {
-  const { setSafeTx } = useSafeShield()
-
+const useRegisterTx = (
+  txData: SafeTransaction | undefined,
+  setTx: Dispatch<SetStateAction<SafeTransaction | undefined>>,
+) => {
   // Callers may pass a freshly-constructed SafeTransaction every render (e.g. Pay from Safe's previewed tx).
   const lastDataKeyRef = useRef<string | undefined>(undefined)
 
@@ -103,7 +103,7 @@ export const useSafeShieldForTxData = (txData: SafeTransaction | undefined) => {
     if (!txData) {
       if (lastDataKeyRef.current !== undefined) {
         lastDataKeyRef.current = undefined
-        setSafeTx(undefined)
+        setTx(undefined)
       }
       return
     }
@@ -112,6 +112,21 @@ export const useSafeShieldForTxData = (txData: SafeTransaction | undefined) => {
       return
     }
     lastDataKeyRef.current = key
-    setSafeTx(txData)
-  }, [txData, setSafeTx])
+    setTx(txData)
+  }, [txData, setTx])
+}
+
+/**
+ * Hook to register transaction data for Safe Shield analysis
+ * @param txData - Transaction data to analyze
+ */
+export const useSafeShieldForTxData = (txData: SafeTransaction | undefined) => {
+  const { setSafeTx } = useSafeShield()
+  useRegisterTx(txData, setSafeTx)
+}
+
+/** Register a transaction that is analysed but never sent, so the policy guard is not asked about it. */
+export const useSafeShieldForAnalysisOnlyTx = (txData: SafeTransaction | undefined) => {
+  const { setAnalysisOnlyTx } = useSafeShield()
+  useRegisterTx(txData, setAnalysisOnlyTx)
 }

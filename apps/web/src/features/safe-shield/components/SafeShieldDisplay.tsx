@@ -21,6 +21,7 @@ import { useCheckSimulation } from '../hooks/useCheckSimulation'
 import type { HypernativeAuthStatus } from '@/features/hypernative/public/hooks/useHypernativeOAuth'
 import { useCurrentChain } from '@/hooks/useChains'
 import { FEATURES, hasFeature } from '@safe-global/utils/utils/chains'
+import { hasThreatCardResults } from '../utils/hasThreatCardResults'
 import { keepCriticalThreats } from '../utils/keepCriticalThreats'
 import { countChecks } from '../utils/countChecks'
 import { isContractCall } from '../utils/isContractCall'
@@ -43,6 +44,7 @@ export const SafeShieldDisplay = ({
   deadlock,
   safeTx,
   isBlockedByPolicyGuard = false,
+  policyRefusal = [undefined, undefined, false],
   hypernativeAuth,
   showHypernativeInfo = true,
   showHypernativeActiveStatus = true,
@@ -57,8 +59,10 @@ export const SafeShieldDisplay = ({
   threat: AsyncResult<ThreatAnalysisResults>
   deadlock: AsyncResult<DeadlockAnalysisResults>
   safeTx?: SafeTransaction
-  /** The transaction will revert, which makes its threat analysis meaningless. */
+  /** The transaction will revert, so only the critical findings of its threat analysis are shown. */
   isBlockedByPolicyGuard?: boolean
+  /** The policy guard's refusal when the recipient analysis does not show it. */
+  policyRefusal?: AsyncResult<RecipientAnalysisResults>
   hypernativeAuth?: HypernativeAuthStatus
   showHypernativeInfo?: boolean
   showHypernativeActiveStatus?: boolean
@@ -69,7 +73,8 @@ export const SafeShieldDisplay = ({
   isSafePro?: boolean
   isOffchainMessage?: boolean
 }): ReactElement => {
-  const [recipientResults] = recipient || []
+  const [recipientResults, recipientError, isRecipientLoading] = recipient || []
+  const [refusalResults, , isRefusalLoading] = policyRefusal
   const [contractResults] = contract || []
   const threat = useMemo(
     () => (isBlockedByPolicyGuard ? keepCriticalThreats(fullThreat) : fullThreat),
@@ -90,14 +95,22 @@ export const SafeShieldDisplay = ({
   const overallStatus = useMemo(
     () =>
       getOverallStatus(
-        recipientResults,
+        { ...recipientResults, ...refusalResults },
         contractResults,
         threatResults,
         hasSimulationError,
         hnLoginRequired,
         deadlockResults,
       ),
-    [recipientResults, contractResults, threatResults, hasSimulationError, hnLoginRequired, deadlockResults],
+    [
+      recipientResults,
+      refusalResults,
+      contractResults,
+      threatResults,
+      hasSimulationError,
+      hnLoginRequired,
+      deadlockResults,
+    ],
   )
 
   const safenet = useSafenetShieldState({
@@ -144,7 +157,7 @@ export const SafeShieldDisplay = ({
           two curves stay concentric instead of the inner corner cutting inside the outer one. */}
       <div className="overflow-hidden rounded-lg bg-card">
         <SafeShieldHeader
-          recipient={recipient}
+          recipient={[recipientResults, recipientError, isRecipientLoading || isRefusalLoading]}
           contract={contract}
           threat={threat}
           deadlock={deadlock}
@@ -155,10 +168,11 @@ export const SafeShieldDisplay = ({
         <SafeShieldContent
           threat={threat}
           recipient={recipient}
+          policyRefusal={policyRefusal}
           contract={contract}
           deadlock={deadlock}
           safeTx={safeTx}
-          isThreatAnalysisShown={!isBlockedByPolicyGuard}
+          isThreatAnalysisShown={!isBlockedByPolicyGuard || hasThreatCardResults(threatResults)}
           overallStatus={overallStatus}
           hypernativeAuth={hypernativeAuth}
           showHypernativeInfo={showHypernativeInfo}
