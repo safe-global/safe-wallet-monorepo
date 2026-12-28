@@ -57,7 +57,8 @@ import type { AllowlistRuleDisplay } from '../RecipientAllowlistFlow/utils/allow
 import AccountIdentity from '../components/AccountIdentity/AccountIdentity'
 import AllowlistActions from './components/AllowlistActions'
 import ChangeBadge from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/ChangeBadge'
-import TokenContractAddress from './components/TokenContractAddress'
+import EthHashInfo from '@/components/common/EthHashInfo'
+import { Typography } from '@safe-global/views/components/ui/typography'
 import ActivatedBanner from './components/ActivatedBanner'
 import FailedBanner from './components/FailedBanner'
 import ApplyStatus from './components/ApplyStatus'
@@ -257,10 +258,18 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
                     symbol={token.symbol}
                     shortAddressValue={
                       !sameAddress(token.address, ZERO_ADDRESS) && (
-                        <TokenContractAddress
-                          address={token.address}
-                          explorerHref={chain && getBlockExplorerLink(chain, token.address)?.href}
-                        />
+                        <Typography as="div" variant="paragraph-mini" color="muted" className="font-mono">
+                          <EthHashInfo
+                            address={token.address}
+                            chainId={policy.safe.chainId}
+                            showAvatar={false}
+                            showPrefix={false}
+                            showName={false}
+                            showCopyButton
+                            hasExplorer
+                            showAddressTooltip
+                          />
+                        </Typography>
                       )
                     }
                     isRemoved={token.change === 'removed'}

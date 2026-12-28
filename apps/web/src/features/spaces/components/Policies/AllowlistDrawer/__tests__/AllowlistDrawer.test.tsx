@@ -189,10 +189,11 @@ describe('AllowlistDrawer', () => {
     )
     const shortAddress = shortenAddress(usdc.address)
     expect(address).toHaveTextContent(shortAddress)
-    expect(within(address).getByRole('button', { name: `Copy ${shortAddress}` })).toBeInTheDocument()
-    expect(
-      await within(address).findByRole('link', { name: `View ${shortAddress} on block explorer` }),
-    ).toHaveAttribute('href', `https://explorer.example/address/${usdc.address}`)
+    expect(within(address).getByRole('button', { name: 'Copy to clipboard' })).toBeInTheDocument()
+    expect(await within(address).findByRole('link', { name: 'View on explorer.example' })).toHaveAttribute(
+      'href',
+      `https://explorer.example/address/${usdc.address}`,
+    )
   })
 
   it('should show the native asset without a contract address', () => {
