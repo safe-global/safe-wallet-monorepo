@@ -1,5 +1,6 @@
 import type { ReactElement, ReactNode } from 'react'
 import { Card } from '@safe-global/views/components/ui/card'
+import { Separator } from '@safe-global/views/components/ui/separator'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import ShortAddress from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ShortAddress'
 import { cn } from '@safe-global/views/utils/cn'
@@ -15,6 +16,10 @@ type TokenRecipientsIslandProps = {
   /** What a change does to the token, beside it. */
   badge?: ReactNode
   isRemoved?: boolean
+  /** Sets the token apart as the card's title: a bolder symbol and a divider above the recipients. */
+  isTitled?: boolean
+  /** Names the recipients under that divider, as "Allowed recipients (2)". */
+  recipientsLabel?: string
   /** The recipients the token can be sent to, one `IslandRecipient` each. */
   children: ReactNode
 }
@@ -22,14 +27,21 @@ type TokenRecipientsIslandProps = {
 type TokenLabelProps = Pick<
   TokenRecipientsIslandProps,
   'symbol' | 'address' | 'addressValue' | 'shortAddressValue' | 'isRemoved'
->
+> & { symbolVariant: 'paragraph-small-medium' | 'paragraph-small-bold' }
 
-const TokenLabel = ({ symbol, address, addressValue, shortAddressValue, isRemoved }: TokenLabelProps): ReactElement => (
+const TokenLabel = ({
+  symbol,
+  symbolVariant,
+  address,
+  addressValue,
+  shortAddressValue,
+  isRemoved,
+}: TokenLabelProps): ReactElement => (
   <span className="flex min-w-0 flex-1 flex-col">
     <span className="flex min-w-0 items-center gap-2">
       <Typography
         as="span"
-        variant="paragraph-small-medium"
+        variant={symbolVariant}
         className={cn('truncate', isRemoved && 'text-muted-foreground line-through')}
         data-testid="allowlist-token-symbol"
       >
@@ -50,6 +62,23 @@ const TokenLabel = ({ symbol, address, addressValue, shortAddressValue, isRemove
   </span>
 )
 
+const RecipientsHeading = ({ label }: { label?: string }): ReactElement => (
+  <>
+    <Separator bleed="3" className="my-3" />
+    {label && (
+      <Typography
+        as="p"
+        variant="paragraph-mini"
+        color="muted"
+        className="mb-2"
+        data-testid="allowlist-recipients-label"
+      >
+        {label}
+      </Typography>
+    )}
+  </>
+)
+
 /** One token of an allowlist with its recipients, as the spending limit panel has one card per spender. */
 const TokenRecipientsIsland = ({
   icon,
@@ -59,15 +88,18 @@ const TokenRecipientsIsland = ({
   shortAddressValue,
   badge,
   isRemoved = false,
+  isTitled,
+  recipientsLabel,
   children,
 }: TokenRecipientsIslandProps): ReactElement => (
   <Card variant="muted" size="none" radius="lg" data-testid="allowlist-token-island">
-    <div className="flex flex-col gap-4 p-3">
+    <div className={cn('flex flex-col p-3', !isTitled && 'gap-4')}>
       <div className="flex items-center justify-between gap-2" data-testid="allowlist-token">
         <span className="flex min-w-0 flex-1 items-center gap-2">
           <span className={cn('flex shrink-0', isRemoved && 'opacity-50')}>{icon}</span>
           <TokenLabel
             symbol={symbol}
+            symbolVariant={isTitled ? 'paragraph-small-bold' : 'paragraph-small-medium'}
             address={address}
             addressValue={addressValue}
             shortAddressValue={shortAddressValue}
@@ -76,6 +108,8 @@ const TokenRecipientsIsland = ({
         </span>
         {badge}
       </div>
+
+      {isTitled && <RecipientsHeading label={recipientsLabel} />}
 
       <ul className="flex flex-col gap-3">{children}</ul>
     </div>

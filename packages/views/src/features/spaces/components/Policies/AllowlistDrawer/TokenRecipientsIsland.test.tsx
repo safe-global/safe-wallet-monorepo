@@ -74,6 +74,47 @@ describe('TokenRecipientsIsland', () => {
     expect(screen.getByText('Alice')).toHaveClass('line-through')
   })
 
+  it('should, when titled, set the token apart with a bolder symbol and a divider above the labelled recipients', () => {
+    render(
+      <TokenRecipientsIsland icon={ICON} symbol="USDC" isTitled recipientsLabel="Allowed recipients (1)">
+        <IslandRecipient>Alice</IslandRecipient>
+      </TokenRecipientsIsland>,
+    )
+
+    const divider = screen.getByRole('separator')
+    const label = screen.getByText('Allowed recipients (1)')
+    expect(screen.getByTestId('allowlist-token-symbol')).toHaveClass('font-semibold')
+    expect(
+      screen.getByTestId('allowlist-token').compareDocumentPosition(divider) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(divider.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(
+      label.compareDocumentPosition(screen.getByTestId('allowlist-recipient')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  })
+
+  it('should, when titled without a label, show the divider alone', () => {
+    render(
+      <TokenRecipientsIsland icon={ICON} symbol="USDC" isTitled isRemoved>
+        <IslandRecipient isRemoved>Alice</IslandRecipient>
+      </TokenRecipientsIsland>,
+    )
+
+    expect(screen.getByRole('separator')).toBeInTheDocument()
+    expect(screen.queryByTestId('allowlist-recipients-label')).not.toBeInTheDocument()
+  })
+
+  it('should, when not titled, show no divider and keep the lighter symbol', () => {
+    render(
+      <TokenRecipientsIsland icon={ICON} symbol="USDC">
+        <IslandRecipient>Alice</IslandRecipient>
+      </TokenRecipientsIsland>,
+    )
+
+    expect(screen.queryByRole('separator')).not.toBeInTheDocument()
+    expect(screen.getByTestId('allowlist-token-symbol')).toHaveClass('font-medium')
+  })
+
   it('should, when nothing is removed, strike through nothing', () => {
     render(
       <TokenRecipientsIsland icon={ICON} symbol="USDC">

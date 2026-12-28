@@ -104,6 +104,18 @@ describe('AllowlistDrawer', () => {
     expect(islands.map((island) => within(island).getAllByTestId('allowlist-recipient').length)).toEqual([3, 2])
   })
 
+  it('should, when the allowlist is active, title each island by its token and count its recipients under a divider', () => {
+    setup(mockActiveAllowlist())
+
+    const islands = screen.getAllByTestId('allowlist-token-island')
+
+    expect(islands.map((island) => within(island).getByTestId('allowlist-recipients-label').textContent)).toEqual([
+      'Allowed recipients (3)',
+      'Allowed recipients (2)',
+    ])
+    islands.forEach((island) => expect(within(island).getByRole('separator')).toBeInTheDocument())
+  })
+
   it('should show each recipient with its address book name, its address and a copy button', () => {
     setup(mockActiveAllowlist())
 
@@ -539,6 +551,24 @@ describe('AllowlistDrawer', () => {
     ])
     expect(recipients[3].querySelector('.line-through')).toBeInTheDocument()
     expect(recipients[2].querySelector('.line-through')).not.toBeInTheDocument()
+  })
+
+  it('should, when an edit is pending, count the recipients a token keeps and gains, and not the ones it loses', () => {
+    setup(mockPendingAllowlistEdit())
+
+    const [usdc] = screen.getAllByTestId('allowlist-token-island')
+
+    expect(within(usdc).getAllByTestId('allowlist-recipient')).toHaveLength(4)
+    expect(within(usdc).getByTestId('allowlist-recipients-label')).toHaveTextContent('Allowed recipients (3)')
+  })
+
+  it('should, when an edit removes a token, keep its divider and leave its recipients unlabelled', () => {
+    setup(mockPendingAllowlistEdit())
+
+    const removed = screen.getAllByTestId('allowlist-token-island')[2]
+
+    expect(within(removed).getByRole('separator')).toBeInTheDocument()
+    expect(within(removed).queryByTestId('allowlist-recipients-label')).not.toBeInTheDocument()
   })
 
   it('should mark no recipient or token, when the allowlist is active', () => {

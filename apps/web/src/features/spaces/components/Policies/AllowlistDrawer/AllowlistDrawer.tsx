@@ -34,7 +34,10 @@ import {
   type ApplyBannerDetails,
   type ApplyStage,
 } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
-import { formatPolicyChangeDelay } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
+import {
+  formatPolicyChangeDelay,
+  getReviewRecipientsLabel,
+} from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import PolicyDrawerHeader from '../components/PolicyDrawerHeader/PolicyDrawerHeader'
 import PendingSignatures from '../SpendingLimitDrawer/components/PendingSignatures/PendingSignatures'
 import PolicyOverview from '../SpendingLimitDrawer/components/PolicyOverview/PolicyOverview'
@@ -50,6 +53,7 @@ import {
 } from './resolveState'
 import { withRelatedTransactions, type RelatedTransactions } from './relatedTransactions'
 import { toAllowlistIslands } from '../utils/allowlistIslands'
+import type { AllowlistRuleDisplay } from '../RecipientAllowlistFlow/utils/allowlistDisplay'
 import AccountIdentity from '../components/AccountIdentity/AccountIdentity'
 import AllowlistActions from './components/AllowlistActions'
 import ChangeBadge from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/ChangeBadge'
@@ -129,6 +133,15 @@ const APPLY_STAGE: Partial<Record<AllowlistDrawerState['kind'], ApplyStage>> = {
   'ready-to-apply': 'ready',
   'expired-request': 'expired',
 }
+
+/** A removed token allows no recipient, so it gets no label; a recipient the change removes is not counted. */
+const allowedRecipientsLabel = (
+  token: AllowlistRuleDisplay['token'],
+  recipients: AllowlistRuleDisplay['recipients'],
+): string | undefined =>
+  token.change === 'removed'
+    ? undefined
+    : getReviewRecipientsLabel(recipients.filter(({ change }) => change !== 'removed').length)
 
 const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
   const { open, onClose, policy, viewer, safe, overview, names, onConnectWallet } = props
@@ -251,6 +264,8 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
                       )
                     }
                     isRemoved={token.change === 'removed'}
+                    isTitled
+                    recipientsLabel={allowedRecipientsLabel(token, tokenRecipients)}
                     badge={token.change && <ChangeBadge change={token.change} />}
                   >
                     {tokenRecipients.map(({ address, name, change }) => (

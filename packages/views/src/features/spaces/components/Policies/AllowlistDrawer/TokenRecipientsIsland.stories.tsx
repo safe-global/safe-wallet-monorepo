@@ -54,9 +54,12 @@ type Story = StoryObj<typeof meta>
 /** A token of the rules in force and the recipients it can be sent to. */
 export const InForce: Story = {}
 
+/** The side panel: the token as the card's title, over a divider and its counted recipients. */
 export const WithContractAddress: Story = {
   args: {
     shortAddressValue: <ShortAddress address={USDC_ADDRESS} />,
+    isTitled: true,
+    recipientsLabel: 'Allowed recipients (2)',
   },
 }
 
@@ -83,6 +86,7 @@ export const Removed: Story = {
     badge: badge('removed'),
     shortAddressValue: <ShortAddress address={USDC_ADDRESS} />,
     isRemoved: true,
+    isTitled: true,
     children: (
       <IslandRecipient badge={badge('removed')} isRemoved>
         {identity('Payroll', '0x8675B754342754A30A2AeF474D114d8460bca19b')}
