@@ -9,6 +9,7 @@ import {
   mockAllowlistCancel,
   mockAllowlistChangePending,
   mockExpiredRequestAllowlist,
+  mockPartlyEnabledAllowlist,
   mockPendingAllowlist,
   mockReadyToApplyAllowlist,
   withChangeRoot,
@@ -98,6 +99,24 @@ describe('useAllowlistChangeBlock', () => {
     renderHook(() => useAllowlistChangeBlock([removed], removed))
 
     expect(useQueuedGuardTransactions).toHaveBeenLastCalledWith(removed.safe, undefined)
+  })
+
+  it('should, when the cancel of an expired change failed, not block', () => {
+    const cancel: Policy = { ...mockAllowlistCancel(EXPIRED), status: 'failed' }
+
+    expect(blockOf([EXPIRED, cancel], { transactions: [] })).toBeUndefined()
+  })
+
+  it.each([
+    ['an expired change and its cancel are listed', EXPIRED, undefined],
+    ['a change waits out the delay', IN_DELAY, { reason: 'requested' }],
+  ])('should, when the guard is only in the module slot and %s, not read the queue', (_, change, expected) => {
+    const partlyEnabled = { ...mockPartlyEnabledAllowlist('transaction'), safe: IN_FORCE.safe }
+    const policies = [partlyEnabled, change, mockAllowlistCancel(change)]
+    jest.mocked(useQueuedGuardTransactions).mockReturnValue({ transactions: [] })
+
+    expect(renderHook(() => useAllowlistChangeBlock(policies, partlyEnabled)).result.current).toEqual(expected)
+    expect(useQueuedGuardTransactions).toHaveBeenLastCalledWith(partlyEnabled.safe, undefined)
   })
 })
 

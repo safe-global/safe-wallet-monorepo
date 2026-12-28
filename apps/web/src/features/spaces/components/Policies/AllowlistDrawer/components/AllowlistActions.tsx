@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { DrawerFooter } from '@safe-global/views/components/common/Drawer/components/DrawerFooter'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Typography } from '@safe-global/views/components/ui/typography'
@@ -26,6 +26,7 @@ import type {
   AllowlistPendingDrawerState,
   CancelAction,
   ExpiredRequestDrawerState,
+  PartlyEnabledAllowlistDrawerState,
   ReadyToApplyDrawerState,
   RemoveGuardDrawerState,
 } from '../resolveState'
@@ -42,7 +43,7 @@ export type AllowlistActionsProps = {
   onRemove?: () => void
   /** To the queued transaction that is in the way of the panel's own. */
   blockLink?: ChangeBlockLink
-  /** Takes the guard off once a removal is applied; without it the button stays disabled. */
+  /** Opens the guard removal; without it the button stays disabled. */
   onRemoveGuard?: () => void
   /** Opens the apply flow once the guard's delay is over; without it the button stays disabled. */
   onApply?: () => void
@@ -87,6 +88,17 @@ const RequestedChangeCancel = ({
       hint={cancel.isBlocked ? <ChangeBlockNote text={cancel.helper} link={blockLink} /> : cancelHint(cancel, isLocked)}
     />
   )
+}
+
+const renderCancel = (
+  cancel: CancelAction | undefined,
+  props: Omit<CancelProps, 'cancel'>,
+): ReactElement | undefined => {
+  if (!cancel || (cancel.action === 'cancel' && !props.onCancel)) {
+    return undefined
+  }
+
+  return <RequestedChangeCancel cancel={cancel} {...props} />
 }
 
 type ManageProps = Pick<AllowlistActionsProps, 'onEdit' | 'onRemove' | 'isLocked' | 'blockLink'> & {
@@ -169,14 +181,31 @@ const DiscardAction = ({ state, onDiscard, isLocked }: DiscardProps): ReactEleme
   />
 )
 
-type RemoveGuardProps = Pick<AllowlistActionsProps, 'onRemoveGuard' | 'isLocked'> & { state: RemoveGuardDrawerState }
+const REMOVAL = {
+  remove: { label: 'Remove', lockedHelper: MANAGE_LOCKED_HELPER },
+  'remove-guard': { label: REMOVE_GUARD_LABEL, lockedHelper: REMOVE_GUARD_LOCKED_HELPER },
+} as const
 
-const RemoveGuardAction = ({ state, onRemoveGuard, isLocked }: RemoveGuardProps): ReactElement => (
+type RemovalProps = Pick<AllowlistActionsProps, 'isLocked' | 'blockLink'> & {
+  action: keyof typeof REMOVAL
+  state: RemoveGuardDrawerState | PartlyEnabledAllowlistDrawerState
+  onClick?: () => void
+}
+
+const removalHint = ({ action, state, isLocked, blockLink }: RemovalProps): ReactNode => {
+  if ('isBlocked' in state && state.isBlocked) {
+    return <ChangeBlockNote text={state.helper} link={blockLink} />
+  }
+
+  return isLocked && !state.disabled ? REMOVAL[action].lockedHelper : state.helper
+}
+
+const RemovalAction = (props: RemovalProps): ReactElement => (
   <HandlerAction
-    label={REMOVE_GUARD_LABEL}
-    onClick={onRemoveGuard}
-    hint={isLocked && !state.disabled ? REMOVE_GUARD_LOCKED_HELPER : state.helper}
-    disabled={state.disabled || isLocked}
+    label={REMOVAL[props.action].label}
+    onClick={props.onClick}
+    hint={removalHint(props)}
+    disabled={props.state.disabled || props.isLocked}
   />
 )
 
@@ -196,28 +225,14 @@ const AllowlistActions = ({
   onReviewTransaction,
   isLocked = false,
 }: AllowlistActionsProps): ReactElement | null => {
-  const renderCancel = (cancel: CancelAction | undefined): ReactElement | undefined => {
-    if (!cancel || (cancel.action === 'cancel' && !onCancel)) {
-      return undefined
-    }
-
-    return (
-      <RequestedChangeCancel
-        cancel={cancel}
-        onConnectWallet={onConnectWallet}
-        onCancel={onCancel}
-        isLocked={isLocked}
-        blockLink={blockLink}
-      />
-    )
-  }
+  const cancelProps = { onConnectWallet, onCancel, isLocked, blockLink }
 
   // A queued transaction offers at most one of the two: the cancel of its change, or its own clean-up.
   const renderSecondAction = (pending: AllowlistPendingDrawerState): ReactElement | undefined =>
     pending.reject ? (
       <CancelChangeAction label={REJECT_TRANSACTION_LABEL} onClick={onReject} disabled={!onReject} />
     ) : (
-      renderCancel(pending.cancel)
+      renderCancel(pending.cancel, cancelProps)
     )
 
   switch (state.action) {
@@ -234,8 +249,17 @@ const AllowlistActions = ({
         <ManageActions state={state} onEdit={onEdit} onRemove={onRemove} isLocked={isLocked} blockLink={blockLink} />
       )
 
+    case 'remove':
     case 'remove-guard':
-      return <RemoveGuardAction state={state} onRemoveGuard={onRemoveGuard} isLocked={isLocked} />
+      return (
+        <RemovalAction
+          action={state.action}
+          state={state}
+          onClick={state.action === 'remove' ? onRemove : onRemoveGuard}
+          isLocked={isLocked}
+          blockLink={blockLink}
+        />
+      )
 
     case 'discard':
       return <DiscardAction state={state} onDiscard={onDiscard} isLocked={isLocked} />
@@ -258,7 +282,7 @@ const AllowlistActions = ({
     case 'apply-later':
       return (
         <PolicyDrawerActions actionLabel={applyLaterLabel ?? 'Apply'} disabled>
-          {renderCancel(state.cancel)}
+          {renderCancel(state.cancel, cancelProps)}
         </PolicyDrawerActions>
       )
 

@@ -9,7 +9,7 @@ import { TABLE_POLICY_TYPES, toActiveRows } from '../../hooks/useSpacePolicies'
 
 const NO_SAFES: PolicySafe[] = []
 
-/** The Safes whose recipient allowlist is in force: its guard, in the transaction slot, refuses any spending limit change. */
+/** The Safes whose allowlist guard is in the transaction slot, where it refuses any spending limit change. */
 export const useActiveAllowlistSafes = (): { safes: PolicySafe[]; isLoading: boolean } => {
   const spaceId = useCurrentSpaceId()
   const isUserSignedIn = useAppSelector(isAuthenticated)
@@ -23,7 +23,9 @@ export const useActiveAllowlistSafes = (): { safes: PolicySafe[]; isLoading: boo
     () =>
       currentData
         ? toActiveRows(currentData, chains)
-            .filter((policy) => isActiveAllowlistPolicy(policy) && policy.enabled)
+            .filter(
+              (policy) => isActiveAllowlistPolicy(policy) && (policy.enabled || policy.missingGuardSlot === 'module'),
+            )
             .map((policy) => policy.safe)
         : NO_SAFES,
     [currentData, chains],

@@ -50,9 +50,35 @@ export const UnknownGuardInBothSlots: Story = {
   },
 }
 
-export const PartlyEnabled: Story = { args: { guard: { status: 'partial', missingSlot: 'module' } } }
+export const PartlyEnabled: Story = {
+  args: {
+    guard: { status: 'partial', missingSlot: 'module' },
+    removeAllowlistAction: (
+      <Button variant="outline" size="sm">
+        Remove allowlist
+      </Button>
+    ),
+  },
+}
+
+/** The Space's policies don't hold the allowlist yet, so there is nothing to remove: Retry reads them again. */
+export const PartlyEnabledAllowlistNotLoaded: Story = {
+  args: { guard: { status: 'partial', missingSlot: 'module' }, onRetry: fn() },
+}
+
+export const PartlyEnabledWithoutAllowlist: Story = {
+  args: { guard: { status: 'partial', missingSlot: 'module' }, hasNoAllowlist: true },
+}
+
 export const PartlyEnabledWithoutTransactionGuard: Story = {
-  args: { guard: { status: 'partial', missingSlot: 'transaction' } },
+  args: {
+    guard: { status: 'partial', missingSlot: 'transaction' },
+    removeGuardAction: (
+      <Button variant="outline" size="sm">
+        Remove guard
+      </Button>
+    ),
+  },
 }
 
 export const Unsupported: Story = { args: { guard: { status: 'unsupported' } } }

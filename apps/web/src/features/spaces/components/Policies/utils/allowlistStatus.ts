@@ -21,6 +21,7 @@ import {
   executeByTooltip,
   formatAllowlistStatus,
   inDelayTooltip,
+  missingGuardSlotTooltip,
   readyToApplyTooltip,
   type AllowlistChange,
   type AllowlistSignatures,
@@ -31,7 +32,7 @@ import type {
   AllowlistTxOutcome,
   ApplyStage,
 } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
-import { isCancelRow, type AllowlistCancelRow } from './allowlistCancel'
+import { findCancelledChange, isCancelRow, type AllowlistCancelRow } from './allowlistCancel'
 
 export type AllowlistRow = Extract<Policy, { type: 'allowlist' }>
 
@@ -155,7 +156,12 @@ export const resolveAllowlistState = (policy: AllowlistRow, nowMs: number): Allo
     return resolveScheduled(policy.scheduledChange, nowMs)
   }
 
-  return policy.enabled ? 'active' : 'unenforced'
+  if (policy.enabled) {
+    return 'active'
+  }
+
+  // In one slot, the guard still checks the transactions that go through that slot
+  return policy.missingGuardSlot ? 'partly-enforced' : 'unenforced'
 }
 
 const isExpiredState = (state: AllowlistState): boolean => state === 'edit-expired' || state === 'removal-expired'
@@ -164,6 +170,21 @@ const isExpiredState = (state: AllowlistState): boolean => state === 'edit-expir
 export const isExpiredChange = (policy: AllowlistRow, nowMs: number): boolean =>
   isExpiredState(resolveAllowlistState(policy, nowMs))
 
+/** Whether another change of the Safe's allowlist is under way; an expired one and its cancel block nothing. */
+export const hasChangeInProgress = (
+  policies: readonly Policy[],
+  inForce: Pick<Policy, 'id' | 'safe'>,
+  nowMs: number,
+): boolean =>
+  policies.some((other) => {
+    if (!isAllowlistPolicy(other) || other.id === inForce.id || !isSamePolicySafe(other.safe, inForce.safe)) {
+      return false
+    }
+    const change = isCancelRow(other) ? findCancelledChange(policies, other) : other
+
+    return !change || !isExpiredChange(change, nowMs)
+  })
+
 /** The rows of the changes to the Safe's allowlist, which stand beside the row of the rules in force. */
 export const changeRowsBeside = (policies: readonly Policy[], inForce: Pick<Policy, 'id' | 'safe'>): AllowlistRow[] =>
   policies.filter(
@@ -171,8 +192,8 @@ export const changeRowsBeside = (policies: readonly Policy[], inForce: Pick<Poli
       isAllowlistPolicy(other) && other.id !== inForce.id && isSamePolicySafe(other.safe, inForce.safe),
   )
 
-/** The row of a change or cancel that is under way. An expired change blocks nothing itself, but its queued cancel does. */
-export const findChangeInProgress = (
+/** The row that a new change would collide with: a change that has not expired, or any cancel that can still execute. */
+export const findCollidingRow = (
   policies: readonly Policy[],
   inForce: Pick<Policy, 'id' | 'safe'>,
   nowMs: number,
@@ -180,9 +201,6 @@ export const findChangeInProgress = (
   changeRowsBeside(policies, inForce).find((row) =>
     isCancelRow(row) ? row.status !== 'failed' : !isExpiredChange(row, nowMs),
   )
-
-export const hasChangeInProgress = (...args: Parameters<typeof findChangeInProgress>): boolean =>
-  findChangeInProgress(...args) !== undefined
 
 /** The change a queued, executing or requested transaction makes; unset while the allowlist is in none. */
 export const resolveAllowlistChange = (policy: AllowlistRow): AllowlistChange | undefined => {
@@ -278,6 +296,21 @@ const getScheduledTooltip = (change: AllowlistScheduledChange, state: AllowlistS
   return inDelayTooltip(change.appliesAt, change.expiresAt, nowMs)
 }
 
+const getActiveTooltip = (
+  policy: Extract<AllowlistRow, { status: 'active' }>,
+  state: AllowlistState,
+  nowMs: number,
+): string | undefined => {
+  if (state === 'guard-removal-pending') {
+    return GUARD_REMOVAL_TOOLTIP
+  }
+  if (state === 'unenforced' || state === 'partly-enforced') {
+    return policy.missingGuardSlot && missingGuardSlotTooltip(policy.missingGuardSlot)
+  }
+
+  return policy.scheduledChange && getScheduledTooltip(policy.scheduledChange, state, nowMs)
+}
+
 const getTooltip = (policy: AllowlistRow, state: AllowlistState, nowMs: number): string | undefined => {
   if (isCancelRow(policy)) {
     return getCancelTooltip(policy, state)
@@ -294,11 +327,8 @@ const getTooltip = (policy: AllowlistRow, state: AllowlistState, nowMs: number):
   if (policy.status !== 'active') {
     return undefined
   }
-  if (state === 'guard-removal-pending') {
-    return GUARD_REMOVAL_TOOLTIP
-  }
 
-  return policy.scheduledChange && getScheduledTooltip(policy.scheduledChange, state, nowMs)
+  return getActiveTooltip(policy, state, nowMs)
 }
 
 /**

@@ -7,7 +7,8 @@ import { isEditable } from '../RecipientAllowlistFlow/utils/existingAllowlists'
 import { changeOperationOf, changeRootOf, findCancelRow } from '../utils/allowlistCancel'
 import {
   changeRowsBeside,
-  findChangeInProgress,
+  findCollidingRow,
+  hasChangeInProgress,
   isExpiredChange,
   isQueuedApply,
   type AllowlistRow,
@@ -38,7 +39,7 @@ const resolveChangeBlock = (
     }
   }
 
-  const row = findChangeInProgress(policies, allowlist, nowMs)
+  const row = findCollidingRow(policies, allowlist, nowMs)
   if (row) {
     return row.status === 'pending' ? { reason: 'queued', row } : { reason: 'requested' }
   }
@@ -46,19 +47,27 @@ const resolveChangeBlock = (
   return unknown && { reason: unknown }
 }
 
+const NO_SAFE: PolicySafe = { chainId: '', address: '' }
+
+const refusingGuardOf = (allowlist: ActiveAllowlistPolicy): string | undefined =>
+  isEditable(allowlist) && allowlist.enforcement.via === 'guard' ? allowlist.enforcement.guardAddress : undefined
+
 /** Why the Safe's allowlist can't be edited or removed now; `undefined` once it can. */
 export const useAllowlistChangeBlock = (
   policies: readonly Policy[],
   allowlist: ActiveAllowlistPolicy,
 ): AllowlistChangeBlock | undefined => {
   const now = usePoliciesClock()
-  const { enforcement } = allowlist
-  const queue = useQueuedGuardTransactions(
-    allowlist.safe,
-    isEditable(allowlist) && enforcement.via === 'guard' ? enforcement.guardAddress : undefined,
-  )
+  const refusingGuard = refusingGuardOf(allowlist)
+  const queue = useQueuedGuardTransactions(allowlist.safe, refusingGuard)
 
-  return useMemo(() => resolveChangeBlock(policies, allowlist, queue, now), [policies, allowlist, queue, now])
+  return useMemo(() => {
+    if (refusingGuard) {
+      return resolveChangeBlock(policies, allowlist, queue, now)
+    }
+
+    return hasChangeInProgress(policies, allowlist, now) ? { reason: 'requested' } : undefined
+  }, [policies, allowlist, refusingGuard, queue, now])
 }
 
 const isWaitingChange = (row: AllowlistRow, nowMs: number): boolean =>
@@ -95,8 +104,6 @@ export const useStuckChangeBlock = (
 
   return isWaiting && unknown ? { reason: unknown } : undefined
 }
-
-const NO_SAFE: PolicySafe = { chainId: '', address: '' }
 
 /** Why a first allowlist can't be set up on the Safe now; without a target no queue is read. */
 export const useAllowlistSetupBlock = (target: PolicyGuardTarget | undefined): AllowlistChangeBlock | undefined => {

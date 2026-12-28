@@ -1,6 +1,7 @@
 import type {
   AllowlistPolicy,
   AllowlistScheduledChange,
+  GuardSlotName,
   PendingAllowlistPolicy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import type {
@@ -39,6 +40,12 @@ import {
   REMOVE_GUARD_NOT_A_SIGNER_HELPER,
   UNENFORCED_BANNER_LINE,
   UNENFORCED_BANNER_TITLE,
+  PARTLY_ENABLED_BANNER_TITLE,
+  partlyEnabledBannerLine,
+  PARTLY_ENABLED_REMOVE_HELPER,
+  PARTLY_ENABLED_REMOVE_GUARD_HELPER,
+  REMOVE_CONNECT_HELPER,
+  NOT_A_SIGNER_REMOVE_HELPER,
   CANCEL_BANNER_TITLE,
   CANCEL_CONNECT_HELPER,
   CANCEL_EXECUTE_LINE,
@@ -121,13 +128,23 @@ export type RemoveGuardDrawerState = {
   bannerLine2: string
 }
 
-/** The guard is not in both slots. No flow can put it back yet, so there is nothing to offer. */
-// TODO(WA-3964): add a partly enforced state, with its own copy and a "Turn on guard" action.
+/** The guard is in no slot. No flow can put it back, so there is nothing to offer. */
 export type UnenforcedAllowlistDrawerState = {
   kind: 'unenforced'
   action: 'none'
   bannerTitle: string
   bannerLine2: string
+}
+
+/** The guard holds one slot, and the way out is to remove what is there. */
+export type PartlyEnabledAllowlistDrawerState = {
+  kind: 'unenforced'
+  action: 'remove' | 'remove-guard' | 'connect'
+  disabled: boolean
+  helper?: string
+  bannerTitle: string
+  bannerLine2: string
+  isBlocked?: true
 }
 
 /** The Safe's queue has not answered yet, or could not be read. */
@@ -173,6 +190,7 @@ export type AllowlistDrawerState =
   | ExpiredRequestDrawerState
   | RemoveGuardDrawerState
   | UnenforcedAllowlistDrawerState
+  | PartlyEnabledAllowlistDrawerState
 
 export type ActiveAllowlistPolicy = AllowlistPolicy & { status: 'active' }
 
@@ -184,31 +202,27 @@ export const reasonOnceKnown = (viewer: Viewer, reason: string): string | undefi
 
 export const cannotStartTransaction = (viewer: Viewer): boolean => !viewer.isSigner && !viewer.isProposer
 
-const blockedBy = ({ reason }: AllowlistChangeBlock): AllowlistActiveDrawerState => ({
-  kind: 'active',
-  action: 'manage',
-  disabled: true,
-  isBlocked: true,
-  helper: CHANGE_BLOCK_TEXT[reason],
-})
+const blockedBy = ({ reason }: AllowlistChangeBlock) =>
+  ({ disabled: true, isBlocked: true, helper: CHANGE_BLOCK_TEXT[reason] }) as const
+
+/** Whether the block is certain, so that it comes before what the viewer could do about the allowlist. */
+const isKnownBlock = (block: AllowlistChangeBlock | undefined): block is AllowlistChangeBlock =>
+  isQueuedBlock(block) || block?.reason === 'requested'
 
 const resolveActive = (viewer: Viewer, changeBlock?: AllowlistChangeBlock): AllowlistActiveDrawerState => {
-  if (isQueuedBlock(changeBlock) || changeBlock?.reason === 'requested') {
-    return blockedBy(changeBlock)
+  const base = { kind: 'active', action: 'manage' } as const
+
+  if (isKnownBlock(changeBlock)) {
+    return { ...base, ...blockedBy(changeBlock) }
   }
   if (!viewer.address) {
     return { kind: 'active', action: 'connect', disabled: false, helper: EDIT_CONNECT_HELPER }
   }
   if (cannotStartTransaction(viewer)) {
-    return {
-      kind: 'active',
-      action: 'manage',
-      disabled: true,
-      helper: reasonOnceKnown(viewer, NOT_A_SIGNER_EDIT_HELPER),
-    }
+    return { ...base, disabled: true, helper: reasonOnceKnown(viewer, NOT_A_SIGNER_EDIT_HELPER) }
   }
 
-  return changeBlock ? blockedBy(changeBlock) : { kind: 'active', action: 'manage', disabled: false }
+  return changeBlock ? { ...base, ...blockedBy(changeBlock) } : { ...base, disabled: false }
 }
 
 const UNENFORCED_STATE: UnenforcedAllowlistDrawerState = {
@@ -217,6 +231,65 @@ const UNENFORCED_STATE: UnenforcedAllowlistDrawerState = {
   bannerTitle: UNENFORCED_BANNER_TITLE,
   bannerLine2: UNENFORCED_BANNER_LINE,
 }
+
+type PartlyEnabledExit = {
+  action: 'remove' | 'remove-guard'
+  helper: string
+  connectHelper: string
+  notASignerHelper: string
+}
+
+// In the transaction slot the guard checks the owners, so only a removal request passes; in the module slot it does not.
+const PARTLY_ENABLED_EXIT: Record<GuardSlotName, PartlyEnabledExit> = {
+  module: {
+    action: 'remove',
+    helper: PARTLY_ENABLED_REMOVE_HELPER,
+    connectHelper: REMOVE_CONNECT_HELPER,
+    notASignerHelper: NOT_A_SIGNER_REMOVE_HELPER,
+  },
+  transaction: {
+    action: 'remove-guard',
+    helper: PARTLY_ENABLED_REMOVE_GUARD_HELPER,
+    connectHelper: REMOVE_GUARD_CONNECT_HELPER,
+    notASignerHelper: REMOVE_GUARD_NOT_A_SIGNER_HELPER,
+  },
+}
+
+const resolvePartlyEnabled = (
+  missingSlot: GuardSlotName,
+  viewer: Viewer,
+  changeBlock?: AllowlistChangeBlock,
+): PartlyEnabledAllowlistDrawerState => {
+  const exit = PARTLY_ENABLED_EXIT[missingSlot]
+  const base = {
+    kind: 'unenforced',
+    bannerTitle: PARTLY_ENABLED_BANNER_TITLE,
+    bannerLine2: partlyEnabledBannerLine(missingSlot),
+  } as const
+
+  if (isKnownBlock(changeBlock)) {
+    return { ...base, action: exit.action, ...blockedBy(changeBlock) }
+  }
+  if (!viewer.address) {
+    return { ...base, action: 'connect', disabled: false, helper: exit.connectHelper }
+  }
+  if (cannotStartTransaction(viewer)) {
+    return { ...base, action: exit.action, disabled: true, helper: reasonOnceKnown(viewer, exit.notASignerHelper) }
+  }
+
+  return {
+    ...base,
+    action: exit.action,
+    ...(changeBlock ? blockedBy(changeBlock) : { disabled: false, helper: exit.helper }),
+  }
+}
+
+const resolveUnenforced = (
+  missingGuardSlot: AllowlistPolicy['missingGuardSlot'],
+  viewer: Viewer,
+  changeBlock?: AllowlistChangeBlock,
+): UnenforcedAllowlistDrawerState | PartlyEnabledAllowlistDrawerState =>
+  missingGuardSlot ? resolvePartlyEnabled(missingGuardSlot, viewer, changeBlock) : UNENFORCED_STATE
 
 const resolveRemoveGuard = (viewer: Viewer): RemoveGuardDrawerState => {
   const base = {
@@ -450,7 +523,9 @@ export const resolveAllowlistDrawerState = (
     return resolveScheduled(policy.scheduledChange, viewer, nowMs)
   }
 
-  return policy.enabled ? resolveActive(viewer, changeBlock) : UNENFORCED_STATE
+  return policy.enabled
+    ? resolveActive(viewer, changeBlock)
+    : resolveUnenforced(policy.missingGuardSlot, viewer, changeBlock)
 }
 
 const blockCancel = (cancel: CancelAction, helper: string): CancelAction =>

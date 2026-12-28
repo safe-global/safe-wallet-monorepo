@@ -26,7 +26,7 @@ const isWaitingSetup = (policy: AllowlistRow): boolean =>
     ? policy.scheduledChange?.operation === 'create'
     : policy.operation === 'create' && policy.status !== 'failed'
 
-/** Its guard is not in the transaction slot, a case the spec leaves open: the setup keeps handling it as it did. */
+/** Its guard is not in both slots: the setup takes the Safe, and the guard check of its first step decides. */
 const isUnenforced = (policy: AllowlistRow): boolean =>
   policy.status === 'active' && !policy.enabled && !policy.scheduledChange && !policy.awaitingGuardRemoval
 
@@ -39,6 +39,9 @@ const allowlistsOf = (policies: readonly Policy[], safe: PolicySafe): AllowlistR
       isAllowlistPolicy(policy) && isSamePolicySafe(policy.safe, safe) && !isLeftover(policy),
   )
 
+export const hasAllowlist = (policies: readonly Policy[], safe: PolicySafe): boolean =>
+  allowlistsOf(policies, safe).length > 0
+
 /** The Safe's allowlist when it can be edited now: a setup on that Safe becomes its edit. */
 export const findEditableAllowlist = (
   policies: readonly Policy[],
@@ -47,6 +50,27 @@ export const findEditableAllowlist = (
 ): ActiveAllowlistPolicy | undefined => {
   const rows = allowlistsOf(policies, safe)
   const allowlist = rows.find(isEditable)
+  return allowlist && !hasChangeInProgress(rows, allowlist, nowMs) ? allowlist : undefined
+}
+
+type GuardAllowlistPolicy = ActiveAllowlistPolicy & { enforcement: { via: 'guard'; guardAddress: string } }
+
+/** Its guard holds only the transaction slot, where it rejects the setup; removing the allowlist is the way out. */
+const isPartlyEnabled = (policy: AllowlistRow): policy is GuardAllowlistPolicy =>
+  policy.status === 'active' &&
+  policy.missingGuardSlot === 'module' &&
+  policy.enforcement.via === 'guard' &&
+  !policy.scheduledChange &&
+  !policy.awaitingGuardRemoval
+
+/** The Safe's allowlist when the setup can't proceed until it is removed, and nothing else is changing it. */
+export const findPartlyEnabledAllowlist = (
+  policies: readonly Policy[],
+  safe: PolicySafe,
+  nowMs: number,
+): GuardAllowlistPolicy | undefined => {
+  const rows = allowlistsOf(policies, safe)
+  const allowlist = rows.find(isPartlyEnabled)
   return allowlist && !hasChangeInProgress(rows, allowlist, nowMs) ? allowlist : undefined
 }
 
@@ -63,10 +87,9 @@ export const getExistingAllowlistReason = (
   if (rows.some(isWaitingSetup)) {
     return 'allowlist-setup-pending'
   }
-  if (rows.every(isUnenforced)) {
-    return undefined
-  }
-  return 'allowlist-change-pending'
+  const unenforced = rows.find(isUnenforced)
+  const changes = rows.filter((row) => !isUnenforced(row))
+  return unenforced && !hasChangeInProgress(changes, unenforced, nowMs) ? undefined : 'allowlist-change-pending'
 }
 
 /** Disables every Safe that already has an allowlist the setup can't open as an edit; a reason it has is kept. */
