@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { chainBuilder } from '@/tests/builders/chains'
+import { fakerChecksummedAddress } from '@/tests/test-utils'
 import { MOCK_SAFES } from '../../../../../public/utils/policies'
 import {
   MODULE_GUARD_ONLY,
@@ -44,6 +45,18 @@ describe('useActiveAllowlistSafes', () => {
   it('should, when the guard of the allowlist is only in the transaction slot, still list the Safe', () => {
     mockActivePoliciesQuery.mockReturnValue({
       currentData: mockTreasuryAllowlistDtos(TRANSACTION_GUARD_ONLY),
+      isLoading: false,
+    })
+
+    const { result } = renderHook(() => useActiveAllowlistSafes())
+
+    expect(result.current.safes).toEqual([MOCK_SAFES.treasury])
+  })
+
+  it('should, when the module slot holds a different guard than the transaction slot, still list the Safe', () => {
+    const otherGuard = { policyContract: fakerChecksummedAddress(), safePolicyGuard: fakerChecksummedAddress() }
+    mockActivePoliciesQuery.mockReturnValue({
+      currentData: mockTreasuryAllowlistDtos({ ...TRANSACTION_GUARD_ONLY, moduleGuard: otherGuard }),
       isLoading: false,
     })
 

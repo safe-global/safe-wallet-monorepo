@@ -9,7 +9,7 @@ import {
   mockAllowlistRemovalScheduled,
   mockCgwAllowlist,
   mockCgwUncoveredAllowlist,
-  mockCgwUnenforcedAllowlist,
+  mockCgwModuleGuardOnlyAllowlist,
   mockExpiredPendingAllowlist,
   mockExpiredRequestAllowlist,
   mockFailedAllowlist,
@@ -20,6 +20,7 @@ import {
   mockPendingAllowlistRemoval,
   mockPendingAllowlistUpdate,
   mockProcessingAllowlist,
+  mockUnenforcedAllowlist,
   withChangeRoot,
 } from '../../../public/utils/allowlistPolicies'
 import { createMockStory } from '@/stories/mocks/createMockStory'
@@ -77,12 +78,15 @@ export const ActiveSigner: Story = {}
 
 export const ActiveJustActivated: Story = { args: { justActivated: true } }
 
-export const ActiveSpendingLimitsNotCovered: Story = {
+/** The guard holds only the transaction slot: Remove is the way out. */
+export const PartlyEnabled: Story = { args: { policy: mockCgwUncoveredAllowlist() } }
+
+export const PartlyEnabledSpendingLimitsNotCovered: Story = {
   args: { policy: mockCgwUncoveredAllowlist(), uncoveredSpendingLimitCount: 2 },
 }
 
-export const ActiveOneSpendingLimitNotCovered: Story = {
-  args: { policy: mockCgwUncoveredAllowlist(), uncoveredSpendingLimitCount: 1 },
+export const PartlyEnabledNotASigner: Story = {
+  args: { policy: mockCgwUncoveredAllowlist(), viewer: MOCK_VIEWERS.nonSigner },
 }
 
 export const ActiveNoWallet: Story = { args: { viewer: MOCK_VIEWERS.disconnected } }
@@ -184,7 +188,11 @@ export const PendingExpired: Story = {
 /** A first allowlist waits out the guard's delay; its apply button stays disabled until then. */
 export const Activating: Story = { args: { policy: mockActivatingAllowlist() } }
 
-export const Unenforced: Story = { args: { policy: mockCgwUnenforcedAllowlist() } }
+/** The guard holds only the module slot: Remove is the way out, as the rules have to go before the guard. */
+export const PartlyEnabledModuleGuardOnly: Story = { args: { policy: mockCgwModuleGuardOnlyAllowlist() } }
+
+/** No slot holds the guard. */
+export const GuardRemoved: Story = { args: { policy: mockUnenforcedAllowlist() } }
 
 /** An executed edit waits out the delay before a second transaction can apply it. */
 export const ChangePending: Story = { args: { policy: mockAllowlistChangePending() } }
@@ -231,6 +239,24 @@ export const RemovalApplyQueuedProposer: Story = {
 
 /** The removal is applied, so no rule is left: Remove guard takes the guard off and unlocks the Safe. */
 export const AwaitingGuardRemoval: Story = { args: { policy: mockAllowlistAwaitingGuardRemoval() } }
+
+/** The guard was only in the module slot, so it blocks modules and not the owners. */
+export const AwaitingGuardRemovalModuleGuardOnly: Story = {
+  args: { policy: mockAllowlistAwaitingGuardRemoval({ enabled: false, missingGuardSlot: 'transaction' }) },
+}
+
+/** Another guard sits in the module slot, which Remove guard would clear too: the button is disabled and says why. */
+export const AwaitingGuardRemovalOtherGuard: Story = {
+  args: { policy: mockAllowlistAwaitingGuardRemoval(), guardRemovalCheck: 'other-module-guard' },
+}
+
+export const AwaitingGuardRemovalCheckingGuards: Story = {
+  args: { policy: mockAllowlistAwaitingGuardRemoval(), guardRemovalCheck: 'loading' },
+}
+
+export const AwaitingGuardRemovalGuardCheckFailed: Story = {
+  args: { policy: mockAllowlistAwaitingGuardRemoval(), guardRemovalCheck: 'failed' },
+}
 
 export const AwaitingGuardRemovalNotASigner: Story = {
   args: { policy: mockAllowlistAwaitingGuardRemoval(), viewer: MOCK_VIEWERS.nonSigner },

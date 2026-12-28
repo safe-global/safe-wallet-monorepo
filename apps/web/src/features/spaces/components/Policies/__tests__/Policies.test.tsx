@@ -101,6 +101,10 @@ jest.mock('../RecipientAllowlistFlow', () => ({
   default: () => <div data-testid="recipient-allowlist-flow" />,
 }))
 
+jest.mock('@/features/policy-guard/public/hooks/usePolicyGuard', () => ({
+  usePolicyGuard: () => ({ state: { status: 'none' }, isLoading: false, isRetrying: false, refetch: jest.fn() }),
+}))
+
 // The flow pulls in the protocol-kit initialiser; the page test only needs the flow's identity.
 jest.mock('../../../hooks/useSpaceSafeOverviews', () => ({
   useSpaceSafeOverviews: () => ({ ownedByChain: {}, isOwnershipResolved: true }),

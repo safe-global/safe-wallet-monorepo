@@ -1,6 +1,7 @@
 import type {
   AllowlistPolicy,
   AllowlistScheduledChange,
+  GuardSlotName,
   PendingAllowlistPolicy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import type {
@@ -31,14 +32,20 @@ import {
   APPLY_OR_CANCEL_SIGNER_HELPER,
   APPLY_EXECUTED_LINE,
   APPLY_SIGNER_HELPER,
-  GUARD_REMOVAL_BANNER_LINE,
+  guardRemovalBannerLine,
   GUARD_REMOVAL_BANNER_TITLE,
-  GUARD_REMOVAL_PENDING_BANNER_TITLE,
+  GUARD_REMOVAL_CHECK_NOTE,
+  guardRemovalPendingBannerTitle,
   GUARD_REMOVED_LINE,
   REMOVE_GUARD_CONNECT_HELPER,
   REMOVE_GUARD_NOT_A_SIGNER_HELPER,
   UNENFORCED_BANNER_LINE,
   UNENFORCED_BANNER_TITLE,
+  PARTLY_ENABLED_BANNER_TITLE,
+  partlyEnabledBannerLine,
+  PARTLY_ENABLED_REMOVE_HELPER,
+  REMOVE_CONNECT_HELPER,
+  NOT_A_SIGNER_REMOVE_HELPER,
   CANCEL_BANNER_TITLE,
   CANCEL_CONNECT_HELPER,
   CANCEL_EXECUTE_LINE,
@@ -118,8 +125,7 @@ export type RemoveGuardDrawerState = {
   bannerLine2: string
 }
 
-/** The guard is not in both slots. No flow can put it back yet, so there is nothing to offer. */
-// TODO(WA-3964): add a partly enforced state, with its own copy and a "Turn on guard" action.
+/** The guard is in no slot. No flow can put it back, so there is nothing to offer. */
 export type UnenforcedAllowlistDrawerState = {
   kind: 'unenforced'
   action: 'none'
@@ -127,8 +133,21 @@ export type UnenforcedAllowlistDrawerState = {
   bannerLine2: string
 }
 
+/** The guard holds one slot, and the way out is to remove the allowlist, which deletes its rules before the guard. */
+export type PartlyEnabledAllowlistDrawerState = {
+  kind: 'unenforced'
+  action: 'remove' | 'connect'
+  disabled: boolean
+  helper?: string
+  bannerTitle: string
+  bannerLine2: string
+}
+
 /** The Safe's queue has not answered yet, or could not be read. */
 export type QueueUnknown = 'loading' | 'failed'
+
+/** What the Safe's guard slots, read on chain, say about the guard removal: `ok`, or why it is held back. */
+export type GuardRemovalCheck = 'ok' | keyof typeof GUARD_REMOVAL_CHECK_NOTE
 
 /** Whether a lower-nonce transaction must execute first; unknown while the Safe's nonce is. */
 export type LowerNonceCheck = boolean | QueueUnknown
@@ -155,6 +174,7 @@ export type AllowlistDrawerState =
   | ExpiredRequestDrawerState
   | RemoveGuardDrawerState
   | UnenforcedAllowlistDrawerState
+  | PartlyEnabledAllowlistDrawerState
 
 export type ActiveAllowlistPolicy = AllowlistPolicy & { status: 'active' }
 
@@ -192,11 +212,45 @@ const UNENFORCED_STATE: UnenforcedAllowlistDrawerState = {
   bannerLine2: UNENFORCED_BANNER_LINE,
 }
 
-const resolveRemoveGuard = (viewer: Viewer): RemoveGuardDrawerState => {
+const resolvePartlyEnabled = (
+  missingSlot: GuardSlotName,
+  viewer: Viewer,
+  isChangeInProgress: boolean,
+): PartlyEnabledAllowlistDrawerState => {
+  const base = {
+    kind: 'unenforced',
+    bannerTitle: PARTLY_ENABLED_BANNER_TITLE,
+    bannerLine2: partlyEnabledBannerLine(missingSlot),
+  } as const
+
+  if (isChangeInProgress) {
+    return { ...base, action: 'remove', disabled: true, helper: CHANGE_IN_PROGRESS_HELPER }
+  }
+  if (!viewer.address) {
+    return { ...base, action: 'connect', disabled: false, helper: REMOVE_CONNECT_HELPER }
+  }
+  if (cannotStartTransaction(viewer)) {
+    return { ...base, action: 'remove', disabled: true, helper: reasonOnceKnown(viewer, NOT_A_SIGNER_REMOVE_HELPER) }
+  }
+
+  return { ...base, action: 'remove', disabled: false, helper: PARTLY_ENABLED_REMOVE_HELPER }
+}
+
+const resolveUnenforced = (
+  missingGuardSlot: AllowlistPolicy['missingGuardSlot'],
+  viewer: Viewer,
+  isChangeInProgress: boolean,
+): UnenforcedAllowlistDrawerState | PartlyEnabledAllowlistDrawerState =>
+  missingGuardSlot ? resolvePartlyEnabled(missingGuardSlot, viewer, isChangeInProgress) : UNENFORCED_STATE
+
+const resolveRemoveGuard = (
+  viewer: Viewer,
+  missingGuardSlot: AllowlistPolicy['missingGuardSlot'],
+): RemoveGuardDrawerState => {
   const base = {
     kind: 'remove-guard',
     bannerTitle: GUARD_REMOVAL_BANNER_TITLE,
-    bannerLine2: GUARD_REMOVAL_BANNER_LINE,
+    bannerLine2: guardRemovalBannerLine(missingGuardSlot),
   } as const
 
   if (!viewer.address) {
@@ -213,6 +267,15 @@ const resolveRemoveGuard = (viewer: Viewer): RemoveGuardDrawerState => {
 
   return { ...base, action: 'remove-guard', disabled: false, helper: APPLY_SIGNER_HELPER }
 }
+
+/** CGW lists only the slots that hold the policy guard, so only the chain shows another guard that the removal would clear. */
+export const withGuardRemovalCheck = (
+  state: AllowlistDrawerState,
+  check: GuardRemovalCheck = 'ok',
+): AllowlistDrawerState =>
+  state.kind === 'remove-guard' && state.action === 'remove-guard' && !state.disabled && check !== 'ok'
+    ? { ...state, disabled: true, helper: GUARD_REMOVAL_CHECK_NOTE[check] }
+    : state
 
 const resolveCancel = (operation: AllowlistScheduledChange['operation'], viewer: Viewer): CancelAction | undefined => {
   const change = cancellableChangeOf(operation)
@@ -297,7 +360,9 @@ const pendingBannerTitle = (policy: PendingAllowlistPolicy): string => {
     return CANCEL_BANNER_TITLE[delayedChangeOf(policy.operation)]
   }
 
-  return policy.step === 'remove-guard' ? GUARD_REMOVAL_PENDING_BANNER_TITLE : PENDING_BANNER_TITLE[policy.operation]
+  return policy.step === 'remove-guard'
+    ? guardRemovalPendingBannerTitle(policy.missingGuardSlot)
+    : PENDING_BANNER_TITLE[policy.operation]
 }
 
 const pendingExecuteLine = (policy: PendingAllowlistPolicy): string =>
@@ -418,11 +483,13 @@ export const resolveAllowlistDrawerState = (
   }
 
   if (policy.awaitingGuardRemoval) {
-    return resolveRemoveGuard(viewer)
+    return resolveRemoveGuard(viewer, policy.missingGuardSlot)
   }
   if (policy.scheduledChange) {
     return resolveScheduled(policy.scheduledChange, viewer, nowMs)
   }
 
-  return policy.enabled ? resolveActive(viewer, isChangeInProgress) : UNENFORCED_STATE
+  return policy.enabled
+    ? resolveActive(viewer, isChangeInProgress)
+    : resolveUnenforced(policy.missingGuardSlot, viewer, isChangeInProgress)
 }

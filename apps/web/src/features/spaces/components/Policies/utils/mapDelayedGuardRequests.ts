@@ -138,6 +138,7 @@ const toPolicyConfiguration = ({
 export const getApplyAllowlistRequest = (
   dto: PendingDelayedGuardPoliciesDto,
   operation: ApplyAllowlistFlowData['operation'],
+  missingGuardSlot?: ApplyAllowlistFlowData['missingGuardSlot'],
 ): ApplyAllowlistFlowData | undefined =>
   dto.guard && dto.configurations
     ? {
@@ -146,6 +147,7 @@ export const getApplyAllowlistRequest = (
         guardAddress: dto.guard,
         operation,
         configurations: dto.configurations.map(toPolicyConfiguration),
+        ...(missingGuardSlot && { missingGuardSlot }),
       }
     : undefined
 
@@ -209,7 +211,7 @@ export const mergeDelayedGuardRequests = (
     } else {
       added.push(shown)
     }
-    const request = getApplyAllowlistRequest(dto, operation)
+    const request = getApplyAllowlistRequest(dto, operation, live?.missingGuardSlot)
     if (request) {
       applyRequests.set(shown.id, request)
     }

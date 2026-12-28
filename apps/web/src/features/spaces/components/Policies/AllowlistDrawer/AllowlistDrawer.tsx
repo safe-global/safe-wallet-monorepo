@@ -42,8 +42,10 @@ import { useAllowlistStatus } from '../hooks/useAllowlistStatus'
 import { usePoliciesClock } from '../hooks/usePoliciesClock'
 import {
   resolveAllowlistDrawerState,
+  withGuardRemovalCheck,
   type ActiveAllowlistPolicy,
   type AllowlistDrawerState,
+  type GuardRemovalCheck,
   type LowerNonceCheck,
 } from './resolveState'
 import { withRelatedTransactions, type RelatedTransactions } from './relatedTransactions'
@@ -84,8 +86,10 @@ type ActiveAllowlistDrawerProps = AllowlistDrawerBaseProps & {
   onEdit?: () => void
   /** Requests the removal, which deletes every rule once the guard's delay is over. */
   onRemove?: () => void
-  /** Takes the guard off once the removal is applied. */
+  /** Opens the guard removal, which takes the guard off both slots. */
   onRemoveGuard?: () => void
+  /** Holds the guard removal back until the Safe's guard slots are read and hold no other guard. */
+  guardRemovalCheck?: GuardRemovalCheck
   /** Drops an expired request. */
   onDiscard?: () => void
   /** The Safe's threshold and owner count, which the ready-to-apply banner names. */
@@ -150,7 +154,10 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
     pendingProps?.isBehindLowerNonce,
     activeProps?.isChangeInProgress,
   )
-  const state = withRelatedTransactions(ownState, policy, viewer, props.related ?? NO_RELATED, now)
+  const state = withGuardRemovalCheck(
+    withRelatedTransactions(ownState, policy, viewer, props.related ?? NO_RELATED, now),
+    activeProps?.guardRemovalCheck,
+  )
   const notice = 'notice' in state ? state.notice : undefined
   const { onOpenPolicy } = props
   const cancel = props.related?.cancel
@@ -170,6 +177,8 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
     isLapsedRemoval ? { entries: policy.data.baseline ?? policy.data.entries } : policy.data,
     names,
   )
+  // The spending limits the allowlist misses are worth naming only while it checks the owners.
+  const checksOwnerTransactions = state.kind !== 'unenforced' || activeProps?.policy.missingGuardSlot === 'module'
   const queueHref = buildSafeHref(AppRoutes.transactions.queue, chain?.shortName, policy.safe.address, spaceId)
   const actions = activeProps
     ? {
@@ -256,7 +265,7 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
               </div>
             </DrawerSection>
           )}
-          {!applyStage && state.kind !== 'unenforced' && !!activeProps?.uncoveredSpendingLimitCount && (
+          {!applyStage && checksOwnerTransactions && !!activeProps?.uncoveredSpendingLimitCount && (
             <UncoveredSpendingLimits count={activeProps.uncoveredSpendingLimitCount} />
           )}
           {!applyStage && (

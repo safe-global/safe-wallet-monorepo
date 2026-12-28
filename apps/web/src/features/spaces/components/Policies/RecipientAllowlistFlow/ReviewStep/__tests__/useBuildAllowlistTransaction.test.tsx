@@ -405,15 +405,14 @@ describe('useBuildAllowlistTransaction', () => {
     expect(sentBatch()).toEqual([expect.objectContaining({ to: POLICY_GUARD_DELAY_10MIN_EXPIRY_7D })])
   })
 
-  it('finishes a partial setup on the installed guard', async () => {
-    mockGuard({ state: { status: 'partial', missingSlot: 'module', guardAddress: POLICY_GUARD_DELAY_10MIN_EXPIRY_7D } })
+  it('should, when the guard holds only the module slot, set the error and build nothing', () => {
+    mockGuard({
+      state: { status: 'partial', missingSlot: 'transaction', guardAddress: POLICY_GUARD_DELAY_10MIN_EXPIRY_7D },
+    })
     renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
-    await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))
-    expect(sentBatch()).toEqual([
-      expect.objectContaining({ to: POLICY_GUARD_DELAY_10MIN_EXPIRY_7D }),
-      expect.objectContaining({ to: SAFE }),
-    ])
+    expect(setSafeTxError).toHaveBeenCalledWith(new Error(GUARD_NOT_SUPPORTED_ERROR))
+    expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
   })
 
   describe('when the configured delay has no deployment on the chain', () => {
