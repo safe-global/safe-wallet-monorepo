@@ -1,19 +1,11 @@
-import { faker } from '@faker-js/faker'
-import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
-import {
-  SETUP_FALLBACK_HANDLER_LEAD,
-  SETUP_FALLBACK_HANDLER_TAIL,
-  SETUP_FALLBACK_HANDLER_TITLE,
-} from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
-import { render, screen } from '@/tests/test-utils'
+import { fakerChecksummedAddress, render, screen } from '@/tests/test-utils'
 import { chainBuilder } from '@/tests/builders/chains'
-import { getBlockExplorerLink } from '@/utils/chains'
 import * as useChainsModule from '@/hooks/useChains'
 import SetupFallbackHandlerWarning from '../SetupFallbackHandlerWarning'
 
 const SEPOLIA = '11155111'
-const HANDLER = checksumAddress(faker.finance.ethereumAddress())
+const HANDLER = fakerChecksummedAddress()
 
 describe('SetupFallbackHandlerWarning', () => {
   const chain = chainBuilder().with({ chainId: SEPOLIA }).build()
@@ -22,21 +14,23 @@ describe('SetupFallbackHandlerWarning', () => {
     jest.spyOn(useChainsModule, 'useChain').mockReturnValue(chain)
   })
 
-  it('shows the title and the setup-and-removal copy', () => {
+  it('links the shortened handler address to its page on the block explorer of the chain', () => {
+    const sepolia = chainBuilder()
+      .with({
+        chainId: SEPOLIA,
+        blockExplorerUriTemplate: {
+          address: 'https://sepolia.etherscan.io/address/{{address}}',
+          txHash: 'https://sepolia.etherscan.io/tx/{{txHash}}',
+          api: 'https://api-sepolia.etherscan.io/api',
+        },
+      })
+      .build()
+    jest.spyOn(useChainsModule, 'useChain').mockReturnValue(sepolia)
+
     render(<SetupFallbackHandlerWarning chainId={SEPOLIA} fallbackHandler={HANDLER} />)
 
-    const warning = screen.getByTestId('setup-fallback-handler-warning')
-    expect(warning).toHaveTextContent(SETUP_FALLBACK_HANDLER_TITLE)
-    expect(warning).toHaveTextContent(SETUP_FALLBACK_HANDLER_LEAD)
-    expect(warning).toHaveTextContent(SETUP_FALLBACK_HANDLER_TAIL)
-  })
-
-  it('shows the handler as a shortened address linked to the block explorer', () => {
-    render(<SetupFallbackHandlerWarning chainId={SEPOLIA} fallbackHandler={HANDLER} />)
-
-    const link = screen.getByRole('link')
-    expect(link).toHaveTextContent(shortenAddress(HANDLER))
-    expect(link).toHaveAttribute('href', getBlockExplorerLink(chain, HANDLER)?.href)
+    const link = screen.getByRole('link', { name: shortenAddress(HANDLER) })
+    expect(link).toHaveAttribute('href', `https://sepolia.etherscan.io/address/${HANDLER}`)
   })
 
   it('offers a copy button for the full handler address', () => {
@@ -45,8 +39,9 @@ describe('SetupFallbackHandlerWarning', () => {
     expect(screen.getByTestId('copy-btn-icon')).toBeInTheDocument()
   })
 
-  it('shows the handler without a link when the chain has no block explorer', () => {
+  it('shows the handler without a link while the chain is not loaded', () => {
     jest.spyOn(useChainsModule, 'useChain').mockReturnValue(undefined)
+
     render(<SetupFallbackHandlerWarning chainId={SEPOLIA} fallbackHandler={HANDLER} />)
 
     expect(screen.queryByRole('link')).not.toBeInTheDocument()

@@ -121,7 +121,7 @@ const ReviewRecipientAllowlist = ({ children, ...props }: ReviewTransactionProps
   }
 
   const hasSummary = Boolean(guardState && selected && chainId)
-  // Only a first setup sets the fallback handler, and only one other than the CompatibilityFallbackHandler is replaced.
+  // Only a first setup sets the fallback handler; replacing the default one is not warned about.
   const currentFallbackHandler = scope?.safe?.fallbackHandler?.value
   const replacedFallbackHandler =
     guardState?.status === 'none' && chainId && isCustomFallbackHandler(chainId, currentFallbackHandler)
