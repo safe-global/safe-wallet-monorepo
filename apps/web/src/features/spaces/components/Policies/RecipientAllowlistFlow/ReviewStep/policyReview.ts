@@ -13,6 +13,8 @@ import {
   POLICY_LABELS,
   REJECT_RULE_DESCRIPTION,
   RULE_DELEGATE_CALL_LABEL,
+  SAFE_SETTER_LABELS,
+  SAFE_SETTER_RULE_DESCRIPTIONS,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import {
@@ -21,7 +23,12 @@ import {
 } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import { isFallbackAccess } from '@/features/policy-guard/public/services/fallbackAccess'
 import { isRejectAccess } from '@/features/policy-guard/public/services/rejectAccess'
-import { SAFE_SETTER_SELECTORS } from '@/features/policy-guard/public/services/guardExit'
+import {
+  SAFE_SETTER_SELECTORS,
+  SET_FALLBACK_HANDLER_SELECTOR,
+  SET_GUARD_SELECTOR,
+  SET_MODULE_GUARD_SELECTOR,
+} from '@/features/policy-guard/public/services/guardExit'
 import type { AllowlistAddressInfo } from '../hooks/useAllowlistAddressInfo'
 import { getRuleKind, type RuleKind } from './ruleKind'
 
@@ -52,8 +59,16 @@ const hasSelector = ({ selector }: PolicyConfiguration, expected: string): boole
   selector.toLowerCase() === expected.toLowerCase()
 
 /** A rule on one of the Safe's own setters, the calls a setup allows the signers to make while the guard is on. */
-const isSafeSetterAccess = ({ target, selector }: PolicyConfiguration, safeAddress: string): boolean =>
-  sameAddress(target, safeAddress) && SAFE_SETTER_SELECTORS.includes(selector.toLowerCase())
+const isSafeSetterAccess = ({ target, selector, operation }: PolicyConfiguration, safeAddress: string): boolean =>
+  operation === OperationType.Call &&
+  sameAddress(target, safeAddress) &&
+  SAFE_SETTER_SELECTORS.includes(selector.toLowerCase())
+
+const SAFE_SETTER_TITLES: Record<string, string> = {
+  [SET_GUARD_SELECTOR]: SAFE_SETTER_LABELS.setGuard,
+  [SET_MODULE_GUARD_SELECTOR]: SAFE_SETTER_LABELS.setModuleGuard,
+  [SET_FALLBACK_HANDLER_SELECTOR]: SAFE_SETTER_LABELS.setFallbackHandler,
+}
 
 const getConfigurationGroup = (
   kind: RuleKind,
@@ -195,6 +210,21 @@ const CONFIGURATION_DESCRIPTIONS: Partial<Record<RuleKind, string>> = {
 
 type GetAddressInfo = (address: string) => AllowlistAddressInfo
 
+/**
+ * A setup clears the setter rules an earlier allowlist may have left, and a removal allows them to let the guard off, so
+ * these rules are named by the setter rather than by a bare selector.
+ */
+const getSafeSetterText = (
+  { kind, change, configuration }: ConfigurationReview,
+  safeAddress: string,
+): Pick<ConfigurationDisplay, 'title' | 'description'> | undefined =>
+  (kind === 'removal' || kind === 'allowCall') && isSafeSetterAccess(configuration, safeAddress)
+    ? {
+        title: SAFE_SETTER_TITLES[configuration.selector.toLowerCase()],
+        description: SAFE_SETTER_RULE_DESCRIPTIONS[change],
+      }
+    : undefined
+
 /** {@link toPolicyReview} in words: each token and address named, each configuration titled and described. */
 export const toPolicyReviewDisplay = (
   chainId: string,
@@ -249,8 +279,10 @@ export const toPolicyReviewDisplay = (
     return {
       // A call can list the same target and selector twice, so the place in its group keeps the id unique
       id: `${configurationId(configuration)}-${index}`,
-      title: kind === 'removal' ? where : POLICY_LABELS[kind],
-      description: CONFIGURATION_DESCRIPTIONS[kind] ?? where,
+      ...(getSafeSetterText({ kind, change, configuration }, safeAddress) ?? {
+        title: kind === 'removal' ? where : POLICY_LABELS[kind],
+        description: CONFIGURATION_DESCRIPTIONS[kind] ?? where,
+      }),
       change,
       configuration,
     }
