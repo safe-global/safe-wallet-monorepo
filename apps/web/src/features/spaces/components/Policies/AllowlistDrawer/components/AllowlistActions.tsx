@@ -41,7 +41,7 @@ export type AllowlistActionsProps = {
   onEdit?: () => void
   /** Requests the removal; without it the button stays disabled. */
   onRemove?: () => void
-  /** The way out of what holds the panel's own transaction. */
+  /** The way out of what blocks the panel's own transaction. */
   blockAction?: ChangeBlockAction
   /** Opens the guard removal; without it the button stays disabled. */
   onRemoveGuard?: () => void

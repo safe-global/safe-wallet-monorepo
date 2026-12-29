@@ -258,7 +258,7 @@ describe('CreateRecipientAllowlistPolicy', () => {
     expect(mockUseGuardStatus).toHaveBeenLastCalledWith(undefined)
   })
 
-  it('should, when a queued transaction sets a guard of a Safe without an allowlist, hold the setup and say why', () => {
+  it('should, when a queued transaction sets a guard of a Safe without an allowlist, disable Next and say why', () => {
     accounts([option(SAFE_A)])
     guard({ status: 'none' })
     const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
@@ -283,7 +283,7 @@ describe('CreateRecipientAllowlistPolicy', () => {
       "A queued transaction changes this Safe's guard. Reject or delete it first.",
     ],
   ] satisfies [string, QueuedGuardTransactions, string][])(
-    'should, when the queue of the Safe %s while the form is filled in, hold Next with the reason and keep the form',
+    'should, when the queue of the Safe %s while the form is filled in, disable Next with the reason and keep the form',
     (_, queue, reason) => {
       accounts([option(SAFE_A)])
       guard({ status: 'none' })
@@ -740,7 +740,7 @@ describe('CreateRecipientAllowlistPolicy', () => {
     },
   )
 
-  it('should, when the guard lacks the module slot and a queued transaction sets a guard, hold the removal and say why', () => {
+  it('should, when the guard lacks the module slot and a queued transaction sets a guard, disable the removal and say why', () => {
     accounts([option(SAFE_A)])
     guard({ status: 'partial', missingSlot: 'module' })
     spacePolicies([onSafe(mockPartlyEnabledAllowlist('module'), SAFE_A)])

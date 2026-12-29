@@ -285,7 +285,7 @@ describe('resolveAllowlistDrawerState', () => {
   })
 
   it.each([
-    ['hold the removal from a signer', MOCK_VIEWERS.signer, { action: 'remove', disabled: true, isBlocked: true }],
+    ['disable the removal for a signer', MOCK_VIEWERS.signer, { action: 'remove', disabled: true, isBlocked: true }],
     [
       'still ask for a wallet when none is connected',
       MOCK_VIEWERS.disconnected,
@@ -391,7 +391,7 @@ describe('resolveAllowlistDrawerState', () => {
     },
   )
 
-  it('should, when a queued transaction changes the guard of the Safe, hold the edit and ask to reject or delete it', () => {
+  it('should, when a queued transaction changes the guard of the Safe, disable the edit and ask to reject or delete it', () => {
     const state = resolveAllowlistDrawerState(
       mockActiveAllowlist(),
       MOCK_VIEWERS.signer,
@@ -400,7 +400,7 @@ describe('resolveAllowlistDrawerState', () => {
       Date.now(),
       '1 minute',
       undefined,
-      { reason: 'guard-queued' },
+      { reason: 'guard-queued', safeTxHash: `0x${'ab'.repeat(32)}` },
     )
 
     expect(state).toEqual({
@@ -413,7 +413,7 @@ describe('resolveAllowlistDrawerState', () => {
   })
 
   it.each([
-    ['hold the edit from a signer', MOCK_VIEWERS.signer, { disabled: true, isBlocked: true, action: 'manage' }],
+    ['disable the edit for a signer', MOCK_VIEWERS.signer, { disabled: true, isBlocked: true, action: 'manage' }],
     [
       'still ask for a wallet when none is connected',
       MOCK_VIEWERS.disconnected,

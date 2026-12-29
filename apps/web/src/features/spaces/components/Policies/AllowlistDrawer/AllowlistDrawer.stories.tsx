@@ -26,6 +26,8 @@ import {
 import { createMockStory } from '@/stories/mocks/createMockStory'
 import AllowlistDrawer from './AllowlistDrawer'
 
+const SAFE_TX_HASH = `0x${'4b7e'.repeat(16)}`
+
 const PENDING_ARGS = {
   safe: { address: MOCK_SAFES.payroll.address, name: 'Payroll' },
   transactionLink: 'https://app.safe.global/transactions/tx?id=0x4b7e&safe=matic:0x1F25',
@@ -86,7 +88,7 @@ export const PartlyEnabledSpendingLimitsNotCovered: Story = {
 }
 
 export const PartlyEnabledWithQueuedGuardChange: Story = {
-  args: { policy: mockCgwUncoveredAllowlist(), changeBlock: { reason: 'guard-queued' } },
+  args: { policy: mockCgwUncoveredAllowlist(), changeBlock: { reason: 'guard-queued', safeTxHash: SAFE_TX_HASH } },
 }
 
 export const PartlyEnabledNotASigner: Story = {
@@ -99,11 +101,18 @@ export const ActiveNoWallet: Story = { args: { viewer: MOCK_VIEWERS.disconnected
 export const ActiveWithChangeInProgress: Story = { args: { changeBlock: { reason: 'requested' } } }
 
 /** The Safe's queue holds a transaction that requests, applies or cancels a change of the allowlist. */
-export const ActiveWithQueuedTransaction: Story = { args: { changeBlock: { reason: 'queued' } } }
-export const ActiveWithQueuedGuardChange: Story = { args: { changeBlock: { reason: 'guard-queued' } } }
+export const ActiveWithQueuedTransaction: Story = {
+  args: { changeBlock: { reason: 'queued', safeTxHash: SAFE_TX_HASH } },
+}
+export const ActiveWithQueuedGuardChange: Story = {
+  args: { changeBlock: { reason: 'guard-queued', safeTxHash: SAFE_TX_HASH } },
+}
 export const ActiveQueueCheckFailed: Story = { args: { changeBlock: { reason: 'failed', retry: fn() } } }
 export const ReadyToApplyWithQueuedGuardChange: Story = {
-  args: { policy: mockReadyToApplyAllowlist('update'), changeBlock: { reason: 'guard-queued' } },
+  args: {
+    policy: mockReadyToApplyAllowlist('update'),
+    changeBlock: { reason: 'guard-queued', safeTxHash: SAFE_TX_HASH },
+  },
 }
 
 export const ActiveNotASigner: Story = { args: { viewer: MOCK_VIEWERS.nonSigner } }

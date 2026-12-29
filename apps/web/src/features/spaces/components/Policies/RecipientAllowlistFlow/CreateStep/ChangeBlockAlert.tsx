@@ -5,10 +5,9 @@ import StatusAlert, { type StatusAlertTone } from '@safe-global/views/components
 import ChangeBlockNote from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/ChangeBlockNote'
 import { CHANGE_BLOCK_TEXT } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import { TxModalContext } from '@/components/tx-flow'
-import { AppRoutes } from '@/config/routes'
 import { useChain } from '@/hooks/useChains'
 import { useUrlSpaceId } from '@/hooks/useUrlSpaceId'
-import { buildSafeHref } from '../../../../utils/safeHref'
+import { buildTransactionHref } from '../../../../utils/safeHref'
 import { toChangeBlockAction } from '../../AllowlistDrawer/changeBlockAction'
 import type { AllowlistChangeBlock } from '../../AllowlistDrawer/resolveState'
 
@@ -25,29 +24,32 @@ export type ChangeBlockAlertProps = {
   safe: PolicySafe
 }
 
-/** Why the setup can't go on with the Safe picked, with the way to its queue. */
+/** Why the setup can't go on with the Safe picked, with the way to the transaction that blocks it. */
 const ChangeBlockAlert = ({ block, safe }: ChangeBlockAlertProps): ReactElement => {
   const { setTxFlow } = useContext(TxModalContext)
   const router = useRouter()
   const spaceId = useUrlSpaceId()
-  const queueHref = buildSafeHref(
-    AppRoutes.transactions.queue,
-    useChain(safe.chainId)?.shortName,
-    safe.address,
-    spaceId,
-  )
-  const openQueue = queueHref && {
-    onClick: () => {
-      setTxFlow(undefined)
-      router.push(queueHref)
-    },
+  const shortName = useChain(safe.chainId)?.shortName
+  const toTransactionTarget = (safeTxHash: string) => {
+    const href = buildTransactionHref(shortName, safe.address, safeTxHash, spaceId)
+    return (
+      href && {
+        onClick: () => {
+          setTxFlow(undefined)
+          router.push(href)
+        },
+      }
+    )
   }
 
   return (
     <StatusAlert
       tone={TONE[block.reason]}
       description={
-        <ChangeBlockNote text={CHANGE_BLOCK_TEXT[block.reason]} action={toChangeBlockAction(block, openQueue)} />
+        <ChangeBlockNote
+          text={CHANGE_BLOCK_TEXT[block.reason]}
+          action={toChangeBlockAction(block, toTransactionTarget)}
+        />
       }
     />
   )

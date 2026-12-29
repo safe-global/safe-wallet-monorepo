@@ -7,7 +7,7 @@ import { getBlockExplorerLink } from '@/utils/chains'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { AppRoutes } from '@/config/routes'
-import { buildSafeHref } from '../../../utils/safeHref'
+import { buildSafeHref, buildTransactionHref } from '../../../utils/safeHref'
 import { useUrlSpaceId } from '@/hooks/useUrlSpaceId'
 import { getPolicyIcon } from '@safe-global/views/features/spaces/components/Policies/utils/policyIcon'
 import { getPolicyLabel } from '@safe-global/views/features/spaces/components/Policies/utils/policyLabel'
@@ -203,6 +203,10 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
   // The spending limits the allowlist misses are worth naming only while it checks the owners.
   const checksOwnerTransactions = state.kind !== 'unenforced' || activeProps?.policy.missingGuardSlot === 'module'
   const queueHref = buildSafeHref(AppRoutes.transactions.queue, chain?.shortName, policy.safe.address, spaceId)
+  const toTransactionTarget = (safeTxHash: string) => {
+    const href = buildTransactionHref(chain?.shortName, policy.safe.address, safeTxHash, spaceId)
+    return href && { href }
+  }
   const actions = activeProps
     ? {
         onEdit: activeProps.onEdit,
@@ -331,7 +335,7 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
         onCancel={props.onCancel}
         onReject={props.onReject}
         isLocked={props.isLocked}
-        blockAction={toChangeBlockAction(props.changeBlock, queueHref && { href: queueHref })}
+        blockAction={toChangeBlockAction(props.changeBlock, toTransactionTarget)}
         {...actions}
       />
     </Drawer>

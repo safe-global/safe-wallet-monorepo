@@ -57,6 +57,8 @@ jest.mock('@/features/policy-guard/public/hooks/usePolicyGuardDelay', () => ({
 const mockReviewTransaction = jest.fn()
 const mockEdit = jest.fn()
 
+const SAFE_TX_HASH = faker.string.hexadecimal({ length: 64, casing: 'lower' })
+
 const mockAllowlistPolicyWithChange = (scheduledChange: AllowlistScheduledChange) =>
   asActivePolicy(mockAllowlistPolicy({ scheduledChange }))
 
@@ -229,7 +231,7 @@ describe('AllowlistDrawer', () => {
     expect(screen.queryByText('View transaction')).not.toBeInTheDocument()
   })
 
-  it('should, when a queued transaction is in the way, hold Edit and Remove and say what to do with it', () => {
+  it('should, when a queued transaction is in the way, disable Edit and Remove and say what to do with it', () => {
     render(
       <AllowlistDrawer
         {...SHARED}
@@ -237,7 +239,7 @@ describe('AllowlistDrawer', () => {
         viewer={MOCK_VIEWERS.signer}
         onEdit={mockEdit}
         onRemove={jest.fn()}
-        changeBlock={{ reason: 'queued' }}
+        changeBlock={{ reason: 'queued', safeTxHash: SAFE_TX_HASH }}
       />,
     )
 
@@ -275,7 +277,7 @@ describe('AllowlistDrawer', () => {
         viewer={MOCK_VIEWERS.nonSigner}
         onApply={jest.fn()}
         onCancel={jest.fn()}
-        changeBlock={{ reason: 'guard-queued' }}
+        changeBlock={{ reason: 'guard-queued', safeTxHash: SAFE_TX_HASH }}
       />,
     )
 
@@ -285,14 +287,14 @@ describe('AllowlistDrawer', () => {
     expect(screen.queryByTestId('change-block-note')).not.toBeInTheDocument()
   })
 
-  it('should, when the guard lacks the module slot and a queued transaction changes the guard, hold Remove and link to the queue', () => {
+  it('should, when the guard lacks the module slot and a queued transaction changes the guard, disable Remove and say what to do with it', () => {
     render(
       <AllowlistDrawer
         {...SHARED}
         policy={mockPartlyEnabledAllowlist('module')}
         viewer={MOCK_VIEWERS.signer}
         onRemove={jest.fn()}
-        changeBlock={{ reason: 'guard-queued' }}
+        changeBlock={{ reason: 'guard-queued', safeTxHash: SAFE_TX_HASH }}
       />,
     )
 

@@ -935,7 +935,7 @@ const queuedGuardRemovalHandlers = [
   ),
 ]
 
-/** A queued transaction changes the Safe's guard: Next is held with the reason, and the form stays. */
+/** A queued transaction changes the Safe's guard: Next is disabled with the reason, and the form stays. */
 export const CreateWithQueuedGuardChange: Story = {
   parameters: { msw: { handlers: [...queuedGuardRemovalHandlers, ...handlers()] } },
   play: async ({ canvasElement }) => {

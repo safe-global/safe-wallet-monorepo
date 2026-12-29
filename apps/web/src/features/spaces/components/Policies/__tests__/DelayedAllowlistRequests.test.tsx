@@ -175,10 +175,12 @@ const serveQueuedGuardCall = (
     },
     details,
   )
+  return safeTxHash
 }
 
 const serveQueuedGuardRemoval = ({ safe }: AllowlistWorkspace, nonce = safe.nonce) => {
   const safeAddress = safe.address.value
+  const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
   const { data } = createSetGuardTx(safeAddress, ZERO_ADDRESS)
   const details = transactionDetailsBuilder()
     .with({
@@ -186,7 +188,7 @@ const serveQueuedGuardRemoval = ({ safe }: AllowlistWorkspace, nonce = safe.nonc
       txData: transactionDataBuilder()
         .with({ to: { value: safeAddress }, hexData: data, operation: 0 })
         .build(),
-      detailedExecutionInfo: multisigExecutionDetailsBuilder().with({ nonce }).build(),
+      detailedExecutionInfo: multisigExecutionDetailsBuilder().with({ nonce, safeTxHash }).build(),
     })
     .build()
   serveQueuedTransaction(
@@ -197,6 +199,7 @@ const serveQueuedGuardRemoval = ({ safe }: AllowlistWorkspace, nonce = safe.nonc
     },
     details,
   )
+  return safeTxHash
 }
 
 const queuedApplyOfEdit = (workspace: AllowlistWorkspace, nonce = workspace.safe.nonce) =>
@@ -708,7 +711,7 @@ describe('Policies page with an allowlist in force and a guard transaction in th
       pending,
     })
 
-  const expectChangesHeld = async (
+  const expectChangesDisabled = async (
     drawer: HTMLElement,
     reason = 'Execute, reject or delete the queued transaction of this allowlist first.',
   ) => {
@@ -717,17 +720,21 @@ describe('Policies page with an allowlist in force and a guard transaction in th
     expect(within(drawer).getByRole('button', { name: 'Remove' })).toBeDisabled()
   }
 
-  const expectLinkToQueue = async (view: ReturnType<typeof renderPage>, drawer: HTMLElement) => {
+  const expectLinkToTransaction = async (
+    view: ReturnType<typeof renderPage>,
+    drawer: HTMLElement,
+    safeTxHash: string,
+  ) => {
     await view.user.click(within(drawer).getByRole('link', { name: 'View transaction' }))
 
     expect(mockPush).toHaveBeenCalledWith(
-      expect.stringMatching(/^\/transactions\/queue\?safe=sep(%3A|:)0x/),
+      expect.stringMatching(new RegExp(`^/transactions/tx\\?safe=sep(%3A|:)0x.*[?&]id=${safeTxHash}`)),
       expect.anything(),
       expect.anything(),
     )
   }
 
-  it('should, when an edit expired with its cancel still queued, start no second edit and link to the queue', async () => {
+  it('should, when an edit expired with its cancel still queued, start no second edit and link to the cancel', async () => {
     const expired = expiredEditOf()
     const cancel = queuedCancelOf(workspace, expired, workspace.safe.nonce)
     servePending([expired, cancel])
@@ -739,47 +746,50 @@ describe('Policies page with an allowlist in force and a guard transaction in th
     const view = renderPage(workspace)
 
     const drawer = await openRowWithStatus(view, undefined, 'Active')
-    await expectChangesHeld(drawer)
-    await expectLinkToQueue(view, drawer)
+    await expectChangesDisabled(drawer)
+    await expectLinkToTransaction(view, drawer, cancel.transaction.safeTxHash)
   })
 
-  it('should, when an edit expired with its apply still queued, hold Edit and Remove and link to the queue', async () => {
+  it('should, when an edit expired with its apply still queued, disable Edit and Remove and link to the apply', async () => {
     const configurations = [erc20TransferConfiguration(fakerChecksummedAddress(), [fakerChecksummedAddress()])]
     servePending([expiredEditOf(configurations)])
-    serveQueuedGuardCall(workspace, createApplyConfigurationTx(workspace.guardAddress, configurations).data)
+    const applyHash = serveQueuedGuardCall(
+      workspace,
+      createApplyConfigurationTx(workspace.guardAddress, configurations).data,
+    )
     const view = renderPage(workspace)
 
     const drawer = await openRowWithStatus(view, undefined, 'Active')
-    await expectChangesHeld(drawer)
-    await expectLinkToQueue(view, drawer)
+    await expectChangesDisabled(drawer)
+    await expectLinkToTransaction(view, drawer, applyHash)
   })
 
-  it('should, when an edit is queued, hold Edit and Remove and link to the queue of the Safe', async () => {
+  it('should, when an edit is queued, disable Edit and Remove and link to its transaction', async () => {
     servePending([])
     const root = faker.string.hexadecimal({ length: 64, casing: 'lower' })
-    serveQueuedGuardCall(workspace, createRequestConfigurationTx(workspace.guardAddress, root).data)
+    const requestHash = serveQueuedGuardCall(workspace, createRequestConfigurationTx(workspace.guardAddress, root).data)
     const view = renderPage(workspace)
 
     const drawer = await openRowWithStatus(view, undefined, 'Active')
-    await expectChangesHeld(drawer)
-    await expectLinkToQueue(view, drawer)
+    await expectChangesDisabled(drawer)
+    await expectLinkToTransaction(view, drawer, requestHash)
   })
 
-  it('should, when a queued transaction removes the guard of the Safe, hold Edit and Remove and link to the queue', async () => {
+  it('should, when a queued transaction removes the guard of the Safe, disable Edit and Remove and link to that transaction', async () => {
     servePending([])
-    serveQueuedGuardRemoval(workspace)
+    const removalHash = serveQueuedGuardRemoval(workspace)
     const view = renderPage(workspace)
 
     const drawer = await openRowWithStatus(view, undefined, 'Active')
-    await expectChangesHeld(drawer, "A queued transaction changes this Safe's guard. Reject or delete it first.")
-    await expectLinkToQueue(view, drawer)
+    await expectChangesDisabled(drawer, "A queued transaction changes this Safe's guard. Reject or delete it first.")
+    await expectLinkToTransaction(view, drawer, removalHash)
   })
 
   const GUARD_NOTE = "A queued transaction changes this Safe's guard. Reject or delete it first."
 
-  it('should, when an edit is ready to apply and a queued transaction removes the guard, hold the apply and the cancel and link to the queue', async () => {
+  it('should, when an edit is ready to apply and a queued transaction removes the guard, disable the apply and the cancel and link to that transaction', async () => {
     servePending([delayedGuardRequest(workspace, { readyAt: nowSeconds() - HOUR, expiresAt: nowSeconds() + 6 * DAY })])
-    serveQueuedGuardRemoval(workspace)
+    const removalHash = serveQueuedGuardRemoval(workspace)
     const view = renderPage(workspace)
 
     const drawer = await openRowWithStatus(view, 'Edit', 'Ready to apply')
@@ -787,10 +797,10 @@ describe('Policies page with an allowlist in force and a guard transaction in th
     expect(await within(drawer).findByText(GUARD_NOTE)).toBeInTheDocument()
     expect(within(drawer).getByRole('button', { name: 'Review transaction' })).toBeDisabled()
     expect(within(drawer).getByRole('button', { name: 'Cancel edit' })).toBeDisabled()
-    expect(within(drawer).getByRole('link', { name: 'View transaction' })).toBeInTheDocument()
+    await expectLinkToTransaction(view, drawer, removalHash)
   })
 
-  it('should, when an edit is in delay and a queued transaction removes the guard, hold the cancel', async () => {
+  it('should, when an edit is in delay and a queued transaction removes the guard, disable the cancel', async () => {
     servePending([delayedGuardRequest(workspace, { readyAt: nowSeconds() + HOUR, expiresAt: nowSeconds() + 7 * DAY })])
     serveQueuedGuardRemoval(workspace)
     const view = renderPage(workspace)
@@ -814,7 +824,7 @@ describe('Policies page with an allowlist in force and a guard transaction in th
     expect(await screen.findByTestId('cancel-allowlist-summary', {}, { timeout: 5_000 })).toBeInTheDocument()
   })
 
-  it('should, when a queued transaction removes the guard before the queued apply of an edit, hold the cancel', async () => {
+  it('should, when a queued transaction removes the guard before the queued apply of an edit, disable the cancel', async () => {
     servePending([queuedApplyOfEdit(workspace, workspace.safe.nonce + 1)])
     serveQueuedGuardRemoval(workspace)
     const view = renderPage(workspace)

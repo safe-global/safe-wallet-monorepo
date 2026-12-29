@@ -43,6 +43,8 @@ const blockOf = (rowsBeside: Policy[], queue: QueuedGuardTransactions) => {
 }
 
 describe('useAllowlistChangeBlock', () => {
+  const SETTER = queuedTransaction({ setsGuard: true })
+
   it('should, when nothing is queued and no change is listed, not block', () => {
     expect(blockOf([], { transactions: [] })).toBeUndefined()
   })
@@ -52,17 +54,33 @@ describe('useAllowlistChangeBlock', () => {
   })
 
   it('should, when a transaction of the allowlist is queued, block', () => {
-    expect(blockOf([], { transactions: [queuedTransaction()] })).toEqual({ reason: 'queued' })
+    const queued = queuedTransaction()
+
+    expect(blockOf([], { transactions: [queued] })).toEqual({ reason: 'queued', safeTxHash: queued.safeTxHash })
   })
 
   it('should, when the queued transaction sets a guard of the Safe, block for that reason', () => {
-    expect(blockOf([], { transactions: [queuedTransaction({ setsGuard: true })] })).toEqual({ reason: 'guard-queued' })
+    const setter = queuedTransaction({ setsGuard: true })
+
+    expect(blockOf([], { transactions: [setter] })).toEqual({ reason: 'guard-queued', safeTxHash: setter.safeTxHash })
+  })
+
+  it('should, when several transactions are queued, name the one that runs first', () => {
+    const first = queuedTransaction()
+
+    expect(blockOf([], { transactions: [first, queuedTransaction({ setsGuard: true })] })).toEqual({
+      reason: 'queued',
+      safeTxHash: first.safeTxHash,
+    })
   })
 
   it('should, when a row shows a queued cancel before the queue is read, block for that already', () => {
     const cancel = mockAllowlistCancel(EXPIRED)
 
-    expect(blockOf([EXPIRED, cancel], { transactions: [], unknown: 'loading' })).toEqual({ reason: 'queued' })
+    expect(blockOf([EXPIRED, cancel], { transactions: [], unknown: 'loading' })).toEqual({
+      reason: 'queued',
+      safeTxHash: cancel.safeTxHash,
+    })
   })
 
   it('should, when a requested change waits out the delay with nothing queued, block until it is done', () => {
@@ -98,11 +116,11 @@ describe('useAllowlistChangeBlock', () => {
   })
 
   it.each([
-    ['only in the transaction slot', 'module', { reason: 'guard-queued' }],
+    ['only in the transaction slot', 'module', { reason: 'guard-queued', safeTxHash: SETTER.safeTxHash }],
     ['only in the module slot, where it checks no owner', 'transaction', undefined],
   ] as const)('should, when the guard is %s, answer a queued guard setter accordingly', (_, missingSlot, expected) => {
     const partlyEnabled = mockPartlyEnabledAllowlist(missingSlot)
-    jest.mocked(useQueuedGuardTransactions).mockReturnValue({ transactions: [queuedTransaction({ setsGuard: true })] })
+    jest.mocked(useQueuedGuardTransactions).mockReturnValue({ transactions: [SETTER] })
 
     expect(renderHook(() => useAllowlistChangeBlock([partlyEnabled], partlyEnabled)).result.current).toEqual(expected)
   })
@@ -117,7 +135,7 @@ describe('useAllowlistChangeBlock', () => {
 
       expect(
         renderHook(() => useAllowlistChangeBlock([partlyEnabled, EXPIRED, cancel], partlyEnabled)).result.current,
-      ).toEqual({ reason: 'queued' })
+      ).toEqual({ reason: 'queued', safeTxHash: cancel.safeTxHash })
     },
   )
 })
@@ -126,8 +144,9 @@ describe('useStuckChangeBlock', () => {
   const NONCE = 20
   const cancel = { ...mockAllowlistCancel(IN_DELAY), nonce: NONCE }
   const queuedApply = mockPendingAllowlist({ operation: 'update', step: 'apply', nonce: NONCE })
+  const SETTER_HASH = hash()
   const setterAt = (nonce: number): QueuedGuardTransactions => ({
-    transactions: [queuedTransaction({ setsGuard: true, nonce })],
+    transactions: [queuedTransaction({ setsGuard: true, nonce, safeTxHash: SETTER_HASH })],
   })
 
   const stuckBlockOf = (rows: Policy[], change: AllowlistRow, queue: QueuedGuardTransactions) => {
@@ -136,7 +155,10 @@ describe('useStuckChangeBlock', () => {
   }
 
   it('should, when a requested change would get the next nonce and a guard setter is queued, block', () => {
-    expect(stuckBlockOf([IN_DELAY], IN_DELAY, setterAt(NONCE))).toEqual({ reason: 'guard-queued' })
+    expect(stuckBlockOf([IN_DELAY], IN_DELAY, setterAt(NONCE))).toEqual({
+      reason: 'guard-queued',
+      safeTxHash: SETTER_HASH,
+    })
   })
 
   it('should, when another transaction of the guard is queued, not block a requested change', () => {
@@ -157,7 +179,10 @@ describe('useStuckChangeBlock', () => {
     ['the apply that takes the nonce of a queued cancel', [IN_DELAY, cancel], IN_DELAY],
     ['the cancel that takes the nonce of a queued apply', [queuedApply], queuedApply],
   ])('should block %s only behind a guard setter with a lower nonce', (_, rows, change) => {
-    expect(stuckBlockOf(rows, change, setterAt(NONCE - 1))).toEqual({ reason: 'guard-queued' })
+    expect(stuckBlockOf(rows, change, setterAt(NONCE - 1))).toEqual({
+      reason: 'guard-queued',
+      safeTxHash: SETTER_HASH,
+    })
     expect(stuckBlockOf(rows, change, setterAt(NONCE))).toBeUndefined()
     expect(stuckBlockOf(rows, change, setterAt(NONCE + 1))).toBeUndefined()
   })
@@ -207,7 +232,12 @@ describe('useAllowlistSetupBlock', () => {
   })
 
   it('should, when a queued transaction sets a guard of the Safe, block', () => {
-    expect(setupBlockOf({ transactions: [queuedTransaction({ setsGuard: true })] })).toEqual({ reason: 'guard-queued' })
+    const setter = queuedTransaction({ setsGuard: true })
+
+    expect(setupBlockOf({ transactions: [queuedTransaction(), setter] })).toEqual({
+      reason: 'guard-queued',
+      safeTxHash: setter.safeTxHash,
+    })
   })
 
   it.each(['loading', 'failed'] as const)('should, while the answer of the queue is %s, block', (unknown) => {

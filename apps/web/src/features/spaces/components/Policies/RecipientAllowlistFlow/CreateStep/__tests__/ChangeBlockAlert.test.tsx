@@ -1,3 +1,4 @@
+import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
 import { TxModalContext } from '@/components/tx-flow'
 import { GATEWAY_URL } from '@/config/gateway'
@@ -22,18 +23,19 @@ const renderAlert = (block: AllowlistChangeBlock) => {
 }
 
 describe('ChangeBlockAlert', () => {
-  it("should, when a queued transaction is in the way, close the flow and open the Safe's queue from the link", async () => {
+  it('should, when a queued transaction is in the way, close the flow and open the page of that transaction from the link', async () => {
     const chain = chainBuilder().with({ chainId: SAFE.chainId, shortName: 'sep' }).build()
     server.use(http.get(`${GATEWAY_URL}/v2/chains`, () => HttpResponse.json({ results: [chain] })))
-    const { user, setTxFlow, push } = renderAlert({ reason: 'guard-queued' })
+    const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
+    const { user, setTxFlow, push } = renderAlert({ reason: 'guard-queued', safeTxHash })
 
     await user.click(await screen.findByRole('button', { name: 'View transaction' }))
 
     expect(setTxFlow).toHaveBeenCalledWith(undefined)
     expect(push).toHaveBeenCalledWith(
       expect.objectContaining({
-        pathname: '/transactions/queue',
-        query: expect.objectContaining({ safe: `sep:${SAFE.address}` }),
+        pathname: '/transactions/tx',
+        query: expect.objectContaining({ safe: `sep:${SAFE.address}`, id: safeTxHash }),
       }),
     )
   })

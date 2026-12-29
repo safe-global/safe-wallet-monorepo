@@ -171,6 +171,7 @@ export type AllowlistPendingDrawerState = PendingDrawerState & {
 type QueuedChangeBlock = {
   /** `guard-queued`: the transaction sets, replaces or removes a guard of the Safe. */
   reason: 'queued' | 'guard-queued'
+  safeTxHash: string
 }
 
 type RequestedChangeBlock = { reason: 'requested' }
@@ -527,7 +528,7 @@ const blockApply = (state: ReadyToApplyDrawerState, helper: string): ReadyToAppl
     ? { ...state, disabled: true, helper, isBlocked: true, cancel: state.cancel && { ...state.cancel, disabled: true } }
     : state
 
-/** Holds the apply and the cancel of a requested change; a viewer who can start neither keeps their own reason. */
+/** Disables the apply and the cancel of a requested change; a viewer who can start neither keeps their own reason. */
 export const withChangeBlock = (state: AllowlistDrawerState, block?: AllowlistChangeBlock): AllowlistDrawerState => {
   if (!block) {
     return state

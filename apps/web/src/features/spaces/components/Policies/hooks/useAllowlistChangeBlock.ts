@@ -23,12 +23,12 @@ const resolveChangeBlock = (
   // In the module slot only, the guard checks no owner transaction, so it refuses no queued guard setter
   const queued = transactions.find(({ setsGuard }) => !setsGuard || allowlist.missingGuardSlot !== 'transaction')
   if (queued) {
-    return { reason: queued.setsGuard ? 'guard-queued' : 'queued' }
+    return { reason: queued.setsGuard ? 'guard-queued' : 'queued', safeTxHash: queued.safeTxHash }
   }
 
   const row = findCollidingRow(policies, allowlist, nowMs)
   if (row) {
-    return { reason: row.status === 'pending' ? 'queued' : 'requested' }
+    return row.status === 'pending' ? { reason: 'queued', safeTxHash: row.safeTxHash } : { reason: 'requested' }
   }
 
   return unknown && { reason: unknown, retry }
@@ -97,9 +97,10 @@ export const useStuckChangeBlock = (
     isWaiting || isQueuedApply(change) ? refusingGuard : undefined,
   )
   const reusedNonce = reusedNonceOf(policies, change)
+  const setter = transactions.find(({ setsGuard, nonce }) => setsGuard && nonce < (reusedNonce ?? Infinity))
 
-  if (transactions.some(({ setsGuard, nonce }) => setsGuard && nonce < (reusedNonce ?? Infinity))) {
-    return { reason: 'guard-queued' }
+  if (setter) {
+    return { reason: 'guard-queued', safeTxHash: setter.safeTxHash }
   }
 
   return isWaiting && unknown ? { reason: unknown, retry } : undefined
@@ -111,8 +112,7 @@ export const useAllowlistSetupBlock = (target: PolicyGuardTarget | undefined): A
     target ? { chainId: target.chainId, address: target.safeAddress } : NO_SAFE,
     target && getPolicyGuardAddress(target.chainId),
   )
+  const setter = transactions.find(({ setsGuard }) => setsGuard)
 
-  return transactions.some(({ setsGuard }) => setsGuard)
-    ? { reason: 'guard-queued' }
-    : unknown && { reason: unknown, retry }
+  return setter ? { reason: 'guard-queued', safeTxHash: setter.safeTxHash } : unknown && { reason: unknown, retry }
 }
