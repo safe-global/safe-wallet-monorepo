@@ -1415,4 +1415,105 @@ test.describe('Cancel of a recipient allowlist change', { tag: '@e2e' }, () => {
       moduleGuard: POLICY_GUARD,
     })
   })
+
+  test('should, when the same edit is requested again after its cancel was executed, show it as a new request and apply it after the delay', async ({
+    safePage,
+    journey,
+  }) => {
+    test.slow()
+    const { env } = journey
+    const safe = await seedPolicySafe(journey, { owners: ['alice'], threshold: 1 })
+    const current = journey.newAddress()
+    const added = journey.newAddress()
+    const inForce = { token: SEPOLIA_USDC.address, recipients: [current] }
+    const changed = { token: SEPOLIA_USDC.address, recipients: [current, added] }
+    await seedAllowlist(journey, safe, inForce)
+    const { id: workspaceId } = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe })
+    const root = changeRootOf({ token: SEPOLIA_USDC.address, recipients: [added] })
+    const request = { guard: POLICY_GUARD, safe: safe.address, root }
+
+    const policies = new PoliciesPage(safePage)
+    const allowlist = new RecipientAllowlistPage(safePage)
+    const review = new TxReviewPage(safePage)
+    await policies.goto(workspaceId)
+    await expect(allowlist.row(safe.address)).toContainText('Active')
+    await allowlist.startFromAddPolicy()
+    await allowlist.selectSafe(SAFE_NAME)
+    await allowlist.addRecipient(SEPOLIA_USDC.symbol, added)
+    await allowlist.nextButton.click()
+    await expect(allowlist.setupCalls).toHaveText(REQUEST_CALLS)
+    await review.signAndExecute()
+    await review.finishButton.click()
+    await allowlist.closePanel()
+    const cancelledReadyAt = await waitForConfigurationRequest(env, request)
+    await registerAllowlist(safe, {
+      allowlist: inForce,
+      roots: [{ root, readyAt: cancelledReadyAt, status: 'PENDING' }],
+    })
+    await expect(
+      allowlist.changeRow(safe.address, 'edit'),
+      'The Policies page does not show the requested edit as in delay',
+    ).toContainText('In delay', { timeout: CGW_POLICY_CACHE_TIMEOUT_MS })
+    await allowlist.openPanel(safe.address, 'edit')
+    await allowlist.cancelEditButton.click()
+    await expect(allowlist.setupCalls).toHaveText(CANCEL_CALLS)
+    await review.signAndExecute()
+    await review.finishButton.click()
+    await allowlist.closePanel()
+    await expect
+      .poll(() => readConfigurationRequest(env, request), { message: 'The guard did not cancel the requested edit' })
+      .toBe(0)
+    await registerAllowlist(safe, {
+      allowlist: inForce,
+      roots: [{ root, readyAt: cancelledReadyAt, status: 'INVALIDATED' }],
+    })
+    await expect(
+      allowlist.changeRows(safe.address),
+      'The Policies page still lists the cancelled edit or its cancel',
+    ).toHaveCount(0, { timeout: CGW_POLICY_CACHE_TIMEOUT_MS })
+
+    await allowlist.startFromAddPolicy()
+    await allowlist.selectSafe(SAFE_NAME)
+    await allowlist.addRecipient(SEPOLIA_USDC.symbol, added)
+    await allowlist.nextButton.click()
+    await expect(allowlist.setupCalls).toHaveText(REQUEST_CALLS)
+    await review.signAndExecute()
+    await review.finishButton.click()
+    await allowlist.closePanel()
+    const readyAt = await waitForConfigurationRequest(env, request)
+    await registerAllowlist(safe, { allowlist: inForce, roots: [{ root, readyAt, status: 'PENDING' }] })
+    await expect(
+      allowlist.changeRows(safe.address),
+      'The Policies page does not show the edit that was requested again as one new request in delay',
+    ).toHaveText([/In delay/], { timeout: CGW_POLICY_CACHE_TIMEOUT_MS })
+    await allowlist.openPanel(safe.address, 'edit')
+    await expect(allowlist.cancelEditButton, 'The panel does not offer to cancel the new request').toBeVisible()
+    await expect(allowlist.reviewTransactionButton).toHaveCount(0)
+
+    await skipDelayUntil(env, safePage, request, readyAt)
+    await allowlist.closePanel()
+    await allowlist.openPanel(safe.address, 'edit')
+    await expect(
+      allowlist.reviewTransactionButton,
+      'The panel does not offer the apply of the edit that was requested again',
+    ).toBeEnabled()
+    await allowlist.reviewTransactionButton.click()
+    await expect(allowlist.setupCalls).toHaveText(APPLY_CALLS)
+    await review.signAndExecute()
+    await review.finishButton.click()
+    await allowlist.openPanel(safe.address, 'edit')
+
+    await expect
+      .poll(() => readConfigurationRequest(env, request), { message: 'The guard did not apply the edit' })
+      .toBe(0)
+    expect(await readUsdcPermission(env, safe.address, added)).toBe(RECIPIENT_PERMISSION.ALWAYS)
+    await registerAllowlist(safe, { allowlist: changed, roots: [{ root, readyAt, status: 'APPLIED' }] })
+    await expect(allowlist.panelStatus, 'The panel does not show the applied allowlist as active').toContainText(
+      'Active',
+      { timeout: CGW_POLICY_CACHE_TIMEOUT_MS },
+    )
+    await expect(allowlist.islandRecipients(SEPOLIA_USDC.symbol)).toHaveCount(2)
+    await allowlist.closePanel()
+    await expect(allowlist.changeRows(safe.address)).toHaveCount(0)
+  })
 })
