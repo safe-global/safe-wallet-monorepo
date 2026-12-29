@@ -15,6 +15,7 @@ import { findCancelRow } from '../utils/allowlistCancel'
 import { hasChangeInProgress, isExpiredChange } from '../utils/allowlistStatus'
 import { useAllowlistDetails } from './hooks/useAllowlistDetails'
 import { useDiscardAllowlistRequest } from './hooks/useDiscardAllowlistRequest'
+import { useGuardRemovalCheck } from './hooks/useGuardRemovalCheck'
 import { useOpenCancelAllowlist } from './hooks/useOpenCancelAllowlist'
 import { useQueuedApplyOfExpiredChange } from './hooks/useQueuedApplyOfExpiredChange'
 
@@ -57,6 +58,7 @@ const AllowlistDetails = ({
   const isQueueUnknown = typeof queuedApply === 'string'
   const onReject = useOpenRejectTransaction(policy.safe, isQueueUnknown ? undefined : queuedApply)
   const onDiscard = useDiscardAllowlistRequest(policy)
+  const guardRemovalCheck = useGuardRemovalCheck(policy)
   const related = useMemo(
     () => ({ cancel, hasQueuedApply: isQueueUnknown ? queuedApply : !!queuedApply }),
     [cancel, queuedApply, isQueueUnknown],
@@ -98,6 +100,7 @@ const AllowlistDetails = ({
       onDiscard={onDiscard}
       onEdit={() => setTxFlow(<EditRecipientAllowlistFlow policy={policy} onSubmit={onTxSubmit} />)}
       onRemove={onRemove}
+      guardRemovalCheck={guardRemovalCheck}
       onRemoveGuard={
         enforcement.via === 'guard'
           ? () => setTxFlow(<RemoveGuardFlow chainId={chainId} safeAddress={safeAddress} onSubmit={onTxSubmit} />)

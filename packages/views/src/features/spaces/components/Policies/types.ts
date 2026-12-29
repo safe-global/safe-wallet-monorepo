@@ -158,11 +158,15 @@ export type SpendingLimitPolicy = PolicyBase & {
 }
 export type RecoveryPolicy = PolicyBase & { type: 'recovery'; data: RecoveryPolicyData }
 export type ProposerPolicy = PolicyBase & { type: 'proposer'; data: ProposerPolicyData }
+export type GuardSlotName = 'transaction' | 'module'
+
 export type AllowlistPolicy = PolicyBase & {
   type: 'allowlist'
   data: AllowlistPolicyData
   /** Whether the guard also checks module transactions, such as spending limits. */
   spendingLimitsCovered: boolean
+  /** The guard slot that lacks the guard the other slot holds; then the allowlist is not enforced. */
+  missingGuardSlot?: GuardSlotName
   scheduledChange?: AllowlistScheduledChange
   /** An applied removal deleted every rule; the guard is still on and only lets itself be taken off. */
   awaitingGuardRemoval?: boolean
@@ -200,6 +204,8 @@ export type PendingAllowlistPolicy = Omit<PendingPolicyBase, 'status'> & {
   expiresAt?: number
   /** A first setup (`configureImmediately`): its rules apply as it executes, without the guard's delay. */
   appliesOnExecution?: boolean
+  /** Set on a queued guard removal: the slot that the guard was already missing from. */
+  missingGuardSlot?: GuardSlotName
   /** What the queued transaction does to a live allowlist: request a change, apply it, cancel it, or take the guard off. */
   step?: AllowlistTransactionStep
   /** The configuration root a request or an apply commits to, or a cancel withdraws. */

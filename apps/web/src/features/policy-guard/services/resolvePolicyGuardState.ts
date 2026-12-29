@@ -2,6 +2,7 @@ import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import type { ForeignGuard, GuardSlot, PolicyGuardState } from '../public/types'
 import { isPolicyGuardOnChain } from '../public/services/policyEngineDeployments'
+import { getMissingGuardSlot } from '../public/services/missingGuardSlot'
 
 export const resolvePolicyGuardState = ({
   txGuard,
@@ -25,18 +26,15 @@ export const resolvePolicyGuardState = ({
     return { status: 'unknown', foreignGuards }
   }
 
-  const filled = slots.filter(({ address }) => !isEmpty(address))
-  if (filled.length === 0) {
+  const policyGuards = {
+    transaction: isEmpty(txGuard) ? undefined : txGuard,
+    module: isEmpty(moduleGuard) ? undefined : moduleGuard,
+  }
+  const guardAddress = policyGuards.transaction ?? policyGuards.module
+  if (!guardAddress) {
     return { status: 'none' }
   }
-  if (filled.length === 1) {
-    const missingSlot = filled[0].slot === 'transaction' ? 'module' : 'transaction'
-    return { status: 'partial', missingSlot, guardAddress: filled[0].address }
-  }
 
-  // A request on one guard wouldn't govern the other slot
-  if (!sameAddress(txGuard, moduleGuard)) {
-    return { status: 'unknown', foreignGuards: [slots[1]] }
-  }
-  return { status: 'known', guardAddress: moduleGuard }
+  const missingSlot = getMissingGuardSlot(policyGuards)
+  return missingSlot ? { status: 'partial', missingSlot, guardAddress } : { status: 'known', guardAddress }
 }
