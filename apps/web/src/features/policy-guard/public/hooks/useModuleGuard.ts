@@ -5,6 +5,7 @@ import useSafeInfo from '@/hooks/useSafeInfo'
 import { useAppSelector } from '@/store'
 import { selectRpc } from '@/store/settingsSlice'
 import { hasSafeFeature } from '@/utils/safe-versions'
+import { useRereadAfterTransaction } from '../../hooks/useRereadAfterTransaction'
 import { useGetGuardSlotsQuery } from '../../store/guardSlotsApi'
 
 type UseModuleGuardResult = {
@@ -21,9 +22,10 @@ export const useModuleGuard = (): UseModuleGuardResult => {
   const isSupported = safeLoaded && hasSafeFeature(SafeFeature.SAFE_MODULE_GUARD, safe.version)
 
   const customRpc = useAppSelector(selectRpc)[safe.chainId]
-  const guardSlotsQuery = useGetGuardSlotsQuery(
-    isSupported ? { chainId: safe.chainId, safeAddress, txHistoryTag: safe.txHistoryTag ?? '', customRpc } : skipToken,
-  )
+  const readArgs = { chainId: safe.chainId, safeAddress, txHistoryTag: safe.txHistoryTag ?? '', customRpc }
+  const guardSlotsQuery = useGetGuardSlotsQuery(isSupported ? readArgs : skipToken)
+  useRereadAfterTransaction(readArgs, guardSlotsQuery)
+
   const guardSlots = guardSlotsQuery.currentData
   const isModuleGuardSet = !!guardSlots && guardSlots.moduleGuard !== ZERO_ADDRESS
 
