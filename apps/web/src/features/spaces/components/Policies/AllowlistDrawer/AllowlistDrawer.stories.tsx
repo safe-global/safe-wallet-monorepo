@@ -94,6 +94,10 @@ export const ActiveNoWallet: Story = { args: { viewer: MOCK_VIEWERS.disconnected
 /** The rules in force, while the row of an edit or a removal of them stands beside them in the table. */
 export const ActiveWithChangeInProgress: Story = { args: { isChangeInProgress: true } }
 
+export const ActiveWithQueuedChange: Story = {
+  args: { queuedTransaction: { safeTxHash: mockPendingAllowlist().safeTxHash, isExpired: false } },
+}
+
 export const ActiveNotASigner: Story = { args: { viewer: MOCK_VIEWERS.nonSigner } }
 
 export const ActiveLocked: Story = { args: { isLocked: true } }

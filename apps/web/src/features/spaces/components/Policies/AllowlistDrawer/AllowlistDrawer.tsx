@@ -46,6 +46,7 @@ import { changeOperationOf } from '../utils/allowlistCancel'
 import { useAllowlistStatus } from '../hooks/useAllowlistStatus'
 import { usePoliciesClock } from '../hooks/usePoliciesClock'
 import {
+  cannotStartTransaction,
   resolveAllowlistDrawerState,
   withGuardRemovalCheck,
   type ActiveAllowlistPolicy,
@@ -65,6 +66,12 @@ import ActivatedBanner from './components/ActivatedBanner'
 import FailedBanner from './components/FailedBanner'
 import ApplyStatus from './components/ApplyStatus'
 import UncoveredSpendingLimits from './components/UncoveredSpendingLimits'
+
+export type QueuedTransaction = {
+  safeTxHash: string
+  /** It can no longer be executed. */
+  isExpired: boolean
+}
 
 type AllowlistDrawerBaseProps = {
   open: boolean
@@ -110,6 +117,8 @@ type ActiveAllowlistDrawerProps = AllowlistDrawerBaseProps & {
   uncoveredSpendingLimitCount?: number
   /** A change to these rules is under way and has not expired, so they can't be changed again yet. */
   isChangeInProgress?: boolean
+  /** The queued transaction of a change to these rules, also of an expired one: until it is gone, they can't be changed again. */
+  queuedTransaction?: QueuedTransaction
 }
 
 type PendingAllowlistDrawerProps = AllowlistDrawerBaseProps & {
@@ -157,6 +166,9 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
   const guardAddress = policy.enforcement.via === 'guard' ? policy.enforcement.guardAddress : undefined
   const enforcedByHref = chain && guardAddress ? getBlockExplorerLink(chain, guardAddress)?.href : undefined
   const changeDelay = formatPolicyChangeDelay(usePolicyGuardDelay(policy.safe.chainId, guardAddress))
+  // Only who could change the rules otherwise is asked to clear the queue first.
+  const queuedTransaction =
+    props.isLocked || cannotStartTransaction(viewer) ? undefined : activeProps?.queuedTransaction
 
   const now = usePoliciesClock()
   const status = useAllowlistStatus(policy)
@@ -169,7 +181,7 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
     now,
     changeDelay,
     pendingProps?.isBehindLowerNonce,
-    activeProps?.isChangeInProgress,
+    activeProps?.isChangeInProgress || !!queuedTransaction,
   )
   const state = withGuardRemovalCheck(
     withRelatedTransactions(ownState, policy, viewer, props.related ?? NO_RELATED, now),
@@ -197,6 +209,7 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
   // The spending limits the allowlist misses are worth naming only while it checks the owners.
   const checksOwnerTransactions = state.kind !== 'unenforced' || activeProps?.policy.missingGuardSlot === 'module'
   const queueHref = buildSafeHref(AppRoutes.transactions.queue, chain?.shortName, policy.safe.address, spaceId)
+  const txHref = buildSafeHref(AppRoutes.transactions.tx, chain?.shortName, policy.safe.address, spaceId)
   const actions = activeProps
     ? {
         onEdit: activeProps.onEdit,
@@ -204,6 +217,13 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
         onRemoveGuard: activeProps.onRemoveGuard,
         onApply: activeProps.onApply,
         onDiscard: activeProps.onDiscard,
+        queuedChange:
+          queuedTransaction && txHref
+            ? {
+                href: { ...txHref, query: { ...txHref.query, id: queuedTransaction.safeTxHash } },
+                isExpired: queuedTransaction.isExpired,
+              }
+            : undefined,
         applyLaterLabel: scheduledChange ? applyInLabel(scheduledChange.appliesAt, now) : undefined,
       }
     : { transactionLink: pendingProps?.transactionLink, onReviewTransaction: pendingProps?.onReviewTransaction }

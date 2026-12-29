@@ -27,6 +27,7 @@ import {
   removalRootOf,
   seedAllowlist,
   seedPolicySafe,
+  seedQueuedApply,
 } from '../../src/seed/policy-guard'
 import { seedQueuedTransfer } from '../../src/seed/safe'
 import { short } from '../../environment/scenarios/chain.mjs'
@@ -566,6 +567,77 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect(allowlist.discardButton).toBeEnabled()
     await expect(allowlist.reviewTransactionButton).toHaveCount(0)
     expect(await readUsdcPermission(env, safe.address, added)).toBe(RECIPIENT_PERMISSION.NONE)
+    expect(await readUsdcPermission(env, safe.address, current)).toBe(RECIPIENT_PERMISSION.ALWAYS)
+  })
+
+  test('should, when a requested edit expires with its apply still queued, disable Edit and Remove until the owner rejects the apply', async ({
+    safePage,
+    safeApiClient,
+    journey,
+  }) => {
+    test.slow()
+    const { env } = journey
+    const current = Wallet.createRandom().address
+    const added = { token: SEPOLIA_USDC.address, recipients: [Wallet.createRandom().address] }
+    const inForce = { token: SEPOLIA_USDC.address, recipients: [current] }
+    const safe = await seedPolicySafe(journey, { owners: ['alice'], threshold: 1 })
+    await seedAllowlist(journey, safe, inForce)
+    const { id: workspaceId } = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe })
+    const root = changeRootOf(added)
+    const request = { guard: POLICY_GUARD, safe: safe.address, root }
+
+    const policies = new PoliciesPage(safePage)
+    const allowlist = new RecipientAllowlistPage(safePage)
+    const review = new TxReviewPage(safePage)
+    const queue = new TxQueuePage(safePage)
+    await policies.goto(workspaceId)
+    await allowlist.openPanel(safe.address)
+    await expect(allowlist.removeButton).toBeEnabled()
+    await allowlist.editButton.click()
+    await allowlist.addRecipient(SEPOLIA_USDC.symbol, added.recipients[0])
+    await allowlist.nextButton.click()
+    await expect(allowlist.setupCalls).toHaveText(REQUEST_CALLS)
+    await review.signAndExecute()
+    await review.finishButton.click()
+    await allowlist.closePanel()
+    await waitForConfigurationRequest(env, request)
+    const apply = await seedQueuedApply(safe, added)
+    const readyAt = await expireConfigurationRequest(env, request)
+    await registerAllowlist(safe, { allowlist: inForce, roots: [{ root, readyAt, status: 'PENDING' }] })
+
+    // Only the page that sent the request polls until CGW serves it, so it isn't reloaded here
+    await expect(
+      allowlist.changeRows(safe.address),
+      'The Policies page does not show the requested edit as expired',
+    ).toContainText('Expired', { timeout: CGW_POLICY_CACHE_TIMEOUT_MS })
+    await allowlist.openPanel(safe.address)
+    await expect(allowlist.queuedChangeNote).toContainText(
+      'Reject or delete the queued transaction of this allowlist first.',
+    )
+    await expect(allowlist.editButton, 'The panel offers an edit while the expired apply is queued').toBeDisabled()
+    await expect(allowlist.removeButton, 'The panel offers a removal while the expired apply is queued').toBeDisabled()
+
+    await allowlist.queuedTransactionLink.click()
+    await expect(safePage, 'The link does not open the page of the queued apply').toHaveURL(
+      new RegExp(`/transactions/tx.*${apply.safeTxHash}`),
+    )
+    await queue.reject()
+    await review.continueButton.click()
+    // Until the app has the Safe's new nonce, signing only queues the rejection and closes the review
+    await expect(review.lastSignatureNotice).toBeVisible()
+    await review.signButton.click()
+    await review.execute()
+    await review.waitForExecution()
+    await expect
+      .poll(() => safeApiClient.getQueued(safe.address), { message: 'The queue still holds the rejected apply' })
+      .toEqual([])
+
+    await policies.goto(workspaceId)
+    await allowlist.openPanel(safe.address)
+    await expect(allowlist.editButton, 'The panel offers no edit after the apply was rejected').toBeEnabled()
+    await expect(allowlist.removeButton, 'The panel offers no removal after the apply was rejected').toBeEnabled()
+    await expect(allowlist.queuedChangeNote).toHaveCount(0)
+    expect(await readUsdcPermission(env, safe.address, added.recipients[0])).toBe(RECIPIENT_PERMISSION.NONE)
     expect(await readUsdcPermission(env, safe.address, current)).toBe(RECIPIENT_PERMISSION.ALWAYS)
   })
 

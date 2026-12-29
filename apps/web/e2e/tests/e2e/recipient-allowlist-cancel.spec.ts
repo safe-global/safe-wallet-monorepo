@@ -861,6 +861,14 @@ test.describe('Cancel of a recipient allowlist change', { tag: '@e2e' }, () => {
       'The expiry of the edit changed the status of its cancel',
     ).toContainText('Pending · 1/2')
 
+    await allowlist.openPanel(safe.address)
+    await expect(allowlist.queuedChangeNote).toContainText(
+      'Execute, reject or delete the queued transaction of this allowlist first.',
+    )
+    await expect(allowlist.editButton, 'The panel offers an edit while the cancel is queued').toBeDisabled()
+    await expect(allowlist.removeButton, 'The panel offers a removal while the cancel is queued').toBeDisabled()
+    await allowlist.closePanel()
+
     await allowlist.openPanel(safe.address, 'edit')
     await expect(allowlist.panel).toContainText(
       'A cancel of this change is still in the queue. Clean it up before you discard the change.',
@@ -910,6 +918,10 @@ test.describe('Cancel of a recipient allowlist change', { tag: '@e2e' }, () => {
       'The Policies page still lists the cancel that the signers rejected',
     ).toHaveCount(0, { timeout: CGW_POLICY_CACHE_TIMEOUT_MS })
     await expect(allowlist.changeRow(safe.address, 'edit')).toContainText('Expired')
+    await allowlist.openPanel(safe.address)
+    await expect(allowlist.editButton, 'The panel offers no edit after the cancel was rejected').toBeEnabled()
+    await expect(allowlist.removeButton, 'The panel offers no removal after the cancel was rejected').toBeEnabled()
+    await allowlist.closePanel()
     await allowlist.openPanel(safe.address, 'edit')
     await expect(
       allowlist.discardButton,

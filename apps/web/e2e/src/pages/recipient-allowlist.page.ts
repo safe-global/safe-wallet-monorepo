@@ -33,6 +33,7 @@ export class RecipientAllowlistPage {
   readonly reviewTransactionButton: Locator
   /** The panel's action while a requested change waits out the guard's delay, offered disabled */
   readonly disabledPanelAction: Locator
+  readonly editButton: Locator
   /** In the panel of the rules in force: opens the review of the removal request */
   readonly removeButton: Locator
   /** The panel's action once a removal is applied: opens the review of the transaction that takes the guard off */
@@ -41,6 +42,9 @@ export class RecipientAllowlistPage {
   readonly discardButton: Locator
   /** In the panel of a fully signed transaction that waits for a lower nonce: opens the queue of the Safe */
   readonly queueLink: Locator
+  /** Why the panel of the rules in force offers no change, with a link to the transaction in the queue */
+  readonly queuedChangeNote: Locator
+  readonly queuedTransactionLink: Locator
   /** In the panel of a requested edit: opens the review of the transaction that cancels it */
   readonly cancelEditButton: Locator
   /** In the panel of a requested removal: opens the review of the transaction that cancels it */
@@ -66,10 +70,13 @@ export class RecipientAllowlistPage {
     this.panelStatus = this.panel.getByTestId('allowlist-status-tags')
     this.reviewTransactionButton = this.panel.getByRole('button', { name: 'Review transaction' })
     this.disabledPanelAction = this.panel.getByRole('button', { disabled: true })
+    this.editButton = this.panel.getByRole('button', { name: 'Edit', exact: true })
     this.removeButton = this.panel.getByRole('button', { name: 'Remove', exact: true })
     this.removeGuardButton = this.panel.getByRole('button', { name: 'Remove guard', exact: true })
     this.discardButton = this.panel.getByRole('button', { name: 'Discard', exact: true })
     this.queueLink = this.panel.getByRole('link', { name: 'Open queue' })
+    this.queuedChangeNote = this.panel.getByTestId('queued-change-note')
+    this.queuedTransactionLink = this.panel.getByRole('link', { name: 'View transaction' })
     this.cancelEditButton = this.panel.getByRole('button', { name: 'Cancel edit', exact: true })
     this.cancelRemovalButton = this.panel.getByRole('button', { name: 'Cancel removal', exact: true })
     this.viewCancelButton = this.panel.getByRole('button', { name: 'View cancel', exact: true })

@@ -170,16 +170,20 @@ const isExpiredState = (state: AllowlistState): boolean => state === 'edit-expir
 export const isExpiredChange = (policy: AllowlistRow, nowMs: number): boolean =>
   isExpiredState(resolveAllowlistState(policy, nowMs))
 
-/** Whether another change of the Safe's allowlist is under way; an expired one and its cancel block nothing. */
+/** The rows of the changes to the Safe's allowlist, which stand beside the row of the rules in force. */
+export const findChangesBeside = (policies: readonly Policy[], inForce: Pick<Policy, 'id' | 'safe'>): AllowlistRow[] =>
+  policies.filter(
+    (other): other is AllowlistRow =>
+      isAllowlistPolicy(other) && other.id !== inForce.id && isSamePolicySafe(other.safe, inForce.safe),
+  )
+
+/** Whether another change of the Safe's allowlist is under way; an expired one and its cancel are not. */
 export const hasChangeInProgress = (
   policies: readonly Policy[],
   inForce: Pick<Policy, 'id' | 'safe'>,
   nowMs: number,
 ): boolean =>
-  policies.some((other) => {
-    if (!isAllowlistPolicy(other) || other.id === inForce.id || !isSamePolicySafe(other.safe, inForce.safe)) {
-      return false
-    }
+  findChangesBeside(policies, inForce).some((other) => {
     const change = isCancelRow(other) ? findCancelledChange(policies, other) : other
 
     return !change || !isExpiredChange(change, nowMs)

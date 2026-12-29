@@ -228,6 +228,85 @@ describe('AllowlistDrawer', () => {
     ).toBeInTheDocument()
   })
 
+  it.each([
+    ['a queued change can be executed', mockActiveAllowlist(), false, ['Edit', 'Remove'], 'Execute, reject or delete'],
+    ['a queued change has expired', mockActiveAllowlist(), true, ['Edit', 'Remove'], 'Reject or delete'],
+    [
+      'a change is queued and the guard lacks the module slot',
+      mockPartlyEnabledAllowlist('module'),
+      false,
+      ['Remove'],
+      'Execute, reject or delete',
+    ],
+  ])(
+    'should, when %s, disable the changes, say what to do first and link to the transaction',
+    async (_, policy, isExpired, buttons, wayOut) => {
+      const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
+      const chain = chainBuilder().with({ chainId: policy.safe.chainId }).build()
+      server.use(
+        http.get(`${GATEWAY_URL}/v2/chains`, () =>
+          HttpResponse.json({ count: 1, next: null, previous: null, results: [chain] }),
+        ),
+      )
+      render(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={policy}
+          viewer={MOCK_VIEWERS.signer}
+          onEdit={mockEdit}
+          onRemove={jest.fn()}
+          queuedTransaction={{ safeTxHash, isExpired }}
+        />,
+      )
+
+      expect(await screen.findByTestId('queued-change-note')).toHaveTextContent(
+        new RegExp(`^${wayOut} the queued transaction of this allowlist first\\.`),
+      )
+      expect(screen.getByRole('link', { name: 'View transaction' })).toHaveAttribute(
+        'href',
+        `/transactions/tx?safe=${encodeURIComponent(`${chain.shortName}:${policy.safe.address}`)}&id=${safeTxHash}`,
+      )
+      buttons.forEach((name) => expect(screen.getByRole('button', { name })).toBeDisabled())
+    },
+  )
+
+  it.each([
+    {
+      case: 'the wallet is not a signer',
+      viewer: MOCK_VIEWERS.nonSigner,
+      hint: 'Only signers and proposers of this Safe account can edit this allowlist.',
+    },
+    {
+      case: 'no wallet is connected',
+      viewer: MOCK_VIEWERS.disconnected,
+      hint: 'Connect a signer or proposer wallet to edit.',
+    },
+    {
+      case: 'the plan does not include policies',
+      viewer: MOCK_VIEWERS.signer,
+      isLocked: true,
+      hint: 'Upgrade to Business to edit or remove the recipient allowlist.',
+    },
+  ])('should, when an expired change is queued and $case, say that instead', ({ viewer, isLocked, hint }) => {
+    const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
+
+    render(
+      <AllowlistDrawer
+        {...SHARED}
+        policy={mockActiveAllowlist()}
+        viewer={viewer}
+        isLocked={isLocked}
+        onEdit={mockEdit}
+        onRemove={jest.fn()}
+        queuedTransaction={{ safeTxHash, isExpired: true }}
+      />,
+    )
+
+    expect(screen.getByText(hint)).toBeInTheDocument()
+    expect(screen.queryByTestId('queued-change-note')).not.toBeInTheDocument()
+    screen.queryAllByRole('button', { name: 'Edit' }).forEach((edit) => expect(edit).toBeDisabled())
+  })
+
   it('should offer a signer Edit above Remove, when the allowlist is active', async () => {
     const { user } = setup(mockActiveAllowlist())
 

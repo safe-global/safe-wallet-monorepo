@@ -4,6 +4,9 @@ import { Button } from '@safe-global/views/components/ui/button'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { EDIT_LABEL } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import CancelChangeAction from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/CancelChangeAction'
+import QueuedChangeNote, {
+  type QueuedChangeNoteProps,
+} from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/QueuedChangeNote'
 import {
   APPLY_LOCKED_HELPER,
   APPLY_OR_CANCEL_LOCKED_HELPER,
@@ -35,6 +38,8 @@ export type AllowlistActionsProps = {
   onEdit?: () => void
   /** Requests the removal; without it the button stays disabled. */
   onRemove?: () => void
+  /** The allowlist's queued transaction; while set, Edit and Remove are disabled with a link to it. */
+  queuedChange?: QueuedChangeNoteProps
   /** Opens the guard removal; without it the button stays disabled. */
   onRemoveGuard?: () => void
   /** Opens the apply flow once the guard's delay is over; without it the button stays disabled. */
@@ -82,20 +87,21 @@ const renderCancel = (
   return <RequestedChangeCancel cancel={cancel} {...props} />
 }
 
-type ManageProps = Pick<AllowlistActionsProps, 'onEdit' | 'onRemove' | 'isLocked'>
+type ManageProps = Pick<AllowlistActionsProps, 'onEdit' | 'onRemove' | 'isLocked'> & { queuedNote?: ReactElement }
 
-const ManageActions = ({ onEdit, onRemove, isLocked }: ManageProps): ReactElement => {
-  const isRemoveDisabled = isLocked || !onRemove
+const ManageActions = ({ onEdit, onRemove, isLocked, queuedNote }: ManageProps): ReactElement => {
+  const isDisabled = isLocked || !!queuedNote
+  const isRemoveDisabled = isDisabled || !onRemove
 
   return (
-    <DrawerFooter>
+    <DrawerFooter hint={queuedNote}>
       <div className="flex flex-col gap-2">
-        {isLocked && (
+        {isLocked && !queuedNote && (
           <Typography variant="paragraph-mini" color="muted" align="center">
             {MANAGE_LOCKED_HELPER}
           </Typography>
         )}
-        <Button className="w-full" onClick={onEdit} disabled={isLocked || !onEdit}>
+        <Button className="w-full" onClick={onEdit} disabled={isDisabled || !onEdit}>
           {EDIT_LABEL}
         </Button>
         {/* A disabled secondary button still reacts to hover: the default variant gives it the disabled look of Edit. */}
@@ -161,6 +167,7 @@ const AllowlistActions = ({
   onConnectWallet,
   onEdit,
   onRemove,
+  queuedChange,
   onRemoveGuard,
   onApply,
   onDiscard,
@@ -171,6 +178,7 @@ const AllowlistActions = ({
   onReviewTransaction,
   isLocked = false,
 }: AllowlistActionsProps): ReactElement | null => {
+  const queuedNote = queuedChange && <QueuedChangeNote {...queuedChange} />
   const cancelProps = { onConnectWallet, onCancel, isLocked }
 
   // A queued transaction offers at most one of the two: the cancel of its change, or its own clean-up.
@@ -185,20 +193,20 @@ const AllowlistActions = ({
     case 'connect':
       return <PolicyDrawerActions actionLabel="Connect wallet" onClick={onConnectWallet} hint={state.helper} />
 
-    // A non-signer can do neither, so only the primary action shows, disabled with the reason.
+    // With no transaction to link to, only the primary action shows, disabled with the reason.
     case 'manage':
-      if (state.disabled) {
+      if (state.disabled && !queuedNote) {
         return <PolicyDrawerActions actionLabel={EDIT_LABEL} hint={state.helper} disabled />
       }
 
-      return <ManageActions onEdit={onEdit} onRemove={onRemove} isLocked={isLocked} />
+      return <ManageActions onEdit={onEdit} onRemove={onRemove} isLocked={isLocked} queuedNote={queuedNote} />
 
     case 'remove':
       return (
         <PolicyDrawerActions
           actionLabel="Remove"
           onClick={onRemove}
-          hint={isLocked && !state.disabled ? MANAGE_LOCKED_HELPER : state.helper}
+          hint={queuedNote ?? (isLocked && !state.disabled ? MANAGE_LOCKED_HELPER : state.helper)}
           disabled={state.disabled || isLocked || !onRemove}
         />
       )
