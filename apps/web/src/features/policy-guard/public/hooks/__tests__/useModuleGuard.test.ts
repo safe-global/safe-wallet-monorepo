@@ -1,9 +1,10 @@
 import { skipToken } from '@reduxjs/toolkit/query'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
+import { POLLING_INTERVAL } from '@/config/constants'
 import * as useSafeInfo from '@/hooks/useSafeInfo'
 import { initialState as settingsInitialState } from '@/store/settingsSlice'
 import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
-import { fakerChecksummedAddress, renderHook } from '@/tests/test-utils'
+import { act, fakerChecksummedAddress, renderHook } from '@/tests/test-utils'
 import * as guardSlotsApi from '../../../store/guardSlotsApi'
 import { useModuleGuard } from '../useModuleGuard'
 
@@ -132,6 +133,39 @@ describe('useModuleGuard', () => {
 
     expect(result.current.moduleGuard).toBe(moduleGuard)
     expect(result.current.error).toBeUndefined()
+  })
+
+  it('should, when the first read after a transaction returns a removed module guard, read again and return none', () => {
+    jest.useFakeTimers({ advanceTimers: false })
+    const removedGuard = fakerChecksummedAddress()
+    const safe = extendedSafeInfoBuilder().with({ version: '1.5.0', txHistoryTag: '1' }).build()
+    const openSafe = jest.spyOn(useSafeInfo, 'default')
+    const safeInfo = {
+      safe,
+      safeAddress: safe.address.value,
+      safeLoaded: true,
+      safeLoading: false,
+      safeError: undefined,
+    }
+    openSafe.mockReturnValue(safeInfo)
+    const query = jest.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery')
+    const refetch = jest.fn()
+    const readResult = (moduleGuard: string) =>
+      ({
+        currentData: { txGuard: ZERO_ADDRESS, moduleGuard },
+        isFetching: false,
+        refetch,
+      }) as unknown as GuardSlotsQuery
+    query.mockReturnValue(readResult(removedGuard))
+    refetch.mockImplementation(() => query.mockReturnValue(readResult(ZERO_ADDRESS)))
+    const { result, rerender } = renderHook(() => useModuleGuard())
+
+    openSafe.mockReturnValue({ ...safeInfo, safe: { ...safe, txHistoryTag: '2' } })
+    rerender()
+    act(() => jest.advanceTimersByTime(POLLING_INTERVAL))
+
+    expect(refetch).toHaveBeenCalledTimes(1)
+    expect(result.current.moduleGuard).toBeUndefined()
   })
 
   it('should, when the user set a custom RPC for the chain of the Safe, read with that RPC', () => {

@@ -5,6 +5,7 @@ import useSafeInfo from '@/hooks/useSafeInfo'
 import { useAppSelector } from '@/store'
 import { selectRpc } from '@/store/settingsSlice'
 import { hasSafeFeature } from '@/utils/safe-versions'
+import { useRereadAfterTransaction } from '../../hooks/useRereadAfterTransaction'
 import { useGetGuardSlotsQuery } from '../../store/guardSlotsApi'
 
 type UseModuleGuardResult = {
@@ -26,6 +27,8 @@ export const useModuleGuard = (): UseModuleGuardResult => {
   )
   const guardSlots = guardSlotsQuery.currentData
   const isModuleGuardSet = !!guardSlots && guardSlots.moduleGuard !== ZERO_ADDRESS
+
+  useRereadAfterTransaction(!!guardSlots, guardSlotsQuery.refetch)
 
   return {
     isSupported,
