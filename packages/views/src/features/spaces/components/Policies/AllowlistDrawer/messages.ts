@@ -38,6 +38,13 @@ export const NOT_A_SIGNER_EDIT_HELPER = 'Only signers and proposers of this Safe
 export const CHANGE_IN_PROGRESS_HELPER =
   "A change to this allowlist is in progress. Wait until it's done to make another."
 
+/** On the rules in force, while a transaction of a change to them is in the queue, also of an expired one. */
+export const QUEUED_CHANGE_NOTE = 'Execute, reject or delete the queued transaction of this allowlist first.'
+
+export const QUEUED_EXPIRED_CHANGE_NOTE = 'Reject or delete the queued transaction of this allowlist first.'
+
+export const VIEW_TRANSACTION_LABEL = 'View transaction'
+
 // Every change to the allowlist waits out the guard's delay after execution.
 const EXECUTED_LINE: Record<PendingPolicyOperation, (changeDelay: string) => string> = {
   create: (changeDelay) => `After ${changeDelay}, a second transaction needs to be executed to activate the allowlist.`,

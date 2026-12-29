@@ -605,4 +605,32 @@ describe('Policies page with the cancel of an allowlist edit in the queue', () =
     expect(nonce).toHaveTextContent(String(cancelNonce))
     expect(within(nonce).queryByRole('combobox')).not.toBeInTheDocument()
   })
+
+  it('should, when the edit has expired, disable Edit and Remove of the rules in force and link to the cancel', async () => {
+    const edit = delayedGuardRequest(workspace, {
+      status: 'expired',
+      readyAt: nowSeconds() - 8 * DAY,
+      expiresAt: nowSeconds() - DAY,
+    })
+    const cancel = queuedCancelOf(workspace, edit, workspace.safe.nonce)
+    serveAllowlistWorkspace(workspace, {
+      active: [liveAllowlistDto(workspace, fakerChecksummedAddress())],
+      pending: [edit, cancel],
+    })
+    server.use(
+      http.get(`${GATEWAY_URL}/v1/chains/:chainId/safes/:safeAddress/transactions/queued`, () =>
+        HttpResponse.json({ results: [] }),
+      ),
+    )
+    const view = renderPage(workspace)
+
+    const drawer = await openRowWithStatus(view, undefined, 'Active')
+
+    expect(await within(drawer).findByRole('link', { name: 'View transaction' })).toHaveAttribute(
+      'href',
+      expect.stringContaining(cancel.transaction.safeTxHash),
+    )
+    expect(within(drawer).getByRole('button', { name: 'Edit' })).toBeDisabled()
+    expect(within(drawer).getByRole('button', { name: 'Remove' })).toBeDisabled()
+  })
 })

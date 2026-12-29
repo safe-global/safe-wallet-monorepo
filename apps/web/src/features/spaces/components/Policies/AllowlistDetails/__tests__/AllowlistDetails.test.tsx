@@ -15,12 +15,15 @@ import {
   mockAllowlistAwaitingGuardRemoval,
   mockAllowlistCancel,
   mockAllowlistChangePending,
+  mockExpiredPendingAllowlist,
   mockExpiredRequestAllowlist,
+  mockPendingAllowlist,
   mockPendingAllowlistUpdate,
   mockReadyToApplyAllowlist,
   withChangeRoot,
 } from '../../../../public/utils/allowlistPolicies'
 import { mockActiveSpendingLimit } from '../../../../public/utils/policies'
+import type { QueuedTransaction } from '../../AllowlistDrawer/AllowlistDrawer'
 import type { RelatedTransactions } from '../../AllowlistDrawer/relatedTransactions'
 import type { GuardRemovalCheck } from '../../AllowlistDrawer/resolveState'
 import CancelAllowlistFlow from '../../CancelAllowlistFlow'
@@ -40,6 +43,7 @@ type MockDrawerProps = {
   onReject?: () => void
   onDiscard?: () => void
   isChangeInProgress?: boolean
+  queuedTransaction?: QueuedTransaction
   related?: RelatedTransactions
   guardRemovalCheck?: GuardRemovalCheck
 }
@@ -66,13 +70,14 @@ jest.mock('../../AllowlistDrawer/AllowlistDrawer', () => ({
       onReject,
       onDiscard,
       isChangeInProgress,
+      queuedTransaction,
       related,
     } = props
     const cancel = related?.cancel
 
     return (
       <>
-        <button type="button" onClick={onEdit} disabled={isChangeInProgress}>
+        <button type="button" onClick={onEdit} disabled={isChangeInProgress || !!queuedTransaction}>
           Edit
         </button>
         <button type="button" onClick={onRemove}>
@@ -114,6 +119,12 @@ const renderDetails = (props: Pick<AllowlistDetailsProps, 'policy'> & Partial<Al
 
   return { ...view, setTxFlow }
 }
+
+const queuedApply = () => ({
+  nonce: faker.number.int({ min: 1, max: 500 }),
+  safeTxHash: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
+  proposer: fakerChecksummedAddress(),
+})
 
 const drawerRelated = (): RelatedTransactions | undefined => mockDrawer.mock.lastCall?.[0].related
 
@@ -222,6 +233,7 @@ describe('AllowlistDetails beside the row of a change', () => {
     ['a change that waits out the delay', [asAllowlistChangeRow(IN_FORCE, mockAllowlistChangePending())]],
     ['a change with a queued cancel', [READY_CHANGE, mockAllowlistCancel(READY_CHANGE)]],
     ['a queued cancel whose change has left the table', [mockAllowlistCancel(READY_CHANGE)]],
+    ['an expired removal with a queued cancel', [EXPIRED_REMOVAL, mockAllowlistCancel(EXPIRED_REMOVAL)]],
   ])('should, when %s is listed beside the rules in force, keep them from being edited', (_, rowsBeside) => {
     renderDetails({ policy: IN_FORCE, policies: [IN_FORCE, ...rowsBeside] })
 
@@ -231,11 +243,54 @@ describe('AllowlistDetails beside the row of a change', () => {
   it.each([
     ['only other policies of the Safe are', [{ ...mockActiveSpendingLimit(), safe: IN_FORCE.safe }]],
     ['an expired edit is', [EXPIRED_EDIT]],
-    ['an expired removal and its queued cancel are', [EXPIRED_REMOVAL, mockAllowlistCancel(EXPIRED_REMOVAL)]],
+    ['an expired removal is', [EXPIRED_REMOVAL]],
   ])('should, when %s listed beside the rules in force, let them be edited', (_, rowsBeside) => {
     renderDetails({ policy: IN_FORCE, policies: [IN_FORCE, ...rowsBeside] })
 
     expect(screen.getByRole('button', { name: 'Edit' })).toBeEnabled()
+  })
+
+  it.each([
+    ['a request', mockPendingAllowlist({ operation: 'update', step: 'request' }), false],
+    ['an apply', mockPendingAllowlist({ operation: 'update', step: 'apply' }), false],
+    ['a request that has expired', { ...mockExpiredPendingAllowlist(), step: 'request' as const }, true],
+    ['an apply that has expired', { ...mockExpiredPendingAllowlist(), step: 'apply' as const }, true],
+    ['a cancel of an expired removal', mockAllowlistCancel(EXPIRED_REMOVAL), false],
+  ])(
+    'should, when %s is queued beside the rules in force, hand its transaction to the panel',
+    (_, queued, isExpired) => {
+      renderDetails({ policy: IN_FORCE, policies: [IN_FORCE, { ...queued, safe: IN_FORCE.safe }] })
+
+      expect(mockDrawer.mock.lastCall?.[0].queuedTransaction).toEqual({ safeTxHash: queued.safeTxHash, isExpired })
+    },
+  )
+
+  it('should, when the apply of an expired edit is still queued, keep the rules from being edited and hand the apply to the panel', () => {
+    const apply = queuedApply()
+    mockQueuedApply.mockReturnValue(apply)
+
+    renderDetails({ policy: IN_FORCE, policies: [IN_FORCE, EXPIRED_EDIT] })
+
+    expect(mockQueuedApply).toHaveBeenLastCalledWith(EXPIRED_EDIT, true)
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled()
+    expect(mockDrawer.mock.lastCall?.[0].queuedTransaction).toEqual({ safeTxHash: apply.safeTxHash, isExpired: true })
+  })
+
+  it('should, until the queue is read for the apply of an expired edit, let the panel start neither an edit nor a removal', () => {
+    mockQueuedApply.mockReturnValue('loading')
+
+    renderDetails({ policy: IN_FORCE, policies: [IN_FORCE, EXPIRED_EDIT] })
+
+    expect(mockDrawer).toHaveBeenLastCalledWith(expect.objectContaining({ onEdit: undefined, onRemove: undefined }))
+  })
+
+  it('should, when the queue cannot be read for the apply of an expired edit, let the rules be edited', () => {
+    mockQueuedApply.mockReturnValue('failed')
+
+    renderDetails({ policy: IN_FORCE, policies: [IN_FORCE, EXPIRED_EDIT] })
+
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeEnabled()
+    expect(mockDrawer.mock.lastCall?.[0].onEdit).toBeDefined()
   })
 })
 
@@ -286,12 +341,6 @@ describe('AllowlistDetails of a change with a queued cancel', () => {
 })
 
 describe('AllowlistDetails of an expired change', () => {
-  const queuedApply = () => ({
-    nonce: faker.number.int({ min: 1, max: 500 }),
-    safeTxHash: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
-    proposer: fakerChecksummedAddress(),
-  })
-
   it.each([
     ['look for the queued apply of an edit that has expired', mockExpiredRequestAllowlist('update'), true],
     ['look for the queued apply of a removal that has expired', mockExpiredRequestAllowlist('remove'), true],
@@ -301,6 +350,15 @@ describe('AllowlistDetails of an expired change', () => {
     renderDetails({ policy })
 
     expect(mockQueuedApply).toHaveBeenLastCalledWith(policy, isExpired)
+  })
+
+  it('should, when another request of the Safe has expired too, not look for its apply on an expired first setup', () => {
+    const policy = mockExpiredRequestAllowlist('create')
+    const other = { ...mockExpiredRequestAllowlist('update'), id: faker.string.uuid(), safe: policy.safe }
+
+    renderDetails({ policy, policies: [policy, other] })
+
+    expect(mockQueuedApply).toHaveBeenLastCalledWith(policy, false)
   })
 
   it('should, when the apply of the change is still queued, tell the panel so', () => {

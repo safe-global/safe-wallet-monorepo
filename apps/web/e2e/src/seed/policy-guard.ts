@@ -2,13 +2,16 @@
 import { readFileSync } from 'node:fs'
 import { AbiCoder, FunctionFragment, Interface, ZeroAddress, getAddress, keccak256, parseUnits } from 'ethers'
 import { getMultiSendCallOnlyDeployments, getTokenCallbackHandlerDeployment } from '@safe-global/safe-deployments'
-import { POLICY_CONFIGURATION_TUPLE } from '@safe-global/utils/services/policy-guard/policyGuardAbi'
+import {
+  POLICY_CONFIGURATION_TUPLE,
+  POLICY_GUARD_CONFIGURATION_ABI,
+} from '@safe-global/utils/services/policy-guard/policyGuardAbi'
 import { registerGuardPolicies } from '../../environment/scenarios/policy-indexer.mjs'
 import { executeTransaction, openSafe } from '../../environment/scenarios/safe.mjs'
 import { readChain } from '../chain/local-provider'
 import { CHAIN_IDS } from '../data/constants'
 import type { Journey, JourneyEnvironment, OwnerName } from '../fixtures/journey.fixture'
-import { seedSafe, type SeededSafe } from './safe'
+import { seedQueuedTransaction, seedSafe, type QueuedTransaction, type SeededSafe } from './safe'
 import { SEPOLIA_USDC, seedTokenBalance, waitForNativeBalance } from './tokens'
 
 type ContractName =
@@ -53,7 +56,7 @@ const CALL = 0
 const DELEGATE_CALL = 1
 const PERMISSION_NONE = 0
 const PERMISSION_ALWAYS = 2
-const guardInterface = new Interface([`function configureImmediately(${POLICY_CONFIGURATION_TUPLE}[] configurations)`])
+const guardInterface = new Interface(POLICY_GUARD_CONFIGURATION_ABI)
 const safeInterface = new Interface(SAFE_SETTERS)
 
 const multiSendCallOnly = getMultiSendCallOnlyDeployments({ version: '1.5.0', network: CHAIN_IDS.sepolia })
@@ -202,6 +205,20 @@ export async function seedAllowlist(
   }
   await readChain(context.env, (provider) => executeTransaction({ ...context, provider }, setup))
   await registerAllowlist(safe, { allowlist })
+}
+
+/** Proposes the apply of an edit that adds `added`, at the next nonce, signed by the context signer, and waits until it is queued. */
+export async function seedQueuedApply(safe: SeededSafe, added: TokenAllowlist): Promise<QueuedTransaction> {
+  return seedQueuedTransaction(safe, {
+    nonce: await safe.context.safe.getNonce(),
+    transactions: [
+      {
+        to: POLICY_GUARD,
+        value: '0',
+        data: guardInterface.encodeFunctionData('applyConfiguration', [[configurationOf(added)]]),
+      },
+    ],
+  })
 }
 
 type RootRegistration = { root: string; readyAt: number; status: 'PENDING' | 'APPLIED' | 'INVALIDATED' }

@@ -1,6 +1,5 @@
 import ErrorCodes from '@safe-global/utils/services/exceptions/ErrorCodes'
 import { logError } from '@/services/exceptions'
-import type { RootState } from '@/store'
 import { gatewayApi } from '@/store/api/gateway'
 import { readWithChainProvider } from './readWithChainProvider'
 
@@ -19,8 +18,8 @@ export type GuardDelayArgs = { chainId: string; guardAddress: string; customRpc?
 export const guardDelayApi = gatewayApi.injectEndpoints({
   endpoints: (builder) => ({
     getGuardDelay: builder.query<number, GuardDelayArgs>({
-      queryFn: ({ chainId, guardAddress, customRpc }, { getState }) =>
-        readWithChainProvider(getState() as RootState, chainId, customRpc, async (provider) => {
+      queryFn: ({ chainId, guardAddress, customRpc }, { dispatch }) =>
+        readWithChainProvider(dispatch, chainId, customRpc, async (provider) => {
           const readGuardDelay = await loadReadGuardDelay()
           return readGuardDelay(provider, guardAddress)
         }),
