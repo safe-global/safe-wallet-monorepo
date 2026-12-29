@@ -599,12 +599,13 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect(allowlist.setupCalls).toHaveText(REQUEST_CALLS)
     await review.signAndExecute()
     await review.finishButton.click()
+    await allowlist.closePanel()
     await waitForConfigurationRequest(env, request)
     const apply = await seedQueuedApply(safe, added)
     const readyAt = await expireConfigurationRequest(env, request)
     await registerAllowlist(safe, { allowlist: inForce, roots: [{ root, readyAt, status: 'PENDING' }] })
 
-    await policies.goto(workspaceId)
+    // Only the page that sent the request polls until CGW serves it, so it isn't reloaded here
     await expect(
       allowlist.changeRows(safe.address),
       'The Policies page does not show the requested edit as expired',
