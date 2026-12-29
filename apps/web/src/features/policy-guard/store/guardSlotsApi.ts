@@ -1,6 +1,5 @@
 import ErrorCodes from '@safe-global/utils/services/exceptions/ErrorCodes'
 import { logError } from '@/services/exceptions'
-import type { RootState } from '@/store'
 import { gatewayApi } from '@/store/api/gateway'
 import type { GuardSlots } from '../services/readGuardSlots'
 import { readWithChainProvider } from './readWithChainProvider'
@@ -21,8 +20,8 @@ export type GuardSlotsArgs = { chainId: string; safeAddress: string; txHistoryTa
 export const guardSlotsApi = gatewayApi.injectEndpoints({
   endpoints: (builder) => ({
     getGuardSlots: builder.query<GuardSlots, GuardSlotsArgs>({
-      queryFn: ({ chainId, safeAddress, customRpc }, { getState }) =>
-        readWithChainProvider(getState() as RootState, chainId, customRpc, async (provider) => {
+      queryFn: ({ chainId, safeAddress, customRpc }, { dispatch }) =>
+        readWithChainProvider(dispatch, chainId, customRpc, async (provider) => {
           const readGuardSlots = await loadReadGuardSlots()
           return readGuardSlots(provider, safeAddress)
         }),

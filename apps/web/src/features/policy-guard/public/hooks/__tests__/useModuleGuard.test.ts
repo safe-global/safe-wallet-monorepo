@@ -1,6 +1,5 @@
 import { skipToken } from '@reduxjs/toolkit/query'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
-import * as useChains from '@/hooks/useChains'
 import * as useSafeInfo from '@/hooks/useSafeInfo'
 import { initialState as settingsInitialState } from '@/store/settingsSlice'
 import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
@@ -13,7 +12,6 @@ type GuardSlotsQuery = ReturnType<typeof guardSlotsApi.useGetGuardSlotsQuery>
 describe('useModuleGuard', () => {
   beforeEach(() => {
     jest.restoreAllMocks()
-    jest.spyOn(useChains, 'default').mockReturnValue({ configs: [], loading: false })
   })
 
   it('should, when the storage of the Safe holds a module guard, return its address', () => {
@@ -87,78 +85,6 @@ describe('useModuleGuard', () => {
     expect(result.current.isLoading).toBe(true)
     expect(result.current.moduleGuard).toBeUndefined()
     expect(result.current.error).toBeUndefined()
-  })
-
-  it('should, when the chain list is still loading, wait with the read and report that it is loading', () => {
-    const safe = extendedSafeInfoBuilder().with({ version: '1.5.0' }).build()
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
-      safe,
-      safeAddress: safe.address.value,
-      safeLoaded: true,
-      safeLoading: false,
-      safeError: undefined,
-    })
-    jest.spyOn(useChains, 'default').mockReturnValue({ configs: [], loading: true })
-    const query = jest.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
-      currentData: undefined,
-      isUninitialized: true,
-      isFetching: false,
-      refetch: jest.fn(),
-    } as unknown as GuardSlotsQuery)
-
-    const { result } = renderHook(() => useModuleGuard())
-
-    expect(query).toHaveBeenCalledWith(skipToken)
-    expect(result.current.isLoading).toBe(true)
-    expect(result.current.error).toBeUndefined()
-  })
-
-  it('should, when the chain list is still loading and the Safe has a version below 1.5.0, not report that it is loading', () => {
-    const safe = extendedSafeInfoBuilder().with({ version: '1.4.1' }).build()
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
-      safe,
-      safeAddress: safe.address.value,
-      safeLoaded: true,
-      safeLoading: false,
-      safeError: undefined,
-    })
-    jest.spyOn(useChains, 'default').mockReturnValue({ configs: [], loading: true })
-    const query = jest.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
-      currentData: undefined,
-      isUninitialized: true,
-      isFetching: false,
-      refetch: jest.fn(),
-    } as unknown as GuardSlotsQuery)
-
-    const { result } = renderHook(() => useModuleGuard())
-
-    expect(query).toHaveBeenCalledWith(skipToken)
-    expect(result.current.isLoading).toBe(false)
-  })
-
-  it('should, when the chain list fails to load, return the error of the read', () => {
-    const readError = new Error('Chain config not found')
-    const safe = extendedSafeInfoBuilder().with({ version: '1.5.0' }).build()
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
-      safe,
-      safeAddress: safe.address.value,
-      safeLoaded: true,
-      safeLoading: false,
-      safeError: undefined,
-    })
-    jest.spyOn(useChains, 'default').mockReturnValue({ configs: [], error: 'Failed to fetch', loading: false })
-    const query = jest.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
-      currentData: undefined,
-      error: readError,
-      isFetching: false,
-      refetch: jest.fn(),
-    } as unknown as GuardSlotsQuery)
-
-    const { result } = renderHook(() => useModuleGuard())
-
-    expect(query).toHaveBeenCalledWith(expect.objectContaining({ chainId: safe.chainId }))
-    expect(result.current.error).toBe(readError)
-    expect(result.current.isLoading).toBe(false)
   })
 
   it('should, when the read fails, return the error', () => {
