@@ -44,6 +44,9 @@ export class RecipientAllowlistPage {
   readonly discardButton: Locator
   /** In the panel of a fully signed transaction that waits for a lower nonce: opens the queue of the Safe */
   readonly queueLink: Locator
+  /** Why the panel offers no change now, with a link to the transaction in the way */
+  readonly changeBlockNote: Locator
+  readonly blockingTransactionLink: Locator
 
   constructor(private readonly page: Page) {
     this.setPolicyButton = page.getByRole('button', { name: 'Set policy: Recipient allowlist' })
@@ -63,6 +66,8 @@ export class RecipientAllowlistPage {
     this.removeGuardButton = this.panel.getByRole('button', { name: 'Remove guard', exact: true })
     this.discardButton = this.panel.getByRole('button', { name: 'Discard', exact: true })
     this.queueLink = this.panel.getByRole('link', { name: 'Open queue' })
+    this.changeBlockNote = this.panel.getByTestId('change-block-note')
+    this.blockingTransactionLink = this.panel.getByRole('link', { name: 'View transaction' })
   }
 
   /** Starts the setup from the catalogue tile, through the intro that opens before every setup */
