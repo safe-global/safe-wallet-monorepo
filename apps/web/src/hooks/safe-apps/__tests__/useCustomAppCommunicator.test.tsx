@@ -204,9 +204,13 @@ describe('useCustomAppCommunicator', () => {
       expect(requestedUrls.filter((url) => url.includes('not-valid'))).toEqual([])
     })
 
-    it.each(['a safeTxHash', 'a transaction id'])('answers getTxBySafeTxHash for %s', async (kind) => {
-      const safeTxHash = faker.string.hexadecimal({ length: 64 })
-      const id = kind === 'a safeTxHash' ? safeTxHash : `multisig_${faker.finance.ethereumAddress()}_${safeTxHash}`
+    it.each([
+      ['a safeTxHash', '0x'],
+      ['a multisig id', `multisig_${faker.finance.ethereumAddress()}_0x`],
+      ['a module id', `module_${faker.finance.ethereumAddress()}_i`],
+      ['a transfer id', `transfer_${faker.finance.ethereumAddress()}_e`],
+    ])('answers getTxBySafeTxHash for %s', async (_, prefix) => {
+      const id = `${prefix}${faker.string.hexadecimal({ length: 64, prefix: '' })}`
       const details = { txId: id }
       server.use(http.get(`${GATEWAY_URL}/v1/chains/1/transactions/${id}`, () => HttpResponse.json(details)))
       const { request } = setup()

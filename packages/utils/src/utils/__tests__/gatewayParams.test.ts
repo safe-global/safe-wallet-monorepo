@@ -1,14 +1,17 @@
 import { faker } from '@faker-js/faker'
-import { isFiatCode, isMultisigTxId, isSafeTxHash } from '../gatewayParams'
+import { isFiatCode, isGatewayTxId, isMessageHash, isSafeTxHash } from '../gatewayParams'
 
 const hash = () => faker.string.hexadecimal({ length: 64 })
 const address = () => faker.finance.ethereumAddress()
 
 const INVALID = ['', 'a', 'a b', undefined, null, 1, ['a']]
 
-describe('isSafeTxHash', () => {
+describe.each([
+  ['isSafeTxHash', isSafeTxHash],
+  ['isMessageHash', isMessageHash],
+])('%s', (_, isHash) => {
   it('accepts a 32 byte hash', () => {
-    expect(isSafeTxHash(hash())).toBe(true)
+    expect(isHash(hash())).toBe(true)
   })
 
   it.each([
@@ -21,13 +24,18 @@ describe('isSafeTxHash', () => {
     `${hash()}\n`,
     `multisig_${address()}_${hash()}`,
   ])('rejects %j', (value) => {
-    expect(isSafeTxHash(value)).toBe(false)
+    expect(isHash(value)).toBe(false)
   })
 })
 
-describe('isMultisigTxId', () => {
-  it('accepts a multisig id', () => {
-    expect(isMultisigTxId(`multisig_${address()}_${hash()}`)).toBe(true)
+describe('isGatewayTxId', () => {
+  it.each([
+    `multisig_${address()}_${hash()}`,
+    `module_${address()}_i${faker.string.hexadecimal({ length: 32, prefix: '' })}`,
+    `transfer_${address()}_e${faker.string.hexadecimal({ length: 64, prefix: '' })}12`,
+    `transfer_${address()}_i${faker.string.hexadecimal({ length: 64, prefix: '' })}0,1,2`,
+  ])('accepts %s', (value) => {
+    expect(isGatewayTxId(value)).toBe(true)
   })
 
   it.each([
@@ -35,16 +43,13 @@ describe('isMultisigTxId', () => {
     hash(),
     `multisig_${hash()}`,
     `multisig_${address()}_`,
-    `multisig_${address()}_${hash().slice(2)}`,
-    `multisig_${address()}_${hash()}0`,
     `multisig_${address()}_${hash()}/1`,
     `multisig_${address()}_${hash()}\n`,
     `multisig_${address().slice(2)}_${hash()}`,
     `x/multisig_${address()}_${hash()}`,
-    `module_${address()}_${hash()}`,
-    `transfer_${address()}_${hash()}`,
+    `other_${address()}_${hash()}`,
   ])('rejects %j', (value) => {
-    expect(isMultisigTxId(value)).toBe(false)
+    expect(isGatewayTxId(value)).toBe(false)
   })
 })
 

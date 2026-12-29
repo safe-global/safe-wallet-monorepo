@@ -38,9 +38,7 @@ describe('path parameters of the generated endpoints', () => {
   it.each(['first/second', 'first?second', 'first#second', 'first%2Fsecond'])('encodes the value %s', async (id) => {
     await requestTransaction(id)
 
-    const [, , , , , segment, ...rest] = requestedPaths[0].split('/')
-    expect(decodeURIComponent(segment)).toBe(id)
-    expect(rest).toEqual([])
+    expect(requestedPaths).toEqual([`/v1/chains/1/transactions/${encodeURIComponent(id)}`])
   })
 
   it('leaves a transaction id unchanged', async () => {
