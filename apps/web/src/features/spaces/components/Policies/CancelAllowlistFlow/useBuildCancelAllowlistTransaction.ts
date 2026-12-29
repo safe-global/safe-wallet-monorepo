@@ -4,7 +4,7 @@ import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxConte
 import { asError } from '@safe-global/utils/services/exceptions/utils'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { GUARD_NOT_SUPPORTED_ERROR } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
-import { isPolicyGuardOnChain } from '@/features/policy-guard/public/services/policyEngineDeployments'
+import { isPolicyGuardOnChain } from '@safe-global/utils/services/policy-guard/policyGuardDeployments'
 import { createInvalidateRootTx } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { useHasFeature } from '@/hooks/useChains'
 import { createTx } from '@/services/tx/tx-sender/create'

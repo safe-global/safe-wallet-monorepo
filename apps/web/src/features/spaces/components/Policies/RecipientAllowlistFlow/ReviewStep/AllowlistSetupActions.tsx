@@ -25,7 +25,7 @@ import { MultisendActionsHeader } from '@/components/transactions/TxDetails/TxDa
 import singleTxCss from '@/components/transactions/TxDetails/TxData/DecodedData/SingleTxDecoded/styles.module.css'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import { isTokenCallbackHandler } from '@/features/policy-guard/public/services/fallbackHandlers'
-import { isPolicyGuardOnChain } from '@/features/policy-guard/public/services/policyEngineDeployments'
+import { isPolicyGuardOnChain } from '@safe-global/utils/services/policy-guard/policyGuardDeployments'
 import {
   describeSetupCall,
   getCallConfigurations,

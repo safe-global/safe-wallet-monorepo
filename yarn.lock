@@ -14756,6 +14756,7 @@ __metadata:
     "@faker-js/faker": "npm:^10.5.0"
     "@noble/curves": "npm:1.9.7"
     "@noble/hashes": "npm:1.8.0"
+    "@safe-global/safe-modules-deployments": "npm:^3.1.0"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/react": "npm:^16.3.3"
     "@types/jest": "npm:^30.0.0"
