@@ -106,6 +106,18 @@ describe('AllowlistDrawer', () => {
     expect(islands.map((island) => within(island).getAllByTestId('allowlist-recipient').length)).toEqual([3, 2])
   })
 
+  it('should, when the allowlist is active, title each island by its token and count its recipients under a divider', () => {
+    setup(mockActiveAllowlist())
+
+    const islands = screen.getAllByTestId('allowlist-token-island')
+
+    expect(islands.map((island) => within(island).getByTestId('allowlist-recipients-label').textContent)).toEqual([
+      'Allowed recipients (3)',
+      'Allowed recipients (2)',
+    ])
+    islands.forEach((island) => expect(within(island).getByRole('separator')).toBeInTheDocument())
+  })
+
   it('should show each recipient with its address book name, its address and a copy button', () => {
     setup(mockActiveAllowlist())
 
@@ -151,6 +163,50 @@ describe('AllowlistDrawer', () => {
     expect(others).toHaveLength(0)
     expect(within(island).getByTestId('allowlist-token-symbol')).toHaveTextContent('ETH')
     expect(within(island).getAllByTestId('allowlist-recipient')).toHaveLength(2)
+  })
+
+  it("should show each token's contract address short under its symbol, with a copy button and a block explorer link", async () => {
+    const policy = mockActiveAllowlist()
+    const [{ token: usdc }] = policy.data.entries
+    const chain = chainBuilder()
+      .with({
+        chainId: policy.safe.chainId,
+        blockExplorerUriTemplate: {
+          address: 'https://explorer.example/address/{{address}}',
+          txHash: 'https://explorer.example/tx/{{txHash}}',
+          api: 'https://explorer.example/api',
+        },
+      })
+      .build()
+    server.use(
+      http.get(`${GATEWAY_URL}/v2/chains`, () =>
+        HttpResponse.json({ count: 1, next: null, previous: null, results: [chain] }),
+      ),
+    )
+
+    render(<AllowlistDrawer {...SHARED} policy={policy} viewer={MOCK_VIEWERS.signer} />)
+
+    const address = within(screen.getAllByTestId('allowlist-token-island')[0]).getByTestId(
+      'allowlist-token-short-address',
+    )
+    const shortAddress = shortenAddress(usdc.address)
+    expect(address).toHaveTextContent(shortAddress)
+    expect(within(address).getByRole('button', { name: 'Copy to clipboard' })).toBeInTheDocument()
+    expect(await within(address).findByRole('link', { name: 'View on explorer.example' })).toHaveAttribute(
+      'href',
+      `https://explorer.example/address/${usdc.address}`,
+    )
+  })
+
+  it('should show the native asset without a contract address', () => {
+    const eth = { address: ZERO_ADDRESS, symbol: 'ETH', decimals: 18, logoUri: null }
+    const policy = mockAllowlistPolicy({
+      data: { entries: [{ token: eth, recipients: [{ account: MOCK_ADDRESSES.alice, permission: 'ALWAYS' }] }] },
+    })
+
+    setup(asActivePolicy(policy))
+
+    expect(screen.queryByTestId('allowlist-token-short-address')).not.toBeInTheDocument()
   })
 
   it('should, when the row of a change stands beside the rules in force, disable Edit and Remove and say why', () => {
@@ -574,6 +630,24 @@ describe('AllowlistDrawer', () => {
     ])
     expect(recipients[3].querySelector('.line-through')).toBeInTheDocument()
     expect(recipients[2].querySelector('.line-through')).not.toBeInTheDocument()
+  })
+
+  it('should, when an edit is pending, count the recipients a token keeps and gains, and not the ones it loses', () => {
+    setup(mockPendingAllowlistEdit())
+
+    const [usdc] = screen.getAllByTestId('allowlist-token-island')
+
+    expect(within(usdc).getAllByTestId('allowlist-recipient')).toHaveLength(4)
+    expect(within(usdc).getByTestId('allowlist-recipients-label')).toHaveTextContent('Allowed recipients (3)')
+  })
+
+  it('should, when an edit removes a token, keep its divider and leave its recipients unlabelled', () => {
+    setup(mockPendingAllowlistEdit())
+
+    const removed = screen.getAllByTestId('allowlist-token-island')[2]
+
+    expect(within(removed).getByRole('separator')).toBeInTheDocument()
+    expect(within(removed).queryByTestId('allowlist-recipients-label')).not.toBeInTheDocument()
   })
 
   it('should mark no recipient or token, when the allowlist is active', () => {
