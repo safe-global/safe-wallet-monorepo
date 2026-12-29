@@ -1,8 +1,7 @@
-import { AbiCoder, Interface, parseEther } from 'ethers'
+import { AbiCoder, dataSlice, Interface, parseEther } from 'ethers'
 import { http, HttpResponse } from 'msw'
 import type { MetaTransactionData } from '@safe-global/types-kit'
 import type { UserEvent } from '@testing-library/user-event'
-import { encodeGuardCheck } from '@safe-global/utils/services/policy-guard'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import type { TokenTransferParams } from '@safe-global/views/components/tx-flow/flows/TokenTransfer/types'
@@ -36,7 +35,6 @@ import * as txSender from '@/services/tx/tx-sender/create'
 import * as safeProAccess from '@/features/spaces/public/hooks/useSafeProAccess'
 import * as moduleGuardHook from '@/features/policy-guard/public/hooks/useModuleGuard'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
-import { createMultiTokenTransferParams } from '@/services/tx/tokenTransferParams'
 import TokenTransferFlow from '..'
 
 jest.mock('@/components/tx/ReviewTransactionV2', () => ({ __esModule: true, default: () => null }))
@@ -76,20 +74,15 @@ const RPC_FAILURE = Object.assign(new Error('Too Many Requests'), {
   response: { statusCode: 429 },
 })
 
-const guardAllowingOnly = (transfer: TokenTransferParams) => {
-  const allowedCheck = encodeGuardCheck({
-    ...createMultiTokenTransferParams([transfer], balances.items)[0],
-    operation: 0,
-  })
-  return {
-    call: async ({ data }: { data: string }) => {
-      if (data === allowedCheck) {
-        return '0x'
-      }
-      throw refusedByAllowlist
-    },
-  }
-}
+const guardAllowingOnly = ({ recipient }: TokenTransferParams) => ({
+  call: async ({ data }: { data: string }) => {
+    const [target] = AbiCoder.defaultAbiCoder().decode(['address'], dataSlice(data, 4))
+    if (target === recipient) {
+      return '0x'
+    }
+    throw refusedByAllowlist
+  },
+})
 
 const builtTx = ([call]: MetaTransactionData[]) =>
   safeTxBuilder()
@@ -178,6 +171,8 @@ const waitForChecks = () => advanceClock(DRAFT_PAUSE_MS + GUARD_PAUSE_MS)
 const next = (user: UserEvent) => user.click(screen.getByRole('button', { name: 'Next' }))
 const back = (user: UserEvent) => user.click(screen.getByRole('button', { name: 'Back' }))
 
+const typeAmount = (amount: string) => fireEvent.input(screen.getByLabelText('Amount'), { target: { value: amount } })
+
 const changes = [
   {
     field: 'recipient',
@@ -192,12 +187,6 @@ const changes = [
     change: async (user: UserEvent) => {
       await user.click(within(screen.getByTestId('token-selector')).getByRole('combobox'))
       await user.click(await screen.findByRole('option', { name: /USD Coin/ }))
-    },
-  },
-  {
-    field: 'amount',
-    change: async () => {
-      fireEvent.input(screen.getByLabelText('Amount'), { target: { value: '2' } })
     },
   },
 ]
@@ -262,6 +251,31 @@ describe('TokenTransferFlow policy guard check', () => {
       expect(wasPassShown()).toBe(false)
     },
   )
+
+  it.each([
+    ['on the allowlist, show the pass', allowed, PASS],
+    ['not on the allowlist, show the refusal', notAllowed, REFUSAL],
+  ])('should, when only a recipient is entered that is %s', async (_label, transfer, result) => {
+    renderTransferFlow({ ...transfer, amount: '' })
+
+    expect(await safeShield().findByText(result, undefined, { timeout: CHECK_TIMEOUT_MS })).toBeInTheDocument()
+  })
+
+  it('should, when the user enters the amount after the recipient, keep the pass on the form and show it on the review', async () => {
+    const { user } = renderTransferFlow({ ...allowed, amount: '' })
+    await waitForChecks()
+    expect(isPassShown()).toBe(true)
+
+    typeAmount('2')
+    expect(isPassShown()).toBe(true)
+    await waitForChecks()
+    expect(isPassShown()).toBe(true)
+    await next(user)
+    await waitForChecks()
+
+    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument()
+    expect(isPassShown()).toBe(true)
+  })
 
   it('should, when the RPC cannot check the allowlist, warn on the form', async () => {
     jest

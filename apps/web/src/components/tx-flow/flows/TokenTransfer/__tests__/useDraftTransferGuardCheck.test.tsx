@@ -49,6 +49,9 @@ const transferRow = (overrides: Partial<TokenTransferParams> = {}): TokenTransfe
   ...overrides,
 })
 
+const transferOf = ({ recipient, amount, tokenAddress }: TokenTransferParams) =>
+  createTokenTransferParams(recipient, amount, balance.tokenInfo.decimals, tokenAddress)
+
 const inScope = (scope: SafeScopeContextValue) => {
   const ScopeWrapper = ({ children }: PropsWithChildren) => (
     <SafeScopeContext.Provider value={scope}>{children}</SafeScopeContext.Provider>
@@ -93,25 +96,47 @@ describe('useDraftTransferGuardCheck', () => {
     )
   })
 
-  it('should, when a row has an invalid address or no positive amount, build the draft from the valid rows only', async () => {
+  it('should, when a row has an invalid address, build the draft from the valid rows only', async () => {
     const validRow = transferRow()
-    const rows = [validRow, transferRow({ amount: '0' }), transferRow({ recipient: 'not-an-address' })]
 
-    renderDraftInScope(guardedScope({} as Safe), rows)
+    renderDraftInScope(guardedScope({} as Safe), [validRow, transferRow({ recipient: 'not-an-address' })])
+
+    await waitFor(() =>
+      expect(createMultiSendCallOnlyTxSpy).toHaveBeenCalledWith([transferOf(validRow)], expect.anything()),
+    )
+  })
+
+  it.each(['', '0'])('should, when the amount of a row is "%s", check its recipient with an amount', async (amount) => {
+    const row = transferRow({ amount })
+
+    renderDraftInScope(guardedScope({} as Safe), [row])
 
     await waitFor(() =>
       expect(createMultiSendCallOnlyTxSpy).toHaveBeenCalledWith(
-        [
-          createTokenTransferParams(
-            validRow.recipient,
-            validRow.amount,
-            balance.tokenInfo.decimals,
-            balance.tokenInfo.address,
-          ),
-        ],
+        [transferOf({ ...row, amount: '1' })],
         expect.anything(),
       ),
     )
+  })
+
+  it('should, when only the amount changes, keep handing the same draft to Safe Shield', async () => {
+    const row = transferRow({ amount: '' })
+    const draftTx = safeTxBuilder().build()
+    createMultiSendCallOnlyTxSpy.mockResolvedValue(draftTx)
+    const { rerender } = renderHook(
+      ({ recipients }) => useDraftTransferGuardCheck(recipients, tokens, TokenTransferType.multiSig),
+      {
+        initialProps: { recipients: [row] },
+        wrapper: inScope(guardedScope({} as Safe)),
+      },
+    )
+    await waitFor(() => expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(draftTx, POLICY_GUARD))
+
+    rerender({ recipients: [{ ...row, amount: '25' }] })
+    expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(draftTx, POLICY_GUARD)
+    await advanceClock(500)
+
+    expect(createMultiSendCallOnlyTxSpy).toHaveBeenCalledTimes(1)
   })
 
   it('should, when the rows change twice within half a second, build one draft from the last rows', async () => {
@@ -129,17 +154,7 @@ describe('useDraftTransferGuardCheck', () => {
     await advanceClock(500)
 
     expect(createMultiSendCallOnlyTxSpy).toHaveBeenCalledTimes(1)
-    expect(createMultiSendCallOnlyTxSpy).toHaveBeenCalledWith(
-      [
-        createTokenTransferParams(
-          lastRow.recipient,
-          lastRow.amount,
-          balance.tokenInfo.decimals,
-          balance.tokenInfo.address,
-        ),
-      ],
-      expect.anything(),
-    )
+    expect(createMultiSendCallOnlyTxSpy).toHaveBeenCalledWith([transferOf(lastRow)], expect.anything())
   })
 
   it('should, when the draft is built, hand it to Safe Shield', async () => {
