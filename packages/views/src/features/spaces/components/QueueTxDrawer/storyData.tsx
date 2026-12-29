@@ -303,8 +303,8 @@ export const loadingModel: QueueTxDrawerModel = {
 export const EXPANDED_SECTIONS: SectionsState = { mode: 'expanded', version: 0 }
 
 const storyOpenLink = (
-  <ExternalLink href="#original-transaction" className="text-sm font-medium">
-    Open
+  <ExternalLink href="#original-transaction" variant="muted" className="text-sm font-medium">
+    View transaction
   </ExternalLink>
 )
 
