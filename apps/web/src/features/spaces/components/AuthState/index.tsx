@@ -20,7 +20,7 @@ const AuthState = ({ spaceId, children }: { spaceId: string; children: ReactNode
   const dispatch = useAppDispatch()
   const isUserSignedIn = useAppSelector(isAuthenticated)
   const { currentData: currentUser } = useUsersGetWithWalletsV1Query(undefined, { skip: !isUserSignedIn })
-  const { currentData, error, isLoading, isFetching } = useSpacesGetOneV1Query(
+  const { currentData, error, isLoading, isFetching, refetch } = useSpacesGetOneV1Query(
     { id: spaceId },
     { skip: !isUserSignedIn || !spaceId, ...SPACE_REFRESH_OPTIONS },
   )
@@ -32,13 +32,22 @@ const AuthState = ({ spaceId, children }: { spaceId: string; children: ReactNode
   const hasMembershipLoaded = !!currentData && !!currentUser
   const isCurrentUserActive = currentMembership?.status === MemberStatus.ACTIVE
 
-  const isLoadingState = isLoading || isOidcLoginPending || isSessionCheckPending
-  const hasLostAccess = isUserSignedIn && !isLoadingState && isUnauthorized(error)
+  // Unmounting a loaded page during the check would remount it afterwards and repeat the request that was refused
+  const isLoadingState = isLoading || isOidcLoginPending || (isSessionCheckPending && !currentData)
+  const hasLostAccess = isUserSignedIn && !isLoadingState && !isSessionCheckPending && isUnauthorized(error)
   const isInactiveMember = isUserSignedIn && !isLoadingState && hasMembershipLoaded && !isCurrentUserActive
 
   useEffect(() => {
     dispatch(setLastUsedSpaceOrigin({ path: router.pathname, spaceId }))
   }, [dispatch, spaceId, router.pathname])
+
+  // A refused request can mean a lost membership, which the cached Workspace does not show
+  const shouldRecheckAccess = isSessionCheckPending && !!currentData && !error
+  useEffect(() => {
+    if (shouldRecheckAccess) {
+      void refetch()
+    }
+  }, [shouldRecheckAccess, refetch])
 
   // !isFetching: accepting an invite refetches the space — don't redirect on the stale INVITED entry
   useEffect(() => {

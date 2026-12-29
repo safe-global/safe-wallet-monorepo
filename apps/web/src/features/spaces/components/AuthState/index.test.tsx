@@ -366,8 +366,14 @@ describe('AuthState', () => {
     expect(queryByTestId('children')).toBeNull()
   })
 
-  it('shows the loading state instead of the page while the session is being verified', () => {
+  it('shows the loading state while the session is being verified before the Workspace has loaded', () => {
     mockIsSessionCheckPending = true
+    mockUseSpacesGetOneV1Query.mockReturnValue({
+      currentData: undefined,
+      error: undefined,
+      isLoading: false,
+      isFetching: false,
+    })
 
     const { queryByTestId } = render(
       <AuthState spaceId="11111111-1111-1111-1111-111111111111">
