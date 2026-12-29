@@ -1,8 +1,8 @@
 import type { ReactElement } from 'react'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import ReplacedFallbackHandlerWarningView from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ReplacedFallbackHandlerWarning'
+import EthHashInfo from '@/components/common/EthHashInfo'
 import { isCustomFallbackHandler } from '@/features/policy-guard/public/services/fallbackHandlers'
-import ExplorerLinkedIdentity from '../components/ExplorerLinkedIdentity'
 
 const ReplacedFallbackHandlerWarning = (): ReactElement | null => {
   const scope = useSafeScope()
@@ -16,7 +16,18 @@ const ReplacedFallbackHandlerWarning = (): ReactElement | null => {
   return (
     <ReplacedFallbackHandlerWarningView
       replacedBy="guardRemoval"
-      identity={<ExplorerLinkedIdentity chainId={chainId} address={fallbackHandler} />}
+      identity={
+        <EthHashInfo
+          address={fallbackHandler}
+          chainId={chainId}
+          showPrefix={false}
+          showName={false}
+          showCopyButton
+          hasExplorer
+          showAddressTooltip
+          avatarSize={24}
+        />
+      }
     />
   )
 }

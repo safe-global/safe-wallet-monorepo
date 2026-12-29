@@ -21,6 +21,7 @@ import {
 import { toAllowlistRules } from '../utils/allowlistEdit'
 import type { RecipientAllowlistFlowData } from '../types'
 import { REVIEW_STEP_TITLE } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/constants'
+import EthHashInfo from '@/components/common/EthHashInfo'
 import { TxFlowContext, type TxFlowContextType } from '@/components/tx-flow/TxFlowProvider'
 import { TxFlowStep } from '@/components/tx-flow/TxFlowStep'
 import ReviewTransaction, { type ReviewTransactionProps } from '@/components/tx/ReviewTransactionV2'
@@ -37,7 +38,6 @@ import useSpendingLimitTokenOptions from '@/hooks/useSpendingLimitTokenOptions'
 import { useAllowlistAddressInfo } from '../hooks/useAllowlistAddressInfo'
 import { useRecipientAllowlistSafeAccounts } from '../hooks/useRecipientAllowlistSafeAccounts'
 import { useContinueWithRequests } from '../../hooks/useContinueWithRequests'
-import ExplorerLinkedIdentity from '../../components/ExplorerLinkedIdentity'
 import AllowlistPolicyDetails from './AllowlistPolicyDetails'
 import AllowlistSetupActions from './AllowlistSetupActions'
 import { getInstalledFallback } from './ruleKind'
@@ -148,7 +148,18 @@ const ReviewRecipientAllowlist = ({ children, ...props }: ReviewTransactionProps
       {replacedFallbackHandler && chainId && (
         <ReplacedFallbackHandlerWarning
           replacedBy="setup"
-          identity={<ExplorerLinkedIdentity chainId={chainId} address={replacedFallbackHandler} />}
+          identity={
+            <EthHashInfo
+              address={replacedFallbackHandler}
+              chainId={chainId}
+              showPrefix={false}
+              showName={false}
+              showCopyButton
+              hasExplorer
+              showAddressTooltip
+              avatarSize={24}
+            />
+          }
         />
       )}
 

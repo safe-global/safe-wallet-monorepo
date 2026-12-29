@@ -270,7 +270,7 @@ describe('ReviewRecipientAllowlist', () => {
 
       renderReview({}, recipients, { rules }, withFallbackHandler(unknownHandler))
 
-      expect(screen.getByTestId('replaced-fallback-handler-warning')).toHaveTextContent(unknownHandler)
+      expect(screen.getByTestId('replaced-fallback-handler-warning')).toHaveTextContent(shortenAddress(unknownHandler))
     })
 
     it("should, when a first setup replaces CoW's TWAP handler, warn and show that handler", () => {
@@ -278,7 +278,31 @@ describe('ReviewRecipientAllowlist', () => {
 
       renderReview({}, recipients, { rules }, withFallbackHandler(TWAP_FALLBACK_HANDLER))
 
-      expect(screen.getByTestId('replaced-fallback-handler-warning')).toHaveTextContent(TWAP_FALLBACK_HANDLER)
+      expect(screen.getByTestId('replaced-fallback-handler-warning')).toHaveTextContent(
+        shortenAddress(TWAP_FALLBACK_HANDLER),
+      )
+    })
+
+    it('should, when a first setup replaces a handler, link that handler to the block explorer of the chain', () => {
+      const handler = checksumAddress(faker.finance.ethereumAddress())
+      const sepolia = chainBuilder()
+        .with({
+          chainId: SEPOLIA,
+          blockExplorerUriTemplate: {
+            address: 'https://sepolia.etherscan.io/address/{{address}}',
+            txHash: 'https://sepolia.etherscan.io/tx/{{txHash}}',
+            api: 'https://api-sepolia.etherscan.io/api',
+          },
+        })
+        .build()
+      jest.spyOn(useChainsModule, 'useChain').mockReturnValue(sepolia)
+      built({ status: 'none' })
+
+      renderReview({}, recipients, { rules }, withFallbackHandler(handler))
+
+      expect(
+        within(screen.getByTestId('replaced-fallback-handler-warning')).getByTestId('explorer-btn'),
+      ).toHaveAttribute('href', `https://sepolia.etherscan.io/address/${handler}`)
     })
 
     it('should, when the handler is the CompatibilityFallbackHandler, not warn', () => {

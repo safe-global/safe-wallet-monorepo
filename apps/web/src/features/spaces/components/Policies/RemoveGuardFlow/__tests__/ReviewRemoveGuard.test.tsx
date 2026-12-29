@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { faker } from '@faker-js/faker'
-import { render, screen, waitFor } from '@/tests/test-utils'
+import { render, screen, waitFor, within } from '@/tests/test-utils'
+import { chainBuilder } from '@/tests/builders/chains'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
@@ -85,6 +86,30 @@ describe('ReviewRemoveGuard', () => {
     renderReview()
 
     expect(await screen.findByTestId('replaced-fallback-handler-warning')).toHaveTextContent(shortenAddress(handler))
+  })
+
+  it('should link the handler to the block explorer of the chain, when the Safe uses a custom fallback handler', async () => {
+    const handler = faker.finance.ethereumAddress()
+    const sepolia = chainBuilder()
+      .with({
+        chainId: CHAIN_ID,
+        blockExplorerUriTemplate: {
+          address: 'https://sepolia.etherscan.io/address/{{address}}',
+          txHash: 'https://sepolia.etherscan.io/tx/{{txHash}}',
+          api: 'https://api-sepolia.etherscan.io/api',
+        },
+      })
+      .build()
+    jest.spyOn(useChainsModule, 'useChain').mockReturnValue(sepolia)
+    mockScope('1.5.0', handler)
+
+    renderReview()
+
+    const warning = await screen.findByTestId('replaced-fallback-handler-warning')
+    expect(within(warning).getByTestId('explorer-btn')).toHaveAttribute(
+      'href',
+      `https://sepolia.etherscan.io/address/${handler}`,
+    )
   })
 
   it('should still set the CompatibilityFallbackHandler, when the Safe uses a custom fallback handler', async () => {
