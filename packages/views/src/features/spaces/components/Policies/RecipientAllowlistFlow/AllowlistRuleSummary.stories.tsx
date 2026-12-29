@@ -21,7 +21,12 @@ const recipient = (name: string, address: string, change?: 'added' | 'removed') 
 const token = (
   <span className="flex items-center gap-2">
     {icon}
-    <Typography variant="paragraph-small-medium">USDC</Typography>
+    <span className="flex min-w-0 flex-col items-start gap-1">
+      <Typography variant="paragraph-small-medium" className="leading-none">
+        USDC
+      </Typography>
+      <ShortAddress address="0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238" />
+    </span>
   </span>
 )
 
