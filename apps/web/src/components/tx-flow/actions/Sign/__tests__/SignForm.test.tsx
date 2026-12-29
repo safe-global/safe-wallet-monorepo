@@ -67,7 +67,6 @@ describe('SignForm', () => {
       setAnalysisOnlyTx: jest.fn(),
       setDraftTx: jest.fn(),
       isBlockedByPolicyGuard: false,
-      policyRefusal: [undefined, undefined, false] as AsyncResult<RecipientAnalysisResults>,
       recipient: [undefined, undefined, false] as AsyncResult<RecipientAnalysisResults>,
       contract: [undefined, undefined, false] as AsyncResult<ContractAnalysisResults>,
       threat: [undefined, undefined, false] as AsyncResult<ThreatAnalysisResults>,

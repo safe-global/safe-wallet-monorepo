@@ -157,11 +157,6 @@ const withAllowlistResult = (groups: RecipientGroups, result: AllowlistResult, i
   }
 }
 
-/** The refusal of a blocked transaction whose recipients are not checked, in the shape of an analysis. */
-export const getTransactionRefusal = ({ refusal }: BlockedVerdict): RecipientAnalysisResults => ({
-  '0x': { [StatusGroup.RECIPIENT_ALLOWLIST]: [blockedBecause(describeReason(refusal))] },
-})
-
 /** Adds the allowlist's result on each recipient of the transfers to the recipient analysis. */
 export const addAllowlistResults = (
   analysis: RecipientAnalysisResults | undefined,

@@ -237,7 +237,6 @@ describe('SafeShieldContext', () => {
       )
 
       expect(result.current.isBlockedByPolicyGuard).toBe(false)
-      expect(result.current.policyRefusal[0]).toBeUndefined()
     })
 
     it('never asks the guard about an analysis-only transaction', () => {
@@ -318,56 +317,34 @@ describe('SafeShieldContext', () => {
       expect(result.current.recipient).toEqual([undefined, undefined, true])
     })
 
-    it('shows the refusal of a transaction that transfers nothing outside the recipient analysis', () => {
-      mockUseGuardPolicyChecks.mockReturnValue({
-        verdict: { status: 'blocked', refusal: { status: 'no-policy' }, refusedTransfers: [], uncheckedTransfers: [] },
-        transfers: [],
-        isPending: false,
-      })
+    it.each([true, false])(
+      'adds no result for a blocked transaction without transfers (Safe Pro: %s)',
+      (hasProFeatures) => {
+        mockUseSafeProAccess.mockReturnValue({ hasProFeatures, isLoading: false })
+        mockUseGuardPolicyChecks.mockReturnValue({
+          verdict: {
+            status: 'blocked',
+            refusal: { status: 'no-policy' },
+            refusedTransfers: [],
+            uncheckedTransfers: [],
+          },
+          transfers: [],
+          isPending: false,
+        })
+
+        const { result } = renderHook(() => useSafeShield(), { wrapper })
+
+        expect(result.current.recipient[0]).toBeUndefined()
+        expect(result.current.isBlockedByPolicyGuard).toBe(true)
+      },
+    )
+
+    it('keeps analyzing a transaction without transfers until the guard has answered', () => {
+      mockUseGuardPolicyChecks.mockReturnValue({ transfers: [], isPending: true })
 
       const { result } = renderHook(() => useSafeShield(), { wrapper })
 
-      expect(result.current.recipient[0]).toBeUndefined()
-      expect(result.current.policyRefusal[0]).toEqual({
-        '0x': {
-          [StatusGroup.RECIPIENT_ALLOWLIST]: [
-            expect.objectContaining({ severity: Severity.CRITICAL, type: RecipientStatus.BLOCKED_BY_ALLOWLIST }),
-          ],
-        },
-      })
-    })
-
-    it('leaves the refusal of a transfer to the recipient analysis', () => {
-      mockUseGuardPolicyChecks.mockReturnValue({
-        verdict: {
-          status: 'blocked',
-          refusal: { status: 'no-policy' },
-          refusedTransfers: [{ ...transfer, refusal: { status: 'no-policy' } }],
-          uncheckedTransfers: [],
-        },
-        transfers: [transfer],
-        isPending: false,
-      })
-
-      const { result } = renderHook(() => useSafeShield(), { wrapper })
-
-      expect(result.current.recipient[0]?.[recipient][StatusGroup.RECIPIENT_ALLOWLIST]).toHaveLength(1)
-      expect(result.current.policyRefusal[0]).toBeUndefined()
-    })
-
-    it('shows no refusal without Safe Pro, but still marks the transaction as blocked', () => {
-      mockUseSafeProAccess.mockReturnValue({ hasProFeatures: false, isLoading: false })
-      mockUseGuardPolicyChecks.mockReturnValue({
-        verdict: { status: 'blocked', refusal: { status: 'no-policy' }, refusedTransfers: [], uncheckedTransfers: [] },
-        transfers: [],
-        isPending: false,
-      })
-
-      const { result } = renderHook(() => useSafeShield(), { wrapper })
-
-      expect(result.current.policyRefusal[0]).toBeUndefined()
-      expect(result.current.recipient[0]).toBeUndefined()
-      expect(result.current.isBlockedByPolicyGuard).toBe(true)
+      expect(result.current.recipient).toEqual([undefined, undefined, true])
     })
 
     it('asks for no transfer results without Safe Pro', () => {

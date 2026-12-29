@@ -6,7 +6,6 @@ import { useRecipientAnalysis } from '../../hooks/useRecipientAnalysis'
 import { useThreatAnalysis } from '../../hooks/useThreatAnalysis'
 import useUntrustedSafeAnalysis from '../../hooks/useUntrustedSafeAnalysis'
 import { useGuardPolicyChecks } from '../../hooks/useGuardPolicyChecks'
-import { usePolicyRefusal } from '../../hooks/usePolicyRefusal'
 import type { SafeTransaction } from '@safe-global/types-kit'
 import { SafeShieldContext, type DraftTx } from '../hooks/useSafeShield'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
@@ -85,7 +84,6 @@ export const SafeShieldProvider = ({ children }: { children: ReactNode }) => {
     hasProFeatures,
     safeShieldTx ? undefined : draftTx?.guardAddress,
   )
-  const policyRefusal = usePolicyRefusal(guardCheck, hasProFeatures)
 
   // Add the address-poisoning check to the recipient analysis (create-step recipients + review-step
   // counterparty), plus poisoning-only entries for registered non-recipient addresses.
@@ -137,7 +135,6 @@ export const SafeShieldProvider = ({ children }: { children: ReactNode }) => {
         setAnalysisOnlyTx,
         setDraftTx,
         isBlockedByPolicyGuard: guardCheck.verdict?.status === 'blocked',
-        policyRefusal,
         recipient,
         contract,
         threat,

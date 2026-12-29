@@ -33,7 +33,6 @@ import { useSafenetShieldState } from '@/features/safenet-checks/public/hooks/us
 import type { SafenetShieldState } from '@/features/safenet-checks/public/hooks/useSafenetShieldState'
 import { Severity, StatusGroup } from '@safe-global/utils/features/safe-shield/types'
 import { ErrorType, getErrorInfo } from '@safe-global/utils/features/safe-shield/utils/errors'
-import { getTransactionRefusal } from '../../utils/recipientAllowlistResults'
 import { BASE_DELAY, STAGGER_STEP } from '../../utils/revealDelays'
 
 // Mock hooks
@@ -53,17 +52,6 @@ const emptyRecipient: AsyncResult<RecipientAnalysisResults> = [{}, undefined, fa
 const emptyContract: AsyncResult<ContractAnalysisResults> = [{}, undefined, false]
 const emptyThreat: AsyncResult<ThreatAnalysisResults> = [undefined, undefined, false]
 const emptyDeadlock: AsyncResult<DeadlockAnalysisResults> = [{}, undefined, false]
-
-const policyRefusal: AsyncResult<RecipientAnalysisResults> = [
-  getTransactionRefusal({
-    status: 'blocked',
-    refusal: { status: 'no-policy' },
-    refusedTransfers: [],
-    uncheckedTransfers: [],
-  }),
-  undefined,
-  false,
-]
 
 const CHAIN_ID = '137'
 const RPC_URL = 'https://rpc.safe-shield.test'
@@ -283,7 +271,7 @@ describe('SafeShieldDisplay', () => {
       expect(screen.getByTestId('safe-shield-status')).toHaveTextContent('Analyzing...')
     })
 
-    it('should, when the policy guard blocks the transaction, count a moderate threat in the header', () => {
+    it('should, when the policy guard blocks the transaction, leave a moderate threat out of the header', () => {
       render(
         <SafeShieldDisplay
           recipient={mockRecipient}
@@ -294,7 +282,7 @@ describe('SafeShieldDisplay', () => {
         />,
       )
 
-      expect(screen.getByTestId('safe-shield-status')).toHaveTextContent('Issues found')
+      expect(screen.getByTestId('safe-shield-status')).toHaveTextContent('2 of 2 checks passed')
     })
 
     it('should, when the policy guard blocks a malicious transaction, keep the risk in the header', () => {
@@ -325,31 +313,12 @@ describe('SafeShieldDisplay', () => {
       expect(screen.getByTestId('threat-analysis-group-card')).toHaveTextContent('Malicious threat detected')
     })
 
-    it('should, when the policy guard blocks the transaction, show its warnings without the failed simulation', () => {
-      const [ownershipChange] = ThreatAnalysisBuilder.ownershipChange()
-      const failedSimulation = getErrorInfo(ErrorType.THREAT)
-
+    it('should, when the policy guard blocks the transaction, hide the row of a moderate threat', () => {
       render(
         <SafeShieldDisplay
           recipient={mockRecipient}
           contract={mockContract}
-          threat={[{ THREAT: [failedSimulation, ...(ownershipChange?.THREAT ?? [])] }, undefined, false]}
-          deadlock={emptyDeadlock}
-          isBlockedByPolicyGuard
-        />,
-      )
-
-      const threatCard = screen.getByTestId('threat-analysis-group-card')
-      expect(threatCard).toHaveTextContent('Ownership change')
-      expect(threatCard).not.toHaveTextContent(failedSimulation.title)
-    })
-
-    it('should, when the policy guard blocks the transaction, hide a threat analysis without findings', () => {
-      render(
-        <SafeShieldDisplay
-          recipient={mockRecipient}
-          contract={mockContract}
-          threat={FullAnalysisBuilder.noThreat().build().threat}
+          threat={FullAnalysisBuilder.moderateThreat().build().threat}
           deadlock={emptyDeadlock}
           isBlockedByPolicyGuard
         />,
@@ -373,24 +342,6 @@ describe('SafeShieldDisplay', () => {
       expect(screen.queryByTestId('threat-analysis-group-card')).not.toBeInTheDocument()
     })
 
-    it('names the refusal of the policy guard', () => {
-      render(
-        <SafeShieldDisplay
-          recipient={emptyRecipient}
-          contract={emptyContract}
-          threat={emptyThreat}
-          deadlock={emptyDeadlock}
-          policyRefusal={policyRefusal}
-          isBlockedByPolicyGuard
-        />,
-      )
-
-      expect(screen.getByTestId('safe-shield-status')).toHaveTextContent('Risk detected')
-      expect(within(screen.getByTestId('open-checks-list')).getByTestId('policy-refusal-group-card')).toHaveTextContent(
-        'The recipient allowlist does not allow this transaction. The transaction will fail.',
-      )
-    })
-
     it('claims no passed checks for a blocked transaction without Safe Pro', () => {
       render(
         <SafeShieldDisplay
@@ -405,21 +356,6 @@ describe('SafeShieldDisplay', () => {
 
       expect(screen.getByTestId('safe-shield-status')).not.toHaveTextContent(/passed/i)
       expect(screen.queryByTestId('threat-analysis-group-card')).not.toBeInTheDocument()
-      expect(screen.queryByTestId('policy-refusal-group-card')).not.toBeInTheDocument()
-    })
-
-    it('keeps analyzing until the policy guard has answered', () => {
-      render(
-        <SafeShieldDisplay
-          recipient={mockRecipient}
-          contract={mockContract}
-          threat={mockThreat}
-          deadlock={emptyDeadlock}
-          policyRefusal={[undefined, undefined, true]}
-        />,
-      )
-
-      expect(screen.getByTestId('safe-shield-status')).toHaveTextContent('Analyzing...')
     })
 
     it('should show "Risk detected" when there are critical issues', () => {

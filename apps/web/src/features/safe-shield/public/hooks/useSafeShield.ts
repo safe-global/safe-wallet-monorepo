@@ -20,8 +20,6 @@ type SafeShieldContextType = {
   setDraftTx: Dispatch<SetStateAction<DraftTx | undefined>>
   /** The Safe's policy guard refuses the transaction, so it will revert. */
   isBlockedByPolicyGuard: boolean
-  /** The policy guard's refusal when the recipient analysis does not show it. */
-  policyRefusal: AsyncResult<RecipientAnalysisResults>
   safeTx?: SafeTransaction
   recipient: AsyncResult<RecipientAnalysisResults>
   contract: AsyncResult<ContractAnalysisResults>

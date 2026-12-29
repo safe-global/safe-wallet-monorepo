@@ -80,7 +80,6 @@ const safeShieldResult = (
   setAnalysisOnlyTx: jest.fn(),
   setDraftTx: jest.fn(),
   isBlockedByPolicyGuard: false,
-  policyRefusal: [undefined, undefined, false],
   safeAnalysis: null,
   addToTrustedList: jest.fn(),
   hasProFeatures: true,

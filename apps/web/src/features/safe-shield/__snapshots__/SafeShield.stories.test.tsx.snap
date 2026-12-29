@@ -10387,172 +10387,6 @@ exports[`./SafeShield.stories ThreatAnalysisWithError 1`] = `
 </div>
 `;
 
-exports[`./SafeShield.stories TransactionBlockedByAllowlist 1`] = `
-<div
-  style="background-color: rgb(255, 255, 255); padding: 1rem;"
->
-  <div
-    class="shadcn-scope"
-  >
-    <div
-      class="bg-background rounded-lg p-4"
-    >
-      <div
-        class="w-80"
-      >
-        <div
-          class="flex flex-col gap-2"
-          data-testid="safe-shield-widget"
-        >
-          <div
-            class="overflow-hidden rounded-lg bg-card"
-          >
-            <div
-              class="px-1 pt-1"
-            >
-              <div
-                class="flex flex-row rounded-md px-4 py-2"
-                data-testid="safe-shield-status"
-                style="background-color: var(--color-error-background);"
-              >
-                <span
-                  class="m-0 text-xs leading-4 font-semibold uppercase"
-                  data-slot="typography"
-                  data-variant="paragraph-mini-bold"
-                  style="color: var(--color-error-main);"
-                >
-                  Risk detected
-                </span>
-              </div>
-            </div>
-            <div
-              class="px-1 pb-1"
-            >
-              <div
-                class="relative overflow-hidden rounded-b-md"
-              >
-                <div
-                  data-testid="open-checks-list"
-                >
-                  <div
-                    class="reveal"
-                    data-closed=""
-                    data-slot="collapsible"
-                    data-testid="policy-refusal-group-card"
-                    style="animation-delay: 300ms;"
-                  >
-                    <div
-                      aria-expanded="false"
-                      class="flex cursor-pointer flex-row items-center justify-between p-3"
-                      data-slot="collapsible-trigger"
-                      role="button"
-                      tabindex="0"
-                    >
-                      <div
-                        class="flex flex-row items-center gap-2"
-                      >
-                        <mock-icon
-                          height="16"
-                          style="color: var(--color-error-main);"
-                          width="16"
-                        />
-                        <span
-                          class="m-0 text-sm leading-5 font-normal text-[var(--color-primary-light)]"
-                          data-slot="typography"
-                          data-variant="paragraph-small"
-                        >
-                          Blocked by the recipient allowlist
-                        </span>
-                      </div>
-                      <svg
-                        aria-hidden="true"
-                        class="lucide lucide-chevron-down size-4 text-[var(--color-text-secondary)] transition-transform"
-                        fill="none"
-                        height="24"
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        viewBox="0 0 24 24"
-                        width="24"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <path
-                          d="m6 9 6 6 6-6"
-                        />
-                      </svg>
-                    </div>
-                    <div
-                      data-closed=""
-                      data-slot="collapsible-content"
-                      hidden=""
-                      id="base-ui-_r_4e_"
-                      style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
-                    >
-                      <div
-                        class="px-3 pt-1 pb-4"
-                      >
-                        <div
-                          class="flex flex-col gap-2"
-                        >
-                          <div
-                            class="overflow-hidden rounded-[4px] bg-[var(--color-background-main)]"
-                          >
-                            <div
-                              class="border-l-4 p-3"
-                              style="border-left-color: var(--color-error-main);"
-                            >
-                              <div
-                                class="flex flex-col gap-4"
-                              >
-                                <span
-                                  class="m-0 text-sm leading-5 font-normal break-words text-[var(--color-primary-light)]"
-                                  data-slot="typography"
-                                  data-variant="paragraph-small"
-                                >
-                                  The recipient allowlist does not allow this transaction. The transaction will fail.
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div
-            class="flex flex-row items-center self-end"
-          >
-            <a
-              class="underline-offset-4 transition-colors hover:underline outline-none rounded-xs focus-visible:ring-ring/50 focus-visible:ring-[3px] [&>svg]:inline [&>svg]:size-4 font-bold text-primary underline decoration-primary/40 hover:text-[var(--color-primary-light)] hover:decoration-current"
-              data-slot="link"
-              data-variant="default"
-              href="https://help.safe.global/articles/6434169802-understanding-safe-shield-copilot"
-              rel="noreferrer noopener"
-              target="_blank"
-            >
-              <span
-                class="inline-flex cursor-pointer items-center gap-0.5"
-              >
-                <mock-icon
-                  class="cursor-pointer [&_.shield-img]:transition-[fill] [&_.shield-lines]:transition-[fill] [&_.shield-text]:transition-[fill] hover:[&_.shield-bg]:fill-[var(--color-background-secondary)] hover:[&_.shield-img]:fill-[var(--color-static-text-brand)] hover:[&_.shield-lines]:fill-[var(--color-static-main)] hover:[&_.shield-text]:fill-[var(--color-text-primary)]"
-                  data-testid="safe-shield-logo"
-                  height="18"
-                  width="78"
-                />
-              </span>
-            </a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-`;
-
 exports[`./SafeShield.stories UnableToVerifyContract 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
@@ -10652,7 +10486,7 @@ exports[`./SafeShield.stories UnableToVerifyContract 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_4f_"
+                      id="base-ui-_r_4e_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -10778,7 +10612,7 @@ exports[`./SafeShield.stories UnableToVerifyContract 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_4g_"
+                        id="base-ui-_r_4f_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -10863,7 +10697,7 @@ exports[`./SafeShield.stories UnableToVerifyContract 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_4h_"
+                        id="base-ui-_r_4g_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -11030,7 +10864,7 @@ exports[`./SafeShield.stories UnofficialFallbackHandler 1`] = `
                       data-closed=""
                       data-slot="collapsible-content"
                       hidden=""
-                      id="base-ui-_r_4i_"
+                      id="base-ui-_r_4h_"
                       style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                     >
                       <div
@@ -11156,7 +10990,7 @@ exports[`./SafeShield.stories UnofficialFallbackHandler 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_4j_"
+                        id="base-ui-_r_4i_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -11381,7 +11215,7 @@ exports[`./SafeShield.stories UnverifiedContract 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_4k_"
+                        id="base-ui-_r_4j_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
@@ -11466,7 +11300,7 @@ exports[`./SafeShield.stories UnverifiedContract 1`] = `
                         data-closed=""
                         data-slot="collapsible-content"
                         hidden=""
-                        id="base-ui-_r_4l_"
+                        id="base-ui-_r_4k_"
                         style="--collapsible-panel-height: auto; --collapsible-panel-width: auto;"
                       >
                         <div
