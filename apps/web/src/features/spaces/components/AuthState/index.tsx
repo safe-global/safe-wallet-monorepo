@@ -20,7 +20,7 @@ const AuthState = ({ spaceId, children }: { spaceId: string; children: ReactNode
   const dispatch = useAppDispatch()
   const isUserSignedIn = useAppSelector(isAuthenticated)
   const { currentData: currentUser } = useUsersGetWithWalletsV1Query(undefined, { skip: !isUserSignedIn })
-  const { currentData, error, isLoading, isFetching } = useSpacesGetOneV1Query(
+  const { currentData, error, isLoading, isFetching, refetch } = useSpacesGetOneV1Query(
     { id: spaceId },
     { skip: !isUserSignedIn || !spaceId, ...SPACE_REFRESH_OPTIONS },
   )
@@ -32,13 +32,24 @@ const AuthState = ({ spaceId, children }: { spaceId: string; children: ReactNode
   const hasMembershipLoaded = !!currentData && !!currentUser
   const isCurrentUserActive = currentMembership?.status === MemberStatus.ACTIVE
 
-  const isLoadingState = isLoading || isOidcLoginPending || isSessionCheckPending
-  const hasLostAccess = isUserSignedIn && !isLoadingState && isUnauthorized(error)
+  const isRefused = isUnauthorized(error)
+  // Unmounting the page during the check would remount it afterwards and repeat the request that was refused
+  const hasPageToKeep = (!!currentData || !!error) && !isRefused
+  const isLoadingState = isLoading || isOidcLoginPending || (isSessionCheckPending && !hasPageToKeep)
+  const hasLostAccess = isUserSignedIn && !isLoadingState && isRefused
   const isInactiveMember = isUserSignedIn && !isLoadingState && hasMembershipLoaded && !isCurrentUserActive
 
   useEffect(() => {
     dispatch(setLastUsedSpaceOrigin({ path: router.pathname, spaceId }))
   }, [dispatch, spaceId, router.pathname])
+
+  // The check usually follows a refused request, which can mean a lost membership that the cached Workspace does not show
+  const shouldRecheckAccess = isSessionCheckPending && hasPageToKeep
+  useEffect(() => {
+    if (shouldRecheckAccess) {
+      void refetch()
+    }
+  }, [shouldRecheckAccess, refetch])
 
   // !isFetching: accepting an invite refetches the space — don't redirect on the stale INVITED entry
   useEffect(() => {
