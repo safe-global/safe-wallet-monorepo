@@ -50,6 +50,20 @@ describe('RecipientAllowlistIntroDialog', () => {
     expect(screen.getByRole('link', { name: 'Learn more' })).toHaveAttribute('href', HelpCenterArticle.POLICIES)
   })
 
+  it('should say that signing messages is not possible, offchain and onchain, when it opens', () => {
+    render(<RecipientAllowlistIntroDialog open onOpenChange={jest.fn()} onProceed={jest.fn()} />)
+
+    expect(screen.getByText('Signing messages')).toBeInTheDocument()
+    expect(screen.getByText('Offchain and onchain')).toBeInTheDocument()
+    expect(screen.getByText('Not possible')).toBeInTheDocument()
+  })
+
+  it('should ask the owner to confirm that the Safe account can no longer sign messages, when it opens', () => {
+    render(<RecipientAllowlistIntroDialog open onOpenChange={jest.fn()} onProceed={jest.fn()} />)
+
+    expect(screen.getByRole('checkbox', { name: /this Safe account can no longer sign messages/ })).toBeInTheDocument()
+  })
+
   it('should not let the owner set up, when they have not confirmed that other actions are blocked', () => {
     render(<RecipientAllowlistIntroDialog open onOpenChange={jest.fn()} onProceed={jest.fn()} />)
 

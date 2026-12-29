@@ -16,17 +16,23 @@ import { Typography } from '@safe-global/views/components/ui/typography'
 
 export type { AccountIdentityProps } from '@safe-global/views/features/spaces/components/Policies/components/AccountIdentity/types'
 
+const LINK_CLASS_NAME = 'flex min-w-0 text-inherit hover:underline'
+
+const IdentityLink = ({ href, children }: { href: NonNullable<AccountIdentityProps['href']>; children: ReactNode }) =>
+  typeof href === 'string' && /^https?:\/\//.test(href) ? (
+    <a href={href} target="_blank" rel="noreferrer noopener" className={LINK_CLASS_NAME}>
+      {children}
+    </a>
+  ) : (
+    <NextLink href={href} className={LINK_CLASS_NAME}>
+      {children}
+    </NextLink>
+  )
+
 const AccountIdentity = ({ address, name, showCopyButton, href }: AccountIdentityProps): ReactElement => {
   const { displayName, shortAddress } = getSafeDisplayInfo(name ?? '', address)
 
-  const withLink = (label: ReactNode): ReactNode =>
-    href ? (
-      <NextLink href={href} className="flex min-w-0 text-inherit hover:underline">
-        {label}
-      </NextLink>
-    ) : (
-      label
-    )
+  const withLink = (label: ReactNode): ReactNode => (href ? <IdentityLink href={href}>{label}</IdentityLink> : label)
 
   const addressLabel = (
     <Typography

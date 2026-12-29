@@ -3,16 +3,14 @@ import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { Typography } from '@safe-global/views/components/ui/typography'
-import StatusAlert from '@safe-global/views/components/common/StatusAlert'
 import AllowlistSummary from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/AllowlistSummary'
+import ReplacedFallbackHandlerWarning from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ReplacedFallbackHandlerWarning'
 import {
   EDIT_SUMMARY_DETAILS,
   formatPolicyChangeDelayAdjective,
   getEditReviewDescription,
   getEditSummaryTitle,
   getNextSignersText,
-  getUnknownFallbackHandlerDescription,
-  UNKNOWN_FALLBACK_HANDLER_TITLE,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import {
   getAllowlistSafeLabel,
@@ -23,13 +21,14 @@ import {
 import { toAllowlistRules } from '../utils/allowlistEdit'
 import type { RecipientAllowlistFlowData } from '../types'
 import { REVIEW_STEP_TITLE } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/constants'
+import EthHashInfo from '@/components/common/EthHashInfo'
 import { TxFlowContext, type TxFlowContextType } from '@/components/tx-flow/TxFlowProvider'
 import { TxFlowStep } from '@/components/tx-flow/TxFlowStep'
 import ReviewTransaction, { type ReviewTransactionProps } from '@/components/tx/ReviewTransactionV2'
 import ReviewTransactionSkeleton from '@/components/tx/ReviewTransactionV2/ReviewTransactionSkeleton'
 import { usePolicyGuardDelay } from '@/features/policy-guard/public/hooks/usePolicyGuardDelay'
 import { getCallConfigurations } from '@/features/policy-guard/public/services/policyGuardEncoders'
-import { isUnknownFallbackHandler } from '@/features/policy-guard/public/services/fallbackHandlers'
+import { isCustomFallbackHandler } from '@/features/policy-guard/public/services/fallbackHandlers'
 import { useSafeNameResolver } from '@/hooks/useAllAddressBooks'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import useWallet from '@/hooks/wallets/useWallet'
@@ -123,10 +122,10 @@ const ReviewRecipientAllowlist = ({ children, ...props }: ReviewTransactionProps
   }
 
   const hasSummary = Boolean(guardState && selected && chainId)
-  // Only a first setup sets the fallback handler.
+  // Only a first setup sets the fallback handler; replacing the default one is not warned about.
   const currentFallbackHandler = scope?.safe?.fallbackHandler?.value
   const replacedFallbackHandler =
-    guardState?.status === 'none' && chainId && isUnknownFallbackHandler(chainId, currentFallbackHandler)
+    guardState?.status === 'none' && chainId && isCustomFallbackHandler(chainId, currentFallbackHandler)
       ? currentFallbackHandler
       : undefined
 
@@ -146,12 +145,21 @@ const ReviewRecipientAllowlist = ({ children, ...props }: ReviewTransactionProps
         />
       )}
 
-      {replacedFallbackHandler && (
-        <StatusAlert
-          tone="warning"
-          title={UNKNOWN_FALLBACK_HANDLER_TITLE}
-          description={getUnknownFallbackHandlerDescription(replacedFallbackHandler)}
-          data-testid="unknown-fallback-handler-warning"
+      {replacedFallbackHandler && chainId && (
+        <ReplacedFallbackHandlerWarning
+          replacedBy="setup"
+          identity={
+            <EthHashInfo
+              address={replacedFallbackHandler}
+              chainId={chainId}
+              showPrefix={false}
+              showName={false}
+              showCopyButton
+              hasExplorer
+              showAddressTooltip
+              avatarSize={24}
+            />
+          }
         />
       )}
 

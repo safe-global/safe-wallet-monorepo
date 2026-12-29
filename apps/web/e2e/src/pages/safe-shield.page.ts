@@ -9,6 +9,8 @@ export class SafeShieldPage {
   /** The policy guard's verdict on the transaction on screen: it lets the transaction through, or it refuses it */
   readonly policyPass: Locator
   readonly policyRefusal: Locator
+  /** The threat analysis' findings that call the transaction on screen a malicious or a moderate threat */
+  readonly threatFindings: Locator
 
   constructor(page: Page) {
     const widget = page.getByTestId('safe-shield-widget')
@@ -16,6 +18,9 @@ export class SafeShieldPage {
     this.recipientCard = widget.getByTestId('recipient-analysis-group-card')
     this.untrustedSafeFinding = widget.getByText('Not in your accounts', { exact: true })
     this.policyPass = policyCheck.filter({ hasText: 'Policy checks passed' })
+    this.threatFindings = widget
+      .getByTestId('threat-analysis-group-card')
+      .getByText(/(Malicious|Moderate) threat detected/)
     this.policyRefusal = policyCheck.filter({ hasText: "This account's policies will refuse this transaction." })
   }
 
