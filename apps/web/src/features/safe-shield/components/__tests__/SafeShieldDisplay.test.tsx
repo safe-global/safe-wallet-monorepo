@@ -283,7 +283,7 @@ describe('SafeShieldDisplay', () => {
       expect(screen.getByTestId('safe-shield-status')).toHaveTextContent('Analyzing...')
     })
 
-    it('should, when the policy guard blocks the transaction, leave a moderate threat out of the header', () => {
+    it('should, when the policy guard blocks the transaction, count a moderate threat in the header', () => {
       render(
         <SafeShieldDisplay
           recipient={mockRecipient}
@@ -294,7 +294,7 @@ describe('SafeShieldDisplay', () => {
         />,
       )
 
-      expect(screen.getByTestId('safe-shield-status')).toHaveTextContent('2 of 2 checks passed')
+      expect(screen.getByTestId('safe-shield-status')).toHaveTextContent('Issues found')
     })
 
     it('should, when the policy guard blocks a malicious transaction, keep the risk in the header', () => {
@@ -325,12 +325,31 @@ describe('SafeShieldDisplay', () => {
       expect(screen.getByTestId('threat-analysis-group-card')).toHaveTextContent('Malicious threat detected')
     })
 
-    it('should, when the policy guard blocks the transaction, hide the row of a moderate threat', () => {
+    it('should, when the policy guard blocks the transaction, show its warnings without the failed simulation', () => {
+      const [ownershipChange] = ThreatAnalysisBuilder.ownershipChange()
+      const failedSimulation = getErrorInfo(ErrorType.THREAT)
+
       render(
         <SafeShieldDisplay
           recipient={mockRecipient}
           contract={mockContract}
-          threat={FullAnalysisBuilder.moderateThreat().build().threat}
+          threat={[{ THREAT: [failedSimulation, ...(ownershipChange?.THREAT ?? [])] }, undefined, false]}
+          deadlock={emptyDeadlock}
+          isBlockedByPolicyGuard
+        />,
+      )
+
+      const threatCard = screen.getByTestId('threat-analysis-group-card')
+      expect(threatCard).toHaveTextContent('Ownership change')
+      expect(threatCard).not.toHaveTextContent(failedSimulation.title)
+    })
+
+    it('should, when the policy guard blocks the transaction, hide a threat analysis without findings', () => {
+      render(
+        <SafeShieldDisplay
+          recipient={mockRecipient}
+          contract={mockContract}
+          threat={FullAnalysisBuilder.noThreat().build().threat}
           deadlock={emptyDeadlock}
           isBlockedByPolicyGuard
         />,

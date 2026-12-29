@@ -22,7 +22,7 @@ import type { HypernativeAuthStatus } from '@/features/hypernative/public/hooks/
 import { useCurrentChain } from '@/hooks/useChains'
 import { FEATURES, hasFeature } from '@safe-global/utils/utils/chains'
 import { hasThreatCardResults } from '../utils/hasThreatCardResults'
-import { keepCriticalThreats } from '../utils/keepCriticalThreats'
+import { keepThreatFindings } from '../utils/keepThreatFindings'
 import { countChecks } from '../utils/countChecks'
 import { isContractCall } from '../utils/isContractCall'
 import { useIsSafenetChecksEnabled } from '@/features/safenet-checks/public/hooks/useIsSafenetChecksEnabled'
@@ -59,7 +59,7 @@ export const SafeShieldDisplay = ({
   threat: AsyncResult<ThreatAnalysisResults>
   deadlock: AsyncResult<DeadlockAnalysisResults>
   safeTx?: SafeTransaction
-  /** The transaction will revert, so only the critical findings of its threat analysis are shown. */
+  /** The transaction will revert, so its threat analysis is shown only when it has findings. */
   isBlockedByPolicyGuard?: boolean
   /** The policy guard's refusal when the recipient analysis does not show it. */
   policyRefusal?: AsyncResult<RecipientAnalysisResults>
@@ -77,7 +77,7 @@ export const SafeShieldDisplay = ({
   const [refusalResults, , isRefusalLoading] = policyRefusal
   const [contractResults] = contract || []
   const threat = useMemo(
-    () => (isBlockedByPolicyGuard ? keepCriticalThreats(fullThreat) : fullThreat),
+    () => (isBlockedByPolicyGuard ? keepThreatFindings(fullThreat) : fullThreat),
     [isBlockedByPolicyGuard, fullThreat],
   )
   const [threatResults] = threat || []
