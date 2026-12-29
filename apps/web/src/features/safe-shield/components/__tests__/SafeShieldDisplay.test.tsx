@@ -373,7 +373,7 @@ describe('SafeShieldDisplay', () => {
       expect(screen.queryByTestId('threat-analysis-group-card')).not.toBeInTheDocument()
     })
 
-    it.each([true, false])('names the refusal of the policy guard when Safe Pro is %s', (hasProFeatures) => {
+    it('names the refusal of the policy guard', () => {
       render(
         <SafeShieldDisplay
           recipient={emptyRecipient}
@@ -381,7 +381,6 @@ describe('SafeShieldDisplay', () => {
           threat={emptyThreat}
           deadlock={emptyDeadlock}
           policyRefusal={policyRefusal}
-          hasProFeatures={hasProFeatures}
           isBlockedByPolicyGuard
         />,
       )
@@ -390,6 +389,23 @@ describe('SafeShieldDisplay', () => {
       expect(within(screen.getByTestId('open-checks-list')).getByTestId('policy-refusal-group-card')).toHaveTextContent(
         'The recipient allowlist does not allow this transaction. The transaction will fail.',
       )
+    })
+
+    it('claims no passed checks for a blocked transaction without Safe Pro', () => {
+      render(
+        <SafeShieldDisplay
+          recipient={emptyRecipient}
+          contract={emptyContract}
+          threat={mockThreat}
+          deadlock={emptyDeadlock}
+          hasProFeatures={false}
+          isBlockedByPolicyGuard
+        />,
+      )
+
+      expect(screen.getByTestId('safe-shield-status')).not.toHaveTextContent(/passed/i)
+      expect(screen.queryByTestId('threat-analysis-group-card')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('policy-refusal-group-card')).not.toBeInTheDocument()
     })
 
     it('keeps analyzing until the policy guard has answered', () => {

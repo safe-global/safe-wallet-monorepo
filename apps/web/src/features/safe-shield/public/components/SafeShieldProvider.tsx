@@ -85,7 +85,7 @@ export const SafeShieldProvider = ({ children }: { children: ReactNode }) => {
     hasProFeatures,
     safeShieldTx ? undefined : draftTx?.guardAddress,
   )
-  const policyRefusal = usePolicyRefusal(guardCheck)
+  const policyRefusal = usePolicyRefusal(guardCheck, hasProFeatures)
 
   // Add the address-poisoning check to the recipient analysis (create-step recipients + review-step
   // counterparty), plus poisoning-only entries for registered non-recipient addresses.
