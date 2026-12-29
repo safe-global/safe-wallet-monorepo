@@ -159,7 +159,7 @@ describe('toQueuedApply', () => {
     })
 
     const apply = toQueuedApply(
-      { chainId: CHAIN_ID, guardAddress, roots: [getConfigurationRoot(configurations)] },
+      { chainId: CHAIN_ID, guardAddress, root: getConfigurationRoot(configurations) },
       details,
     )
 
@@ -176,7 +176,7 @@ describe('toQueuedApply', () => {
     })
 
     const apply = toQueuedApply(
-      { chainId: CHAIN_ID, guardAddress, roots: [getConfigurationRoot(configurations)] },
+      { chainId: CHAIN_ID, guardAddress, root: getConfigurationRoot(configurations) },
       details,
     )
 
@@ -189,7 +189,7 @@ describe('toQueuedApply', () => {
     const details = queuedDetailsOf(createApplyConfigurationTx(guardAddress, configurations), { proposer: null })
 
     const apply = toQueuedApply(
-      { chainId: CHAIN_ID, guardAddress, roots: [getConfigurationRoot(configurations)] },
+      { chainId: CHAIN_ID, guardAddress, root: getConfigurationRoot(configurations) },
       details,
     )
 
@@ -203,16 +203,7 @@ describe('toQueuedApply', () => {
     const root = getConfigurationRoot(configurations).toUpperCase().replace('0X', '0x')
     const details = queuedDetailsOf(createApplyConfigurationTx(guardAddress, configurations))
 
-    expect(toQueuedApply({ chainId: CHAIN_ID, guardAddress, roots: [root] }, details)).toBeDefined()
-  })
-
-  it('should, when several roots are asked for, find the apply of any of them', () => {
-    const guardAddress = fakerChecksummedAddress()
-    const configurations = configurationsOf()
-    const roots = [getConfigurationRoot(configurationsOf()), getConfigurationRoot(configurations)]
-    const details = queuedDetailsOf(createApplyConfigurationTx(guardAddress, configurations))
-
-    expect(toQueuedApply({ chainId: CHAIN_ID, guardAddress, roots }, details)).toBeDefined()
+    expect(toQueuedApply({ chainId: CHAIN_ID, guardAddress, root }, details)).toBeDefined()
   })
 
   it('should, when the apply sits in a batch to an official MultiSendCallOnly, find it', () => {
@@ -226,7 +217,7 @@ describe('toQueuedApply', () => {
     const details = queuedDetailsOf(batch, { safeTxHash, nonce: 12, proposer: null })
 
     const apply = toQueuedApply(
-      { chainId: CHAIN_ID, guardAddress, roots: [getConfigurationRoot(configurations)] },
+      { chainId: CHAIN_ID, guardAddress, root: getConfigurationRoot(configurations) },
       details,
     )
 
@@ -239,7 +230,7 @@ describe('toQueuedApply', () => {
     const batch = batchOf(fakerChecksummedAddress(), [createApplyConfigurationTx(guardAddress, configurations)])
 
     const apply = toQueuedApply(
-      { chainId: CHAIN_ID, guardAddress, roots: [getConfigurationRoot(configurations)] },
+      { chainId: CHAIN_ID, guardAddress, root: getConfigurationRoot(configurations) },
       queuedDetailsOf(batch),
     )
 
@@ -251,7 +242,7 @@ describe('toQueuedApply', () => {
     const details = queuedDetailsOf(createApplyConfigurationTx(guardAddress, configurationsOf()))
 
     const apply = toQueuedApply(
-      { chainId: CHAIN_ID, guardAddress, roots: [getConfigurationRoot(configurationsOf())] },
+      { chainId: CHAIN_ID, guardAddress, root: getConfigurationRoot(configurationsOf()) },
       details,
     )
 
@@ -263,7 +254,7 @@ describe('toQueuedApply', () => {
     const details = queuedDetailsOf(createApplyConfigurationTx(fakerChecksummedAddress(), configurations))
 
     const apply = toQueuedApply(
-      { chainId: CHAIN_ID, guardAddress: fakerChecksummedAddress(), roots: [getConfigurationRoot(configurations)] },
+      { chainId: CHAIN_ID, guardAddress: fakerChecksummedAddress(), root: getConfigurationRoot(configurations) },
       details,
     )
 
@@ -279,7 +270,7 @@ describe('toQueuedApply', () => {
     })
 
     const apply = toQueuedApply(
-      { chainId: CHAIN_ID, guardAddress, roots: [getConfigurationRoot(configurations)] },
+      { chainId: CHAIN_ID, guardAddress, root: getConfigurationRoot(configurations) },
       details,
     )
 
@@ -294,7 +285,7 @@ describe('toQueuedApply', () => {
     const root = getConfigurationRoot(configurationsOf())
 
     const apply = toQueuedApply(
-      { chainId: CHAIN_ID, guardAddress, roots: [root] },
+      { chainId: CHAIN_ID, guardAddress, root },
       queuedDetailsOf(createTx(guardAddress, root)),
     )
 
@@ -306,7 +297,7 @@ describe('toQueuedApply', () => {
     const details = transactionDetailsBuilder().with({ txData: null }).build()
 
     const apply = toQueuedApply(
-      { chainId: CHAIN_ID, guardAddress, roots: [getConfigurationRoot(configurationsOf())] },
+      { chainId: CHAIN_ID, guardAddress, root: getConfigurationRoot(configurationsOf()) },
       details,
     )
 
@@ -322,7 +313,7 @@ describe('toQueuedApply', () => {
     }
 
     const apply = toQueuedApply(
-      { chainId: CHAIN_ID, guardAddress, roots: [getConfigurationRoot(configurations)] },
+      { chainId: CHAIN_ID, guardAddress, root: getConfigurationRoot(configurations) },
       details,
     )
 

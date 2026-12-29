@@ -53,7 +53,7 @@ const AllowlistDetails = ({
   const now = usePoliciesClock()
   const isChangeInProgress = useMemo(() => hasChangeInProgress(policies, policy, now), [policies, policy, now])
   const cancel = useMemo(() => findCancelRow(policies, policy), [policies, policy])
-  const { queuedApply, queuedTxHash } = useQueuedChange(policy, policies, now)
+  const { queuedApply, queuedTransaction } = useQueuedChange(policy, policies, now)
   const isQueueLoading = queuedApply === 'loading'
   const isQueueUnknown = typeof queuedApply === 'string'
   const onReject = useOpenRejectTransaction(policy.safe, isQueueUnknown ? undefined : queuedApply)
@@ -90,8 +90,8 @@ const AllowlistDetails = ({
       policy={policy}
       {...content}
       justActivated={justActivated}
-      isChangeInProgress={isChangeInProgress || !!queuedTxHash}
-      queuedTxHash={queuedTxHash}
+      isChangeInProgress={isChangeInProgress}
+      queuedTransaction={queuedTransaction}
       isLocked={isLocked}
       onApply={onApply}
       onCancel={onCancel}

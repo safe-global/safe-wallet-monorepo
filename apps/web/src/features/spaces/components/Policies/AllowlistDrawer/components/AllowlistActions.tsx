@@ -1,11 +1,12 @@
 import type { ReactElement } from 'react'
-import NextLink, { type LinkProps } from 'next/link'
 import { DrawerFooter } from '@safe-global/views/components/common/Drawer/components/DrawerFooter'
 import { Button } from '@safe-global/views/components/ui/button'
-import { Link } from '@safe-global/views/components/ui/link'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { EDIT_LABEL } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import CancelChangeAction from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/CancelChangeAction'
+import QueuedChangeNote, {
+  type QueuedChangeNoteProps,
+} from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/QueuedChangeNote'
 import {
   APPLY_LOCKED_HELPER,
   APPLY_OR_CANCEL_LOCKED_HELPER,
@@ -15,11 +16,9 @@ import {
   DISCARD_LOCKED_HELPER,
   MANAGE_LOCKED_HELPER,
   QUEUE_CHECK_NOTE,
-  QUEUED_CHANGE_NOTE,
   REJECT_TRANSACTION_LABEL,
   REMOVE_GUARD_LABEL,
   REMOVE_GUARD_LOCKED_HELPER,
-  VIEW_TRANSACTION_LABEL,
 } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import type {
   AllowlistDrawerState,
@@ -39,8 +38,8 @@ export type AllowlistActionsProps = {
   onEdit?: () => void
   /** Requests the removal; without it the button stays disabled. */
   onRemove?: () => void
-  /** The page of the allowlist's queued transaction; while set, Edit and Remove are disabled with a link to it. */
-  queuedTxHref?: LinkProps['href']
+  /** The allowlist's queued transaction; while set, Edit and Remove are disabled with a link to it. */
+  queuedChange?: QueuedChangeNoteProps
   /** Opens the guard removal; without it the button stays disabled. */
   onRemoveGuard?: () => void
   /** Opens the apply flow once the guard's delay is over; without it the button stays disabled. */
@@ -87,15 +86,6 @@ const renderCancel = (
 
   return <RequestedChangeCancel cancel={cancel} {...props} />
 }
-
-const QueuedChangeNote = ({ href }: { href: LinkProps['href'] }): ReactElement => (
-  <span data-testid="queued-change-note">
-    {QUEUED_CHANGE_NOTE}{' '}
-    <Link render={<NextLink href={href} />} variant="inherit" className="underline">
-      {VIEW_TRANSACTION_LABEL}
-    </Link>
-  </span>
-)
 
 type ManageProps = Pick<AllowlistActionsProps, 'onEdit' | 'onRemove' | 'isLocked'> & { queuedNote?: ReactElement }
 
@@ -177,7 +167,7 @@ const AllowlistActions = ({
   onConnectWallet,
   onEdit,
   onRemove,
-  queuedTxHref,
+  queuedChange,
   onRemoveGuard,
   onApply,
   onDiscard,
@@ -188,7 +178,7 @@ const AllowlistActions = ({
   onReviewTransaction,
   isLocked = false,
 }: AllowlistActionsProps): ReactElement | null => {
-  const queuedNote = queuedTxHref ? <QueuedChangeNote href={queuedTxHref} /> : undefined
+  const queuedNote = queuedChange && <QueuedChangeNote {...queuedChange} />
   const cancelProps = { onConnectWallet, onCancel, isLocked }
 
   // A queued transaction offers at most one of the two: the cancel of its change, or its own clean-up.
@@ -203,7 +193,7 @@ const AllowlistActions = ({
     case 'connect':
       return <PolicyDrawerActions actionLabel="Connect wallet" onClick={onConnectWallet} hint={state.helper} />
 
-    // A non-signer can do neither, so only the primary action shows, disabled with the reason.
+    // With no transaction to link to, only the primary action shows, disabled with the reason.
     case 'manage':
       if (state.disabled && !queuedNote) {
         return <PolicyDrawerActions actionLabel={EDIT_LABEL} hint={state.helper} disabled />

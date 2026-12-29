@@ -611,7 +611,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     ).toContainText('Expired', { timeout: CGW_POLICY_CACHE_TIMEOUT_MS })
     await allowlist.openPanel(safe.address)
     await expect(allowlist.queuedChangeNote).toContainText(
-      'Execute, reject or delete the queued transaction of this allowlist first.',
+      'Reject or delete the queued transaction of this allowlist first.',
     )
     await expect(allowlist.editButton, 'The panel offers an edit while the expired apply is queued').toBeDisabled()
     await expect(allowlist.removeButton, 'The panel offers a removal while the expired apply is queued').toBeDisabled()

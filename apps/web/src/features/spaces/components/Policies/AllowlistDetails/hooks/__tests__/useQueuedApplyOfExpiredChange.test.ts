@@ -109,7 +109,7 @@ const serveDetails = (detailsById: Record<string, TransactionDetails>) =>
 const renderQueuedApply = (policy: AllowlistRow, isExpired: boolean, candidateId = '') => {
   const { chainId, address: safeAddress } = policy.safe
   return renderHook(() => ({
-    queuedApply: useQueuedApplyOfExpiredChange(policy, isExpired ? [policy] : []),
+    queuedApply: useQueuedApplyOfExpiredChange(policy, isExpired),
     queue: queueEndpoint.useQueryState({ chainId, safeAddress }),
     details: detailsEndpoint.useQueryState({ chainId, id: candidateId }),
   }))
@@ -253,7 +253,7 @@ describe('useQueuedApplyOfExpiredChange', () => {
     const second = { ...changeOfRoot(getConfigurationRoot(configurationsOf())), safe: first.safe }
     const { result } = renderHook(() => {
       const [policy, setPolicy] = useState(first)
-      return { queuedApply: useQueuedApplyOfExpiredChange(policy, [policy]), setPolicy }
+      return { queuedApply: useQueuedApplyOfExpiredChange(policy, true), setPolicy }
     })
     await waitFor(() => expect(result.current.queuedApply).toEqual(execution))
 
@@ -273,7 +273,7 @@ describe('useQueuedApplyOfExpiredChange', () => {
     serveDetails({ [applyOfExpiredRoot.id]: applyDetailsOf(expiredConfigurations, execution) })
     const seen: unknown[] = []
     const { result } = renderHook(() => {
-      const queuedApply = useQueuedApplyOfExpiredChange(policy, [policy])
+      const queuedApply = useQueuedApplyOfExpiredChange(policy, true)
       seen.push(queuedApply)
       return queuedApply
     })

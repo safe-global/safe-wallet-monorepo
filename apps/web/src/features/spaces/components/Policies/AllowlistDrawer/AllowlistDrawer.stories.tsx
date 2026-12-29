@@ -95,7 +95,7 @@ export const ActiveNoWallet: Story = { args: { viewer: MOCK_VIEWERS.disconnected
 export const ActiveWithChangeInProgress: Story = { args: { isChangeInProgress: true } }
 
 export const ActiveWithQueuedChange: Story = {
-  args: { isChangeInProgress: true, queuedTxHash: mockPendingAllowlist().safeTxHash },
+  args: { queuedTransaction: { safeTxHash: mockPendingAllowlist().safeTxHash, isExpired: false } },
 }
 
 export const ActiveNotASigner: Story = { args: { viewer: MOCK_VIEWERS.nonSigner } }

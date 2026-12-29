@@ -12,7 +12,7 @@ import type { ActiveAllowlistPolicy } from '../../AllowlistDrawer/resolveState'
 import { flattenSafeAccounts, groupSafeAccounts } from '../../SafeAccountSelector/utils'
 import { hasChangeInProgress, type AllowlistRow } from '../../utils/allowlistStatus'
 
-/** The state in which the allowlist's panel offers Edit, as long as no change is under way beside it. */
+/** The state in which the setup edits the allowlist, as long as no change is under way beside it. */
 const isEditable = (policy: AllowlistRow): policy is ActiveAllowlistPolicy =>
   policy.status === 'active' &&
   policy.enabled &&

@@ -32,9 +32,9 @@ export const getApplyCandidates = (page: QueuedItemPage | undefined, guardAddres
         isCustomTxInfo(txInfo) && (isMultiSendTxInfo(txInfo) || sameAddress(txInfo.to.value, guardAddress)),
     )
 
-/** The transaction as the apply of one of `roots`: it calls `applyConfiguration` on the guard with rules that hash to it. */
+/** The transaction as the apply of `root`: it calls `applyConfiguration` on the guard with rules that hash to the root. */
 export const toQueuedApply = (
-  { chainId, guardAddress, roots }: { chainId: string; guardAddress: string; roots: string[] },
+  { chainId, guardAddress, root }: { chainId: string; guardAddress: string; root: string },
   { txData, detailedExecutionInfo }: TransactionDetails,
 ): QueuedApply | undefined => {
   if (!txData || !isMultisigDetailedExecutionInfo(detailedExecutionInfo)) {
@@ -45,7 +45,7 @@ export const toQueuedApply = (
     (call) =>
       (call.operation ?? OperationType.Call) === OperationType.Call &&
       sameAddress(call.to, guardAddress) &&
-      roots.some((root) => getAppliedRoot(call) === root.toLowerCase()),
+      getAppliedRoot(call) === root.toLowerCase(),
   )
   if (!appliesRoot) {
     return undefined

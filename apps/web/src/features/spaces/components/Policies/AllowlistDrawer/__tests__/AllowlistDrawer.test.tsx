@@ -229,12 +229,19 @@ describe('AllowlistDrawer', () => {
   })
 
   it.each([
-    ['the allowlist is active', mockActiveAllowlist(), ['Edit', 'Remove']],
-    ['the guard lacks the module slot', mockPartlyEnabledAllowlist('module'), ['Remove']],
+    ['a queued change can be executed', mockActiveAllowlist(), false, ['Edit', 'Remove'], 'Execute, reject or delete'],
+    ['a queued change has expired', mockActiveAllowlist(), true, ['Edit', 'Remove'], 'Reject or delete'],
+    [
+      'a change is queued and the guard lacks the module slot',
+      mockPartlyEnabledAllowlist('module'),
+      false,
+      ['Remove'],
+      'Execute, reject or delete',
+    ],
   ])(
-    'should, when a change is queued and %s, disable the changes and link to the transaction',
-    async (_, policy, buttons) => {
-      const queuedTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
+    'should, when %s, disable the changes, say what to do first and link to the transaction',
+    async (_, policy, isExpired, buttons, wayOut) => {
+      const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
       const chain = chainBuilder().with({ chainId: policy.safe.chainId }).build()
       server.use(
         http.get(`${GATEWAY_URL}/v2/chains`, () =>
@@ -248,17 +255,16 @@ describe('AllowlistDrawer', () => {
           viewer={MOCK_VIEWERS.signer}
           onEdit={mockEdit}
           onRemove={jest.fn()}
-          isChangeInProgress
-          queuedTxHash={queuedTxHash}
+          queuedTransaction={{ safeTxHash, isExpired }}
         />,
       )
 
       expect(await screen.findByTestId('queued-change-note')).toHaveTextContent(
-        'Execute, reject or delete the queued transaction of this allowlist first.',
+        new RegExp(`^${wayOut} the queued transaction of this allowlist first\\.`),
       )
       expect(screen.getByRole('link', { name: 'View transaction' })).toHaveAttribute(
         'href',
-        `/transactions/tx?safe=${encodeURIComponent(`${chain.shortName}:${policy.safe.address}`)}&id=${queuedTxHash}`,
+        `/transactions/tx?safe=${encodeURIComponent(`${chain.shortName}:${policy.safe.address}`)}&id=${safeTxHash}`,
       )
       buttons.forEach((name) => expect(screen.getByRole('button', { name })).toBeDisabled())
     },

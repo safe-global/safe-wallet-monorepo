@@ -44,15 +44,15 @@ const answerOf = (
   return found.candidatesKey === candidatesKey || typeof found.apply === 'object' ? found.apply : 'loading'
 }
 
-/** The queued apply of one of the expired changes, from the first page of the Safe's queue; `undefined` once read without one. */
+/** The queued apply of an expired change, from the first page of the Safe's queue; `undefined` once read without one. */
 export const useQueuedApplyOfExpiredChange = (
   policy: AllowlistRow,
-  expiredChanges: readonly AllowlistRow[],
+  isExpired: boolean,
 ): QueuedApply | QueueUnknown | undefined => {
   const { chainId, address: safeAddress } = policy.safe
   const guardAddress = policy.enforcement.via === 'guard' ? policy.enforcement.guardAddress : undefined
-  const roots = expiredChanges.map(changeRootOf).filter((root) => root !== undefined)
-  const isAsked = !!guardAddress && roots.length > 0
+  const root = changeRootOf(policy)
+  const isAsked = isExpired && !!guardAddress && !!root
   const { currentData: queue, isError } = useTransactionsGetTransactionQueueV1Query(
     isAsked ? { chainId, safeAddress } : skipToken,
     { pollingInterval: POLLING_INTERVAL, skipPollingIfUnfocused: true },
@@ -64,22 +64,22 @@ export const useQueuedApplyOfExpiredChange = (
   )
   const candidatesKey = candidateIds.join()
 
-  const changeKey = `${chainId}:${safeAddress}:${roots.join()}`
+  const changeKey = `${chainId}:${safeAddress}:${root}`
 
   // The last result stays while the queue is read again, tagged with what it answers for.
   const [found] = useAsync(
     async () => {
-      if (!isAsked) {
+      if (!isAsked || !guardAddress || !root) {
         return undefined
       }
 
       const apply = await findQueuedApply(candidateIds, async (id) => {
         const details = await fetchDetails({ chainId, id }, true).unwrap()
-        return toQueuedApply({ chainId, guardAddress, roots }, details)
+        return toQueuedApply({ chainId, guardAddress, root }, details)
       })
       return { changeKey, candidatesKey, apply }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `candidateIds` and `roots` are new arrays whose keys are listed
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `candidateIds` is a new array on every poll
     [isAsked, chainId, guardAddress, changeKey, candidatesKey, fetchDetails],
     false,
   )
