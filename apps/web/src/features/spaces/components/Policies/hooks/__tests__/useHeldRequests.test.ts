@@ -41,12 +41,22 @@ describe('useHeldRequests', () => {
 
   it('should, when the guard holds a requested change for the Safe, return its root', () => {
     const requested = delayedChange({ status: 'pending-application' })
-    const expired = delayedChange({ status: 'expired' })
-    mockPendingChanges({ currentData: [requested, expired] })
+    const signing = delayedChange({ status: 'application-in-signing' })
+    mockPendingChanges({ currentData: [requested, signing] })
 
     const { result } = renderHook(() => useHeldRequests(CHAIN_ID, SAFE, GUARD))
 
-    expect(result.current.roots).toEqual([requested.root, expired.root])
+    expect(result.current.roots).toEqual([requested.root, signing.root])
+  })
+
+  it('should, when a request has expired, leave its root out', () => {
+    const expired = delayedChange({ status: 'expired' })
+    const inDelay = delayedChange({ status: 'pending-application' })
+    mockPendingChanges({ currentData: [expired, inDelay] })
+
+    const { result } = renderHook(() => useHeldRequests(CHAIN_ID, SAFE, GUARD))
+
+    expect(result.current.roots).toEqual([inDelay.root])
   })
 
   it('should, when a change is a draft, still in signing or on another guard, leave its root out', () => {
