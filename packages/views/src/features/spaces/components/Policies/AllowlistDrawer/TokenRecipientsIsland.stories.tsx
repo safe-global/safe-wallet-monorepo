@@ -4,6 +4,8 @@ import { CHANGE_BADGE } from '@safe-global/views/features/spaces/components/Poli
 import ShortAddress from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ShortAddress'
 import TokenRecipientsIsland, { IslandRecipient } from './TokenRecipientsIsland'
 
+const USDC_ADDRESS = '0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238'
+
 const icon = <span className="block size-6 rounded-full bg-muted-foreground/20" aria-hidden />
 
 const badge = (change: 'added' | 'removed') => (
@@ -52,6 +54,15 @@ type Story = StoryObj<typeof meta>
 /** A token of the rules in force and the recipients it can be sent to. */
 export const InForce: Story = {}
 
+/** The side panel: the token as the card's title, over a divider and its counted recipients. */
+export const WithContractAddress: Story = {
+  args: {
+    shortAddressValue: <ShortAddress address={USDC_ADDRESS} />,
+    isTitled: true,
+    recipientsLabel: 'Allowed recipients (2)',
+  },
+}
+
 /** An edit adds one recipient to the token and takes another off it. */
 export const Edited: Story = {
   args: {
@@ -73,7 +84,9 @@ export const Edited: Story = {
 export const Removed: Story = {
   args: {
     badge: badge('removed'),
+    shortAddressValue: <ShortAddress address={USDC_ADDRESS} />,
     isRemoved: true,
+    isTitled: true,
     children: (
       <IslandRecipient badge={badge('removed')} isRemoved>
         {identity('Payroll', '0x8675B754342754A30A2AeF474D114d8460bca19b')}

@@ -346,6 +346,25 @@ describe('ReviewRecipientAllowlist', () => {
     expect(screen.getByTestId('flow-children')).toBeInTheDocument()
   })
 
+  it('should, when a token is a contract, show its short address under its symbol', () => {
+    built({ status: 'none' })
+    renderReview()
+
+    const token = within(screen.getByTestId('allowlist-review-summary')).getByTestId(`allowlist-review-token-${USDC}`)
+    expect(within(token).getByTestId('allowlist-review-token-address')).toHaveTextContent(shortenAddress(USDC))
+  })
+
+  it('should, when the token is the native asset, show no address', () => {
+    built({ status: 'none' })
+    renderReview()
+
+    const token = within(screen.getByTestId('allowlist-review-summary')).getByTestId(
+      `allowlist-review-token-${ZERO_ADDRESS}`,
+    )
+    expect(token).toHaveTextContent(/^ETH$/)
+    expect(within(token).queryByTestId('allowlist-review-token-address')).not.toBeInTheDocument()
+  })
+
   it('should, when creating, lay out the recipients of every token in two equal columns', () => {
     built({ status: 'none' })
     renderReview()
@@ -812,6 +831,7 @@ describe('ReviewRecipientAllowlist when editing a live allowlist', () => {
     const removed = tokenItem(DAI)
     expect(within(removed).getByText('Removed')).toBeInTheDocument()
     expect(within(removed).getByText('DAI')).toHaveClass('text-muted-foreground', 'opacity-50')
+    expect(within(removed).getByTestId('allowlist-review-token-address')).toHaveClass('opacity-50')
     expect(within(removed).getByTitle('DAI').getAttribute('srcdoc')).toContain('https://dai.png')
     expect(within(tokenItem(USDC)).queryByText(/Added|Removed/)).not.toBeInTheDocument()
   })

@@ -13,11 +13,14 @@ const tokenIcon = (symbol: string) => (
   </span>
 )
 
+const NATIVE_ADDRESS = '0x0000000000000000000000000000000000000000'
+
 const token = (symbol: string, name: string, address: string): SearchPickerItem => ({
   id: address.toLowerCase(),
   label: symbol,
-  detail: name,
-  searchText: address,
+  labelDetail: name,
+  ...(address === NATIVE_ADDRESS ? {} : { detail: address, isDetailAddress: true }),
+  searchText: `${name} ${address}`,
   icon: tokenIcon(symbol),
 })
 
@@ -25,7 +28,7 @@ const TOKENS: SearchPickerGroup[] = [
   {
     id: 'tokens',
     items: [
-      token('ETH', 'Ether', '0x0000000000000000000000000000000000000000'),
+      token('ETH', 'Ether', NATIVE_ADDRESS),
       token('USDC', 'USD Coin', '0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238'),
       token('USDT', 'Tether USD', '0xaA8E23Fb1079EA71e0a56F48a2aA51851D8433D0'),
       token('DAI', 'Dai Stablecoin', '0xFF34B3d4Aee8ddCd6F9AFFFB6Fe49bD371b8a357'),
