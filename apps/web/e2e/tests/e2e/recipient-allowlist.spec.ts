@@ -622,7 +622,12 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
       new RegExp(`/transactions/tx.*${apply.safeTxHash}`),
     )
     await queue.reject()
-    await review.signAndExecute()
+    await review.continueButton.click()
+    // Until the app has the Safe's new nonce, signing only queues the rejection and closes the review
+    await expect(review.lastSignatureNotice).toBeVisible()
+    await review.signButton.click()
+    await review.execute()
+    await review.waitForExecution()
     await expect
       .poll(() => safeApiClient.getQueued(safe.address), { message: 'The queue still holds the rejected apply' })
       .toEqual([])
