@@ -7,16 +7,18 @@ const injectedRtkApi = api
   .injectEndpoints({
     endpoints: (build) => ({
       surveysGetActiveSurveyV1: build.query<SurveysGetActiveSurveyV1ApiResponse, SurveysGetActiveSurveyV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/surveys/${queryArg.slug}` }),
+        query: (queryArg) => ({ url: `/v1/surveys/${encodeURIComponent(String(queryArg.slug))}` }),
         providesTags: ['surveys'],
       }),
       surveysGetStateV1: build.query<SurveysGetStateV1ApiResponse, SurveysGetStateV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/surveys/${queryArg.slug}/state` }),
+        query: (queryArg) => ({
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/surveys/${encodeURIComponent(String(queryArg.slug))}/state`,
+        }),
         providesTags: ['surveys'],
       }),
       surveysSubmitResponseV1: build.mutation<SurveysSubmitResponseV1ApiResponse, SurveysSubmitResponseV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/surveys/${queryArg.slug}/responses`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/surveys/${encodeURIComponent(String(queryArg.slug))}/responses`,
           method: 'POST',
           body: queryArg.submitSurveyResponseDto,
         }),

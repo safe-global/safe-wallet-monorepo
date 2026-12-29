@@ -11,7 +11,7 @@ const injectedRtkApi = api
         EstimationsGetEstimationV2ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v2/chains/${queryArg.chainId}/safes/${queryArg.address}/multisig-transactions/estimations`,
+          url: `/v2/chains/${encodeURIComponent(String(queryArg.chainId))}/safes/${encodeURIComponent(String(queryArg.address))}/multisig-transactions/estimations`,
           method: 'POST',
           body: queryArg.getEstimationDto,
         }),

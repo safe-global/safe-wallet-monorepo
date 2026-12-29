@@ -7,12 +7,14 @@ const injectedRtkApi = api
   .injectEndpoints({
     endpoints: (build) => ({
       tokensGetTokenV1: build.query<TokensGetTokenV1ApiResponse, TokensGetTokenV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/chains/${queryArg.chainId}/tokens/${queryArg.address}` }),
+        query: (queryArg) => ({
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/tokens/${encodeURIComponent(String(queryArg.address))}`,
+        }),
         providesTags: ['tokens'],
       }),
       tokensGetTokensV1: build.query<TokensGetTokensV1ApiResponse, TokensGetTokensV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/tokens`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/tokens`,
           params: {
             addresses: queryArg.addresses,
           },

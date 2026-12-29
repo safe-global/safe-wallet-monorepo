@@ -8,7 +8,7 @@ const injectedRtkApi = api
     endpoints: (build) => ({
       positionsGetPositionsV1: build.query<PositionsGetPositionsV1ApiResponse, PositionsGetPositionsV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/safes/${queryArg.safeAddress}/positions/${queryArg.fiatCode}`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/safes/${encodeURIComponent(String(queryArg.safeAddress))}/positions/${encodeURIComponent(String(queryArg.fiatCode))}`,
           params: {
             refresh: queryArg.refresh,
           },

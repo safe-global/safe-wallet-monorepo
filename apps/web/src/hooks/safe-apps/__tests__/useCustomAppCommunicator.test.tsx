@@ -183,6 +183,44 @@ describe('useCustomAppCommunicator', () => {
     })
   })
 
+  describe('request parameters', () => {
+    it.each([
+      [Methods.getTxBySafeTxHash, { safeTxHash: 'not-valid' }],
+      [Methods.getSafeBalances, { currency: 'not-valid' }],
+      [Methods.getOffChainSignature, 'not-valid'],
+    ])('fails %s without requesting it from CGW when the value is invalid', async (method, params) => {
+      const requestedUrls: string[] = []
+      server.use(
+        http.get(`${GATEWAY_URL}/*`, ({ request }) => {
+          requestedUrls.push(request.url)
+          return HttpResponse.json({})
+        }),
+      )
+      const { request } = setup()
+
+      const reply = await request(method, params)
+
+      expect(reply).toMatchObject({ success: false, error: 'Request failed' })
+      expect(requestedUrls.filter((url) => url.includes('not-valid'))).toEqual([])
+    })
+
+    it.each([
+      ['a safeTxHash', '0x'],
+      ['a multisig id', `multisig_${faker.finance.ethereumAddress()}_0x`],
+      ['a module id', `module_${faker.finance.ethereumAddress()}_i`],
+      ['a transfer id', `transfer_${faker.finance.ethereumAddress()}_e`],
+    ])('answers getTxBySafeTxHash for %s', async (_, prefix) => {
+      const id = `${prefix}${faker.string.hexadecimal({ length: 64, prefix: '' })}`
+      const details = { txId: id }
+      server.use(http.get(`${GATEWAY_URL}/v1/chains/1/transactions/${id}`, () => HttpResponse.json(details)))
+      const { request } = setup()
+
+      const reply = await request(Methods.getTxBySafeTxHash, { safeTxHash: id })
+
+      expect(reply).toMatchObject({ success: true, data: details })
+    })
+  })
+
   describe('sendTransactions', () => {
     const recipient = faker.finance.ethereumAddress().toLowerCase()
     const contract = faker.finance.ethereumAddress().toLowerCase()

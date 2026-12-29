@@ -11,7 +11,7 @@ const injectedRtkApi = api
         SafenetChecksRequestCheckV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/chains/${queryArg.chainId}/safes/${queryArg.safeAddress}/safenet/checks`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/chains/${encodeURIComponent(String(queryArg.chainId))}/safes/${encodeURIComponent(String(queryArg.safeAddress))}/safenet/checks`,
           method: 'POST',
           body: queryArg.createSafenetCheckDto,
         }),

@@ -7,7 +7,9 @@ const injectedRtkApi = api
   .injectEndpoints({
     endpoints: (build) => ({
       contractsGetContractV1: build.query<ContractsGetContractV1ApiResponse, ContractsGetContractV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/chains/${queryArg.chainId}/contracts/${queryArg.contractAddress}` }),
+        query: (queryArg) => ({
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/contracts/${encodeURIComponent(String(queryArg.contractAddress))}`,
+        }),
         providesTags: ['contracts'],
       }),
     }),

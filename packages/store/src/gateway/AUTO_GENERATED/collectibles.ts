@@ -11,7 +11,7 @@ const injectedRtkApi = api
         CollectiblesGetCollectiblesV2ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v2/chains/${queryArg.chainId}/safes/${queryArg.safeAddress}/collectibles`,
+          url: `/v2/chains/${encodeURIComponent(String(queryArg.chainId))}/safes/${encodeURIComponent(String(queryArg.safeAddress))}/collectibles`,
           params: {
             cursor: queryArg.cursor,
             trusted: queryArg.trusted,

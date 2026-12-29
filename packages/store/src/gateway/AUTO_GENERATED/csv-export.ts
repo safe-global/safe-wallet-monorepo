@@ -8,14 +8,14 @@ const injectedRtkApi = api
     endpoints: (build) => ({
       csvExportLaunchExportV1: build.mutation<CsvExportLaunchExportV1ApiResponse, CsvExportLaunchExportV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/export/chains/${queryArg.chainId}/${queryArg.safeAddress}`,
+          url: `/v1/export/chains/${encodeURIComponent(String(queryArg.chainId))}/${encodeURIComponent(String(queryArg.safeAddress))}`,
           method: 'POST',
           body: queryArg.transactionExportDto,
         }),
         invalidatesTags: ['export'],
       }),
       csvExportGetExportStatusV1: build.query<CsvExportGetExportStatusV1ApiResponse, CsvExportGetExportStatusV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/export/${queryArg.jobId}/status` }),
+        query: (queryArg) => ({ url: `/v1/export/${encodeURIComponent(String(queryArg.jobId))}/status` }),
         providesTags: ['export'],
       }),
     }),

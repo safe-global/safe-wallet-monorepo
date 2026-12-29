@@ -10,7 +10,7 @@ const injectedRtkApi = api
         AddressBooksGetAddressBookItemsV1ApiResponse,
         AddressBooksGetAddressBookItemsV1ApiArg
       >({
-        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/address-book` }),
+        query: (queryArg) => ({ url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/address-book` }),
         providesTags: ['spaces'],
       }),
       addressBooksUpsertAddressBookItemsV1: build.mutation<
@@ -18,7 +18,7 @@ const injectedRtkApi = api
         AddressBooksUpsertAddressBookItemsV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/address-book`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/address-book`,
           method: 'PUT',
           body: queryArg.upsertAddressBookItemsDto,
         }),
@@ -29,7 +29,7 @@ const injectedRtkApi = api
         AddressBooksSetContactTagsV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/address-book/tags`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/address-book/tags`,
           method: 'PUT',
           body: queryArg.setContactTagsDto,
         }),
@@ -37,7 +37,7 @@ const injectedRtkApi = api
       }),
       addressBooksCreateTagV1: build.mutation<AddressBooksCreateTagV1ApiResponse, AddressBooksCreateTagV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/address-book/tags`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/address-book/tags`,
           method: 'POST',
           body: queryArg.createTagDto,
         }),
@@ -45,7 +45,7 @@ const injectedRtkApi = api
       }),
       addressBooksRenameTagV1: build.mutation<AddressBooksRenameTagV1ApiResponse, AddressBooksRenameTagV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/address-book/tags/${queryArg.tagId}`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/address-book/tags/${encodeURIComponent(String(queryArg.tagId))}`,
           method: 'PATCH',
           body: queryArg.renameTagDto,
         }),
@@ -53,7 +53,7 @@ const injectedRtkApi = api
       }),
       addressBooksDeleteTagV1: build.mutation<AddressBooksDeleteTagV1ApiResponse, AddressBooksDeleteTagV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/address-book/tags/${queryArg.tagId}`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/address-book/tags/${encodeURIComponent(String(queryArg.tagId))}`,
           method: 'DELETE',
         }),
         invalidatesTags: ['spaces'],
@@ -63,7 +63,7 @@ const injectedRtkApi = api
         AddressBooksDeleteByAddressV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/address-book/${queryArg.address}`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/address-book/${encodeURIComponent(String(queryArg.address))}`,
           method: 'DELETE',
         }),
         invalidatesTags: ['spaces'],
@@ -72,7 +72,9 @@ const injectedRtkApi = api
         AddressBookRequestsGetPendingRequestsV1ApiResponse,
         AddressBookRequestsGetPendingRequestsV1ApiArg
       >({
-        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/address-book/requests` }),
+        query: (queryArg) => ({
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/address-book/requests`,
+        }),
         providesTags: ['spaces'],
       }),
       addressBookRequestsCreateRequestV1: build.mutation<
@@ -80,7 +82,7 @@ const injectedRtkApi = api
         AddressBookRequestsCreateRequestV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/address-book/requests`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/address-book/requests`,
           method: 'POST',
           body: queryArg.createAddressBookRequestDto,
         }),
@@ -91,7 +93,7 @@ const injectedRtkApi = api
         AddressBookRequestsApproveRequestV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/address-book/requests/${queryArg.requestId}/approve`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/address-book/requests/${encodeURIComponent(String(queryArg.requestId))}/approve`,
           method: 'PUT',
         }),
         invalidatesTags: ['spaces'],
@@ -101,7 +103,7 @@ const injectedRtkApi = api
         AddressBookRequestsRejectRequestV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/address-book/requests/${queryArg.requestId}/reject`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/address-book/requests/${encodeURIComponent(String(queryArg.requestId))}/reject`,
           method: 'PUT',
         }),
         invalidatesTags: ['spaces'],
@@ -119,32 +121,36 @@ const injectedRtkApi = api
         invalidatesTags: ['spaces'],
       }),
       spacesGetSetupV1: build.query<SpacesGetSetupV1ApiResponse, SpacesGetSetupV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.id}/setup` }),
+        query: (queryArg) => ({ url: `/v1/spaces/${encodeURIComponent(String(queryArg.id))}/setup` }),
         providesTags: ['spaces'],
       }),
       spacesUpdateSetupV1: build.mutation<SpacesUpdateSetupV1ApiResponse, SpacesUpdateSetupV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.id}/setup`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.id))}/setup`,
           method: 'PUT',
           body: queryArg.createSpaceSetupDto,
         }),
         invalidatesTags: ['spaces'],
       }),
       spacesGetOneV1: build.query<SpacesGetOneV1ApiResponse, SpacesGetOneV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.id}` }),
+        query: (queryArg) => ({ url: `/v1/spaces/${encodeURIComponent(String(queryArg.id))}` }),
         providesTags: ['spaces'],
       }),
       spacesUpdateV1: build.mutation<SpacesUpdateV1ApiResponse, SpacesUpdateV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.id}`, method: 'PATCH', body: queryArg.updateSpaceDto }),
+        query: (queryArg) => ({
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.id))}`,
+          method: 'PATCH',
+          body: queryArg.updateSpaceDto,
+        }),
         invalidatesTags: ['spaces'],
       }),
       spacesDeleteV1: build.mutation<SpacesDeleteV1ApiResponse, SpacesDeleteV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.id}`, method: 'DELETE' }),
+        query: (queryArg) => ({ url: `/v1/spaces/${encodeURIComponent(String(queryArg.id))}`, method: 'DELETE' }),
         invalidatesTags: ['spaces'],
       }),
       spaceAuditGetAuditLogV1: build.query<SpaceAuditGetAuditLogV1ApiResponse, SpaceAuditGetAuditLogV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/audit-log`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/audit-log`,
           params: {
             cursor: queryArg.cursor,
             event_type: queryArg.eventType,
@@ -160,24 +166,24 @@ const injectedRtkApi = api
         SpaceAuditGetAuditLogActorsV1ApiResponse,
         SpaceAuditGetAuditLogActorsV1ApiArg
       >({
-        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/audit-log/actors` }),
+        query: (queryArg) => ({ url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/audit-log/actors` }),
         providesTags: ['spaces'],
       }),
       spaceSafesCreateV1: build.mutation<SpaceSafesCreateV1ApiResponse, SpaceSafesCreateV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/safes`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/safes`,
           method: 'POST',
           body: queryArg.createSpaceSafesDto,
         }),
         invalidatesTags: ['spaces'],
       }),
       spaceSafesGetV1: build.query<SpaceSafesGetV1ApiResponse, SpaceSafesGetV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/safes` }),
+        query: (queryArg) => ({ url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/safes` }),
         providesTags: ['spaces'],
       }),
       spaceSafesDeleteV1: build.mutation<SpaceSafesDeleteV1ApiResponse, SpaceSafesDeleteV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/safes`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/safes`,
           method: 'DELETE',
           body: queryArg.deleteSpaceSafesDto,
         }),
@@ -188,12 +194,12 @@ const injectedRtkApi = api
         providesTags: ['spaces'],
       }),
       spaceSettingsGetV1: build.query<SpaceSettingsGetV1ApiResponse, SpaceSettingsGetV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/settings` }),
+        query: (queryArg) => ({ url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/settings` }),
         providesTags: ['spaces'],
       }),
       spaceSettingsUpdateV1: build.mutation<SpaceSettingsUpdateV1ApiResponse, SpaceSettingsUpdateV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/settings`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/settings`,
           method: 'PATCH',
           body: queryArg.updateSpaceSettingsDto,
         }),
@@ -201,7 +207,7 @@ const injectedRtkApi = api
       }),
       membersInviteUserV1: build.mutation<MembersInviteUserV1ApiResponse, MembersInviteUserV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/members/invite`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/members/invite`,
           method: 'POST',
           body: queryArg.inviteUsersDto,
         }),
@@ -209,38 +215,44 @@ const injectedRtkApi = api
       }),
       membersAcceptInviteV1: build.mutation<MembersAcceptInviteV1ApiResponse, MembersAcceptInviteV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/members/accept`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/members/accept`,
           method: 'POST',
           body: queryArg.acceptInviteDto,
         }),
         invalidatesTags: ['spaces'],
       }),
       membersDeclineInviteV1: build.mutation<MembersDeclineInviteV1ApiResponse, MembersDeclineInviteV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/members/decline`, method: 'POST' }),
+        query: (queryArg) => ({
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/members/decline`,
+          method: 'POST',
+        }),
         invalidatesTags: ['spaces'],
       }),
       membersRenewInviteV1: build.mutation<MembersRenewInviteV1ApiResponse, MembersRenewInviteV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/members/${queryArg.userId}/invite/renew`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/members/${encodeURIComponent(String(queryArg.userId))}/invite/renew`,
           method: 'POST',
         }),
         invalidatesTags: ['spaces'],
       }),
       membersGetUsersV1: build.query<MembersGetUsersV1ApiResponse, MembersGetUsersV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/members` }),
+        query: (queryArg) => ({ url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/members` }),
         providesTags: ['spaces'],
       }),
       membersSelfRemoveV1: build.mutation<MembersSelfRemoveV1ApiResponse, MembersSelfRemoveV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/members`, method: 'DELETE' }),
+        query: (queryArg) => ({
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/members`,
+          method: 'DELETE',
+        }),
         invalidatesTags: ['spaces'],
       }),
       membersGetMembershipV1: build.query<MembersGetMembershipV1ApiResponse, MembersGetMembershipV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/membership` }),
+        query: (queryArg) => ({ url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/membership` }),
         providesTags: ['spaces'],
       }),
       membersUpdateRoleV1: build.mutation<MembersUpdateRoleV1ApiResponse, MembersUpdateRoleV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/members/${queryArg.userId}/role`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/members/${encodeURIComponent(String(queryArg.userId))}/role`,
           method: 'PATCH',
           body: queryArg.updateRoleDto,
         }),
@@ -248,21 +260,26 @@ const injectedRtkApi = api
       }),
       membersUpdateAliasV1: build.mutation<MembersUpdateAliasV1ApiResponse, MembersUpdateAliasV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/members/alias`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/members/alias`,
           method: 'PATCH',
           body: queryArg.updateMemberAliasDto,
         }),
         invalidatesTags: ['spaces'],
       }),
       membersRemoveUserV1: build.mutation<MembersRemoveUserV1ApiResponse, MembersRemoveUserV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/members/${queryArg.userId}`, method: 'DELETE' }),
+        query: (queryArg) => ({
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/members/${encodeURIComponent(String(queryArg.userId))}`,
+          method: 'DELETE',
+        }),
         invalidatesTags: ['spaces'],
       }),
       spaceCounterfactualSafesGetV1: build.query<
         SpaceCounterfactualSafesGetV1ApiResponse,
         SpaceCounterfactualSafesGetV1ApiArg
       >({
-        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/counterfactual-safes` }),
+        query: (queryArg) => ({
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/counterfactual-safes`,
+        }),
         providesTags: ['spaces'],
       }),
       spaceTransactionsGetTransactionQueueV1: build.query<
@@ -270,7 +287,7 @@ const injectedRtkApi = api
         SpaceTransactionsGetTransactionQueueV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/transactions/queued`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/transactions/queued`,
           params: {
             status: queryArg.status,
             safes: queryArg.safes,
@@ -289,7 +306,7 @@ const injectedRtkApi = api
         SpaceTransactionsProposeTransactionV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/transactions/${queryArg.chainId}/${queryArg.safeAddress}/propose`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/transactions/${encodeURIComponent(String(queryArg.chainId))}/${encodeURIComponent(String(queryArg.safeAddress))}/propose`,
           method: 'POST',
           body: queryArg.spaceProposeTransactionDto,
         }),
@@ -300,7 +317,7 @@ const injectedRtkApi = api
         SpaceTransactionsGetNotesV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/transactions/notes`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/transactions/notes`,
           params: {
             chainId: queryArg.chainId,
             safeTxHashes: queryArg.safeTxHashes,
@@ -313,7 +330,7 @@ const injectedRtkApi = api
         SpaceTransactionsDeleteNoteV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/transactions/notes/${queryArg.chainId}/${queryArg.safeTxHash}`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/transactions/notes/${encodeURIComponent(String(queryArg.chainId))}/${encodeURIComponent(String(queryArg.safeTxHash))}`,
           method: 'DELETE',
         }),
         invalidatesTags: ['transactions'],
@@ -323,7 +340,7 @@ const injectedRtkApi = api
         PoliciesCreateConfigurationRequestV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/chains/${queryArg.chainId}/safes/${queryArg.safeAddress}/policies/requests`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/chains/${encodeURIComponent(String(queryArg.chainId))}/safes/${encodeURIComponent(String(queryArg.safeAddress))}/policies/requests`,
           method: 'POST',
           body: queryArg.createPolicyConfigurationRequestDto,
         }),
@@ -334,7 +351,7 @@ const injectedRtkApi = api
         PoliciesGetConfigurationRequestV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/chains/${queryArg.chainId}/safes/${queryArg.safeAddress}/policies/requests/${queryArg.root}`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/chains/${encodeURIComponent(String(queryArg.chainId))}/safes/${encodeURIComponent(String(queryArg.safeAddress))}/policies/requests/${encodeURIComponent(String(queryArg.root))}`,
         }),
         providesTags: ['spaces'],
       }),
@@ -343,7 +360,7 @@ const injectedRtkApi = api
         PoliciesDeleteConfigurationRequestV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/chains/${queryArg.chainId}/safes/${queryArg.safeAddress}/policies/requests/${queryArg.root}`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/chains/${encodeURIComponent(String(queryArg.chainId))}/safes/${encodeURIComponent(String(queryArg.safeAddress))}/policies/requests/${encodeURIComponent(String(queryArg.root))}`,
           method: 'DELETE',
         }),
         invalidatesTags: ['spaces'],
@@ -353,7 +370,7 @@ const injectedRtkApi = api
         SpacePoliciesGetActivePoliciesV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/policies/active`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/policies/active`,
           params: {
             types: queryArg.types,
             safes: queryArg.safes,
@@ -366,7 +383,7 @@ const injectedRtkApi = api
         SpacePoliciesGetPendingPoliciesV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/policies/pending`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/policies/pending`,
           params: {
             types: queryArg.types,
             safes: queryArg.safes,
@@ -376,15 +393,19 @@ const injectedRtkApi = api
         providesTags: ['spaces'],
       }),
       reportsGetReportsV1: build.query<ReportsGetReportsV1ApiResponse, ReportsGetReportsV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/reports` }),
+        query: (queryArg) => ({ url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/reports` }),
         providesTags: ['spaces'],
       }),
       reportsGetReportV1: build.query<ReportsGetReportV1ApiResponse, ReportsGetReportV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/reports/${queryArg.period}` }),
+        query: (queryArg) => ({
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/reports/${encodeURIComponent(String(queryArg.period))}`,
+        }),
         providesTags: ['spaces'],
       }),
       reportsGetStatementV1: build.query<ReportsGetStatementV1ApiResponse, ReportsGetStatementV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/reports/${queryArg.period}/statement` }),
+        query: (queryArg) => ({
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/reports/${encodeURIComponent(String(queryArg.period))}/statement`,
+        }),
         providesTags: ['spaces'],
       }),
     }),

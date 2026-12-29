@@ -7,15 +7,17 @@ const injectedRtkApi = api
   .injectEndpoints({
     endpoints: (build) => ({
       ownersGetSafesByOwnerV1: build.query<OwnersGetSafesByOwnerV1ApiResponse, OwnersGetSafesByOwnerV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/chains/${queryArg.chainId}/owners/${queryArg.ownerAddress}/safes` }),
+        query: (queryArg) => ({
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/owners/${encodeURIComponent(String(queryArg.ownerAddress))}/safes`,
+        }),
         providesTags: ['owners'],
       }),
       ownersGetAllSafesByOwnerV2: build.query<OwnersGetAllSafesByOwnerV2ApiResponse, OwnersGetAllSafesByOwnerV2ApiArg>({
-        query: (queryArg) => ({ url: `/v2/owners/${queryArg.ownerAddress}/safes` }),
+        query: (queryArg) => ({ url: `/v2/owners/${encodeURIComponent(String(queryArg.ownerAddress))}/safes` }),
         providesTags: ['owners'],
       }),
       ownersGetAllSafesByOwnerV3: build.query<OwnersGetAllSafesByOwnerV3ApiResponse, OwnersGetAllSafesByOwnerV3ApiArg>({
-        query: (queryArg) => ({ url: `/v3/owners/${queryArg.ownerAddress}/safes` }),
+        query: (queryArg) => ({ url: `/v3/owners/${encodeURIComponent(String(queryArg.ownerAddress))}/safes` }),
         providesTags: ['owners'],
       }),
     }),

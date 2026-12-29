@@ -8,23 +8,29 @@ const injectedRtkApi = api
     endpoints: (build) => ({
       spaceRelayRelayV1: build.mutation<SpaceRelayRelayV1ApiResponse, SpaceRelayRelayV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/chains/${queryArg.chainId}/relay`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/chains/${encodeURIComponent(String(queryArg.chainId))}/relay`,
           method: 'POST',
           body: queryArg.spaceRelayDto,
         }),
         invalidatesTags: ['relay'],
       }),
       relayRelayV1: build.mutation<RelayRelayV1ApiResponse, RelayRelayV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/chains/${queryArg.chainId}/relay`, method: 'POST', body: queryArg.relayDto }),
+        query: (queryArg) => ({
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/relay`,
+          method: 'POST',
+          body: queryArg.relayDto,
+        }),
         invalidatesTags: ['relay'],
       }),
       relayGetTaskStatusV1: build.query<RelayGetTaskStatusV1ApiResponse, RelayGetTaskStatusV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/chains/${queryArg.chainId}/relay/status/${queryArg.taskId}` }),
+        query: (queryArg) => ({
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/relay/status/${encodeURIComponent(String(queryArg.taskId))}`,
+        }),
         providesTags: ['relay'],
       }),
       relayGetRelaysRemainingV1: build.query<RelayGetRelaysRemainingV1ApiResponse, RelayGetRelaysRemainingV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/relay/${queryArg.safeAddress}`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/relay/${encodeURIComponent(String(queryArg.safeAddress))}`,
           params: {
             safeTxHash: queryArg.safeTxHash,
           },

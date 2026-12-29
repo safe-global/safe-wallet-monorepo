@@ -8,7 +8,7 @@ const injectedRtkApi = api
     endpoints: (build) => ({
       delegatesGetDelegatesV1: build.query<DelegatesGetDelegatesV1ApiResponse, DelegatesGetDelegatesV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/delegates`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/delegates`,
           params: {
             cursor: queryArg.cursor,
             label: queryArg.label,
@@ -21,7 +21,7 @@ const injectedRtkApi = api
       }),
       delegatesPostDelegateV1: build.mutation<DelegatesPostDelegateV1ApiResponse, DelegatesPostDelegateV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/delegates`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/delegates`,
           method: 'POST',
           body: queryArg.createDelegateDto,
         }),
@@ -29,7 +29,7 @@ const injectedRtkApi = api
       }),
       delegatesDeleteDelegateV1: build.mutation<DelegatesDeleteDelegateV1ApiResponse, DelegatesDeleteDelegateV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/delegates/${queryArg.delegateAddress}`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/delegates/${encodeURIComponent(String(queryArg.delegateAddress))}`,
           method: 'DELETE',
           body: queryArg.deleteDelegateDto,
         }),
@@ -37,7 +37,7 @@ const injectedRtkApi = api
       }),
       delegatesGetDelegatesV2: build.query<DelegatesGetDelegatesV2ApiResponse, DelegatesGetDelegatesV2ApiArg>({
         query: (queryArg) => ({
-          url: `/v2/chains/${queryArg.chainId}/delegates`,
+          url: `/v2/chains/${encodeURIComponent(String(queryArg.chainId))}/delegates`,
           params: {
             cursor: queryArg.cursor,
             label: queryArg.label,
@@ -50,7 +50,7 @@ const injectedRtkApi = api
       }),
       delegatesPostDelegateV2: build.mutation<DelegatesPostDelegateV2ApiResponse, DelegatesPostDelegateV2ApiArg>({
         query: (queryArg) => ({
-          url: `/v2/chains/${queryArg.chainId}/delegates`,
+          url: `/v2/chains/${encodeURIComponent(String(queryArg.chainId))}/delegates`,
           method: 'POST',
           body: queryArg.createDelegateDto,
         }),
@@ -58,7 +58,7 @@ const injectedRtkApi = api
       }),
       delegatesDeleteDelegateV2: build.mutation<DelegatesDeleteDelegateV2ApiResponse, DelegatesDeleteDelegateV2ApiArg>({
         query: (queryArg) => ({
-          url: `/v2/chains/${queryArg.chainId}/delegates/${queryArg.delegateAddress}`,
+          url: `/v2/chains/${encodeURIComponent(String(queryArg.chainId))}/delegates/${encodeURIComponent(String(queryArg.delegateAddress))}`,
           method: 'DELETE',
           body: queryArg.deleteDelegateV2Dto,
         }),
@@ -66,7 +66,7 @@ const injectedRtkApi = api
       }),
       delegatesGetDelegatesV3: build.query<DelegatesGetDelegatesV3ApiResponse, DelegatesGetDelegatesV3ApiArg>({
         query: (queryArg) => ({
-          url: `/v3/chains/${queryArg.chainId}/delegates`,
+          url: `/v3/chains/${encodeURIComponent(String(queryArg.chainId))}/delegates`,
           params: {
             cursor: queryArg.cursor,
             label: queryArg.label,
@@ -79,7 +79,7 @@ const injectedRtkApi = api
       }),
       delegatesPostDelegateV3: build.mutation<DelegatesPostDelegateV3ApiResponse, DelegatesPostDelegateV3ApiArg>({
         query: (queryArg) => ({
-          url: `/v3/chains/${queryArg.chainId}/delegates`,
+          url: `/v3/chains/${encodeURIComponent(String(queryArg.chainId))}/delegates`,
           method: 'POST',
           body: queryArg.createDelegateDto,
         }),
@@ -87,7 +87,7 @@ const injectedRtkApi = api
       }),
       delegatesUpdateDelegateV3: build.mutation<DelegatesUpdateDelegateV3ApiResponse, DelegatesUpdateDelegateV3ApiArg>({
         query: (queryArg) => ({
-          url: `/v3/chains/${queryArg.chainId}/delegates`,
+          url: `/v3/chains/${encodeURIComponent(String(queryArg.chainId))}/delegates`,
           method: 'PATCH',
           body: queryArg.updateDelegateV3Dto,
         }),
@@ -95,7 +95,7 @@ const injectedRtkApi = api
       }),
       delegatesDeleteDelegateV3: build.mutation<DelegatesDeleteDelegateV3ApiResponse, DelegatesDeleteDelegateV3ApiArg>({
         query: (queryArg) => ({
-          url: `/v3/chains/${queryArg.chainId}/delegates/${queryArg.delegateAddress}`,
+          url: `/v3/chains/${encodeURIComponent(String(queryArg.chainId))}/delegates/${encodeURIComponent(String(queryArg.delegateAddress))}`,
           method: 'DELETE',
           body: queryArg.deleteDelegateV3Dto,
         }),

@@ -17,7 +17,7 @@ const injectedRtkApi = api
         EntitlementsGetEntitlementsV1ApiResponse,
         EntitlementsGetEntitlementsV1ApiArg
       >({
-        query: (queryArg) => ({ url: `/v1/spaces/${queryArg.spaceId}/entitlements` }),
+        query: (queryArg) => ({ url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/entitlements` }),
         providesTags: ['entitlements'],
       }),
     }),

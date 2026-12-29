@@ -1,3 +1,4 @@
+import { isSafeTxHash } from '@safe-global/utils/utils/gatewayParams'
 import { router } from 'expo-router'
 import { cgwApi } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { stripEip155Prefix } from '@safe-global/utils/features/walletconnect/utils'
@@ -31,6 +32,10 @@ export const makeSwitchActiveChainByCaip2 =
 export const makeGetCallsStatus =
   (getState: GetState, dispatch: AppDispatch) =>
   async (chainId: string, id: string): Promise<GetCallsResult> => {
+    if (!isSafeTxHash(id)) {
+      throw new Error('Transaction not found')
+    }
+
     const numericChainId = stripEip155Prefix(chainId)
 
     let tx
