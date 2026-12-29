@@ -45,9 +45,9 @@ const REMOVE_GUARD_CALLS = [/setGuard/, /setModuleGuard/, /setFallbackHandler/]
 // A removal takes the token off, then allows setGuard, setModuleGuard and setFallbackHandler
 const REMOVAL_RULES = [
   /Removed/,
-  /Always allowed.*0xe19a9dd9/,
-  /Always allowed.*0xe068df37/,
-  /Always allowed.*0xf08a0323/,
+  /Change guard.*Allowed, so the guard can be taken off/,
+  /Change module guard.*Allowed, so the guard can be taken off/,
+  /Change fallback handler.*Allowed, so the guard can be taken off/,
 ]
 
 test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
