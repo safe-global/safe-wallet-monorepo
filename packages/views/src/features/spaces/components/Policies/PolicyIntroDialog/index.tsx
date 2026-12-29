@@ -38,6 +38,37 @@ export interface PolicyIntroDialogProps {
   testId: string
 }
 
+const AcknowledgementBox = ({
+  acknowledgement,
+  isAcknowledged,
+  onAcknowledgedChange,
+}: {
+  acknowledgement: PolicyIntroAcknowledgement
+  isAcknowledged: boolean
+  onAcknowledgedChange: (isAcknowledged: boolean) => void
+}): ReactElement => {
+  const checkboxId = useId()
+  const labelId = useId()
+
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-border p-3">
+      {acknowledgement.summary}
+      <label htmlFor={checkboxId} className="flex cursor-pointer items-start gap-3 px-1">
+        <Checkbox
+          id={checkboxId}
+          aria-labelledby={labelId}
+          checked={isAcknowledged}
+          onCheckedChange={(checked) => onAcknowledgedChange(checked === true)}
+          className="mt-0.5"
+        />
+        <Typography id={labelId} variant="paragraph-small">
+          {acknowledgement.label}
+        </Typography>
+      </label>
+    </div>
+  )
+}
+
 const PolicyIntroDialog = ({
   open,
   onOpenChange,
@@ -53,8 +84,6 @@ const PolicyIntroDialog = ({
   testId,
 }: PolicyIntroDialogProps): ReactElement => {
   const proceedRef = useRef<HTMLButtonElement>(null)
-  const checkboxId = useId()
-  const acknowledgementLabelId = useId()
   const [isAcknowledged, setIsAcknowledged] = useState(false)
 
   const changeOpen = (next: boolean) => {
@@ -71,7 +100,12 @@ const PolicyIntroDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
-      <DialogContent size="xs" initialFocus={acknowledgement ? false : proceedRef} data-testid={testId}>
+      <DialogContent
+        size="xs"
+        className="flex max-h-[calc(100dvh-2rem)] flex-col"
+        initialFocus={acknowledgement ? false : proceedRef}
+        data-testid={testId}
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2.5 text-xl leading-6 font-semibold">
             {title}
@@ -88,7 +122,7 @@ const PolicyIntroDialog = ({
           </DialogTitle>
         </DialogHeader>
 
-        <div className="flex flex-col gap-5 px-5 pb-5">
+        <div className="flex min-h-0 flex-col gap-5 overflow-y-auto px-5 pb-5">
           {description && (
             <DialogDescription className="text-base leading-6 text-secondary-foreground">
               {description}
@@ -113,21 +147,11 @@ const PolicyIntroDialog = ({
             </ul>
 
             {acknowledgement && (
-              <div className="flex flex-col gap-3 rounded-lg border border-border p-3">
-                {acknowledgement.summary}
-                <label htmlFor={checkboxId} className="flex cursor-pointer items-start gap-3 px-1">
-                  <Checkbox
-                    id={checkboxId}
-                    aria-labelledby={acknowledgementLabelId}
-                    checked={isAcknowledged}
-                    onCheckedChange={(checked) => setIsAcknowledged(checked === true)}
-                    className="mt-0.5"
-                  />
-                  <Typography id={acknowledgementLabelId} variant="paragraph-small">
-                    {acknowledgement.label}
-                  </Typography>
-                </label>
-              </div>
+              <AcknowledgementBox
+                acknowledgement={acknowledgement}
+                isAcknowledged={isAcknowledged}
+                onAcknowledgedChange={setIsAcknowledged}
+              />
             )}
 
             <Button

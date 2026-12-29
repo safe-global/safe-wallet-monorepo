@@ -6,6 +6,7 @@ import { Badge } from '@safe-global/views/components/ui/badge'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import type { PolicyIntroAcknowledgement } from '@safe-global/views/features/spaces/components/Policies/PolicyIntroDialog'
 import { BlockedBadge } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/BlockedBadge'
+import { REVIEW_FALLBACK_LABEL } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 
 const ConsequenceRow = ({
   title,
@@ -32,7 +33,7 @@ const ConsequenceRow = ({
 export const RECIPIENT_ALLOWLIST_ACKNOWLEDGEMENT: PolicyIntroAcknowledgement = {
   summary: (
     <div className="flex flex-col gap-2">
-      <ConsequenceRow title="Every other action" badge={<BlockedBadge />} />
+      <ConsequenceRow title={REVIEW_FALLBACK_LABEL} badge={<BlockedBadge />} />
       <ConsequenceRow
         title="Signing messages"
         detail="Offchain and onchain"
