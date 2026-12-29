@@ -1,4 +1,3 @@
-import React from 'react'
 import Svg, { Path, Rect, Defs, G, ClipPath } from 'react-native-svg'
 
 export const LedgerIcon = () => (

@@ -1,11 +1,10 @@
-import React from 'react'
 import { Text, YStack, H2, ScrollView, View, XStack } from 'tamagui'
 import { SafeButton } from '@/src/components/SafeButton'
 import { StyleSheet } from 'react-native'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 import { Badge } from '@/src/components/Badge'
 import { LinearGradient } from 'expo-linear-gradient'
-import { NotImportedKey } from '../helpers/transforms'
+import type { NotImportedKey } from '../helpers/transforms'
 import { Identicon } from '@/src/components/Identicon'
 import { Container } from '@/src/components/Container'
 import { InfoSheet } from '@/src/components/InfoSheet'
@@ -38,12 +37,12 @@ export const ImportSuccessScreenView = ({
 
               <YStack margin="$4" width="100%" alignItems="center" gap="$4">
                 {/* Title */}
-                <H2 fontWeight={'600'} textAlign="center">
+                <H2 fontWeight="600" textAlign="center">
                   Import complete!
                 </H2>
 
                 {/* Subtitle */}
-                <Text fontSize="$4" textAlign="center" marginHorizontal={'$4'} color="$colorSecondary">
+                <Text fontSize="$4" textAlign="center" marginHorizontal="$4" color="$colorSecondary">
                   {notImportedKeys.length > 0
                     ? "Your data has been successfully imported. However, some signers are not associated with your Safe accounts and won't be added"
                     : 'Your accounts, signers, and contacts are ready to use.'}
@@ -54,7 +53,7 @@ export const ImportSuccessScreenView = ({
                   <YStack width="100%" gap="$3" marginTop="$4" paddingHorizontal="$2">
                     <InfoSheet info="Those keys were not associated with any Safe account from your import.">
                       <XStack alignItems="center" justifyContent="center" gap="$2">
-                        <SafeFontIcon size={16} name={'info'} color="$colorSecondary" />
+                        <SafeFontIcon size={16} name="info" color="$colorSecondary" />
                         <Text fontWeight="500" color="$colorSecondary">
                           Why did it happen?
                         </Text>

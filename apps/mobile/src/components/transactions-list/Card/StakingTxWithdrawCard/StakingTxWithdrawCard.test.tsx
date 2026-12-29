@@ -1,7 +1,6 @@
-import React from 'react'
 import { render, fireEvent } from '@/src/tests/test-utils'
 import { StakingTxWithdrawCard } from './StakingTxWithdrawCard'
-import { NativeStakingWithdrawTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { NativeStakingWithdrawTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 const mockInfo: NativeStakingWithdrawTransactionInfo = {
   type: 'NativeStakingWithdraw',

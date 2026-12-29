@@ -4,9 +4,8 @@ import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 
 import { useGetPayFromSafeFeePreviewQuery } from '@/store/api/gateway'
 import { toSupportedFiatCode } from '@/store/api/gateway/payFromSafeFeePreview'
-import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
 import { isPayFromSafeAvailable } from '../utils/isPayFromSafeAvailable'
+import useCurrency from '@/hooks/useCurrency'
 
 type Args = {
   enabled: boolean
@@ -17,6 +16,9 @@ type Args = {
   numberSignatures: number
 }
 
+const isEligible = ({ enabled, chain, numberSignatures }: Args): boolean =>
+  enabled && isPayFromSafeAvailable(chain) && numberSignatures > 0
+
 /**
  * Thin wrapper around `useGetPayFromSafeFeePreviewQuery` that centralises the arg shape and the
  * eligibility gate. RTK Query dedupes identical args across consumers, so calling this from
@@ -25,11 +27,12 @@ type Args = {
  * Skipped entirely on chains without a RELAY_FEE relayer — the CGW rejects every preview
  * there, so no `enabled` flag from a caller can override the capability gate.
  */
-export const usePayFromSafeFeePreview = ({ enabled, safeTx, chain, safeAddress, gasToken, numberSignatures }: Args) => {
-  const currency = useAppSelector(selectCurrency)
+export const usePayFromSafeFeePreview = (args: Args) => {
+  const { safeTx, chain, safeAddress, gasToken, numberSignatures } = args
+  const currency = useCurrency()
 
   return useGetPayFromSafeFeePreviewQuery(
-    enabled && isPayFromSafeAvailable(chain) && chain && safeTx && safeAddress && gasToken && numberSignatures > 0
+    isEligible(args) && currency && chain && safeTx && safeAddress && gasToken
       ? {
           chainId: chain.chainId,
           safeAddress,

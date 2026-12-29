@@ -41,7 +41,7 @@ import type {
   SwapOwner,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
-import { HistoryTransactionItems, PendingTransactionItems } from '@safe-global/store/gateway/types'
+import type { HistoryTransactionItems, PendingTransactionItems } from '@safe-global/store/gateway/types'
 
 type TransactionInfo = Transaction['txInfo']
 export type SettingsChangeSwapOwner = SettingsChangeTransaction & { settingsInfo: SwapOwner }

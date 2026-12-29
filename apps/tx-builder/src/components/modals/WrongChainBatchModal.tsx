@@ -27,7 +27,7 @@ const WrongChainBatchModal = ({ onClick, onClose, fileChainId }: WrongChainBatch
             This batch is from another Chain
             {fileChainId ? ` (${fileChainId})` : ''}!
           </Text>
-          <StyleButtonContainer display="flex" alignItems="center" justifyContent="center" maxWidth={'450px'}>
+          <StyleButtonContainer display="flex" alignItems="center" justifyContent="center" maxWidth="450px">
             <Button type="button" onClick={onClick}>
               Ok, I understand
             </Button>

@@ -1,5 +1,5 @@
 import CheckBalance from '@/features/counterfactual/public/components/CheckBalance'
-import React, { type ReactElement } from 'react'
+import { type ReactElement } from 'react'
 import { Card } from '@safe-global/views/components/ui/card'
 import { Skeleton } from '@safe-global/views/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'

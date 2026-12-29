@@ -1,6 +1,5 @@
-import React from 'react'
 import { Text, View, XStack, YStack } from 'tamagui'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { Logo } from '@/src/components/Logo'
 
 function NetworkRow({ chain }: { chain: Chain }) {

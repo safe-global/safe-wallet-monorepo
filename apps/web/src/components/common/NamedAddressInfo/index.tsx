@@ -27,10 +27,12 @@ export function useAddressName(
   name?: string | null,
   customAvatar?: string | null,
   noContractName?: boolean,
+  addressChainId?: string,
 ) {
   const chainId = useChainId()
   const safeAddress = useSafeAddress()
-  const displayName = sameAddress(address, safeAddress) ? THIS_SAFE_ACCOUNT : name
+  const isCurrentChain = !addressChainId || addressChainId === chainId
+  const displayName = isCurrentChain && sameAddress(address, safeAddress) ? THIS_SAFE_ACCOUNT : name
   const shouldFetchContract = !noContractName && !displayName && address && isAddress(address)
   const isContract = useIsContractAddress(shouldFetchContract ? address : undefined)
 
@@ -69,7 +71,13 @@ const NamedAddressInfo = ({
   showName,
   ...props
 }: NamedAddressInfoProps) => {
-  const { name: finalName, logoUri: finalAvatar } = useAddressName(address, name, customAvatar, noContractName)
+  const { name: finalName, logoUri: finalAvatar } = useAddressName(
+    address,
+    name,
+    customAvatar,
+    noContractName,
+    props.chainId,
+  )
 
   return <EthHashInfo address={address} name={finalName} customAvatar={finalAvatar} showName={showName} {...props} />
 }

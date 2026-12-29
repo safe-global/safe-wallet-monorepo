@@ -1,7 +1,8 @@
-import { ReactElement } from 'react'
-import MUITooltip, { TooltipProps as TooltipPropsMui } from '@mui/material/Tooltip'
+import type { ReactElement } from 'react'
+import type { TooltipProps as TooltipPropsMui } from '@mui/material/Tooltip'
+import MUITooltip from '@mui/material/Tooltip'
 import { styled, alpha, type Theme } from '@mui/material/styles'
-import { PaletteColor } from '@mui/material/styles/createPalette'
+import type { PaletteColor } from '@mui/material/styles/createPalette'
 
 type SizeType = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
 

@@ -1,4 +1,5 @@
-import { FETCH_STATUS, type TenderlySimulation } from '@safe-global/utils/components/tx/security/tenderly/types'
+import type { FETCH_STATUS } from '@safe-global/utils/components/tx/security/tenderly/types'
+import { type TenderlySimulation } from '@safe-global/utils/components/tx/security/tenderly/types'
 import type { SimulationTxParams } from '@safe-global/utils/components/tx/security/tenderly/utils'
 
 export type UseSimulationReturn =

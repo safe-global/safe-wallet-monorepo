@@ -1,4 +1,5 @@
-import { Control, Controller, FieldValues, FieldPath, PathValue } from 'react-hook-form'
+import type { Control, FieldValues, FieldPath, PathValue } from 'react-hook-form'
+import { Controller } from 'react-hook-form'
 
 export interface SelectItem {
   id: string
@@ -18,7 +19,8 @@ import AddressContractField from './AddressContractField'
 import SelectContractField from './SelectContractField'
 import TextareaContractField from './TextareaContractField'
 import TextContractField from './TextContractField'
-import validateField, { ValidationFunction } from '../validations/validateField'
+import type { ValidationFunction } from '../validations/validateField'
+import validateField from '../validations/validateField'
 
 const CUSTOM_DEFAULT_VALUES: CustomDefaultValueTypes = {
   [BOOLEAN_FIELD_TYPE]: 'true',

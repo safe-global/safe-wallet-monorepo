@@ -9,7 +9,6 @@ import { flatten, isEmpty } from 'lodash'
 
 /**
  * Hook to manage the renewal of notifications
- * @param shouldShowRenewalNotification a boolean to determine if the renewal notification should be shown
  * @returns an object containing the safes for renewal, the number of chains for renewal, the number of safes for renewal,
  * the renewNotifications function and a boolean indicating if a renewal is needed
  */
@@ -22,9 +21,6 @@ export const useNotificationsRenewal = () => {
 
   /**
    * Function to check if a renewal is needed for a specific Safe based on the locally stored token version
-   * @param chainId the chainId of the Safe
-   * @param safeAddress the address of the Safe
-   * @returns a boolean indicating if a renewal is needed
    */
   const checkIsRenewalNeeded = useCallback(
     (chainId: string, safeAddress: string) =>

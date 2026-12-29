@@ -23,12 +23,13 @@ export interface LegacyDataStructure {
   }[]
 }
 
-import { AppDispatch } from '@/src/store'
+import type { AppDispatch } from '@/src/store'
 import { addSafe as _addSafe } from '@/src/store/safesSlice'
 import { addSignerWithEffects } from '@/src/store/signerThunks'
-import { addContact as _addContact, addContacts, Contact } from '@/src/store/addressBookSlice'
-import { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
-import { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { Contact } from '@/src/store/addressBookSlice'
+import { addContact as _addContact, addContacts } from '@/src/store/addressBookSlice'
+import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
+import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { additionalSafesRtkApi } from '@safe-global/store/gateway/safes'
 import { storePrivateKey } from '@/src/hooks/useSign/useSign'
 import Logger from '@/src/utils/logger'

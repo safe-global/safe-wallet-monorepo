@@ -1,6 +1,6 @@
-import { RootState } from '@/src/store'
-import { MiddlewareAPI, Dispatch } from 'redux'
-import { Strategy, ActionWithPayload } from '@/src/store/utils/strategy/Strategy'
+import type { RootState } from '@/src/store'
+import type { MiddlewareAPI, Dispatch } from 'redux'
+import type { Strategy, ActionWithPayload } from '@/src/store/utils/strategy/Strategy'
 import { trackEvent } from '@/src/services/analytics'
 import { selectTotalContactCount } from '@/src/store/addressBookSlice'
 import {

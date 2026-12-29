@@ -1,4 +1,3 @@
-import React from 'react'
 import { Text } from 'tamagui'
 import { DdRum } from 'expo-datadog'
 import { render, fireEvent } from '@/src/tests/test-utils'

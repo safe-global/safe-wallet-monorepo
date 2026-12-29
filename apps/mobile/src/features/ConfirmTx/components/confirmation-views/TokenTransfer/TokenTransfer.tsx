@@ -1,18 +1,17 @@
-import React from 'react'
 import { Container } from '@/src/components/Container'
 import { View, YStack, Text, H3 } from 'tamagui'
 import { Logo } from '@/src/components/Logo'
 import { TransactionHeader } from '../../TransactionHeader'
-import {
+import type {
   MultisigExecutionDetails,
   TransferTransactionInfo,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { useTokenDetails } from '@/src/hooks/useTokenDetails'
 import { useAppSelector } from '@/src/store/hooks'
 import { selectChainById } from '@/src/store/chains'
-import { RootState } from '@/src/store'
+import type { RootState } from '@/src/store'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
-import { Address } from '@/src/types/address'
+import type { Address } from '@/src/types/address'
 import { TokenAmount } from '@/src/components/TokenAmount'
 import { ParametersButton } from '@/src/components/ParametersButton'
 import { HashDisplay } from '@/src/components/HashDisplay'

@@ -1,9 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useState, PropsWithChildren } from 'react'
+import type { PropsWithChildren } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { getAddress } from 'ethers'
 import { useTransactions } from './transactionsContext'
 import StorageManager from '../lib/storage'
-import { Batch, BatchFile, BatchTransaction, ProposedTransaction } from '../typings/models'
-import { ChainInfo, SafeInfo } from '@safe-global/safe-apps-sdk'
+import type { Batch, BatchFile, BatchTransaction, ProposedTransaction } from '../typings/models'
+import type { ChainInfo, SafeInfo } from '@safe-global/safe-apps-sdk'
 import { encodeToHexData } from '../utils'
 import { addChecksum, validateChecksum } from '../lib/checksum'
 import { useNetwork } from './networkContext'
@@ -44,7 +45,9 @@ const validateTransactionsInBatch = (batch: BatchFile) => {
 export const TransactionLibraryContext = createContext<TransactionLibraryContextProps | null>(null)
 
 const loadBatches = async (chainInfo: ChainInfo | undefined): Promise<Batch[]> => {
-  if (!chainInfo) return []
+  if (!chainInfo) {
+    return []
+  }
 
   const batchesRecords = await StorageManager.getBatches()
   const batches: Batch[] = Object.keys(batchesRecords)

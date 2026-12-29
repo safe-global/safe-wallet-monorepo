@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { ChainsDisplay } from '@/src/components/ChainsDisplay'
 import { mockedChains } from '@/src/store/constants'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 
 const meta: Meta<typeof ChainsDisplay> = {
   title: 'ChainsDisplay',

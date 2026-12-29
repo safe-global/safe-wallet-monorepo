@@ -52,7 +52,7 @@ export const mockProposerDto = (overrides: Partial<ActivePolicyDto> = {}): Activ
 })
 
 const POLICY_CONTRACTS = {
-  policyContract: '0x25DDa3b8974a10E93ca188F9C149A42F938Bd187',
+  policyContract: '0x53B8Cf91c70dCE1C0F3D60d579440f4d60C62587',
   safePolicyGuard: '0x5202B1ebE100812437d47eae769e155945fbba6a',
 }
 
@@ -71,6 +71,7 @@ export const mockErc20TransferDto = (overrides: Partial<ActivePolicyDto> = {}): 
   safe: MOCK_SAFES.treasury,
   data: {
     tokenAddress: MOCK_TOKENS.usdc.address,
+    tokenMetadata: mockUsdcMetadata(),
     recipients: [
       { account: MOCK_ADDRESSES.alice, permission: 'ALWAYS' },
       { account: MOCK_ADDRESSES.bob, permission: 'ONCE' },
@@ -96,10 +97,24 @@ export const mockNativeTransferDto = (
   ...overrides,
 })
 
-/** The allowlist is active, but spending limits are not covered. */
+/** The `setGuard` rule an applied removal leaves until the guard comes off. */
+export const mockGuardExitDto = (overrides: Partial<ActivePolicyDto> = {}): ActivePolicyDto => ({
+  type: 'allow',
+  enforcement: {
+    via: 'guard',
+    guards: GUARD_SLOTS,
+    access: { target: MOCK_SAFES.treasury.address, selector: '0xe19a9dd9', operation: 'CALL' },
+  },
+  enabled: true,
+  safe: MOCK_SAFES.treasury,
+  data: {},
+  ...overrides,
+})
+
+/** The module slot is empty, so the allowlist reads "Partially enforced" and spending limits are not covered. */
 export const TRANSACTION_GUARD_ONLY: GuardSlotsDto = { transactionGuard: POLICY_CONTRACTS }
 
-/** The transaction slot is empty, so the allowlist reads "Not enforced" despite the module slot. */
+/** The transaction slot is empty, so the allowlist reads "Partially enforced" and the owners are not checked. */
 export const MODULE_GUARD_ONLY: GuardSlotsDto = { moduleGuard: POLICY_CONTRACTS }
 
 const withGuards = (dto: ActivePolicyDto, guards: GuardSlotsDto): ActivePolicyDto =>
@@ -117,6 +132,7 @@ export const mockTreasuryAllowlistDtos = (guards: GuardSlotsDto = GUARD_SLOTS): 
       },
       data: {
         tokenAddress: MOCK_TOKENS.usdt.address,
+        tokenMetadata: mockUsdtMetadata(),
         recipients: [{ account: MOCK_ADDRESSES.alice, permission: 'ALWAYS' }],
       },
     }),
@@ -131,5 +147,15 @@ export const mockUsdcMetadata = (): Erc20TokenMetadataDto => ({
   decimals: MOCK_TOKENS.usdc.decimals,
   logoUri: MOCK_TOKENS.usdc.logoUri,
   name: 'USD Coin',
+  trusted: true,
+})
+
+export const mockUsdtMetadata = (): Erc20TokenMetadataDto => ({
+  type: 'ERC20',
+  address: MOCK_TOKENS.usdt.address,
+  symbol: MOCK_TOKENS.usdt.symbol,
+  decimals: MOCK_TOKENS.usdt.decimals,
+  logoUri: MOCK_TOKENS.usdt.logoUri,
+  name: 'Tether USD',
   trusted: true,
 })

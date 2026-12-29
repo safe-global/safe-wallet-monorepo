@@ -1,14 +1,15 @@
 import React from 'react'
 import { View as RCView, StyleSheet } from 'react-native'
 import { View } from 'tamagui'
-import { BottomSheetBackgroundProps, useBottomSheet } from '@gorhom/bottom-sheet'
+import type { BottomSheetBackgroundProps } from '@gorhom/bottom-sheet'
+import { useBottomSheet } from '@gorhom/bottom-sheet'
 import { BlurView } from 'expo-blur'
 import { useRouter } from 'expo-router'
 
 const BackgroundComponent = React.memo(({ style }: BottomSheetBackgroundProps) => {
   return (
     <RCView style={style}>
-      <View flex={1} backgroundColor="$backgroundSheet" borderRadius={'$7'}></View>
+      <View flex={1} backgroundColor="$backgroundSheet" borderRadius="$7"></View>
     </RCView>
   )
 })
@@ -33,7 +34,7 @@ const BackdropComponent = React.memo(({ shouldNavigateBack = true }: { shouldNav
       width="100%"
       height="100%"
     >
-      <BlurView style={styles.absolute} intensity={100} tint={'dark'} />
+      <BlurView style={styles.absolute} intensity={100} tint="dark" />
     </View>
   )
 })

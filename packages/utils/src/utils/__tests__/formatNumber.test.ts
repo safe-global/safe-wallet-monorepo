@@ -3,6 +3,7 @@ import {
   formatAmount,
   formatCurrency,
   formatCurrencyPrecise,
+  formatCurrencyExact,
   formatCurrencyMinimal,
   percentageOfTotal,
 } from '@safe-global/utils/utils/formatNumber'
@@ -148,6 +149,27 @@ describe('formatNumber', () => {
 
     it('does not apply the "<" prefix to negative tiny values', () => {
       expect(formatCurrencyMinimal(-0.001, 'USD')).not.toMatch(/^</)
+    })
+  })
+
+  describe('formatCurrencyExact', () => {
+    it('keeps every digit of a decimal string', () => {
+      expect(formatCurrencyExact('9007199254740993.01', 'USD')).toBe('$9,007,199,254,740,993.01')
+    })
+
+    it('formats without a space after the symbol', () => {
+      expect(formatCurrencyExact('1234', 'USD')).toBe('$1,234.00')
+      expect(formatCurrencyExact(1234, 'EUR')).toBe('€1,234.00')
+    })
+
+    it('signs a change when asked', () => {
+      expect(formatCurrencyExact('1200', 'USD', true)).toBe('+$1,200.00')
+      expect(formatCurrencyExact('-1200', 'USD', true)).toBe('-$1,200.00')
+      expect(formatCurrencyExact('0', 'USD', true)).toBe('$0.00')
+    })
+
+    it('returns NaN for a value that is not numeric', () => {
+      expect(formatCurrencyExact('abc', 'USD')).toBe('NaN')
     })
   })
 

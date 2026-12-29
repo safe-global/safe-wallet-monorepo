@@ -5,12 +5,12 @@ import { NetworkRow } from '@/src/components/NetworkRow'
 import { formatCurrency } from '@safe-global/utils/utils/formatNumber'
 import { formatDurationFromMilliseconds } from '@safe-global/utils/utils/formatters'
 import { Text, View } from 'tamagui'
-import {
+import type {
   NativeStakingDepositTransactionInfo,
   NativeStakingValidatorsExitTransactionInfo,
   TransactionData,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { ListTableItem } from '../../ListTable'
+import type { ListTableItem } from '../../ListTable'
 import { ValidatorStatus } from '@/src/components/ValidatorStatus'
 import { ValidatorRow } from '@/src/components/ValidatorRow'
 

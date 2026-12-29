@@ -54,13 +54,6 @@
   padding-right: var(--space-1);
 }
 
-.tokenLockIcon {
-  width: 14px;
-  height: 14px;
-  margin-left: 2px;
-  color: var(--color-text-secondary);
-}
-
 .selectorPopoverPaperGasToken {
   width: 102px;
 }
@@ -132,12 +125,6 @@
   width: auto;
   gap: var(--space-1);
   white-space: nowrap;
-}
-
-.lockIcon {
-  width: 14px;
-  height: 14px;
-  color: var(--color-text-secondary);
 }
 
 .rows {

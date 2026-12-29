@@ -1,4 +1,3 @@
-import React from 'react'
 import { router } from 'expo-router'
 import { render, screen, fireEvent } from '@/src/tests/test-utils'
 import { TxActionsList } from './TxActionsList'

@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { Text } from 'react-native'
 import { fireEvent } from '@testing-library/react-native'
 import { render } from '@/src/tests/test-utils'

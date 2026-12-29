@@ -120,7 +120,7 @@ export const LedgerAddressesContainer = () => {
 
   if (isInitialLoading) {
     return (
-      <View flex={1} justifyContent="center" alignItems="center" marginBottom={'$10'}>
+      <View flex={1} justifyContent="center" alignItems="center" marginBottom="$10">
         <LedgerProgress title="Loading addresses..." description={`Retrieving addresses from your ${deviceLabel}`} />
       </View>
     )
@@ -159,15 +159,15 @@ export const LedgerAddressesContainer = () => {
     <View>
       <SectionTitle
         title={TITLE}
-        paddingHorizontal={'$0'}
+        paddingHorizontal="$0"
         description={`Select one or more addresses derived from your ${deviceLabel}. Make sure they are signers of the selected Safe account.`}
       />
 
       {/* Derivation Path Selector */}
       <View backgroundColor="$backgroundDark" borderRadius="$3" marginTop="$4" marginBottom="$4">
         <View
-          backgroundColor={'$background'}
-          borderRadius={'$3'}
+          backgroundColor="$background"
+          borderRadius="$3"
           paddingHorizontal="$3"
           paddingVertical="$3"
           flexDirection="row"
@@ -192,7 +192,7 @@ export const LedgerAddressesContainer = () => {
               <Text color="$colorSecondary" fontSize="$3">
                 {DERIVATION_PATH_OPTIONS.find((o) => o.id === derivationPathType)?.title || 'Ledger Live'}
               </Text>
-              <Icon name={'chevron-down'} color="$colorSecondary" />
+              <Icon name="chevron-down" color="$colorSecondary" />
             </View>
           </FloatingMenu>
         </View>
@@ -243,7 +243,7 @@ export const LedgerAddressesContainer = () => {
           keyExtractor={(item) => item.address}
           ListHeaderComponent={renderListHeader}
           ListFooterComponent={renderListFooter}
-          ListEmptyComponent={addresses.length === 0 ? renderEmptyState : null}
+          ListEmptyComponent={addresses.length === 0 ? renderEmptyState : undefined}
           contentContainerStyle={{ paddingHorizontal: getTokenValue('$4') }}
           showsVerticalScrollIndicator={false}
         />

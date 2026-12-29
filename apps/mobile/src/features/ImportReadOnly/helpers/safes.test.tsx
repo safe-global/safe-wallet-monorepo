@@ -1,5 +1,5 @@
 import { extractSignersFromSafes, extractChainsFromSafes } from './safes'
-import { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
+import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 
 describe('extractSignersFromSafes', () => {
   it('should extract signers from safes', () => {

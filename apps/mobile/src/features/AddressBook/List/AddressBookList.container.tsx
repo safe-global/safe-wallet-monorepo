@@ -1,10 +1,10 @@
-import React, { useCallback, useState, useMemo, useEffect } from 'react'
+import { useCallback, useState, useMemo, useEffect } from 'react'
 import { router } from 'expo-router'
 
 import { useAppSelector } from '@/src/store/hooks'
 import { AddressBookListView } from './components/AddressBookListView'
 import { selectAllContacts } from '@/src/store/addressBookSlice'
-import { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { trackEvent } from '@/src/services/analytics'
 import { createAddressBookScreenVisitEvent } from '@/src/services/analytics/events/addressBook'
 

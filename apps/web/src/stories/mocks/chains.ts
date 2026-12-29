@@ -23,6 +23,8 @@ export const DEFAULT_FEATURES: Required<FeatureFlags> = {
   policyRecipientAllowlist: false,
   spaceAuditLog: false,
   spaceOnboardingSurvey: false,
+  workspaceNotes: false,
+  outgoingTransfersFilter: false,
 }
 
 /**
@@ -44,6 +46,8 @@ const FEATURE_MAP: Record<keyof FeatureFlags, string> = {
   policyRecipientAllowlist: 'POLICY_RECIPIENT_ALLOWLIST',
   spaceAuditLog: 'SPACE_AUDIT_LOG',
   spaceOnboardingSurvey: 'SPACE_ONBOARDING_SURVEY',
+  workspaceNotes: 'WORKSPACE_NOTES',
+  outgoingTransfersFilter: 'OUTGOING_TRANSFERS_FILTER',
 }
 
 /**
@@ -83,7 +87,9 @@ export function createChainData(features: FeatureFlags = {}, baseChain: Chain = 
   // Filter chain features: keep enabled ones and remove always-disabled ones
   chainData.features = chainData.features.filter((f: string) => {
     // Always remove complex features
-    if (ALWAYS_DISABLED_FEATURES.includes(f)) return false
+    if (ALWAYS_DISABLED_FEATURES.includes(f)) {
+      return false
+    }
 
     // Check if this feature is in our map
     const configKey = Object.entries(FEATURE_MAP).find(([, value]) => value === f)?.[0]
@@ -123,7 +129,9 @@ const SEPOLIA_CHAIN_ID = '11155111'
 const SEPOLIA_FEATURES = ['policyRecipientAllowlist', 'spaceOnboardingSurvey'] as const
 
 const withSepoliaFeatures = (chain: Chain, features: FeatureFlags): Chain => {
-  if (chain.chainId !== SEPOLIA_CHAIN_ID) return chain
+  if (chain.chainId !== SEPOLIA_CHAIN_ID) {
+    return chain
+  }
   const added = SEPOLIA_FEATURES.filter((flag) => features[flag])
     .map((flag) => FEATURE_MAP[flag])
     .filter((feature) => !chain.features.includes(feature))

@@ -1,10 +1,13 @@
+import { tz } from '@date-fns/tz'
 import {
   differenceInHours,
   differenceInMinutes,
   differenceInMonths,
   format,
   formatDistanceToNow,
+  formatDuration,
   formatRelative,
+  intervalToDuration,
 } from 'date-fns'
 import { maybePlural } from './formatters'
 
@@ -27,7 +30,9 @@ export const formatWithSchema = (timestamp: number, schema: string): string => f
 export const formatDate = (timestamp: number): string => formatWithSchema(timestamp, 'MMM d, yyyy')
 
 export const parseTimestamp = (value: string | null | undefined): number | null => {
-  if (!value) return null
+  if (!value) {
+    return null
+  }
   const timestamp = new Date(value).getTime()
   return Number.isFinite(timestamp) ? timestamp : null
 }
@@ -38,20 +43,50 @@ export const formatDateTime = (timestamp: number): string => formatWithSchema(ti
 
 export const formatTimeInWords = (timestamp: number): string => formatDistanceToNow(timestamp, { addSuffix: true })
 
+// Chain time is UTC; the viewer's zone would misstate it.
+export const IN_UTC = { in: tz('UTC') }
+
+export const MS_PER_SECOND = 1_000
+
+/** `Jun 24, 2026`, in UTC. Takes unix SECONDS. */
+export const formatUtcDate = (seconds: number): string => format(seconds * MS_PER_SECOND, 'MMM d, yyyy', IN_UTC)
+
+/** `Jun 24, 03:35 UTC`. Takes unix SECONDS. */
+export const formatUtcDayTime = (seconds: number): string =>
+  `${format(seconds * MS_PER_SECOND, 'MMM d, HH:mm', IN_UTC)} UTC`
+
+/** `Jun 24, 2026 · 03:35 UTC`. Takes unix SECONDS. */
+export const formatUtcDateTime = (seconds: number): string =>
+  `${format(seconds * MS_PER_SECOND, 'MMM d, yyyy · HH:mm', IN_UTC)} UTC`
+
+/** `23 hours 59 minutes`, `9 minutes`, or `less than a minute` once under a minute or past. Takes unix SECONDS. */
+export const formatTimeUntil = (until: number, nowMs: number): string =>
+  formatDuration(intervalToDuration({ start: nowMs, end: Math.max(nowMs, until * MS_PER_SECOND) }, IN_UTC), {
+    format: ['days', 'hours', 'minutes'],
+  }) || 'less than a minute'
+
 /**
  * Short relative time for tight spaces, e.g. "5h ago", "3d ago", "11mo ago".
  * The longest value ("11mo ago") fits a 64px column at text-sm. Future times read as "Just now".
  */
 export const formatShortTimeAgo = (timestamp: number, now: number = Date.now()): string => {
   const minutes = differenceInMinutes(now, timestamp)
-  if (minutes < 1) return 'Just now'
-  if (minutes < 60) return `${minutes}m ago`
+  if (minutes < 1) {
+    return 'Just now'
+  }
+  if (minutes < 60) {
+    return `${minutes}m ago`
+  }
 
   const hours = differenceInHours(now, timestamp)
-  if (hours < 24) return `${hours}h ago`
+  if (hours < 24) {
+    return `${hours}h ago`
+  }
 
   const months = differenceInMonths(now, timestamp)
-  if (months < 1) return `${Math.floor(hours / 24)}d ago`
+  if (months < 1) {
+    return `${Math.floor(hours / 24)}d ago`
+  }
 
   // Years come from months, so the two never disagree at month end
   return months < 12 ? `${months}mo ago` : `${Math.floor(months / 12)}y ago`

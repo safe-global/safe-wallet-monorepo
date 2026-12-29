@@ -2,11 +2,10 @@ import { SafeListItem } from '@/src/components/SafeListItem'
 import { Text, Theme, View } from 'tamagui'
 import { ellipsis } from '@/src/utils/formatters'
 import { TokenIcon } from '@/src/components/TokenIcon'
-import React from 'react'
-import { BridgeAndSwapTransactionInfo, Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { BridgeAndSwapTransactionInfo, Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { formatUnits } from 'ethers'
 import { ChainIndicator } from '@/src/components/ChainIndicator'
-import { SafeListItemProps } from '@/src/components/SafeListItem/SafeListItem'
+import type { SafeListItemProps } from '@/src/components/SafeListItem/SafeListItem'
 
 type TxBridgeCardProps = {
   txInfo: BridgeAndSwapTransactionInfo

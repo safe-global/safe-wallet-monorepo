@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react'
 import { router } from 'expo-router'
-import { ExecutionMethod } from '@/src/features/HowToExecuteSheet/types'
-import { FeeParams } from '@/src/hooks/useFeeParams/useFeeParams'
-import { Signer } from '@/src/store/signersSlice'
+import type { ExecutionMethod } from '@/src/features/HowToExecuteSheet/types'
+import type { FeeParams } from '@/src/hooks/useFeeParams/useFeeParams'
+import type { Signer } from '@/src/store/signersSlice'
 import {
   buildRouteParams,
   determineExecutionPath,

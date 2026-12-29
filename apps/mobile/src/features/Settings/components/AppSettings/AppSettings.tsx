@@ -3,7 +3,7 @@ import { SafeListItem } from '@/src/components/SafeListItem'
 import { SafeFontIcon as Icon } from '@/src/components/SafeFontIcon/SafeFontIcon'
 import { Pressable } from 'react-native'
 import { type SettingsSection } from './AppSettings.types'
-import { IconName } from '@/src/types/iconTypes'
+import type { IconName } from '@/src/types/iconTypes'
 import { LargeHeaderTitle, NavBarTitle } from '@/src/components/Title'
 import { useMemo } from 'react'
 import { useScrollableHeader } from '@/src/navigation/useScrollableHeader'
@@ -21,7 +21,7 @@ export const AppSettings = ({ sections }: AppSettingsProps) => {
   })
 
   return (
-    <Theme name={'settings'}>
+    <Theme name="settings">
       <ScrollView
         contentContainerStyle={{
           paddingTop: 10,
@@ -45,17 +45,17 @@ export const AppSettings = ({ sections }: AppSettingsProps) => {
                 backgroundColor="$backgroundDark"
                 padding="$1"
                 borderRadius="$3"
-                gap={'$2'}
+                gap="$2"
               >
                 {section.sectionName && <Text color="$colorSecondary">{section.sectionName}</Text>}
-                <View backgroundColor={'$background'} borderRadius={'$3'}>
+                <View backgroundColor="$background" borderRadius="$3">
                   {section.items.map((item, itemIndex) => {
                     const key = `item-${sectionIndex}-${itemIndex}`
                     const listItem = (
                       <SafeListItem
                         label={item.label}
-                        leftNode={<Icon name={item.leftIcon as IconName} color={'$colorSecondary'} />}
-                        rightNode={item.rightNode ?? <Icon name={'chevron-right'} />}
+                        leftNode={<Icon name={item.leftIcon as IconName} color="$colorSecondary" />}
+                        rightNode={item.rightNode ?? <Icon name="chevron-right" />}
                         tag={item.tag}
                       />
                     )

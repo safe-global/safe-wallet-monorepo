@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/react'
-import React from 'react'
 import { SafeAvatar } from '@/src/components/SafeAvatar/SafeAvatar'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon/SafeFontIcon'
 

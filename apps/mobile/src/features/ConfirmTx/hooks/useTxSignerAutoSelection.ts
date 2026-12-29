@@ -1,5 +1,5 @@
 import { useLayoutEffect } from 'react'
-import { MultisigExecutionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { MultisigExecutionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { useTxSignerState } from '@/src/features/ConfirmTx/hooks/useTxSignerState'
 import { useTxSignerActions } from '@/src/features/ConfirmTx/hooks/useTxSignerActions'
 

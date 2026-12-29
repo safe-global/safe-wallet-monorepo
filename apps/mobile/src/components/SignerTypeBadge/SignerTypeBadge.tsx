@@ -1,4 +1,3 @@
-import React from 'react'
 import { useAppSelector } from '@/src/store/hooks'
 import { selectSignerByAddress } from '@/src/store/signersSlice'
 import { LedgerSignerBadge } from '@/src/features/Ledger/components/LedgerSignerBadge'

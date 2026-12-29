@@ -1,9 +1,11 @@
-import React from 'react'
+import type React from 'react'
 import { Container } from '../Container'
-import { Text, Theme, ThemeName, View, ViewProps, YStackProps } from 'tamagui'
-import { IconProps, SafeFontIcon } from '../SafeFontIcon/SafeFontIcon'
+import type { ThemeName, ViewProps, YStackProps } from 'tamagui'
+import { Text, Theme, View } from 'tamagui'
+import type { IconProps } from '../SafeFontIcon/SafeFontIcon'
+import { SafeFontIcon } from '../SafeFontIcon/SafeFontIcon'
 import { isMultisigExecutionInfo } from '@/src/utils/transaction-guards'
-import { Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { Tag } from '../Tag'
 import { TransactionProcessingState } from '../TransactionProcessingState'
 
@@ -61,7 +63,7 @@ export function SafeListItem({
       onPress={onPress}
       transparent={transparent}
       themeName={themeName}
-      alignItems={'flex-start'}
+      alignItems="flex-start"
       flexWrap="wrap"
       flexDirection="column"
       justifyContent="flex-start"
@@ -132,7 +134,7 @@ export function SafeListItem({
 SafeListItem.Header = function Header({ title }: { title: string }) {
   return (
     <Theme name="safe_list">
-      <View paddingVertical="$4" backgroundColor={'$backgroundSheet'}>
+      <View paddingVertical="$4" backgroundColor="$backgroundSheet">
         <Text fontWeight={500} color="$colorSecondary">
           {title}
         </Text>

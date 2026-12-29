@@ -1,4 +1,4 @@
-import { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import {
   isSwapOrderTxInfo,
   isTransferTxInfo,

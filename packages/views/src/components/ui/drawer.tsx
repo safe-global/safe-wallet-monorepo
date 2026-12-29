@@ -1,4 +1,4 @@
-import * as React from 'react'
+import type * as React from 'react'
 // Base UI 1.2 ships the drawer as a preview API
 import { DrawerPreview as DrawerPrimitive } from '@base-ui/react/drawer'
 

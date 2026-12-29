@@ -1,7 +1,7 @@
 import { apiSliceWithChainsConfig, chainsAdapter, initialState } from '@safe-global/store/gateway/chains'
 import { createSelector } from '@reduxjs/toolkit'
-import { RootState } from '..'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { RootState } from '..'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { selectActiveSafe } from '../activeSafeSlice'
 import { CONFIG_SERVICE_KEY } from '@/src/config/constants'
 

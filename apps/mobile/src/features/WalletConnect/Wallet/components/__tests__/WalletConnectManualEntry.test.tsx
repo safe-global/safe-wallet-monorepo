@@ -1,4 +1,3 @@
-import React from 'react'
 import { fireEvent, render, waitFor } from '@/src/tests/test-utils'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { WalletConnectManualEntry } from '../WalletConnectManualEntry'

@@ -16,8 +16,9 @@ import {
   formatTwapOrderItemsForHistory,
   formatTwapOrderItemsForConfirmation,
 } from './swapOrderUtils'
-import { OrderTransactionInfo, StartTimeValue } from '@safe-global/store/gateway/types'
-import { TwapOrderTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { OrderTransactionInfo } from '@safe-global/store/gateway/types'
+import { StartTimeValue } from '@safe-global/store/gateway/types'
+import type { TwapOrderTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { generateAddress, createMockChain } from '@safe-global/test'
 
 type LabelValueItem = {

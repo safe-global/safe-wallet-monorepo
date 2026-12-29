@@ -30,7 +30,7 @@ const SIGNATURE =
   '0x844ba559793a122c5742e9d922ed1f4650d4efd8ea35191105ddaee6a604000165c14f56278bda8d52c9400cdaeaf5cdc38d3596264cc5ccd8f03e5619d5d9d41b'
 
 describe('Notifications', () => {
-  let alertMock = jest.fn()
+  const alertMock = jest.fn()
 
   beforeEach(() => {
     jest.clearAllMocks()
@@ -66,7 +66,7 @@ describe('Notifications', () => {
     })
 
     describe('when the Notification API is available', () => {
-      let requestPermissionMock = jest.fn()
+      const requestPermissionMock = jest.fn()
 
       beforeEach(() => {
         globalThis.Notification = {

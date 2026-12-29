@@ -1,6 +1,6 @@
 import type { StoryObj, Meta } from '@storybook/react'
 import { NetworkBadge } from '@/src/components/NetworkBadge/NetworkBadge'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { XStack, YStack } from 'tamagui'
 
 const meta: Meta<typeof NetworkBadge> = {
@@ -36,7 +36,7 @@ export const Multiple: Story = {
   },
   render: (args) => (
     <YStack>
-      <XStack gap={'$2'}>
+      <XStack gap="$2">
         <NetworkBadge {...args} />
         <NetworkBadge {...args} />
         <NetworkBadge {...args} />

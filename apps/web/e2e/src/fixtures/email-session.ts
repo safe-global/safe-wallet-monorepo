@@ -40,7 +40,9 @@ export async function openEmailSignIn(page: Page): Promise<Auth0Page> {
 
 function walletOrigin(): string {
   const { baseURL } = test.info().project.use
-  if (!baseURL) throw new Error('The email sign-in needs the baseURL of the wallet')
+  if (!baseURL) {
+    throw new Error('The email sign-in needs the baseURL of the wallet')
+  }
   return new URL(baseURL).origin
 }
 
@@ -57,14 +59,22 @@ function responseCookie(response: APIResponse, name: string, domain: string): Co
     .filter(({ name: header }) => header.toLowerCase() === 'set-cookie')
     .map(({ value }) => value)
     .find((value) => value.startsWith(`${name}=`))
-  if (!header) throw new Error(`${response.url()} set no ${name} cookie`)
+  if (!header) {
+    throw new Error(`${response.url()} set no ${name} cookie`)
+  }
   const [pair, ...attributes] = header.split(';').map((part) => part.trim())
   const cookie: Cookie = { name, value: pair.slice(name.length + 1), domain, path: '/' }
   for (const attribute of attributes) {
     const [key, value = ''] = attribute.split('=')
-    if (key.toLowerCase() === 'httponly') cookie.httpOnly = true
-    if (key.toLowerCase() === 'secure') cookie.secure = true
-    if (key.toLowerCase() === 'samesite') cookie.sameSite = toSameSite(value)
+    if (key.toLowerCase() === 'httponly') {
+      cookie.httpOnly = true
+    }
+    if (key.toLowerCase() === 'secure') {
+      cookie.secure = true
+    }
+    if (key.toLowerCase() === 'samesite') {
+      cookie.sameSite = toSameSite(value)
+    }
   }
   return cookie
 }
@@ -129,7 +139,9 @@ export async function signInWithEmail(page: Page, email: string, { secondFactor 
   // Only into an empty store: the script runs on every page load, also after the return from a step-up.
   await page.addInitScript(
     ({ key, value }) => {
-      if (window.localStorage.getItem(key) === null) window.localStorage.setItem(key, value)
+      if (window.localStorage.getItem(key) === null) {
+        window.localStorage.setItem(key, value)
+      }
     },
     { key: `${LS_NAMESPACE}auth`, value: JSON.stringify(auth) },
   )
@@ -156,7 +168,9 @@ export async function gatewayRequest(
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const text = await response.text()
-  if (!response.ok) throw new Error(`${method} ${path} returned ${response.status}: ${text}`)
+  if (!response.ok) {
+    throw new Error(`${method} ${path} returned ${response.status}: ${text}`)
+  }
   return text ? JSON.parse(text) : undefined
 }
 
@@ -217,7 +231,12 @@ const offersTrial = async (session: EmailSession, uuid: string): Promise<boolean
 export async function storeSubscription(
   session: EmailSession,
   uuid: string,
-  subscription: { plan?: 'business' | 'starter'; status?: string; currentPeriodEnd?: number } = {},
+  subscription: {
+    plan?: 'business' | 'starter'
+    status?: string
+    currentPeriodEnd?: number
+    metadata?: Record<string, string>
+  } = {},
 ): Promise<void> {
   const url = billingSubscriptionsUrl(uuid)
   const response = await fetch(url, {
@@ -225,7 +244,9 @@ export async function storeSubscription(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(subscription),
   })
-  if (!response.ok) throw new Error(`POST ${url} returned ${response.status}: ${await response.text()}`)
+  if (!response.ok) {
+    throw new Error(`POST ${url} returned ${response.status}: ${await response.text()}`)
+  }
   await expect.poll(() => offersTrial(session, uuid)).toBe(false)
 }
 
@@ -236,14 +257,18 @@ export async function storeSubscription(
 export async function clearSubscription(session: EmailSession, uuid: string): Promise<void> {
   const url = billingSubscriptionsUrl(uuid)
   const response = await fetch(url, { method: 'DELETE' })
-  if (!response.ok) throw new Error(`DELETE ${url} returned ${response.status}: ${await response.text()}`)
+  if (!response.ok) {
+    throw new Error(`DELETE ${url} returned ${response.status}: ${await response.text()}`)
+  }
   await expect.poll(() => offersTrial(session, uuid), { message: `the free access of Workspace ${uuid}` }).toBe(true)
 }
 
 /** The name of the Workspace's plan, as the gateway reports it; null without a subscription. */
 export async function planName(session: EmailSession, uuid: string): Promise<string | null> {
   const subscriptions = await gatewayRequest(session, 'GET', `/v1/billing/spaces/${uuid}/subscriptions`)
-  if (!Array.isArray(subscriptions) || subscriptions.length === 0) return null
+  if (!Array.isArray(subscriptions) || subscriptions.length === 0) {
+    return null
+  }
   const [{ metadata }] = subscriptions as Array<{ metadata?: { planName?: string } }>
   return metadata?.planName ?? null
 }
@@ -251,7 +276,9 @@ export async function planName(session: EmailSession, uuid: string): Promise<str
 /** Whether the Workspace's subscription has a payment method, as the gateway reports it; false without one. */
 export async function hasPaymentMethod(session: EmailSession, uuid: string): Promise<boolean> {
   const subscriptions = await gatewayRequest(session, 'GET', `/v1/billing/spaces/${uuid}/subscriptions`)
-  if (!Array.isArray(subscriptions) || subscriptions.length === 0) return false
+  if (!Array.isArray(subscriptions) || subscriptions.length === 0) {
+    return false
+  }
   const [subscription] = subscriptions as Array<{ hasPaymentMethod?: boolean }>
   return subscription.hasPaymentMethod === true
 }
@@ -290,7 +317,9 @@ export async function workspaceIdNamed(session: EmailSession, name: string): Pro
       { timeout: 30_000, message: `the Workspace "${name}" of ${session.email}` },
     )
     .toBeDefined()
-  if (!uuid) throw new Error(`GET /v1/spaces has no Workspace named "${name}" for ${session.email}`)
+  if (!uuid) {
+    throw new Error(`GET /v1/spaces has no Workspace named "${name}" for ${session.email}`)
+  }
   return uuid
 }
 
@@ -324,7 +353,9 @@ export async function sessionAuthMethod(page: Page): Promise<string | null> {
     const response = await fetch(url, { credentials: 'include' })
     return { status: response.status, text: await response.text() }
   }, `${cgwBaseUrl()}/v1/auth/me`)
-  if (status === 403) return null
+  if (status === 403) {
+    return null
+  }
   const session: unknown = JSON.parse(text)
   return typeof session === 'object' && session !== null && 'authMethod' in session ? String(session.authMethod) : null
 }

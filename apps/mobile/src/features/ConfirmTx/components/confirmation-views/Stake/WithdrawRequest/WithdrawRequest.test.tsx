@@ -1,7 +1,6 @@
-import React from 'react'
 import { renderWithStore, createTestStore } from '@/src/tests/test-utils'
 import { StakingWithdrawRequest } from './WithdrawRequest'
-import {
+import type {
   NativeStakingValidatorsExitTransactionInfo,
   MultisigExecutionDetails,
   Operation,

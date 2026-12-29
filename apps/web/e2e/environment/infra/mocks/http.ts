@@ -51,7 +51,9 @@ export function listenHost(): string {
 
 export function requiredEnv(name: string): string {
   const value = process.env[name]
-  if (!value) throw new Error(`Set ${name}`)
+  if (!value) {
+    throw new Error(`Set ${name}`)
+  }
   return value
 }
 
@@ -61,7 +63,9 @@ export async function readText(stream: AsyncIterable<Buffer>, limitBytes = Infin
   let size = 0
   for await (const chunk of stream) {
     size += chunk.length
-    if (size > limitBytes) throw new RequestTooLarge(`Request body exceeds ${limitBytes} bytes`)
+    if (size > limitBytes) {
+      throw new RequestTooLarge(`Request body exceeds ${limitBytes} bytes`)
+    }
     chunks.push(chunk)
   }
   return Buffer.concat(chunks).toString()
@@ -70,7 +74,9 @@ export async function readText(stream: AsyncIterable<Buffer>, limitBytes = Infin
 function lowerCaseHeaders(message: IncomingMessage): HeaderMap {
   const headers: HeaderMap = {}
   for (const [name, value] of Object.entries(message.headers)) {
-    if (typeof value === 'string') headers[name] = value
+    if (typeof value === 'string') {
+      headers[name] = value
+    }
   }
   return headers
 }
@@ -82,7 +88,9 @@ async function replyTo(handle: Handler, message: IncomingMessage): Promise<Reply
     const headers = lowerCaseHeaders(message)
     return await handle({ method: message.method ?? 'GET', path: url.pathname, query: url.searchParams, headers, body })
   } catch (error) {
-    if (error instanceof RequestTooLarge) return json(413, { message: error.message })
+    if (error instanceof RequestTooLarge) {
+      return json(413, { message: error.message })
+    }
     console.error('%s %s failed:', message.method, message.url, error)
     return json(500, { message: String(error) })
   }
@@ -135,7 +143,9 @@ export async function postJson(
   } catch (error) {
     throw new UpstreamUnreachable(`No answer: ${(error as Error).name}`, { cause: error })
   }
-  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`)
+  }
   const text = await response.text()
   return text ? JSON.parse(text) : null
 }

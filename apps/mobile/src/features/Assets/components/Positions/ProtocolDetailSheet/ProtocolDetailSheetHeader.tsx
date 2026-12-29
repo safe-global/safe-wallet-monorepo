@@ -1,4 +1,3 @@
-import React from 'react'
 import { Text, View } from 'tamagui'
 import { Logo } from '@/src/components/Logo'
 import { formatCurrencyPrecise } from '@safe-global/utils/utils/formatNumber'

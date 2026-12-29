@@ -104,7 +104,7 @@ export type TrialPlanName = 'Starter' | 'Business'
 type TrialFeatureRow = { label: string | Record<TrialPlanName, string>; isBusinessOnly?: boolean }
 
 const TRIAL_CARD_FEATURES: TrialFeatureRow[] = [
-  { label: { Starter: '10 sponsored txs/month', Business: '50 sponsored txs/month' } },
+  { label: { Starter: '10 sponsored txs/month once paid', Business: '50 sponsored txs/month once paid' } },
   { label: 'Unlimited members' },
   { label: 'Recipient checks' },
   { label: 'Transaction simulation' },

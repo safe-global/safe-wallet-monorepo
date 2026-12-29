@@ -1,4 +1,5 @@
-import { useState, useRef, DragEventHandler, useMemo } from 'react'
+import type { DragEventHandler } from 'react'
+import { useState, useRef, useMemo } from 'react'
 
 export interface DropHandlers {
   onDragOver: DragEventHandler

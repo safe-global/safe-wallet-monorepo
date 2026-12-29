@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { useState, type ReactNode } from 'react'
-import { Button } from '@safe-global/views/components/ui/button'
 import type {
   FeePayerView,
   GasDetailName,
@@ -12,7 +11,9 @@ import { userEvent, within } from 'storybook/test'
 import { withMockProvider } from '@/storybook/decorators'
 import TokenIcon from '@/components/common/TokenIcon'
 import SponsoredTxsCounter from '@/components/tx/SponsoredTxsCounter'
-import GasPayerSelector, { CampaignQuota, ProUpsell, SponsoredQuota, type TokenIconRenderer } from './index'
+import GasPayerSelector, { ProUpsell } from './index'
+import { CampaignQuota, SponsoredQuota, TrialSponsoringNotice } from './SponsoredQuota'
+import type { TokenIconRenderer } from './GasTokenSelector'
 
 // Every screen of the fee payment design (Prototype/Fee payment), one story per cell of its case table.
 const ZERO = '0x0000000000000000000000000000000000000000'
@@ -50,7 +51,7 @@ const safeTokens: FeePayerView['gasToken'] = {
   tokens: [ETH, USDC_TOKEN],
   selected: ZERO,
   locked: false,
-  lockedReason: 'NATIVE_ONLY',
+  lockedReason: 'ONLY_TOKEN',
 }
 const nativeLocked = { tokens: [ETH], selected: ZERO, locked: true }
 const base = { executionFee: {}, sponsored: false, sponsorKind: 'plan' as const }
@@ -61,20 +62,12 @@ const renderTokenIcon: TokenIconRenderer = ({ logoUri, symbol }) => (
 
 const storyFooter = (footer: FeePayerView['footer']): ReactNode => {
   if (footer.kind === 'none') return null
-  if (footer.kind === 'upsell')
-    return (
-      <ProUpsell
-        upgradeButton={
-          <Button variant="outline" size="xs">
-            Upgrade to Pro
-          </Button>
-        }
-      />
-    )
+  if (footer.kind === 'upsell') return <ProUpsell upgradeHref="/welcome/spaces" />
   if (footer.kind === 'campaign') return <CampaignQuota left={footer.left} limit={footer.limit} />
+  if (footer.kind === 'trial') return <TrialSponsoringNotice />
   if (footer.isSubscription && footer.left !== null && footer.quota !== null)
     return <SponsoredQuota left={footer.left} resetsAt="Nov 11, 00:00 UTC" />
-  return <SponsoredTxsCounter {...footer} isPro={footer.isSubscription} />
+  return <SponsoredTxsCounter {...footer} isPro={footer.isSubscription ? true : null} />
 }
 
 type DetailsSample = 'edit' | 'cannotEstimate' | 'paidFromSafe' | 'proPlan' | 'freeTx'
@@ -376,6 +369,20 @@ export const ExecuteSponsoringRanOut: Story = {
       gasFee: signerFee,
       totalOutgoing: outgoing(false),
       footer: pro(0),
+    },
+  },
+}
+
+export const ExecuteProTrial: Story = {
+  name: 'Execute · Pro trial, sponsoring starts with the paid plan',
+  args: {
+    view: {
+      ...base,
+      payer: locked('WALLET'),
+      gasToken: nativeLocked,
+      gasFee: signerFee,
+      totalOutgoing: outgoing(false),
+      footer: { kind: 'trial' },
     },
   },
 }

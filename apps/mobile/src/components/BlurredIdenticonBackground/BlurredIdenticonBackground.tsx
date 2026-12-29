@@ -4,8 +4,8 @@ import { Image } from 'expo-image'
 import { Dimensions, StyleSheet } from 'react-native'
 import { useTheme } from '@/src/theme/hooks/useTheme'
 import { BlurView } from 'expo-blur'
-import React from 'react'
-import { Address } from '@/src/types/address'
+import type React from 'react'
+import type { Address } from '@/src/types/address'
 
 type Props = {
   address: Address
@@ -18,26 +18,26 @@ export const BlurredIdenticonBackground = ({ address, height = 125, children }: 
 
   return (
     <View>
-      <View style={[styles.containerInner, { height: height }]}>
+      <View style={[styles.containerInner, { height }]}>
         <View
           style={[
             styles.containerInnerBackground,
             {
-              height: height,
+              height,
             },
           ]}
         ></View>
         <View style={styles.androidHack}>
-          <Image testID={'header-image'} source={{ uri: blockie }} style={styles.identicon} />
+          <Image testID="header-image" source={{ uri: blockie }} style={styles.identicon} />
         </View>
 
         <BlurView
           intensity={100}
-          experimentalBlurMethod={'dimezisBlurView'}
+          experimentalBlurMethod="dimezisBlurView"
           style={[
             styles.blurView,
             {
-              height: height,
+              height,
             },
           ]}
           tint={colorScheme === 'light' ? 'light' : 'dark'}

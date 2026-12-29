@@ -111,7 +111,9 @@ const TokenAmountInput = ({
   )
 
   const onMaxAmountClick = useCallback(() => {
-    if (!selectedToken || maxAmount === undefined) return
+    if (!selectedToken || maxAmount === undefined) {
+      return
+    }
 
     setValue(amountField, safeFormatUnits(maxAmount.toString(), selectedToken.tokenInfo.decimals), {
       shouldValidate: true,
@@ -123,7 +125,9 @@ const TokenAmountInput = ({
 
   // The Select reports null when the picked token leaves the list: kept while it loads, cleared once it has loaded
   const handleTokenChange = (value: string | null) => {
-    if (value === null && isTokenListLoading) return
+    if (value === null && isTokenListLoading) {
+      return
+    }
     setValue(tokenAddressField, value ?? '', { shouldValidate: true })
   }
 
@@ -132,12 +136,18 @@ const TokenAmountInput = ({
   const previousTokenAddress = useRef(tokenAddress)
   useEffect(() => {
     // Not sameAddress: it is false for two empty values, which re-validated on every render
-    if (previousTokenAddress.current === tokenAddress) return
+    if (previousTokenAddress.current === tokenAddress) {
+      return
+    }
     previousTokenAddress.current = tokenAddress
 
-    if (!watchedAmount) return
+    if (!watchedAmount) {
+      return
+    }
     trigger(amountField)
-    if (deps) trigger(deps)
+    if (deps) {
+      trigger(deps)
+    }
   }, [tokenAddress, watchedAmount, amountField, deps, trigger])
 
   const selectedBalance = balances.find((item) => item.tokenInfo.address === tokenAddress)

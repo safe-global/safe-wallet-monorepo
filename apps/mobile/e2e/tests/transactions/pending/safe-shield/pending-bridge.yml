@@ -24,12 +24,6 @@ tags:
 - assertVisible:
     id: 'pending-tx-list'
 
-# Scroll to see the bridge transaction at the bottom
-- scrollUntilVisible:
-    element:
-      text: '.*Pending bridge.*'
-      index: 0
-
 - runFlow:
     file: ../../../../utils/components/pending-tx/tap-tx-card.yml
     env:

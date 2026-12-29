@@ -7,7 +7,9 @@ import type {
 /** Keeps the items with a field that contains the query, ignoring case and surrounding spaces. */
 const searchBy = <T>(items: T[], query: string, fieldsOf: (item: T) => Array<string | undefined>): T[] => {
   const needle = query.trim().toLowerCase()
-  if (!needle) return items
+  if (!needle) {
+    return items
+  }
   return items.filter((item) => fieldsOf(item).some((field) => field?.toLowerCase().includes(needle)))
 }
 

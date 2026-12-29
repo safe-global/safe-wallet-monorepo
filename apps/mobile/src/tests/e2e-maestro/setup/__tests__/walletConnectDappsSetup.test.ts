@@ -1,5 +1,5 @@
 import type { SessionTypes } from '@walletconnect/types'
-import type { Router } from 'expo-router'
+import type { ImperativeRouter } from 'expo-router'
 import type { WalletKitTypes } from '@reown/walletkit'
 import { store } from '@/src/store'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
@@ -175,7 +175,7 @@ describe('walletConnectDappsSetup tx requests', () => {
   })
 
   it('setupWcDappsTx reports failed setup when the keychain write rejects', async () => {
-    const router = { replace: jest.fn() } as unknown as Router
+    const router = { replace: jest.fn() } as unknown as ImperativeRouter
     jest.mocked(keyStorageService.storePrivateKey).mockRejectedValueOnce(new Error('keychain unavailable'))
 
     await expect(setupWcDappsTx(store.dispatch, router)).rejects.toThrow('keychain unavailable')
@@ -183,7 +183,7 @@ describe('walletConnectDappsSetup tx requests', () => {
   })
 
   it('setupWcDappsTx seeds an owner signer with a keychain key and enables biometrics', async () => {
-    const router = { replace: jest.fn() } as unknown as Router
+    const router = { replace: jest.fn() } as unknown as ImperativeRouter
     await setupWcDappsTx(store.dispatch, router)
 
     const state = store.getState()

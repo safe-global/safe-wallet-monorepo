@@ -8,7 +8,9 @@ const Overlay = ({ name, kind, onShown }: { name: string; kind: OverlayKind; onS
   const [isDue, setIsDue] = useState(true)
   const isShown = useOverlay({ kind, isDue, onShown })
 
-  if (!isShown) return null
+  if (!isShown) {
+    return null
+  }
 
   return (
     <div role="dialog" aria-label={name}>
@@ -21,10 +23,14 @@ const Overlay = ({ name, kind, onShown }: { name: string; kind: OverlayKind; onS
 const ReminderDueOnceAnotherShows = () => {
   const [state, setState] = useState<'waiting' | 'due' | 'closed'>('waiting')
   const isAnotherShown = useSyncExternalStore(subscribe, getShown, () => null) !== null
-  if (isAnotherShown && state === 'waiting') setState('due')
+  if (isAnotherShown && state === 'waiting') {
+    setState('due')
+  }
   const isShown = useOverlay({ kind: 'reminder', isDue: state === 'due' })
 
-  if (!isShown) return null
+  if (!isShown) {
+    return null
+  }
 
   return (
     <div role="dialog" aria-label="Reminder">

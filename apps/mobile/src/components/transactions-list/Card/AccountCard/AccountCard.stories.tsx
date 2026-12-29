@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { AccountCard } from '@/src/components/transactions-list/Card/AccountCard'
 import { mockedActiveSafeInfo, mockedChains } from '@/src/store/constants'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
-import { Address } from '@/src/types/address'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { Address } from '@/src/types/address'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 
 const meta: Meta<typeof AccountCard> = {

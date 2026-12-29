@@ -12,7 +12,6 @@ import { PositionGroup } from '../PositionGroup'
 import usePositions from '../../hooks/usePositions'
 import PositionsEmpty from '../PositionsEmpty'
 import usePositionsFiatTotal from '../../hooks/usePositionsFiatTotal'
-import React from 'react'
 import PositionsUnavailable from '@safe-global/views/features/positions/components/PositionsUnavailable'
 import TotalAssetValue from '@/components/balances/TotalAssetValue'
 import PositionsSkeleton from '@safe-global/views/features/positions/components/PositionsSkeleton'
@@ -27,7 +26,9 @@ const Positions = () => {
     return <PositionsSkeleton />
   }
 
-  if (error || !protocols) return <PositionsUnavailable hasError={!!error} />
+  if (error || !protocols) {
+    return <PositionsUnavailable hasError={!!error} />
+  }
 
   if (protocols.length === 0) {
     return <PositionsEmpty entryPoint="Positions" />

@@ -9,8 +9,8 @@ import {
 import type { AddressBookSource } from '@/components/common/AddressBookSourceProvider'
 
 let signedIn = false
-let chainId = '1'
-let currentSpaceId = '123'
+const chainId = '1'
+const currentSpaceId = '123'
 let localAddressBook: Record<string, string> = {}
 // Real `selectAllAddressBooks` is keyed by chain (`{ [chainId]: { [address]: name } }`), unlike the
 // flat per-chain `selectAddressBookByChain`. `useSafeNameResolver` reads the former, so it gets its

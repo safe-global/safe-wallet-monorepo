@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import type { SessionTypes } from '@walletconnect/types'
 import { render, fireEvent } from '@/src/tests/test-utils'
 import { ConnectedDappRow } from '../ConnectedDappRow'

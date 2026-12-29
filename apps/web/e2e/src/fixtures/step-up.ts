@@ -49,5 +49,7 @@ export async function expectSamePage(page: Page): Promise<void> {
 export async function expectActionCompleted(page: Page, url: RegExp, confirmation?: string): Promise<void> {
   await expectSamePage(page)
   await expect(page).toHaveURL(url)
-  if (confirmation) await expect(toast(page, confirmation)).toBeVisible()
+  if (confirmation) {
+    await expect(toast(page, confirmation)).toBeVisible()
+  }
 }

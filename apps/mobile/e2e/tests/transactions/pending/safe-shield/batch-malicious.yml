@@ -24,16 +24,11 @@ tags:
 - assertVisible:
     id: 'pending-tx-list'
 
-- scrollUntilVisible:
-    element:
-      text: '.*3 actions.*'
-    centerElement: true
-
+# Nonce 15: three "3 actions" batches are queued, so only the txId identifies this one
 - runFlow:
     file: ../../../../utils/components/pending-tx/tap-tx-card.yml
     env:
-      WAIT_FOR: '.*3 actions.*'
-      TAP_TEXT: '.*3 actions.*'
+      TAP_ID: 'tx-card-multisig_0x65e1Ff7e0901055B3bea7D8b3AF457a659714013_0x5727020cc864376612fba6ee8fd146a8d2e8b671857b22efc9ef45062f7a517f'
 
 - assertVisible: 'Confirm transaction'
 

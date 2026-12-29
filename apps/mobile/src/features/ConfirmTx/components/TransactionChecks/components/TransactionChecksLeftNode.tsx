@@ -1,7 +1,7 @@
-import React from 'react'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 import { CircleSnail } from 'react-native-progress'
-import { getTransactionChecksIcon, SecurityState } from '../utils/transactionChecksUtils'
+import type { SecurityState } from '../utils/transactionChecksUtils'
+import { getTransactionChecksIcon } from '../utils/transactionChecksUtils'
 
 interface TransactionChecksLeftNodeProps {
   security: SecurityState

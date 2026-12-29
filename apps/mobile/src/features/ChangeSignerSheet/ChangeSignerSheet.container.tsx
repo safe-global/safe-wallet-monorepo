@@ -1,23 +1,23 @@
 import { SafeBottomSheet } from '@/src/components/SafeBottomSheet'
-import React from 'react'
 import { useAppSelector } from '@/src/store/hooks'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
-import { RootState } from '@/src/store'
+import type { RootState } from '@/src/store'
 import { SignersCard } from '@/src/components/transactions-list/Card/SignersCard'
 import { Text, View } from 'tamagui'
-import { Address } from 'blo'
-import { SignerInfo } from '@/src/types/address'
+import type { Address } from 'blo'
+import type { SignerInfo } from '@/src/types/address'
 import { selectActiveSigner } from '@/src/store/activeSignerSlice'
 import { selectChainById } from '@/src/store/chains'
 import { ContactDisplayNameContainer } from '../AddressBook'
 import { useTxSignerActions } from '../ConfirmTx/hooks/useTxSignerActions'
 import useAvailableSigners from '@/src/features/ChangeSignerSheet/useAvailableSigners'
-import { RouteProp, useRoute } from '@react-navigation/native'
-import { ActionType } from '@/src/features/ChangeSignerSheet/utils'
+import type { RouteProp } from 'expo-router/react-navigation'
+import { useRoute } from 'expo-router/react-navigation'
+import type { ActionType } from '@/src/features/ChangeSignerSheet/utils'
 import { useTransactionData } from '../ConfirmTx/hooks/useTransactionData'
 import useGasFee from '../ExecuteTx/hooks/useGasFee'
 import { selectEstimatedFee } from '@/src/store/estimatedFeeSlice'
-import { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { getTotalFee } from '@safe-global/utils/hooks/useDefaultGasPrice'
 import { toBigInt } from 'ethers'
 import { formatVisualAmount } from '@safe-global/utils/utils/formatters'
@@ -64,7 +64,7 @@ export const ChangeSignerSheetContainer = () => {
       renderItem={({ item, onClose }) => (
         <View
           width="100%"
-          borderRadius={'$4'}
+          borderRadius="$4"
           backgroundColor={activeSigner?.value === item.value ? '$backgroundSecondary' : 'transparent'}
         >
           <SignersCard

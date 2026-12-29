@@ -1,6 +1,7 @@
-import React from 'react'
-import { Circle, CircleProps, SizeTokens, Text, TextProps, Theme, View } from 'tamagui'
-import { badgeTheme } from '@/src/components/Badge/theme'
+import type React from 'react'
+import type { CircleProps, SizeTokens, TextProps } from 'tamagui'
+import { Circle, Text, Theme, View } from 'tamagui'
+import type { badgeTheme } from '@/src/components/Badge/theme'
 
 type BadgeThemeKeys = keyof typeof badgeTheme
 
@@ -31,7 +32,7 @@ export const Badge = ({
   let contentToRender = content
   if (typeof content === 'string') {
     contentToRender = (
-      <Text fontSize={fontSize} color={'$color'} {...textContentProps}>
+      <Text fontSize={fontSize} color="$color" {...textContentProps}>
         {content}
       </Text>
     )
@@ -43,8 +44,8 @@ export const Badge = ({
         <Circle
           testID={testID}
           size={circleSize}
-          backgroundColor={'$background'}
-          borderColor={'$borderColor'}
+          backgroundColor="$background"
+          borderColor="$borderColor"
           {...circleProps}
         >
           {contentToRender}
@@ -56,13 +57,13 @@ export const Badge = ({
     <Theme name={themeName}>
       <View
         testID={testID}
-        alignSelf={'flex-start'}
+        alignSelf="flex-start"
         paddingVertical="$1"
         paddingHorizontal="$3"
         gap="$1"
         borderRadius={50}
-        backgroundColor={'$background'}
-        borderColor={'$borderColor'}
+        backgroundColor="$background"
+        borderColor="$borderColor"
         {...circleProps}
       >
         {contentToRender}

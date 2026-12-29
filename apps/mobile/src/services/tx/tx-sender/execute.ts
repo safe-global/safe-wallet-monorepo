@@ -1,8 +1,8 @@
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import type { SafeInfo } from '@/src/types/address'
 import { proposeTx, addSignaturesToTx } from '@/src/services/tx/tx-sender/create'
 import { createConnectedWallet } from '@/src/services/web3'
-import { EstimatedFeeValues } from '@/src/store/estimatedFeeSlice'
+import type { EstimatedFeeValues } from '@/src/store/estimatedFeeSlice'
 
 interface ExecuteTxParams {
   chain: Chain

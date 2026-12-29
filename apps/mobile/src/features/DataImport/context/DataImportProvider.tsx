@@ -1,4 +1,6 @@
-import React, { createContext, useContext, ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import type React from 'react'
+import { createContext, useContext } from 'react'
 import { useLegacyImport } from '../hooks/useLegacyImport'
 
 type DataImportContextType = ReturnType<typeof useLegacyImport>

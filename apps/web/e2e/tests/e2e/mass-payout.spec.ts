@@ -24,7 +24,9 @@ test.describe('Mass payout', { tag: '@e2e' }, () => {
     await new HomePage(safePage).goto(safe.prefixedAddress)
     await sendTokens.open()
     for (const [row, payout] of payouts.entries()) {
-      if (row > 0) await sendTokens.addRecipientButton.click()
+      if (row > 0) {
+        await sendTokens.addRecipientButton.click()
+      }
       await sendTokens.fillTransferAt(row, payout)
     }
     await sendTokens.nextButton.click()

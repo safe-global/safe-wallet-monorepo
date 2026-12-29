@@ -60,7 +60,7 @@ function ShimmerOverlay({ measuredWidth, colorMode }: { measuredWidth: number; c
       end={{ x: 1, y: 0.5 }}
       style={[
         {
-          ...StyleSheet.absoluteFillObject,
+          ...StyleSheet.absoluteFill,
           width: measuredWidth * 2,
         },
         animatedStyle,

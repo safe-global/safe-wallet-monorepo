@@ -1,4 +1,4 @@
-import { RootState, AppDispatch } from '@/src/store'
+import type { RootState, AppDispatch } from '@/src/store'
 
 type StoreLike = { dispatch: AppDispatch; getState: () => RootState }
 let store: StoreLike | undefined

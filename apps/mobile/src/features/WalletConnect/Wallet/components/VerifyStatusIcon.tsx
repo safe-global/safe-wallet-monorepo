@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 import type { IconName } from '@/src/types/iconTypes'
 import type { VerifyVariant } from '../utils/verifyStatus'

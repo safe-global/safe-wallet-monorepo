@@ -1,5 +1,5 @@
 import { useCallback, useState, useMemo } from 'react'
-import { TenderlySimulation } from '../lib/simulation/types'
+import type { TenderlySimulation } from '../lib/simulation/types'
 import {
   getSimulationPayload,
   getSimulation,
@@ -36,7 +36,9 @@ const useSimulation = (): UseSimulationReturn => {
   const [simulationSupported = false] = useAsync(() => isSimulationSupported(safe.chainId.toString()), [safe.chainId])
 
   const simulateTransaction = useCallback(async () => {
-    if (!provider) return
+    if (!provider) {
+      return
+    }
 
     setSimulationRequestStatus(FETCH_STATUS.LOADING)
     try {

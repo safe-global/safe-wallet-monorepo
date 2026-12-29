@@ -1,4 +1,3 @@
-import React from 'react'
 import { fireEvent } from '@testing-library/react-native'
 import type { WalletKitTypes } from '@reown/walletkit'
 import { renderWithStore, createTestStore } from '@/src/tests/test-utils'

@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
-import { EstimatedFeeValues } from '@/src/store/estimatedFeeSlice'
+import type { EstimatedFeeValues } from '@/src/store/estimatedFeeSlice'
 import { useAppSelector } from '@/src/store/hooks'
 import { selectActiveChain } from '@/src/store/chains'
 import { useDefaultGasPrice } from '@safe-global/utils/hooks/useDefaultGasPrice'
 import { getUserNonce, useWeb3ReadOnly } from '@/src/hooks/wallets/web3'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import useAsync from '@safe-global/utils/hooks/useAsync'
 import { selectActiveSigner } from '@/src/store/activeSignerSlice'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
@@ -12,7 +12,7 @@ import { useGasLimit } from '@safe-global/utils/hooks/useDefaultGasLimit'
 import { selectSafeInfo } from '@/src/store/safesSlice'
 import { useSafeSDK } from '@/src/hooks/coreSDK/safeCoreSDK'
 import useSafeTx from '@/src/hooks/useSafeTx'
-import { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 export type FeeParams = {
   maxFeePerGas?: bigint

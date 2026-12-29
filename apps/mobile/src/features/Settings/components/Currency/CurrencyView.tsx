@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { ScrollView, YStack, View } from 'tamagui'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { CurrencySection } from './CurrencySection'
@@ -24,13 +24,13 @@ export const CurrencyView: React.FC<CurrencyViewProps> = ({
   })
 
   const LargeHeader = (
-    <View paddingTop={'$3'} paddingHorizontal={'$4'}>
+    <View paddingTop="$3" paddingHorizontal="$4">
       <LargeHeaderTitle>Currency</LargeHeaderTitle>
     </View>
   )
 
   const SearchBarComponent = (
-    <View paddingHorizontal={'$4'} paddingVertical={'$2'} backgroundColor={isDark ? '$background' : '$backgroundPaper'}>
+    <View paddingHorizontal="$4" paddingVertical="$2" backgroundColor={isDark ? '$background' : '$backgroundPaper'}>
       <SafeSearchBar placeholder="Search" onSearch={onSearchQueryChange} />
     </View>
   )

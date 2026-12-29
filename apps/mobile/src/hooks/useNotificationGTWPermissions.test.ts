@@ -1,4 +1,5 @@
-import { renderHook, RootState } from '@/src/tests/test-utils'
+import type { RootState } from '@/src/tests/test-utils'
+import { renderHook } from '@/src/tests/test-utils'
 import { useNotificationGTWPermissions } from './useNotificationGTWPermissions'
 import { selectSigners } from '@/src/store/signersSlice'
 

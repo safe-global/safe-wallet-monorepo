@@ -1,9 +1,9 @@
-import { AnyAction } from '@reduxjs/toolkit'
-import { RootState } from '@/src/store'
-import { MiddlewareAPI, Dispatch } from 'redux'
+import type { AnyAction } from '@reduxjs/toolkit'
+import type { RootState } from '@/src/store'
+import type { MiddlewareAPI, Dispatch } from 'redux'
 import { subscribeSafe } from '@/src/services/notifications/SubscriptionManager'
 import { selectAllChainsIds } from '@/src/store/chains'
-import { Strategy } from '@/src/store/utils/strategy/Strategy'
+import type { Strategy } from '@/src/store/utils/strategy/Strategy'
 
 export class AddSafeStrategy implements Strategy<RootState, MiddlewareAPI<Dispatch, RootState>> {
   execute(store: MiddlewareAPI<Dispatch, RootState>, action: AnyAction): void {

@@ -3,8 +3,6 @@ import { useRouter } from 'next/router'
 import { ChevronRight } from 'lucide-react'
 import useBalances from '@/hooks/useBalances'
 import { useVisibleAssets } from '@/components/balances/AssetsTable/useHideAssets'
-import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
 import { formatVisualAmount } from '@safe-global/utils/utils/formatters'
 import { formatCurrency } from '@safe-global/utils/utils/formatNumber'
 import { AppRoutes } from '@/config/routes'
@@ -12,6 +10,7 @@ import { SafeWidget } from '@/features/spaces/public/components/SafeWidget'
 import { Button } from '@safe-global/views/components/ui/button'
 import TokenIcon from '@/components/common/TokenIcon'
 import { useSafeLinkQuery } from '@/hooks/useSafeLinkQuery'
+import useCurrency from '@/hooks/useCurrency'
 
 const MAX_ASSETS = 3
 
@@ -20,7 +19,7 @@ const AssetsList = (): ReactElement => {
   const safeLinkQuery = useSafeLinkQuery()
   const { loading, balances } = useBalances()
   const visibleAssets = useVisibleAssets()
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
 
   const items = useMemo(() => {
     return visibleAssets.filter((item) => item.balance !== '0').slice(0, MAX_ASSETS)
@@ -31,7 +30,7 @@ const AssetsList = (): ReactElement => {
     return total > MAX_ASSETS ? total - MAX_ASSETS : undefined
   }, [visibleAssets])
 
-  const isLoading = loading || !balances.fiatTotal
+  const isLoading = loading || !balances.fiatTotal || !currency
 
   const handleViewAll = () => {
     router.push({ pathname: AppRoutes.balances.index, query: safeLinkQuery })
@@ -67,7 +66,7 @@ const AssetsList = (): ReactElement => {
             }
             actionNode={
               <span className="text-sm font-medium text-muted-foreground">
-                {formatCurrency(item.fiatBalance, currency)}
+                {currency && formatCurrency(item.fiatBalance, currency)}
               </span>
             }
           />

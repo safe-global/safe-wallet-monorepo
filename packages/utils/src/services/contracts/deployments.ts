@@ -11,6 +11,7 @@ import {
   getFallbackHandlerDeployment,
   getCompatibilityFallbackHandlerDeployments,
   getExtensibleFallbackHandlerDeployments,
+  getTokenCallbackHandlerDeployments,
   getProxyFactoryDeployment,
   getProxyFactoryDeployments,
   getSignMessageLibDeployment,
@@ -28,7 +29,7 @@ import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { type SafeVersion } from '@safe-global/types-kit'
 import { getLatestSafeVersion } from '@safe-global/utils/utils/chains'
-import { SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
+import type { SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 const toNetworkAddressList = (addresses: string | string[]) => (Array.isArray(addresses) ? addresses : [addresses])
 
 export type DeploymentType = 'canonical' | 'eip155' | 'zksync'
@@ -88,7 +89,9 @@ export const getCanonicalOrFirstAddress = (
   deployment: SingletonDeploymentV2 | undefined,
   chainId: string,
 ): string | undefined => {
-  if (!deployment) return undefined
+  if (!deployment) {
+    return undefined
+  }
 
   if (hasCanonicalDeployment(deployment, chainId)) {
     return deployment.deployments.canonical?.address
@@ -114,7 +117,9 @@ export const getChainAgnosticAddress = (
   chainId: string,
   deploymentType: DeploymentType = 'canonical',
 ): string | undefined => {
-  if (!deployment) return undefined
+  if (!deployment) {
+    return undefined
+  }
 
   const deploymentTypeAddress = deployment.deployments?.[deploymentType]?.address
   const networkAddresses = toNetworkAddressList(deployment.networkAddresses?.[chainId] ?? [])
@@ -167,35 +172,41 @@ export const hasMatchingDeployment = (
   contractAddress: string,
   network: string,
   versions: SafeVersion[],
-): boolean => {
-  return versions.some((version) => {
-    const deployments = getDeployments({ version, network })
-    if (!deployments) {
-      return false
-    }
-    const deployedAddresses = toNetworkAddressList(deployments.networkAddresses[network] ?? [])
-    return deployedAddresses.some((deployedAddress) => sameAddress(deployedAddress, contractAddress))
-  })
-}
+): boolean =>
+  getDeploymentAddresses(getDeployments, network, versions).some((deployedAddress) =>
+    sameAddress(deployedAddress, contractAddress),
+  )
 
-export type OfficialFallbackHandlerType = 'compatibility' | 'extensible'
+/** Every address the deployments returned by `getDeployments` list on `network` for the given `versions`. */
+export const getDeploymentAddresses = (
+  getDeployments: (filter?: DeploymentFilter) => SingletonDeploymentV2 | undefined,
+  network: string,
+  versions: SafeVersion[],
+): string[] =>
+  versions.flatMap((version) =>
+    toNetworkAddressList(getDeployments({ version, network })?.networkAddresses[network] ?? []),
+  )
+
+export type OfficialFallbackHandlerType = 'compatibility' | 'extensible' | 'token-callback'
 
 /**
  * Identifies which official Safe fallback handler deployment an address matches on the
  * given chain, across the trusted deployment versions. The single source of truth for
- * "is this fallback handler official" — 1.5.0 ships TWO official handlers, so checking
- * only the CompatibilityFallbackHandler tables misses the ExtensibleFallbackHandler.
+ * "is this fallback handler official" — 1.5.0 ships three official handlers: the
+ * Compatibility-, the Extensible- and the TokenCallbackHandler, which a recipient allowlist sets.
  *
  * Note: CoW's TWAP handler is CoW's own ExtensibleFallbackHandler instance and is NOT
  * covered here — callers that trust it must check it separately.
  *
  * @param contractAddress fallback handler address to identify
  * @param network chainId that is getting checked
+ * @param isTokenCallbackHandlerOfficial whether the chain has the recipient allowlist, which sets the TokenCallbackHandler
  * @returns the matching handler type, or undefined if the address matches no official deployment
  */
 export const identifyOfficialFallbackHandler = (
   contractAddress: string,
   network: string,
+  isTokenCallbackHandlerOfficial = false,
 ): OfficialFallbackHandlerType | undefined => {
   if (
     hasMatchingDeployment(
@@ -216,6 +227,12 @@ export const identifyOfficialFallbackHandler = (
     )
   ) {
     return 'extensible'
+  }
+  if (
+    isTokenCallbackHandlerOfficial &&
+    hasMatchingDeployment(getTokenCallbackHandlerDeployments, contractAddress, network, TRUSTED_DEPLOYMENT_VERSIONS)
+  ) {
+    return 'token-callback'
   }
   return undefined
 }
@@ -241,7 +258,9 @@ export const getSafeToL2SetupVersion = (safeVersion: string): SafeToL2SetupVersi
  * recognise multichain creations regardless of the Safe version they were built at.
  */
 export const getSafeToL2SetupVersionByAddress = (address: string | undefined): SafeToL2SetupVersion | undefined => {
-  if (!address) return undefined
+  if (!address) {
+    return undefined
+  }
   return SAFE_TO_L2_SETUP_VERSIONS.find((version) =>
     sameAddress(getSafeToL2SetupDeployment({ version })?.defaultAddress, address),
   )
@@ -371,9 +390,13 @@ export const isEraVmChain = (chainId: string, version: SafeState['version']): bo
   const l1 = getSafeSingletonDeployments({ version: safeVersion })
 
   return [l2, l1].some((deployment) => {
-    if (!deployment) return false
+    if (!deployment) {
+      return false
+    }
     const zksyncAddress = deployment.deployments?.zksync?.address
-    if (!zksyncAddress) return false
+    if (!zksyncAddress) {
+      return false
+    }
     const networkAddresses = toNetworkAddressList(deployment.networkAddresses?.[chainId] ?? [])
     return networkAddresses.some((networkAddress) => sameAddress(networkAddress, zksyncAddress))
   })
@@ -390,8 +413,12 @@ export const isCanonicalDeployment = (
   chainId: string,
   version: SafeState['version'],
 ): boolean => {
-  if (!implementationAddress) return false
-  if (!isEraVmChain(chainId, version)) return false
+  if (!implementationAddress) {
+    return false
+  }
+  if (!isEraVmChain(chainId, version)) {
+    return false
+  }
 
   const [safeVersion] = (version ?? '1.3.0').split('+')
 
@@ -452,7 +479,9 @@ const BASE_DEPLOYMENT_GETTERS: Record<AuxiliaryContractField, DeploymentGetter> 
 const CHAIN_AGNOSTIC_VERSIONS = '>=1.4.1'
 
 export const isChainAgnosticVersion = (version: string | null | undefined): boolean => {
-  if (!version) return false
+  if (!version) {
+    return false
+  }
   const [cleanVersion] = version.split('+')
   return semverSatisfies(cleanVersion, CHAIN_AGNOSTIC_VERSIONS)
 }
@@ -496,7 +525,9 @@ export const getDeploymentTypeForMasterCopy = (
   version: string,
   defaults: MasterCopyFlavour = { deploymentType: 'canonical', isL1: false },
 ): MasterCopyFlavour => {
-  if (!implementation) return defaults
+  if (!implementation) {
+    return defaults
+  }
   const [cleanVersion] = version.split('+')
 
   const tables: Array<{ getter: DeploymentGetter; isL1: boolean }> = [
@@ -506,7 +537,9 @@ export const getDeploymentTypeForMasterCopy = (
 
   for (const { getter, isL1 } of tables) {
     const deployment = getter({ version: cleanVersion })
-    if (!deployment?.deployments) continue
+    if (!deployment?.deployments) {
+      continue
+    }
     const { canonical, zksync, eip155 } = deployment.deployments
     if (zksync?.address && sameAddress(implementation, zksync.address)) {
       return { deploymentType: 'zksync', isL1 }

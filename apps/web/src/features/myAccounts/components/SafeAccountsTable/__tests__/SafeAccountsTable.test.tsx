@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@/tests/test-utils'
+import { useState } from 'react'
+import { fireEvent, render, screen, waitFor, within } from '@/tests/test-utils'
 import userEvent from '@testing-library/user-event'
 import type { AllSafeItems } from '@/hooks/safes/useAllSafesGrouped'
-import SafeAccountsTable from '../../../public/components/SafeAccountsTable'
+import SafeAccountsTable, { UNSORTED, type SafeAccountsSort } from '../../../public/components/SafeAccountsTable'
 import type { RowCheckbox } from '../SafeAccountTableRow'
 import { useSafeAccountRows, type AccountGroup, type AccountLine } from '../../../public/hooks/useSafeAccountRows'
 
@@ -53,7 +54,6 @@ jest.mock('../SafeAccountTableRow', () => ({
             data-checked={checkbox.checked}
             data-indeterminate={checkbox.indeterminate}
             data-disabled={checkbox.disabled}
-            data-reason={checkbox.disabledReason ?? ''}
             onClick={() => onSelectToggle?.(!checkbox.checked)}
             type="button"
           />
@@ -230,6 +230,34 @@ describe('SafeAccountsTable', () => {
     expect(screen.getByTestId('account-sort-name')).toBeInTheDocument()
   })
 
+  it('sorts a table without a header together with the one above when they share a sort', async () => {
+    const SharedSort = () => {
+      const [sort, setSort] = useState<SafeAccountsSort>(UNSORTED)
+      return (
+        <>
+          <SafeAccountsTable items={items} sort={sort} onSortChange={setSort} data-testid="top" />
+          <SafeAccountsTable
+            items={items}
+            sort={sort}
+            onSortChange={setSort}
+            showColumnHeader={false}
+            data-testid="bottom"
+          />
+        </>
+      )
+    }
+    const names = (testId: string) =>
+      within(screen.getByTestId(testId))
+        .getAllByTestId('row')
+        .map((row) => row.textContent?.replace('toggle', '').trim())
+    render(<SharedSort />)
+
+    await userEvent.click(within(screen.getByTestId('top')).getByTestId('account-sort-name'))
+
+    expect(names('top')).toEqual(['Alpha', 'Bravo', 'Group'])
+    expect(names('bottom')).toEqual(['Alpha', 'Bravo', 'Group'])
+  })
+
   it('draws dividers between groups, but not after the last row', () => {
     render(<SafeAccountsTable items={items} />)
     const dividers = screen.getAllByTestId('row').map((row) => row.hasAttribute('data-show-divider'))
@@ -387,38 +415,18 @@ describe('SafeAccountsTable — selection mode', () => {
     expect(screen.getByTestId('select-0xB')).toHaveAttribute('data-disabled', 'true')
   })
 
-  it('disables a leaf listed in disabledKeys and surfaces the disabled reason', () => {
-    render(
-      <SafeAccountsTable
-        items={items}
-        selection={{
-          selectedKeys: new Set(),
-          onToggle: jest.fn(),
-          disabledKeys: new Set(['0xB']),
-          disabledReason: 'Already in Workspace',
-        }}
-      />,
-    )
-    const box = screen.getByTestId('select-0xB')
-    expect(box).toHaveAttribute('data-disabled', 'true')
-    expect(box).toHaveAttribute('data-reason', 'Already in Workspace')
+  it('renders the column header by default', () => {
+    render(<SafeAccountsTable items={items} />)
+    expect(screen.getAllByRole('columnheader').length).toBeGreaterThan(0)
   })
 
-  it('locks a multi-chain group whose every child is in disabledKeys', () => {
-    render(
-      <SafeAccountsTable
-        items={items}
-        selection={{
-          selectedKeys: new Set(['1:0xG', '2:0xG']),
-          onToggle: jest.fn(),
-          disabledKeys: new Set(['1:0xG', '2:0xG']),
-          disabledReason: 'Already in Workspace',
-        }}
-      />,
-    )
-    const group = screen.getByTestId('select-0xG')
-    expect(group).toHaveAttribute('data-disabled', 'true')
-    expect(group).toHaveAttribute('data-reason', 'Already in Workspace')
+  it('hides the column header visually but keeps it for screen readers when showColumnHeader is false', () => {
+    render(<SafeAccountsTable items={items} showColumnHeader={false} />)
+
+    const headers = screen.getAllByRole('columnheader')
+    expect(headers.length).toBeGreaterThan(0)
+    expect(headers[0].closest('thead')).toHaveClass('sr-only')
+    expect(screen.queryByTestId('account-sort-name')).not.toBeInTheDocument()
   })
 
   it('suppresses the rename action on a selection surface by default', () => {

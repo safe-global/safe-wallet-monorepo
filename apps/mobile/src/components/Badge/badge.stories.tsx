@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { Badge } from '@/src/components/Badge'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon/SafeFontIcon'
-import React from 'react'
 import { Text, View } from 'tamagui'
 
 const meta: Meta<typeof Badge> = {
@@ -55,7 +54,7 @@ export const NonCircularWithComplexContent: Story = {
           <View alignItems="center" flexDirection="row" gap="$1">
             <SafeFontIcon size={13} name="owners" />
 
-            <Text fontWeight={600} color={'$color'}>
+            <Text fontWeight={600} color="$color">
               3/9
             </Text>
           </View>

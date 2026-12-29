@@ -15,9 +15,12 @@ on:
       - package.json
       - .yarnrc.yml
       - .yarn/patches/**
+  # Web release 2 calls it for every push to a release branch.
+  workflow_call:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # A fixed name, because in a called workflow github.workflow is the name of the caller.
+  group: web-checks-${{ github.ref }}
   cancel-in-progress: true
 
 permissions: {}
@@ -44,7 +47,6 @@ jobs:
             .yarn/patches/**
             config/**
             yarn.config.cjs
-            turbo.json
             .prettierrc
             .prettierignore
             knip.json
@@ -63,13 +65,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: $/.github/actions/yarn
-        with:
-          turbo-token: ${{ secrets.TURBO_TOKEN }}
-          turbo-team: ${{ vars.TURBO_TEAM }}
       - name: Run ESLint
-        run: yarn turbo run lint --filter=@safe-global/web
+        run: yarn workspace @safe-global/web lint
       - name: Run ESLint (packages/views)
-        run: yarn turbo run lint --filter=@safe-global/views
+        run: yarn workspace @safe-global/views lint
 
   prettier:
     needs: changes
@@ -83,9 +82,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: $/.github/actions/yarn
-        with:
-          turbo-token: ${{ secrets.TURBO_TOKEN }}
-          turbo-team: ${{ vars.TURBO_TEAM }}
       - name: Run Prettier check
         run: yarn workspace @safe-global/web prettier
 
@@ -101,11 +97,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: $/.github/actions/yarn
-        with:
-          turbo-token: ${{ secrets.TURBO_TOKEN }}
-          turbo-team: ${{ vars.TURBO_TEAM }}
       - name: Type check
-        run: yarn turbo run type-check --filter=@safe-global/web
+        run: yarn workspace @safe-global/web type-check
 
   knip-exports:
     needs: changes
@@ -119,11 +112,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: $/.github/actions/yarn
-        with:
-          turbo-token: ${{ secrets.TURBO_TOKEN }}
-          turbo-team: ${{ vars.TURBO_TEAM }}
       - name: Check for unused exports
-        run: yarn turbo run knip:exports:web
+        run: yarn knip:exports:web
 
   notify:
     if: failure() && github.event_name == 'push'

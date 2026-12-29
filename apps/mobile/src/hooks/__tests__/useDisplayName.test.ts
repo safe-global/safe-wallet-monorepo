@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react-native'
 import { useDisplayName } from '../useDisplayName'
-import { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 jest.mock('@/src/store/hooks', () => ({
   useAppSelector: jest.fn(),

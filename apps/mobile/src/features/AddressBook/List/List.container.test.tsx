@@ -1,9 +1,8 @@
 import { render, userEvent } from '@/src/tests/test-utils'
 import { AddressBookListContainer } from './AddressBookList.container'
-import { Contact } from '@/src/store/addressBookSlice'
+import type { Contact } from '@/src/store/addressBookSlice'
 import * as router from 'expo-router'
-import React from 'react'
-import { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 // Mock expo-router
 jest.mock('expo-router', () => ({

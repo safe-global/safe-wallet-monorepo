@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { View, ScrollView } from 'tamagui'
 import { ListTable } from '@/src/features/ConfirmTx/components/ListTable'
 import { useLocalSearchParams } from 'expo-router'

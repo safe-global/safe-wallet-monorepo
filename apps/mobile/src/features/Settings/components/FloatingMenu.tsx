@@ -1,6 +1,7 @@
-import React from 'react'
+import type React from 'react'
 import { Pressable } from 'react-native'
-import { MenuAction, MenuView, NativeActionEvent } from '@react-native-menu/menu'
+import type { MenuAction, NativeActionEvent } from '@react-native-menu/menu'
+import { MenuView } from '@react-native-menu/menu'
 import { useTheme } from '@/src/theme/hooks/useTheme'
 
 /**

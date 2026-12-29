@@ -1,4 +1,3 @@
-import React from 'react'
 import { Pressable } from 'react-native'
 import { View, Text } from 'tamagui'
 import { SafeFontIcon } from '../SafeFontIcon'

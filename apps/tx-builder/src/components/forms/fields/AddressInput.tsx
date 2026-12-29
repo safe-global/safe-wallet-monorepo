@@ -1,4 +1,5 @@
-import { ReactElement, useState, useEffect, useCallback, useRef, HTMLAttributes, Key, Children } from 'react'
+import type { ReactElement, HTMLAttributes, Key } from 'react'
+import { useState, useEffect, useCallback, useRef, Children } from 'react'
 import InputAdornment from '@mui/material/InputAdornment'
 import CircularProgress from '@mui/material/CircularProgress'
 import Autocomplete from '@mui/material/Autocomplete'
@@ -12,9 +13,11 @@ import {
   isValidAddress,
   isValidEnsName,
 } from '../../../utils/address'
-import TextFieldInput, { TextFieldInputProps } from './TextFieldInput'
+import type { TextFieldInputProps } from './TextFieldInput'
+import TextFieldInput from './TextFieldInput'
 import useThrottle from '../../../hooks/useThrottle'
-import { useKnownAddresses, KnownAddress } from '../../../hooks/useKnownAddresses'
+import type { KnownAddress } from '../../../hooks/useKnownAddresses'
+import { useKnownAddresses } from '../../../hooks/useKnownAddresses'
 import KnownAddressOption, { filterKnownAddresses } from './KnownAddressOption'
 import KnownAddressGroupHeader from './KnownAddressGroupHeader'
 import { trackSafeAppEvent } from '../../../lib/analytics'

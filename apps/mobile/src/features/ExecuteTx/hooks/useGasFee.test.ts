@@ -1,7 +1,7 @@
 import { renderHook } from '@/src/tests/test-utils'
 import useGasFee from './useGasFee'
 import { useFeeParams } from '@/src/hooks/useFeeParams/useFeeParams'
-import { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { faker } from '@faker-js/faker'
 import * as chainsSelectors from '@/src/store/chains'
 import { generateChecksummedAddress, createMockChain } from '@safe-global/test'

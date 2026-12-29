@@ -1,4 +1,3 @@
-import React from 'react'
 import { Tabs } from 'react-native-collapsible-tab-view'
 import { TxDataContainer } from '@/src/features/AdvancedDetails'
 

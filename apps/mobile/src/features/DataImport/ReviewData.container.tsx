@@ -1,9 +1,9 @@
-import React, { useCallback, useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDataImportContext } from './context/DataImportProvider'
 import { ReviewDataView } from './components/ReviewDataView'
-import { LegacyDataStructure } from './helpers/transforms'
+import type { LegacyDataStructure } from './helpers/transforms'
 
 export const ReviewData = () => {
   const router = useRouter()

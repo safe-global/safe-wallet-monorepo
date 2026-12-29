@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { View, Text, YStack } from 'tamagui'
 import { router, useLocalSearchParams, useGlobalSearchParams } from 'expo-router'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'

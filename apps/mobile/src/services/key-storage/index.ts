@@ -1,7 +1,7 @@
 import { KeyStorageService } from './key-storage.service'
 import { WalletService } from './wallet.service'
-import { IKeyStorageService, PrivateKeyStorageOptions, PrivateKeyReadOptions } from './types'
-import { IWalletService } from './wallet.service'
+import type { IKeyStorageService, PrivateKeyStorageOptions, PrivateKeyReadOptions } from './types'
+import type { IWalletService } from './wallet.service'
 
 export { KeyStorageService, WalletService }
 export type { IKeyStorageService, IWalletService, PrivateKeyStorageOptions, PrivateKeyReadOptions }

@@ -7,6 +7,8 @@ process.env.TZ = 'UTC'
 module.exports = {
   ...preset,
   preset: 'jest-expo',
+  // Resolves the web implementation of Reanimated and Worklets, which run without native modules
+  resolver: 'react-native-reanimated/jest/resolver',
   collectCoverage: true,
   collectCoverageFrom: [
     './src/**',
@@ -22,7 +24,7 @@ module.exports = {
       '<rootDir>/__mocks__/fileMock.js',
   },
   transformIgnorePatterns: [
-    'node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|native-base|react-native-svg|@notifee/react-native|react-redux|@ledgerhq/.*|uuid|@reduxjs/toolkit|immer|@datadog/.*|tamagui|@tamagui/.*|@faker-js/faker)',
+    'node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|native-base|react-native-svg|@notifee/react-native|react-redux|@ledgerhq/.*|uuid|@reduxjs/toolkit|immer|@datadog/.*|tamagui|@tamagui/.*|@faker-js/faker|standard-navigation)',
   ],
   testPathIgnorePatterns: ['/node_modules/', '/e2e/'],
 }

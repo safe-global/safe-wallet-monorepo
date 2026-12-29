@@ -74,14 +74,8 @@ export interface Erc1155Exposure {
 }
 
 export interface Erc1155TokenDetails {
-  /**
-   * address of the token
-   */
   address: string
 
-  /**
-   * asset type.
-   */
   type: 'ERC1155'
 
   /**
@@ -143,9 +137,6 @@ export interface Erc20Exposure {
 }
 
 export interface Erc20TokenDetails {
-  /**
-   * address of the token
-   */
   address: string
 
   /**
@@ -153,9 +144,6 @@ export interface Erc20TokenDetails {
    */
   decimals: number
 
-  /**
-   * asset type.
-   */
   type: 'ERC20'
 
   /**
@@ -212,14 +200,8 @@ export interface Erc721Exposure {
 }
 
 export interface Erc721TokenDetails {
-  /**
-   * address of the token
-   */
   address: string
 
-  /**
-   * asset type.
-   */
   type: 'ERC721'
 
   /**
@@ -254,9 +236,6 @@ export interface NativeAssetDetails {
 
   logo_url: string
 
-  /**
-   * asset type.
-   */
   type: 'NATIVE'
 
   /**
@@ -293,14 +272,8 @@ export interface NativeDiff {
 }
 
 export interface NonercTokenDetails {
-  /**
-   * address of the token
-   */
   address: string
 
-  /**
-   * asset type.
-   */
   type: 'NONERC'
 
   /**

@@ -1,9 +1,10 @@
-import React, { useState } from 'react'
+import type React from 'react'
+import { useState } from 'react'
 import styled from 'styled-components'
 
 import { textShortener } from '../utils/strings'
 import Text from './Text'
-import { Theme } from '@mui/material'
+import type { Theme } from '@mui/material'
 import ExplorerButton from './buttons/ExplorerButton'
 import Identicon, { identiconSizes } from './buttons/Identicon'
 import CopyToClipboardBtn from './buttons/CopyToClipboardBtn'

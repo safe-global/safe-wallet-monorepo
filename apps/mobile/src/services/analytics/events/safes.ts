@@ -1,4 +1,5 @@
-import { AnalyticsEvent, EventType } from '../types'
+import type { AnalyticsEvent } from '../types'
+import { EventType } from '../types'
 
 const SAFES_CATEGORY = 'safes'
 

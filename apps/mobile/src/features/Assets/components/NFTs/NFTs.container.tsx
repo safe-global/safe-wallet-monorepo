@@ -2,7 +2,7 @@ import React from 'react'
 
 import { SafeTab } from '@/src/components/SafeTab'
 import { POLLING_INTERVAL } from '@/src/config/constants'
-import { Collectible, CollectiblePage } from '@safe-global/store/gateway/AUTO_GENERATED/collectibles'
+import type { Collectible, CollectiblePage } from '@safe-global/store/gateway/AUTO_GENERATED/collectibles'
 import { useGetCollectiblesInfiniteQuery } from '@safe-global/store/gateway'
 
 import { Fallback } from '../Fallback'
@@ -49,7 +49,7 @@ export function NFTsContainer() {
   if (error) {
     return (
       <Fallback loading={isFetching}>
-        <AssetError assetType={'nft'} onRetry={() => refetch()} />
+        <AssetError assetType="nft" onRetry={() => refetch()} />
       </Fallback>
     )
   }
@@ -57,7 +57,7 @@ export function NFTsContainer() {
   if (!allCollectibles.length) {
     return (
       <Fallback loading={isFetching || isLoading || isUninitialized}>
-        <NoFunds fundsType={'nft'} />
+        <NoFunds fundsType="nft" />
       </Fallback>
     )
   }

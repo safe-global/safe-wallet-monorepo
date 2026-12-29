@@ -7,6 +7,7 @@ import {
   mockPendingPolicy,
   mockUnenforcedPolicy,
 } from '../../../../public/utils/policies'
+import { mockBlockedSpendingLimit, mockPartiallyBlockedSpendingLimit } from '../../../../public/utils/allowlistPolicies'
 import * as useChains from '@/hooks/useChains'
 import { chainBuilder } from '@/tests/builders/chains'
 import type {
@@ -89,6 +90,50 @@ describe('SpendingLimitDrawer', () => {
     expect(
       screen.queryByRole('button', { name: /review transaction|copy transaction link|connect wallet/i }),
     ).not.toBeInTheDocument()
+  })
+
+  it("should, when the recipient allowlist blocks every token, say the limit can't be used and name the tokens", () => {
+    setup(mockBlockedSpendingLimit())
+
+    expect(screen.getByTestId('policy-status-blocked')).toHaveTextContent('Blocked')
+    const banner = screen.getByTestId('spending-limit-allowlist-block')
+    expect(banner).toHaveTextContent("This spending limit can't be used anymore")
+    expect(banner).toHaveTextContent('The recipient allowlist on this Safe account blocks UNKNOWN.')
+  })
+
+  it('should, when the recipient allowlist blocks some tokens, say which ones and that the others still work', () => {
+    setup(mockPartiallyBlockedSpendingLimit())
+
+    expect(screen.getByTestId('policy-status-partially-blocked')).toHaveTextContent('Partially blocked')
+    expect(screen.getByTestId('spending-limit-allowlist-block')).toHaveTextContent(
+      'The recipient allowlist on this Safe account blocks UNKNOWN. Spenders can still use their limits for the other tokens.',
+    )
+  })
+
+  it('should, when View allowlist is clicked, open the allowlist that blocks the limit', async () => {
+    const onOpenAllowlist = jest.fn()
+    const { user } = renderWithUserEvent(
+      <SpendingLimitDrawer
+        open
+        onClose={jest.fn()}
+        viewer={MOCK_VIEWERS.signer}
+        safe={{ address: SAFE_ADDRESS, name: MOCK_SAFE_NAME }}
+        overview={OVERVIEW}
+        onConnectWallet={jest.fn()}
+        policy={mockBlockedSpendingLimit()}
+        onOpenAllowlist={onOpenAllowlist}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'View allowlist' }))
+
+    expect(onOpenAllowlist).toHaveBeenCalledTimes(1)
+  })
+
+  it('should, when the recipient allowlist blocks no token, show no block banner', () => {
+    setup(mockActiveSpendingLimit())
+
+    expect(screen.queryByTestId('spending-limit-allowlist-block')).not.toBeInTheDocument()
   })
 
   it('titles itself from the policy type rather than a stored name', () => {

@@ -1,10 +1,10 @@
 import { SafeManagementStrategy } from '../SafeManagementStrategy'
-import { RootState } from '@/src/store'
-import { MiddlewareAPI, Dispatch } from 'redux'
+import type { RootState } from '@/src/store'
+import type { MiddlewareAPI, Dispatch } from 'redux'
 import * as firebaseAnalytics from '@/src/services/analytics/firebaseAnalytics'
 import { createSafeAddedEvent, createSafeRemovedEvent } from '@/src/services/analytics/events/safes'
-import { Address } from '@/src/types/address'
-import { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
+import type { Address } from '@/src/types/address'
+import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 
 // Mock Firebase Analytics
 jest.mock('@/src/services/analytics/firebaseAnalytics')

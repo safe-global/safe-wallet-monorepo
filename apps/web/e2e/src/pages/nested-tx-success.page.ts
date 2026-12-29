@@ -13,7 +13,9 @@ export class NestedTxSuccessPage {
   /** Follow "Open the transaction" in this page, not in the new tab that the app opens */
   async openParentTransaction(): Promise<void> {
     const href = await this.openTransactionLink.getAttribute('href')
-    if (!href) throw new Error('"Open the transaction" has no link to the parent transaction')
+    if (!href) {
+      throw new Error('"Open the transaction" has no link to the parent transaction')
+    }
     await this.page.goto(href)
   }
 }

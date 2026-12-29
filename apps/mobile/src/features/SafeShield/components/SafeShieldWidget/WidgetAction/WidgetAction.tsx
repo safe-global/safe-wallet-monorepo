@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { Text, View } from 'tamagui'
 import { Severity } from '@safe-global/utils/features/safe-shield/types'
 import { safeShieldLogoStatusMap } from './constants'

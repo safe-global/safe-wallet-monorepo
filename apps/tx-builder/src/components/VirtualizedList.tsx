@@ -1,4 +1,5 @@
-import { memo, useEffect, useState, ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { Virtuoso } from 'react-virtuoso'
 import styled from 'styled-components'
 

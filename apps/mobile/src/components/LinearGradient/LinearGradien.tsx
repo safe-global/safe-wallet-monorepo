@@ -1,6 +1,7 @@
 import { LinearGradient as ExpoLinearGradient } from 'expo-linear-gradient'
 import { useTheme } from 'tamagui'
-import { StyleSheet, ViewStyle } from 'react-native'
+import type { ViewStyle } from 'react-native'
+import { StyleSheet } from 'react-native'
 
 export const AbsoluteLinearGradient = ({ colors, style }: { colors?: [string, string]; style?: ViewStyle }) => {
   const theme = useTheme()

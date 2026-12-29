@@ -48,7 +48,7 @@ const ReviewSpendingLimitTx = ({
 }): ReactElement => {
   const [isSubmittable, setIsSubmittable] = useState<boolean>(true)
   const [submitError, setSubmitError] = useState<Error | undefined>()
-  const [isRejectedByUser, setIsRejectedByUser] = useState<Boolean>(false)
+  const [isRejectedByUser, setIsRejectedByUser] = useState<boolean>(false)
   const { setTxFlow } = useContext(TxModalContext)
   const currentChain = useCurrentChain()
   const onboard = useOnboard()
@@ -83,7 +83,9 @@ const ReviewSpendingLimitTx = ({
 
   const handleSubmit = async (e: SyntheticEvent) => {
     e.preventDefault()
-    if (!onboard || !wallet) return
+    if (!onboard || !wallet) {
+      return
+    }
 
     trackEvent(MODALS_EVENTS.USE_SPENDING_LIMIT)
 

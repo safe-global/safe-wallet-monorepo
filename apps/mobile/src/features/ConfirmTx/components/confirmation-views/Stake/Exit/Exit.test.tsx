@@ -1,7 +1,6 @@
-import React from 'react'
 import { render } from '@/src/tests/test-utils'
 import { StakingExit } from './Exit'
-import {
+import type {
   NativeStakingWithdrawTransactionInfo,
   MultisigExecutionDetails,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'

@@ -1,4 +1,3 @@
-import React from 'react'
 import { Linking, TouchableOpacity } from 'react-native'
 import { Text, View } from 'tamagui'
 import { shortenAddress } from '@/src/utils/formatters'

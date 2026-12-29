@@ -14,7 +14,7 @@ import { useMnemonicSafeName } from '@/hooks/useMnemonicName'
 import { useAddressResolver } from '@/hooks/useAddressResolver'
 import AddressInput from '@/components/common/AddressInput'
 import { largeFormFieldSurfaceClassName } from '@safe-global/views/components/common/formFieldStyles'
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { useLazySafesGetSafeV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import useChainId from '@/hooks/useChainId'
 import { useAppSelector } from '@/store'
@@ -99,19 +99,25 @@ const SetAddressStep = ({ data, onSubmit, onBack }: StepRenderProps<LoadSafeForm
   }
 
   const onFormSubmit = handleSubmit((data: FormData) => {
-    if (similar) return setPendingData(data)
+    if (similar) {
+      return setPendingData(data)
+    }
     goToNextStep(data)
   })
 
   const onConfirmLookalike = () => {
-    if (!pendingData) return
+    if (!pendingData) {
+      return
+    }
     trackEvent(ADDRESS_POISONING_EVENTS.WARNING_CONTINUED, lookalikeTracking)
     setPendingData(undefined)
     goToNextStep(pendingData)
   }
 
   const onCancelLookalike = () => {
-    if (!pendingData) return
+    if (!pendingData) {
+      return
+    }
     trackEvent(ADDRESS_POISONING_EVENTS.WARNING_DISMISSED, {
       ...lookalikeTracking,
       [MixpanelEventParams.DISMISS_ACTION]: DismissAction.CANCEL,

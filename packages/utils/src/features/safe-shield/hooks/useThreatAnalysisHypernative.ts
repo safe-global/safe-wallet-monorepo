@@ -30,15 +30,8 @@ type UseThreatAnalysisHypernativeProps = {
  * Hook for fetching threat analysis data from Hypernative API
  * Makes a direct API call to Hypernative's assessment endpoint
  * Requires an OAuth bearer token for authentication
+ * `origin` is used to extract the URL. Set `skip` when Hypernative Guard is not installed.
  *
- * @param safeAddress - The Safe contract address
- * @param chainId - The chain ID where the Safe is deployed
- * @param data - SafeTransaction or EIP-712 typed data to analyze for security threats
- * @param walletAddress - Address of the transaction signer/wallet
- * @param origin - Optional origin identifier for the request (used to extract URL)
- * @param safeVersion - Version of the Safe contract
- * @param authToken - Optional OAuth bearer token from Hypernative authentication
- * @param skip - Skip the analysis (useful when Hypernative Guard is not installed)
  * @returns AsyncResult containing threat analysis results with loading and error states
  */
 export function useThreatAnalysisHypernative({

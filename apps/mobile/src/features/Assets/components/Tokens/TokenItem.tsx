@@ -1,4 +1,3 @@
-import React from 'react'
 import { Text, View } from 'tamagui'
 
 import { AssetsCard } from '@/src/components/transactions-list/Card/AssetsCard'
@@ -6,7 +5,7 @@ import { FiatChange } from '@/src/components/FiatChange'
 import { formatCurrency, formatCurrencyPrecise } from '@safe-global/utils/utils/formatNumber'
 import { formatVisualAmount } from '@safe-global/utils/utils/formatters'
 import { shouldDisplayPreciseBalance } from '@/src/utils/balance'
-import { Balance } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
+import type { Balance } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
 
 interface TokenItemProps {
   item: Balance

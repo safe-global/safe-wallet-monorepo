@@ -1,4 +1,3 @@
-import React from 'react'
 import { Text, YStack, H2, XStack, ScrollView } from 'tamagui'
 import { SafeButton } from '@/src/components/SafeButton'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
@@ -27,13 +26,13 @@ export const ReviewDataView = ({
   return (
     <ScrollView contentContainerStyle={{ flex: 1 }}>
       <YStack flex={1} testID="review-data-screen">
-        <YStack flex={1} paddingHorizontal="$4" justifyContent="space-between" marginTop={'$4'}>
+        <YStack flex={1} paddingHorizontal="$4" justifyContent="space-between" marginTop="$4">
           <YStack gap="$3">
-            <H2 fontWeight={'600'} textAlign="center" marginHorizontal={'$4'}>
+            <H2 fontWeight="600" textAlign="center" marginHorizontal="$4">
               Review data
             </H2>
 
-            <Text fontSize="$4" textAlign="center" marginHorizontal={'$4'}>
+            <Text fontSize="$4" textAlign="center" marginHorizontal="$4">
               Check that everything looks correct before importing.
             </Text>
 
@@ -134,7 +133,7 @@ export const ReviewDataView = ({
               color="$colorSecondary"
               fontSize="$3"
               textAlign="center"
-              marginHorizontal={'$4'}
+              marginHorizontal="$4"
               testID="privacy-notice"
             >
               Your data stays private and secure during the transfer.

@@ -1,10 +1,9 @@
-import React from 'react'
 import { View } from 'tamagui'
 import { SafeListItem } from '@/src/components/SafeListItem'
 import { Badge } from '@/src/components/Badge'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 import { useRouter } from 'expo-router'
-import { DataDecoded } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { DataDecoded } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { isMultiSendData } from '@/src/utils/transaction-guards'
 
 interface ActionsRowProps {
@@ -45,7 +44,7 @@ export function ActionsRow({ txId, decodedData, actionCount }: ActionsRowProps) 
       rightNode={
         <View flexDirection="row" alignItems="center" gap="$2">
           <Badge themeName="badge_background_inverted" content={count} circleSize="$6" />
-          <SafeFontIcon name={'chevron-right'} />
+          <SafeFontIcon name="chevron-right" />
         </View>
       }
       onPress={handleViewActions}

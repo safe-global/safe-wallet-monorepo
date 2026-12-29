@@ -1,12 +1,12 @@
 declare module '*.svg' {
-  import React from 'react'
+  import type React from 'react'
   const content: string
   export default content
   export const ReactComponent: React.FunctionComponent<React.SVGAttributes<SVGElement> & { title?: string }>
 }
 
 declare module '*.svg?react' {
-  import React from 'react'
+  import type React from 'react'
   const ReactComponent: React.FunctionComponent<React.SVGAttributes<SVGElement> & { title?: string }>
   export default ReactComponent
 }
@@ -17,7 +17,7 @@ declare module 'ethereum-blockies-base64' {
 }
 
 declare module 'react-media' {
-  import { ComponentType } from 'react'
+  import type { ComponentType } from 'react'
   interface MediaProps {
     query: string | Record<string, unknown>
     render?: () => React.ReactNode

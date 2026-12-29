@@ -1,5 +1,5 @@
 import { getTokenValue, Text, View, YStack } from 'tamagui'
-import React from 'react'
+import type React from 'react'
 import { Dimensions } from 'react-native'
 
 export type CarouselItem = {
@@ -28,7 +28,7 @@ export const CarouselItem = ({
       <YStack gap={gap} paddingHorizontal="$5" flex={1}>
         <YStack>{title}</YStack>
 
-        <Text textAlign="center" maxWidth={331} fontSize={'$5'} color={getTokenValue('$color.textContrastDark')}>
+        <Text textAlign="center" maxWidth={331} fontSize="$5" color={getTokenValue('$color.textContrastDark')}>
           {description}
         </Text>
       </YStack>

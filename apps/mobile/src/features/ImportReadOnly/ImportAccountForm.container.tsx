@@ -1,11 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import React, { useCallback } from 'react'
+import { useCallback } from 'react'
 import { parsePrefixedAddress } from '@safe-global/utils/utils/addresses'
 import { ImportAccountFormView } from '@/src/features/ImportReadOnly/components/ImportAccountFormView'
 import { FormProvider, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { formSchema } from './schema'
-import { FormValues } from './types'
+import type { FormValues } from './types'
 import { useAppDispatch } from '@/src/store/hooks'
 import { setPendingSafe } from '@/src/store/signerImportFlowSlice'
 

@@ -1,8 +1,10 @@
-import { H5, Image, ImageProps, Text, View, XStack } from 'tamagui'
+import type { ImageProps } from 'tamagui'
+import { H5, Image, Text, View, XStack } from 'tamagui'
 import { Badge } from '../Badge'
 import { Container } from '../Container'
-import { ImageSourcePropType } from 'react-native'
-import { isValidElement, ReactElement } from 'react'
+import type { ImageSourcePropType } from 'react-native'
+import type { ReactElement } from 'react'
+import { isValidElement } from 'react'
 
 interface SafeCardProps {
   title: string
@@ -35,8 +37,8 @@ export function SafeCard({
   tag,
 }: SafeCardProps) {
   return (
-    <Container position="relative" marginHorizontal={'$3'} marginTop={'$6'} onPress={onPress} testID={testID}>
-      <XStack justifyContent={'space-between'}>
+    <Container position="relative" marginHorizontal="$3" marginTop="$6" onPress={onPress} testID={testID}>
+      <XStack justifyContent="space-between">
         {icon && <Badge circular content={icon} themeName="badge_background" />}
         {tag}
       </XStack>
@@ -45,7 +47,7 @@ export function SafeCard({
         {title}
       </H5>
 
-      <Text fontSize={'$4'} color="$colorSecondary">
+      <Text fontSize="$4" color="$colorSecondary">
         {description}
       </Text>
 

@@ -1,4 +1,3 @@
-import React from 'react'
 import { Link } from 'expo-router'
 import { Text } from 'tamagui'
 import type { AnalysisResult } from '@safe-global/utils/features/safe-shield/types'

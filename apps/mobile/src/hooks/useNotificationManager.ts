@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { AppState, AppStateStatus, Platform } from 'react-native'
+import type { AppStateStatus } from 'react-native'
+import { AppState, Platform } from 'react-native'
 import NotificationsService from '@/src/services/notifications/NotificationService'
 import useRegisterForNotifications from '@/src/hooks/useRegisterForNotifications'
 import Logger from '@/src/utils/logger'

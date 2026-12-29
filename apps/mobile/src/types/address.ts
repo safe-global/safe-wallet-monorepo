@@ -1,4 +1,4 @@
-import { Signer } from '@/src/store/signersSlice'
+import type { Signer } from '@/src/store/signersSlice'
 
 export interface SafeInfo {
   address: Address

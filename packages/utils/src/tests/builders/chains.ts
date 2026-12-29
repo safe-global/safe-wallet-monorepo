@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker'
 
-import {
+import type {
   BlockExplorerUriTemplate,
   Chain as ChainInfo,
   GasPriceFixed,

@@ -1,6 +1,7 @@
 import React from 'react'
-import { ImageSourcePropType, Platform, StyleSheet } from 'react-native'
-import { ColorScheme } from '@/src/types/theme'
+import type { ImageSourcePropType } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
+import type { ColorScheme } from '@/src/types/theme'
 import { H2, Image, Text, getTokenValue, View } from 'tamagui'
 import { SafeButton } from '@/src/components/SafeButton'
 import { WINDOW_HEIGHT } from '@/src/store/constants'
@@ -47,9 +48,9 @@ export const OptIn: React.FC<OptInProps> = React.memo(
     }
 
     return (
-      <View testID={testID} style={[styles.wrapper]} paddingTop={'$10'}>
+      <View testID={testID} style={[styles.wrapper]} paddingTop="$10">
         <View flex={1} justifyContent="space-between" alignItems="center">
-          <View gap={'$4'} paddingHorizontal={'$4'}>
+          <View gap="$4" paddingHorizontal="$4">
             {kicker && (
               <Text textAlign="center" fontWeight={700} fontSize="$4" lineHeight="$6">
                 {kicker}
@@ -59,18 +60,12 @@ export const OptIn: React.FC<OptInProps> = React.memo(
               {title}
             </H2>
             {description && (
-              <Text textAlign="center" fontWeight={400} fontSize="$4" paddingHorizontal={'$4'}>
+              <Text textAlign="center" fontWeight={400} fontSize="$4" paddingHorizontal="$4">
                 {description}
               </Text>
             )}
             {infoMessage && (
-              <Container
-                flexDirection="row"
-                gap={'$2'}
-                paddingVertical={'$2'}
-                justifyContent="center"
-                alignItems="center"
-              >
+              <Container flexDirection="row" gap="$2" paddingVertical="$2" justifyContent="center" alignItems="center">
                 <SafeFontIcon testID="info-icon" name="info" size={20} />
                 <Text fontSize="$3" color="$textMuted">
                   {infoMessage}
@@ -82,8 +77,8 @@ export const OptIn: React.FC<OptInProps> = React.memo(
           {image && <Image style={styles.image} src={image} />}
         </View>
 
-        <View testID="notifications-opt-in-cta-buttons" flexDirection="column" paddingHorizontal={'$4'} gap="$4">
-          <SafeButton onPress={ctaButton.onPress} marginBottom={'$3'} testID={'opt-in-primary-button'} size="$xl">
+        <View testID="notifications-opt-in-cta-buttons" flexDirection="column" paddingHorizontal="$4" gap="$4">
+          <SafeButton onPress={ctaButton.onPress} marginBottom="$3" testID="opt-in-primary-button" size="$xl">
             {!isLoading ? (
               ctaButton.label
             ) : (
@@ -98,7 +93,7 @@ export const OptIn: React.FC<OptInProps> = React.memo(
             )}
           </SafeButton>
           {secondaryButton && (
-            <SafeButton text onPress={secondaryButton.onPress} testID={'opt-in-secondary-button'} size="$xl">
+            <SafeButton text onPress={secondaryButton.onPress} testID="opt-in-secondary-button" size="$xl">
               {secondaryButton.label}
             </SafeButton>
           )}

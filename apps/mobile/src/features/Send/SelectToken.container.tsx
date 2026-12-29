@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Pressable, TextInput, StyleSheet } from 'react-native'
 import { Text, View, useTheme } from 'tamagui'
 import { FlashList } from '@shopify/flash-list'

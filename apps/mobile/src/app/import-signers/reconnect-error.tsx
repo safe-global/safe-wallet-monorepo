@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useCallback } from 'react'
+import { useLayoutEffect, useCallback } from 'react'
 import { useNavigation } from 'expo-router'
 import { router } from 'expo-router'
 import { getTokenValue, View } from 'tamagui'

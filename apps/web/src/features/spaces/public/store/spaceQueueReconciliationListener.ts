@@ -9,10 +9,10 @@ import { cgwApi as transactionsApi } from '@safe-global/store/gateway/AUTO_GENER
 import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { TransactionStatus } from '@safe-global/store/gateway/types'
 import { PendingStatus, selectPendingTxs, type PendingTx } from '@/store/pendingTxsSlice'
-import { isMultisigExecutionInfo, isTransactionQueuedItem } from '@/utils/transaction-guards'
+import { isMultisigExecutionInfo } from '@/utils/transaction-guards'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { txDispatch, TxEvent } from '@/services/tx/txEvents'
-import { toSpaceQueue, type SpaceQueue } from '../../hooks/useSpaceQueue'
+import { isSpaceQueuedTransaction, toSpaceQueue, type SpaceQueue } from '../../hooks/useSpaceQueue'
 
 const SIGNING_STATES = [PendingStatus.SIGNING, PendingStatus.NESTED_SIGNING]
 const POST_EXECUTION_STATES = [
@@ -41,7 +41,7 @@ const isSameSafe = (a: SpaceQueueSafe, b: SpaceQueueSafe): boolean =>
 const getQueuedTransactions = (queue: SpaceQueue, safe: SpaceQueueSafe): TransactionQueuedItem[] =>
   (queue.sections.find((section) => sameAddress(section.safeAddress, safe.safeAddress))?.chains ?? [])
     .filter((chain) => chain.chainId === safe.chainId)
-    .flatMap((chain) => chain.items.filter(isTransactionQueuedItem))
+    .flatMap((chain) => chain.items.filter(isSpaceQueuedTransaction))
 
 const getNonce = (item: TransactionQueuedItem): number | undefined =>
   isMultisigExecutionInfo(item.transaction.executionInfo) ? item.transaction.executionInfo.nonce : undefined
@@ -55,12 +55,18 @@ const isSpaceSafe = (state: unknown, spaceId: string, safe: SpaceQueueSafe): boo
 
 /** True when the queue proves the pending tx's nonce has left its Safe's queue on that chain. */
 const hasLeftQueue = (queue: SpaceQueue, pendingTx: PendingTx, txId: string, isListedSafe: boolean): boolean => {
-  if (queue.unavailableSafes.some((safe) => isSameSafe(safe, pendingTx))) return false
+  if (queue.unavailableSafes.some((safe) => isSameSafe(safe, pendingTx))) {
+    return false
+  }
 
   const queued = getQueuedTransactions(queue, pendingTx)
   // A Safe missing from a capped queue may still have transactions past the cap
-  if (queued.length === 0) return isListedSafe && queue.isComplete
-  if (queued.some((item) => item.transaction.id === txId)) return false
+  if (queued.length === 0) {
+    return isListedSafe && queue.isComplete
+  }
+  if (queued.some((item) => item.transaction.id === txId)) {
+    return false
+  }
 
   const nonces = queued.map(getNonce).filter((nonce): nonce is number => nonce !== undefined)
   return nonces.length > 0 && Math.min(...nonces) > pendingTx.nonce
@@ -69,10 +75,12 @@ const hasLeftQueue = (queue: SpaceQueue, pendingTx: PendingTx, txId: string, isL
 const reconcileSignatures = (queue: SpaceQueue, getState: () => RootState): void => {
   const chains = queue.sections.flatMap((section) => section.chains)
   for (const chain of chains) {
-    for (const item of chain.items.filter(isTransactionQueuedItem)) {
+    for (const item of chain.items.filter(isSpaceQueuedTransaction)) {
       const txId = item.transaction.id
       const pendingTx = selectPendingTxs(getState())[txId]
-      if (!pendingTx || !SIGNING_STATES.includes(pendingTx.status) || !('signerAddress' in pendingTx)) continue
+      if (!pendingTx || !SIGNING_STATES.includes(pendingTx.status) || !('signerAddress' in pendingTx)) {
+        continue
+      }
 
       const { executionInfo } = item.transaction
       if (
@@ -106,7 +114,9 @@ const settleExecution = async (
 
   // Another tab or listener may have settled the entry while the details were loading
   const current = selectPendingTxs(getState())[txId]
-  if (!current || !POST_EXECUTION_STATES.includes(current.status)) return
+  if (!current || !POST_EXECUTION_STATES.includes(current.status)) {
+    return
+  }
 
   if (details.txStatus === TransactionStatus.SUCCESS) {
     txDispatch(TxEvent.SUCCESS, {
@@ -144,7 +154,9 @@ const settleExecution = async (
 export const spaceQueueReconciliationListener = (listenerMiddleware: typeof listenerMiddlewareInstance) => {
   const matcher = spacesApi?.endpoints?.spaceTransactionsGetTransactionQueueV1?.matchFulfilled
   // Tests that mock the spaces module leave no endpoint to watch.
-  if (!matcher) return
+  if (!matcher) {
+    return
+  }
 
   listenerMiddleware.startListening({
     matcher,
@@ -153,7 +165,9 @@ export const spaceQueueReconciliationListener = (listenerMiddleware: typeof list
       const queue = toSpaceQueue(action.payload, isNarrowed(args))
       reconcileSignatures(queue, getState)
       // A filtered or searched queue leaves out transactions on purpose, so it cannot tell that one left the queue
-      if (isNarrowed(args)) return
+      if (isNarrowed(args)) {
+        return
+      }
 
       const settled = Object.entries(selectPendingTxs(getState())).filter(
         ([txId, pendingTx]) =>

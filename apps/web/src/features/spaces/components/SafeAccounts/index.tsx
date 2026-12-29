@@ -85,7 +85,7 @@ const SpaceSafeAccounts = () => {
                 count={usedSeats}
                 limit={limit}
                 isAtLimit={isAtSeatLimit}
-                showSelected={false}
+                label=""
                 tooltip={seatsTooltip(tierName, limit)}
               />
             )}

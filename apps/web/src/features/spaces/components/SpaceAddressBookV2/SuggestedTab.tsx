@@ -82,11 +82,15 @@ const SuggestedTab = ({
   }
 
   const closeDialog = () => {
-    if (!isSubmitting) setDialog(undefined)
+    if (!isSubmitting) {
+      setDialog(undefined)
+    }
   }
 
   const handleAdd = async (contacts: NamedContact[]) => {
-    if (!dialog) return
+    if (!dialog) {
+      return
+    }
 
     setIsSubmitting(true)
     setError(undefined)

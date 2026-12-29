@@ -16,7 +16,9 @@ async function executedCall(
   const executed = transactionsIn(await safeApiClient.getTransactionHistory(safeAddress)).find(
     (tx) => nonceOf(tx) === nonce,
   )
-  if (!executed) return undefined
+  if (!executed) {
+    return undefined
+  }
   const txData = (await safeApiClient.findTransaction(executed.id))?.txData
   return {
     to: txData?.to.value,

@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen } from '@/src/tests/test-utils'
 import { PositionItem } from './PositionItem'
 import type { Position } from '@safe-global/store/gateway/AUTO_GENERATED/positions'

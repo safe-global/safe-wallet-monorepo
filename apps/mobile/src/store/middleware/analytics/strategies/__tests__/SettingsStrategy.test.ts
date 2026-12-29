@@ -8,7 +8,7 @@ import {
 import { EventType } from '@/src/services/analytics/types'
 import type { RootState } from '@/src/store'
 import type { ActionWithPayload } from '@/src/store/utils/strategy/Strategy'
-import { MiddlewareAPI, Dispatch } from '@reduxjs/toolkit'
+import type { MiddlewareAPI, Dispatch } from '@reduxjs/toolkit'
 
 // Mock the dependencies
 jest.mock('@/src/services/analytics', () => ({

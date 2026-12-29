@@ -1,11 +1,12 @@
 import Box from '@mui/material/Box'
-import { useForm, ValidateResult } from 'react-hook-form'
+import type { ValidateResult } from 'react-hook-form'
+import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 
 import { SAVE_BATCH_PATH } from '../../routes/routes'
 import { useTransactionLibrary } from '../../store'
-import { Batch } from '../../typings/models'
+import type { Batch } from '../../typings/models'
 import Field from '../forms/fields/Field'
 import { TEXT_FIELD_TYPE } from '../forms/fields/fields'
 import GenericModal from '../GenericModal'
@@ -42,11 +43,11 @@ const SaveBatchModal = ({ onClick, onClose }: SaveBatchModalProps) => {
       withoutBodyPadding
       body={
         <StyledModalBodyWrapper>
-          <form id={'create-batch-form'} onSubmit={handleSubmit(onSubmit)} noValidate>
+          <form id="create-batch-form" onSubmit={handleSubmit(onSubmit)} noValidate>
             <Field
               id="batch-name-input"
               name={BATCH_NAME_FIELD}
-              label={'Batch name'}
+              label="Batch name"
               fieldType={TEXT_FIELD_TYPE}
               validations={[(value: string) => validateBatchName(value, batches)]}
               fullWidth
@@ -54,7 +55,7 @@ const SaveBatchModal = ({ onClick, onClose }: SaveBatchModalProps) => {
               control={control}
               showErrorsInTheLabel={false}
             />
-            <Box margin="0 auto" maxWidth={'150px'}>
+            <Box margin="0 auto" maxWidth="150px">
               <Button fullWidth type="submit">
                 Create
               </Button>

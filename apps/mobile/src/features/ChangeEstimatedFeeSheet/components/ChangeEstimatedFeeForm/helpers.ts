@@ -1,6 +1,6 @@
 import { safeParseUnits } from '@safe-global/utils/utils/formatters'
-import { EstimatedFeeFormData } from './schema'
-import { EstimatedFeeValues } from '@/src/store/estimatedFeeSlice'
+import type { EstimatedFeeFormData } from './schema'
+import type { EstimatedFeeValues } from '@/src/store/estimatedFeeSlice'
 
 export const parseFormValues = ({
   maxFeePerGas,

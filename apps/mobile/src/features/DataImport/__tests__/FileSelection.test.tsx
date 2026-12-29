@@ -1,4 +1,3 @@
-import React from 'react'
 import { act, fireEvent, render } from '@/src/tests/test-utils'
 import { FileSelection } from '../FileSelection.container'
 import { useDataImportContext } from '../context/DataImportProvider'

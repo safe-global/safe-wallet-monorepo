@@ -1,16 +1,16 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { YStack } from 'tamagui'
 import { formatAddSignerItems, getSignerName } from './utils'
-import { MultisigExecutionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { MultisigExecutionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
 import { useAppSelector } from '@/src/store/hooks'
-import { RootState } from '@/src/store'
+import type { RootState } from '@/src/store'
 import { selectChainById } from '@/src/store/chains'
 
 import { ListTable } from '../../ListTable'
 import { TransactionHeader } from '../../TransactionHeader'
 import { ParametersButton } from '@/src/components/ParametersButton'
-import { NormalizedSettingsChangeTransaction } from '../../ConfirmationView/types'
+import type { NormalizedSettingsChangeTransaction } from '../../ConfirmationView/types'
 
 interface AddSignerProps {
   txInfo: NormalizedSettingsChangeTransaction

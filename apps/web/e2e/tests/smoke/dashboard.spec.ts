@@ -19,14 +19,18 @@ function latestProposalPerNonce(queue: Transaction[]): Transaction[] {
   for (const transaction of queue) {
     const nonce = nonceOf(transaction)
     const current = latest.get(nonce)
-    if (!current || transaction.timestamp > current.timestamp) latest.set(nonce, transaction)
+    if (!current || transaction.timestamp > current.timestamp) {
+      latest.set(nonce, transaction)
+    }
   }
   return [...latest.values()]
 }
 
 function confirmationsLabel(transaction: Transaction): string {
   const info = transaction.executionInfo
-  if (info?.type !== 'MULTISIG') throw new Error(`${transaction.id} is not a multisig transaction`)
+  if (info?.type !== 'MULTISIG') {
+    throw new Error(`${transaction.id} is not a multisig transaction`)
+  }
   return `${info.confirmationsSubmitted}/${info.confirmationsRequired}`
 }
 

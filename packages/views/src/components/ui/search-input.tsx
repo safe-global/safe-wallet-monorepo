@@ -1,4 +1,4 @@
-import * as React from 'react'
+import type * as React from 'react'
 import { Search, XIcon } from 'lucide-react'
 
 import {

@@ -2,7 +2,6 @@ import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERAT
 import { Separator } from '@safe-global/views/components/ui/separator'
 import { Typography } from '@safe-global/views/components/ui/typography'
 
-import React from 'react'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import ChangeSignerSetupWarning from '@/features/multichain/public/components/ChangeSignerSetupWarning'
 import { isChangeThresholdView } from '../utils'

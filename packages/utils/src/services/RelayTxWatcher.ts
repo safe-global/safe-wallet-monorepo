@@ -46,7 +46,6 @@ export const isTerminalRelayStatus = (status: RelayStatus): boolean => {
  *
  * @param baseUrl - CGW base URL
  * @param chainId - Chain ID where the relay transaction was submitted
- * @param taskId - The task ID
  * @returns Promise with the relay task status or undefined if error
  */
 export const getRelayTxStatus = async (

@@ -1,4 +1,4 @@
-import * as React from 'react'
+import type * as React from 'react'
 
 import { cn } from '@safe-global/views/utils/cn'
 import { Button } from '@safe-global/views/components/ui/button'

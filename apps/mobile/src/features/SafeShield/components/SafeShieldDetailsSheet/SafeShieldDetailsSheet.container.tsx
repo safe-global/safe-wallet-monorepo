@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { SafeBottomSheet } from '@/src/components/SafeBottomSheet'
 import { useLocalSearchParams } from 'expo-router'
 import { AnalysisDetails } from '../AnalysisDetails'

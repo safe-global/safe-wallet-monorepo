@@ -1,5 +1,4 @@
-import React from 'react'
-import {
+import type {
   CustomTransactionInfo,
   MultisigExecutionDetails,
   TransactionData,
@@ -20,10 +19,10 @@ import { getTransactionType } from '@/src/utils/transactions'
 import { Contract } from '../confirmation-views/Contract'
 import { SendNFT } from '../confirmation-views/SendNFT'
 import { SwapOrder } from '../confirmation-views/SwapOrder'
-import { OrderTransactionInfo } from '@safe-global/store/gateway/types'
+import type { OrderTransactionInfo } from '@safe-global/store/gateway/types'
 import { RemoveSigner } from '../confirmation-views/RemoveSigner'
 import { GenericView } from '../confirmation-views/GenericView'
-import { NormalizedSettingsChangeTransaction } from './types'
+import type { NormalizedSettingsChangeTransaction } from './types'
 import { VaultDeposit } from '@/src/features/ConfirmTx/components/confirmation-views/VaultDeposit'
 import { VaultRedeem } from '../confirmation-views/VaultRedeem'
 import { CancelTx } from '@/src/features/ConfirmTx/components/confirmation-views/CancelTx'

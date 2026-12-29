@@ -31,7 +31,7 @@ export const ProposerForm = ({
 }): ReactElement => {
   // Form state
   const [isSubmittable, setIsSubmittable] = useState<boolean>(true)
-  const [isRejectedByUser, setIsRejectedByUser] = useState<Boolean>(false)
+  const [isRejectedByUser, setIsRejectedByUser] = useState<boolean>(false)
 
   // Hooks
   const wallet = useWallet()
@@ -43,7 +43,9 @@ export const ProposerForm = ({
   const handleSubmit = async (e: SyntheticEvent) => {
     e.preventDefault()
 
-    if (!safeTx || !wallet) return
+    if (!safeTx || !wallet) {
+      return
+    }
 
     setIsSubmittable(false)
     setIsRejectedByUser(false)

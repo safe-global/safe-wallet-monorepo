@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import React, { useCallback, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { ToggleButtonGroup } from '@safe-global/views/components/common/ToggleButtonGroup'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@safe-global/views/components/ui/tabs'
 

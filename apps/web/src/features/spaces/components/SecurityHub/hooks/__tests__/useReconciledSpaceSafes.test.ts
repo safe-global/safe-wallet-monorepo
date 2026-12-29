@@ -1,6 +1,8 @@
 import { renderHook } from '@testing-library/react'
 import useReconciledSpaceSafes from '../useReconciledSpaceSafes'
 
+jest.mock('@/hooks/useCurrency')
+
 const useSpaceSafesMock = jest.fn()
 const useGetMultipleSafeOverviewsQueryMock = jest.fn()
 const useAppSelectorMock = jest.fn()
@@ -47,8 +49,12 @@ const mkOverview = (address: string, chainId: string, fiatTotal = '1000', queued
 
 const setSelectors = ({ undeployed = {}, currency = 'usd' } = {}) => {
   useAppSelectorMock.mockImplementation((selector: string) => {
-    if (selector === 'selectUndeployedSafes') return undeployed
-    if (selector === 'selectCurrency') return currency
+    if (selector === 'selectUndeployedSafes') {
+      return undeployed
+    }
+    if (selector === 'selectCurrency') {
+      return currency
+    }
     return undefined
   })
 }

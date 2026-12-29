@@ -43,7 +43,7 @@ const usePendingTxs = () => {
     data: pendingTxs.sections,
     fetchMoreTx,
     isLoading: isLoading || isUninitialized,
-    isFetching: isFetching,
+    isFetching,
     refetch,
   }
 }

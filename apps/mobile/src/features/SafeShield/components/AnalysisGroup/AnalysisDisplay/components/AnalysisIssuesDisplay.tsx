@@ -1,15 +1,14 @@
-import React from 'react'
 import type {
   AnalysisResult,
   MaliciousOrModerateThreatAnalysisResult,
 } from '@safe-global/utils/features/safe-shield/types'
-import { Severity } from '@safe-global/utils/features/safe-shield/types'
+import type { Severity } from '@safe-global/utils/features/safe-shield/types'
 import { sortByIssueSeverity } from '@safe-global/utils/features/safe-shield/utils/analysisUtils'
 import { Text, View } from 'tamagui'
 import { AddressListItem } from './AddressListItem'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
 import { useAppSelector } from '@/src/store/hooks'
-import { RootState } from '@/src/store'
+import type { RootState } from '@/src/store'
 import { selectChainById } from '@/src/store/chains'
 import { getExplorerLink } from '@safe-global/utils/utils/gateway'
 import { useAnalysisAddress } from '@/src/features/SafeShield/hooks/useAnalysisAddress'
@@ -97,10 +96,10 @@ export function AnalysisIssuesDisplay({ result, severity }: AnalysisIssuesDispla
                   backgroundColor={issue.address ? issueBackgroundColor : 'transparent'}
                   padding="$2"
                   width="100%"
-                  borderBottomLeftRadius={'$4'}
-                  borderBottomRightRadius={'$4'}
+                  borderBottomLeftRadius="$4"
+                  borderBottomRightRadius="$4"
                 >
-                  <Text fontSize={'$2'} lineHeight={14} color="$colorLight" fontFamily="$body" fontWeight="400">
+                  <Text fontSize="$2" lineHeight={14} color="$colorLight" fontFamily="$body" fontWeight="400">
                     {issue.description}
                   </Text>
                 </View>

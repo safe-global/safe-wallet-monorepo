@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import classNames from 'classnames'
 import { Badge } from '@safe-global/views/components/ui/badge'
 

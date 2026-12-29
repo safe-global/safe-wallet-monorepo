@@ -15,8 +15,12 @@ const useSetScopedTxFlow = (): TxModalContextType['setTxFlow'] => {
   return useCallback<TxModalContextType['setTxFlow']>(
     (...args) => {
       const [txFlow, onClose, shouldWarn] = args
-      if (!txFlow || !chainId || !safeAddress) return setTxFlow(...args)
-      if (openScopedTxFlow) return openScopedTxFlow({ chainId, safeAddress }, ...args)
+      if (!txFlow || !chainId || !safeAddress) {
+        return setTxFlow(...args)
+      }
+      if (openScopedTxFlow) {
+        return openScopedTxFlow({ chainId, safeAddress }, ...args)
+      }
 
       setTxFlow(<SafeScopeProvider initial={{ chainId, safeAddress }}>{txFlow}</SafeScopeProvider>, onClose, shouldWarn)
     },

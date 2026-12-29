@@ -1,5 +1,6 @@
 import type { Preview } from '@storybook/nextjs-vite'
-import React, { useEffect } from 'react'
+import type React from 'react'
+import { useEffect } from 'react'
 
 import { initialize, mswLoader } from 'msw-storybook-addon'
 import { MotionGlobalConfig } from 'motion/react'

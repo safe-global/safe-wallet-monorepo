@@ -1,5 +1,5 @@
-import { ChainInfo } from '@safe-global/safe-apps-sdk'
-import { ContractInterface, ContractInput } from '../typings/models'
+import type { ChainInfo } from '@safe-global/safe-apps-sdk'
+import type { ContractInterface, ContractInput } from '../typings/models'
 import getAbi from './getAbi'
 
 interface AbiItem {

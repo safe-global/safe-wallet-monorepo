@@ -1,9 +1,9 @@
 import { render, screen } from '@/src/tests/test-utils'
 import { TxOrderCard } from '.'
-import { OrderTransactionInfo } from '@safe-global/store/gateway/types'
+import type { OrderTransactionInfo } from '@safe-global/store/gateway/types'
 import { mockSwapOrder, mockSwapTransfer, mockTwapOrder } from '@/src/tests/mocks'
 import { DetailedExecutionInfoType } from '@safe-global/store/gateway/types'
-import { MultisigExecutionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { MultisigExecutionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { TransactionInfoType } from '@safe-global/store/gateway/types'
 
 describe('TxOrderCard', () => {

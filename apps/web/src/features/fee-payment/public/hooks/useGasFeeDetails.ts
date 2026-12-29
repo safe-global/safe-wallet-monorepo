@@ -105,26 +105,34 @@ export const useGasFeeDetails = ({
 
   // The gas limit belongs to the transaction, so a new estimate replaces it; the fees keep the values the user saw.
   const draft = useMemo<GasParamsDraft | null>(() => {
-    if (!editor) return null
+    if (!editor) {
+      return null
+    }
     const { gasLimit } = toGasParamsDraft(editor.source === 'estimate' ? estimate : params)
     return { ...editor.opened, gasLimit, ...editor.edits }
   }, [editor, estimate, params])
 
   // Switching to a payer that can't edit closes the editor.
   useEffect(() => {
-    if (!isEditable) setEditor(null)
+    if (!isEditable) {
+      setEditor(null)
+    }
   }, [isEditable])
 
   // When the gas can't be estimated, the editor opens once by itself to ask for a gas limit.
   useEffect(() => {
-    if (!isEditable || !cannotEstimate || wasAutoOpened) return
+    if (!isEditable || !cannotEstimate || wasAutoOpened) {
+      return
+    }
     setWasAutoOpened(true)
     setEditor(openEditor('params', params))
   }, [isEditable, cannotEstimate, wasAutoOpened, params])
 
   const onEditOpenChange = useCallback(
     (open: boolean) => {
-      if (!open) return setEditor(null)
+      if (!open) {
+        return setEditor(null)
+      }
       setEditor(openEditor('params', params))
       trackEvent(MODALS_EVENTS.EDIT_ADVANCED_PARAMS)
     },
@@ -137,8 +145,12 @@ export const useGasFeeDetails = ({
   }, [])
 
   const walletFee = useMemo<NetworkFee>(() => {
-    if (cannotEstimate) return { error: true }
-    if (!params.gasLimit || !params.maxFeePerGas) return { loading: true }
+    if (cannotEstimate) {
+      return { error: true }
+    }
+    if (!params.gasLimit || !params.maxFeePerGas) {
+      return { loading: true }
+    }
     return {
       amount: getTotalFeeFormatted(params.maxFeePerGas, params.gasLimit, chain),
       currency: chain?.nativeCurrency.symbol,
@@ -155,7 +167,9 @@ export const useGasFeeDetails = ({
   )
 
   const gasFeeDetails = useMemo<GasFeeDetails | undefined>(() => {
-    if (!view || !showGasFeeEstimation) return undefined
+    if (!view || !showGasFeeEstimation) {
+      return undefined
+    }
 
     if (isPayFromSafe) {
       const data = selection.isLocked ? safeTx?.data : selection.fees.previewedSafeTx?.data
@@ -198,7 +212,9 @@ export const useGasFeeDetails = ({
       },
       canSave: Object.keys(errors).length === 0,
       onSave: () => {
-        if (!draft || Object.keys(errors).length > 0) return
+        if (!draft || Object.keys(errors).length > 0) {
+          return
+        }
         // Saving the estimate unchanged goes back to following it.
         onParamsChange(isSameGasParamsDraft(draft, estimateDraft) ? undefined : fromGasParamsDraft(draft))
         setEditor(null)

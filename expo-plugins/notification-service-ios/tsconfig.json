@@ -4,8 +4,7 @@
     "rootDir": "./plugin",
     "outDir": "./dist/plugin",
     "declaration": true,
-    "module": "CommonJS",
-    "moduleResolution": "node"
+    "module": "CommonJS"
   },
   "include": ["./plugin/**/*"],
   "exclude": ["**/__tests__/*", "**/__mocks__/*"]

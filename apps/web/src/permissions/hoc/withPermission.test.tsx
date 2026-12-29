@@ -1,4 +1,3 @@
-import React from 'react'
 import { render } from '@/tests/test-utils'
 import { withPermission } from './withPermission'
 import * as useHasPermission from '../hooks/useHasPermission'

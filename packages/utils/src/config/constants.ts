@@ -26,7 +26,7 @@ export const TENDERLY_ORG_NAME =
   process.env.NEXT_PUBLIC_TENDERLY_ORG_NAME || process.env.EXPO_PUBLIC_TENDERLY_ORG_NAME || ''
 
 // Captcha — set to empty string to disable CAPTCHA entirely
-const IS_PRODUCTION =
+export const IS_PRODUCTION =
   process.env.NEXT_PUBLIC_IS_PRODUCTION === 'true' || process.env.EXPO_PUBLIC_IS_PRODUCTION === 'true'
 
 const TURNSTILE_SITE_KEY_PRODUCTION =
@@ -63,6 +63,7 @@ export const HelpCenterArticle = {
   SECURITY_HUB: `${HELP_CENTER_URL}/articles/6128275759-security-hub`,
   ADDRESS_POISONING: `${HELP_CENTER_URL}/articles/3861480988-what-is-address-poisoning-and-how-does-safewallet-battle-it`,
   POLICIES: `${HELP_CENTER_URL}/articles/9640607537-spending-limits-and-the-proposer-role?lang=en`,
+  NESTED_SAFES: `${HELP_CENTER_URL}/articles/5578582438-nested-safes`,
 } as const
 export const HelperCenterArticleTitles = {
   RECOVERY: 'Learn more about the Account recovery process',

@@ -45,6 +45,36 @@ const TagList = ({ tags }: { tags: unknown }) => {
   return names.length > 0 ? <Em>{names.join(', ')}</Em> : <>no tags</>
 }
 
+/** The old and new value of a Workspace field, when the update carries both. */
+const changeOf = (payload: Payload, field: string): { from: string; to: string } | undefined => {
+  const from = asString(asPayload(payload.old as object)[field])
+  const to = asString(asPayload(payload.new as object)[field])
+  return from && to ? { from, to } : undefined
+}
+
+const describeSpaceUpdate = (payload: Payload): ReactNode => {
+  const name = changeOf(payload, 'name')
+  const currency = changeOf(payload, 'currency')
+  const rename = name && (
+    <>
+      renamed the Workspace from <Em>{name.from}</Em> to <Em>{name.to}</Em>
+    </>
+  )
+  const currencyChange = currency && (
+    <>
+      changed the currency from <Em>{currency.from}</Em> to <Em>{currency.to}</Em>
+    </>
+  )
+  if (rename && currencyChange) {
+    return (
+      <>
+        {rename} and {currencyChange}
+      </>
+    )
+  }
+  return rename || currencyChange || 'updated the Workspace'
+}
+
 export function getTargetUserId(payload: SpaceAuditLogEntryDto['payload']): number | undefined {
   const targetUserId = asPayload(payload).targetUserId
   return typeof targetUserId === 'number' ? targetUserId : undefined
@@ -72,18 +102,8 @@ export function getAuditEventDescription(
         'created the Workspace'
       )
     }
-    case 'SPACE_UPDATED': {
-      const oldName = asString(asPayload(payload.old as object).name)
-      const newName = asString(asPayload(payload.new as object).name)
-      if (oldName && newName) {
-        return (
-          <>
-            renamed the Workspace from <Em>{oldName}</Em> to <Em>{newName}</Em>
-          </>
-        )
-      }
-      return 'updated the Workspace'
-    }
+    case 'SPACE_UPDATED':
+      return describeSpaceUpdate(payload)
     case 'SPACE_DELETED': {
       const name = asString(payload.name)
       return name ? (
@@ -170,8 +190,12 @@ export function getAuditEventDescription(
       }
 
       const parts: string[] = []
-      if (created.length > 0) parts.push(`added ${pluralize(created.length, 'contact')}`)
-      if (updated.length > 0) parts.push(`updated ${pluralize(updated.length, 'contact')}`)
+      if (created.length > 0) {
+        parts.push(`added ${pluralize(created.length, 'contact')}`)
+      }
+      if (updated.length > 0) {
+        parts.push(`updated ${pluralize(updated.length, 'contact')}`)
+      }
       const summary = parts.length > 0 ? parts.join(' and ') : 'updated the address book'
       return `${summary}${approvedSuffix}`
     }
@@ -207,8 +231,12 @@ export function getAuditEventDescription(
     }
     case 'ADDRESS_BOOK_TAGS_UPDATED': {
       const changes = Array.isArray(payload.changes) ? payload.changes.map((change) => asPayload(change)) : []
-      if (changes.length === 0) return 'changed the tags of contacts'
-      if (changes.length !== 1) return `changed the tags of ${pluralize(changes.length, 'contact')}`
+      if (changes.length === 0) {
+        return 'changed the tags of contacts'
+      }
+      if (changes.length !== 1) {
+        return `changed the tags of ${pluralize(changes.length, 'contact')}`
+      }
       const [change] = changes
       const address = asString(change.address)
       return (
@@ -231,7 +259,9 @@ export function getAuditEventDescription(
     case 'ADDRESS_BOOK_TAG_RENAMED': {
       const oldName = asString(payload.oldName)
       const newName = asString(payload.newName)
-      if (!oldName || !newName) return 'renamed a tag'
+      if (!oldName || !newName) {
+        return 'renamed a tag'
+      }
       return (
         <>
           renamed the tag <Em>{oldName}</Em> to <Em>{newName}</Em>
@@ -242,7 +272,9 @@ export function getAuditEventDescription(
     case 'ADDRESS_BOOK_TAG_DELETED': {
       const name = asString(payload.name)
       const contactCount = typeof payload.contactCount === 'number' ? payload.contactCount : 0
-      if (!name) return 'deleted a tag'
+      if (!name) {
+        return 'deleted a tag'
+      }
       return (
         <>
           deleted the tag <Em>{name}</Em>

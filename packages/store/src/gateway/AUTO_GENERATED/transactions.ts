@@ -194,7 +194,7 @@ export type TransactionsGetMultisigTransactionsV1ApiArg = {
   value?: string
   /** Filter by transaction nonce */
   nonce?: string
-  /** Filter by execution status (true for executed, false for pending) */
+  /** Deprecated: accepted for compatibility and has no effect. Only executed transactions are returned; pending ones are served by /transactions/queued. */
   executed?: boolean
 }
 export type TransactionsDeleteTransactionV1ApiResponse = unknown
@@ -293,7 +293,7 @@ export type TransactionsGetTransactionQueueV1ApiArg = {
   safeAddress: string
   /** Pagination cursor for retrieving the next set of results */
   cursor?: string
-  /** Filter by trust status (true for trusted transactions, false for untrusted) */
+  /** Deprecated: accepted for compatibility and has no effect. The queue is served by the Safe Queue Service, which has no trust filter. */
   trusted?: boolean
 }
 export type TransactionsGetTransactionsHistoryV1ApiResponse =
@@ -406,9 +406,13 @@ export type ChangeThreshold = {
 }
 export type DeleteGuard = {
   type: 'DELETE_GUARD'
+  /** The current guard of the Safe while the transaction is queued, otherwise null */
+  guard: AddressInfo | null
 }
 export type DeleteModuleGuard = {
   type: 'DELETE_MODULE_GUARD'
+  /** The current module guard of the Safe while the transaction is queued, otherwise null */
+  moduleGuard: AddressInfo | null
 }
 export type DisableModule = {
   type: 'DISABLE_MODULE'
@@ -1032,6 +1036,7 @@ export type NestedTransactionDto = {
   refundReceiver?: string | null
   /** The nested Safe's nonce */
   nonce: string
+  /** A public note. Rejected with text on a chain with Workspace notes, where public notes are read-only. */
   notes?: string | null
 }
 export type DeclaredAttributionDto = {
@@ -1059,6 +1064,7 @@ export type ProposeTransactionDto = {
   safeTxHash: string
   sender: string
   signature?: string | null
+  /** JSON origin metadata, such as `name`, `url` and a public `note`. A `note` with text is rejected on a chain with Workspace notes, where public notes are read-only. */
   origin?: string | null
   /** A child transaction for a second Safe, authorised by the parent transaction being an `approveHash` call committing to its hash. Unknown keys are rejected. */
   nestedTransaction?: NestedTransactionDto | null

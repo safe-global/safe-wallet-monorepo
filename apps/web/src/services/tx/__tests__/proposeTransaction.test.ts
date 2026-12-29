@@ -5,8 +5,12 @@ import { createMockSafeTransaction } from '@/tests/transactions'
 import { generatePreValidatedSignature } from '@safe-global/protocol-kit'
 import proposeTx from '../proposeTransaction'
 import { declaredAttributionBuilder } from '@/tests/builders/declaredAttribution'
-import { makeStore, setStoreInstance } from '@/store'
+import { getStoreInstance, makeStore, setStoreInstance } from '@/store'
+import { selectNotifications } from '@/store/notificationsSlice'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import { faker } from '@faker-js/faker'
+import { transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
+import { workspaceNoteBuilder } from '@/tests/builders/workspaceNote'
 
 describe('proposeTx', () => {
   const CHAIN_ID = '1'
@@ -433,5 +437,116 @@ describe('proposeTx', () => {
     await proposeTx(CHAIN_ID, SAFE_ADDRESS, SENDER_ADDRESS, tx, SAFE_TX_HASH, { declared: undefined })
 
     expect(capturedRequest).not.toHaveProperty('declared')
+  })
+
+  describe('with a Workspace note', () => {
+    const SPACE_ID = faker.string.uuid()
+    const spaceProposeUrl = `${GATEWAY_URL}/v1/spaces/${SPACE_ID}/transactions/${CHAIN_ID}/${SAFE_ADDRESS}/propose`
+    const plainProposeUrl = `${GATEWAY_URL}/v1/chains/${CHAIN_ID}/transactions/${SAFE_ADDRESS}/propose`
+    const noteNotSaved = () =>
+      selectNotifications(getStoreInstance().getState()).filter((n) => n.groupKey === 'workspace-note-not-saved')
+
+    let plainProposals: number
+
+    beforeEach(() => {
+      setStoreInstance(makeStore({}))
+      plainProposals = 0
+      server.use(
+        http.post(plainProposeUrl, () => {
+          plainProposals += 1
+          return HttpResponse.json(transactionDetailsBuilder().build())
+        }),
+      )
+    })
+
+    const propose = (text: string) =>
+      proposeTx(
+        CHAIN_ID,
+        SAFE_ADDRESS,
+        SENDER_ADDRESS,
+        createMockSafeTransaction({ to: '0x999', value: '0', data: '0x' }),
+        SAFE_TX_HASH,
+        {
+          declared: undefined,
+          workspaceNote: { spaceId: SPACE_ID, text },
+        },
+      )
+
+    it('proposes through the Workspace with the note, and not through the plain route', async () => {
+      const text = faker.lorem.sentence()
+      const proposed = {
+        ...transactionDetailsBuilder().build(),
+        workspaceNote: workspaceNoteBuilder().with({ text }).build(),
+      }
+      let capturedRequest: Record<string, unknown> | undefined
+      server.use(
+        http.post(spaceProposeUrl, async ({ request }) => {
+          capturedRequest = (await request.json()) as Record<string, unknown>
+          return HttpResponse.json(proposed)
+        }),
+      )
+
+      const result = await propose(text)
+
+      expect(capturedRequest).toMatchObject({ workspaceNote: text, safeTxHash: SAFE_TX_HASH, sender: SENDER_ADDRESS })
+      expect(result).toEqual(proposed)
+      expect(plainProposals).toBe(0)
+      expect(noteNotSaved()).toHaveLength(0)
+    })
+
+    it('warns when the transaction was proposed but CGW could not save its note', async () => {
+      const proposed = { ...transactionDetailsBuilder().build(), workspaceNote: null }
+      server.use(http.post(spaceProposeUrl, () => HttpResponse.json(proposed)))
+
+      const result = await propose(faker.lorem.sentence())
+
+      expect(result).toEqual(proposed)
+      expect(plainProposals).toBe(0)
+      expect(noteNotSaved()).toHaveLength(1)
+    })
+
+    it.each([401, 402, 403, 404, 409, 429])(
+      'proposes without the note, and warns, when the Workspace refuses it with %i',
+      async (status) => {
+        server.use(http.post(spaceProposeUrl, () => HttpResponse.json({ message: faker.lorem.words() }, { status })))
+
+        await propose(faker.lorem.sentence())
+
+        expect(plainProposals).toBe(1)
+        expect(noteNotSaved()).toHaveLength(1)
+      },
+    )
+
+    it('throws, without proposing again or warning, when the Workspace route rejects the proposal with 422', async () => {
+      const message = faker.lorem.words()
+      server.use(http.post(spaceProposeUrl, () => HttpResponse.json({ message }, { status: 422 })))
+
+      await expect(propose(faker.lorem.sentence())).rejects.toThrow(message)
+
+      expect(plainProposals).toBe(0)
+      expect(noteNotSaved()).toHaveLength(0)
+    })
+
+    it('throws, without warning, when the note is refused and the plain proposal then fails', async () => {
+      const message = faker.lorem.words()
+      server.use(
+        http.post(spaceProposeUrl, () => HttpResponse.json({ message: faker.lorem.words() }, { status: 403 })),
+        http.post(plainProposeUrl, () => HttpResponse.json({ message }, { status: 422 })),
+      )
+
+      await expect(propose(faker.lorem.sentence())).rejects.toThrow(message)
+
+      expect(noteNotSaved()).toHaveLength(0)
+    })
+
+    it('throws, without proposing again, when the Workspace route fails with a server error', async () => {
+      const message = faker.lorem.words()
+      server.use(http.post(spaceProposeUrl, () => HttpResponse.json({ message }, { status: 503 })))
+
+      await expect(propose(faker.lorem.sentence())).rejects.toThrow(message)
+
+      expect(plainProposals).toBe(0)
+      expect(noteNotSaved()).toHaveLength(0)
+    })
   })
 })

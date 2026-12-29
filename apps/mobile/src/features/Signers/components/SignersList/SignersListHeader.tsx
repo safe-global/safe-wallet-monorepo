@@ -1,4 +1,3 @@
-import React from 'react'
 import { View } from 'tamagui'
 import { Alert } from '@/src/components/Alert'
 import { SectionTitle } from '@/src/components/Title'
@@ -12,13 +11,13 @@ export function SignersListHeader({ withAlert, sectionTitle }: SignersListHeader
   return (
     <View gap="$6" marginBottom="$4">
       <SectionTitle
-        paddingHorizontal={'$0'}
+        paddingHorizontal="$0"
         title={sectionTitle || 'Your signers'}
         description="Signers have full control over the account they are connected to. They can propose, sign and execute transactions, as well as reject them."
       />
 
       {withAlert && (
-        <View marginBottom={'$2'}>
+        <View marginBottom="$2">
           <Alert
             type="warning"
             message="Before you import signers..."

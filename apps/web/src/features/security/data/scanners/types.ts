@@ -23,6 +23,7 @@ export type ScanContext = {
   chainSupportsRecovery: boolean
   chainSupportsHypernative: boolean
   chainSupportsTransactionScanning: boolean
+  chainSupportsRecipientAllowlist: boolean
   isMultichain: boolean
   multichainSignersConsistent: boolean
   multichainDeviatingChains: string[]

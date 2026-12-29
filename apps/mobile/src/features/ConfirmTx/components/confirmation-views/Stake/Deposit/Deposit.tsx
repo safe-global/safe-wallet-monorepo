@@ -1,9 +1,9 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { ListTable } from '../../../ListTable'
 import { formatStakingDepositItems, formatStakingValidatorItems } from '../utils'
 import { YStack, Text, XStack } from 'tamagui'
 import { TransactionHeader } from '../../../TransactionHeader'
-import {
+import type {
   MultisigExecutionDetails,
   NativeStakingDepositTransactionInfo,
   TransactionData,

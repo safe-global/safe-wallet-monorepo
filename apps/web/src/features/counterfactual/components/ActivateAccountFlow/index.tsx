@@ -30,7 +30,7 @@ import { Button } from '@safe-global/views/components/ui/button'
 import { Spinner } from '@safe-global/views/components/ui/spinner'
 import { Separator } from '@safe-global/views/components/ui/separator'
 import { Typography } from '@safe-global/views/components/ui/typography'
-import React, { useContext, useMemo, useState } from 'react'
+import { useContext, useMemo, useState } from 'react'
 import { getSafeToL2SetupVersionByAddress } from '@safe-global/utils/services/contracts/deployments'
 import { useEstimateSafeCreationGas } from '@/components/new-safe/create/useEstimateSafeCreationGas'
 import useIsWrongChain from '@/hooks/useIsWrongChain'
@@ -96,7 +96,9 @@ const ActivateAccountFlow = () => {
   const canRelay = hasRemainingRelays(minRelays)
   const willRelay = canRelay && executionMethod === ExecutionMethod.RELAY
 
-  if (!undeployedSafe || !undeployedSafeSetup) return null
+  if (!undeployedSafe || !undeployedSafeSetup) {
+    return null
+  }
 
   const { owners, threshold } = undeployedSafeSetup
 
@@ -118,7 +120,9 @@ const ActivateAccountFlow = () => {
   }
 
   const createSafe = async () => {
-    if (!wallet || !chain) return
+    if (!wallet || !chain) {
+      return
+    }
 
     trackEvent({ ...OVERVIEW_EVENTS.PROCEED_WITH_TX, label: TX_TYPES.activate_without_tx })
 

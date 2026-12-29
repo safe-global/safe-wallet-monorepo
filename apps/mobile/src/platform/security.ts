@@ -1,5 +1,5 @@
 import Constants from 'expo-constants'
-import { NativeEventEmitterActions, TalsecConfig } from 'freerasp-react-native'
+import type { NativeEventEmitterActions, TalsecConfig } from 'freerasp-react-native'
 import { Alert } from 'react-native'
 import { SECURITY_CERTIFICATE_HASH_BASE64, SECURITY_WATCHER_MAIL, SECURITY_RASP_ENABLED } from '../config/constants'
 

@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { SiweMessage } from 'siwe'
-import { HDNodeWallet, Wallet } from 'ethers'
+import type { HDNodeWallet, Wallet } from 'ethers'
 
 interface SiweMessageProps {
   address: string

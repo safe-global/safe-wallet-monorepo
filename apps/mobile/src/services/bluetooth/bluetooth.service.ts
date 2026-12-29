@@ -1,5 +1,6 @@
 import { Linking, Platform } from 'react-native'
-import { check, request, PERMISSIONS, RESULTS, PermissionStatus } from 'react-native-permissions'
+import type { PermissionStatus } from 'react-native-permissions'
+import { check, request, PERMISSIONS, RESULTS } from 'react-native-permissions'
 import logger from '@/src/utils/logger'
 
 export interface BluetoothPermissionResult {

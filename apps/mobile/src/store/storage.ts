@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-extraneous-class */
-import { Storage } from 'redux-persist'
+import type { Storage } from 'redux-persist'
 import { createMMKV } from 'react-native-mmkv'
 import { mapStorageTypeToIds, STORAGE_IDS, STORAGE_TYPES } from './constants'
 

@@ -8,7 +8,7 @@ import { ScanningProgress } from '@/src/features/Ledger/components/ScanningProgr
 import { DeviceList } from '@/src/features/Ledger/components/DeviceList'
 import { BluetoothError } from '@/src/features/Ledger/components/BluetoothError'
 import { HeaderLeft } from '@/src/navigation/hooks/utils'
-import { NativeStackHeaderLeftProps } from '@react-navigation/native-stack'
+import type { NativeStackHeaderLeftProps } from 'expo-router'
 
 interface LedgerDevice {
   id: string

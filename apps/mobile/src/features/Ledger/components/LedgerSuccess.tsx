@@ -1,4 +1,3 @@
-import React from 'react'
 import { Platform, ScrollView } from 'react-native'
 import { View, Text, Button } from 'tamagui'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'

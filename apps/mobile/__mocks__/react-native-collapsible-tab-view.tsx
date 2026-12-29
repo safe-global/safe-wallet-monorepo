@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { View, FlatList } from 'react-native'
 
 export const Tabs = {
@@ -10,7 +10,7 @@ export const Tabs = {
   ),
   Tab: ({ children }: { children: React.ReactNode }) => <View>{children}</View>,
   FlashList: FlatList,
-  FlatList: FlatList,
+  FlatList,
   useTabsContext: () => ({
     focusedTab: '',
     tabNames: [],

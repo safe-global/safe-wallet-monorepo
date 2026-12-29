@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { TxBatchCard } from '@/src/components/transactions-list/Card/TxBatchCard'
 import { mockTransferWithInfo } from '@/src/tests/mocks'
-import { MultiSend, TransactionInfoType } from '@safe-global/store/gateway/types'
+import type { MultiSend } from '@safe-global/store/gateway/types'
+import { TransactionInfoType } from '@safe-global/store/gateway/types'
 
 const meta: Meta<typeof TxBatchCard> = {
   title: 'TransactionsList/TxBatchCard',

@@ -1,5 +1,4 @@
 import { useLocalSearchParams } from 'expo-router'
-import React from 'react'
 import { ScrollView, View } from 'tamagui'
 
 import { LargeHeaderTitle, NavBarTitle } from '@/src/components/Title'

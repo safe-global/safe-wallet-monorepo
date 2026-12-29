@@ -1,6 +1,5 @@
-import React from 'react'
 import { render } from '@/src/tests/test-utils'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { SupportedNetworksList } from './SupportedNetworksList'
 
 const chain = (chainId: string, chainName: string, isTestnet: boolean): Chain =>

@@ -14,8 +14,12 @@ on:
       - package.json
       - .yarnrc.yml
       - .yarn/patches/**
+  # Web release 2 calls it for every push to a release branch.
+  workflow_call:
+
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # A fixed name, because in a called workflow github.workflow is the name of the caller.
+  group: web-unit-tests-${{ github.ref }}
   cancel-in-progress: true
 
 permissions: {}

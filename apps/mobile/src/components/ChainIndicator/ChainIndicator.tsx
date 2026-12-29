@@ -1,4 +1,3 @@
-import React from 'react'
 import { Text, View, XStack, YStack } from 'tamagui'
 import { SafeSkeleton } from '@/src/components/SafeSkeleton'
 import { Logo } from '@/src/components/Logo'

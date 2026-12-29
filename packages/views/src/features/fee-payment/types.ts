@@ -33,7 +33,7 @@ export type OutgoingLine = { amount: string; currency: string }
 export type TotalOutgoingView = { primary: OutgoingLine[]; fees?: OutgoingLine; fiatTotal: string }
 
 /** Why the fee token is locked. Without one the view explains the signer-pays case. */
-export type GasTokenLockReason = 'SET_AT_SIGNING' | 'NATIVE_ONLY' | 'SPONSORED'
+export type GasTokenLockReason = 'SET_AT_SIGNING' | 'ONLY_TOKEN' | 'GAS_TOKENS_UNAVAILABLE' | 'SPONSORED'
 
 export type FeePayerControl =
   { kind: 'choice'; value: GasPayerChoice; options: GasPayerChoice[] } | { kind: 'locked'; value: GasPayerChoice }
@@ -43,6 +43,7 @@ export type FeePayerFooter =
   | { kind: 'upsell' }
   | { kind: 'counter'; left: number | null; quota: number | null; resetsAt: string | null; isSubscription: boolean }
   | { kind: 'campaign'; left: number; limit: number }
+  | { kind: 'trial' }
 
 export type FeePayerView = {
   payer: FeePayerControl

@@ -1,12 +1,11 @@
-import React from 'react'
 import { SafeListItem } from '@/src/components/SafeListItem'
 import { isERC721Transfer, isOutgoingTransfer, isTxQueued } from '@/src/utils/transaction-guards'
 import { TransferDirection } from '@safe-global/store/gateway/types'
-import { TransferTransactionInfo, Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { TransferTransactionInfo, Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { TokenIcon } from '@/src/components/TokenIcon'
 import { useTokenDetails } from '@/src/hooks/useTokenDetails'
 import { TokenAmount } from '@/src/components/TokenAmount'
-import { SafeListItemProps } from '@/src/components/SafeListItem/SafeListItem'
+import type { SafeListItemProps } from '@/src/components/SafeListItem/SafeListItem'
 
 type TxTokenCardProps = {
   txStatus: Transaction['txStatus']

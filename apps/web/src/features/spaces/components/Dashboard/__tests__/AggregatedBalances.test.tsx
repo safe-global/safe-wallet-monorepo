@@ -5,6 +5,8 @@ import { safeItemBuilder } from '@/tests/builders/safeItem'
 import { formatCurrencyPrecise } from '@safe-global/utils/utils/formatNumber'
 import AggregatedBalance from '../AggregatedBalances'
 
+jest.mock('@/hooks/useCurrency')
+
 jest.mock('next/router', () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), pathname: '/spaces', query: {} }),
 }))

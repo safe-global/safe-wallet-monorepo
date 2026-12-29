@@ -1,5 +1,5 @@
 import { useGetSafeQuery } from '@safe-global/store/gateway'
-import { SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
+import type { SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import { Settings } from './Settings'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
 import { useCallback, useState } from 'react'
@@ -17,7 +17,7 @@ export const SettingsContainer = () => {
   )
 
   const { data = {} as SafeState } = useGetSafeQuery({
-    chainId: chainId,
+    chainId,
     safeAddress: address,
   })
 

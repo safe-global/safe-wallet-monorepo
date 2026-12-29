@@ -1,12 +1,12 @@
 import { Text, View } from 'tamagui'
 import { Logo } from '@/src/components/Logo'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
-import React from 'react'
+import type React from 'react'
 import { YStack } from 'tamagui'
-import { IconName } from '@/src/types/iconTypes'
-import { BadgeThemeTypes } from '@/src/components/Logo/Logo'
+import type { IconName } from '@/src/types/iconTypes'
+import type { BadgeThemeTypes } from '@/src/components/Logo/Logo'
 import { Identicon } from '@/src/components/Identicon'
-import { Address } from '@/src/types/address'
+import type { Address } from '@/src/types/address'
 
 interface HistoryTransactionHeaderProps {
   logo?: string

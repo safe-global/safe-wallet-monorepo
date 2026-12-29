@@ -1,8 +1,7 @@
-import React from 'react'
 import { Container } from '@/src/components/Container'
 import { View, YStack, Text } from 'tamagui'
 import { HistoryTransactionHeader } from '@/src/features/HistoryTransactionDetails/components/HistoryTransactionHeader'
-import { TransactionData, TransferTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { TransactionData, TransferTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { useTokenDetails } from '@/src/hooks/useTokenDetails'
 import { TokenAmount } from '@/src/components/TokenAmount'
 

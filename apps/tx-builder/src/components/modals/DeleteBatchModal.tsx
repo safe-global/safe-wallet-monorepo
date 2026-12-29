@@ -23,7 +23,7 @@ const DeleteBatchModal = ({ count, onClick, onClose }: DeleteBatchModalProps) =>
           </StyledModalDot>
 
           <StyledModalText>{`transaction${count > 1 ? 's' : ''}`} will be cleared</StyledModalText>
-          <StyledModalButtonsWrapper display="flex" alignItems="center" justifyContent="center" maxWidth={'450px'}>
+          <StyledModalButtonsWrapper display="flex" alignItems="center" justifyContent="center" maxWidth="450px">
             <Button variant="bordered" onClick={onClose}>
               Back
             </Button>

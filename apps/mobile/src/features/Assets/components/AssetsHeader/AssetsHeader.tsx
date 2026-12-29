@@ -1,4 +1,3 @@
-import React from 'react'
 import { Pressable } from 'react-native'
 import { BalanceContainer } from '../Balance'
 import { PendingTransactions } from '@/src/components/StatusBanners/PendingTransactions'

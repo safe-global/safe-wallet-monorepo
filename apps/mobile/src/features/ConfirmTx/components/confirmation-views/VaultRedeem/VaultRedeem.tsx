@@ -1,6 +1,6 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { YStack, Text, XStack } from 'tamagui'
-import {
+import type {
   MultisigExecutionDetails,
   VaultRedeemTransactionInfo,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'

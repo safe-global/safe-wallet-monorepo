@@ -1,6 +1,6 @@
 import Logger from '@/src/utils/logger'
 import { type Address } from '@/src/types/address'
-import { Wallet } from 'ethers'
+import type { Wallet } from 'ethers'
 import { getDelegateTypedData, signDelegateTypedDataWithKey } from '@safe-global/utils/services/delegates'
 import { type Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { type DeleteDelegateV3Dto } from '@safe-global/store/gateway/AUTO_GENERATED/delegates'

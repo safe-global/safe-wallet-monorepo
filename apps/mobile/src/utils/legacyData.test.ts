@@ -1,9 +1,8 @@
 import crypto from 'crypto'
 jest.mock('react-native-quick-crypto', () => require('crypto'))
+import type { SecuredDataFile, SerializedDataFile } from './legacyData'
 import {
   decodeLegacyData,
-  SecuredDataFile,
-  SerializedDataFile,
   LegacyDataPasswordError,
   LegacyDataFormatError,
   LegacyDataCorruptedError,

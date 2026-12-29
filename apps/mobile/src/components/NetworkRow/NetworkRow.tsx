@@ -1,4 +1,3 @@
-import React from 'react'
 import { View, Text } from 'tamagui'
 import { Logo } from '@/src/components/Logo'
 import { useAppSelector } from '@/src/store/hooks'

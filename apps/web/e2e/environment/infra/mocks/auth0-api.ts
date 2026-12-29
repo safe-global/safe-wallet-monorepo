@@ -49,7 +49,9 @@ function redirect(url: string, params: Form, headers: HeaderMap = {}): Reply {
 function cookieValue(header: string | undefined, name: string): string | undefined {
   for (const part of (header ?? '').split(';')) {
     const [key, ...value] = part.trim().split('=')
-    if (key === name) return value.join('=')
+    if (key === name) {
+      return value.join('=')
+    }
   }
   return undefined
 }
@@ -155,13 +157,17 @@ function idToken(auth0: Auth0, { email, mfa }: Grant, now: number): string {
     iat: now,
     exp: now + TOKEN_LIFETIME_SECONDS,
   }
-  if (mfa) claims.amr = ['mfa']
+  if (mfa) {
+    claims.amr = ['mfa']
+  }
   return signJwt({ alg: 'RS256', typ: 'JWT', kid: KEY_ID }, claims, auth0.signer)
 }
 
 function stepUp(form: Form, headers: HeaderMap, auth0: Auth0): Reply {
   const email = auth0.sessionEmail(cookieValue(headers.cookie, SESSION_COOKIE))
-  if (email === undefined) return html(200, formPage(form, 'Your session has expired. Sign in again.'))
+  if (email === undefined) {
+    return html(200, formPage(form, 'Your session has expired. Sign in again.'))
+  }
   const code = auth0.issueCode(email, { mfa: !form.omit_amr, enroll: form['ext-enroll-otp'] === 'true' })
   return redirect(form.redirect_uri, { code, state: form.state ?? '' })
 }
@@ -169,12 +175,22 @@ function stepUp(form: Form, headers: HeaderMap, auth0: Auth0): Reply {
 function submitAuthorize(form: Form, headers: HeaderMap, auth0: Auth0): Reply {
   const redirectUri = form.redirect_uri ?? ''
   const state = form.state ?? ''
-  if (!/^https?:\/\//.test(redirectUri)) return html(400, '<p>Missing redirect_uri</p>')
-  if (form.action === 'cancel') return redirect(redirectUri, { ...CANCELLED, state })
-  if (form.code !== CODE) return html(200, formPage(form, 'Wrong code. Try again.'))
-  if (form.acr_values === MFA_ACR) return stepUp(form, headers, auth0)
+  if (!/^https?:\/\//.test(redirectUri)) {
+    return html(400, '<p>Missing redirect_uri</p>')
+  }
+  if (form.action === 'cancel') {
+    return redirect(redirectUri, { ...CANCELLED, state })
+  }
+  if (form.code !== CODE) {
+    return html(200, formPage(form, 'Wrong code. Try again.'))
+  }
+  if (form.acr_values === MFA_ACR) {
+    return stepUp(form, headers, auth0)
+  }
   const email = form.email ?? ''
-  if (!email.includes('@')) return html(200, formPage(form, 'Enter an email address.'))
+  if (!email.includes('@')) {
+    return html(200, formPage(form, 'Enter an email address.'))
+  }
   const code = auth0.issueCode(email, { mfa: !form.skip_mfa, enroll: false })
   const cookie = `${SESSION_COOKIE}=${auth0.startSession(email)}; Path=/; Secure; HttpOnly; SameSite=Lax`
   return redirect(redirectUri, { code, state }, { 'Set-Cookie': cookie })
@@ -187,9 +203,13 @@ function exchangeToken(form: Form, auth0: Auth0): Reply {
   if (form.grant_type === 'client_credentials') {
     return json(200, { access_token: auth0.managementToken(), expires_in: 86400, token_type: 'Bearer' })
   }
-  if (form.grant_type !== 'authorization_code') return json(400, { error: 'unsupported_grant_type' })
+  if (form.grant_type !== 'authorization_code') {
+    return json(400, { error: 'unsupported_grant_type' })
+  }
   const grant = auth0.redeem(form.code ?? '')
-  if (grant === undefined) return json(403, { error: 'invalid_grant', error_description: 'Invalid authorization code' })
+  if (grant === undefined) {
+    return json(403, { error: 'invalid_grant', error_description: 'Invalid authorization code' })
+  }
   return json(200, {
     access_token: randomToken(),
     id_token: idToken(auth0, grant, Math.floor(Date.now() / 1000)),
@@ -199,11 +219,15 @@ function exchangeToken(form: Form, auth0: Auth0): Reply {
 }
 
 function management(method: string, path: string, headers: HeaderMap, auth0: Auth0): Reply {
-  if (!auth0.isManagementToken(headers.authorization)) return json(401, { message: 'Invalid Management API token' })
+  if (!auth0.isManagementToken(headers.authorization)) {
+    return json(401, { message: 'Invalid Management API token' })
+  }
   const [user, resource, methodId, ...rest] = path.slice('/api/v2/users/'.length).split('/')
   const userKey = decodeURIComponent(user)
   if (resource === 'authentication-methods' && rest.length === 0) {
-    if (method === 'GET' && methodId === undefined) return json(200, auth0.authenticationMethods(userKey))
+    if (method === 'GET' && methodId === undefined) {
+      return json(200, auth0.authenticationMethods(userKey))
+    }
     if (method === 'DELETE' && methodId !== undefined) {
       const found = auth0.deleteAuthenticationMethod(userKey, decodeURIComponent(methodId))
       return found ? { status: 204, headers: {}, body: '' } : json(404, { message: 'Authentication method not found' })
@@ -220,15 +244,27 @@ export function dispatch(
 ): Reply {
   const { method, path, query, headers } = request
   const form: Form = Object.fromEntries(new URLSearchParams(request.body))
-  if (method === 'GET' && path === '/health') return json(200, { ready: true })
-  if (method === 'GET' && path === '/.well-known/jwks.json') return json(200, jwks)
-  if (method === 'GET' && path === '/authorize') return html(200, formPage(Object.fromEntries(query)))
-  if (method === 'POST' && path === '/authorize') return submitAuthorize(form, headers, auth0)
-  if (method === 'POST' && path === '/oauth/token') return exchangeToken(form, auth0)
+  if (method === 'GET' && path === '/health') {
+    return json(200, { ready: true })
+  }
+  if (method === 'GET' && path === '/.well-known/jwks.json') {
+    return json(200, jwks)
+  }
+  if (method === 'GET' && path === '/authorize') {
+    return html(200, formPage(Object.fromEntries(query)))
+  }
+  if (method === 'POST' && path === '/authorize') {
+    return submitAuthorize(form, headers, auth0)
+  }
+  if (method === 'POST' && path === '/oauth/token') {
+    return exchangeToken(form, auth0)
+  }
   if (method === 'GET' && path === '/v2/logout') {
     return { status: 302, headers: { Location: query.get('returnTo') ?? '/' }, body: '' }
   }
-  if (path.startsWith('/api/v2/users/')) return management(method, path, headers, auth0)
+  if (path.startsWith('/api/v2/users/')) {
+    return management(method, path, headers, auth0)
+  }
   return json(404, { message: `The local Auth0 does not support ${method} ${path}` })
 }
 
@@ -236,7 +272,9 @@ export function dispatch(
 export function rs256(privateKeyPem: string | Buffer): { signer: Signer; jwks: Jwks } {
   const key = createPrivateKey(privateKeyPem)
   const { n, e } = createPublicKey(key).export({ format: 'jwk' })
-  if (!n || !e) throw new Error('The Auth0 signing key is not an RSA key')
+  if (!n || !e) {
+    throw new Error('The Auth0 signing key is not an RSA key')
+  }
   return {
     signer: (message) => sign('sha256', message, key),
     jwks: { keys: [{ kty: 'RSA', kid: KEY_ID, use: 'sig', alg: 'RS256', n, e }] },

@@ -1,7 +1,6 @@
-import React from 'react'
 import { render } from '@/src/tests/test-utils'
 import { VaultTxRedeemCard } from './VaultTxRedeemCard'
-import { VaultRedeemTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { VaultRedeemTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 describe('VaultTxRedeemCard', () => {
   const mockInfo = {

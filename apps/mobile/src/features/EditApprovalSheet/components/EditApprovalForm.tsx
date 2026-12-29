@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Text, View, XStack, YStack } from 'tamagui'
 import { useNavigation, useRouter } from 'expo-router'
 import { useBottomSheetInternal } from '@gorhom/bottom-sheet'

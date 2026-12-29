@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { AppState, AppStateStatus } from 'react-native'
+import type { AppStateStatus } from 'react-native'
+import { AppState } from 'react-native'
 import { usePathname, useGlobalSearchParams } from 'expo-router'
 import { trackScreenView, trackDatadogView } from '@/src/services/analytics'
 import { stopActiveDatadogView, resumeActiveDatadogView } from '@/src/services/analytics/datadogAnalytics'

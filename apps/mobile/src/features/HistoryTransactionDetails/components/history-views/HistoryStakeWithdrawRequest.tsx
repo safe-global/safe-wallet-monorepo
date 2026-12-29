@@ -1,6 +1,6 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { YStack, Text, View } from 'tamagui'
-import {
+import type {
   NativeStakingValidatorsExitTransactionInfo,
   TransactionData,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'

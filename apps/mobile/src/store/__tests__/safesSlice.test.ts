@@ -1,6 +1,6 @@
 import reducer, { addSafe, updateSafeInfo, removeSafe } from '../safesSlice'
-import { Address } from '@/src/types/address'
-import { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
+import type { Address } from '@/src/types/address'
+import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 
 const safe1: SafeOverview = {
   address: { value: '0x123', name: null, logoUri: null },

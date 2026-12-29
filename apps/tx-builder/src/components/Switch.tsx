@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import SwitchMui from '@mui/material/Switch'
 import styled from 'styled-components'
 import { alpha } from '@mui/material/styles'

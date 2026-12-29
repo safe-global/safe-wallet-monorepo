@@ -38,7 +38,9 @@ const RequestToAddButton = ({
   const isDone = alreadyRequested || requested
 
   const handleConfirm = async (requestedName: string) => {
-    if (isDone) return
+    if (isDone) {
+      return
+    }
 
     setIsSubmitting(true)
     try {

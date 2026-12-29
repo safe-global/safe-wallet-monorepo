@@ -12,6 +12,8 @@ const setup = createMockStory({
 })
 
 const DAY_IN_SECONDS = 24 * 60 * 60
+// Off the minute boundary, so the countdown shows the same minute for any render within 59 s of the clock start
+const PENDING_VALID_FROM = mockNow() + 2 * DAY_IN_SECONDS * 1_000 + 59_000
 
 const createRecoveryQueueItem = (validFrom: bigint, expiresAt: bigint | null): RecoveryQueueItem => {
   const queueItem = {
@@ -54,7 +56,7 @@ export const InProgress: Story = {
   args: {
     orientation: 'vertical',
     onClose: () => {},
-    recovery: createRecoveryQueueItem(BigInt(mockNow() + 2 * DAY_IN_SECONDS * 1_000), null),
+    recovery: createRecoveryQueueItem(BigInt(PENDING_VALID_FROM), null),
   },
 }
 
@@ -80,6 +82,6 @@ export const Expired: Story = {
 export const Horizontal: Story = {
   args: {
     orientation: 'horizontal',
-    recovery: createRecoveryQueueItem(BigInt(mockNow() + 2 * DAY_IN_SECONDS * 1_000), null),
+    recovery: createRecoveryQueueItem(BigInt(PENDING_VALID_FROM), null),
   },
 }

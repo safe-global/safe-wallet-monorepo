@@ -1,5 +1,6 @@
 import { type Chain as ChainInfo } from '../AUTO_GENERATED/chains'
-import { createEntityAdapter, EntityState } from '@reduxjs/toolkit'
+import type { EntityState } from '@reduxjs/toolkit'
+import { createEntityAdapter } from '@reduxjs/toolkit'
 import { retry } from '@reduxjs/toolkit/query'
 import { cgwClient, dynamicBaseQuery } from '../cgwClient'
 import type {
@@ -28,7 +29,7 @@ const getChainsConfigs = async (
   serviceKey: string | undefined,
   args: string | FetchArgs = {
     url,
-    params: { ...(serviceKey ? { serviceKey: serviceKey } : {}), cursor: 'limit=50&offset=0' },
+    params: { ...(serviceKey ? { serviceKey } : {}), cursor: 'limit=50&offset=0' },
   },
   results: ChainInfo[] = [],
 ): Promise<QueryReturnValue<EntityState<ChainInfo, string>, FetchBaseQueryError, FetchBaseQueryMeta>> => {

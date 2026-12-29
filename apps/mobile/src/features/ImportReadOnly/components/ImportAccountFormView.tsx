@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { KeyboardAvoidingView } from 'react-native'
 import { LargeHeaderTitle } from '@/src/components/Title/LargeHeaderTitle'
 import { SafeInput } from '@/src/components/SafeInput/SafeInput'
@@ -33,14 +33,14 @@ export const ImportAccountFormView: React.FC<ImportAccountFormViewProps> = ({ is
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }} keyboardVerticalOffset={bottom + top}>
       <YStack flex={1}>
         <ScrollView
-          paddingBottom={'$4'}
+          paddingBottom="$4"
           onScroll={handleScroll}
           flex={1}
           contentContainerStyle={{ paddingBottom: '$4', paddingHorizontal: '$4' }}
         >
-          <LargeHeaderTitle marginBottom={'$4'}>Import Safe account</LargeHeaderTitle>
+          <LargeHeaderTitle marginBottom="$4">Import Safe account</LargeHeaderTitle>
           <Text>Paste the address of an account you want to import.</Text>
-          <View marginTop={'$4'}>
+          <View marginTop="$4">
             <Controller
               control={control}
               name="name"
@@ -73,12 +73,12 @@ export const ImportAccountFormView: React.FC<ImportAccountFormViewProps> = ({ is
           )}
         </ScrollView>
 
-        <View paddingHorizontal={'$4'} paddingTop={'$2'} paddingBottom={bottom || getTokenValue('$4')}>
+        <View paddingHorizontal="$4" paddingTop="$2" paddingBottom={bottom || getTokenValue('$4')}>
           <SafeButton
             primary
             onPress={onContinue}
             disabled={!isValid || result?.isFetching || !result?.data?.length}
-            testID={'continue-button'}
+            testID="continue-button"
           >
             Continue
           </SafeButton>

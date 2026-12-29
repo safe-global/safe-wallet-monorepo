@@ -1,4 +1,3 @@
-import React from 'react'
 import { http, HttpResponse } from 'msw'
 import { renderWithScenario } from '@/tests/scenario-utils'
 import { safeFixtures, SAFE_ADDRESSES } from '@safe-global/test/msw/fixtures'
@@ -7,7 +6,9 @@ import useSafeInfo from '@/hooks/useSafeInfo'
 // Minimal component that displays safeAddress from Redux store
 function SafeAddressDisplay() {
   const { safeAddress, safeLoaded } = useSafeInfo()
-  if (!safeLoaded) return <span>loading</span>
+  if (!safeLoaded) {
+    return <span>loading</span>
+  }
   return <span data-testid="safe-address">{safeAddress}</span>
 }
 

@@ -1,4 +1,3 @@
-import React from 'react'
 import { render } from '@/src/tests/test-utils'
 import { DataRow } from './index'
 import { Text } from 'react-native'

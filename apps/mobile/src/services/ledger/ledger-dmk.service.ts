@@ -279,9 +279,6 @@ export class LedgerDMKService {
     }
   }
 
-  /**
-   * Get the current session
-   */
   public getCurrentSession(): DeviceSessionId | null {
     return this.currentSession
   }

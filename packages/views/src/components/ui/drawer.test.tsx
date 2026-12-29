@@ -72,7 +72,9 @@ describe('Drawer', () => {
     renderDrawer({ open: true, direction: 'right', onOpenChange })
 
     const outsideThePanel = document.querySelector('[data-slot="drawer-viewport"]')
-    if (!(outsideThePanel instanceof HTMLElement)) throw new Error('Drawer viewport is not rendered')
+    if (!(outsideThePanel instanceof HTMLElement)) {
+      throw new Error('Drawer viewport is not rendered')
+    }
     await user.click(outsideThePanel)
 
     expect(onOpenChange).toHaveBeenCalledWith(false, expect.objectContaining({ reason: 'outside-press' }))

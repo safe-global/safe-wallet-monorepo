@@ -1,5 +1,5 @@
 import { useDispatch, useSelector } from 'react-redux'
-import { AppDispatch, RootState } from '../index'
+import type { AppDispatch, RootState } from '../index'
 
 // It's recommended to extend the default redux hooks
 // https://redux-toolkit.js.org/tutorials/typescript#define-typed-hooks

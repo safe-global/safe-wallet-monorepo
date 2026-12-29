@@ -1,6 +1,7 @@
-import { createSlice, PayloadAction } from '@reduxjs/toolkit'
-import { RootState } from '.'
-import { SafeInfo } from '../types/address'
+import type { PayloadAction } from '@reduxjs/toolkit'
+import { createSlice } from '@reduxjs/toolkit'
+import type { RootState } from '.'
+import type { SafeInfo } from '../types/address'
 
 const initialState = null as SafeInfo | null
 

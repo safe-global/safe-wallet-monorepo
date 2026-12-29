@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { SubmitHandler, useForm } from 'react-hook-form'
+import type { SubmitHandler } from 'react-hook-form'
+import { useForm } from 'react-hook-form'
 
 const DevTool = lazy(() => import('@hookform/devtools').then((m) => ({ default: m.DevTool })))
 import { getAddress, parseEther } from 'ethers'
@@ -12,7 +13,7 @@ import {
 } from './fields/fields'
 import Field from './fields/Field'
 import { encodeToHexData, getInputTypeHelper } from '../../utils'
-import { ContractInterface, ProposedTransaction } from '../../typings/models'
+import type { ContractInterface, ProposedTransaction } from '../../typings/models'
 import { isProdEnv } from '../../utils/env'
 
 export const TO_ADDRESS_FIELD_NAME = 'toAddress'

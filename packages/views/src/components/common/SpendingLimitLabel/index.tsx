@@ -1,4 +1,5 @@
-import React, { type ReactElement } from 'react'
+import type React from 'react'
+import { type ReactElement } from 'react'
 import { Clock } from 'lucide-react'
 import { Typography } from '@safe-global/views/components/ui/typography'
 

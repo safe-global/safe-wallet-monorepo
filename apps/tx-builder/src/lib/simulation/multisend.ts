@@ -1,5 +1,5 @@
 import { AbiCoder, Interface, getBytes } from 'ethers'
-import { BaseTransaction } from '@safe-global/safe-apps-sdk'
+import type { BaseTransaction } from '@safe-global/safe-apps-sdk'
 import { getMultiSendCallOnlyDeployment } from '@safe-global/safe-deployments'
 
 const abiCoder = AbiCoder.defaultAbiCoder()

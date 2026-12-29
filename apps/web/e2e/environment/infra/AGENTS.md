@@ -6,6 +6,8 @@ Keep provider credentials in ignored `.env.test` files or GitHub secrets. Never 
 
 Never pin CGW, Config Service, Transaction Service, Queue Service, Decoder or Events Service images in `test-images.env`. `scripts/backend_versions.py` resolves them at run time from the `/about` endpoints of staging or production (the Events Service from its GitHub deployments), so the tests meet the backend that the wallet will meet.
 
+Never hard-code the flags of pull request or release runs. `scripts/production_flags.py` reads them from production at run time, so the tests meet the flags that users meet. Add a stack override to `STACK_ON` or `STACK_OFF` only for a flag the stack cannot serve, with its reason.
+
 After changes, run `yarn workspace @safe-global/web e2e:env:test` (type check and tests of `mocks/`), the Python helper tests, all-profile Compose validation and the backend bootstrap/smoke checks. Preserve deployment registration, the fork indexing floor and separate service/chain databases, Redis databases and RabbitMQ task virtual hosts. Reset only the selected chain's storage. PostgreSQL major-version changes require fresh disposable volumes.
 
 ## Mocks

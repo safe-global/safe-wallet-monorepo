@@ -20,12 +20,14 @@ const SignTxButton = ({
   txSummary,
   compact = false,
   dense = false,
+  label = dense ? 'Sign' : 'Confirm',
   hint,
 }: {
   txSummary: Transaction
   compact?: boolean
   // The Space queue table's 24px row action, labelled "Sign" as in its design
   dense?: boolean
+  label?: string
   /** Shown in a tooltip while the user can sign */
   hint?: string
 }): ReactElement => {
@@ -60,7 +62,7 @@ const SignTxButton = ({
                 size={dense ? '2xs' : compact ? 'default' : 'action'}
                 className={dense ? 'w-20' : undefined}
               >
-                {dense ? 'Sign' : 'Confirm'}
+                {label}
               </Button>
             </Track>
           </span>

@@ -72,7 +72,7 @@ const ReviewAndConfirm = () => {
         <StyledTitle>Review and Confirm</StyledTitle>
 
         <TransactionsBatchList
-          batchTitle={'Transactions Batch'}
+          batchTitle="Transactions Batch"
           transactions={transactions}
           removeTransaction={removeTransaction}
           saveBatch={saveBatch}
@@ -92,7 +92,7 @@ const ReviewAndConfirm = () => {
             color="primary"
             onClick={createBatch}
           >
-            <FixedIcon type={'arrowSentWhite'} />
+            <FixedIcon type="arrowSentWhite" />
             <StyledButtonLabel>Send Batch</StyledButtonLabel>
           </Button>
 

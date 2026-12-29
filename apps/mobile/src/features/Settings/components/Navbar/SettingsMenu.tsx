@@ -1,12 +1,11 @@
 import { getTokenValue, Theme, useTheme, View } from 'tamagui'
 import { Linking, Platform, Pressable, Alert } from 'react-native'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon/SafeFontIcon'
-import React from 'react'
 import { getExplorerLink } from '@safe-global/utils/utils/gateway'
 import { useCopyAndDispatchToast } from '@/src/hooks/useCopyAndDispatchToast'
 import { useToastController } from '@tamagui/toast'
 import { selectChainById } from '@/src/store/chains'
-import { RootState } from '@/src/store'
+import type { RootState } from '@/src/store'
 import { useAppSelector } from '@/src/store/hooks'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
 import { useEditAccountItem } from '@/src/features/AccountsSheet/AccountItem/hooks/useEditAccountItem'
@@ -50,7 +49,7 @@ export const SettingsMenu = ({ safeAddress }: Props) => {
         }}
       >
         <Pressable
-          testID={'settings-screen-header-app-settings-button'}
+          testID="settings-screen-header-app-settings-button"
           hitSlop={6}
           onPressIn={() => {
             try {
@@ -63,14 +62,14 @@ export const SettingsMenu = ({ safeAddress }: Props) => {
           }}
         >
           <View
-            backgroundColor={'$backgroundSkeleton'}
-            alignItems={'center'}
-            justifyContent={'center'}
+            backgroundColor="$backgroundSkeleton"
+            alignItems="center"
+            justifyContent="center"
             borderRadius={200}
             height={40}
             width={40}
           >
-            <SafeFontIcon name={'settings'} size={24} color={'$color'} />
+            <SafeFontIcon name="settings" size={24} color="$color" />
           </View>
         </Pressable>
 
@@ -194,14 +193,14 @@ export const SettingsMenu = ({ safeAddress }: Props) => {
         >
           <Pressable hitSlop={6}>
             <View
-              backgroundColor={'$backgroundSkeleton'}
-              alignItems={'center'}
-              justifyContent={'center'}
+              backgroundColor="$backgroundSkeleton"
+              alignItems="center"
+              justifyContent="center"
               borderRadius={200}
               height={40}
               width={40}
             >
-              <SafeFontIcon name={'options-horizontal'} size={24} color={'$color'} />
+              <SafeFontIcon name="options-horizontal" size={24} color="$color" />
             </View>
           </Pressable>
         </FloatingMenu>

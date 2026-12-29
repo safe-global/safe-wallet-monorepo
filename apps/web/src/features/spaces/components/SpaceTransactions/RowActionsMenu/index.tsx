@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import type { ComponentProps, ReactElement } from 'react'
 import { skipToken } from '@reduxjs/toolkit/query'
 import {
   useTransactionsGetTransactionByIdV1Query,
@@ -26,11 +26,12 @@ import useWallet from '@/hooks/wallets/useWallet'
 import { useUrlSpaceId, withSpaceIdInUrl } from '@/hooks/useUrlSpaceId'
 import { trackEvent } from '@/services/analytics'
 import { REJECT_TX_EVENTS } from '@/services/analytics/events/reject-tx'
+import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import { Errors, logError } from '@/services/exceptions'
 import { useAppDispatch } from '@/store'
 import { showNotification } from '@/store/notificationsSlice'
 import { isMultisigDetailedExecutionInfo } from '@/utils/transaction-guards'
-import { getNonce } from '../utils'
+import { getNonce, SPACE_TRANSACTIONS_ENTRY_POINT } from '../utils'
 import { useOpenDeleteTxDialog } from './DeleteTxDialog'
 
 export const getTxLink = (args: {
@@ -51,7 +52,9 @@ const useTxLink = (txId: string): string | undefined => {
   const chain = useChain(scope?.chainId ?? '')
   const spaceId = useUrlSpaceId()
   const origin = useOrigin()
-  if (!scope || !chain) return undefined
+  if (!scope || !chain) {
+    return undefined
+  }
   return getTxLink({ origin, chainShortName: chain.shortName, safeAddress: scope.safeAddress, txId, spaceId })
 }
 
@@ -65,9 +68,20 @@ const TRACKED_EVENTS: Record<TrackedRowAction, { category: string; action: strin
   reject: REJECT_TX_EVENTS.REJECT_ONCHAIN_BUTTON,
 }
 
-const trackItem = (action: TrackedRowAction, item: ReactElement): ReactElement => (
-  <Track {...TRACKED_EVENTS[action]} as="div">
-    {item}
+const trackItem = (
+  spaceId: string | null,
+  entryPoint: string,
+  action: TrackedRowAction,
+  item: ReactElement,
+): ReactElement => (
+  <Track
+    {...SPACE_EVENTS.TRANSACTION_INITIATED}
+    mixpanelParams={{ workspace_id: spaceId, action, entry_point: entryPoint }}
+    as="div"
+  >
+    <Track {...TRACKED_EVENTS[action]} as="div">
+      {item}
+    </Track>
   </Track>
 )
 
@@ -85,11 +99,19 @@ const useDeleteState = (txId: string): DeleteState => {
   const { currentData } = useTransactionsGetTransactionByIdV1Query(
     scope && wallet && isDeleteEnabled ? { chainId: scope.chainId, id: txId } : skipToken,
   )
-  if (!isDeleteEnabled) return { status: 'hidden' }
-  if (!wallet) return { status: 'blocked', reason: NOT_PROPOSER }
+  if (!isDeleteEnabled) {
+    return { status: 'hidden' }
+  }
+  if (!wallet) {
+    return { status: 'blocked', reason: NOT_PROPOSER }
+  }
   const executionInfo = currentData?.detailedExecutionInfo
-  if (!currentData) return { status: 'loading' }
-  if (!isMultisigDetailedExecutionInfo(executionInfo)) return { status: 'hidden' }
+  if (!currentData) {
+    return { status: 'loading' }
+  }
+  if (!isMultisigDetailedExecutionInfo(executionInfo)) {
+    return { status: 'hidden' }
+  }
   const proposer = executionInfo.proposer?.value
   return proposer && sameAddress(wallet.address, proposer)
     ? { status: 'proposer', safeTxHash: executionInfo.safeTxHash }
@@ -98,7 +120,9 @@ const useDeleteState = (txId: string): DeleteState => {
 
 const ProposerDeleteItem = ({ nonce, onDelete }: { nonce: number; onDelete: () => void }): ReactElement => {
   const isDeletable = useIsNonceDeletable(nonce)
-  if (!isDeletable) return <RowDeleteMenuItem disabledReason={NOT_DELETABLE} />
+  if (!isDeletable) {
+    return <RowDeleteMenuItem disabledReason={NOT_DELETABLE} />
+  }
   const onClick = () => {
     trackEvent(REJECT_TX_EVENTS.DELETE_OFFCHAIN_BUTTON)
     onDelete()
@@ -110,7 +134,9 @@ const ProposerDeleteItem = ({ nonce, onDelete }: { nonce: number; onDelete: () =
 const DeleteItem = ({ tx, onDelete }: { tx: Transaction; onDelete: (safeTxHash: string) => void }) => {
   const state = useDeleteState(tx.id)
   const nonce = getNonce(tx)
-  if (state.status === 'hidden' || nonce === undefined) return null
+  if (state.status === 'hidden' || nonce === undefined) {
+    return null
+  }
   if (state.status === 'proposer') {
     return <ProposerDeleteItem nonce={nonce} onDelete={() => onDelete(state.safeTxHash)} />
   }
@@ -123,9 +149,19 @@ type RowActionsMenuProps = {
   canReject: boolean
   /** Another transaction at this nonce is executing, so a replacement or rejection would be dead on arrival */
   nonceTaken?: boolean
+  /** The drawer's labelled button, without "Copy link": the drawer copies its own link */
+  labelled?: ComponentProps<typeof RowActionsMenuView>['labelled']
+  /** Where the transactions it starts are tracked as started from */
+  entryPoint?: string
 }
 
-const RowActionsMenu = ({ tx, canReject, nonceTaken = false }: RowActionsMenuProps): ReactElement => {
+const RowActionsMenu = ({
+  tx,
+  canReject,
+  nonceTaken = false,
+  labelled,
+  entryPoint = SPACE_TRANSACTIONS_ENTRY_POINT,
+}: RowActionsMenuProps): ReactElement => {
   const setTxFlow = useSetScopedTxFlow()
   const scope = useSafeScope()
   const openDeleteDialog = useOpenDeleteTxDialog()
@@ -135,9 +171,12 @@ const RowActionsMenu = ({ tx, canReject, nonceTaken = false }: RowActionsMenuPro
   const nonce = getNonce(tx)
   const wallet = useWallet()
   const isSafeOwner = useIsSafeOwner()
+  const spaceId = useUrlSpaceId()
 
   const copyLink = async () => {
-    if (!link) return
+    if (!link) {
+      return
+    }
     try {
       await navigator.clipboard.writeText(link)
       dispatch(showNotification({ message: 'Link copied', variant: 'success', groupKey: 'space-queue-copy-link' }))
@@ -177,8 +216,9 @@ const RowActionsMenu = ({ tx, canReject, nonceTaken = false }: RowActionsMenuPro
             deleteItem={<DeleteItem tx={tx} onDelete={onDelete} />}
             onReplace={() => nonce !== undefined && setTxFlow(<TokenTransferFlow txNonce={nonce} />)}
             onReject={() => nonce !== undefined && setTxFlow(<RejectTxFlow txNonce={nonce} />)}
-            onCopyLink={copyLink}
-            wrapItem={trackItem}
+            onCopyLink={labelled ? undefined : copyLink}
+            wrapItem={(action, item) => trackItem(spaceId, entryPoint, action, item)}
+            labelled={labelled}
           />
         )
       }}

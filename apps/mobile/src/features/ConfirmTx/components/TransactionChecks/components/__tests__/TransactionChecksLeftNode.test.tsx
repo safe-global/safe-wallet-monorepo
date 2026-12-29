@@ -1,7 +1,6 @@
-import React from 'react'
 import { render } from '@/src/tests/test-utils'
 import { TransactionChecksLeftNode } from '../TransactionChecksLeftNode'
-import { SecurityState } from '../../utils/transactionChecksUtils'
+import type { SecurityState } from '../../utils/transactionChecksUtils'
 
 interface MockSafeFontIconProps {
   name: string

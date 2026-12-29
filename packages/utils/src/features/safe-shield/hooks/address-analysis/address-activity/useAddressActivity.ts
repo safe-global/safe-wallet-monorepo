@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
-import { isAddress, JsonRpcProvider } from 'ethers'
+import type { JsonRpcProvider } from 'ethers'
+import { isAddress } from 'ethers'
 import {
   ACTIVITY_CHECK_CONCURRENCY,
   ACTIVITY_THRESHOLD_LOW,

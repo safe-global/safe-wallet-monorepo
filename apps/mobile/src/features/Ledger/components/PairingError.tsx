@@ -1,4 +1,3 @@
-import React from 'react'
 import { LedgerError } from './LedgerError'
 import { LedgerIcon, PhoneIcon } from '@/src/features/Ledger/icons'
 

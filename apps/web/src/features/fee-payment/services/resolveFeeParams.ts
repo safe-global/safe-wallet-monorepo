@@ -1,4 +1,5 @@
 import type { SafeTransaction } from '@safe-global/types-kit'
+import type { TxSenderScope } from '@safe-global/views/components/tx-flow/safe-scope/types'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 
 import { createTx } from '@/services/tx/tx-sender/create'
@@ -16,6 +17,7 @@ export type ResolveFeeParamsArgs = {
   numberSignatures: number
   currency?: string
   dispatch: AppDispatch
+  scope?: TxSenderScope
 }
 
 /**
@@ -31,6 +33,7 @@ export const resolveFeeParams = async ({
   numberSignatures,
   currency,
   dispatch,
+  scope,
 }: ResolveFeeParamsArgs): Promise<SafeTransaction> => {
   const { to, value, data, operation, nonce } = safeTx.data
 
@@ -80,5 +83,6 @@ export const resolveFeeParams = async ({
       refundReceiver,
     },
     nonce,
+    scope,
   )
 }

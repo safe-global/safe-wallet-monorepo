@@ -1,7 +1,6 @@
-import React from 'react'
 import { SafeBottomSheet } from '@/src/components/SafeBottomSheet'
 import { useAppSelector } from '@/src/store/hooks'
-import { RootState } from '@/src/store'
+import type { RootState } from '@/src/store'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
 import { selectSafeChains } from '@/src/store/safesSlice'
 import { getChainsByIds } from '@/src/store/chains'

@@ -6,7 +6,9 @@ const loadDelay = async (env: Record<string, string>): Promise<number> => {
     delay = (await import('../constants')).POLICY_GUARD_DELAY_SECONDS
   })
   process.env = original
-  if (delay === undefined) throw new Error('constants did not load')
+  if (delay === undefined) {
+    throw new Error('constants did not load')
+  }
   return delay
 }
 

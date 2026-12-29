@@ -1,5 +1,5 @@
 import { isHexString } from 'ethers'
-import { ValidateResult } from 'react-hook-form'
+import type { ValidateResult } from 'react-hook-form'
 
 import { getCustomDataError } from '../../../utils'
 

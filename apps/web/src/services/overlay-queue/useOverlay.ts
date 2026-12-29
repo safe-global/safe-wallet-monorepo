@@ -24,13 +24,17 @@ export const useOverlay = ({ kind, isDue, onShown }: OverlayOptions): boolean =>
   const reportShown = useEffectEvent(() => onShown?.())
 
   useEffect(() => {
-    if (!isDue) return
+    if (!isDue) {
+      return
+    }
     setDue(key, kind)
     return () => clearDue(key)
   }, [key, kind, isDue])
 
   useEffect(() => {
-    if (isShown && acknowledge(key)) reportShown()
+    if (isShown && acknowledge(key)) {
+      reportShown()
+    }
   }, [key, isShown])
 
   return isShown

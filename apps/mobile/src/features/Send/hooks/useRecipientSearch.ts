@@ -3,7 +3,8 @@ import { useAppSelector } from '@/src/store/hooks'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
 import { selectAllContacts } from '@/src/store/addressBookSlice'
 import { selectSigners } from '@/src/store/signersSlice'
-import { selectAllSafes, SafesSlice } from '@/src/store/safesSlice'
+import type { SafesSlice } from '@/src/store/safesSlice'
+import { selectAllSafes } from '@/src/store/safesSlice'
 
 export interface RecipientOption {
   address: string

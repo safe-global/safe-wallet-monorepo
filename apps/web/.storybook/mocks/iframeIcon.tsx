@@ -47,7 +47,9 @@ const IframeIcon = ({
         setFit(naturalWidth / naturalHeight > width / height ? 'cover' : 'contain')
       }}
       onError={() => {
-        if (current === src) setFailedSrc(src)
+        if (current === src) {
+          setFailedSrc(src)
+        }
       }}
     />
   )

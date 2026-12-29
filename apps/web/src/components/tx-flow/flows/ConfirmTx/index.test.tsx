@@ -10,7 +10,7 @@ import {
 
 import { render } from '@/tests/test-utils'
 import ConfirmTxFlow from './index'
-import ConfirmProposedTx from './ConfirmProposedTx'
+import ConfirmQueuedTx from './ConfirmQueuedTx'
 import { TxFlow } from '../../TxFlow'
 
 jest.mock('../../TxFlow', () => ({
@@ -49,7 +49,7 @@ describe('ConfirmTxFlow', () => {
     jest.clearAllMocks()
   })
 
-  it('passes a referentially stable ReviewTransactionComponent to TxFlow across re-renders', () => {
+  it('passes the queue review, referentially stable across re-renders, to TxFlow when the flow sets none', () => {
     const { rerender } = render(<ConfirmTxFlow txSummary={buildTxSummary()} />)
     rerender(<ConfirmTxFlow txSummary={buildTxSummary()} />)
 
@@ -57,8 +57,15 @@ describe('ConfirmTxFlow', () => {
     const firstProps = mockTxFlow.mock.calls[0][0]
     const lastProps = mockTxFlow.mock.calls[mockTxFlow.mock.calls.length - 1][0]
 
-    expect(firstProps.ReviewTransactionComponent).toBe(ConfirmProposedTx)
+    expect(firstProps.ReviewTransactionComponent).toBe(ConfirmQueuedTx)
     expect(lastProps.ReviewTransactionComponent).toBe(firstProps.ReviewTransactionComponent)
+  })
+
+  it('should pass the given review to TxFlow, when the flow sets its own', () => {
+    const OwnReview = () => <div />
+    render(<ConfirmTxFlow txSummary={buildTxSummary()} ReviewTransactionComponent={OwnReview} />)
+
+    expect(mockTxFlow.mock.calls[0][0].ReviewTransactionComponent).toBe(OwnReview)
   })
 
   it('forwards txId and txNonce so ConfirmProposedTx can read them from TxFlowContext', () => {

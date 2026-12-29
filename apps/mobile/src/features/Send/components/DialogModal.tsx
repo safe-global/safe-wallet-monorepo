@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet } from 'react-native'
 import { Text, View, useTheme } from 'tamagui'
 

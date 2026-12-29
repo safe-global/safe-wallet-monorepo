@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { fireEvent, render } from '@/src/tests/test-utils'
 import type { CameraPermissionStatus } from 'react-native-vision-camera'
 import { WalletConnectScanContainer } from '../WalletConnectScan.container'

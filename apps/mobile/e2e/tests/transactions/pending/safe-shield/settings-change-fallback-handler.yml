@@ -19,18 +19,11 @@ tags:
 - assertVisible:
     id: 'pending-tx-list'
 
-# Scroll to see the setFallbackHandler transaction card
-- scrollUntilVisible:
-    element:
-      text: '.*setFallbackHandler.*'
-    centerElement: true
-
-# Tap on the setFallbackHandler transaction card
+# setFallbackHandler at nonce 21, by txId: a text tap can land under the sticky header
 - runFlow:
     file: '../../../../utils/components/pending-tx/tap-tx-card.yml'
     env:
-      WAIT_FOR: '.*setFallbackHandler.*'
-      TAP_TEXT: '.*setFallbackHandler.*'
+      TAP_ID: 'tx-card-multisig_0x65e1Ff7e0901055B3bea7D8b3AF457a659714013_0xb8542afe1928427e5c5ed6abf5c852d0f372b13da0e55f688c54209992015067'
 
 - assertVisible: 'Confirm transaction'
 

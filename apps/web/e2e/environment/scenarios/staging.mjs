@@ -65,8 +65,9 @@ async function addAllowances(env, provider, safeAddress, signers, allowances) {
   await registerAllowanceModule(env)
   // One batched setup transaction, as on staging; the module lists delegates newest first, hence the reverse.
   await execute(provider, safeAddress, signers, multiSend(allowanceSetupCalls(safeAddress, [...allowances].reverse())))
-  for (const allowance of allowances.filter(({ spent }) => spent))
+  for (const allowance of allowances.filter(({ spent }) => spent)) {
     await spendAllowance(provider, safeAddress, allowance)
+  }
 }
 
 async function advanceNonce(provider, safeAddress, signers, nonce) {
@@ -94,7 +95,9 @@ export async function buildStagingSafe(env, owners, snapshot) {
   try {
     const signers = ownerAddresses.slice(0, threshold)
     const local = allowances.map((allowance) => ({ ...allowance, delegate: localAddress(owners, allowance.delegate) }))
-    if (local.length) await addAllowances(env, provider, safeAddress, signers, local)
+    if (local.length) {
+      await addAllowances(env, provider, safeAddress, signers, local)
+    }
     await advanceNonce(provider, safeAddress, signers, nonce)
     for (const { address, amount } of tokens) {
       await fundWithToken(provider, { token: address, holder: owners.alice.address, recipient: safeAddress, amount })

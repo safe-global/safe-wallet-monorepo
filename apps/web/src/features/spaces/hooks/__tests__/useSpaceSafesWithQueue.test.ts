@@ -4,6 +4,8 @@ import { faker } from '@faker-js/faker'
 import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import type { SafeItem } from '@safe-global/views/hooks/safes/types'
 
+jest.mock('@/hooks/useCurrency')
+
 // ---------------------------------------------------------------------------
 // Mocks
 // ---------------------------------------------------------------------------
@@ -21,7 +23,9 @@ jest.mock('@/store/settingsSlice', () => ({
 
 jest.mock('@/store', () => ({
   useAppSelector: (selector: string) => {
-    if (selector === 'selectCurrency') return mockCurrency
+    if (selector === 'selectCurrency') {
+      return mockCurrency
+    }
     return undefined
   },
 }))

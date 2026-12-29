@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useGetBalancesQuery } from '@/src/store/signersBalance'
 import { ExecutionMethod } from '@/src/features/HowToExecuteSheet/types'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { toBigInt } from 'ethers'
 
 interface UseExecutionFundsParams {

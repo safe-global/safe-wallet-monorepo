@@ -21,12 +21,13 @@ import SafenetLogo from '@/public/images/safenet/safenet-logo.svg'
 import accordionCss from '@/components/tx/ColorCodedTxAccordion/styles.module.css'
 import { STATUS_PRESENTATION, UNAVAILABLE_PRESENTATION } from '../statusPresentation'
 import { explainFailure, isWarningRisk, summariseRejection, type RejectionSummary } from '../summariseRejection'
-import { useSafenetDisplayStatus, type ShownUnavailableReason } from '../useSafenetDisplayStatus'
+import { useSafenetDisplayStatus, type ShownUnavailableReason } from '../public/hooks/useSafenetDisplayStatus'
 import { useSafenetLinks, type SafenetLinks } from '../useSafenetLinks'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import useWallet from '@/hooks/wallets/useWallet'
 import { detailsSignerRole } from '../safenetSignerRole'
 import { useTrackSafenetChecked } from '../useTrackSafenetChecked'
+import { SafenetCheckLocation } from '@/services/analytics/mixpanel-events'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { SAFENET_ATTESTATION_LINK_LABEL, SAFENET_EXPLORER_LINK_LABEL, SafenetOutboundLink } from './SafenetLinks'
 import { SafenetDetailsPanel, SafenetDetailsPanelStack } from './SafenetBlocks'
@@ -78,7 +79,9 @@ const NEUTRAL_ACCENT = {
 } as CSSProperties
 
 const cardAccent = (publicStatus: VerdictStatus, isWarning: boolean): CSSProperties => {
-  if (isWarning) return WARNING_ACCENT
+  if (isWarning) {
+    return WARNING_ACCENT
+  }
   return publicStatus === CheckStatus.MALICIOUS ? RISK_ACCENT : NEUTRAL_ACCENT
 }
 
@@ -89,7 +92,9 @@ const proofLinkFor = (publicStatus: VerdictStatus, links: SafenetLinks, isInFlig
   if (publicStatus === CheckStatus.BENIGN && links.attestationHref) {
     return { href: links.attestationHref, testId: 'safenet-details-attestation', label: SAFENET_ATTESTATION_LINK_LABEL }
   }
-  if (isInFlight) return null
+  if (isInFlight) {
+    return null
+  }
 
   return { href: links.explorerHref, testId: 'safenet-details-explorer', label: SAFENET_EXPLORER_LINK_LABEL }
 }
@@ -102,7 +107,9 @@ const FailureReason = ({
   publicStatus: VerdictStatus
   snapshot: SafenetCheckSnapshot
 }): ReactElement | null => {
-  if (publicStatus !== CheckStatus.TIMED_OUT && publicStatus !== CheckStatus.DISPUTED) return null
+  if (publicStatus !== CheckStatus.TIMED_OUT && publicStatus !== CheckStatus.DISPUTED) {
+    return null
+  }
 
   return (
     <Typography variant="paragraph-small" className={META_TEXT_CLASS} data-testid="safenet-failure-reason">
@@ -152,7 +159,9 @@ const ResultBlock = ({
   isQueued?: boolean
   attestationHref: string | null
 }): ReactElement | null => {
-  if (publicStatus === CheckStatus.MALICIOUS && summary.rules.length > 0) return null
+  if (publicStatus === CheckStatus.MALICIOUS && summary.rules.length > 0) {
+    return null
+  }
 
   return (
     <div className="flex flex-col gap-1">
@@ -169,7 +178,9 @@ const ResultBlock = ({
 
 /** One block per rule a sentinel cited, like Copilot's threat results. */
 const FlaggedRuleBlocks = ({ summary }: { summary: RejectionSummary }): ReactElement | null => {
-  if (summary.rules.length === 0) return null
+  if (summary.rules.length === 0) {
+    return null
+  }
 
   return (
     <SafenetDetailsPanel>
@@ -324,13 +335,17 @@ const SafenetDetailsCard = ({
     identity: { chainId, safeAddress, safeTxHash },
     publicStatus: display?.publicStatus,
     unavailableReason: display && 'unavailableReason' in display ? display.unavailableReason : undefined,
+    attestationStatus: snapshot?.attestation.status,
     events: snapshot?.events,
     snapshotTxHash: snapshot?.safeTxHash,
     signerRole: detailsSignerRole(executionInfo, wallet?.address, isQueued),
+    location: SafenetCheckLocation.TRANSACTION_DETAILS,
     isShown: !!display,
   })
 
-  if (!safeTxHash || !display) return null
+  if (!safeTxHash || !display) {
+    return null
+  }
   if (display.publicStatus === CheckStatus.UNAVAILABLE) {
     return <SafenetUnavailableCardView reason={display.unavailableReason} safeTxHash={safeTxHash} chainId={chainId} />
   }

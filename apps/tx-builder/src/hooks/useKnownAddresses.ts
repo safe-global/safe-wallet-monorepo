@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { AddressBookItem } from '@safe-global/safe-apps-sdk'
+import type { AddressBookItem } from '@safe-global/safe-apps-sdk'
 import { useSafeAppsSDK } from '@safe-global/safe-apps-react-sdk'
 
 import { isValidAddress } from '../utils/address'

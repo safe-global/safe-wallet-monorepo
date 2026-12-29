@@ -3,7 +3,7 @@ import { Text, View, type TextProps } from 'tamagui'
 import { Identicon } from '@/src/components/Identicon'
 import { SafeListItem } from '@/src/components/SafeListItem'
 import { EthAddress } from '@/src/components/EthAddress'
-import { Address } from '@/src/types/address'
+import type { Address } from '@/src/types/address'
 
 type SignersCardProps = {
   name?: string | React.ReactNode

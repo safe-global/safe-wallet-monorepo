@@ -1,5 +1,5 @@
 import { keccak256, toUtf8Bytes } from 'ethers'
-import { BatchFile } from '../typings/models'
+import type { BatchFile } from '../typings/models'
 
 type JSONValue = string | number | boolean | null | JSONValue[] | { [key: string]: JSONValue }
 
@@ -28,7 +28,6 @@ const serializeJSONObject = (json: JSONValue): string => {
 }
 
 const calculateChecksumWithoutMeta = (batchFile: BatchFile): string | undefined => {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { checksum, ...metaWithoutChecksum } = batchFile.meta
   const serialized = serializeJSONObject({
     ...batchFile,

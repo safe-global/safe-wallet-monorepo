@@ -1,6 +1,6 @@
 'use client'
 
-import * as React from 'react'
+import type * as React from 'react'
 import { Popover as PopoverPrimitive } from '@base-ui/react/popover'
 import { usePopupInitialFocus } from '@safe-global/views/hooks/use-popup-initial-focus'
 

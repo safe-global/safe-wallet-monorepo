@@ -24,9 +24,8 @@ jest.mock('@safe-global/utils/components/tx/security/tenderly/utils', () => ({
   isTxSimulationEnabled: () => true,
 }))
 jest.mock('../useNestedTransaction', () => ({ useNestedTransaction: () => ({ isNested: false }) }))
-let mockProSpaceId: string | null = null
 jest.mock('@/features/spaces/public/hooks/useSafeProAccess', () => ({
-  useSafeProAccess: () => ({ hasProFeatures: false, isLoading: false, spaceId: mockProSpaceId }),
+  useSafeProAccess: () => ({ hasProFeatures: false, isLoading: false, spaceId: null }),
 }))
 jest.mock('@/hooks/useSafeInfo', () => ({
   __esModule: true,
@@ -209,7 +208,7 @@ describe('SafeShieldContent Safe Pro gating', () => {
     expect(screen.queryByTestId('tenderly-simulation')).not.toBeInTheDocument()
     expect(screen.getByTestId('tenderly-simulation-locked')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Set' })).toBeInTheDocument()
-    expect(screen.getByTestId('pro-upgrade-link')).toBeInTheDocument()
+    expect(screen.getByTestId('pro-tag')).toBeInTheDocument()
   })
 
   it('locks the recipient check behind an upgrade without Safe Pro', () => {
@@ -224,7 +223,7 @@ describe('SafeShieldContent Safe Pro gating', () => {
     )
 
     expect(screen.getByTestId('pro-checks-row')).toBeInTheDocument()
-    expect(screen.getByTestId('pro-upgrade-link')).toHaveAttribute('href', '/welcome/spaces')
+    expect(screen.getByTestId('pro-tag')).toBeInTheDocument()
     expect(screen.getByTestId('recipient-analysis-locked')).toHaveTextContent('Known recipient')
     expect(screen.queryByTestId('recipient-analysis-group-card')).not.toBeInTheDocument()
   })
@@ -242,7 +241,7 @@ describe('SafeShieldContent Safe Pro gating', () => {
     )
 
     expect(screen.getByTestId('pro-checks-row')).toBeInTheDocument()
-    expect(screen.queryByTestId('pro-upgrade-link')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('pro-tag')).not.toBeInTheDocument()
     expect(screen.queryByTestId('recipient-analysis-locked')).not.toBeInTheDocument()
     expect(screen.getByTestId('recipient-analysis-group-card')).toBeInTheDocument()
   })
@@ -324,4 +323,77 @@ describe('SafeShieldContent Safe Pro gating', () => {
       expect(screen.queryByTestId('tenderly-simulation')).not.toBeInTheDocument()
     },
   )
+})
+
+describe('SafeShieldContent policy guard row', () => {
+  const refused = { blocked: { status: 'no-policy' as const }, isAllowed: false }
+  const passed = { isAllowed: true }
+
+  const renderWithGuard = (guardCheck: typeof refused | typeof passed, hasProFeatures: boolean, isSafePro = true) =>
+    render(
+      <SafeShieldContent
+        recipient={emptyAnalysis}
+        contract={emptyAnalysis}
+        threat={emptyAnalysis}
+        deadlock={emptyAnalysis}
+        safeTx={safeTx}
+        guardCheck={guardCheck}
+        hasProFeatures={hasProFeatures}
+        isSafePro={isSafePro}
+      />,
+    )
+
+  it.each([
+    ['a refusal', refused],
+    ['a pass', passed],
+  ])('shows %s inside the Safe Pro section with Safe Pro', (_label, guardCheck) => {
+    renderWithGuard(guardCheck, true)
+
+    expect(screen.getByTestId('pro-checks-section')).toContainElement(screen.getByTestId('policy-guard-check'))
+  })
+
+  it.each([
+    ['a refusal', refused],
+    ['a pass', passed],
+  ])(
+    'should, when a draft has %s and no Safe transaction yet, show it in the Safe Pro section instead of the empty state',
+    (_label, guardCheck) => {
+      render(
+        <SafeShieldContent
+          recipient={emptyAnalysis}
+          contract={emptyAnalysis}
+          threat={emptyAnalysis}
+          deadlock={emptyAnalysis}
+          guardCheck={guardCheck}
+          hasProFeatures
+          isSafePro
+        />,
+      )
+
+      expect(screen.getByTestId('pro-checks-section')).toContainElement(screen.getByTestId('policy-guard-check'))
+      expect(screen.queryByText(/will be automatically scanned/)).not.toBeInTheDocument()
+    },
+  )
+
+  it('shows only a refusal, above the Safe Pro section, without Safe Pro', () => {
+    renderWithGuard(refused, false)
+
+    expect(screen.getByTestId('policy-guard-check')).toHaveTextContent("This account's policies will refuse")
+    expect(screen.getByTestId('pro-checks-section')).not.toContainElement(screen.getByTestId('policy-guard-check'))
+  })
+
+  it.each([
+    ['without Safe Pro', false, true],
+    ['in the pre-Pro layout', true, false],
+  ])('shows no pass %s', (_label, hasProFeatures, isSafePro) => {
+    renderWithGuard(passed, hasProFeatures, isSafePro)
+
+    expect(screen.queryByTestId('policy-guard-check')).not.toBeInTheDocument()
+  })
+
+  it('shows a refusal in the pre-Pro layout', () => {
+    renderWithGuard(refused, true, false)
+
+    expect(screen.getByTestId('policy-guard-check')).toBeInTheDocument()
+  })
 })

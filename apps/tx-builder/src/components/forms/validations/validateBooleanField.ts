@@ -1,4 +1,4 @@
-import { ValidateResult } from 'react-hook-form'
+import type { ValidateResult } from 'react-hook-form'
 
 const validateBooleanField = (value: string): ValidateResult => {
   const cleanValue = value?.toLowerCase()

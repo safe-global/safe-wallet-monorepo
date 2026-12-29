@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { TxRejectionCard } from '@/src/components/transactions-list/Card/TxRejectionCard'
 import { mockTransferWithInfo } from '@/src/tests/mocks'
-import { Cancellation } from '@safe-global/store/gateway/types'
+import type { Cancellation } from '@safe-global/store/gateway/types'
 
 const meta: Meta<typeof TxRejectionCard> = {
   title: 'TransactionsList/TxRejectionCard',

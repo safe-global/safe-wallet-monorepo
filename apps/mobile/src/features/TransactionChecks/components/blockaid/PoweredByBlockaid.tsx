@@ -1,4 +1,3 @@
-import React from 'react'
 import { XStack, Text } from 'tamagui'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 

@@ -8,13 +8,23 @@ const meter = { used: 10, quota: 50, resetsAt: '2026-11-01T00:00:00.000Z' }
 const withoutPlan = {
   isEnabled: true,
   isPro: false,
+  isSponsoringWithheld: false,
   isLoading: false,
   isError: false,
   left: null,
   meter: null,
   spaceId: null,
 }
-const withPlan = { isEnabled: true, isPro: true, isLoading: false, isError: false, left: 40, meter, spaceId }
+const withPlan = {
+  isEnabled: true,
+  isPro: true,
+  isSponsoringWithheld: false,
+  isLoading: false,
+  isError: false,
+  left: 40,
+  meter,
+  spaceId,
+}
 
 const buildInputs = (overrides: Partial<GasPaymentInputs> = {}): GasPaymentInputs => ({
   chainOptions: ['NO_FEE_CAMPAIGN', 'FREE_DAILY_LIMIT', 'SUBSCRIPTION'],
@@ -78,9 +88,24 @@ describe('selectSponsoredOffer', () => {
       subscriptionOffer,
     ],
     [
+      'the plan without a count to a Safe on a plan that sets no cap',
+      { pro: { ...withPlan, left: null, meter: { ...meter, quota: null } } },
+      { ...subscriptionOffer, left: null, meter: { ...meter, quota: null } },
+    ],
+    [
       'the plan disabled once spent, with daily relays left',
       { pro: { ...withPlan, left: 0 } },
       { ...subscriptionOffer, left: 0, disabledReason: 'LIMIT_REACHED' },
+    ],
+    [
+      'the campaign to a Safe on a trial that withholds sponsoring',
+      { pro: { ...withPlan, isSponsoringWithheld: true, left: 0 } },
+      campaignOffer,
+    ],
+    [
+      'the daily limit to a Safe on a trial that withholds sponsoring once the campaign is excluded',
+      { pro: { ...withPlan, isSponsoringWithheld: true, left: 0 }, excluded: new Set(['NO_FEE_CAMPAIGN']) },
+      { ...dailyOffer, isPro: true },
     ],
     [
       'nothing to a Safe on a plan once the plan is excluded',

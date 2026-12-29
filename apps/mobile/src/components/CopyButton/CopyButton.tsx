@@ -1,4 +1,4 @@
-import { TextProps } from 'tamagui'
+import type { TextProps } from 'tamagui'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon/SafeFontIcon'
 import { useCopyAndDispatchToast } from '@/src/hooks/useCopyAndDispatchToast'
 import { TouchableOpacity } from 'react-native'
@@ -21,7 +21,7 @@ export const CopyButton = ({ value, color, size = 13, text, hitSlop = 0 }: CopyB
       hitSlop={hitSlop}
       testID="copy-button"
     >
-      <SafeFontIcon name={'copy'} size={size} color={color as string} />
+      <SafeFontIcon name="copy" size={size} color={color as string} />
     </TouchableOpacity>
   )
 }

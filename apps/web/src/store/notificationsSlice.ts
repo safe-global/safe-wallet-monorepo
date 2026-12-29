@@ -5,6 +5,11 @@ import type { ReactNode } from 'react'
 
 export type AlertColor = 'success' | 'info' | 'warning' | 'error'
 
+type NotificationLinkTracking = {
+  event: { category: string; action: string; label?: string | number | boolean | null }
+  params?: Record<string, unknown>
+}
+
 export type Notification = {
   id: string
   message: string
@@ -15,7 +20,9 @@ export type Notification = {
   timestamp: number
   isDismissed?: boolean
   isRead?: boolean
-  link?: { href: LinkProps['href']; title: string } | { onClick: () => void; title: string }
+  link?:
+    | { href: LinkProps['href']; title: string; track?: NotificationLinkTracking }
+    | { onClick: () => void; title: string }
   icon?: ReactNode
   onClose?: () => void
   // Override the variant's default auto-hide: a number sets the duration (ms),

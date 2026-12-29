@@ -1,8 +1,9 @@
-import { SafesSliceItem, selectAllSafes, setSafes } from '@/src/store/safesSlice'
+import type { SafesSliceItem } from '@/src/store/safesSlice'
+import { selectAllSafes, setSafes } from '@/src/store/safesSlice'
 import { useCallback, useEffect, useState } from 'react'
-import { DragEndParams } from 'react-native-draggable-flatlist'
+import type { DragEndParams } from 'react-native-draggable-flatlist'
 import { useDispatch, useSelector } from 'react-redux'
-import { Address } from '@/src/types/address'
+import type { Address } from '@/src/types/address'
 import { useMyAccountsAnalytics } from './useMyAccountsAnalytics'
 
 type SafeListItem = { address: Address; info: SafesSliceItem }

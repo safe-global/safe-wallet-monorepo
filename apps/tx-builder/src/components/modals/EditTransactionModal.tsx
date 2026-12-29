@@ -1,12 +1,12 @@
 import styled from 'styled-components'
-import { ProposedTransaction } from '../../typings/models'
+import type { ProposedTransaction } from '../../typings/models'
+import type { SolidityFormValuesTypes } from '../forms/SolidityForm'
 import SolidityForm, {
   CONTRACT_METHOD_INDEX_FIELD_NAME,
   CONTRACT_VALUES_FIELD_NAME,
   CUSTOM_TRANSACTION_DATA_FIELD_NAME,
   NATIVE_VALUE_FIELD_NAME,
   parseFormToProposedTransaction,
-  SolidityFormValuesTypes,
   TO_ADDRESS_FIELD_NAME,
 } from '../forms/SolidityForm'
 import { weiToEther } from '../../utils'

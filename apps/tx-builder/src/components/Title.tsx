@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import styled from 'styled-components'
 
 type SizeType = 'xs' | 'sm' | 'md' | 'lg' | 'xl'

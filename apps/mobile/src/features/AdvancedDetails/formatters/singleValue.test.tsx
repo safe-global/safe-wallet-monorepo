@@ -1,7 +1,7 @@
 import { render } from '@/src/tests/test-utils'
 import { faker } from '@faker-js/faker'
 import { DisplayValue, formatValueTemplate, characterDisplayLimit } from './singleValue'
-import { DataDecodedParameter } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { DataDecodedParameter } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 type LabelValueItem = {
   label: string | React.ReactNode

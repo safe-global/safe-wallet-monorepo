@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import { Platform } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { getTokenValue, getVariable, useTheme } from 'tamagui'

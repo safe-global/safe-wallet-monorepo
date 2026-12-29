@@ -2,7 +2,7 @@ import { render } from '@/src/tests/test-utils'
 import { TxSettingsCard } from '.'
 import { mockTransferWithInfo } from '@/src/tests/mocks'
 import { TransactionInfoType } from '@safe-global/store/gateway/types'
-import { SettingsChangeTransaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { SettingsChangeTransaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 describe('TxSettingCard', () => {
   it('should render the default markup', () => {

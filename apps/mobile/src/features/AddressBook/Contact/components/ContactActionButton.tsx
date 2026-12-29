@@ -1,4 +1,3 @@
-import React from 'react'
 import { SafeButton } from '@/src/components/SafeButton'
 
 interface ContactActionButtonProps {

@@ -1,12 +1,11 @@
-import unusedImports from 'eslint-plugin-unused-imports'
-import typescriptEslint from '@typescript-eslint/eslint-plugin'
-import noOnlyTests from 'eslint-plugin-no-only-tests'
-import tsParser from '@typescript-eslint/parser'
-import next from 'eslint-config-next'
-import prettier from 'eslint-config-prettier'
+import nextPlugin from '@next/eslint-plugin-next'
+import jsxA11y from 'eslint-plugin-jsx-a11y'
+import importPlugin from 'eslint-plugin-import'
+import globals from 'globals'
 import storybook from 'eslint-plugin-storybook'
 import { designSystemSyntaxRules } from '../../packages/views/eslint-design-system.mjs'
-import noExplicitAny from '../../config/eslint/no-explicit-any.mjs'
+import baseConfig from '../../config/eslint/base.mjs'
+import { noReexportRules } from '../../config/eslint/no-reexport.mjs'
 import {
   crossFeatureImportExpressionRules,
   crossFeatureRelativeImportPatterns,
@@ -43,15 +42,6 @@ const noTestDataInStories = {
 
 const storyDataRules = [seedFakerInStoryData, noTestDataInStories]
 
-// Type-only re-exports are erased at build time, so only value re-exports count.
-const noReexportRules = [
-  "ExportAllDeclaration[exportKind='value']",
-  "ExportNamedDeclaration[source][exportKind='value']:has(ExportSpecifier[exportKind='value'])",
-].map((selector) => ({
-  selector,
-  message: 'Do not re-export from another module. Import the name from the file that declares it.',
-}))
-
 const nextImportRestrictions = [
   { name: 'next', importNames: ['NextPage'], message: 'Type a page as a plain function component.' },
   { name: 'next/dynamic', message: 'Import dynamic from @/utils/dynamic, which does not depend on Next.' },
@@ -70,24 +60,41 @@ const config = [
       '**/.storybook/mocks/*.js',
       '**/public/mockServiceWorker.js',
       '**/public/step-up-complete.js',
+      'out/',
+      'build/',
+      'next-env.d.ts',
     ],
   },
-  ...next,
-  prettier,
-  ...storybook.configs['flat/recommended'],
+  ...baseConfig,
   {
-    // Same files as eslint-config-next, which registers the react-hooks plugin only for these.
+    // The rules of eslint-config-next, without the package: it loads next at import time.
     files: ['**/*.{js,jsx,mjs,ts,tsx,mts,cts}'],
     plugins: {
-      'unused-imports': unusedImports,
-      '@typescript-eslint': typescriptEslint,
-      'no-only-tests': noOnlyTests,
+      import: importPlugin,
+      'jsx-a11y': jsxA11y,
+      '@next/next': nextPlugin,
     },
-
     languageOptions: {
-      parser: tsParser,
-      ecmaVersion: 5,
-      sourceType: 'script',
+      globals: { ...globals.browser, ...globals.node },
+    },
+    rules: {
+      ...nextPlugin.configs.recommended.rules,
+      'import/no-anonymous-default-export': 'warn',
+      'react/no-unknown-property': 'off',
+      'react/jsx-no-target-blank': 'off',
+      'jsx-a11y/alt-text': ['warn', { elements: ['img'], img: ['Image'] }],
+      'jsx-a11y/aria-props': 'warn',
+      'jsx-a11y/aria-proptypes': 'warn',
+      'jsx-a11y/aria-unsupported-elements': 'warn',
+      'jsx-a11y/role-has-required-aria-props': 'warn',
+      'jsx-a11y/role-supports-aria-props': 'warn',
+    },
+  },
+  ...storybook.configs['flat/recommended'],
+  {
+    files: ['**/*.{js,jsx,mjs,ts,tsx,mts,cts}'],
+    languageOptions: {
+      sourceType: 'module',
 
       parserOptions: {
         project: ['./tsconfig.json'],
@@ -100,53 +107,7 @@ const config = [
       '@next/next/google-font-display': 'off',
       '@next/next/google-font-preconnect': 'off',
       '@next/next/no-page-custom-font': 'off',
-      'unused-imports/no-unused-imports': 'error',
-      '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/await-thenable': 'error',
-      'no-constant-condition': 'warn',
-
-      'unused-imports/no-unused-vars': [
-        'error',
-        {
-          varsIgnorePattern: '^_',
-          ignoreRestSiblings: true,
-          caughtErrors: 'none',
-        },
-      ],
-
-      'react-hooks/exhaustive-deps': [
-        'warn',
-        {
-          additionalHooks: 'useAsync',
-        },
-      ],
-      // React Compiler rules from eslint-plugin-react-hooks 7. The app does not use the compiler yet.
-      'react-hooks/config': 'off',
-      'react-hooks/error-boundaries': 'off',
-      'react-hooks/gating': 'off',
-      'react-hooks/globals': 'off',
-      'react-hooks/immutability': 'off',
-      'react-hooks/incompatible-library': 'off',
-      'react-hooks/preserve-manual-memoization': 'off',
-      'react-hooks/purity': 'off',
-      'react-hooks/refs': 'off',
-      'react-hooks/set-state-in-effect': 'off',
-      'react-hooks/set-state-in-render': 'off',
-      'react-hooks/static-components': 'off',
-      'react-hooks/unsupported-syntax': 'off',
-      'react-hooks/use-memo': 'off',
-
-      'no-only-tests/no-only-tests': 'error',
-      'object-shorthand': ['error', 'properties'],
-      'jsx-quotes': ['error', 'prefer-double'],
-
-      'react/jsx-curly-brace-presence': [
-        'error',
-        {
-          props: 'never',
-          children: 'never',
-        },
-      ],
 
       'no-restricted-imports': [
         'error',
@@ -212,7 +173,6 @@ const config = [
     languageOptions: { parserOptions: { project: null } },
     rules: { '@typescript-eslint/await-thenable': 'off' },
   },
-  noExplicitAny,
   // Tests build router mocks with a bare `safe` query, so only the design-system guards apply there.
   {
     files: ['**/*.test.ts', '**/*.test.tsx', '**/__tests__/**', '**/*.stories.tsx', 'src/tests/**', 'src/stories/**'],

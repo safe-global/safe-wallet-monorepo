@@ -59,3 +59,16 @@ export const WithInsideList: Story = {
     },
   },
 }
+
+const fullWidthRowInMiddle = {
+  getBoundingClientRect: () => {
+    const top = window.innerHeight / 2 - 28
+    const width = window.innerWidth - 80
+    return { x: 40, y: top, top, left: 40, width, height: 56, right: 40 + width, bottom: top + 56 }
+  },
+}
+
+export const WithInsideListAndLittleRoom: Story = {
+  args: { ...WithInsideList.args, anchor: fullWidthRowInMiddle },
+  render: (args) => <TourStepPopover {...args} />,
+}

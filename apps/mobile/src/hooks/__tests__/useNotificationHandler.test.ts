@@ -2,7 +2,8 @@
  * Unit tests for useNotificationHandler hook
  */
 import { renderHook } from '@testing-library/react-native'
-import { EventType, EventDetail } from '@notifee/react-native'
+import type { EventDetail } from '@notifee/react-native'
+import { EventType } from '@notifee/react-native'
 import { useNotificationHandler } from '../useNotificationHandler'
 import NotificationsService from '@/src/services/notifications/NotificationService'
 import BadgeManager from '@/src/services/notifications/BadgeManager'

@@ -38,7 +38,9 @@ const SearchableOptions = <T,>({ items, noun, getText, children }: SearchableOpt
 
   const focusSearch = () => {
     const input = inputRef.current
-    if (!input) return
+    if (!input) {
+      return
+    }
     input.focus()
     input.setSelectionRange(input.value.length, input.value.length)
   }
@@ -47,7 +49,9 @@ const SearchableOptions = <T,>({ items, noun, getText, children }: SearchableOpt
 
   const onSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     // Escape still reaches the menu, to close it.
-    if (event.key === 'Escape') return
+    if (event.key === 'Escape') {
+      return
+    }
     // The menu takes every other key: printable ones for its typeahead, arrows to move between options.
     event.stopPropagation()
     if (event.key === 'ArrowDown') {
@@ -57,7 +61,9 @@ const SearchableOptions = <T,>({ items, noun, getText, children }: SearchableOpt
   }
 
   const onOptionsKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.target === inputRef.current) return
+    if (event.target === inputRef.current) {
+      return
+    }
     if (isPrintableKey(event)) {
       // The key's character lands in the field once it has the focus.
       event.stopPropagation()
@@ -66,7 +72,9 @@ const SearchableOptions = <T,>({ items, noun, getText, children }: SearchableOpt
       // The caret goes to the end of the field, where only Backspace has a character to remove.
       event.preventDefault()
       event.stopPropagation()
-      if (event.key === 'Backspace') setSearch((current) => current.slice(0, -1))
+      if (event.key === 'Backspace') {
+        setSearch((current) => current.slice(0, -1))
+      }
       focusSearch()
     } else if (event.key === 'ArrowUp' && event.target === getFirstOption()) {
       event.preventDefault()

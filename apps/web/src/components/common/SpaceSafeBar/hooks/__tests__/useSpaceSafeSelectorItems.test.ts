@@ -3,6 +3,8 @@ import { useSpaceSafeSelectorItems } from '../useSpaceSafeSelectorItems'
 import type { SafeItem } from '@/hooks/safes/useAllSafes'
 import type { MultiChainSafeItem } from '@/hooks/safes/useAllSafesGrouped'
 
+jest.mock('@/hooks/useCurrency')
+
 // ── mocks ──────────────────────────────────────────────────────────────
 
 jest.mock('@/features/spaces/public/hooks/useCurrentSpaceId', () => ({
@@ -827,7 +829,7 @@ describe('useSpaceSafeSelectorItems', () => {
       ])
     })
 
-    it('keeps the overview balance when the chain has the flag off', () => {
+    it('keeps the overview balance when the chain has no config', () => {
       setupDefaults({ summaries: [{ chainId: '1', address: '0xSafe1', fiatTotal: '7000' }] })
 
       const { result } = renderHook(() => useSpaceSafeSelectorItems())
@@ -835,7 +837,7 @@ describe('useSpaceSafeSelectorItems', () => {
       expect(result.current.items[0].balance).toBe('5000')
     })
 
-    it('uses the summary balance when the chain has the flag on', () => {
+    it('uses the summary balance', () => {
       setupDefaults({ summaryChainIds: ['1'], summaries: [{ chainId: '1', address: '0xsafe1', fiatTotal: '7000' }] })
 
       const { result } = renderHook(() => useSpaceSafeSelectorItems())

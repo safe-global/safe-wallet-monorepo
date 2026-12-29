@@ -1,4 +1,3 @@
-import React from 'react'
 import { H6, Text, View } from 'tamagui'
 
 export const ComingSoon = () => {

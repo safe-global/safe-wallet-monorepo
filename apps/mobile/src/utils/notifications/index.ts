@@ -1,6 +1,8 @@
-import { AndroidChannel, AndroidImportance, AndroidVisibility } from '@notifee/react-native'
-import { NotificationTypeEnum } from '@safe-global/store/gateway/AUTO_GENERATED/notifications'
-import { HDNodeWallet, Wallet } from 'ethers'
+import type { AndroidChannel } from '@notifee/react-native'
+import { AndroidImportance, AndroidVisibility } from '@notifee/react-native'
+import type { NotificationTypeEnum } from '@safe-global/store/gateway/AUTO_GENERATED/notifications'
+import type { HDNodeWallet } from 'ethers'
+import { Wallet } from 'ethers'
 
 export enum ChannelId {
   DEFAULT_NOTIFICATION_CHANNEL_ID = 'DEFAULT_NOTIFICATION_CHANNEL_ID',

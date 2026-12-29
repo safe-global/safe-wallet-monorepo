@@ -1,5 +1,5 @@
 import type { ComponentType, FC } from 'react'
-import React, { memo } from 'react'
+import { memo } from 'react'
 
 type HookMap<P> = {
   [K in keyof P]?: () => P[K]
@@ -18,7 +18,7 @@ const madProps = <P extends Record<string, unknown>, H extends keyof P>(
   hookMap: HookMap<Pick<P, H>>,
 ): FC<Omit<P, H>> => {
   const MadComponent = (externalProps: Omit<P, H>) => {
-    let newProps: P = { ...externalProps } as P
+    const newProps: P = { ...externalProps } as P
 
     for (const key in hookMap) {
       const hook = hookMap[key]

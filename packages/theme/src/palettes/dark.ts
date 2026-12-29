@@ -78,6 +78,10 @@ const darkPalette: ColorPalette = {
   backdrop: {
     main: '#636669',
   },
+  elevation: {
+    highlight: 'rgba(255, 255, 255, 0.04)',
+    shadow: 'rgba(0, 0, 0, 0.6)',
+  },
   logo: {
     main: '#FFFFFF',
     background: '#303033',

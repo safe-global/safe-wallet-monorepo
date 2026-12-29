@@ -3,16 +3,17 @@ import { Logo } from '@/src/components/Logo'
 
 import { Badge } from '@/src/components/Badge'
 import { ellipsis } from '@/src/utils/formatters'
-import { CircleProps, Text, View } from 'tamagui'
+import type { CircleProps } from 'tamagui'
+import { Text, View } from 'tamagui'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
-import {
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type {
   MultisigExecutionDetails,
   TransactionData,
   TransactionDetails,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { Identicon } from '@/src/components/Identicon'
-import { Address } from '@/src/types/address'
+import type { Address } from '@/src/types/address'
 import { CopyButton } from '@/src/components/CopyButton'
 import { TouchableOpacity } from 'react-native'
 
@@ -57,7 +58,7 @@ export const formatGenericViewItems = ({
             <Identicon address={txData.to.value as Address} size={24} />
           )}
           <Text fontSize="$4">{genericViewName}</Text>
-          <CopyButton value={txData.to.value} color={'$textSecondaryLight'} />
+          <CopyButton value={txData.to.value} color="$textSecondaryLight" />
 
           <TouchableOpacity onPress={viewOnExplorer}>
             <SafeFontIcon name="external-link" size={14} color="$textSecondaryLight" />

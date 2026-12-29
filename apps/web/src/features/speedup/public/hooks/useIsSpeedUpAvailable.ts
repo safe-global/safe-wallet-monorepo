@@ -23,11 +23,15 @@ const useIsSpeedUpAvailable = (pendingTx: PendingTx | undefined): boolean => {
   const signerAddress = processing ? pendingTx.signerAddress : undefined
 
   const [smartContract] = useAsync(async () => {
-    if (!signerAddress || !web3ReadOnly) return false
+    if (!signerAddress || !web3ReadOnly) {
+      return false
+    }
     return isSmartContract(signerAddress)
   }, [signerAddress, web3ReadOnly])
 
-  if (!processing || !isSpeedableTx(pendingTx, smartContract, wallet?.address ?? '')) return false
+  if (!processing || !isSpeedableTx(pendingTx, smartContract, wallet?.address ?? '')) {
+    return false
+  }
 
   return Math.floor((now - pendingTx.submittedAt) / 1000) >= SPEED_UP_THRESHOLD_IN_SECONDS
 }

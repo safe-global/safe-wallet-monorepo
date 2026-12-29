@@ -1,8 +1,8 @@
 import { render, screen } from '@/src/tests/test-utils'
 import { ReadOnlyContainer } from './ReadOnly.container'
-import { RootState } from '@/src/store'
-import { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
-import { SignerInfo } from '@/src/types/address'
+import type { RootState } from '@/src/store'
+import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
+import type { SignerInfo } from '@/src/types/address'
 
 describe('ReadOnlyContainer', () => {
   const mockSafeAddress = '0x123'
@@ -30,7 +30,7 @@ describe('ReadOnlyContainer', () => {
         '1': safeInfo,
       },
     },
-    signers: signers,
+    signers,
     activeSafe: {
       address: mockSafeAddress,
       chainId: '1',

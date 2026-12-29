@@ -1,4 +1,5 @@
-import React, { useState } from 'react'
+import type React from 'react'
+import { useState } from 'react'
 import { Pressable, TextInput, StyleSheet } from 'react-native'
 import { View, Text } from 'tamagui'
 import type { Code } from 'react-native-vision-camera'

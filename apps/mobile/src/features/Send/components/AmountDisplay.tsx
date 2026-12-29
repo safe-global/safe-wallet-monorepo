@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { Text, View } from 'tamagui'
 
 const MAX_FONT_SIZE = 44

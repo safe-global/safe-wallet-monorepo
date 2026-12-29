@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { render } from '@/src/tests/test-utils'
 import { AppSettingsContainer } from '../AppSettings.container'
 

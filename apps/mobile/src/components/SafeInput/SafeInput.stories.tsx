@@ -1,5 +1,5 @@
-import React from 'react'
-import { SafeInput, SafeInputProps } from './SafeInput'
+import type { SafeInputProps } from './SafeInput'
+import { SafeInput } from './SafeInput'
 import type { Meta, StoryObj } from '@storybook/react'
 import { View } from 'tamagui'
 

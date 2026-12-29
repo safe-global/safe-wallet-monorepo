@@ -1,6 +1,7 @@
 import TransactionsProvider from './transactionsContext'
 import TransactionLibraryProvider from './transactionLibraryContext'
-import React, { PropsWithChildren } from 'react'
+import type { PropsWithChildren } from 'react'
+import type React from 'react'
 import NetworkProvider from './networkContext'
 
 const StoreProvider: React.FC<PropsWithChildren> = ({ children }) => {

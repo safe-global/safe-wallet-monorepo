@@ -1,6 +1,5 @@
-import React from 'react'
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { ChainItem } from './ChainItem'
 import { AllNetworksItem } from './AllNetworksItem'
 

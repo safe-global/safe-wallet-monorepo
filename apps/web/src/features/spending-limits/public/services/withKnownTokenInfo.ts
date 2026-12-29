@@ -13,7 +13,9 @@ export const withKnownTokenInfo = (
 ): SpendingLimitState[] =>
   spendingLimits.map((spendingLimit) => {
     const known = knownTokens.find((token) => sameAddress(token.address, spendingLimit.token.address))
-    if (!known) return spendingLimit
+    if (!known) {
+      return spendingLimit
+    }
     const { symbol, decimals, logoUri } = known
     return {
       ...spendingLimit,

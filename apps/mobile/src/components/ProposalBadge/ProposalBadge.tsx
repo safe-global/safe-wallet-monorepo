@@ -10,7 +10,7 @@ export const ProposalBadge = () => {
         <View alignItems="center" flexDirection="row" gap="$1">
           <SafeFontIcon size={12} name="info" />
 
-          <Text fontWeight={600} color={'$color'}>
+          <Text fontWeight={600} color="$color">
             Proposal
           </Text>
         </View>

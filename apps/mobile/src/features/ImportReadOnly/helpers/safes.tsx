@@ -1,4 +1,4 @@
-import { AddressInfo, SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
+import type { AddressInfo, SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 
 export const extractSignersFromSafes = (safes: { owners: AddressInfo[] }[]): Record<string, AddressInfo> => {
   return safes.reduce((acc, safe) => {

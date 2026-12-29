@@ -1,11 +1,5 @@
 import { Platform } from 'react-native'
-import {
-  getRemoteConfig,
-  setConfigSettings,
-  setDefaults,
-  fetchAndActivate,
-  getValue,
-} from '@react-native-firebase/remote-config'
+import { getRemoteConfig, fetchAndActivate, getValue } from '@react-native-firebase/remote-config'
 
 const PLATFORM_SUFFIX = Platform.OS === 'ios' ? 'ios' : 'android'
 
@@ -23,9 +17,10 @@ async function initialize(): Promise<void> {
     const config = getRemoteConfig()
 
     const minimumFetchIntervalMillis = __DEV__ ? 30_000 : 43_200_000 // 30s dev, 12h prod
-    await setConfigSettings(config, { minimumFetchIntervalMillis })
+    // The setters queue the values; fetchAndActivate applies them before it fetches.
+    config.settings = { ...config.settings, minimumFetchIntervalMillis }
 
-    await setDefaults(config, DEFAULTS)
+    config.defaultConfig = DEFAULTS
     defaultsSet = true
 
     await fetchAndActivate(config)

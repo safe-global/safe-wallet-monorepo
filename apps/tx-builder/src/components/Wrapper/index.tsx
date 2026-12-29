@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import styled from 'styled-components'
 
 function Wrapper({ children, centered }: { children: React.ReactNode; centered?: boolean }) {

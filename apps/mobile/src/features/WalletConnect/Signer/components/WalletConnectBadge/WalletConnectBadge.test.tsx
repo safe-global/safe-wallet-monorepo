@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { render, fireEvent } from '@/src/tests/test-utils'
 import { WalletConnectBadge } from './WalletConnectBadge'
 import { faker } from '@faker-js/faker'

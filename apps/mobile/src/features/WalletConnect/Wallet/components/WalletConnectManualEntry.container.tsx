@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'expo-router'
 import { getWalletKit } from '../walletKit'
 import { getPairErrorMessage, logWalletKitError } from '../utils/errors'

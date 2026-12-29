@@ -1,6 +1,6 @@
 // based on https://github.com/expo/config-plugins/issues/123#issuecomment-1746757954
 
-const { AndroidConfig, withAndroidManifest, createRunOncePlugin } = require('expo/config-plugins')
+const { withAndroidManifest, createRunOncePlugin } = require('expo/config-plugins')
 
 const queries = {
   package: [

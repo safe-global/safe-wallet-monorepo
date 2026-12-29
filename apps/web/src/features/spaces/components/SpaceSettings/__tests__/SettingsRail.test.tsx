@@ -9,8 +9,11 @@ jest.mock('next/router', () => ({
 }))
 
 const setSpaceId = (id: string | undefined) => {
-  if (id === undefined) delete mockRouterQuery.spaceId
-  else mockRouterQuery.spaceId = id
+  if (id === undefined) {
+    delete mockRouterQuery.spaceId
+  } else {
+    mockRouterQuery.spaceId = id
+  }
 }
 
 const parseHref = (anchor: HTMLAnchorElement) => {

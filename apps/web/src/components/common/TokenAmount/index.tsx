@@ -61,7 +61,9 @@ const TokenAmount = ({
     </span>
   )
 
-  if (noTooltip) return label
+  if (noTooltip) {
+    return label
+  }
 
   return (
     <Tooltip>

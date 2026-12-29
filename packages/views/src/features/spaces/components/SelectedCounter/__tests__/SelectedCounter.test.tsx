@@ -14,6 +14,16 @@ describe('SelectedCounter', () => {
     rerender(<SelectedCounter count={3} limit={null} isAtLimit={false} tooltip="" />)
     expect(screen.getByTestId('selected-count')).toHaveTextContent(/^3 selected$/)
   })
+
+  it('shows a custom label after the count', () => {
+    render(<SelectedCounter count={3} limit={10} isAtLimit={false} tooltip="" label="in Workspace" />)
+    expect(screen.getByTestId('selected-count')).toHaveTextContent(/^3 of 10 in Workspace$/)
+  })
+
+  it('shows only the count when the label is empty', () => {
+    render(<SelectedCounter count={3} limit={10} isAtLimit={false} tooltip="" label="" />)
+    expect(screen.getByTestId('selected-count')).toHaveTextContent(/^3 of 10$/)
+  })
 })
 
 describe('safeLimitTooltip', () => {

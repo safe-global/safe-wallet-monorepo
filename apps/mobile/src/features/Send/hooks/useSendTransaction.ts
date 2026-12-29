@@ -54,7 +54,7 @@ export function useSendTransaction({
     try {
       const safeTxHash = await prepareSendDraft({
         recipient: recipientAddress,
-        tokenAddress: tokenAddress,
+        tokenAddress,
         amount: tokenAmount,
         decimals,
         chainId: activeSafe.chainId,

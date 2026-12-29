@@ -238,6 +238,66 @@ describe('SafeShieldDisplay', () => {
       expect(screen.queryByText(/checks passed/i)).not.toBeInTheDocument()
     })
 
+    it('should, when the policy guard refuses the transaction, title the header "Blocked by policy"', () => {
+      render(
+        <SafeShieldDisplay
+          recipient={mockRecipient}
+          contract={mockContract}
+          threat={mockThreat}
+          deadlock={emptyDeadlock}
+          guardCheck={{ blocked: { status: 'no-policy' }, isAllowed: false }}
+        />,
+      )
+
+      expect(screen.getByTestId('safe-shield-status')).toHaveTextContent('Blocked by policy')
+      expect(screen.queryByText(/checks passed/i)).not.toBeInTheDocument()
+    })
+
+    it('should, when the policy guard refuses beside a critical Safenet risk, keep the header "Blocked by policy"', () => {
+      mockSafenetState({ risk: { severity: Severity.CRITICAL, title: 'Risk detected' } })
+      render(
+        <SafeShieldDisplay
+          recipient={mockCriticalRecipient}
+          contract={emptyContract}
+          threat={emptyThreat}
+          deadlock={emptyDeadlock}
+          guardCheck={{ blocked: { status: 'no-policy' }, isAllowed: false }}
+        />,
+      )
+
+      expect(screen.getByTestId('safe-shield-status')).toHaveTextContent('Blocked by policy')
+    })
+
+    it('should, when the policy guard lets the transaction through, count its row among the passed checks', () => {
+      render(
+        <SafeShieldDisplay
+          recipient={mockRecipient}
+          contract={mockContract}
+          threat={mockThreat}
+          deadlock={emptyDeadlock}
+          guardCheck={{ isAllowed: true }}
+        />,
+      )
+
+      expect(screen.getByText('4 of 4 checks passed')).toBeInTheDocument()
+    })
+
+    it('should, without Safe Pro, not count a pass of the policy guard, which has no row', () => {
+      mockSafenetState({ check: { shown: true, passed: false } })
+      render(
+        <SafeShieldDisplay
+          recipient={emptyRecipient}
+          contract={emptyContract}
+          threat={mockThreat}
+          deadlock={emptyDeadlock}
+          hasProFeatures={false}
+          guardCheck={{ isAllowed: true }}
+        />,
+      )
+
+      expect(screen.getByText('1 of 3 checks passed')).toBeInTheDocument()
+    })
+
     it('should show "Risk detected" when there are critical issues', () => {
       render(
         <SafeShieldDisplay
@@ -266,7 +326,9 @@ describe('SafeShieldDisplay', () => {
 
     it('should show "Analyzing..." during loading', () => {
       const loadingRecipient = RecipientAnalysisBuilder.knownRecipient(mockRecipientAddress).build()
-      if (loadingRecipient) loadingRecipient[2] = true
+      if (loadingRecipient) {
+        loadingRecipient[2] = true
+      }
 
       render(
         <SafeShieldDisplay
@@ -325,7 +387,9 @@ describe('SafeShieldDisplay', () => {
   describe('Content States', () => {
     it('should show loading state in content', () => {
       const loadingRecipient = RecipientAnalysisBuilder.knownRecipient(mockRecipientAddress).build()
-      if (loadingRecipient) loadingRecipient[2] = true
+      if (loadingRecipient) {
+        loadingRecipient[2] = true
+      }
 
       render(
         <SafeShieldDisplay

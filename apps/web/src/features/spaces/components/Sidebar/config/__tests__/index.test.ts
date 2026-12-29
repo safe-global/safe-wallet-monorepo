@@ -27,7 +27,12 @@ describe('spacesMainNavigation', () => {
   })
 
   it('keeps every flag-gated entry reachable from a single nav module', () => {
-    const gated = [AppRoutes.spaces.policies, AppRoutes.spaces.activity, AppRoutes.spaces.security]
+    const gated = [
+      AppRoutes.spaces.policies,
+      AppRoutes.spaces.activity,
+      AppRoutes.spaces.security,
+      AppRoutes.spaces.reports,
+    ]
     const allHrefs = [...hrefs, ...spacesSetupGroup.items.map((item) => item.href)]
 
     gated.forEach((href) => expect(allHrefs).toContain(href))

@@ -5,7 +5,7 @@ import { toBeHex } from 'ethers'
 import { DelegateCallModule } from './index'
 import { createMockSafeTransaction, getMockMultiSendCalldata } from '@safe-global/utils/tests/transactions'
 import { chainBuilder } from '@safe-global/utils/tests/builders/chains'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 
 describe('DelegateCallModule', () => {
   const DelegateCallModuleInstance = new DelegateCallModule()

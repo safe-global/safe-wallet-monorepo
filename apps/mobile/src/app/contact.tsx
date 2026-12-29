@@ -1,4 +1,3 @@
-import React from 'react'
 import { Stack, useLocalSearchParams } from 'expo-router'
 import { ContactDetailContainer } from '@/src/features/AddressBook'
 

@@ -6,7 +6,7 @@ import { selectAllContacts, selectContactByAddress } from '../addressBookSlice'
 import type { RootState } from '../index'
 import { faker } from '@faker-js/faker'
 import { getAddress } from 'ethers'
-import { SignerInfo } from '@/src/types/address'
+import type { SignerInfo } from '@/src/types/address'
 import { createTestStore, type TestStoreState } from '@/src/tests/test-utils'
 import { generateSafeOverview } from '@/src/tests/factories/safe'
 

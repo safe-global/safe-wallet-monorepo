@@ -1,11 +1,10 @@
-import React from 'react'
 import { Container } from '@/src/components/Container'
 import { YStack, Text, XStack, View } from 'tamagui'
 import { HistoryAdvancedDetailsButton } from '@/src/features/HistoryTransactionDetails/components/HistoryAdvancedDetailsButton'
 import { HashDisplay } from '@/src/components/HashDisplay'
 import { NetworkDisplay } from '../shared'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
-import { SettingsChangeSwapOwner } from '@/src/utils/transaction-guards'
+import type { SettingsChangeSwapOwner } from '@/src/utils/transaction-guards'
 import { Identicon } from '@/src/components/Identicon'
 import { type Address } from '@/src/types/address'
 

@@ -1,6 +1,6 @@
+import type { ExecutionInfo } from '@safe-global/store/gateway/types'
 import {
   DetailedExecutionInfoType,
-  ExecutionInfo,
   TransactionInfoType,
   TransactionListItemType,
   TransactionStatus,

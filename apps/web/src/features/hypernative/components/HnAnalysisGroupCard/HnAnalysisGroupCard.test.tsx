@@ -2,7 +2,6 @@ import { render, screen } from '@/tests/test-utils'
 import { HnAnalysisGroupCard } from './index'
 import type { AnalysisGroupCardProps } from '@/features/safe-shield/public/components/AnalysisGroupCard'
 import AnalysisGroupCard from '@/features/safe-shield/public/components/AnalysisGroupCard'
-import React from 'react'
 
 jest.mock('@/features/safe-shield/public/components/AnalysisGroupCard', () => ({
   __esModule: true,

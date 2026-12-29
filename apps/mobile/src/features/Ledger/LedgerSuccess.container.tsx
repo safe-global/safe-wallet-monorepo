@@ -1,4 +1,3 @@
-import React from 'react'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useToastController } from '@tamagui/toast'
 import Clipboard from '@react-native-clipboard/clipboard'

@@ -1,5 +1,5 @@
+import type { PendingTransactionItems, HistoryTransactionItems } from '@safe-global/store/gateway/types'
 import {
-  PendingTransactionItems,
   DetailedExecutionInfoType,
   TransactionTokenType,
   TransactionStatus,
@@ -7,9 +7,8 @@ import {
   TransferDirection,
   ConflictType,
   TransactionListItemType,
-  HistoryTransactionItems,
 } from '@safe-global/store/gateway/types'
-import {
+import type {
   TransferTransactionInfo,
   SwapTransferTransactionInfo,
   DateLabel,

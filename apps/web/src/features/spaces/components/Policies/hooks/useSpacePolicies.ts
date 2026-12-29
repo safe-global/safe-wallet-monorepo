@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { shortenAddress } from '@safe-global/utils/utils/formatters'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAppSelector } from '@/store'
 import { isAuthenticated } from '@/store/authSlice'
 import { POLLING_INTERVAL } from '@/config/constants'
@@ -6,9 +7,9 @@ import { TxEvent } from '@/services/tx/txEvents'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import type {
   ActivePolicyDto,
-  PendingPolicyDto,
   SpacePoliciesGetActivePoliciesV1ApiArg,
   SpacePoliciesGetPendingPoliciesV1ApiArg,
+  SpacePoliciesGetPendingPoliciesV1ApiResponse,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import {
   useSpacePoliciesGetActivePoliciesV1Query,
@@ -19,37 +20,76 @@ import { isAllowlistEnabled } from '@/features/policy-guard/public/services/allo
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { useCurrentSpaceId } from '../../../public/hooks/useCurrentSpaceId'
 import { SPACE_REFRESH_OPTIONS } from '../../../hooks/refreshOptions'
-import { mapActivePolicies, type Erc20TokenResolver, type NativeTokenResolver } from '../utils/mapActivePolicies'
-import { mapPendingPolicies } from '../utils/mapPendingPolicies'
-import { useActivatingPolicies } from './useActivatingPolicies'
-import { useAllowlistTokenResolver } from './useAllowlistTokenResolver'
+import { mapActivePolicies, type NativeTokenResolver } from '../utils/mapActivePolicies'
+import { getPendingTxId, mapPendingPolicies } from '../utils/mapPendingPolicies'
+import { mergeDelayedGuardRequests } from '../utils/mapDelayedGuardRequests'
+import { mapImmediateGuardPolicies } from '../utils/mapImmediateGuardPolicies'
+import { mergeGuardRemovals } from '../utils/mapGuardRemovals'
+import { mergeGuardCancellations } from '../utils/mapGuardCancellations'
+import { applyTxOutcome } from '../utils/allowlistStatus'
+import { withAllowlistBlocks } from '../utils/spendingLimitBlocks'
+import type { ApplyAllowlistFlowData } from '../ApplyAllowlistFlow/types'
+import { useActivatingPolicies, type QueuedPolicy } from './useActivatingPolicies'
+import { useQueuedTxSignals, type QueuedTxSignals } from './useQueuedTxSignals'
 import { useRefetchOnTxEvents } from './useRefetchOnTxEvents'
-import { isAllowlistPolicy, type Policy } from '@safe-global/views/features/spaces/components/Policies/types'
+import { usePollAfterTx } from './usePollAfterTx'
+import {
+  isAllowlistPolicy,
+  isPendingPolicy,
+  type Policy,
+  type QueuedAllowlistPolicy,
+} from '@safe-global/views/features/spaces/components/Policies/types'
 
-/** The types the table renders. Asking for the rest would only return rows it cannot show. */
+/** The types the table renders, plus `allow`, whose rule on `setGuard` marks an allowlist waiting for its guard to come off. */
 export const TABLE_POLICY_TYPES: SpacePoliciesGetActivePoliciesV1ApiArg['types'] = [
   'spending-limit',
   'proposer',
   'erc20-transfer',
   'native-transfer',
+  'allow',
 ]
 
-/** Proposer grants take effect off chain at once, so only spending limits can be pending. */
-export const PENDING_POLICY_TYPES: SpacePoliciesGetPendingPoliciesV1ApiArg['types'] = ['spending-limit']
+/**
+ * Proposer grants take effect off chain at once, so only spending limits and allowlists can be pending. `allow` lists a
+ * removal by the rules that let its guard come off, as the rest of a removal only deletes rules.
+ */
+export const PENDING_POLICY_TYPES: SpacePoliciesGetPendingPoliciesV1ApiArg['types'] = [
+  'spending-limit',
+  'erc20-transfer',
+  'native-transfer',
+  'allow',
+]
 
 const PENDING_REFETCH_EVENTS = [
   TxEvent.PROPOSED,
   TxEvent.SIGNATURE_PROPOSED,
   TxEvent.ONCHAIN_SIGNATURE_SUCCESS,
   TxEvent.DELETED,
-  // SUCCESS comes from the Safe-level history slice, which a Space route does not load.
   TxEvent.PROCESSED,
   TxEvent.SUCCESS,
 ]
 const ACTIVE_REFETCH_EVENTS = [TxEvent.SUCCESS]
+const POLL_EVENTS = [TxEvent.PROCESSED, TxEvent.SUCCESS]
 
 const NO_POLICIES: ActivePolicyDto[] = []
-const NO_PENDING: PendingPolicyDto[] = []
+
+type PendingItem = SpacePoliciesGetPendingPoliciesV1ApiResponse[number]
+
+const NO_PENDING_ITEMS: PendingItem[] = []
+
+const ofKind = <K extends PendingItem['kind']>(items: readonly PendingItem[], kind: K) =>
+  items.filter((item): item is Extract<PendingItem, { kind: K }> => item.kind === kind)
+
+const groupPendingByKind = (items: readonly PendingItem[]) => ({
+  pendingDtos: ofKind(items, 'queued-transaction'),
+  delayedDtos: ofKind(items, 'delayed-guard-policies'),
+  immediateDtos: ofKind(items, 'immediate-guard-policies'),
+  guardInstallationDtos: ofKind(items, 'guard-installation'),
+  cancellationDtos: ofKind(items, 'guard-policies-cancellation'),
+})
+
+const isQueuedAllowlist = (policy: Policy): policy is QueuedAllowlistPolicy =>
+  isAllowlistPolicy(policy) && policy.status === 'pending'
 
 /** CGW sends no metadata with a native-transfer policy, so the coin comes from the chain config. */
 const toNativeTokenResolver = (chains: Chain[]): NativeTokenResolver => {
@@ -63,21 +103,37 @@ const toNativeTokenResolver = (chains: Chain[]): NativeTokenResolver => {
   }
 }
 
+/** A queued row as CGW's details of its transaction tell it, which the table and the panel then both read. */
+const withCachedTx = (policy: Policy, { failed, confirmations }: QueuedTxSignals): Policy => {
+  if (!isPendingPolicy(policy) || policy.status !== 'pending') {
+    return policy
+  }
+
+  const txId = getPendingTxId(policy)
+  const signed = confirmations.get(txId)
+  const counted =
+    signed === undefined || signed === policy.confirmationsSubmitted
+      ? policy
+      : { ...policy, confirmationsSubmitted: signed }
+
+  return isAllowlistPolicy(counted) && failed.has(txId) ? applyTxOutcome(counted, 'failed') : counted
+}
+
 /** The active rows the table shows: an allowlist only on a chain that supports it. */
-export const toActiveRows = (
-  dtos: ActivePolicyDto[],
-  chains: Chain[],
-  resolveErc20Token: Erc20TokenResolver,
-): Policy[] => {
+export const toActiveRows = (dtos: ActivePolicyDto[], chains: Chain[]): Policy[] => {
   const allowlistChainIds = new Set(chains.filter(isAllowlistEnabled).map((chain) => chain.chainId))
 
-  return mapActivePolicies(dtos, toNativeTokenResolver(chains), resolveErc20Token).filter(
+  return mapActivePolicies(dtos, toNativeTokenResolver(chains)).filter(
     (policy) => !isAllowlistPolicy(policy) || allowlistChainIds.has(policy.safe.chainId),
   )
 }
 
 export type SpacePoliciesResult = {
   policies: Policy[]
+  /** What the apply flow replays for an allowlist row whose guard delay has passed, keyed by row id. */
+  allowlistApplyRequests: ReadonlyMap<string, ApplyAllowlistFlowData>
+  /** The queued rows whose executed change CGW now serves, by `toQueuedRowKey`; their panel shows what replaced them. */
+  servedRows?: ReadonlySet<string>
   isLoading: boolean
   isError: boolean
   refetch: () => void
@@ -90,18 +146,26 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
   const skip = !isUserSignedIn || !spaceId
   const { configs: chains } = useChains()
 
+  const isPollingAfterTx = usePollAfterTx(POLL_EVENTS, !skip)
+  // An executed change is polled for until CGW serves it, which useActivatingPolicies bounds.
+  const [isAwaitingServe, setIsAwaitingServe] = useState(false)
   const active = useSpacePoliciesGetActivePoliciesV1Query(
     { spaceId: spaceId ?? '', types: TABLE_POLICY_TYPES },
-    { skip, ...SPACE_REFRESH_OPTIONS },
+    {
+      skip,
+      ...SPACE_REFRESH_OPTIONS,
+      pollingInterval: isAwaitingServe || isPollingAfterTx ? POLLING_INTERVAL : 0,
+      skipPollingIfUnfocused: true,
+    },
   )
   // A fully signed change can be executed elsewhere, and CGW may still list it just after it is mined.
   const [hasExecutable, setHasExecutable] = useState(false)
   const pending = useSpacePoliciesGetPendingPoliciesV1Query(
-    { spaceId: spaceId ?? '', types: PENDING_POLICY_TYPES },
+    { spaceId: spaceId ?? '', types: PENDING_POLICY_TYPES, includeGuardInstallation: true },
     {
       skip,
       ...SPACE_REFRESH_OPTIONS,
-      pollingInterval: hasExecutable ? POLLING_INTERVAL : 0,
+      pollingInterval: hasExecutable || isAwaitingServe || isPollingAfterTx ? POLLING_INTERVAL : 0,
       skipPollingIfUnfocused: true,
     },
   )
@@ -111,29 +175,85 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
 
   const dtos = active.currentData ?? NO_POLICIES
   // Queued changes are extra information: without them the table still shows what is enforced.
-  const pendingDtos = useMemo(
-    () =>
-      pending.currentData?.filter(
-        (dto): dto is PendingPolicyDto & { kind: 'queued-transaction' } => dto.kind === 'queued-transaction',
-      ) ?? NO_PENDING,
+  const { pendingDtos, delayedDtos, immediateDtos, guardInstallationDtos, cancellationDtos } = useMemo(
+    () => groupPendingByKind(pending.currentData ?? NO_PENDING_ITEMS),
     [pending.currentData],
   )
 
   useEffect(() => {
-    setHasExecutable(pendingDtos.some((dto) => dto.confirmations >= dto.confirmationsRequired))
-  }, [pendingDtos])
+    setHasExecutable(
+      pendingDtos.some((dto) => dto.confirmations >= dto.confirmationsRequired) ||
+        immediateDtos.some((dto) => dto.status === 'ready') ||
+        delayedDtos.some((dto) => dto.status === 'application-ready') ||
+        guardInstallationDtos.some((dto) => dto.status === 'ready') ||
+        cancellationDtos.some((dto) => dto.status === 'ready'),
+    )
+  }, [pendingDtos, immediateDtos, delayedDtos, guardInstallationDtos, cancellationDtos])
 
-  const resolveErc20Token = useAllowlistTokenResolver(dtos)
-  const activeRows = useMemo(() => toActiveRows(dtos, chains, resolveErc20Token), [dtos, chains, resolveErc20Token])
+  const activeRows = useMemo(() => toActiveRows(dtos, chains), [dtos, chains])
+  const resolveNativeToken = useMemo(() => {
+    const resolveNative = toNativeTokenResolver(chains)
+    return (chainId: string) =>
+      resolveNative(chainId) ?? {
+        address: ZERO_ADDRESS,
+        symbol: shortenAddress(ZERO_ADDRESS),
+        decimals: 18,
+        logoUri: null,
+      }
+  }, [chains])
+  const delayed = useMemo(
+    () => mergeDelayedGuardRequests(delayedDtos, activeRows, resolveNativeToken),
+    [delayedDtos, activeRows, resolveNativeToken],
+  )
+  const allowlistRows = useMemo(
+    () => mergeGuardCancellations(cancellationDtos, mergeGuardRemovals(guardInstallationDtos, delayed.policies)),
+    [cancellationDtos, guardInstallationDtos, delayed.policies],
+  )
+  const setupRows = useMemo(
+    () =>
+      immediateDtos.flatMap((dto) => {
+        const row = mapImmediateGuardPolicies(dto, resolveNativeToken(dto.safe.chainId))
+        return row ? [row] : []
+      }),
+    [immediateDtos, resolveNativeToken],
+  )
   const pendingRows = useMemo(() => mapPendingPolicies(pendingDtos, activeRows), [pendingDtos, activeRows])
-  const listed = useMemo(() => [...activeRows, ...pendingRows], [activeRows, pendingRows])
-  const activatingRows = useActivatingPolicies(pendingRows, activeRows, {
-    refetchActive: active.refetch,
+  const listed = useMemo(
+    () => [...allowlistRows, ...setupRows, ...pendingRows],
+    [allowlistRows, setupRows, pendingRows],
+  )
+  const queuedRows = useMemo<QueuedPolicy[]>(
+    () => [...pendingRows, ...listed.filter(isQueuedAllowlist)],
+    [pendingRows, listed],
+  )
+  const { refetch: refetchActive } = active
+  const { refetch: refetchPending } = pending
+  // An allowlist change shows in the pending requests as well as in the active rules.
+  const refetchHeld = useCallback(() => {
+    refetchActive()
+    refetchPending()
+  }, [refetchActive, refetchPending])
+  const signals = useQueuedTxSignals(queuedRows, spaceId)
+  const { activating: activatingRows, served: servedRows } = useActivatingPolicies(queuedRows, listed, {
+    refetch: refetchHeld,
     resetKey: spaceId,
     enabled: !skip,
+    signals,
   })
 
-  const policies = useMemo(() => [...listed, ...activatingRows], [listed, activatingRows])
+  useEffect(() => {
+    setIsAwaitingServe(activatingRows.length > 0)
+  }, [activatingRows])
+
+  // A row keeps its id while its executed transaction is processed, so the held row stands in for it.
+  const policies = useMemo(() => {
+    const held = new Map<string, Policy>(activatingRows.map((policy) => [policy.id, policy]))
+    const listedIds = new Set(listed.map((policy) => policy.id))
+    return withAllowlistBlocks([
+      ...listed.map((policy) => held.get(policy.id) ?? withCachedTx(policy, signals)),
+      ...activatingRows.filter((policy) => !listedIds.has(policy.id)),
+    ])
+  }, [listed, activatingRows, signals])
 
   // RTK's isLoading stays false on a refetch after an error, so it would hide a retry of the active rows.
   const isLoadingActive = active.isFetching && !active.currentData
@@ -145,6 +265,8 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
 
   return {
     policies,
+    allowlistApplyRequests: delayed.applyRequests,
+    servedRows,
     isLoading: isLoadingActive,
     isError: active.isError,
     refetch,

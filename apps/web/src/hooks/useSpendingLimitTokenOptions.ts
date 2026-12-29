@@ -2,8 +2,6 @@ import { useMemo } from 'react'
 import { useBalancesGetBalancesV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
 import { useTokensGetTokensV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/tokens'
 import { getNativeTokenDisplay } from '@safe-global/utils/utils/chains'
-import { useAppSelector } from '@/store'
-import { selectCurrency } from '@/store/settingsSlice'
 import useChainId from '@/hooks/useChainId'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { useChain } from '@/hooks/useChains'
@@ -11,6 +9,7 @@ import { useTokenListSetting } from '@/hooks/loadables/useLoadBalances'
 import { getPopularTokenAddresses } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/popularTokens'
 import { buildTokenOptions, toPopularToken, type NativeCurrencyInfo, type TokenOption } from '@/utils/tokenOptions'
 import { useCustomTokens } from '@/components/common/CustomTokensProvider'
+import useCurrency from '@/hooks/useCurrency'
 
 export type TokenOptionsResult = {
   /** Held tokens first (fiat desc), then existing-limit and custom tokens, then popular in table order (native first). */
@@ -36,26 +35,30 @@ const noop = (): void => {}
 /**
  * @param extraTokens - Tokens to keep selectable whichever lists the queries return, such as an
  *   existing limit's token in the edit flow. Pass nothing elsewhere.
+ * @param skip - Leaves both lists unrequested, for a caller that may need no token.
  *
  * @remarks
  * Held tokens come from the Transaction Service balances endpoint, not the portfolio one: only it
  * returns zero balances.
  */
-const useSpendingLimitTokenOptions = (extraTokens: readonly TokenOption[] = []): TokenOptionsResult => {
+const useSpendingLimitTokenOptions = (
+  extraTokens: readonly TokenOption[] = [],
+  { skip: isSkipped }: { skip?: boolean } = {},
+): TokenOptionsResult => {
   const chainId = useChainId()
   const { safe, safeAddress } = useSafeInfo()
   const chain = useChain(chainId)
-  const currency = useAppSelector(selectCurrency)
+  const currency = useCurrency()
   const trusted = useTokenListSetting()
 
   // `useChainId` can flip a render before `useSafeInfo` catches up — see useLoadSafeInfo's `isStoredSafeValid`.
   const identityMatchesChain = safe.chainId === chainId
   // The Transaction Service has no balances for an undeployed Safe.
   const hasValidSafe = Boolean(safeAddress) && safe.deployed && identityMatchesChain
-  const skip = !hasValidSafe || trusted === undefined
+  const skip = isSkipped || !hasValidSafe || trusted === undefined || !currency
 
   const { currentData, isLoading, isFetching, isError, refetch } = useBalancesGetBalancesV1Query(
-    { chainId, safeAddress, fiatCode: currency, trusted },
+    { chainId, safeAddress, fiatCode: currency ?? '', trusted },
     { skip },
   )
 
@@ -67,13 +70,15 @@ const useSpendingLimitTokenOptions = (extraTokens: readonly TokenOption[] = []):
     isFetching: popularIsFetching,
     isError: popularIsError,
     refetch: refetchPopular,
-  } = useTokensGetTokensV1Query({ chainId, addresses: popularAddresses.join(',') }, { skip: !hasPopular })
+  } = useTokensGetTokensV1Query({ chainId, addresses: popularAddresses.join(',') }, { skip: isSkipped || !hasPopular })
 
   // Default to showing it while the chain config loads, as useCounterfactualBalances does.
   const showNative = chain ? getNativeTokenDisplay(chain).showNativeInBalances : true
 
   const native = useMemo<NativeCurrencyInfo | undefined>(() => {
-    if (!chain || !showNative) return undefined
+    if (!chain || !showNative) {
+      return undefined
+    }
     const { symbol, name, decimals, logoUri } = chain.nativeCurrency
     return { symbol, name, decimals, logoUri }
   }, [chain, showNative])

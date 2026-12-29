@@ -9,8 +9,6 @@ import { cn } from '@safe-global/views/utils/cn'
  * In Figma, typography is defined by styles (heading 1, paragraph/regular, etc.), not by components.
  * We use a component with variants in code because it centralizes styles and makes usage easier.
  *
- * Figma style → variant mapping: see .claude/skills/design.figma-to-code/reference.md
- *
  * @see https://www.figma.com/design/trBVcpjZslO63zxiNUI9io/Obra-shadcn-ui--safe-?node-id=310-257309
  */
 

@@ -1,7 +1,7 @@
 import { mockedChains } from '@/src/store/constants'
 import { ChainsDisplay } from './ChainsDisplay'
 import { render } from '@/src/tests/test-utils'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 
 describe('ChainsDisplay', () => {
   it('should render all chains next each other', () => {

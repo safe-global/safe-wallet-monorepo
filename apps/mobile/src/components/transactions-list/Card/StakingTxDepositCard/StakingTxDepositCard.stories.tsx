@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { StakingTxDepositCard } from '@/src/components/transactions-list/Card/StakingTxDepositCard'
-import { NativeStakingDepositTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { TransactionInfoType } from '@safe-global/store/gateway/types'
+import type { NativeStakingDepositTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { TransactionInfoType } from '@safe-global/store/gateway/types'
 
 // Mock data for NativeStakingDepositTransactionInfo
 const mockStakingTxDepositInfo: NativeStakingDepositTransactionInfo = {

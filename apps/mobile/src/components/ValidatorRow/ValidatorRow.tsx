@@ -2,7 +2,8 @@ import { View, Text } from 'tamagui'
 import { useAppSelector } from '@/src/store/hooks'
 import { selectActiveChain } from '@/src/store/chains'
 import { getBeaconChainLink } from '@safe-global/utils/features/stake/utils/beaconChain'
-import { Link, ExternalPathString } from 'expo-router'
+import type { ExternalPathString } from 'expo-router'
+import { Link } from 'expo-router'
 
 export const ValidatorRow = ({ validatorIds }: { validatorIds: string[] }) => {
   const chain = useAppSelector(selectActiveChain)

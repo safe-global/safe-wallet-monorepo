@@ -1,8 +1,5 @@
 #!/usr/bin/env node
 
-/* eslint-env node */
-/* eslint-disable no-undef */
-
 /**
  * SSL Certificate Extractor for SSL Pinning
  *

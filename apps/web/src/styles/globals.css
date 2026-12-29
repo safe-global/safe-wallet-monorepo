@@ -1,16 +1,6 @@
 @import url(./vars.css);
 @import url(./onboard.css);
-@import url(/fonts/fonts.css);
-/**
-* ^^^^^^^
-* Some IDEs show the fonts file above as not existing, but it is.
-* If you modify the path to it make sure that the file is also loaded on the
-* actual website.
-* Fun fact: if this comment block is above the @import url(/fonts/fonts.css);
-* nextjs's build will incorrectly place the @import in the middle of the file
-* and the fonts won't load. More info on @import:
-* https://developer.mozilla.org/en-US/docs/Web/CSS/@import#description
-*/
+@import url(../../public/fonts/fonts.css);
 
 html,
 body {
@@ -56,10 +46,10 @@ button {
 
 :root {
   --header-height: 56px;
-  --footer-height: 67px;
   /* SSR/first-paint fallback only — useCssHeightVar overwrites this with the
      topbar's measured height once it mounts. */
   --topbar-height: 100px;
+  --breadcrumbs-height: 0px;
 
   /* Sticky offset of the page header (PageHeader), and the offset its sub-headers pin at.
      `--page-header-height` is an SSR/first-paint fallback — useCssHeightVar overwrites it with the

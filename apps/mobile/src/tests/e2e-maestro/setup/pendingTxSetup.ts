@@ -1,5 +1,5 @@
 import type { Dispatch } from '@reduxjs/toolkit'
-import type { Router } from 'expo-router'
+import type { ImperativeRouter } from 'expo-router'
 import { addSafe } from '@/src/store/safesSlice'
 import { setActiveSafe } from '@/src/store/activeSafeSlice'
 import { setActiveSigner } from '@/src/store/activeSignerSlice'
@@ -29,7 +29,7 @@ import { setupBaseConfig, setupSigner, setupPendingTxSafe } from './setupHelpers
  * Creates all 6 pending transaction safes with shared signer
  * Navigates to home (user must navigate to pending txs screen)
  */
-export const setupAllPendingTxSafes = (dispatch: Dispatch, router: Router) => {
+export const setupAllPendingTxSafes = (dispatch: Dispatch, router: ImperativeRouter) => {
   setupBaseConfig(dispatch)
 
   // Setup shared signer for all pending tx safes
@@ -78,7 +78,7 @@ export const setupAllPendingTxSafes = (dispatch: Dispatch, router: Router) => {
  * Setup for e2ePendingTxsSafe1 button
  * Creates Pending Tx Safe 1 and navigates directly to pending transactions screen
  */
-export const setupPendingTxsSafe1 = (dispatch: Dispatch, router: Router) => {
+export const setupPendingTxsSafe1 = (dispatch: Dispatch, router: ImperativeRouter) => {
   setupPendingTxSafe(dispatch, pendingTxSafe1, pendingTxSafeInfo1, 'Pending Tx Safe 1', mockedPendingTxSignerAddress)
   router.replace('/pending-transactions')
 }
@@ -87,7 +87,7 @@ export const setupPendingTxsSafe1 = (dispatch: Dispatch, router: Router) => {
  * Setup for e2ePendingTxsSafe2 button
  * Creates Pending Tx Safe 2 and navigates directly to pending transactions screen
  */
-export const setupPendingTxsSafe2 = (dispatch: Dispatch, router: Router) => {
+export const setupPendingTxsSafe2 = (dispatch: Dispatch, router: ImperativeRouter) => {
   setupPendingTxSafe(dispatch, pendingTxSafe2, pendingTxSafeInfo2, 'Pending Tx Safe 2', mockedPendingTxSignerAddress)
   router.replace('/pending-transactions')
 }
@@ -96,7 +96,7 @@ export const setupPendingTxsSafe2 = (dispatch: Dispatch, router: Router) => {
  * Setup for e2ePendingTxsSafe3 button
  * Creates Pending Tx Safe 3 and navigates directly to pending transactions screen
  */
-export const setupPendingTxsSafe3 = (dispatch: Dispatch, router: Router) => {
+export const setupPendingTxsSafe3 = (dispatch: Dispatch, router: ImperativeRouter) => {
   setupPendingTxSafe(dispatch, pendingTxSafe3, pendingTxSafeInfo3, 'Pending Tx Safe 3', mockedPendingTxSignerAddress)
   router.replace('/pending-transactions')
 }
@@ -105,7 +105,7 @@ export const setupPendingTxsSafe3 = (dispatch: Dispatch, router: Router) => {
  * Setup for e2ePendingTxsSafe4 button
  * Creates Pending Tx Safe 4 and navigates directly to pending transactions screen
  */
-export const setupPendingTxsSafe4 = (dispatch: Dispatch, router: Router) => {
+export const setupPendingTxsSafe4 = (dispatch: Dispatch, router: ImperativeRouter) => {
   setupPendingTxSafe(dispatch, pendingTxSafe4, pendingTxSafeInfo4, 'Pending Tx Safe 4', mockedPendingTxSignerAddress)
   router.replace('/pending-transactions')
 }
@@ -115,7 +115,7 @@ export const setupPendingTxsSafe4 = (dispatch: Dispatch, router: Router) => {
  * Creates SafeShield test safe (Polygon) and navigates directly to pending transactions screen
  * Also adds a known recipient to address book for testing "Known recipient" vs "Unknown recipient" scenarios
  */
-export const setupSafeShieldSafe = (dispatch: Dispatch, router: Router) => {
+export const setupSafeShieldSafe = (dispatch: Dispatch, router: ImperativeRouter) => {
   setupPendingTxSafe(
     dispatch,
     safeShieldTestSafe,

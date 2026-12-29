@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker'
 import { renderHook, waitFor } from '@testing-library/react-native'
 import { Provider } from 'react-redux'
-import React from 'react'
+import type React from 'react'
 
 // Mock ethers provider
 const mockGetBalance = jest.fn()

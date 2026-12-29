@@ -3,6 +3,8 @@ import { Typography } from '@safe-global/views/components/ui/typography'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@safe-global/views/components/ui/tabs'
 import { useDarkMode } from '@/hooks/useDarkMode'
 import { cn } from '@safe-global/views/utils/cn'
+import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
+import { useTrackOnce } from '@/services/analytics/useTrackOnce'
 import AuthState from '../AuthState'
 import SpaceTransactionHistory from './SpaceTransactionHistory'
 import SpaceQueueLoadStatus from './SpaceQueueLoadStatus'
@@ -10,12 +12,19 @@ import SpaceTransactionQueue from './SpaceTransactionQueue'
 
 type TransactionsTab = 'pending' | 'history'
 
+// Keyed by Workspace, so switching tabs doesn't count a new view but switching Workspaces does
+const TrackPageView = ({ spaceId }: { spaceId: string }) => {
+  useTrackOnce(SPACE_EVENTS.TRANSACTIONS_PAGE_VIEWED, { workspace_id: spaceId })
+  return null
+}
+
 export default function SpaceTransactionsPage({ spaceId }: { spaceId: string }) {
   const isDarkMode = useDarkMode()
   const [tab, setTab] = useState<TransactionsTab>('pending')
 
   return (
     <AuthState spaceId={spaceId}>
+      <TrackPageView key={spaceId} spaceId={spaceId} />
       <div className={cn('shadcn-scope', isDarkMode && 'dark')}>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <Typography variant="h2" className="font-bold leading-[1] tracking-tight">

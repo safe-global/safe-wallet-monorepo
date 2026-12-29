@@ -17,7 +17,9 @@ export async function sendAndConfirm(signer, transaction) {
   const receipt =
     (await signer.provider.getTransactionReceipt(response.hash)) ??
     (await response.wait().catch((error) => error.receipt ?? Promise.reject(error)))
-  if (receipt?.status === 1) return receipt
+  if (receipt?.status === 1) {
+    return receipt
+  }
   const from = await signer.getAddress()
   const reason = await signer.provider.estimateGas({ ...transaction, from }).then(
     () => 'the replay succeeded',

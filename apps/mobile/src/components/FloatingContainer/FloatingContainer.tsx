@@ -1,8 +1,11 @@
 import { Layout } from '@/src/store/constants'
-import React, { FC, useMemo } from 'react'
+import type { FC } from 'react'
+import type React from 'react'
+import { useMemo } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { KeyboardAvoidingView, KeyboardAvoidingViewProps, Platform, StyleSheet, View, ViewStyle } from 'react-native'
+import type { KeyboardAvoidingViewProps, ViewStyle } from 'react-native'
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native'
 
 interface FloatingContainerProps {
   children: React.ReactNode

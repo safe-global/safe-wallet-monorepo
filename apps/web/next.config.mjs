@@ -1,25 +1,9 @@
 import path from 'path'
 import withBundleAnalyzer from '@next/bundle-analyzer'
-import withPWAInit from '@ducanh2912/next-pwa'
-import remarkGfm from 'remark-gfm'
 import createMDX from '@next/mdx'
 import { readFile } from 'fs/promises'
 import { fileURLToPath } from 'url'
 import { execSync } from 'child_process'
-import { SriManifestWebpackPlugin } from './plugins/sri-manifest-webpack-plugin.mjs'
-
-let withRspack = null
-if (process.env.USE_RSPACK === '1') {
-  process.env.NEXT_RSPACK = 'true'
-  // Disable rspack config validation to avoid warnings, use 'loose' to log errors.
-  process.env.RSPACK_CONFIG_VALIDATE = 'loose-silent'
-  delete process.env.TURBOPACK
-  try {
-    withRspack = (await import('next-rspack')).default
-  } catch {}
-}
-
-const SERVICE_WORKERS_PATH = './src/service-workers'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const pkgPath = path.join(__dirname, 'package.json')
@@ -35,49 +19,7 @@ if (!commitHash) {
   }
 }
 
-const withPWA = withPWAInit({
-  dest: 'public',
-  disable: process.env.NODE_ENV === 'development',
-  workboxOptions: {
-    mode: 'production',
-    runtimeCaching: [
-      {
-        urlPattern: /\.(js|css|png|jpg|jpeg|gif|webp|svg|ico|ttf|woff|woff2|eot)$/,
-        handler: 'CacheFirst',
-        options: {
-          cacheName: 'static-assets',
-          expiration: {
-            maxEntries: 1000,
-            maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
-          },
-        },
-      },
-      {
-        urlPattern: ({ request }) => request.mode === 'navigate',
-        handler: 'NetworkFirst',
-        options: {
-          cacheName: 'pages',
-          expiration: {
-            maxEntries: 32,
-            maxAgeSeconds: 60 * 60 * 24,
-          },
-        },
-      },
-    ],
-  },
-  reloadOnOnline: false,
-  // We register the SW ourselves in `useRegisterServiceWorker` so registration
-  // failures are caught and logged instead of thrown uncaught. See WA-2949.
-  register: false,
-  publicExcludes: [],
-  buildExcludes: [/./],
-  customWorkerSrc: SERVICE_WORKERS_PATH,
-  // Prefer InjectManifest for Web Push
-  swSrc: `${SERVICE_WORKERS_PATH}/index.ts`,
-
-  cacheId: pkg.version,
-})
-
+// E2E builds set NODE_ENV=cypress; they get no service worker, matching scripts/build-service-worker.mjs.
 const isProd = process.env.NODE_ENV === 'production'
 const enableExperimentalOptimizations = process.env.ENABLE_EXPERIMENTAL_OPTIMIZATIONS === '1'
 
@@ -100,6 +42,7 @@ const nextConfig = {
     NEXT_PUBLIC_APP_VERSION: process.env.VISUAL_REGRESSION_BUILD === 'true' ? 'vistest' : pkg.version,
     NEXT_PUBLIC_APP_HOMEPAGE: pkg.homepage,
     VISUAL_REGRESSION_BUILD: process.env.VISUAL_REGRESSION_BUILD || '',
+    NEXT_PUBLIC_SERVICE_WORKER_ENABLED: String(isProd),
   },
 
   pageExtensions: ['js', 'jsx', 'md', 'mdx', 'ts', 'tsx'],
@@ -107,93 +50,53 @@ const nextConfig = {
   productionBrowserSourceMaps: true,
   agentRules: false,
   logging: {
-    // Forwarding browser logs to the terminal makes the next-rspack dev server panic on client navigation.
     browserToTerminal: false,
   },
-  ...(isProd || enableExperimentalOptimizations
-    ? {
-        experimental: {
-          optimizePackageImports: ['lodash', 'date-fns', '@gnosis.pm/zodiac'],
-        },
-      }
-    : {}),
-  webpack(config, { dev, isServer, webpack }) {
-    // The static export never uses the dev server render, so the dev server compiles every page as empty.
-    if (dev && isServer) {
-      config.plugins.push(
-        new webpack.NormalModuleReplacementPlugin(
-          /[\\/]apps[\\/]web[\\/]src[\\/]pages[\\/](?!_document)/,
-          path.resolve(__dirname, 'scripts/dev-server-page-stub.js'),
-        ),
-      )
-    }
-
-    config.module.rules.push({
-      test: /\.svg$/i,
-      issuer: { and: [/\.(js|ts|md)x?$/] },
-      use: [
-        {
-          loader: '@svgr/webpack',
-          options: {
-            prettier: false,
-            svgo: false,
-            svgoConfig: {
-              plugins: [
-                {
-                  name: 'preset-default',
-                  params: {
-                    overrides: { removeViewBox: false },
-                  },
-                },
-              ],
+  experimental: {
+    // Stops next dev/build from writing upgrade instructions into AGENTS.md.
+    agentUpgrade: false,
+    ...(isProd || enableExperimentalOptimizations
+      ? { optimizePackageImports: ['lodash', 'date-fns', '@gnosis.pm/zodiac'] }
+      : {}),
+  },
+  turbopack: {
+    rules: {
+      '*.svg': {
+        loaders: [
+          {
+            loader: '@svgr/webpack',
+            options: {
+              prettier: false,
+              svgo: false,
+              svgoConfig: {
+                plugins: [{ name: 'preset-default', params: { overrides: { removeViewBox: false } } }],
+              },
+              titleProp: true,
             },
-            titleProp: true,
           },
+        ],
+        as: '*.js',
+      },
+      // The static export never uses the dev server render, so the dev server compiles every page as empty.
+      '*': {
+        condition: {
+          all: ['development', { not: 'browser' }, { path: /(^|\/)apps\/web\/src\/pages\/(?!_document)/ }],
         },
-      ],
-    })
-
-    config.resolve.alias = {
-      ...config.resolve.alias,
-      'bn.js': path.resolve('../../node_modules/bn.js/lib/bn.js'),
-      'mainnet.json': path.resolve('../..node_modules/@ethereumjs/common/dist.browser/genesisStates/mainnet.json'),
-    }
-
-    if (dev) {
-      config.optimization.splitChunks = {
-        ...config.optimization.splitChunks,
-        cacheGroups: {
-          ...config.optimization.splitChunks.cacheGroups,
-          customModule: {
-            test: /[\\/]..[\\/]..[\\/]node_modules[\\/](@safe-global|ethers)[\\/]/,
-            name: 'protocol-kit-ethers',
-            chunks: 'all',
-          },
-        },
-      }
-      config.optimization.minimize = false
-    }
-
-    // Add SRI manifest plugin (production only, skip for E2E test builds)
-    if (!dev && process.env.NODE_ENV !== 'cypress') {
-      config.plugins.push(new SriManifestWebpackPlugin())
-    }
-
-    return config
+        loaders: [path.join(__dirname, 'scripts/dev-server-page-stub-loader.cjs')],
+      },
+    },
+    resolveAlias: {
+      'bn.js': '../../node_modules/bn.js/lib/bn.js',
+    },
   },
 }
-
-const enablePWA = process.env.ENABLE_PWA === '1'
 
 const withMDX = createMDX({
   extension: /\.(md|mdx)?$/,
   jsx: true,
   options: {
-    remarkPlugins: [remarkGfm],
+    remarkPlugins: ['remark-gfm'],
   },
 })
 
-const shouldEnablePWA = isProd || enablePWA
-let config = shouldEnablePWA ? withPWA(withMDX(nextConfig)) : withMDX(nextConfig)
-if (withRspack) config = withRspack(config)
-export default withBundleAnalyzer({ enabled: process.env.ANALYZE === 'true' })(config)
+export default withBundleAnalyzer({ enabled: process.env.ANALYZE === 'true' })(withMDX(nextConfig))

@@ -1,7 +1,7 @@
-import React from 'react'
+import type React from 'react'
 import createIconSetFromIcoMoon from '@expo/vector-icons/createIconSetFromIcoMoon'
 import { useFonts } from 'expo-font'
-import { IconName } from '@/src/types/iconTypes'
+import type { IconName } from '@/src/types/iconTypes'
 import { getVariable, useTheme } from 'tamagui'
 
 const SafeIcon = createIconSetFromIcoMoon(

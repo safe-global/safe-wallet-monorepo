@@ -1,5 +1,4 @@
 import type { Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import React from 'react'
 import css from './styles.module.css'
 import { InfoDetails } from '@safe-global/views/components/transactions/InfoDetails'
 import EthHashInfo from '@/components/common/EthHashInfo'
@@ -14,7 +13,9 @@ type SafeCreationTxProps = {
 }
 
 const SafeCreationTx = ({ txSummary }: SafeCreationTxProps) => {
-  if (!isCreationTxInfo(txSummary.txInfo)) return null
+  if (!isCreationTxInfo(txSummary.txInfo)) {
+    return null
+  }
 
   const timestamp = txSummary.timestamp
   const { creator, factory, implementation, transactionHash } = txSummary.txInfo

@@ -1,5 +1,6 @@
 import { faker } from '@faker-js/faker'
-import { contactSchema, ContactFormData } from './contactSchema'
+import type { ContactFormData } from './contactSchema'
+import { contactSchema } from './contactSchema'
 import { getAddress } from 'ethers'
 
 const validChecksummedAddress = getAddress(faker.finance.ethereumAddress())

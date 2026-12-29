@@ -1,6 +1,5 @@
 import { Text, View } from 'tamagui'
 import { BlockaidMessage } from '@/src/features/TransactionChecks/components/blockaid/scans/BlockaidMessage'
-import React from 'react'
 
 export const BlockaidError = () => {
   return (

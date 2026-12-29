@@ -15,8 +15,14 @@ from pathlib import Path
 
 try:
     from scripts.backend_versions import BACKENDS, SERVICES, resolve_images
+    from scripts.production_flags import (
+        ALL, FLAG_MODES, PRODUCTION_CHAINS, checked_flag_keys, fork_flags, load_declaration, read_production,
+    )
 except ModuleNotFoundError:  # Run as a script, so the scripts folder is the import root.
     from backend_versions import BACKENDS, SERVICES, resolve_images
+    from production_flags import (
+        ALL, FLAG_MODES, PRODUCTION_CHAINS, checked_flag_keys, fork_flags, load_declaration, read_production,
+    )
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -74,9 +80,9 @@ def compose_command(project, env_file, profiles=()):
         "docker", "compose", "--project-name", project,
         "--env-file", str(ROOT / "test-images.env"),
     ]
-    images = images_path(project)
-    if images.exists():
-        command.extend(["--env-file", str(images)])
+    for pinned in (images_path(project), flags_path(project)):
+        if pinned.exists():
+            command.extend(["--env-file", str(pinned)])
     if env_file.exists():
         command.extend(["--env-file", str(env_file)])
     for profile in profiles:
@@ -404,6 +410,63 @@ def images_path(project):
     return ROOT / ".test-runs" / f"{project}.images.env"
 
 
+def flags_path(project):
+    return ROOT / ".test-runs" / f"{project}.flags.env"
+
+
+def resolve_fork_flags():
+    return fork_flags(load_declaration(), read_production())
+
+
+def read_planned_flags(text):
+    fix = "set it to the JSON that production_flags.py prints"
+    try:
+        planned = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"SAFE_E2E_FORK_FLAGS is not valid JSON ({exc}); {fix}") from exc
+    if not isinstance(planned, dict):
+        raise ValueError(f"SAFE_E2E_FORK_FLAGS is not a JSON object of flag modes; {fix}")
+    return planned
+
+
+def fork_flag_variables(flag_mode, environ=os.environ, resolve=resolve_fork_flags):
+    """The flag list of each fork for `flag_mode`; `all` leaves the forks on the list in test-chain-features.json.
+
+    SAFE_E2E_FORK_FLAGS holds the flags that the CI plan job read once for all shards; without it, production is read
+    now. SAFE_E2E_EXTRA_FLAGS adds flags that the specs of this stack declare and the flag mode has off.
+    """
+    if flag_mode == ALL:
+        return {}
+    planned = environ.get("SAFE_E2E_FORK_FLAGS")
+    source = "SAFE_E2E_FORK_FLAGS" if planned else "production"
+    chain_flags = (read_planned_flags(planned) if planned else resolve()).get(flag_mode, {})
+    extra_keys = [key for key in environ.get("SAFE_E2E_EXTRA_FLAGS", "").split(",") if key]
+    extra = checked_flag_keys(extra_keys, "SAFE_E2E_EXTRA_FLAGS")
+    variables = {}
+    for chain_id in PRODUCTION_CHAINS:
+        # A fork without its variable would get the all-on list and still pass.
+        if chain_id not in chain_flags:
+            raise ValueError(f"{source} has no {flag_mode} flags for chain {chain_id}; rerun production_flags.py")
+        keys = checked_flag_keys(chain_flags[chain_id], source) | extra
+        variables[f"TEST_CHAIN_FEATURES_{chain_id}"] = ",".join(sorted(keys))
+    return variables
+
+
+def write_flags(project, flag_mode):
+    """Pins the project's fork flags, so a fork added later gets the flags of the stack it joins."""
+    variables = fork_flag_variables(flag_mode)
+    path = flags_path(project)
+    if not variables:
+        path.unlink(missing_ok=True)
+        print(f"Flags: {flag_mode}, from test-chain-features.json", flush=True)
+        return
+    path.parent.mkdir(exist_ok=True)
+    path.write_text("".join(f"{variable}={keys}\n" for variable, keys in variables.items()))
+    print(f"Flags: {flag_mode}", flush=True)
+    for variable, keys in variables.items():
+        print(f"{variable}={keys}", flush=True)
+
+
 def warn(message):
     prefix = "::warning::" if os.environ.get("GITHUB_ACTIONS") == "true" else "Warning: "
     print(f"{prefix}{message}", file=sys.stderr)
@@ -445,6 +508,7 @@ def start(args):
     if run(["docker", "volume", "ls", "--quiet", "--filter", label]).strip():
         raise RuntimeError("Project already has state; use status/logs, or reset before a fresh up")
     write_images(args.project, args.backend)
+    write_flags(args.project, args.flag_mode)
     compose, manifest = load_manifest(args)
     check_ports(manifest)
     print(f'Starting {args.project} at block {manifest["forkBlock"]}', flush=True)
@@ -491,6 +555,7 @@ def reset(args):
     run(project_compose(args, OPTIONAL_PROFILES) + ["down", "--volumes"], env=teardown_env(args.project))
     state_path(args.project).unlink(missing_ok=True)
     images_path(args.project).unlink(missing_ok=True)
+    flags_path(args.project).unlink(missing_ok=True)
     print("Environment stopped and owned volumes removed")
 
 
@@ -542,6 +607,10 @@ def parse_args(argv=None):
     parser.add_argument(
         "--backend", choices=BACKENDS, default=os.environ.get("SAFE_E2E_BACKEND", "staging"),
         help="Deployment whose service versions up and versions use; exported *_IMAGE variables win",
+    )
+    parser.add_argument(
+        "--flag-mode", choices=FLAG_MODES, default=os.environ.get("SAFE_E2E_FLAG_MODE", ALL),
+        help="Fork flags of up: all (the fixed list), production, or production plus the flags it releases",
     )
     parser.add_argument("--device", choices=tuple(DEVICES), help="Start a device emulator")
     args = parser.parse_intermixed_args(argv)

@@ -1,15 +1,15 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { View, YStack, Text } from 'tamagui'
 import { TransactionHeader } from '../../TransactionHeader'
 import { ListTable } from '../../ListTable'
 import { formatCancelTxItems } from './utils'
-import {
+import type {
   CustomTransactionInfo,
   MultiSendTransactionInfo,
   MultisigExecutionDetails,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
-import { RootState } from '@/src/store'
+import type { RootState } from '@/src/store'
 import { selectChainById } from '@/src/store/chains'
 import { useAppSelector } from '@/src/store/hooks'
 import { ParametersButton } from '@/src/components/ParametersButton'

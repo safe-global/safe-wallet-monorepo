@@ -12,6 +12,8 @@ import { getStoreInstance } from '@/store'
 import { setCurrency, setTokenList, TOKEN_LISTS } from '@/store/settingsSlice'
 import useClearPortfolioOnTx, { SETTLE_REFETCH_DELAY_MS, SETTLE_WINDOW_MAX_MS } from '../useClearPortfolioOnTx'
 
+jest.mock('@/hooks/useCurrency')
+
 jest.mock('@/hooks/useChains', () => ({
   __esModule: true,
   default: jest.fn(),
@@ -52,10 +54,9 @@ describe('useClearPortfolioOnTx', () => {
         chainBuilder()
           .with({
             chainId: SUMMARIES_CHAIN,
-            features: [FEATURES.PORTFOLIO_SUMMARIES, FEATURES.PORTFOLIO_ENDPOINT, FEATURES.DEFAULT_TOKENLIST],
+            features: [FEATURES.PORTFOLIO_ENDPOINT, FEATURES.DEFAULT_TOKENLIST],
           })
           .build(),
-        chainBuilder().with({ chainId: OTHER_CHAIN, features: [] }).build(),
       ],
     })
   })
@@ -103,7 +104,7 @@ describe('useClearPortfolioOnTx', () => {
     expect(summaries).toEqual([])
   })
 
-  it('does nothing on a chain without the flag', async () => {
+  it('does nothing on a chain without a config', async () => {
     const { clears, summaries } = recordRequests()
     renderHook(() => useClearPortfolioOnTx())
 

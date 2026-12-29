@@ -1,4 +1,3 @@
-import React from 'react'
 import Svg, { Path, Rect, G, Defs, LinearGradient, Stop } from 'react-native-svg'
 
 function SafeShieldNeutral() {

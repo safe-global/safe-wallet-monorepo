@@ -1,6 +1,8 @@
-import { ReactElement } from 'react'
-import AccordionMUI, { AccordionProps as AccordionMUIProps } from '@mui/material/Accordion'
-import AccordionSummaryMUI, { AccordionSummaryProps as AccordionSummaryMUIProps } from '@mui/material/AccordionSummary'
+import type { ReactElement } from 'react'
+import type { AccordionProps as AccordionMUIProps } from '@mui/material/Accordion'
+import AccordionMUI from '@mui/material/Accordion'
+import type { AccordionSummaryProps as AccordionSummaryMUIProps } from '@mui/material/AccordionSummary'
+import AccordionSummaryMUI from '@mui/material/AccordionSummary'
 import styled from 'styled-components'
 import FixedIcon from '../FixedIcon'
 

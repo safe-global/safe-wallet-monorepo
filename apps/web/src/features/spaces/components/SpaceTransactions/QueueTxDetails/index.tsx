@@ -33,11 +33,12 @@ import {
   isStakingTxDepositInfo,
   isStakingTxExitInfo,
   isStakingTxWithdrawInfo,
-  isTwapOrderTxInfo,
 } from '@/utils/transaction-guards'
 import {
   formatQueueAmount,
   getNonce,
+  getOrderClassLabel,
+  getPlainSummary,
   getQueueAmount,
   getQueueTypeLabel,
   getSettingsSummary,
@@ -55,19 +56,24 @@ const TYPE_ICONS: Record<QueueTypeLabel, LucideIcon> = {
   Nested: GitMerge,
 }
 
+const QueueTxTypeIcon = ({ tx }: { tx: Transaction }): ReactElement => {
+  const label = getQueueTypeLabel(tx)
+  const Icon = label ? TYPE_ICONS[label] : undefined
+  return Icon ? (
+    <span className={css.txType}>
+      <Icon className="size-4" strokeWidth={ICON_STROKE} />
+    </span>
+  ) : (
+    <TxTypeIcon tx={tx} />
+  )
+}
+
 const QueueTxType = ({ tx }: { tx: Transaction }): ReactElement => {
   const label = getQueueTypeLabel(tx)
   const type = useTransactionType(tx)
-  const Icon = label ? TYPE_ICONS[label] : undefined
   return (
     <QueueTypeTag title={label ?? type.text} hint={getTypeHint(tx)}>
-      {Icon ? (
-        <span className={css.txType}>
-          <Icon className="size-4" strokeWidth={ICON_STROKE} />
-        </span>
-      ) : (
-        <TxTypeIcon tx={tx} />
-      )}
+      <QueueTxTypeIcon tx={tx} />
       <span className="min-w-0 truncate">{label ?? type.text}</span>
     </QueueTypeTag>
   )
@@ -75,14 +81,11 @@ const QueueTxType = ({ tx }: { tx: Transaction }): ReactElement => {
 
 const WithHint = QueueSummary
 
-const ORDER_CLASSES: Record<string, string> = { market: 'Market order', limit: 'Limit order' }
-
-const getOrderHint = (info: OrderTransactionInfo): string | undefined =>
-  isTwapOrderTxInfo(info) ? 'TWAP order' : ORDER_CLASSES[info.orderClass]
-
 const getSettingsHint = (tx: Transaction, txInfo: SettingsChangeTransaction): string | undefined => {
   const { settingsInfo } = txInfo
-  if (!settingsInfo) return undefined
+  if (!settingsInfo) {
+    return undefined
+  }
   if (settingsInfo.type === 'ADD_OWNER' || settingsInfo.type === 'REMOVE_OWNER') {
     return `Threshold ${settingsInfo.threshold} after the change`
   }
@@ -131,32 +134,27 @@ const OrderSummary = ({ info }: { info: OrderTransactionInfo }): ReactElement =>
   const bought = toQueueAmount(info.buyAmount, info.buyToken)
   const sold = toQueueAmount(info.sellAmount, info.sellToken)
   return info.kind === 'buy' ? (
-    <WithHint hint={getOrderHint(info)} label={`${info.sellToken.symbol} → ${formatQueueAmount(bought)}`}>
+    <WithHint hint={getOrderClassLabel(info)} label={`${info.sellToken.symbol} → ${formatQueueAmount(bought)}`}>
       <Exchange from={<TokenSymbol token={info.sellToken} />} to={<Amount amount={bought} />} />
     </WithHint>
   ) : (
-    <WithHint hint={getOrderHint(info)} label={`${formatQueueAmount(sold)} → ${info.buyToken.symbol}`}>
+    <WithHint hint={getOrderClassLabel(info)} label={`${formatQueueAmount(sold)} → ${info.buyToken.symbol}`}>
       <Exchange from={<Amount amount={sold} />} to={<TokenSymbol token={info.buyToken} />} />
     </WithHint>
   )
 }
 
 const getDefaultHint = (txInfo: Transaction['txInfo']): string | undefined => {
-  if (isMultiSendTxInfo(txInfo)) return `${txInfo.actionCount} actions in one transaction`
+  if (isMultiSendTxInfo(txInfo)) {
+    return `${txInfo.actionCount} actions in one transaction`
+  }
   if (isStakingTxDepositInfo(txInfo)) {
     return `Deposits into ${txInfo.numValidators} validator${maybePlural(txInfo.numValidators)} with Kiln`
   }
-  if (isStakingTxWithdrawInfo(txInfo)) return 'Claims exited stake from Kiln'
+  if (isStakingTxWithdrawInfo(txInfo)) {
+    return 'Claims exited stake from Kiln'
+  }
   return undefined
-}
-
-// What TxInfo shows for the types without an amount, as text
-const getPlainSummary = (txInfo: Transaction['txInfo']): string | undefined => {
-  if (isMultiSendTxInfo(txInfo)) return `${txInfo.actionCount} action${maybePlural(txInfo.actionCount)}`
-  if (!isCustomTxInfo(txInfo)) return undefined
-  // Read the method before the migration guard, which narrows txInfo to never when it returns false
-  const { methodName } = txInfo
-  return isMigrateToL2TxInfo(txInfo) ? 'Migrate base contract' : (methodName ?? undefined)
 }
 
 const QueueTxSummary = ({ tx }: { tx: Transaction }): ReactElement => {
@@ -194,7 +192,9 @@ const QueueTxSummary = ({ tx }: { tx: Transaction }): ReactElement => {
     )
   }
 
-  if (isBridgeOrderTxInfo(txInfo)) return <BridgeSummary info={txInfo} />
+  if (isBridgeOrderTxInfo(txInfo)) {
+    return <BridgeSummary info={txInfo} />
+  }
 
   if (isLifiSwapTxInfo(txInfo)) {
     const from = toQueueAmount(txInfo.fromAmount, txInfo.fromToken)
@@ -206,7 +206,9 @@ const QueueTxSummary = ({ tx }: { tx: Transaction }): ReactElement => {
     )
   }
 
-  if (isOrderTxInfo(txInfo)) return <OrderSummary info={txInfo} />
+  if (isOrderTxInfo(txInfo)) {
+    return <OrderSummary info={txInfo} />
+  }
 
   if (isStakingTxExitInfo(txInfo)) {
     return (
@@ -238,6 +240,6 @@ const QueueTxSummary = ({ tx }: { tx: Transaction }): ReactElement => {
   )
 }
 
-const QueueTxDetails = { Type: QueueTxType, Summary: QueueTxSummary }
+const QueueTxDetails = { Type: QueueTxType, TypeIcon: QueueTxTypeIcon, Summary: QueueTxSummary }
 
 export default QueueTxDetails

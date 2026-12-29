@@ -35,7 +35,9 @@ const TagPicker = ({ tags, value, onChange, actions, onLimitReached, disabled, s
 
   const tickCreated = (tagId: number) => {
     const next = [...latestSelected.current, tagId]
-    if (!exceedsTagLimit(next.length)) onChange(next)
+    if (!exceedsTagLimit(next.length)) {
+      onChange(next)
+    }
   }
 
   return (
@@ -57,7 +59,9 @@ const TagPicker = ({ tags, value, onChange, actions, onLimitReached, disabled, s
         heading="Tags"
         selected={selected}
         onSelect={(tagIds) => {
-          if (exceedsTagLimit(tagIds.length)) return CONTACT_TAG_LIMIT_MESSAGE
+          if (exceedsTagLimit(tagIds.length)) {
+            return CONTACT_TAG_LIMIT_MESSAGE
+          }
           onChange(tagIds)
           return undefined
         }}

@@ -19,7 +19,9 @@ function fakeRpc(results: Record<string, unknown>): Rpc & { calls: Call[] } {
   const rpc = async (url: string, method: string, params: unknown[]): Promise<unknown> => {
     calls.push([url, method, params])
     const result = results[`${url} ${method}`] ?? null
-    if (result instanceof Error) throw result
+    if (result instanceof Error) {
+      throw result
+    }
     return result
   }
   return Object.assign(rpc, { calls })
@@ -74,7 +76,9 @@ describe('relay API', () => {
     let sending = 0
     let mostAtOnce = 0
     const rpc: Rpc = async (_url, method) => {
-      if (method !== 'eth_sendTransaction') return null
+      if (method !== 'eth_sendTransaction') {
+        return null
+      }
       sending += 1
       mostAtOnce = Math.max(mostAtOnce, sending)
       await new Promise((resolve) => setTimeout(resolve, 10))
@@ -95,9 +99,13 @@ describe('relay API', () => {
   it('relays the next call on a fork after the fork rejected the previous one', async () => {
     const results = [new RpcError('execution reverted'), TASK]
     const rpc: Rpc = async (_url, method) => {
-      if (method !== 'eth_sendTransaction') return null
+      if (method !== 'eth_sendTransaction') {
+        return null
+      }
       const result = results.shift()
-      if (result instanceof Error) throw result
+      if (result instanceof Error) {
+        throw result
+      }
       return result
     }
     const body = { chainId: 1, to: '0x1', data: '0x6a76' }

@@ -1,4 +1,4 @@
-import React, { memo, useCallback } from 'react'
+import { memo, useCallback } from 'react'
 import { Pressable } from 'react-native'
 import { Text, View } from 'tamagui'
 import { Identicon } from '@/src/components/Identicon'

@@ -7,11 +7,6 @@ const isMessageFullySigned = (message: MessageItem): message is MessageItem & { 
 
 /**
  * Dispatches a notification including the `preparedSignature` of the message if it is fully signed.
- *
- * @param chainId
- * @param safeMessageHash
- * @param onClose
- * @param requestId
  */
 export const dispatchPreparedSignature = async (
   message: MessageItem,

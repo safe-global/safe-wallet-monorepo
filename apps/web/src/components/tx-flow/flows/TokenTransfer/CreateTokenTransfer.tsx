@@ -1,4 +1,4 @@
-import { useVisibleTokens } from '@/components/tx-flow/flows/TokenTransfer/utils'
+import { MAX_RECIPIENTS, useVisibleTokens } from '@/components/tx-flow/flows/TokenTransfer/utils'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { type ReactElement, useContext, useEffect, useMemo, useState } from 'react'
 import { type Balance } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
@@ -36,6 +36,7 @@ import RecipientRow from './RecipientRow'
 import { SafeAppsName } from '@/config/constants'
 import { useRemoteSafeApps } from '@/hooks/safe-apps/useRemoteSafeApps'
 import CSVAirdropAppModal from './CSVAirdropAppModal'
+import { useDraftTransferGuardCheck } from './useDraftTransferGuardCheck'
 import { InsufficientFundsValidationError } from '@/components/common/TokenAmountInput'
 import { useHasFeature } from '@/hooks/useChains'
 import Track from '@/components/common/Track'
@@ -64,8 +65,6 @@ export const AutocompleteItem = (item: { tokenInfo: Balance['tokenInfo']; balanc
   </div>
 )
 
-const MAX_RECIPIENTS = 5
-
 export type CreateTokenTransferProps = {
   txNonce?: number
 }
@@ -79,7 +78,7 @@ const CreateTokenTransfer = ({ txNonce }: CreateTokenTransferProps): ReactElemen
   const canCreateStandardTx = useHasPermission(Permission.CreateTransaction)
   const canCreateSpendingLimitTx = useHasPermission(Permission.CreateSpendingLimitTransaction)
   const { tokens: balancesItems } = useVisibleTokens()
-  const { setNonce } = useContext(SafeTxContext)
+  const { setNonce, setSafeTx } = useContext(SafeTxContext)
   const [safeApps] = useRemoteSafeApps({ name: SafeAppsName.CSV })
   const isMassPayoutsEnabled = useHasFeature(FEATURES.MASS_PAYOUTS)
   const { onNext, data } = useContext(TxFlowContext) as TxFlowContextType<MultiTokenTransferParams>
@@ -91,6 +90,11 @@ const CreateTokenTransfer = ({ txNonce }: CreateTokenTransferProps): ReactElemen
       setNonce(txNonce)
     }
   }, [setNonce, txNonce])
+
+  // Going back from the review leaves its transaction in the flow, but the form no longer describes it
+  useEffect(() => {
+    setSafeTx(undefined)
+  }, [setSafeTx])
 
   const formMethods = useForm<MultiTokenTransferParams>({
     defaultValues: {
@@ -171,6 +175,7 @@ const CreateTokenTransfer = ({ txNonce }: CreateTokenTransferProps): ReactElemen
   )
 
   useSafeShieldForRecipients(recipientAddresses)
+  useDraftTransferGuardCheck(recipientsWatched, balancesItems)
 
   return (
     <TxCard>

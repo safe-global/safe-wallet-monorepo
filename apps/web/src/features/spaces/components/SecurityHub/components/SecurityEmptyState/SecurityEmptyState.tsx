@@ -1,4 +1,5 @@
-import React, { useCallback, useMemo, useState, type ReactElement } from 'react'
+import type React from 'react'
+import { useCallback, useMemo, useState, type ReactElement } from 'react'
 import { ArrowUpRight, ShieldCheck } from 'lucide-react'
 import AddAccounts from '../../../AddAccounts'
 import HnSignupFlow from '@/features/hypernative/public/components/HnSignupFlow'

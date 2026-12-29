@@ -4,8 +4,7 @@ import Signing from '@/assets/images/select-signer.png'
 import PersonalisedUpdates from '@/assets/images/personalised-updates.png'
 
 import TrackAnywhere from '@/assets/images/anywhere.png'
-import { CarouselItem } from './CarouselItem'
-import React from 'react'
+import type { CarouselItem } from './CarouselItem'
 
 const windowHeight = Dimensions.get('window').height
 const windowWidth = Dimensions.get('window').width
@@ -35,7 +34,7 @@ export const items: CarouselItem[] = [
   {
     name: 'tracking',
     image: (
-      <View height={300} width={'100%'}>
+      <View height={300} width="100%">
         <Image style={[styles.image, styles.anywhere]} src={TrackAnywhere} />
       </View>
     ),
@@ -57,7 +56,7 @@ export const items: CarouselItem[] = [
   {
     name: 'signing',
     image: (
-      <View height={300} width={'100%'}>
+      <View height={300} width="100%">
         <Image style={[styles.image, styles.signing]} src={Signing} />
       </View>
     ),
@@ -77,7 +76,7 @@ export const items: CarouselItem[] = [
   {
     name: 'update-to-date',
     image: (
-      <View height={300} width={'100%'}>
+      <View height={300} width="100%">
         <Image style={[styles.image, styles.signing]} src={PersonalisedUpdates} />
       </View>
     ),

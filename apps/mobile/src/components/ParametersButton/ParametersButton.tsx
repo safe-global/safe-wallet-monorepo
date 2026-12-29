@@ -1,5 +1,4 @@
 import { router } from 'expo-router'
-import React from 'react'
 import { View } from 'tamagui'
 import { SafeButton } from '@/src/components/SafeButton'
 

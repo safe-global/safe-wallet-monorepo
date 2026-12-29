@@ -1,10 +1,10 @@
-import { HTMLAttributes, ReactElement } from 'react'
+import type { HTMLAttributes, ReactElement } from 'react'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { createFilterOptions } from '@mui/material/Autocomplete'
 
 import Identicon from '../../buttons/Identicon'
-import { KnownAddress } from '../../../hooks/useKnownAddresses'
+import type { KnownAddress } from '../../../hooks/useKnownAddresses'
 
 export const filterKnownAddresses = createFilterOptions<KnownAddress>({
   stringify: (option) => `${option.name} ${option.address}`,

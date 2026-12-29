@@ -1,4 +1,4 @@
-import { HistoryTransactionItems } from '@safe-global/store/gateway/types'
+import type { HistoryTransactionItems } from '@safe-global/store/gateway/types'
 import { getGroupHash, getTxHash } from '@/src/features/TxHistory/utils'
 import { isDateLabel } from '@/src/utils/transaction-guards'
 

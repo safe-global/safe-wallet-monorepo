@@ -1,4 +1,3 @@
-import React from 'react'
 import { H4, Text, View } from 'tamagui'
 import EmptyToken from './EmptyToken'
 import EmptyNft from './EmptyNFT'

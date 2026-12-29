@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker'
 import extractTxInfo from './extractTx'
-import { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { generateAddress, generateSignature, generateSafeTxHash } from '@safe-global/test'
 
 const createMultisigExecutionInfo = (overrides = {}) => ({

@@ -1,7 +1,7 @@
 import { Stack, router } from 'expo-router'
 import { getDefaultScreenOptions } from '@/src/navigation/hooks/utils'
 import { useScreenProtection } from '@/src/hooks/useScreenProtection'
-import { HeaderBackButton } from '@react-navigation/elements'
+import { HeaderBackButton } from 'expo-router/react-navigation'
 import { View } from 'tamagui'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 

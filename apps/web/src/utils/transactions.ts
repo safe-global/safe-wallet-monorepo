@@ -9,6 +9,7 @@ import type {
   IncomingTransferPage,
   MultisigTransactionPage,
   TransactionItemPage,
+  TransferTransactionItemPage,
   CreationTransaction,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
@@ -74,13 +75,16 @@ export const deleteTransaction = async (chainId: string, safeTxHash: string, sig
     .unwrap()
 }
 
+const getCursor = (pageUrl?: string): string | undefined => {
+  return pageUrl ? new URL(pageUrl).searchParams.get('cursor') || undefined : undefined
+}
+
 /**
  * Fetch module transactions from the gateway using RTK Query.
  * This function can be used in non-React contexts (e.g., async functions, services).
  * It dispatches the query and waits for the result.
  *
  * @param chainId - The chain ID where the Safe exists
- * @param safeAddress - The Safe address
  * @param query - Optional query parameters (to, module, transaction_hash)
  * @param pageUrl - Optional pagination URL
  * @returns The module transaction page
@@ -98,8 +102,7 @@ export const getModuleTransactions = async (
 ): Promise<ModuleTransactionPage> => {
   const store = getStoreInstance()
 
-  // If pageUrl is provided, parse cursor from it
-  const cursor = pageUrl ? new URL(pageUrl).searchParams.get('cursor') || undefined : undefined
+  const cursor = getCursor(pageUrl)
 
   const result = await store
     .dispatch(
@@ -128,7 +131,6 @@ export const getModuleTransactions = async (
  * It dispatches the query and waits for the result.
  *
  * @param chainId - The chain ID where the Safe exists
- * @param safeAddress - The Safe address
  * @param query - Optional query parameters (trusted, execution_date__gte, execution_date__lte, to, value, token_address)
  * @param pageUrl - Optional pagination URL
  * @returns The incoming transfer page
@@ -149,8 +151,7 @@ export const getIncomingTransfers = async (
 ): Promise<IncomingTransferPage> => {
   const store = getStoreInstance()
 
-  // If pageUrl is provided, parse cursor from it
-  const cursor = pageUrl ? new URL(pageUrl).searchParams.get('cursor') || undefined : undefined
+  const cursor = getCursor(pageUrl)
 
   const result = await store
     .dispatch(
@@ -176,13 +177,48 @@ export const getIncomingTransfers = async (
   return result
 }
 
+/** Unlike multisig transactions, `to` matches the recipient of each transfer */
+export const getOutgoingTransfers = async (
+  chainId: string,
+  safeAddress: string,
+  query?: {
+    trusted?: boolean
+    execution_date__gte?: string
+    execution_date__lte?: string
+    to?: string
+    token_address?: string
+  },
+  pageUrl?: string,
+): Promise<TransferTransactionItemPage> => {
+  const store = getStoreInstance()
+
+  const cursor = getCursor(pageUrl)
+
+  return store
+    .dispatch(
+      cgwApi.endpoints.transactionsGetOutgoingTransfersV1.initiate(
+        {
+          chainId,
+          safeAddress,
+          trusted: query?.trusted,
+          executionDateGte: query?.execution_date__gte,
+          executionDateLte: query?.execution_date__lte,
+          to: query?.to,
+          tokenAddress: query?.token_address,
+          cursor,
+        },
+        { forceRefetch: true },
+      ),
+    )
+    .unwrap()
+}
+
 /**
  * Fetch multisig transactions from the gateway using RTK Query.
  * This function can be used in non-React contexts (e.g., async functions, services).
  * It dispatches the query and waits for the result.
  *
  * @param chainId - The chain ID where the Safe exists
- * @param safeAddress - The Safe address
  * @param query - Optional query parameters (execution_date__gte, execution_date__lte, to, value, nonce, executed)
  * @param pageUrl - Optional pagination URL
  * @returns The multisig transaction page
@@ -203,8 +239,7 @@ export const getMultisigTransactions = async (
 ): Promise<MultisigTransactionPage> => {
   const store = getStoreInstance()
 
-  // If pageUrl is provided, parse cursor from it
-  const cursor = pageUrl ? new URL(pageUrl).searchParams.get('cursor') || undefined : undefined
+  const cursor = getCursor(pageUrl)
 
   // Convert executed string to boolean if needed (for backwards compatibility with old SDK)
   const executed =
@@ -244,7 +279,6 @@ export const getMultisigTransactions = async (
  * It dispatches the query and waits for the result.
  *
  * @param chainId - The chain ID where the Safe exists
- * @param safeAddress - The Safe address
  * @param query - Optional query parameters (timezone, trusted, imitation)
  * @param pageUrl - Optional pagination URL
  * @returns The transaction history page
@@ -262,8 +296,7 @@ export const getTransactionHistory = async (
 ): Promise<TransactionItemPage> => {
   const store = getStoreInstance()
 
-  // If pageUrl is provided, parse cursor from it
-  const cursor = pageUrl ? new URL(pageUrl).searchParams.get('cursor') || undefined : undefined
+  const cursor = getCursor(pageUrl)
 
   const result = await store
     .dispatch(
@@ -292,7 +325,6 @@ export const getTransactionHistory = async (
  * It dispatches the query and waits for the result.
  *
  * @param chainId - The chain ID where the Safe exists
- * @param safeAddress - The Safe address
  * @returns The Safe nonces (current and recommended)
  * @throws Error if the store is not initialized or if the request fails
  */
@@ -322,7 +354,6 @@ export const getNonces = async (chainId: string, safeAddress: string): Promise<S
  * It dispatches the mutation and waits for the result.
  *
  * @param chainId - The chain ID where the Safe exists
- * @param safeAddress - The Safe address
  * @param estimationData - Transaction details for gas estimation
  * @returns The estimation response with recommended nonce and safeTxGas
  * @throws Error if the store is not initialized or if the request fails
@@ -353,7 +384,9 @@ export const makeTxFromDetails = (txDetails: TransactionDetails): ModuleTransact
     confirmations,
     confirmationsRequired,
   }: MultisigExecutionDetails): MultisigExecutionInfo['missingSigners'] => {
-    if (confirmations.length >= confirmationsRequired) return
+    if (confirmations.length >= confirmationsRequired) {
+      return
+    }
 
     const missingSigners = signers.filter(({ value }) => {
       const hasConfirmed = confirmations?.some(({ signer }) => signer?.value === value)
@@ -366,7 +399,9 @@ export const makeTxFromDetails = (txDetails: TransactionDetails): ModuleTransact
   const getMultisigExecutionInfo = ({
     detailedExecutionInfo,
   }: TransactionDetails): MultisigExecutionInfo | undefined => {
-    if (!isMultisigDetailedExecutionInfo(detailedExecutionInfo)) return undefined
+    if (!isMultisigDetailedExecutionInfo(detailedExecutionInfo)) {
+      return undefined
+    }
 
     return {
       type: detailedExecutionInfo.type,
@@ -431,7 +466,9 @@ export const getMultiSendTxs = async (
 
   return txs
     .map((tx) => {
-      if (!isMultisigDetailedExecutionInfo(tx.detailedExecutionInfo)) return
+      if (!isMultisigDetailedExecutionInfo(tx.detailedExecutionInfo)) {
+        return
+      }
 
       const args = extractTxInfo(tx)
       const sigs = getSignatures(args.signatures)
@@ -497,7 +534,9 @@ export const getQueuedTransactionCount = (txPage?: QueuedItemPage): string => {
 }
 
 export const getTxOrigin = (app?: Partial<SafeAppData>): string | undefined => {
-  if (!app) return
+  if (!app) {
+    return
+  }
 
   const MAX_ORIGIN_LENGTH = 200
   const { url = '', name = '' } = app
@@ -564,7 +603,6 @@ export const getSafeTransaction = async (safeTxHash: string, chainId: string, sa
  * It dispatches the query and waits for the result.
  *
  * @param chainId - The chain ID where the Safe was deployed
- * @param safeAddress - The Safe address
  * @returns The creation transaction data
  * @throws Error if the store is not initialized or if the request fails
  */

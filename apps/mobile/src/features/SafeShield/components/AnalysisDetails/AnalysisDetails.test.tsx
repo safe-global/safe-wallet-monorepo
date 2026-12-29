@@ -4,7 +4,7 @@ import { RecipientAnalysisBuilder, ContractAnalysisBuilder } from '@safe-global/
 import { FullAnalysisBuilder } from '@safe-global/utils/features/safe-shield/builders'
 import { faker } from '@faker-js/faker'
 import type { Address } from '@/src/types/address'
-import { SafeTransaction } from '@safe-global/types-kit'
+import type { SafeTransaction } from '@safe-global/types-kit'
 
 describe('AnalysisDetails', () => {
   const initialStore = {

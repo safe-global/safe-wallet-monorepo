@@ -1,9 +1,12 @@
-import { ReactElement, ReactNode, HTMLAttributes } from 'react'
-import ButtonMUI, { ButtonProps as ButtonMUIProps } from '@mui/material/Button'
+import type { ReactElement, ReactNode, HTMLAttributes } from 'react'
+import type { ButtonProps as ButtonMUIProps } from '@mui/material/Button'
+import ButtonMUI from '@mui/material/Button'
 import { alpha } from '@mui/material/styles'
 
-import styled, { css, DefaultTheme, FlattenInterpolation, ThemeProps } from 'styled-components'
-import { Icon, IconProps } from './Icon'
+import type { DefaultTheme, FlattenInterpolation, ThemeProps } from 'styled-components'
+import styled, { css } from 'styled-components'
+import type { IconProps } from './Icon'
+import { Icon } from './Icon'
 
 type Colors = 'primary' | 'secondary' | 'error'
 type Variations = 'bordered' | 'contained' | 'outlined'

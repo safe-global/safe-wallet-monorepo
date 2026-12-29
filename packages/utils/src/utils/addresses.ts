@@ -36,7 +36,6 @@ export type PrefixedAddress = {
 
 /**
  * Parses a string that may/may not contain an address and returns the `prefix` and checksummed `address`
- * @param value (prefixed) address
  * @returns `prefix` and checksummed `address`
  */
 export const parsePrefixedAddress = (value: string): PrefixedAddress => {
@@ -61,7 +60,9 @@ export const cleanInputValue = (value: string): string => {
   const regex = /(?:([^\s:]+):)?(0x[a-f0-9]{40})\b/i
   const match = value.match(regex)
   // if match, return the address with optional prefix
-  if (match) return match[0]
+  if (match) {
+    return match[0]
+  }
 
   // if no match, return the original value
   return value

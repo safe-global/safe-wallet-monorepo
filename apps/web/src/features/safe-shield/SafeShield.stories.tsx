@@ -56,6 +56,10 @@ export const ChecksPassed: Story = {
   },
   parameters: { docs: { description: { story: 'SafeShieldWidget analyzing with no security concerns' } } },
 }
+export const FreePlan: Story = {
+  args: { ...ChecksPassed.args, hasProFeatures: false },
+  parameters: { docs: { description: { story: 'A Safe without Safe Pro: the PRO tag and the locked Pro checks' } } },
+}
 // Malicious threat detected
 export const MaliciousThreat: Story = {
   args: {
@@ -499,5 +503,31 @@ export const BridgeDifferentSetup: Story = {
     docs: {
       description: { story: 'SafeShieldWidget when the Safe has other owners or threshold on the bridge target chain' },
     },
+  },
+}
+
+export const PolicyGuardPassed: Story = {
+  args: {
+    ...FullAnalysisBuilder.verifiedContract(contractAddress)
+      .recipient(RecipientAnalysisBuilder.knownRecipient(recipientAddress).build())
+      .threat(FullAnalysisBuilder.noThreat().build().threat)
+      .build(),
+    guardCheck: { isAllowed: true },
+  },
+  parameters: {
+    docs: { description: { story: "SafeShieldWidget when the account's policy guard lets the transaction through" } },
+  },
+}
+
+export const PolicyGuardRefused: Story = {
+  args: {
+    ...FullAnalysisBuilder.verifiedContract(contractAddress)
+      .recipient(RecipientAnalysisBuilder.knownRecipient(recipientAddress).build())
+      .threat(FullAnalysisBuilder.noThreat().build().threat)
+      .build(),
+    guardCheck: { blocked: { status: 'no-policy' }, isAllowed: false },
+  },
+  parameters: {
+    docs: { description: { story: "SafeShieldWidget when the account's policy guard refuses the transaction" } },
   },
 }

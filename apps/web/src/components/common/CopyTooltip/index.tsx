@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import React, { type ReactElement, type SyntheticEvent, useCallback, useState } from 'react'
+import { type ReactElement, type SyntheticEvent, useCallback, useState } from 'react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'
 import ConfirmCopyModal from './ConfirmCopyModal'
 

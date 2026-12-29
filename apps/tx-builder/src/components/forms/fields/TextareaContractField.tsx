@@ -1,5 +1,5 @@
 import TextContractField from './TextContractField'
-import { TextFieldInputProps } from './TextFieldInput'
+import type { TextFieldInputProps } from './TextFieldInput'
 
 const DEFAULT_ROWS = 4
 

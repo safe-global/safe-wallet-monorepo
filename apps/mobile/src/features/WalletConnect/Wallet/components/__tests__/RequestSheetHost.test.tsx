@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { act, fireEvent, waitFor } from '@testing-library/react-native'
 import { getAddress } from 'ethers'
 import { faker } from '@faker-js/faker'

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { TxSafeAppCard } from '@/src/components/transactions-list/Card/TxSafeAppCard'
 import { mockTransferWithInfo } from '@/src/tests/mocks'
-import { MultiSend } from '@safe-global/store/gateway/types'
+import type { MultiSend } from '@safe-global/store/gateway/types'
 
 const meta: Meta<typeof TxSafeAppCard> = {
   title: 'TransactionsList/TxSafeAppCard',

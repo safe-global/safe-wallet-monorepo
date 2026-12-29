@@ -1,7 +1,6 @@
-import React from 'react'
 import { Text, XStack } from 'tamagui'
-import { MultisigExecutionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { NormalizedSettingsChangeTransaction } from '@/src/features/ConfirmTx/components/ConfirmationView/types'
+import type { MultisigExecutionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { NormalizedSettingsChangeTransaction } from '@/src/features/ConfirmTx/components/ConfirmationView/types'
 import { InfoSheet } from '@/src/components/InfoSheet'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 

@@ -25,6 +25,7 @@ export const createMockContext = (overrides: Partial<ScanContext> = {}): ScanCon
   chainSupportsRecovery: true,
   chainSupportsHypernative: false,
   chainSupportsTransactionScanning: true,
+  chainSupportsRecipientAllowlist: false,
   isMultichain: false,
   multichainSignersConsistent: true,
   multichainDeviatingChains: [],

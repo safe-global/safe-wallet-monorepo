@@ -1,10 +1,9 @@
-import React from 'react'
 import { render, fireEvent, waitFor } from '@/src/tests/test-utils'
 import { ShareView } from './ShareView'
 import Share from 'react-native-share'
 import { useCopyAndDispatchToast } from '@/src/hooks/useCopyAndDispatchToast'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
-import { SafeInfo } from '@/src/types/address'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { SafeInfo } from '@/src/types/address'
 
 // Mock react-native-share
 jest.mock('react-native-share', () => ({

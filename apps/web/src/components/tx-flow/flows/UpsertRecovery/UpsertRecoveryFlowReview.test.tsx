@@ -1,6 +1,12 @@
 import type { ReactNode } from 'react'
-import { render } from '@/tests/test-utils'
+import type { JsonRpcProvider } from 'ethers'
+import { act, advanceClock, render, waitFor } from '@/tests/test-utils'
 import { faker } from '@faker-js/faker'
+import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
+import { setSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
+import { safeSDKCreating } from '@/tests/mocks/safeSDK'
+import { safeTxBuilder } from '@/tests/builders/safeTx'
+import { safeTxContextBuilder } from '@/tests/builders/safeTxContext'
 import { UpsertRecoveryFlowReview } from './UpsertRecoveryFlowReview'
 import { UpsertRecoveryFlowFields, type UpsertRecoveryFlowProps } from '.'
 import { DAY_IN_SECONDS } from './useRecoveryPeriods'
@@ -16,9 +22,15 @@ jest.mock('@/components/common/EthHashInfo', () => ({
   default: ({ address }: { address: string }) => <span>{address}</span>,
 }))
 
+const mockUseWeb3ReadOnly = jest.fn<JsonRpcProvider | undefined, []>()
 jest.mock('@/hooks/wallets/web3ReadOnly', () => ({
   __esModule: true,
-  useWeb3ReadOnly: () => undefined,
+  useWeb3ReadOnly: () => mockUseWeb3ReadOnly(),
+}))
+
+jest.mock('@/features/recovery/public/services/setup', () => ({
+  getRecoveryUpsertTransactions: () =>
+    Promise.resolve([{ to: faker.finance.ethereumAddress(), value: '0', data: '0x' }]),
 }))
 
 jest.mock('@/components/tx/ReviewTransactionV2', () => ({
@@ -26,7 +38,7 @@ jest.mock('@/components/tx/ReviewTransactionV2', () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
-const renderReview = (data: Partial<UpsertRecoveryFlowProps>) => {
+const renderReview = (data: Partial<UpsertRecoveryFlowProps>, safeTxContext = safeTxContextBuilder().build()) => {
   const context: TxFlowContextType<UpsertRecoveryFlowProps> = {
     ...initialContext,
     data: {
@@ -40,13 +52,19 @@ const renderReview = (data: Partial<UpsertRecoveryFlowProps>) => {
   }
 
   return render(
-    <TxFlowContext.Provider value={context as TxFlowContextType}>
-      <UpsertRecoveryFlowReview onSubmit={jest.fn()} />
-    </TxFlowContext.Provider>,
+    <SafeTxContext.Provider value={safeTxContext}>
+      <TxFlowContext.Provider value={context as TxFlowContextType}>
+        <UpsertRecoveryFlowReview onSubmit={jest.fn()} />
+      </TxFlowContext.Provider>
+    </SafeTxContext.Provider>,
   )
 }
 
 describe('UpsertRecoveryFlowReview', () => {
+  beforeEach(() => mockUseWeb3ReadOnly.mockReturnValue(undefined))
+
+  afterEach(() => act(() => setSafeSDK(undefined)))
+
   it('shows the trusted recoverer of a new setup and says it enables recovery', () => {
     const recoverer = faker.finance.ethereumAddress()
 
@@ -96,5 +114,18 @@ describe('UpsertRecoveryFlowReview', () => {
     const { queryByText } = renderReview({ expiry: '0' })
 
     expect(queryByText('Proposal expiry')).not.toBeInTheDocument()
+  })
+
+  it('builds the recovery setup once the Safe SDK is ready when the review opens before it', async () => {
+    mockUseWeb3ReadOnly.mockReturnValue({} as JsonRpcProvider)
+    const setupTx = safeTxBuilder().build()
+    const safeTxContext = safeTxContextBuilder().build()
+
+    renderReview({}, safeTxContext)
+    await advanceClock(1000)
+    act(() => setSafeSDK(safeSDKCreating(setupTx)))
+
+    await waitFor(() => expect(safeTxContext.setSafeTx).toHaveBeenCalledWith(setupTx))
+    expect(safeTxContext.setSafeTxError).not.toHaveBeenCalled()
   })
 })

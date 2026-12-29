@@ -29,7 +29,7 @@ import { isUserActiveAdmin } from '../../../../utils'
 import { useAppSelector } from '@/store'
 import { isAuthenticated } from '@/store/authSlice'
 import { useUsersGetWithWalletsV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/users'
-import { AdminOnlyWorkspaceTooltip } from '@safe-global/views/features/spaces/components/AdminOnlyWorkspaceTooltip'
+import { AdminOnlyWorkspaceTooltip } from '@safe-global/views/features/spaces/components/AdminOnlyWorkspaceTooltip/AdminOnlyWorkspaceTooltip'
 import { getDeterministicColor } from '@/utils/colors'
 import { maybePlural } from '@safe-global/utils/utils/formatters'
 import { useIsSafeProEnabled } from '@/hooks/useIsSafeProEnabled'
@@ -105,7 +105,9 @@ export const SpaceSelectorDropdown = ({
 
   const addSafeToSpace = async (targetSpace: SpaceItem) => {
     const success = await addToSpace(targetSpace.uuid)
-    if (success) setIsOpen(false)
+    if (success) {
+      setIsOpen(false)
+    }
   }
 
   const handleCreateSpace = () => {
@@ -260,7 +262,9 @@ const AddWorkspaceMenuItem = ({
     </DropdownMenuItem>
   )
 
-  if (!isAtSpacesLimit) return menuItem
+  if (!isAtSpacesLimit) {
+    return menuItem
+  }
 
   return (
     <Tooltip>

@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen } from '@/src/tests/test-utils'
 import { TokensContainer } from './Tokens.container'
 import { server } from '@/src/tests/server'

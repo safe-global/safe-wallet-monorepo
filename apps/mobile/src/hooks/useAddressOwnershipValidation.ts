@@ -10,7 +10,7 @@ import { useLazySafeOverviews } from '@/src/hooks/services/useLazySafeOverviews'
 import { makeSafeId } from '@/src/utils/formatters'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import logger from '@/src/utils/logger'
-import { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
+import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 
 export interface AddressValidationResult {
   isOwner: boolean

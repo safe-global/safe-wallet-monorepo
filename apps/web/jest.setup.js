@@ -146,7 +146,9 @@ beforeAll(() => {
 
 // Jest installs the fake clock once per file, so each test puts it back and resets it to the configured start
 beforeEach(() => {
-  if (!Object.prototype.hasOwnProperty.call(setTimeout, 'clock')) jest.useFakeTimers()
+  if (!Object.prototype.hasOwnProperty.call(setTimeout, 'clock')) {
+    jest.useFakeTimers()
+  }
   jest.setSystemTime(FAKE_CLOCK_START)
 })
 

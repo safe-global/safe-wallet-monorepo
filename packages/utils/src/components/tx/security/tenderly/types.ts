@@ -1,5 +1,5 @@
-import { UseSimulationReturn } from './useSimulation'
-import { SimulationStatus } from './utils'
+import type { UseSimulationReturn } from './useSimulation'
+import type { SimulationStatus } from './utils'
 
 export enum FETCH_STATUS {
   NOT_ASKED = 'NOT_ASKED',

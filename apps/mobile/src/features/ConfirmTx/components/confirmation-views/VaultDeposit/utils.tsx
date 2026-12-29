@@ -1,9 +1,8 @@
-import React from 'react'
 import { View, Text } from 'tamagui'
-import { VaultDepositTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { VaultDepositTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { formatPercentage } from '@safe-global/utils/utils/formatters'
 import { TokenAmount } from '@/src/components/TokenAmount'
-import { ListTableItem } from '../../ListTable'
+import type { ListTableItem } from '../../ListTable'
 import { Image } from 'expo-image'
 
 export const vaultTypeToLabel = {

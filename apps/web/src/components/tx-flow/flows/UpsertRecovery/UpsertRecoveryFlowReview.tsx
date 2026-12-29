@@ -9,6 +9,7 @@ import InfoIcon from '@safe-global/views/assets/images/notifications/info.svg'
 import { getRecoveryUpsertTransactions } from '@/features/recovery/public/services/setup'
 import { useWeb3ReadOnly } from '@/hooks/wallets/web3ReadOnly'
 import { createMultiSendCallOnlyTx, createTx } from '@/services/tx/tx-sender/create'
+import { useSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 import { TOOLTIP_TITLES } from '@safe-global/views/components/tx-flow/common/constants'
 import type { UpsertRecoveryFlowProps } from '.'
 import { getDetailedPeriod } from '@safe-global/utils/utils/date'
@@ -22,11 +23,12 @@ export function UpsertRecoveryFlowReview({ children, ...props }: ReviewTransacti
   const web3ReadOnly = useWeb3ReadOnly()
   const { safe, safeAddress } = useSafeInfo()
   const { setSafeTx, setSafeTxError } = useContext(SafeTxContext)
+  const safeSDK = useSafeSDK()
 
   const { data } = useContext<TxFlowContextType<UpsertRecoveryFlowProps>>(TxFlowContext)
 
   useEffect(() => {
-    if (!web3ReadOnly || !data) {
+    if (!web3ReadOnly || !data || !safeSDK) {
       return
     }
 
@@ -41,7 +43,7 @@ export function UpsertRecoveryFlowReview({ children, ...props }: ReviewTransacti
       })
       .then(setSafeTx)
       .catch(setSafeTxError)
-  }, [data, safe.chainId, safeAddress, setSafeTx, setSafeTxError, web3ReadOnly])
+  }, [data, safe.chainId, safeAddress, safeSDK, setSafeTx, setSafeTxError, web3ReadOnly])
 
   const isEdit = !!data?.moduleAddress
 

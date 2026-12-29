@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen } from '@testing-library/react-native'
 import { TamaguiProvider } from 'tamagui'
 import config from '@/src/theme/tamagui.config'

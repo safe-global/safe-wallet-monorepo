@@ -1,6 +1,6 @@
 import React from 'react'
 import { Text, XStack, YStack } from 'tamagui'
-import { BlockaidModuleResponse } from '@safe-global/utils/services/security/modules/BlockaidModule'
+import type { BlockaidModuleResponse } from '@safe-global/utils/services/security/modules/BlockaidModule'
 import { CircleSnail } from 'react-native-progress'
 import { InfoSheet } from '@/src/components/InfoSheet'
 import { PoweredByBlockaid } from '../PoweredByBlockaid'
@@ -82,7 +82,7 @@ export const BlockaidBalanceChanges = ({ blockaidResponse, fetchStatusLoading }:
         </InfoSheet>
       </XStack>
       {fetchStatusLoading ? (
-        <XStack gap={'$2'}>
+        <XStack gap="$2">
           <CircleSnail size={16} borderWidth={0} thickness={1} />
           <Text>Checking balance with Blockaid...</Text>
         </XStack>

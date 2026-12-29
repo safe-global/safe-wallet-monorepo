@@ -1,12 +1,12 @@
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 import { Logo } from '@/src/components/Logo'
-import { TransferTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { TransferTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 import { ellipsis } from '@/src/utils/formatters'
 import { Text, View } from 'tamagui'
-import { Address } from '@/src/types/address'
+import type { Address } from '@/src/types/address'
 import { Identicon } from '@/src/components/Identicon'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { TouchableOpacity } from 'react-native'
 

@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
 import { Interface, JsonRpcProvider } from 'ethers'
 import { FEATURES } from '@safe-global/utils/utils/chains'
-import { renderWithUserEvent, waitFor } from '@/tests/test-utils'
+import { act, renderWithUserEvent, waitFor } from '@/tests/test-utils'
+import { setSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
+import { safeSDKCreating } from '@/tests/mocks/safeSDK'
 import { mockHasFeature } from '@/tests/mocks/hooks'
 import { safeTxBuilder } from '@/tests/builders/safeTx'
 import { safeTxContextBuilder } from '@/tests/builders/safeTxContext'
@@ -67,6 +69,8 @@ describe('CancelRecoveryFlowReview', () => {
     mockCreateTx.mockResolvedValue(builtTx)
   })
 
+  afterEach(() => act(() => setSafeSDK(undefined)))
+
   it('explains that the signers stay and that the recovery proposal is cancelled', async () => {
     const { findByText, getByText } = renderReview(seedRecoveryScenario('waiting'))
 
@@ -89,6 +93,7 @@ describe('CancelRecoveryFlowReview', () => {
 
   it('skips the proposal by moving the Delay modifier nonce past it', async () => {
     const recovery = seedRecoveryScenario('waiting')
+    setSafeSDK(safeSDKCreating(builtTx))
 
     const { context } = renderReview(recovery)
 
@@ -103,6 +108,7 @@ describe('CancelRecoveryFlowReview', () => {
   it('reports an error when the cancellation cannot be built', async () => {
     const error = new Error('Cannot build transaction')
     mockCreateTx.mockRejectedValue(error)
+    setSafeSDK(safeSDKCreating(builtTx))
 
     const { context } = renderReview(seedRecoveryScenario('waiting'))
 
@@ -112,6 +118,7 @@ describe('CancelRecoveryFlowReview', () => {
 
   it('builds no transaction while there is no RPC provider', async () => {
     jest.mocked(useWeb3ReadOnly).mockReturnValue(undefined)
+    setSafeSDK(safeSDKCreating(builtTx))
 
     const { findByText } = renderReview(seedRecoveryScenario('waiting'))
 

@@ -1,4 +1,3 @@
-import React from 'react'
 import { render } from '@/src/tests/test-utils'
 import { ChainItems } from './ChainItems'
 import { createMockChain } from '@safe-global/test'

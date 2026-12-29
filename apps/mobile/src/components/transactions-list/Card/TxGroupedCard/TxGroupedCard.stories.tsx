@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { mockERC20Transfer, mockListItemByType, mockNFTTransfer } from '@/src/tests/mocks'
-import { TransactionItem } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { TransactionItem } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { TransactionListItemType, TransactionStatus } from '@safe-global/store/gateway/types'
 import { TxGroupedCard } from '.'
 

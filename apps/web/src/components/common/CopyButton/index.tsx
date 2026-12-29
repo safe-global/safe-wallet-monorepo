@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import React, { type ReactElement, useCallback, useEffect, useRef, useState } from 'react'
+import { type ReactElement, useCallback, useEffect, useRef, useState } from 'react'
 import { Check } from 'lucide-react'
 import CopyIcon from '@/public/images/common/copy.svg'
 import { Button } from '@safe-global/views/components/ui/button'

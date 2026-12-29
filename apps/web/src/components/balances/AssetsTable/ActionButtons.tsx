@@ -1,4 +1,4 @@
-import React, { type ReactElement } from 'react'
+import { type ReactElement } from 'react'
 import { Checkbox } from '@safe-global/views/components/ui/checkbox'
 import SendButton from './SendButton'
 import { SWAP_LABELS } from '@/services/analytics/events/swaps'

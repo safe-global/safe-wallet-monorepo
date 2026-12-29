@@ -1,22 +1,22 @@
 import { useLocalSearchParams, useNavigation } from 'expo-router'
-import { CommonActions } from '@react-navigation/native'
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { makeSafeId } from '@/src/utils/formatters'
 import { useAppDispatch, useAppSelector } from '@/src/store/hooks'
 import { selectAllChainsIds } from '@/src/store/chains'
 import { useSafeOverviewsQuery } from '@/src/hooks/services/useSafeOverviewsQuery'
 import { addSafe } from '@/src/store/safesSlice'
 import { setActiveSafe } from '@/src/store/activeSafeSlice'
-import { Address } from '@/src/types/address'
-import { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
+import type { Address } from '@/src/types/address'
+import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import { groupSigners } from '@/src/features/Signers/hooks/useSignersGroupService'
 import { selectSigners } from '@/src/store/signersSlice'
-import { SignerSection } from '@/src/features/Signers/components/SignersList/SignersList'
+import type { SignerSection } from '@/src/features/Signers/components/SignersList/SignersList'
 import { extractSignersFromSafes } from '@/src/features/ImportReadOnly/helpers/safes'
 import { AddSignersFormView } from '@/src/features/ImportReadOnly/components/AddSignersFormView'
 import { upsertContact } from '@/src/store/addressBookSlice'
 import { selectCurrency } from '@/src/store/settingsSlice'
 import { clearPendingSafe } from '@/src/store/signerImportFlowSlice'
+import { resetNavigation } from '@/src/navigation/resetNavigation'
 
 export const AddSignersFormContainer = () => {
   const params = useLocalSearchParams<{ safeAddress: string; safeName: string }>()
@@ -60,11 +60,7 @@ export const AddSignersFormContainer = () => {
     )
     dispatch(clearPendingSafe())
 
-    navigation.dispatch(
-      CommonActions.reset({
-        routes: [{ key: '(tabs)', name: '(tabs)' }],
-      }),
-    )
+    resetNavigation(navigation, [{ name: '(tabs)' }])
   }
 
   return (

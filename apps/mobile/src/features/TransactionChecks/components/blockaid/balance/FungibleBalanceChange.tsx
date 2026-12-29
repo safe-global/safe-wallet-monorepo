@@ -10,7 +10,6 @@ import { Text, View, XStack } from 'tamagui'
 import { Logo } from '@/src/components/Logo'
 import { Badge } from '@/src/components/Badge'
 import { formatAmount } from '@safe-global/utils/utils/formatNumber'
-import React from 'react'
 
 export const FungibleBalanceChange = ({
   change,
@@ -32,7 +31,7 @@ export const FungibleBalanceChange = ({
 
   return (
     <XStack alignItems="center" gap="$2">
-      <Logo size={'$5'} logoUri={logoUri} imageBackground="$background" />
+      <Logo size="$5" logoUri={logoUri} imageBackground="$background" />
       <Text fontSize={14} fontWeight="700" marginLeft="$1">
         {asset.symbol}
       </Text>

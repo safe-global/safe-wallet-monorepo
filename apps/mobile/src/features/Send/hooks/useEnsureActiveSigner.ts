@@ -3,8 +3,9 @@ import { useAppDispatch, useAppSelector } from '@/src/store/hooks'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
 import { selectActiveSigner, setActiveSigner } from '@/src/store/activeSignerSlice'
 import { selectSafeInfo } from '@/src/store/safesSlice'
-import { selectSigners, Signer } from '@/src/store/signersSlice'
-import { RootState } from '@/src/store'
+import type { Signer } from '@/src/store/signersSlice'
+import { selectSigners } from '@/src/store/signersSlice'
+import type { RootState } from '@/src/store'
 
 function resolveActiveSigner(current: Signer | undefined, available: Signer[]): Signer | undefined {
   if (available.length === 0 || current === undefined) {

@@ -1,4 +1,4 @@
-import { ValidateResult } from 'react-hook-form'
+import type { ValidateResult } from 'react-hook-form'
 import { parseEther } from 'ethers'
 import {
   NATIVE_AMOUNT_FIELD_TYPE,

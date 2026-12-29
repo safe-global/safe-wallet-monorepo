@@ -1,6 +1,7 @@
-import { createSelector, createSlice, PayloadAction } from '@reduxjs/toolkit'
-import { RootState } from '.'
-import { Address, SignerInfo } from '../types/address'
+import type { PayloadAction } from '@reduxjs/toolkit'
+import { createSelector, createSlice } from '@reduxjs/toolkit'
+import type { RootState } from '.'
+import type { Address, SignerInfo } from '../types/address'
 import { removeSigner } from '@/src/store/signersSlice'
 
 type ActiveSignerState = Record<Address, SignerInfo>

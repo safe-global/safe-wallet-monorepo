@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import { useEffect } from 'react'
 import { View, YStack } from 'tamagui'
 import { useLocalSearchParams, router } from 'expo-router'
 import { useTransactionData } from '@/src/features/ConfirmTx/hooks/useTransactionData'

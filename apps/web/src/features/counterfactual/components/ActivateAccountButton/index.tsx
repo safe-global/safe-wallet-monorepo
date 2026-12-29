@@ -1,7 +1,7 @@
 import { OVERVIEW_EVENTS } from '@/services/analytics/events/overview'
 import Track from '@/components/common/Track'
 import dynamic from '@/utils/dynamic'
-import React, { useContext } from 'react'
+import { useContext } from 'react'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Spinner } from '@safe-global/views/components/ui/spinner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@safe-global/views/components/ui/tooltip'

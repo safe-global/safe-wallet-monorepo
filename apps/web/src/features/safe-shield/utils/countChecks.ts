@@ -22,6 +22,7 @@ export const countChecks = ({
   isContractCall = false,
   isOffchainMessage = false,
   safenet = { shown: false, passed: false },
+  guard = { shown: false, passed: false },
 }: {
   threat?: ThreatAnalysisResults
   recipient?: RecipientAnalysisResults
@@ -35,6 +36,8 @@ export const countChecks = ({
   isContractCall?: boolean
   isOffchainMessage?: boolean
   safenet?: { shown: boolean; passed: boolean }
+  /** The policy guard's row, once the guard has given a verdict that the widget shows. */
+  guard?: { shown: boolean; passed: boolean }
 }): ChecksCount => {
   const isOk = (status: { severity: Severity } | undefined) => status?.severity === Severity.OK
   const checks: Array<{ shown: boolean; passed: boolean }> = [
@@ -53,6 +56,7 @@ export const countChecks = ({
     },
     { shown: hasSimulation && !isOffchainMessage, passed: hasSimulation && isSimulationSuccess },
     safenet,
+    guard,
   ]
   const shown = checks.filter((check) => check.shown)
   return { total: shown.length, passed: shown.filter((check) => check.passed).length }

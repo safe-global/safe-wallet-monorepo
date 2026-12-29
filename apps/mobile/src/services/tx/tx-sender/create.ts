@@ -1,12 +1,12 @@
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { fetchTransactionDetails } from '@/src/services/tx/fetchTransactionDetails'
 import extractTxInfo from '@/src/services/tx/extractTx'
 import { createConnectedWallet } from '../../web3'
-import { SafeInfo } from '@/src/types/address'
+import type { SafeInfo } from '@/src/types/address'
 import type { SafeTransaction, SafeTransactionDataPartial } from '@safe-global/types-kit'
 import { toSafeSignature } from '@safe-global/utils/utils/safeTransaction'
 import { getSafeSDK } from '@/src/hooks/coreSDK/safeCoreSDK'
-import { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 interface CreateTxParams {
   activeSafe: SafeInfo

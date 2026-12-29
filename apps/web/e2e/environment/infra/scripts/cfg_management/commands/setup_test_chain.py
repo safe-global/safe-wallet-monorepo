@@ -1,16 +1,16 @@
 """Configures a forked chain in the config service; docker-compose.test.yml mounts it there."""
 
 import io
-import json
 import os
-from pathlib import Path
 
 from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand, CommandError
 from PIL import Image
 
-from chains.models import Chain, Feature, GasPrice, Service, Wallet
+from chains.models import Chain, Feature, GasPrice, GasToken, Service, Wallet
 from safe_apps.models import SafeApp
+
+from ..fork_features import fork_features
 
 
 def create_placeholder_image(color: str = "#B8AAF8") -> ContentFile:
@@ -21,11 +21,11 @@ def create_placeholder_image(color: str = "#B8AAF8") -> ContentFile:
     return ContentFile(buffer.getvalue(), name="currency_logo.png")
 
 
-# The flags each forked chain gets; apps/web/config/remote-config.test.ts checks the file.
-# QUEUE_SERVICE is on because CGW runs with FF_SAFE_QUEUE_SERVICE and the wallet must sign for it.
-# SECURITY_HUB is off because it stalls transaction signing in the local stack.
-FEATURES_FILE = Path(__file__).resolve().parent.parent / "test-chain-features.json"
-DEFAULT_FEATURES = json.loads(FEATURES_FILE.read_text())["on"]
+# The ERC-20s that pay the gas of Pay from Safe, per forked chain; the fee service mock prices them.
+# Sepolia: Circle's USDC, which the journeys seed with `seedTokenBalance`.
+GAS_TOKENS = {
+    11155111: [("0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238", "USDC")],
+}
 
 DEFAULT_WALLETS = [
     "coinbase",
@@ -162,6 +162,7 @@ class Command(BaseCommand):
         self.stdout.write(f"  TXS URL: {txs_url}")
         chain = self._setup_chain(chain_id, chain_defaults(chain_id, chain_name, rpc_url, txs_url))
         self._clear_gas_price(chain)
+        self._setup_gas_tokens(chain)
         self._setup_features(chain)
         self._setup_wallets(chain)
         self._setup_safe_apps(chain)
@@ -191,10 +192,16 @@ class Command(BaseCommand):
         deleted, _ = GasPrice.objects.filter(chain=chain).delete()
         self.stdout.write(f"  Removed {deleted} GasPrice rows for chain {chain.id}")
 
+    def _setup_gas_tokens(self, chain: Chain):
+        tokens = GAS_TOKENS.get(chain.id, [])
+        for address, symbol in tokens:
+            token, _ = GasToken.objects.update_or_create(address=address, defaults={"symbol": symbol})
+            token.chains.add(chain)
+        self.stdout.write(f"  Listed {len(tokens)} gas tokens for chain {chain.id}")
+
     def _setup_features(self, chain: Chain):
-        """Enable exactly the default features plus TEST_CHAIN_EXTRA_FEATURES for the chain."""
-        extra = [key for key in os.environ.get("TEST_CHAIN_EXTRA_FEATURES", "").split(",") if key]
-        features = DEFAULT_FEATURES + extra
+        """Enable exactly the fork features for the chain."""
+        features = fork_features(os.environ)
         for feature in Feature.objects.filter(chains=chain).exclude(key__in=features):
             feature.chains.remove(chain)
         services = [

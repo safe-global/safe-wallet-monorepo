@@ -1,8 +1,8 @@
-import { HeaderBackButton } from '@react-navigation/elements'
-import { type NativeStackHeaderLeftProps } from '@react-navigation/native-stack'
+import { HeaderBackButton } from 'expo-router/react-navigation'
+import { type NativeStackHeaderLeftProps } from 'expo-router'
 import { View } from 'tamagui'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
-import { IconName } from '@/src/types/iconTypes'
+import type { IconName } from '@/src/types/iconTypes'
 
 export const getDefaultScreenOptions = (goBack: () => void) => {
   return {
@@ -31,23 +31,23 @@ export const HeaderLeft = ({
     <HeaderBackButton
       {...props}
       style={{ marginLeft: 0 }}
-      testID={'go-back'}
+      testID="go-back"
       onPress={goBack}
       backImage={() => {
         return (
           <View
-            backgroundColor={'$backgroundSkeleton'}
-            alignItems={'center'}
-            justifyContent={'center'}
+            backgroundColor="$backgroundSkeleton"
+            alignItems="center"
+            justifyContent="center"
             borderRadius={200}
             height={40}
             width={40}
           >
-            <SafeFontIcon name={icon} size={24} color={'$color'} />
+            <SafeFontIcon name={icon} size={24} color="$color" />
           </View>
         )
       }}
-      displayMode={'minimal'}
+      displayMode="minimal"
     />
   )
 }

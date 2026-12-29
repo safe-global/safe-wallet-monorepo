@@ -1,3 +1,4 @@
+import { skipToken } from '@reduxjs/toolkit/query'
 import type { ReactElement } from 'react'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
@@ -8,12 +9,11 @@ import SafeBandTitle, {
 import type { ChainInfo } from '@safe-global/views/features/spaces/types'
 import { useSafeNameResolver } from '@/hooks/useAllAddressBooks'
 import { useSafeDisplayName } from '@/hooks/useSafeDisplayName'
-import { useAppSelector } from '@/store'
 import { useGetMultipleSafeOverviewsQuery } from '@/store/api/gateway'
-import { selectCurrency } from '@/store/settingsSlice'
 import type { SpaceQueueSection } from '../../../../hooks/useSpaceQueue'
 import { useSignerWallets } from '../../../../hooks/useSignerWallets'
 import { getNextNonce, getSafeBandDetails, getSectionRows } from '../../utils'
+import useCurrency from '@/hooks/useCurrency'
 
 type SafeTitleProps = {
   section: SpaceQueueSection
@@ -35,11 +35,12 @@ const SafeCardContent = ({
   name: string
 }) => {
   const { safeAddress } = section
-  const currency = useAppSelector(selectCurrency)
-  const { currentData: overviews } = useGetMultipleSafeOverviewsQuery({
-    safes: section.chains.map(({ chainId }) => ({ chainId, address: safeAddress })),
-    currency,
-  })
+  const currency = useCurrency()
+  const { currentData: overviews } = useGetMultipleSafeOverviewsQuery(
+    currency
+      ? { safes: section.chains.map(({ chainId }) => ({ chainId, address: safeAddress })), currency }
+      : skipToken,
+  )
   const wallets = useSignerWallets()
   const resolveName = useSafeNameResolver()
 

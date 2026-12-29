@@ -1,5 +1,6 @@
 import styled from 'styled-components'
-import TextFieldInput, { TextFieldInputProps } from './TextFieldInput'
+import type { TextFieldInputProps } from './TextFieldInput'
+import TextFieldInput from './TextFieldInput'
 
 type TextContractFieldTypes = TextFieldInputProps & {
   networkPrefix?: undefined | string

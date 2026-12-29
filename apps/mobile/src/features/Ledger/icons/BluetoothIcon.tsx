@@ -1,4 +1,3 @@
-import React from 'react'
 import Svg, { Path, Rect, Defs, LinearGradient, Stop } from 'react-native-svg'
 
 export const BluetoothIcon = () => (

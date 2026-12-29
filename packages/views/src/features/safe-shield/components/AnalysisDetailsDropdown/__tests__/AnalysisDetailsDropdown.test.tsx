@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { render, screen, renderWithUserEvent } from '@/tests/test-utils'
 import { AnalysisDetailsDropdown } from '../AnalysisDetailsDropdown'
 

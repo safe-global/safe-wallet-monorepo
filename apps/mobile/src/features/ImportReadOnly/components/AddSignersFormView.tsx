@@ -1,4 +1,3 @@
-import React from 'react'
 import { SafeButton } from '@/src/components/SafeButton'
 import { SignersList } from '@/src/features/Signers/components/SignersList'
 import { type SignerSection } from '@/src/features/Signers/components/SignersList/SignersList'
@@ -24,13 +23,13 @@ export const AddSignersFormView = ({
   return (
     <>
       <SignersList
-        navbarTitle={'Import your signers to unlock account'}
+        navbarTitle="Import your signers to unlock account"
         isFetching={isFetching}
         hasLocalSigners={!!signersGroupedBySection.imported?.data.length}
         signersGroup={signersSections}
       />
-      <View paddingTop={'$2'} paddingBottom={bottom + getTokenValue(Platform.OS === 'ios' ? '$0' : '$4')}>
-        <SafeButton onPress={onPress} testID={'continue-button'}>
+      <View paddingTop="$2" paddingBottom={bottom + getTokenValue(Platform.OS === 'ios' ? '$0' : '$4')}>
+        <SafeButton onPress={onPress} testID="continue-button">
           Continue
         </SafeButton>
       </View>

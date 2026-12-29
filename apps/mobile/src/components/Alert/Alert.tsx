@@ -1,7 +1,9 @@
-import { View, Text, Theme, GetThemeValueForKey } from 'tamagui'
-import React, { type ReactElement } from 'react'
+import type { GetThemeValueForKey } from 'tamagui'
+import { View, Text, Theme } from 'tamagui'
+import type React from 'react'
+import { type ReactElement } from 'react'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon/SafeFontIcon'
-import { IconName } from '@/src/types/iconTypes'
+import type { IconName } from '@/src/types/iconTypes'
 import { TouchableOpacity } from 'react-native'
 
 export type AlertType = 'error' | 'warning' | 'info' | 'success'
@@ -23,21 +25,21 @@ interface AlertProps {
 }
 
 const icons = {
-  error: <SafeFontIcon testID="error-icon" name={'alert'} />,
+  error: <SafeFontIcon testID="error-icon" name="alert" />,
   warning: (
     <View
       display="flex"
       alignItems="center"
       justifyContent="center"
       padding="$1"
-      borderRadius={'$10'}
+      borderRadius="$10"
       backgroundColor="#FF8C00"
     >
-      <SafeFontIcon testID="warning-icon" name={'alert'} color={'$colorContrast'} size={16} />
+      <SafeFontIcon testID="warning-icon" name="alert" color="$colorContrast" size={16} />
     </View>
   ),
-  info: <SafeFontIcon testID="info-icon" name={'info'} />,
-  success: <SafeFontIcon testID="success-icon" name={'check'} />,
+  info: <SafeFontIcon testID="info-icon" name="info" />,
+  success: <SafeFontIcon testID="success-icon" name="check" />,
 }
 
 const getAlertIcon = (type: AlertType, iconName?: IconName, displayIcon?: boolean): ReactElement | null => {
@@ -103,15 +105,15 @@ export const Alert = ({
             backgroundColor="$background"
             paddingVertical="$2"
             paddingHorizontal="$4"
-            borderRadius={'$2'}
+            borderRadius="$2"
             collapsableChildren={false}
           >
             {startIcon ? <View testID="alert-start-icon">{startIcon}</View> : Icon}
 
-            <View gap={'$1'} flexShrink={1} paddingVertical={info ? '$2' : undefined}>
+            <View gap="$1" flexShrink={1} paddingVertical={info ? '$2' : undefined}>
               {typeof message === 'string' ? <AlertTitleStyled message={message} /> : message}
               {info && typeof info === 'string' ? (
-                <Text fontSize={'$3'} fontFamily={'$body'}>
+                <Text fontSize="$3" fontFamily="$body">
                   {info}
                 </Text>
               ) : (
@@ -130,7 +132,7 @@ export const Alert = ({
 export const AlertTitleStyled = ({ message }: { message: string }) => {
   if (typeof message === 'string') {
     return (
-      <Text fontSize={'$4'} fontWeight={'600'} fontFamily={'$body'}>
+      <Text fontSize="$4" fontWeight="600" fontFamily="$body">
         {message}
       </Text>
     )

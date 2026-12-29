@@ -1,5 +1,4 @@
 import { Loader } from '@/src/components/Loader'
-import React from 'react'
 import { View } from 'tamagui'
 
 export function LoadingTx() {

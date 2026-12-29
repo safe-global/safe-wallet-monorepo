@@ -1,5 +1,3 @@
-import React from 'react'
-
 import { Badge } from '@/src/components/Badge'
 import { SafeButton } from '@/src/components/SafeButton'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
@@ -40,7 +38,7 @@ export function ImportSuccess() {
   }
 
   return (
-    <View flex={1} justifyContent="space-between" testID={'import-success'}>
+    <View flex={1} justifyContent="space-between" testID="import-success">
       <AbsoluteLinearGradient />
 
       <View flex={1}>
@@ -75,7 +73,7 @@ export function ImportSuccess() {
       </View>
 
       <View paddingHorizontal="$4">
-        <SafeButton onPress={handleDonePress} testID={'import-success-continue'}>
+        <SafeButton onPress={handleDonePress} testID="import-success-continue">
           Done
         </SafeButton>
       </View>

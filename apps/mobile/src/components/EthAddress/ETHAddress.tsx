@@ -1,8 +1,9 @@
-import { Address } from '@/src/types/address'
+import type { Address } from '@/src/types/address'
 import { shortenAddress } from '@/src/utils/formatters'
-import { GetThemeValueForKey, Text, type TextProps, View } from 'tamagui'
+import type { GetThemeValueForKey } from 'tamagui'
+import { Text, type TextProps, View } from 'tamagui'
 import { CopyButton } from '@/src/components/CopyButton'
-import { OpaqueColorValue } from 'react-native'
+import type { OpaqueColorValue } from 'react-native'
 
 type Props = {
   address: Address
@@ -15,8 +16,8 @@ type Props = {
 }
 export const EthAddress = ({ address, copy, textProps, copyProps }: Props) => {
   return (
-    <View gap={'$1'} flexDirection={'row'} alignItems={'center'}>
-      <Text color={'$color'} {...textProps}>
+    <View gap="$1" flexDirection="row" alignItems="center">
+      <Text color="$color" {...textProps}>
         {shortenAddress(address)}
       </Text>
       {copy && (

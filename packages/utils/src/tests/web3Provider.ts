@@ -1,4 +1,5 @@
-import { JsonRpcProvider, id, AbiCoder, Network, Interface } from 'ethers'
+import type { JsonRpcProvider } from 'ethers'
+import { id, AbiCoder, Network, Interface } from 'ethers'
 import { MULTICALL_ABI } from '../utils/multicall'
 import { sameAddress } from '../utils/addresses'
 
@@ -24,7 +25,6 @@ const MULTI_CALL_INTERFACE = new Interface(MULTICALL_ABI)
  * }]
  * ```
  * @param resolveName mock ens resolveName implementation
- * @param chainId mock chainId
  * @returns web3provider jest spy
  */
 export const createMockWeb3Provider = (

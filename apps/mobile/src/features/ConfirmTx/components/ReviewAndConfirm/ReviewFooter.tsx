@@ -1,9 +1,8 @@
-import React from 'react'
 import { View } from 'tamagui'
 import { SafeButton } from '@/src/components/SafeButton'
 import { SelectSigner } from '@/src/components/SelectSigner'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Address } from '@/src/types/address'
+import type { Address } from '@/src/types/address'
 import type { Signer } from '@/src/store/signersSlice'
 import { WalletConnectGate } from '@/src/features/WalletConnect/Signer/components/WalletConnectGate'
 

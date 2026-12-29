@@ -1,6 +1,6 @@
 // useScrollableHeader.ts
 import { useEffect } from 'react'
-import { NativeSyntheticEvent, NativeScrollEvent } from 'react-native'
+import type { NativeSyntheticEvent, NativeScrollEvent } from 'react-native'
 import { useNavigation } from 'expo-router'
 import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated'
 
@@ -16,9 +16,6 @@ interface UseScrollableHeaderProps {
  * If one tries to pass a component as a header title, the LargeHeaderTitle will not work.
  *
  * This hook is a workaround to use a custom component as a header title and update the opacity of the header dynamically.
- *
- * @param children
- * @param scrollYThreshold
  */
 export const useScrollableHeader = ({ children, alwaysVisible, scrollYThreshold = 37 }: UseScrollableHeaderProps) => {
   const navigation = useNavigation()

@@ -7,6 +7,9 @@ import { proposeToQueue } from './gateway.mjs'
 import { waitUntil } from './indexing.mjs'
 import { localProvider, sendAndConfirm } from './provider.mjs'
 
+/** The ETH each seeded Safe is funded with */
+export const SAFE_FUNDING_ETH = '1'
+
 /** Fresh wallets for the four test owners. Alice proposes and deploys, and the wallet starts connected as her. */
 export function createOwners() {
   const [alice, bob, carol, dave] = Array.from({ length: 4 }, () => Wallet.createRandom())
@@ -15,7 +18,9 @@ export function createOwners() {
 
 /** Scenario environment for a forked chain; Sepolia is the default stack itself. */
 export function onChain(env, chainId) {
-  if (Number(chainId) === SEPOLIA) return env
+  if (Number(chainId) === SEPOLIA) {
+    return env
+  }
   const chain = env.SAFE_E2E_CHAINS?.[chainId]
   if (!chain) {
     throw new Error(`Chain ${chainId} is not running; start it with test_env.py up --chain ${chainProfiles[chainId]}`)
@@ -32,7 +37,9 @@ export function onChain(env, chainId) {
 async function assertForkChain(provider, env) {
   const chainId = (await provider.getNetwork()).chainId
   const expected = BigInt(env.SAFE_CHAIN_ID ?? SEPOLIA)
-  if (chainId !== expected) throw new Error(`Expected the fork of chain ${expected}, found ${chainId}`)
+  if (chainId !== expected) {
+    throw new Error(`Expected the fork of chain ${expected}, found ${chainId}`)
+  }
   return chainId
 }
 
@@ -44,7 +51,9 @@ const safeToL2Setup = new Interface(['function setupToL2(address l2Singleton)'])
 function multichainSetup(safeVersion) {
   const l2Singleton = getSafeL2SingletonDeployment({ version: safeVersion })?.deployments.canonical?.address
   const setup = getSafeToL2SetupDeployment({ version: safeVersion })?.deployments.canonical?.address
-  if (!l2Singleton || !setup) throw new Error(`No canonical SafeToL2Setup deployment for Safe ${safeVersion}`)
+  if (!l2Singleton || !setup) {
+    throw new Error(`No canonical SafeToL2Setup deployment for Safe ${safeVersion}`)
+  }
   return { to: setup, data: safeToL2Setup.encodeFunctionData('setupToL2', [l2Singleton]) }
 }
 
@@ -69,7 +78,7 @@ async function deploySafe(
   const safeAddress = await predicted.getAddress()
   const deployer = new NonceManager(signer)
   await sendAndConfirm(deployer, await predicted.createSafeDeploymentTransaction())
-  await sendAndConfirm(deployer, { to: safeAddress, value: parseEther('1') })
+  await sendAndConfirm(deployer, { to: safeAddress, value: parseEther(SAFE_FUNDING_ETH) })
   return safeAddress
 }
 
@@ -95,7 +104,9 @@ export async function createSafe(env, owners, options = {}) {
       multichain,
     })
     const path = `${env.SAFE_CGW_BASE_URL}/v1/chains/${chainId}/safes/${safeAddress}`
-    if (waitForIndexing) await waitUntil(env, path, (safe) => safe.threshold === threshold && safe.nonce === 0)
+    if (waitForIndexing) {
+      await waitUntil(env, path, (safe) => safe.threshold === threshold && safe.nonce === 0)
+    }
     const safe = await Safe.init({ provider: env.SAFE_RPC_URL, signer: signer.privateKey, safeAddress })
     return { env, provider, safe, path, safeAddress, signer, chainId }
   } catch (error) {
@@ -145,8 +156,12 @@ export async function executeTransaction(context, transaction, { waitForIndexing
   const signed = await context.safe.signTransaction(transaction)
   const execution = await context.safe.executeTransaction(signed)
   const receipt = await context.provider.waitForTransaction(execution.hash, 1, 60_000)
-  if (receipt?.status !== 1) throw new Error('Scenario transaction execution failed')
-  if (!waitForIndexing) return
+  if (receipt?.status !== 1) {
+    throw new Error('Scenario transaction execution failed')
+  }
+  if (!waitForIndexing) {
+    return
+  }
   await waitUntil(context.env, `${context.path}/transactions/history`, (history) =>
     JSON.stringify(history).includes(execution.hash),
   )

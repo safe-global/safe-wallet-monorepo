@@ -1,6 +1,6 @@
 import { getTransactionType } from './transactions'
 import { ETxType } from '../types/txType'
-import {
+import type {
   NativeStakingDepositTransactionInfo,
   NativeStakingValidatorsExitTransactionInfo,
   VaultDepositTransactionInfo,

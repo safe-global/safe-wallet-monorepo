@@ -1,4 +1,3 @@
-import React from 'react'
 import type { DiscoveredDevice } from '@ledgerhq/device-management-kit'
 import { LedgerConnect } from '@/src/features/Ledger/components/LedgerConnect'
 

@@ -1,4 +1,3 @@
-import React from 'react'
 import { render, screen, fireEvent } from '@/src/tests/test-utils'
 import { NetworksSheetFooter } from '../NetworksSheetFooter'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'

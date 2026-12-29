@@ -1,4 +1,4 @@
-import { ValidateResult } from 'react-hook-form'
+import type { ValidateResult } from 'react-hook-form'
 import { AbiCoder } from 'ethers'
 
 import { parseInputValue } from '../../../utils'

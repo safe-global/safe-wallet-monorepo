@@ -9,6 +9,8 @@ import * as balancesQueries from '@safe-global/store/gateway/AUTO_GENERATED/bala
 import { TOKEN_LISTS } from '@/store/settingsSlice'
 import * as useChains from '@/hooks/useChains'
 
+jest.mock('@/hooks/useCurrency')
+
 const safeAddress = toBeHex('0x1234', 20)
 
 const mockBalanceEUR = {

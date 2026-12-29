@@ -17,8 +17,6 @@ type UseThreatAnalysisHypernativeBatchProps = {
 
 /**
  * Context object for tracking the fetch operation
- * @property safeAddress - The Safe address
- * @property authToken - The authentication token
  */
 type FetchContext = { safeAddress: string; authToken?: string }
 
@@ -28,10 +26,14 @@ type FetchContext = { safeAddress: string; authToken?: string }
  * @returns The Safe transaction hash or null if not found
  */
 const extractSafeTxHashFromItem = (item: QueuedItemPage['results'][number]): `0x${string}` | null => {
-  if (!isTransactionQueuedItem(item)) return null
+  if (!isTransactionQueuedItem(item)) {
+    return null
+  }
 
   const txId = item.transaction.id
-  if (!txId) return null
+  if (!txId) {
+    return null
+  }
 
   const safeTxHash = getSafeTxHashFromTxId(txId)
   return safeTxHash ? (safeTxHash as `0x${string}`) : null
@@ -49,7 +51,9 @@ const extractSafeTxHashesFromPages = (pages: (QueuedItemPage | undefined)[]): `0
     const results = page?.results ?? []
     for (const item of results) {
       const hash = extractSafeTxHashFromItem(item)
-      if (hash) hashSet.add(hash)
+      if (hash) {
+        hashSet.add(hash)
+      }
     }
   }
 
@@ -58,8 +62,6 @@ const extractSafeTxHashesFromPages = (pages: (QueuedItemPage | undefined)[]): `0
 
 /**
  * Collects the completed results from the fetched assessments
- * @param fetchedAssessments - The fetched assessments
- * @returns The collected results
  */
 const collectCompletedResults = (
   fetchedAssessments: Record<string, AsyncResult<ThreatAnalysisResults>>,
@@ -68,7 +70,9 @@ const collectCompletedResults = (
 
   for (const [hash, result] of Object.entries(fetchedAssessments)) {
     const [data, error, loading] = result
-    if (loading) continue
+    if (loading) {
+      continue
+    }
 
     if (error) {
       results[hash as `0x${string}`] = null
@@ -82,14 +86,16 @@ const collectCompletedResults = (
 
 /**
  * Converts a cached assessment to an AsyncResult
- * @param cached - The cached assessment
- * @returns The AsyncResult
  */
 const cachedToAsyncResult = (
   cached: ThreatAnalysisResults | null | undefined,
 ): AsyncResult<ThreatAnalysisResults> | null => {
-  if (cached === undefined) return null
-  if (cached === null) return [undefined, new Error('Assessment failed'), false]
+  if (cached === undefined) {
+    return null
+  }
+  if (cached === null) {
+    return [undefined, new Error('Assessment failed'), false]
+  }
   return [cached, undefined, false]
 }
 
@@ -98,9 +104,8 @@ const cachedToAsyncResult = (
  *
  * Extracts safeTxHashes from all loaded queue pages and fetches batch assessments.
  * Returns a map of safeTxHash to assessment results.
+ * Set `skip` when Hypernative Guard is not installed.
  *
- * @param pages - Array of queue pages (from pagination)
- * @param skip - Skip the analysis (useful when Hypernative Guard is not installed)
  * @returns Map of safeTxHash to AsyncResult containing threat analysis results
  */
 export function useThreatAnalysisHypernativeBatch({
@@ -137,7 +142,9 @@ export function useThreatAnalysisHypernativeBatch({
 
   useEffect(() => {
     const resultsToStore = collectCompletedResults(fetchedAssessments)
-    if (Object.keys(resultsToStore).length === 0) return
+    if (Object.keys(resultsToStore).length === 0) {
+      return
+    }
 
     const fetchContext = fetchContextRef.current
     const contextMatches =

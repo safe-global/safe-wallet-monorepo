@@ -1,7 +1,7 @@
 import type { Middleware } from '@reduxjs/toolkit'
 import type { RootState } from '@/src/store'
 import { AnalyticsStrategyManager } from '@/src/store/middleware/analytics/AnalyticsStrategyManager'
-import { ActionWithPayload } from '@/src/store/utils/strategy/Strategy'
+import type { ActionWithPayload } from '@/src/store/utils/strategy/Strategy'
 const strategyManager = new AnalyticsStrategyManager()
 
 const analyticsMiddleware: Middleware = (store) => (next) => (action) => {

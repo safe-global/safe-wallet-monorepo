@@ -2,10 +2,10 @@ import { Logo } from '@/src/components/Logo'
 import { ellipsis } from '@/src/utils/formatters'
 import { Text, View } from 'tamagui'
 
-import { MultisigExecutionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { MultisigExecutionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
-import { NormalizedSettingsChangeTransaction } from '../../ConfirmationView/types'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { NormalizedSettingsChangeTransaction } from '../../ConfirmationView/types'
 import { HashDisplay } from '@/src/components/HashDisplay'
 
 export const getSignerName = (txInfo: NormalizedSettingsChangeTransaction) => {

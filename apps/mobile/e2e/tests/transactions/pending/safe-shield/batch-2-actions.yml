@@ -23,12 +23,6 @@ tags:
 - assertVisible:
     id: 'pending-tx-list'
 
-# Scroll to see the 2 actions batch transaction
-- scrollUntilVisible:
-    element:
-      text: '.*2 actions.*'
-    centerElement: true
-
 - runFlow:
     file: ../../../../utils/components/pending-tx/tap-tx-card.yml
     env:

@@ -1,6 +1,7 @@
 // Every story downloads what this file imports: keep app-heavy modules (e.g. the store) in per-story decorators
 import type { Preview } from '@storybook/nextjs'
-import React, { useEffect } from 'react'
+import type React from 'react'
+import { useEffect } from 'react'
 
 import { initialize, mswLoader } from 'msw-storybook-addon'
 import { MotionGlobalConfig } from 'motion/react'

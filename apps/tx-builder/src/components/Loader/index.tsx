@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import styled from 'styled-components'
 import CircularProgress from '@mui/material/CircularProgress'
 import { type Theme } from '@mui/material/styles'

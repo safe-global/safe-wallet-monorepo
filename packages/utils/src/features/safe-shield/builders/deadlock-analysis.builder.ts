@@ -1,6 +1,6 @@
 import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
 import type { DeadlockAnalysisResults, AnalysisResult, StatusGroupType } from '../types'
-import { DeadlockStatus, StatusGroup } from '../types'
+import type { DeadlockStatus, StatusGroup } from '../types'
 import { DeadlockAnalysisResultBuilder } from './deadlock-analysis-result.builder'
 
 export class DeadlockAnalysisBuilder {

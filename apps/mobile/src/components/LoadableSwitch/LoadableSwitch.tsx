@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { Switch, StyleSheet } from 'react-native'
 import { getTokenValue, useTheme, View } from 'tamagui'
 import { Loader } from '../Loader'

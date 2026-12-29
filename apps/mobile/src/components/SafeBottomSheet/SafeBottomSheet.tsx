@@ -1,13 +1,10 @@
 import { BackdropComponent, BackgroundComponent } from '@/src/components/Dropdown/sheetComponents'
 import { getTokenValue, getVariable, H4, useTheme, View } from 'tamagui'
 import React, { useCallback, useEffect, useRef } from 'react'
-import BottomSheet, {
-  BottomSheetFooterProps,
-  BottomSheetModalProps,
-  BottomSheetScrollView,
-  BottomSheetFooter,
-} from '@gorhom/bottom-sheet'
-import DraggableFlatList, { DragEndParams, RenderItemParams, ScaleDecorator } from 'react-native-draggable-flatlist'
+import type { BottomSheetFooterProps, BottomSheetModalProps } from '@gorhom/bottom-sheet'
+import BottomSheet, { BottomSheetScrollView, BottomSheetFooter } from '@gorhom/bottom-sheet'
+import type { DragEndParams, RenderItemParams } from 'react-native-draggable-flatlist'
+import DraggableFlatList, { ScaleDecorator } from 'react-native-draggable-flatlist'
 import { Platform, StyleSheet } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -80,7 +77,7 @@ export function SafeBottomSheet<T>({
         </H4>
 
         {actions && (
-          <View position="absolute" right={'$4'} top={'$3'} justifyContent="center" alignItems="center">
+          <View position="absolute" right="$4" top="$3" justifyContent="center" alignItems="center">
             {actions}
           </View>
         )}

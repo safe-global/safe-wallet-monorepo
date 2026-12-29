@@ -1,4 +1,3 @@
-import React from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from 'tamagui'
 import { router } from 'expo-router'

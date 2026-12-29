@@ -3,6 +3,7 @@ import useLoadBalances from '@/hooks/loadables/useLoadBalances'
 import * as useSafeInfo from '@/hooks/useSafeInfo'
 import * as useChains from '@/hooks/useChains'
 import * as store from '@/store'
+import * as useCurrency from '@/hooks/useCurrency'
 import * as balancesQueries from '@safe-global/store/gateway/AUTO_GENERATED/balances'
 import * as portfolioQueries from '@safe-global/store/gateway/AUTO_GENERATED/portfolios'
 import * as useCounterfactualBalances from '@/features/counterfactual/public/hooks/useCounterfactualBalances'
@@ -14,6 +15,8 @@ import { TokenType } from '@safe-global/store/gateway/types'
 import { toBeHex } from 'ethers'
 import type { Portfolio } from '@safe-global/store/gateway/AUTO_GENERATED/portfolios'
 import type { Balances } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
+
+jest.mock('@/hooks/useCurrency')
 
 type MockQueryResult<T> = {
   currentData: T | undefined
@@ -429,6 +432,15 @@ describe('useLoadBalances', () => {
       const { result } = renderHook(() => useLoadBalances())
 
       expect(result.current[2]).toBe(true)
+    })
+
+    it('is loading, not empty, while the currency is not known yet', () => {
+      const currency = jest.spyOn(useCurrency, 'default').mockReturnValue(undefined)
+
+      const { result } = renderHook(() => useLoadBalances())
+
+      expect(result.current).toEqual([undefined, undefined, true])
+      currency.mockRestore()
     })
 
     it('should merge portfolio fiatTotal with transaction service items when "All tokens" is selected', async () => {

@@ -14,7 +14,8 @@
  *   succeeds. Mirrors useReconnectFlow's mismatch routing.
  * - Session/network state is driven by TestCtrls buttons.
  */
-import React, { createContext, useCallback, useContext, useMemo } from 'react'
+import type React from 'react'
+import { createContext, useCallback, useContext, useMemo } from 'react'
 import { useSyncExternalStore } from 'react'
 import { router } from 'expo-router'
 import { getAddress } from 'ethers'

@@ -9,11 +9,14 @@ import {
   getCallTraceErrors,
   getSimulationStatus,
   getSimulationLink,
+  getSimulation,
 } from '../utils'
 import { ImplementationVersionState } from '@safe-global/store/gateway/types'
 import type { SafeTransaction, SafeSignature } from '@safe-global/types-kit'
 import type { SingleTransactionSimulationParams } from '../utils'
 import { faker } from '@faker-js/faker'
+import { http, HttpResponse } from 'msw'
+import { setupServer } from 'msw/node'
 import { EthSafeSignature } from '@safe-global/protocol-kit'
 import { FETCH_STATUS, type TenderlySimulation } from '../types'
 import type { UseSimulationReturn } from '../useSimulation'
@@ -169,6 +172,69 @@ describe('getCallTraceErrors', () => {
     expect(errors).toHaveLength(2)
     expect(errors[0].error).toBe('Execution reverted')
     expect(errors[1].error).toBe('Out of gas')
+  })
+})
+
+describe('getSimulation', () => {
+  const payload = { network_id: '11155111', from: ZERO_ADDRESS, to: ZERO_ADDRESS, input: '0x' } as Parameters<
+    typeof getSimulation
+  >[0]
+  const SIMULATE_URL = 'https://tenderly.test/simulate'
+  const server = setupServer()
+
+  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+  afterEach(() => {
+    server.resetHandlers()
+    jest.restoreAllMocks()
+  })
+  afterAll(() => server.close())
+
+  // Node's fetch adds text/plain to a string body by itself, so read the headers the code sends.
+  const sentHeaders = (fetchSpy: jest.SpyInstance) => fetchSpy.mock.calls[0][1].headers
+
+  it('sends the JSON body with a text/plain content type when there is no access token', async () => {
+    let receivedBody: unknown
+    server.use(
+      http.post(SIMULATE_URL, async ({ request }) => {
+        receivedBody = await request.json()
+        return HttpResponse.json({ simulation: { id: '1' } })
+      }),
+    )
+    const fetchSpy = jest.spyOn(global, 'fetch')
+
+    const result = await getSimulation(payload, { url: SIMULATE_URL, accessToken: '' })
+
+    expect(result).toEqual({ simulation: { id: '1' } })
+    expect(receivedBody).toEqual(payload)
+    expect(sentHeaders(fetchSpy)).toEqual({ 'content-type': 'text/plain;charset=UTF-8' })
+  })
+
+  it('sends a JSON content type and the access key to a custom Tenderly project', async () => {
+    let receivedAccessKey: string | null = null
+    server.use(
+      http.post(SIMULATE_URL, ({ request }) => {
+        receivedAccessKey = request.headers.get('X-Access-Key')
+        return HttpResponse.json({ simulation: { id: '1' } })
+      }),
+    )
+    const fetchSpy = jest.spyOn(global, 'fetch')
+
+    await getSimulation(payload, { url: SIMULATE_URL, accessToken: 'secret' })
+
+    expect(receivedAccessKey).toBe('secret')
+    expect(sentHeaders(fetchSpy)).toEqual({ 'content-type': 'application/JSON', 'X-Access-Key': 'secret' })
+  })
+
+  it('throws the status and the Tenderly error message when the request fails', async () => {
+    server.use(
+      http.post(SIMULATE_URL, () =>
+        HttpResponse.json({ error: { message: 'Request body is empty' } }, { status: 400, statusText: 'bad request' }),
+      ),
+    )
+
+    await expect(getSimulation(payload, { url: SIMULATE_URL, accessToken: '' })).rejects.toThrow(
+      '400 - bad request: Request body is empty',
+    )
   })
 })
 

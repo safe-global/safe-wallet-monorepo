@@ -1,5 +1,5 @@
 import { addChecksum, validateChecksum } from './checksum'
-import { BatchFile } from '../typings/models'
+import type { BatchFile } from '../typings/models'
 
 const batchFileObject: BatchFile = {
   version: '1.0',

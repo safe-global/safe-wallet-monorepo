@@ -1,4 +1,3 @@
-import React from 'react'
 import { CarouselFeedback } from './CarouselFeedback'
 import { render } from '@/src/tests/test-utils'
 import { getTokenValue } from 'tamagui'

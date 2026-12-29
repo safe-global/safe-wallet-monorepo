@@ -27,7 +27,9 @@ export const TagChip = ({
 }
 
 export const TagChips = ({ tags, size }: { tags: TagLabel[]; size?: TagChipSize }) => {
-  if (tags.length === 0) return null
+  if (tags.length === 0) {
+    return null
+  }
   return (
     <span className="inline-flex flex-wrap items-center gap-1" data-testid="tag-chips">
       {tags.map((tag) => (

@@ -1,4 +1,5 @@
-import { RecipientAnalysisResults, StatusGroup } from '../types'
+import type { RecipientAnalysisResults } from '../types'
+import { StatusGroup } from '../types'
 
 /**
  * Filters the recipient addresses that are not Safe accounts according to analysis results.

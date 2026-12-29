@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { useAppSelector } from '@/src/store/hooks'
 import { selectActiveSafe } from '@/src/store/activeSafeSlice'
 import { useSafeKnownChainsOverview } from '@/src/hooks/services/useSafeKnownChainsOverview'

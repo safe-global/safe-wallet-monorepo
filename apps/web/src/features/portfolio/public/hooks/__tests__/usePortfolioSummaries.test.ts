@@ -12,6 +12,8 @@ import { getStoreInstance } from '@/store'
 import { initialState as initialSettings, setCurrency, setTokenList, TOKEN_LISTS } from '@/store/settingsSlice'
 import usePortfolioSummaries from '../usePortfolioSummaries'
 
+jest.mock('@/hooks/useCurrency')
+
 jest.mock('@/hooks/useChains', () => ({
   __esModule: true,
   default: jest.fn(),
@@ -26,7 +28,9 @@ type SummaryRequest = { safes: string[]; currency: string | null; trusted: strin
 const totalFor = new Map<string, string>()
 const expectedTotal = (trusted: boolean, currency: string, round = 0) => {
   const key = `${trusted}:${currency}:${round}`
-  if (!totalFor.has(key)) totalFor.set(key, faker.finance.amount())
+  if (!totalFor.has(key)) {
+    totalFor.set(key, faker.finance.amount())
+  }
   return totalFor.get(key)
 }
 
@@ -68,18 +72,15 @@ describe('usePortfolioSummaries', () => {
         chainBuilder()
           .with({
             chainId: SUMMARIES_CHAIN,
-            features: [FEATURES.PORTFOLIO_SUMMARIES, FEATURES.PORTFOLIO_ENDPOINT, FEATURES.DEFAULT_TOKENLIST],
+            features: [FEATURES.PORTFOLIO_ENDPOINT, FEATURES.DEFAULT_TOKENLIST],
           })
           .build(),
-        chainBuilder()
-          .with({ chainId: UNTRUSTED_SUMMARIES_CHAIN, features: [FEATURES.PORTFOLIO_SUMMARIES] })
-          .build(),
-        chainBuilder().with({ chainId: OTHER_CHAIN, features: [] }).build(),
+        chainBuilder().with({ chainId: UNTRUSTED_SUMMARIES_CHAIN, features: [] }).build(),
       ],
     })
   })
 
-  it('requests only the Safes whose chain has the flag, with the trusted value of the default token list', async () => {
+  it('requests only the Safes whose chain has a config, with the trusted value of the default token list', async () => {
     const requests = serveSummaries()
     const safe = fakerChecksummedAddress()
     const otherSafe = fakerChecksummedAddress()
@@ -122,7 +123,7 @@ describe('usePortfolioSummaries', () => {
     expect(result.current.getSummary(SUMMARIES_CHAIN, safe.toLowerCase())?.fiatTotal).toBe(expectedTotal(true, 'usd'))
   })
 
-  it('requests nothing and reports no chain when no chain has the flag', async () => {
+  it('requests nothing for a Safe whose chain has no config', async () => {
     const requests = serveSummaries()
 
     const { result } = renderHook(() =>
@@ -171,6 +172,18 @@ describe('usePortfolioSummaries', () => {
     await waitFor(() =>
       expect(result.current.getSummary(SUMMARIES_CHAIN, safe)?.fiatTotal).toBe(expectedTotal(true, 'eur')),
     )
+  })
+
+  it('requests and reads the given currency instead of the user currency', async () => {
+    const requests = serveSummaries()
+    const safe = fakerChecksummedAddress()
+
+    const { result } = renderHook(() => usePortfolioSummaries([{ chainId: SUMMARIES_CHAIN, address: safe }], 'chf'))
+
+    await waitFor(() =>
+      expect(result.current.getSummary(SUMMARIES_CHAIN, safe)?.fiatTotal).toBe(expectedTotal(true, 'chf')),
+    )
+    expect(requests.map((request) => request.currency)).toEqual(['chf'])
   })
 
   it('is loading while a newly requested Safe loads, even with another Safe already loaded', async () => {
@@ -228,7 +241,9 @@ describe('usePortfolioSummaries', () => {
       http.get(`${GATEWAY_URL}/v2/portfolio/summaries`, async ({ request }) => {
         const safes = (new URL(request.url).searchParams.get('safes') ?? '').split(',')
         const isSlowList = safes.length === 1
-        if (isSlowList) await delay(100)
+        if (isSlowList) {
+          await delay(100)
+        }
         const updatedAt = (isSlowList ? olderAt : newerAt).toISOString()
         return HttpResponse.json(
           safes.map((safeId) => {

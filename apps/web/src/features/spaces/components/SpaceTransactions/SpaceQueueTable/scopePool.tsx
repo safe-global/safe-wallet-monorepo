@@ -50,7 +50,9 @@ export const createScopeStore = () => {
       notify()
     },
     remove: (scopeKey: string) => {
-      if (published.delete(scopeKey)) notify()
+      if (published.delete(scopeKey)) {
+        notify()
+      }
     },
     subscribe: (listener: () => void) => {
       listeners.add(listener)
@@ -74,10 +76,14 @@ const PublishScope = ({ target, store }: { target: ScopeTarget; store: ScopeStor
     { pollingInterval: isBehindQueue ? POLLING_INTERVAL : 0 },
   )
   useEffect(() => {
-    if (isBehindQueue) refetch()
+    if (isBehindQueue) {
+      refetch()
+    }
   }, [isBehindQueue, nextNonce, refetch])
   useLayoutEffect(() => {
-    if (value) store.publish(scopeKey, value)
+    if (value) {
+      store.publish(scopeKey, value)
+    }
   }, [store, scopeKey, value])
   useLayoutEffect(() => () => store.remove(scopeKey), [store, scopeKey])
   return null

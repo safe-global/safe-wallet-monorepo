@@ -1,4 +1,5 @@
-import { AppState, AppStateStatus, NativeEventSubscription } from 'react-native'
+import type { AppStateStatus, NativeEventSubscription } from 'react-native'
+import { AppState } from 'react-native'
 import { act, renderHook } from '@/src/tests/test-utils'
 import { useScreenTracking } from '../useScreenTracking'
 import { trackScreenView, trackDatadogView } from '@/src/services/analytics'

@@ -172,7 +172,9 @@ function paymentLink(plan: string, trialSide?: TrialSide): PaymentLink {
     ],
     trialPeriodDays: null,
   }
-  if (trialSide === undefined) return link
+  if (trialSide === undefined) {
+    return link
+  }
   return {
     ...link,
     id: `plink_e2e_${plan}_trial_${trialSide}`,
@@ -195,7 +197,9 @@ function customerKey(customerId: string): string {
 
 function defaultSubscription(customer: string, overrides: Overrides = {}): Subscription {
   const plan = overrides.plan ?? DEFAULT_PLAN
-  if (!(plan in PLANS)) throw new UnknownPlan(`Unknown plan '${plan}'; use one of ${Object.keys(PLANS).sort()}`)
+  if (!(plan in PLANS)) {
+    throw new UnknownPlan(`Unknown plan '${plan}'; use one of ${Object.keys(PLANS).sort()}`)
+  }
   return {
     id: `sub_e2e_${customer}`,
     customerId: `cus_e2e_${customer}`,
@@ -290,8 +294,12 @@ export class Billing {
 
   listSubscriptions(customer: string): Subscription[] {
     const stored = this.subscriptions.get(customer)
-    if (stored) return [...stored]
-    if (this.checkoutCustomers.has(customer)) return []
+    if (stored) {
+      return [...stored]
+    }
+    if (this.checkoutCustomers.has(customer)) {
+      return []
+    }
     const subscription = defaultSubscription(customer)
     this.subscriptions.set(customer, [subscription])
     this.announce(subscription, 'customer.subscription.created').catch((error: unknown) => console.error(error))
@@ -316,7 +324,9 @@ export class Billing {
 
   async changePlan(customer: string, subscriptionId: string, plan: string): Promise<Subscription | undefined> {
     const current = this.find(customer, subscriptionId)
-    if (current === undefined) return undefined
+    if (current === undefined) {
+      return undefined
+    }
     const changed = defaultSubscription(customer, { plan, status: current.status })
     this.subscriptions.set(customer, [changed])
     await this.announce(changed, 'customer.subscription.updated')
@@ -354,7 +364,9 @@ export class Billing {
   /** Gives the Workspace's subscription a payment method and announces it; false without a subscription. */
   async addPaymentMethod(customer: string): Promise<boolean> {
     const [current] = this.subscriptions.get(customer) ?? []
-    if (current === undefined) return false
+    if (current === undefined) {
+      return false
+    }
     const updated = { ...current, hasPaymentMethod: true }
     this.subscriptions.set(customer, [updated])
     await this.announce(updated, 'customer.subscription.updated')
@@ -366,9 +378,13 @@ export class Billing {
     const session = this.sessions.get(sessionId)
     const link = PAYMENT_LINKS.find((candidate) => candidate.id === session?.paymentLinkId)
     const plan = link && planOfPrice(String(link.lineItems[0].price.id))
-    if (!session || !link || !plan) return undefined
+    if (!session || !link || !plan) {
+      return undefined
+    }
     // A resubmitted form must not store the plan or announce it twice.
-    if (session.status === 'complete') return session
+    if (session.status === 'complete') {
+      return session
+    }
     await this.store(session.upstreamCustomerId, {
       plan,
       status: link.trialPeriodDays === null ? 'active' : 'trialing',
@@ -394,7 +410,9 @@ function parseBody<T>(body: string): Partial<T> {
 
 function plan([priceId]: string[]): Reply {
   const name = planOfPrice(priceId)
-  if (!name) return json(404, { message: `Unknown plan ${priceId}` })
+  if (!name) {
+    return json(404, { message: `Unknown plan ${priceId}` })
+  }
   const product = {
     id: PRODUCT_ID,
     active: true,
@@ -416,23 +434,30 @@ async function storeSubscription([customer]: string[], { body }: BillingRequest,
   try {
     return json(200, await billing.store(customerKey(customer), parseBody<Overrides>(body)))
   } catch (error) {
-    if (error instanceof UnknownPlan) return json(400, { message: error.message })
+    if (error instanceof UnknownPlan) {
+      return json(400, { message: error.message })
+    }
     throw error
   }
 }
 
 function checkout([linkId]: string[], { body }: BillingRequest, billing: Billing): Reply {
-  if (!PAYMENT_LINKS.some((link) => link.id === linkId)) return json(404, { message: `Unknown payment link ${linkId}` })
+  if (!PAYMENT_LINKS.some((link) => link.id === linkId)) {
+    return json(404, { message: `Unknown payment link ${linkId}` })
+  }
   const { upstreamCustomerId, returnUrl } = parseBody<{ upstreamCustomerId: string; returnUrl: string }>(body)
-  if (!upstreamCustomerId || !returnUrl)
+  if (!upstreamCustomerId || !returnUrl) {
     return json(400, { message: 'A checkout needs upstreamCustomerId and returnUrl' })
+  }
   return json(200, billing.checkout(linkId, customerKey(upstreamCustomerId), returnUrl))
 }
 
 function checkoutPage([sessionId]: string[], _request: BillingRequest, billing: Billing): Reply {
   const session = billing.checkoutSession(sessionId)
   const link = PAYMENT_LINKS.find((candidate) => candidate.id === session?.paymentLinkId)
-  if (!session || !link) return json(404, { message: 'Unknown checkout session' })
+  if (!session || !link) {
+    return json(404, { message: 'Unknown checkout session' })
+  }
   const trial = link.trialPeriodDays ? `<p>${link.trialPeriodDays} days free</p>` : ''
   return html(
     200,
@@ -455,7 +480,9 @@ function returnTo(session: CheckoutSession): string {
 /** The portal session URL, as plain text: the billing service answers the gateway with the bare URL. */
 function portalUrl([customer]: string[], { query }: BillingRequest, billing: Billing): Reply {
   const returnUrl = query.get('returnUrl')
-  if (!returnUrl) return json(400, { message: 'A portal session needs returnUrl' })
+  if (!returnUrl) {
+    return json(400, { message: 'A portal session needs returnUrl' })
+  }
   return {
     status: 200,
     headers: { 'Content-Type': 'text/plain' },
@@ -465,7 +492,9 @@ function portalUrl([customer]: string[], { query }: BillingRequest, billing: Bil
 
 function portalPage([sessionId]: string[], _request: BillingRequest, billing: Billing): Reply {
   const session = billing.portalSession(sessionId)
-  if (!session) return json(404, { message: 'Unknown portal session' })
+  if (!session) {
+    return json(404, { message: 'Unknown portal session' })
+  }
   return html(
     200,
     `<!doctype html><html><head><title>Local billing portal</title></head><body>
@@ -480,8 +509,12 @@ function portalPage([sessionId]: string[], _request: BillingRequest, billing: Bi
 
 async function addCard([sessionId]: string[], _request: BillingRequest, billing: Billing): Promise<Reply> {
   const session = billing.portalSession(sessionId)
-  if (!session) return json(404, { message: 'Unknown portal session' })
-  if (!(await billing.addPaymentMethod(session.customer))) return json(404, { message: 'No subscription' })
+  if (!session) {
+    return json(404, { message: 'Unknown portal session' })
+  }
+  if (!(await billing.addPaymentMethod(session.customer))) {
+    return json(404, { message: 'No subscription' })
+  }
   return { status: 303, headers: { Location: session.returnUrl }, body: '' }
 }
 
@@ -520,13 +553,17 @@ function checkoutSession([sessionId]: string[], _request: BillingRequest, billin
 
 async function completeCheckout([sessionId]: string[], _request: BillingRequest, billing: Billing): Promise<Reply> {
   const session = await billing.completeCheckout(sessionId)
-  if (!session) return json(404, { message: 'Unknown checkout session' })
+  if (!session) {
+    return json(404, { message: 'Unknown checkout session' })
+  }
   return { status: 303, headers: { Location: returnTo(session) }, body: '' }
 }
 
 function previewPlanChange([customer, subscriptionId]: string[], { query }: BillingRequest, billing: Billing): Reply {
   const name = planOfPrice(query.get('planId') ?? '')
-  if (!name || !billing.find(customerKey(customer), subscriptionId)) return UNKNOWN_SUBSCRIPTION_OR_PLAN
+  if (!name || !billing.find(customerKey(customer), subscriptionId)) {
+    return UNKNOWN_SUBSCRIPTION_OR_PLAN
+  }
   const amount = PLANS[name].price.currentPrice * 100
   const item = { description: `Remaining time on ${PLANS[name].metadata.planName}`, amount, currency: 'eur' }
   return json(200, { amountDue: amount, currency: 'eur', nextBillingDate: PERIOD_END, lineItems: [item] })
@@ -539,7 +576,9 @@ async function changePlan(
 ): Promise<Reply> {
   const name = planOfPrice(parseBody<{ planId: string }>(body).planId ?? '')
   const changed = name && (await billing.changePlan(customerKey(customer), subscriptionId, name))
-  if (!changed) return UNKNOWN_SUBSCRIPTION_OR_PLAN
+  if (!changed) {
+    return UNKNOWN_SUBSCRIPTION_OR_PLAN
+  }
   return json(200, { subscriptionId: changed.id, success: true })
 }
 
@@ -576,7 +615,9 @@ const ROUTES: Route[] = [
 export async function dispatch(request: BillingRequest, billing: Billing): Promise<Reply> {
   for (const route of ROUTES) {
     const match = route.method === request.method ? route.path.exec(request.path) : null
-    if (match) return route.handle(match.slice(1), request, billing)
+    if (match) {
+      return route.handle(match.slice(1), request, billing)
+    }
   }
   return json(404, { message: `The local billing service does not support ${request.method} ${request.path}` })
 }

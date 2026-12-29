@@ -1,7 +1,7 @@
 import React from 'react'
 import { Logo } from '../Logo/Logo'
-import { BadgeThemeTypes } from '../Logo/Logo'
-import { IconProps } from '../SafeFontIcon/SafeFontIcon'
+import type { BadgeThemeTypes } from '../Logo/Logo'
+import type { IconProps } from '../SafeFontIcon/SafeFontIcon'
 import { upgradeCoinGeckoThumbToQuality } from '@safe-global/utils/utils/image'
 
 interface TokenIconProps {

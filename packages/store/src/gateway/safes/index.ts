@@ -1,5 +1,5 @@
 import { cgwClient } from '../cgwClient'
-import { SafesGetSafeOverviewV2ApiArg, SafesGetSafeOverviewV2ApiResponse } from '../AUTO_GENERATED/safes'
+import type { SafesGetSafeOverviewV2ApiArg, SafesGetSafeOverviewV2ApiResponse } from '../AUTO_GENERATED/safes'
 import { addTagTypes } from '../AUTO_GENERATED/safes'
 import { chunkArray, MAX_SAFES_PER_REQUEST } from '../chunkArray'
 

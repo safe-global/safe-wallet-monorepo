@@ -1,10 +1,5 @@
-import {
-  StatusGroup,
-  type AnalysisResult,
-  type StatusGroupType,
-  CommonSharedStatus,
-  type FallbackHandlerAnalysisResult,
-} from '../types'
+import type { CommonSharedStatus } from '../types'
+import { StatusGroup, type AnalysisResult, type StatusGroupType, type FallbackHandlerAnalysisResult } from '../types'
 import type { ContractAnalysisBuilder } from './contract-analysis.builder'
 
 export const DEFAULT_INFO = {

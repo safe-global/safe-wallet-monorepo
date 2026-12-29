@@ -1,6 +1,5 @@
 import { Balance } from './Balance'
 import { makeSafeId } from '@/src/utils/formatters'
-import React from 'react'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
 import { useAppSelector } from '@/src/store/hooks'
 import { selectCurrency } from '@/src/store/settingsSlice'

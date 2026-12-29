@@ -1,8 +1,19 @@
 import { render, screen } from '@/tests/test-utils'
+import { FEATURES } from '@safe-global/utils/utils/chains'
 import GeneralPage from '../GeneralPage'
 
 const mockUseSpaceMembersByStatus = jest.fn()
 const mockUseIsAdmin = jest.fn()
+const mockUseHasFeature = jest.fn()
+
+jest.mock('@/hooks/useChains', () => ({
+  useHasFeature: (feature: FEATURES) => mockUseHasFeature(feature),
+}))
+
+jest.mock('../../sections/CurrencySection/CurrencySection', () => ({
+  __esModule: true,
+  default: () => <div data-testid="currency-section" />,
+}))
 
 jest.mock('../../../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => 'space-uuid',
@@ -81,6 +92,23 @@ describe('GeneralPage', () => {
     jest.clearAllMocks()
     mockUseSpaceMembersByStatus.mockReturnValue({ activeMembers: [{ id: 1 }, { id: 2 }], invitedMembers: [] })
     mockUseIsAdmin.mockReturnValue(true)
+    mockUseHasFeature.mockReturnValue(false)
+  })
+
+  it('shows the currency section below the identity when Workspace reports are enabled', () => {
+    mockUseHasFeature.mockImplementation((feature) => feature === FEATURES.WORKSPACE_REPORTS)
+
+    render(<GeneralPage />)
+
+    expect(screen.getByTestId('identity-section').nextElementSibling).toBe(screen.getByTestId('currency-section'))
+  })
+
+  it('hides the currency section while the Workspace reports flag is off or still loading', () => {
+    mockUseHasFeature.mockReturnValue(undefined)
+
+    render(<GeneralPage />)
+
+    expect(screen.queryByTestId('currency-section')).not.toBeInTheDocument()
   })
 
   it('renders the workspace 2FA section with the active members of the current space', () => {

@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import Link, { type LinkProps } from 'next/link'
 import { DrawerFooter } from '@safe-global/views/components/common/Drawer/components/DrawerFooter'
 import { Button } from '@safe-global/views/components/ui/button'
@@ -11,8 +11,12 @@ export type PolicyDrawerActionsProps = {
   /** Renders the action as a link, so it can also open in a new tab. */
   href?: LinkProps['href']
   hint?: string
+  /** What the action waits for, under the button, such as a check that is still running. */
+  note?: string
   variant?: 'default' | 'secondary'
   disabled?: boolean
+  /** A second action, under the button and its note. */
+  children?: ReactNode
 }
 
 const PolicyDrawerActions = ({
@@ -20,27 +24,29 @@ const PolicyDrawerActions = ({
   onClick,
   href,
   hint,
+  note,
   variant = 'default',
   disabled = false,
+  children,
 }: PolicyDrawerActionsProps): ReactElement => (
-  <DrawerFooter>
-    <div className="flex flex-col gap-2">
-      {hint && (
-        <Typography variant="paragraph-mini" color="muted" align="center">
-          {hint}
-        </Typography>
-      )}
+  <DrawerFooter hint={hint}>
+    <Button
+      variant={variant}
+      className="w-full"
+      onClick={onClick}
+      disabled={disabled}
+      render={href && !disabled ? <Link href={href} /> : undefined}
+    >
+      {actionLabel}
+    </Button>
 
-      <Button
-        variant={variant}
-        className="w-full"
-        onClick={onClick}
-        disabled={disabled}
-        render={href && !disabled ? <Link href={href} /> : undefined}
-      >
-        {actionLabel}
-      </Button>
-    </div>
+    {note && (
+      <Typography variant="paragraph-mini" color="muted" align="center" role="status">
+        {note}
+      </Typography>
+    )}
+
+    {children}
   </DrawerFooter>
 )
 

@@ -1,10 +1,11 @@
-import React, { useMemo } from 'react'
-import { MenuView, NativeActionEvent, MenuAction } from '@react-native-menu/menu'
+import { useMemo } from 'react'
+import type { NativeActionEvent, MenuAction } from '@react-native-menu/menu'
+import { MenuView } from '@react-native-menu/menu'
 import { useSignersActions } from './hooks/useSignersActions'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 import { SignersCard } from '@/src/components/transactions-list/Card/SignersCard'
-import { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { SignerSection } from './SignersList'
+import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { SignerSection } from './SignersList'
 import { View } from 'tamagui'
 import { TouchableOpacity } from 'react-native'
 import { useTheme } from '@/src/theme/hooks/useTheme'
@@ -17,7 +18,7 @@ import { useCopyAndDispatchToast } from '@/src/hooks/useCopyAndDispatchToast'
 import { router } from 'expo-router'
 import logger from '@/src/utils/logger'
 import { SignerTypeBadge } from '@/src/components/SignerTypeBadge'
-import { Address } from '@/src/types/address'
+import type { Address } from '@/src/types/address'
 
 interface SignersListItemProps {
   item: AddressInfo
@@ -103,7 +104,7 @@ function SignersListItem({ item, signersGroup }: SignersListItemProps) {
         position="absolute"
         right={0}
         top={0}
-        height={'100%'}
+        height="100%"
         display="flex"
         alignItems="center"
         justifyContent="center"

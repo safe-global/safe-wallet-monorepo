@@ -87,7 +87,9 @@ describe('portfolio summaries endpoints', () => {
       server.use(
         http.get(SUMMARIES_URL, ({ request }) => {
           const batch = new URL(request.url).searchParams.get('safes') ?? ''
-          if (batch === failingBatch) return HttpResponse.json({ message: 'Too many requests' }, { status: 429 })
+          if (batch === failingBatch) {
+            return HttpResponse.json({ message: 'Too many requests' }, { status: 429 })
+          }
           return HttpResponse.json(batch.split(',').map(toSummary))
         }),
       )
@@ -131,7 +133,9 @@ describe('portfolio summaries endpoints', () => {
           return new HttpResponse(null, { status: 204 })
         }),
       )
-      const portfolio = store.dispatch(portfoliosApi.endpoints.portfolioGetPortfolioV1.initiate({ address }))
+      const portfolio = store.dispatch(
+        portfoliosApi.endpoints.portfolioGetPortfolioV1.initiate({ address, chainIds: chainId }),
+      )
       const summaries = store.dispatch(
         portfolioSummariesRtkApi.endpoints.portfolioGetSummariesForMany.initiate({
           safes: [`${chainId}:${address}`],

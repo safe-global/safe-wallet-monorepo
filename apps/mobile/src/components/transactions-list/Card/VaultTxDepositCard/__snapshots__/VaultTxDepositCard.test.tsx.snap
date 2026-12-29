@@ -114,6 +114,7 @@ exports[`VaultTxDepositCard renders correctly 1`] = `
                     "flex": 1,
                   }
                 }
+                svgVariables={null}
                 symbolSize={null}
                 symbolWeight={null}
                 testID="logo-image"

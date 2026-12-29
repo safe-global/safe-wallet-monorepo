@@ -1,7 +1,7 @@
 import { AddressBookTrackingStrategy } from '../AddressBookTrackingStrategy'
 import { trackEvent } from '@/src/services/analytics'
 import { selectTotalContactCount } from '@/src/store/addressBookSlice'
-import { RootState } from '@/src/store'
+import type { RootState } from '@/src/store'
 
 jest.mock('@/src/services/analytics', () => ({
   trackEvent: jest.fn(),

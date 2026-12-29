@@ -1,4 +1,4 @@
-import * as React from 'react'
+import type * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 
 import { cn } from '@safe-global/views/utils/cn'
@@ -42,22 +42,6 @@ import { cn } from '@safe-global/views/utils/cn'
  * Intentional differences from Figma:
  * - gap-6/gap-4: Figma has no gap (slots handle spacing), code adds default for DX
  * - py-6/py-4: Figma has no padding, code adds default for DX
- *
- * Changelog:
- * - 2026-01-29: Removed shadow-xs and ring-1 to match Figma (no elevation/border)
- * - 2026-07-10: Added `size="lg"` (gap-8/py-8, slot px-8); flipped the default `radius` xl→lg (`--radius-lg`, 16px)
- * - 2026-08-25: Added `surface="sunken"` (bg-surface-sunken) for inset cards nested on the page surface;
- *   orthogonal to `variant`, so it composes with `outlined`
- * - 2026-09-02: Added `variant="muted-secondary"` (bg-muted-secondary) from the Figma DS, for plan cards
- * - 2026-09-02: Added `radius="lg-xl"` (rounded-lg-xl, 20px) from the Figma DS, for plan cards
- * - 2026-09-09: Added `variant="brand"` (mint gradient over muted-secondary) for Safe Pro entry points
- * - 2026-09-09: Added `selected` (2px mint border + shadow-lg; transparent border when false) for a picked option
- * - 2026-09-21: Added `elevated` (shadow-lg without the selection border) for the current plan card
- * - 2026-09-28: Added `size="offer"` (28px top, 24px bottom) for the plan cards
- * - 2026-10-05: Added `bordered` (standard `border-border` outline that keeps the fill variant) for the plan cards
- * - 2026-10-05: Added `highlightOnHover` (card surface on hover and focus-within) for the plan cards
- * - 2026-10-07: `highlightOnHover` adds a 2px stroke (border + inset ring, `foreground/25`, `/40` in dark) and `shadow-lg`, matching `selected` without shifting content
- * - 2026-10-13: Added `shadowOnHover` for the current plan card
  */
 const cardVariants = cva(
   'bg-card text-card-foreground overflow-hidden text-sm has-[>img:first-child]:pt-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl group/card flex flex-col',

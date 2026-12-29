@@ -1,13 +1,13 @@
-import { RootState } from '@/src/store'
-import { MiddlewareAPI, Dispatch } from 'redux'
-import { Strategy, ActionWithPayload } from '@/src/store/utils/strategy/Strategy'
+import type { RootState } from '@/src/store'
+import type { MiddlewareAPI, Dispatch } from 'redux'
+import type { Strategy, ActionWithPayload } from '@/src/store/utils/strategy/Strategy'
 import { trackEvent } from '@/src/services/analytics'
 import {
   createThemeChangeEvent,
   createNotificationToggleEvent,
   createBiometricsToggleEvent,
 } from '@/src/services/analytics/events/settings'
-import { ThemePreference } from '@/src/types/theme'
+import type { ThemePreference } from '@/src/types/theme'
 
 export class SettingsStrategy implements Strategy<RootState, MiddlewareAPI<Dispatch, RootState>> {
   execute(_store: MiddlewareAPI<Dispatch, RootState>, action: ActionWithPayload): void {

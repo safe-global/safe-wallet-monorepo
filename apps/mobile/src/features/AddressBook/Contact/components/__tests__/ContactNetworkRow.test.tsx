@@ -1,9 +1,8 @@
-import React from 'react'
 import { render, fireEvent } from '@/src/tests/test-utils'
 import { Keyboard } from 'react-native'
 import { ContactNetworkRow } from '../ContactNetworkRow'
 import { useContactNetworkData } from '../../hooks/useContactNetworkData'
-import { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
+import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 
 // Mock the useContactNetworkData hook
 jest.mock('../../hooks/useContactNetworkData')

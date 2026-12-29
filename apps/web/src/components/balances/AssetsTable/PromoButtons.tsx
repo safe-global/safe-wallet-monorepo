@@ -1,4 +1,4 @@
-import React, { type ReactElement } from 'react'
+import { type ReactElement } from 'react'
 import { type Balance } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
 import EarnButton from '@/features/earn/public/components/EarnButton'
 import { isEligibleEarnToken } from '@/features/earn/public/utils'

@@ -1,4 +1,4 @@
-import React, { memo } from 'react'
+import { memo } from 'react'
 import { Pressable } from 'react-native'
 import { Text, View } from 'tamagui'
 import { AssetsCard } from '@/src/components/transactions-list/Card/AssetsCard'

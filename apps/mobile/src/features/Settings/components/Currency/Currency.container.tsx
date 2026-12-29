@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import { CurrencyView } from './CurrencyView'
 import { useAppDispatch, useAppSelector } from '@/src/store/hooks'
 import { selectCurrency, setCurrency } from '@/src/store/settingsSlice'

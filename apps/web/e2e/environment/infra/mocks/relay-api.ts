@@ -35,13 +35,17 @@ export function parseRpcUrls(value: string): Map<string, string> {
       const separator = entry.indexOf('=')
       return [entry.slice(0, separator), entry.slice(separator + 1)]
     })
-  if (entries.length === 0) throw new Error('RELAY_RPC_URLS must list at least one chainId=url')
+  if (entries.length === 0) {
+    throw new Error('RELAY_RPC_URLS must list at least one chainId=url')
+  }
   return new Map(entries)
 }
 
 export const jsonRpc: Rpc = async (url, method, params) => {
   const answer = (await postJson(url, { jsonrpc: '2.0', id: 1, method, params }, RPC_TIMEOUT_MS)) as RpcAnswer
-  if (answer.error) throw new RpcError(`${method} failed: ${answer.error.message}`)
+  if (answer.error) {
+    throw new RpcError(`${method} failed: ${answer.error.message}`)
+  }
   return answer.result
 }
 
@@ -65,8 +69,12 @@ function oneAtATime<T>(url: string, task: () => Promise<T>): Promise<T> {
 
 async function relay(body: RelayBody, rpcUrls: Map<string, string>, rpc: Rpc): Promise<Reply> {
   const url = rpcUrls.get(String(body.chainId))
-  if (url === undefined) return rejection(400, `No local fork for chain ${body.chainId}`)
-  if (!body.to || !body.data) return rejection(400, 'Relay requests need to and data')
+  if (url === undefined) {
+    return rejection(400, `No local fork for chain ${body.chainId}`)
+  }
+  if (!body.to || !body.data) {
+    return rejection(400, 'Relay requests need to and data')
+  }
   return oneAtATime(url, () => send(url, { to: body.to, data: body.data }, rpc))
 }
 
@@ -79,7 +87,9 @@ async function send(url: string, call: Pick<RelayBody, 'to' | 'data'>, rpc: Rpc)
     const taskId = await rpc(url, 'eth_sendTransaction', [{ from: RELAYER, ...call, gasPrice }])
     return json(200, { taskId })
   } catch (error) {
-    if (error instanceof RpcError) return rejection(400, error.message)
+    if (error instanceof RpcError) {
+      return rejection(400, error.message)
+    }
     throw error
   }
 }
@@ -89,7 +99,9 @@ async function knowsTransaction(url: string, taskId: string, rpc: Rpc): Promise<
     return (await rpc(url, 'eth_getTransactionByHash', [taskId])) !== null
   } catch (error) {
     // An unreachable fork cannot hold the task; any other failure is real.
-    if (error instanceof UpstreamUnreachable) return false
+    if (error instanceof UpstreamUnreachable) {
+      return false
+    }
     throw error
   }
 }
@@ -97,9 +109,13 @@ async function knowsTransaction(url: string, taskId: string, rpc: Rpc): Promise<
 async function taskStatus(taskId: string, rpcUrls: Map<string, string>, rpc: Rpc): Promise<Reply> {
   // Task IDs are transaction hashes, so the fork that knows the transaction holds the task.
   for (const url of rpcUrls.values()) {
-    if (!(await knowsTransaction(url, taskId, rpc))) continue
+    if (!(await knowsTransaction(url, taskId, rpc))) {
+      continue
+    }
     const receipt = (await rpc(url, 'eth_getTransactionReceipt', [taskId])) as Receipt | null
-    if (receipt === null) return json(200, { taskId, status: SUBMITTED })
+    if (receipt === null) {
+      return json(200, { taskId, status: SUBMITTED })
+    }
     const status = parseInt(receipt.status, 16) === 1 ? INCLUDED : REVERTED
     return json(200, { taskId, status, transactionHash: taskId })
   }
@@ -111,12 +127,16 @@ export async function dispatch(
   rpcUrls: Map<string, string>,
   rpc: Rpc = jsonRpc,
 ): Promise<Reply> {
-  if (method === 'GET' && path === '/health') return json(200, { ready: true })
+  if (method === 'GET' && path === '/health') {
+    return json(200, { ready: true })
+  }
   if (method === 'POST' && path === '/safe-transactions') {
     return relay(body ? (JSON.parse(body) as RelayBody) : {}, rpcUrls, rpc)
   }
   const match = TASK_STATUS.exec(path)
-  if (method === 'GET' && match) return taskStatus(match[1], rpcUrls, rpc)
+  if (method === 'GET' && match) {
+    return taskStatus(match[1], rpcUrls, rpc)
+  }
   return rejection(404, `No route for ${method} ${path}`)
 }
 

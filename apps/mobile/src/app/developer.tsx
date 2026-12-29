@@ -1,4 +1,3 @@
-import React from 'react'
 import { View } from 'tamagui'
 import { DeveloperContainer } from '@/src/features/Developer'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'

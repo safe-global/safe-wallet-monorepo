@@ -2,7 +2,7 @@ diff --git a/android/build.gradle b/android/build.gradle
 index 8eb758ed063d1905f538f72e3ee55a8c41e01d18..d1ee770a3594017357465e031c2edb4aae6a448c 100644
 --- a/android/build.gradle
 +++ b/android/build.gradle
-@@ -3,7 +3,6 @@ buildscript {
+@@ -3,7 +3,6 @@
          repositories {
              google()
              mavenCentral()
@@ -10,7 +10,25 @@ index 8eb758ed063d1905f538f72e3ee55a8c41e01d18..d1ee770a3594017357465e031c2edb4a
          }
  
          dependencies {
-@@ -52,7 +51,6 @@ repositories {
+@@ -19,12 +18,12 @@
+ }
+ 
+ android {
+-    compileSdkVersion safeExtGet('DeviceCrypto_compileSdkVersion', 30)
+-    buildToolsVersion safeExtGet('DeviceCrypto_buildToolsVersion', '30.0.2')
++    compileSdkVersion safeExtGet('DeviceCrypto_compileSdkVersion', safeExtGet('compileSdkVersion', 35))
++    buildToolsVersion safeExtGet('DeviceCrypto_buildToolsVersion', safeExtGet('buildToolsVersion', '35.0.0'))
+     defaultConfig {
+-        minSdkVersion safeExtGet('DeviceCrypto_minSdkVersion', 23)
+-        targetSdkVersion safeExtGet('DeviceCrypto_targetSdkVersion', 30)
+-        buildToolsVersion safeExtGet('DeviceCrypto_buildToolsVersion', '30.0.2')
++        minSdkVersion safeExtGet('DeviceCrypto_minSdkVersion', safeExtGet('minSdkVersion', 24))
++        targetSdkVersion safeExtGet('DeviceCrypto_targetSdkVersion', safeExtGet('targetSdkVersion', 35))
++        buildToolsVersion safeExtGet('DeviceCrypto_buildToolsVersion', safeExtGet('buildToolsVersion', '35.0.0'))
+         versionCode 1
+         versionName "1.0"
+ 
+@@ -52,7 +51,6 @@
      }
      google()
      mavenCentral()

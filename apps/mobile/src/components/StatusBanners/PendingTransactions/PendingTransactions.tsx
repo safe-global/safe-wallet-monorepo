@@ -1,4 +1,3 @@
-import React from 'react'
 import { TouchableOpacity } from 'react-native'
 import { View, Text, Theme, getTokenValue } from 'tamagui'
 

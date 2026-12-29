@@ -84,8 +84,11 @@ describe('SponsoredTxsCounter', () => {
     expect(screen.getByTestId('sponsored-txs-upgrade')).toHaveTextContent('Upgrade to')
   })
 
-  it('shows neither the PRO chip nor the upgrade nudge while the plan is unknown', () => {
+  it('shows neither the PRO chip nor the upgrade nudge, and tracks no upgrade prompt, while the plan is unknown', () => {
+    jest.mocked(trackEvent).mockClear()
     render(<SponsoredTxsCounter left={3} quota={5} resetsAt={null} isSubscription={false} isPro={null} />)
+
+    expect(trackEvent).not.toHaveBeenCalled()
 
     expect(screen.getByTestId('sponsored-txs-left')).toHaveTextContent('3 sponsored transactions left today')
     expect(screen.queryByRole('img', { name: 'Safe Pro' })).not.toBeInTheDocument()

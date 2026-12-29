@@ -15,7 +15,6 @@ const SendAmountBlock = ({
   title = 'Send',
   fiatConversion,
 }: {
-  /** Amount in WEI */
   amountInWei: number | string
   tokenInfo: Balance['tokenInfo'] | TokenInfo
   children?: ReactNode

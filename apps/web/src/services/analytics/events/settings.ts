@@ -54,6 +54,10 @@ export const SETTINGS_EVENTS = {
       action: 'Remove transaction guard',
       category: SETTINGS_CATEGORY,
     },
+    REMOVE_MODULE_GUARD: {
+      action: 'Remove module guard',
+      category: SETTINGS_CATEGORY,
+    },
   },
   SPENDING_LIMIT: {
     NEW_LIMIT: {

@@ -1,5 +1,5 @@
-import { MiddlewareAPI, Dispatch } from 'redux'
-import { RootState } from '@/src/store'
+import type { MiddlewareAPI, Dispatch } from 'redux'
+import type { RootState } from '@/src/store'
 import { addSafe, removeSafe } from '@/src/store/safesSlice'
 import { addDelegate } from '@/src/store/delegatesSlice'
 import { toggleAppNotifications } from '@/src/store/notificationsSlice'

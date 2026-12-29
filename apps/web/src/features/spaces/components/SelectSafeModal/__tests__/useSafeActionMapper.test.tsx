@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { renderHook, act } from '@testing-library/react'
 import useSafeActionMapper from '../useSafeActionMapper'
 import { TxModalContext, type TxModalContextType } from '@/components/tx-flow'

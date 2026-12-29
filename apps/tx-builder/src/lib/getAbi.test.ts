@@ -1,6 +1,6 @@
 import axios from 'axios'
 import getAbi from './getAbi'
-import { ChainInfo } from '@safe-global/safe-apps-sdk'
+import type { ChainInfo } from '@safe-global/safe-apps-sdk'
 import * as env from '../utils/env'
 
 jest.mock('axios')

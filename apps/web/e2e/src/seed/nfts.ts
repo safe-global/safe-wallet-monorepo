@@ -19,7 +19,9 @@ async function mintCatFactory(safe: SeededSafe, count: number): Promise<SeededNf
     const cats = await factory.deploy('CatFactory', 'CF', '')
     await cats.waitForDeployment()
     const tokenIds = Array.from({ length: count }, (_, id) => String(id))
-    for (let minted = 0; minted < count; minted++) await (await cats.getFunction('mint')(safe.address)).wait()
+    for (let minted = 0; minted < count; minted++) {
+      await (await cats.getFunction('mint')(safe.address)).wait()
+    }
     return { contract: await cats.getAddress(), tokenIds }
   })
 }

@@ -2,14 +2,14 @@ import DeviceCrypto from 'react-native-device-crypto'
 import * as Keychain from 'react-native-keychain'
 import DeviceInfo from 'react-native-device-info'
 import { DdRum, ErrorSource } from 'expo-datadog'
-import { IKeyStorageService, PrivateKeyStorageOptions, PrivateKeyReadOptions } from './types'
+import type { IKeyStorageService, PrivateKeyStorageOptions, PrivateKeyReadOptions } from './types'
+import type { KeyStorageOperation } from './errors'
 import {
   BiometryInvalidationError,
   isBiometryInvalidationError,
   KeyStorageError,
   MissingWrappingKeyError,
   MissingStoredKeyError,
-  KeyStorageOperation,
 } from './errors'
 import Logger from '@/src/utils/logger'
 import { Platform } from 'react-native'

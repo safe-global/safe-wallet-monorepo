@@ -2,7 +2,7 @@ import { ShareView } from '@/src/features/Share/components'
 import { selectSafeChains } from '@/src/store/safesSlice'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
 import { useAppSelector } from '@/src/store/hooks'
-import { RootState } from '@/src/store'
+import type { RootState } from '@/src/store'
 import { getChainsByIds } from '@/src/store/chains'
 
 export const ShareContainer = () => {

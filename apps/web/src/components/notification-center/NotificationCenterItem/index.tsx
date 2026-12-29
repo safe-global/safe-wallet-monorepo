@@ -48,7 +48,7 @@ const NotificationCenterItem = ({
   const secondaryText = (
     <span className={css.secondaryText}>
       <span>{formatTimeInWords(timestamp)}</span>
-      <NotificationLink link={link} onClick={handleClose} />
+      <NotificationLink link={link} onClick={handleClose} source="notification_center" />
     </span>
   )
 

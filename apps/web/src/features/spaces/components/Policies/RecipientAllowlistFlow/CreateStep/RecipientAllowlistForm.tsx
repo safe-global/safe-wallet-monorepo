@@ -1,87 +1,153 @@
-import { useMemo, type ReactElement, type ReactNode } from 'react'
-import { shortenAddress } from '@safe-global/utils/utils/formatters'
+import type { ReactElement, ReactNode } from 'react'
+import { Plus } from 'lucide-react'
+import { Button } from '@safe-global/views/components/ui/button'
+import StatusAlert from '@safe-global/views/components/common/StatusAlert'
 import AllowlistSummary from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/AllowlistSummary'
-import type { RecipientAllowlistFormValues } from '../types'
-import { getAllowedTokenAddresses, getSelectedRecipients } from '../utils/allowlistForm'
-import { findTokenOption } from '@/utils/tokenOptions'
+import TokenRecipientsCard from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/TokenRecipientsCard'
+import { useIsEditMode } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
+import { POPULAR_LOAD_ERROR_TEXT } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/TokenSelector/constants'
+import {
+  ADD_TOKEN_LABEL,
+  EDIT_SUMMARY_DESCRIPTION,
+  EDIT_SUMMARY_DETAILS,
+  getEditSummaryTitle,
+  RETRY_LABEL,
+  SPENDING_LIMITS_LOAD_ERROR_TEXT,
+  TOKENS_LOAD_ERROR_TEXT,
+} from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
+import { createAllowlistEntry, type AllowlistTokenEntry, type RecipientAllowlistFormValues } from '../types'
 import type { HeldTokenAddresses } from '../hooks/useHeldTokenAddresses'
-import TokensSection from './TokensSection'
-import RecipientsSection from './RecipientsSection'
-
-export type CalloutSection = 'tokens' | 'recipients'
+import type { SpendingLimitTokensResult } from '../hooks/useSpendingLimitTokens'
+import TokenField from './TokenField'
+import RecipientsField from './RecipientsField'
 
 export type RecipientAllowlistFormProps = {
   values: RecipientAllowlistFormValues
   onChange: (next: RecipientAllowlistFormValues) => void
   heldTokens: HeldTokenAddresses
+  spendingLimits: SpendingLimitTokensResult
   account?: { chainId: string; address: string; label: string }
   /** False when the picked Safe cannot take an allowlist: only `children` show. */
   showSections: boolean
-  /** The policy guard is already installed, so changes wait out the delay before they apply. */
-  isGuardEnabled?: boolean
-  dismissedCallouts: Record<CalloutSection, boolean>
-  onDismissCallout: (section: CalloutSection) => void
-  /** Between the summary and the sections: the account field and its banners. */
+  /** Between the edit summary and the cards: the account field and its banners. */
   children?: ReactNode
 }
 
+const LoadErrorAlert = ({
+  message,
+  onRetry,
+  'data-testid': testId,
+}: {
+  message: string
+  onRetry: () => void
+  'data-testid': string
+}): ReactElement => (
+  <StatusAlert
+    tone="error"
+    description={message}
+    action={
+      <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+        {RETRY_LABEL}
+      </Button>
+    }
+    data-testid={testId}
+  />
+)
+
+/** One card per token with the recipients it can be sent to, like the spending limit form has one card per spender. */
 const RecipientAllowlistForm = ({
   values,
   onChange,
   heldTokens,
+  spendingLimits,
   account,
   showSections,
-  isGuardEnabled,
-  dismissedCallouts,
-  onDismissCallout,
   children,
 }: RecipientAllowlistFormProps): ReactElement => {
-  const { addresses, options } = heldTokens
+  const isEditMode = useIsEditMode()
+  const accountKey = account ? `${account.chainId}:${account.address}` : 'none'
+  const { entries } = values
 
-  const tokenSymbols = useMemo(
-    () =>
-      getAllowedTokenAddresses(addresses, values).map(
-        (address) => findTokenOption(options, address)?.symbol || shortenAddress(address),
-      ),
-    [addresses, options, values],
-  )
-  const recipientNames = useMemo(
-    () => getSelectedRecipients(values).map(({ name, address }) => name || shortenAddress(address)),
-    [values],
-  )
+  const setEntries = (next: AllowlistTokenEntry[]) => onChange({ ...values, entries: next })
+  const updateEntry = (id: string, change: Partial<AllowlistTokenEntry>) =>
+    setEntries(entries.map((entry) => (entry.id === id ? { ...entry, ...change } : entry)))
 
   return (
     <>
-      {showSections && (
+      {showSections && isEditMode && account && (
         <AllowlistSummary
-          accountLabel={account?.label}
-          tokenSymbols={tokenSymbols}
-          recipientNames={recipientNames}
-          isGuardEnabled={isGuardEnabled}
+          title={getEditSummaryTitle(account.label)}
+          description={EDIT_SUMMARY_DESCRIPTION}
+          details={EDIT_SUMMARY_DETAILS}
         />
       )}
 
       {children}
 
       {showSections && (
-        <div className="mt-1 flex flex-col gap-4">
-          <TokensSection
-            values={values}
-            onChange={onChange}
-            heldTokens={heldTokens}
-            hasAccount={Boolean(account)}
-            isCalloutDismissed={dismissedCallouts.tokens}
-            onDismissCallout={() => onDismissCallout('tokens')}
-          />
-          <RecipientsSection
-            key={account ? `${account.chainId}:${account.address}` : 'none'}
-            values={values}
-            onChange={onChange}
-            safeAddress={account?.address}
-            chainId={account?.chainId}
-            isCalloutDismissed={dismissedCallouts.recipients}
-            onDismissCallout={() => onDismissCallout('recipients')}
-          />
+        <div className="mt-1 flex flex-col gap-4" data-testid="allowlist-token-cards">
+          {account && heldTokens.isError && (
+            <LoadErrorAlert
+              message={TOKENS_LOAD_ERROR_TEXT}
+              onRetry={heldTokens.refetch}
+              data-testid="allowlist-tokens-error"
+            />
+          )}
+
+          {account && heldTokens.isPopularError && (
+            <LoadErrorAlert
+              message={POPULAR_LOAD_ERROR_TEXT}
+              onRetry={heldTokens.refetchPopular}
+              data-testid="allowlist-popular-tokens-error"
+            />
+          )}
+
+          {account && spendingLimits.isError && (
+            <LoadErrorAlert
+              message={SPENDING_LIMITS_LOAD_ERROR_TEXT}
+              onRetry={spendingLimits.refetch}
+              data-testid="allowlist-spending-limits-error"
+            />
+          )}
+
+          {entries.map(({ id, token, recipients }) => (
+            <TokenRecipientsCard
+              key={`${accountKey}-${id}`}
+              token={
+                <TokenField
+                  token={token}
+                  onChange={(next) => updateEntry(id, { token: next })}
+                  heldTokens={heldTokens}
+                  spendingLimits={spendingLimits}
+                  excluded={entries.flatMap((entry) => (entry.id !== id && entry.token ? [entry.token.address] : []))}
+                  disabled={!account}
+                />
+              }
+              recipients={
+                <RecipientsField
+                  recipients={recipients}
+                  onChange={(next) => updateEntry(id, { recipients: next })}
+                  safeAddress={account?.address}
+                  chainId={account?.chainId}
+                  disabled={!token}
+                />
+              }
+              onRemove={entries.length > 1 ? () => setEntries(entries.filter((entry) => entry.id !== id)) : undefined}
+            />
+          ))}
+
+          <div>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setEntries([...entries, createAllowlistEntry()])}
+              disabled={!account}
+              data-testid="add-token-btn"
+            >
+              <Plus />
+              {ADD_TOKEN_LABEL}
+            </Button>
+          </div>
         </div>
       )}
     </>

@@ -21,15 +21,21 @@ class InvalidRequest extends Error {}
 /** Returns the block number of a numeric bound, or undefined for latest and pending. */
 function validateLogBound(field: string, value: unknown, forkBlock: number): number | undefined {
   if (value === 'latest' || value === 'pending') {
-    if (field === 'fromBlock') throw new InvalidRequest('Fork log filters require an explicit numeric fromBlock')
+    if (field === 'fromBlock') {
+      throw new InvalidRequest('Fork log filters require an explicit numeric fromBlock')
+    }
     return undefined
   }
   if (typeof value !== 'string' || !value.startsWith('0x')) {
     throw new InvalidRequest('Fork log filters require explicit block bounds')
   }
-  if (!/^0x[0-9a-fA-F]+$/.test(value)) throw new InvalidRequest('Invalid log block number')
+  if (!/^0x[0-9a-fA-F]+$/.test(value)) {
+    throw new InvalidRequest('Invalid log block number')
+  }
   const block = parseInt(value, 16)
-  if (block < forkBlock) throw new InvalidRequest(`Historical indexing below fork block ${forkBlock} is forbidden`)
+  if (block < forkBlock) {
+    throw new InvalidRequest(`Historical indexing below fork block ${forkBlock} is forbidden`)
+  }
   return block
 }
 
@@ -39,7 +45,9 @@ function validateLogFilter(params: unknown, forkBlock: number): number | undefin
     throw new InvalidRequest('Invalid log filter')
   }
   const query = params[0] as LogFilter
-  if ('blockHash' in query) throw new InvalidRequest('Fork log filters require an explicit block range')
+  if ('blockHash' in query) {
+    throw new InvalidRequest('Fork log filters require an explicit block range')
+  }
   const fromBlock = validateLogBound('fromBlock', query.fromBlock, forkBlock)
   validateLogBound('toBlock', query.toBlock, forkBlock)
   return fromBlock
@@ -77,28 +85,38 @@ export async function dispatch(
     try {
       checked = validateRequest(request, forkBlock)
     } catch (error) {
-      if (!(error instanceof InvalidRequest)) throw error
+      if (!(error instanceof InvalidRequest)) {
+        throw error
+      }
       onReject(error.message)
       return { jsonrpc: '2.0', id: requestId(request), error: { code: -32602, message: error.message } }
     }
     return forward(checked.request, checked.fromBlock)
   }
-  if (!Array.isArray(payload)) return execute(payload)
+  if (!Array.isArray(payload)) {
+    return execute(payload)
+  }
   const results = []
-  for (const request of payload) results.push(await execute(request))
+  for (const request of payload) {
+    results.push(await execute(request))
+  }
   return results
 }
 
 type Stats = { forkBlock: number; logRequests: number; minimumFromBlock: number | null; rejectedRequests: number }
 
 function parsePayload(body: string): unknown {
-  if (!body) throw new SyntaxError('empty request')
+  if (!body) {
+    throw new SyntaxError('empty request')
+  }
   return JSON.parse(body)
 }
 
 /** The HTTP handler; `log` receives failures without the RPC URL. */
 export function forkRpc(forkBlock: number, rpcUrl: string, log: Log = console.error): Handler {
-  if (!(forkBlock > 0)) throw new Error('FORK_BLOCK_NUMBER must be positive')
+  if (!(forkBlock > 0)) {
+    throw new Error('FORK_BLOCK_NUMBER must be positive')
+  }
   const stats: Stats = { forkBlock, logRequests: 0, minimumFromBlock: null, rejectedRequests: 0 }
   const forward: Forward = (request, fromBlock) => {
     if (fromBlock !== undefined) {
@@ -113,7 +131,9 @@ export function forkRpc(forkBlock: number, rpcUrl: string, log: Log = console.er
   }
   return async ({ method, path, body }): Promise<Reply> => {
     if (method === 'GET') {
-      if (path === '/status') return json(200, stats)
+      if (path === '/status') {
+        return json(200, stats)
+      }
       return path === '/health' ? json(200, { ready: true }) : json(404, {})
     }
     let payload: unknown

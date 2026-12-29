@@ -1,4 +1,3 @@
-import React from 'react'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import css from './styles.module.css'
 import Link from 'next/link'

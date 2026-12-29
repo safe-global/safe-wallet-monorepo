@@ -1,4 +1,3 @@
-import React from 'react'
 import { Text } from 'tamagui'
 import type { SessionTypes } from '@walletconnect/types'
 import { renderWithStore, createTestStore } from '@/src/tests/test-utils'

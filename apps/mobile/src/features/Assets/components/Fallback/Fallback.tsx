@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { getTokenValue } from 'tamagui'
 
 import { SafeTab } from '@/src/components/SafeTab'
