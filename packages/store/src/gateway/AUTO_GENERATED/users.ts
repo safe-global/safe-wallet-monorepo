@@ -26,7 +26,10 @@ const injectedRtkApi = api
         UsersDeleteWalletFromUserV1ApiResponse,
         UsersDeleteWalletFromUserV1ApiArg
       >({
-        query: (queryArg) => ({ url: `/v1/users/wallet/${queryArg.walletAddress}`, method: 'DELETE' }),
+        query: (queryArg) => ({
+          url: `/v1/users/wallet/${encodeURIComponent(String(queryArg.walletAddress))}`,
+          method: 'DELETE',
+        }),
         invalidatesTags: ['users'],
       }),
     }),

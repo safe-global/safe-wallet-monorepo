@@ -8,7 +8,7 @@ const injectedRtkApi = api
     endpoints: (build) => ({
       safeAppsGetSafeAppsV1: build.query<SafeAppsGetSafeAppsV1ApiResponse, SafeAppsGetSafeAppsV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/safe-apps`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/safe-apps`,
           params: {
             clientUrl: queryArg.clientUrl,
             url: queryArg.url,

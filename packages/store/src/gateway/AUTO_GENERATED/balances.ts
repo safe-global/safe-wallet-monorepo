@@ -8,7 +8,7 @@ const injectedRtkApi = api
     endpoints: (build) => ({
       balancesGetBalancesV1: build.query<BalancesGetBalancesV1ApiResponse, BalancesGetBalancesV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/safes/${queryArg.safeAddress}/balances/${queryArg.fiatCode}`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/safes/${encodeURIComponent(String(queryArg.safeAddress))}/balances/${encodeURIComponent(String(queryArg.fiatCode))}`,
           params: {
             trusted: queryArg.trusted,
             exclude_spam: queryArg.excludeSpam,

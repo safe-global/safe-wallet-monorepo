@@ -6,22 +6,18 @@ import type { CombinedState } from '@reduxjs/toolkit/query'
 
 // Export these route patterns for use in platform-specific code
 export const CREDENTIAL_ROUTES = [
-  /\/v1\/users/,
-  /\/v1\/spaces/,
-  /\/v1\/billing/,
-  /\/v1\/surveys/,
-  /\/v1\/auth/,
-  /\/v2\/register\/notifications$/,
-  /\/v2\/chains\/[^/]+\/notifications\/devices/,
+  /^\/v1\/users/,
+  /^\/v1\/spaces/,
+  /^\/v1\/billing/,
+  /^\/v1\/surveys/,
+  /^\/v1\/auth/,
+  /^\/v2\/register\/notifications$/,
+  /^\/v2\/chains\/[^/]+\/notifications\/devices/,
 ]
 
 const IS_BEHIND_IAP = process.env.NEXT_PUBLIC_IS_BEHIND_IAP === 'true'
 
 const SUBSCRIPTIONS_ROUTE = /^\/v1\/billing\/spaces\/[^/]+\/subscriptions(\?.*)?$/
-
-export function isCredentialRoute(url: string) {
-  return IS_BEHIND_IAP || CREDENTIAL_ROUTES.some((route) => url.match(route))
-}
 
 let baseUrl: null | string = null
 export const setBaseUrl = (url: string) => {
@@ -30,6 +26,23 @@ export const setBaseUrl = (url: string) => {
 
 export const getBaseUrl = () => {
   return baseUrl
+}
+
+const URL_ORIGIN = /^https?:\/\/[^/]+/
+// `.` and `..`, also percent-encoded
+const DOT_SEGMENT = /(^|[\\/])(\.|%2e){1,2}([\\/]|$)/i
+
+const toGatewayPath = (url: string): string =>
+  baseUrl && url.startsWith(baseUrl) ? url.slice(baseUrl.length) : url.replace(URL_ORIGIN, '')
+
+/** Accepts a gateway path or a full URL: mobile and the session listener only have the latter. */
+export function isCredentialRoute(url: string) {
+  const path = toGatewayPath(url)
+  if (DOT_SEGMENT.test(path.split(/[?#]/)[0])) {
+    return false
+  }
+
+  return IS_BEHIND_IAP || CREDENTIAL_ROUTES.some((route) => route.test(path))
 }
 
 // Hook for customizing headers - this can be overridden by platform-specific code

@@ -1,6 +1,6 @@
 // Unit tests for the SafeWalletProvider class
 import { faker } from '@faker-js/faker'
-import { RpcErrorCode, SafeWalletProvider } from '.'
+import { RpcErrorCode, SafeWalletProvider, type WalletSDK } from '.'
 import { ERC20__factory } from '@safe-global/utils/types/contracts'
 import { numberToHex } from '@/utils/hex'
 import type { TransactionReceipt } from 'ethers'
@@ -767,6 +767,20 @@ describe('SafeWalletProvider', () => {
     })
 
     describe('wallet_getCallsStatus', () => {
+      it('should throw without a lookup if the id is not a safeTxHash', async () => {
+        const sdk: Partial<WalletSDK> = { getBySafeTxHash: jest.fn() }
+        const safeWalletProvider = new SafeWalletProvider(safe, sdk as WalletSDK)
+
+        const response = await safeWalletProvider.request(
+          1,
+          { method: 'wallet_getCallsStatus', params: ['0x123'] },
+          appInfo,
+        )
+
+        expect(sdk.getBySafeTxHash).not.toHaveBeenCalled()
+        expect(response).toMatchObject({ error: { message: 'Transaction not found' } })
+      })
+
       it('should return a confirmed transaction if blockNumber/gasUsed are hex', async () => {
         const receipt: Pick<TransactionReceipt, 'logs' | 'blockHash' | 'blockNumber' | 'gasUsed'> = {
           logs: [],
@@ -794,12 +808,12 @@ describe('SafeWalletProvider', () => {
         }
         const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
-        const params = ['0x123']
+        const params = [safeTxHash]
 
         const status = await safeWalletProvider.request(1, { method: 'wallet_getCallsStatus', params } as any, appInfo)
 
         expect(sdk.getBySafeTxHash).toHaveBeenCalledWith(params[0])
-        expect(sdk.proxy).toHaveBeenCalledWith('eth_getTransactionReceipt', params)
+        expect(sdk.proxy).toHaveBeenCalledWith('eth_getTransactionReceipt', ['0x123'])
         expect(status).toStrictEqual({
           id: 1,
           jsonrpc: '2.0',
@@ -849,12 +863,12 @@ describe('SafeWalletProvider', () => {
         }
         const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
-        const params = ['0x123']
+        const params = [safeTxHash]
 
         const status = await safeWalletProvider.request(1, { method: 'wallet_getCallsStatus', params } as any, appInfo)
 
         expect(sdk.getBySafeTxHash).toHaveBeenCalledWith(params[0])
-        expect(sdk.proxy).toHaveBeenCalledWith('eth_getTransactionReceipt', params)
+        expect(sdk.proxy).toHaveBeenCalledWith('eth_getTransactionReceipt', ['0x123'])
         expect(status).toStrictEqual({
           id: 1,
           jsonrpc: '2.0',
@@ -892,7 +906,7 @@ describe('SafeWalletProvider', () => {
         }
         const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
-        const params = ['0x123']
+        const params = [safeTxHash]
 
         const status = await safeWalletProvider.request(1, { method: 'wallet_getCallsStatus', params } as any, appInfo)
 
@@ -931,12 +945,12 @@ describe('SafeWalletProvider', () => {
         }
         const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
-        const params = ['0x123']
+        const params = [safeTxHash]
 
         const status = await safeWalletProvider.request(1, { method: 'wallet_getCallsStatus', params } as any, appInfo)
 
         expect(sdk.getBySafeTxHash).toHaveBeenCalledWith(params[0])
-        expect(sdk.proxy).toHaveBeenCalledWith('eth_getTransactionReceipt', params)
+        expect(sdk.proxy).toHaveBeenCalledWith('eth_getTransactionReceipt', ['0x123'])
         expect(status).toStrictEqual({
           id: 1,
           jsonrpc: '2.0',

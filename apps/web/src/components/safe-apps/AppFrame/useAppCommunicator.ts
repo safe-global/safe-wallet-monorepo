@@ -1,7 +1,8 @@
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type { MutableRefObject } from 'react'
 import { useEffect, useMemo, useState } from 'react'
-import { getAddress } from 'ethers'
+import { getAddress, isHexString } from 'ethers'
+import { isFiatCode, isMultisigTxId, isSafeTxHash } from '@safe-global/utils/utils/gatewayParams'
 import type { SafeApp as SafeAppData } from '@safe-global/store/gateway/AUTO_GENERATED/safe-apps'
 import type { Chain as WebCoreChain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import type {
@@ -38,6 +39,8 @@ import { selectRpc } from '@/store/settingsSlice'
 import { createSafeAppsWeb3Provider } from '@/hooks/wallets/web3'
 import { useDarkMode } from '@/hooks/useDarkMode'
 import type { Balances } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
+
+const MESSAGE_HASH_BYTES = 32
 
 export enum CommunicatorMessages {
   REJECT_TRANSACTION_MESSAGE = 'Transaction was rejected',
@@ -150,6 +153,11 @@ const useAppCommunicator = (
     communicator?.on(Methods.getTxBySafeTxHash, (msg) => {
       const { safeTxHash } = msg.data.params as GetTxBySafeTxHashParams
 
+      // Apps may also pass the `txId` of a transaction they got from the gateway
+      if (!isSafeTxHash(safeTxHash) && !isMultisigTxId(safeTxHash)) {
+        throw new Error('Invalid safeTxHash')
+      }
+
       return handlers.onGetTxBySafeTxHash(safeTxHash)
     })
 
@@ -159,6 +167,10 @@ const useAppCommunicator = (
 
     communicator?.on(Methods.getSafeBalances, (msg) => {
       const { currency = 'usd' } = msg.data.params as GetBalanceParams
+
+      if (!isFiatCode(currency)) {
+        throw new Error('Invalid currency')
+      }
 
       return handlers.onGetSafeBalances(currency)
     })
@@ -203,7 +215,13 @@ const useAppCommunicator = (
     })
 
     communicator?.on(Methods.getOffChainSignature, (msg) => {
-      return handlers.onGetOffChainSignature(msg.data.params as string)
+      const messageHash = msg.data.params as string
+
+      if (!isHexString(messageHash, MESSAGE_HASH_BYTES)) {
+        throw new Error('Invalid message hash')
+      }
+
+      return handlers.onGetOffChainSignature(messageHash)
     })
 
     communicator?.on(Methods.signTypedMessage, (msg) => {

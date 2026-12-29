@@ -10,7 +10,9 @@ const injectedRtkApi = api
         TransactionsGetTransactionByIdV1ApiResponse,
         TransactionsGetTransactionByIdV1ApiArg
       >({
-        query: (queryArg) => ({ url: `/v1/chains/${queryArg.chainId}/transactions/${queryArg.id}` }),
+        query: (queryArg) => ({
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/transactions/${encodeURIComponent(String(queryArg.id))}`,
+        }),
         providesTags: ['transactions'],
       }),
       transactionsGetMultisigTransactionsV1: build.query<
@@ -18,7 +20,7 @@ const injectedRtkApi = api
         TransactionsGetMultisigTransactionsV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/safes/${queryArg.safeAddress}/multisig-transactions`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/safes/${encodeURIComponent(String(queryArg.safeAddress))}/multisig-transactions`,
           params: {
             cursor: queryArg.cursor,
             execution_date__gte: queryArg.executionDateGte,
@@ -36,7 +38,7 @@ const injectedRtkApi = api
         TransactionsDeleteTransactionV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/transactions/${queryArg.safeTxHash}`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/transactions/${encodeURIComponent(String(queryArg.safeTxHash))}`,
           method: 'DELETE',
           body: queryArg.deleteTransactionDto,
         }),
@@ -47,7 +49,7 @@ const injectedRtkApi = api
         TransactionsGetModuleTransactionsV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/safes/${queryArg.safeAddress}/module-transactions`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/safes/${encodeURIComponent(String(queryArg.safeAddress))}/module-transactions`,
           params: {
             cursor: queryArg.cursor,
             to: queryArg.to,
@@ -62,7 +64,7 @@ const injectedRtkApi = api
         TransactionsAddConfirmationV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/transactions/${queryArg.safeTxHash}/confirmations`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/transactions/${encodeURIComponent(String(queryArg.safeTxHash))}/confirmations`,
           method: 'POST',
           body: queryArg.addConfirmationDto,
         }),
@@ -73,7 +75,7 @@ const injectedRtkApi = api
         TransactionsGetIncomingTransfersV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/safes/${queryArg.safeAddress}/incoming-transfers`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/safes/${encodeURIComponent(String(queryArg.safeAddress))}/incoming-transfers`,
           params: {
             cursor: queryArg.cursor,
             trusted: queryArg.trusted,
@@ -91,7 +93,7 @@ const injectedRtkApi = api
         TransactionsGetOutgoingTransfersV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/safes/${queryArg.safeAddress}/outgoing-transfers`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/safes/${encodeURIComponent(String(queryArg.safeAddress))}/outgoing-transfers`,
           params: {
             cursor: queryArg.cursor,
             trusted: queryArg.trusted,
@@ -108,7 +110,7 @@ const injectedRtkApi = api
         TransactionsPreviewTransactionV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/transactions/${queryArg.safeAddress}/preview`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/transactions/${encodeURIComponent(String(queryArg.safeAddress))}/preview`,
           method: 'POST',
           body: queryArg.previewTransactionDto,
         }),
@@ -119,7 +121,7 @@ const injectedRtkApi = api
         TransactionsGetTransactionQueueV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/safes/${queryArg.safeAddress}/transactions/queued`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/safes/${encodeURIComponent(String(queryArg.safeAddress))}/transactions/queued`,
           params: {
             cursor: queryArg.cursor,
             trusted: queryArg.trusted,
@@ -132,7 +134,7 @@ const injectedRtkApi = api
         TransactionsGetTransactionsHistoryV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/safes/${queryArg.safeAddress}/transactions/history`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/safes/${encodeURIComponent(String(queryArg.safeAddress))}/transactions/history`,
           params: {
             cursor: queryArg.cursor,
             timezone_offset: queryArg.timezoneOffset,
@@ -148,7 +150,7 @@ const injectedRtkApi = api
         TransactionsProposeTransactionV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/transactions/${queryArg.safeAddress}/propose`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/transactions/${encodeURIComponent(String(queryArg.safeAddress))}/propose`,
           method: 'POST',
           body: queryArg.proposeTransactionDto,
         }),
@@ -159,7 +161,7 @@ const injectedRtkApi = api
         TransactionsGetCreationTransactionV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/safes/${queryArg.safeAddress}/transactions/creation`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/safes/${encodeURIComponent(String(queryArg.safeAddress))}/transactions/creation`,
         }),
         providesTags: ['transactions'],
       }),

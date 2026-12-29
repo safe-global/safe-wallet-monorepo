@@ -8,7 +8,7 @@ const injectedRtkApi = api
     endpoints: (build) => ({
       portfolioGetPortfolioV1: build.query<PortfolioGetPortfolioV1ApiResponse, PortfolioGetPortfolioV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/portfolio/${queryArg.address}`,
+          url: `/v1/portfolio/${encodeURIComponent(String(queryArg.address))}`,
           params: {
             excludeDust: queryArg.excludeDust,
             trusted: queryArg.trusted,
@@ -20,7 +20,7 @@ const injectedRtkApi = api
       }),
       portfolioClearPortfolioV1: build.mutation<PortfolioClearPortfolioV1ApiResponse, PortfolioClearPortfolioV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/portfolio/${queryArg.address}`,
+          url: `/v1/portfolio/${encodeURIComponent(String(queryArg.address))}`,
           method: 'DELETE',
           params: {
             chainId: queryArg.chainId,

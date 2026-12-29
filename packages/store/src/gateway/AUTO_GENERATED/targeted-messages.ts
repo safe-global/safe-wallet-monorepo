@@ -11,7 +11,7 @@ const injectedRtkApi = api
         TargetedMessagingGetTargetedSafeV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/targeted-messaging/outreaches/${queryArg.outreachId}/chains/${queryArg.chainId}/safes/${queryArg.safeAddress}`,
+          url: `/v1/targeted-messaging/outreaches/${encodeURIComponent(String(queryArg.outreachId))}/chains/${encodeURIComponent(String(queryArg.chainId))}/safes/${encodeURIComponent(String(queryArg.safeAddress))}`,
         }),
         providesTags: ['targeted-messaging'],
       }),
@@ -20,7 +20,7 @@ const injectedRtkApi = api
         TargetedMessagingGetSubmissionV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/targeted-messaging/outreaches/${queryArg.outreachId}/chains/${queryArg.chainId}/safes/${queryArg.safeAddress}/signers/${queryArg.signerAddress}/submissions`,
+          url: `/v1/targeted-messaging/outreaches/${encodeURIComponent(String(queryArg.outreachId))}/chains/${encodeURIComponent(String(queryArg.chainId))}/safes/${encodeURIComponent(String(queryArg.safeAddress))}/signers/${encodeURIComponent(String(queryArg.signerAddress))}/submissions`,
         }),
         providesTags: ['targeted-messaging'],
       }),
@@ -29,7 +29,7 @@ const injectedRtkApi = api
         TargetedMessagingCreateSubmissionV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/targeted-messaging/outreaches/${queryArg.outreachId}/chains/${queryArg.chainId}/safes/${queryArg.safeAddress}/signers/${queryArg.signerAddress}/submissions`,
+          url: `/v1/targeted-messaging/outreaches/${encodeURIComponent(String(queryArg.outreachId))}/chains/${encodeURIComponent(String(queryArg.chainId))}/safes/${encodeURIComponent(String(queryArg.safeAddress))}/signers/${encodeURIComponent(String(queryArg.signerAddress))}/submissions`,
           method: 'POST',
           body: queryArg.createSubmissionDto,
         }),

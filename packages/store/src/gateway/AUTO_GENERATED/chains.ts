@@ -16,27 +16,29 @@ const injectedRtkApi = api
         providesTags: ['chains'],
       }),
       chainsGetChainV1: build.query<ChainsGetChainV1ApiResponse, ChainsGetChainV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/chains/${queryArg.chainId}` }),
+        query: (queryArg) => ({ url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}` }),
         providesTags: ['chains'],
       }),
       chainsGetAboutChainV1: build.query<ChainsGetAboutChainV1ApiResponse, ChainsGetAboutChainV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/chains/${queryArg.chainId}/about` }),
+        query: (queryArg) => ({ url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/about` }),
         providesTags: ['chains'],
       }),
       chainsGetBackboneV1: build.query<ChainsGetBackboneV1ApiResponse, ChainsGetBackboneV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/chains/${queryArg.chainId}/about/backbone` }),
+        query: (queryArg) => ({ url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/about/backbone` }),
         providesTags: ['chains'],
       }),
       chainsGetMasterCopiesV1: build.query<ChainsGetMasterCopiesV1ApiResponse, ChainsGetMasterCopiesV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/chains/${queryArg.chainId}/about/master-copies` }),
+        query: (queryArg) => ({
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/about/master-copies`,
+        }),
         providesTags: ['chains'],
       }),
       chainsGetIndexingStatusV1: build.query<ChainsGetIndexingStatusV1ApiResponse, ChainsGetIndexingStatusV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/chains/${queryArg.chainId}/about/indexing` }),
+        query: (queryArg) => ({ url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/about/indexing` }),
         providesTags: ['chains'],
       }),
       chainsGetGasPriceV1: build.query<ChainsGetGasPriceV1ApiResponse, ChainsGetGasPriceV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/chains/${queryArg.chainId}/gas-price` }),
+        query: (queryArg) => ({ url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/gas-price` }),
         providesTags: ['chains'],
       }),
       chainsGetChainsV2: build.query<ChainsGetChainsV2ApiResponse, ChainsGetChainsV2ApiArg>({
@@ -51,7 +53,7 @@ const injectedRtkApi = api
       }),
       chainsGetChainV2: build.query<ChainsGetChainV2ApiResponse, ChainsGetChainV2ApiArg>({
         query: (queryArg) => ({
-          url: `/v2/chains/${queryArg.chainId}`,
+          url: `/v2/chains/${encodeURIComponent(String(queryArg.chainId))}`,
           params: {
             serviceKey: queryArg.serviceKey,
           },
