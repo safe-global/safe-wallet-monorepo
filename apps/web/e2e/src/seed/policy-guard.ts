@@ -2,7 +2,10 @@
 import { readFileSync } from 'node:fs'
 import { AbiCoder, FunctionFragment, Interface, ZeroAddress, getAddress, keccak256, parseUnits } from 'ethers'
 import { getMultiSendCallOnlyDeployments, getTokenCallbackHandlerDeployment } from '@safe-global/safe-deployments'
-import { POLICY_CONFIGURATION_TUPLE } from '@safe-global/utils/services/policy-guard/policyGuardAbi'
+import {
+  POLICY_CONFIGURATION_TUPLE,
+  POLICY_GUARD_CONFIGURATION_ABI,
+} from '@safe-global/utils/services/policy-guard/policyGuardAbi'
 import { registerGuardPolicies } from '../../environment/scenarios/policy-indexer.mjs'
 import { executeTransaction, openSafe } from '../../environment/scenarios/safe.mjs'
 import { readChain } from '../chain/local-provider'
@@ -53,10 +56,7 @@ const CALL = 0
 const DELEGATE_CALL = 1
 const PERMISSION_NONE = 0
 const PERMISSION_ALWAYS = 2
-const guardInterface = new Interface([
-  `function configureImmediately(${POLICY_CONFIGURATION_TUPLE}[] configurations)`,
-  `function applyConfiguration(${POLICY_CONFIGURATION_TUPLE}[] configurations)`,
-])
+const guardInterface = new Interface(POLICY_GUARD_CONFIGURATION_ABI)
 const safeInterface = new Interface(SAFE_SETTERS)
 
 const multiSendCallOnly = getMultiSendCallOnlyDeployments({ version: '1.5.0', network: CHAIN_IDS.sepolia })

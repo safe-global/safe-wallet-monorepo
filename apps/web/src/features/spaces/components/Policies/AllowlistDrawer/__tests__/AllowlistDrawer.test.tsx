@@ -270,6 +270,43 @@ describe('AllowlistDrawer', () => {
     },
   )
 
+  it.each([
+    {
+      case: 'the wallet is not a signer',
+      viewer: MOCK_VIEWERS.nonSigner,
+      hint: 'Only signers and proposers of this Safe account can edit this allowlist.',
+    },
+    {
+      case: 'no wallet is connected',
+      viewer: MOCK_VIEWERS.disconnected,
+      hint: 'Connect a signer or proposer wallet to edit.',
+    },
+    {
+      case: 'the plan does not include policies',
+      viewer: MOCK_VIEWERS.signer,
+      isLocked: true,
+      hint: 'Upgrade to Business to edit or remove the recipient allowlist.',
+    },
+  ])('should, when an expired change is queued and $case, say that instead', ({ viewer, isLocked, hint }) => {
+    const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
+
+    render(
+      <AllowlistDrawer
+        {...SHARED}
+        policy={mockActiveAllowlist()}
+        viewer={viewer}
+        isLocked={isLocked}
+        onEdit={mockEdit}
+        onRemove={jest.fn()}
+        queuedTransaction={{ safeTxHash, isExpired: true }}
+      />,
+    )
+
+    expect(screen.getByText(hint)).toBeInTheDocument()
+    expect(screen.queryByTestId('queued-change-note')).not.toBeInTheDocument()
+    screen.queryAllByRole('button', { name: 'Edit' }).forEach((edit) => expect(edit).toBeDisabled())
+  })
+
   it('should offer a signer Edit above Remove, when the allowlist is active', async () => {
     const { user } = setup(mockActiveAllowlist())
 

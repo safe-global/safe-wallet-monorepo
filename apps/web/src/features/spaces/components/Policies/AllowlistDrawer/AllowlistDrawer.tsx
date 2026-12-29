@@ -46,6 +46,7 @@ import { changeOperationOf } from '../utils/allowlistCancel'
 import { useAllowlistStatus } from '../hooks/useAllowlistStatus'
 import { usePoliciesClock } from '../hooks/usePoliciesClock'
 import {
+  cannotStartTransaction,
   resolveAllowlistDrawerState,
   withGuardRemovalCheck,
   type ActiveAllowlistPolicy,
@@ -165,7 +166,9 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
   const guardAddress = policy.enforcement.via === 'guard' ? policy.enforcement.guardAddress : undefined
   const enforcedByHref = chain && guardAddress ? getBlockExplorerLink(chain, guardAddress)?.href : undefined
   const changeDelay = formatPolicyChangeDelay(usePolicyGuardDelay(policy.safe.chainId, guardAddress))
-  const queuedTransaction = activeProps?.queuedTransaction
+  // Only who could change the rules otherwise is asked to clear the queue first.
+  const queuedTransaction =
+    props.isLocked || cannotStartTransaction(viewer) ? undefined : activeProps?.queuedTransaction
 
   const now = usePoliciesClock()
   const status = useAllowlistStatus(policy)
