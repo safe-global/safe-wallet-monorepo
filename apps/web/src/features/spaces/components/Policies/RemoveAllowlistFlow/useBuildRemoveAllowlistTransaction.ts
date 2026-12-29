@@ -21,8 +21,7 @@ type PlannedRemoval = { request?: PolicyConfigurationRequest; heldRoots?: string
 
 /**
  * Sets the transaction that requests the one root of the removal: it deletes the rules and lets the guard come off.
- * A root the guard still holds, such as that of an expired removal, is withdrawn first. Returns what CGW must store
- * to apply the removal later.
+ * A root the guard still holds is withdrawn first. Returns what CGW must store to apply the removal later.
  */
 export const useBuildRemoveAllowlistTransaction = (
   guardAddress: string,
