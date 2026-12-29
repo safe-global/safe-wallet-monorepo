@@ -1,20 +1,15 @@
-import { useState } from 'react'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { useCappedReread } from './useCappedReread'
 
 const MAX_REREADS = 1
+const RECENT_TRANSACTION_MS = 5 * 60_000
 
-/** Reads once more after each new transaction of the open Safe: the RPC node may be a block behind. Never on page load. */
+/** Reads once more when the last transaction of the open Safe is recent: the RPC node may still be a block behind. */
 export const useRereadAfterTransaction = (hasRead: boolean, refetch: () => void): void => {
   const { safe, safeAddress } = useSafeInfo()
-  const safeId = `${safe.chainId}:${safeAddress}`
-  const txHistoryTag = safe.txHistoryTag ?? ''
-  const [firstSeen, setFirstSeen] = useState({ safeId, txHistoryTag })
+  // CGW's txHistoryTag is the time of the last transaction in unix seconds
+  const lastTransactionAt = Number(safe.txHistoryTag) * 1000
+  const isRecent = Date.now() - lastTransactionAt < RECENT_TRANSACTION_MS
 
-  if (firstSeen.safeId !== safeId) {
-    setFirstSeen({ safeId, txHistoryTag })
-  }
-
-  const hasNewTransaction = firstSeen.safeId === safeId && firstSeen.txHistoryTag !== txHistoryTag
-  useCappedReread(hasRead && hasNewTransaction, `${safeId}:${txHistoryTag}`, refetch, MAX_REREADS)
+  useCappedReread(hasRead && isRecent, `${safe.chainId}:${safeAddress}:${lastTransactionAt}`, refetch, MAX_REREADS)
 }

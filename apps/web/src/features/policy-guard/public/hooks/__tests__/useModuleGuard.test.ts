@@ -137,17 +137,15 @@ describe('useModuleGuard', () => {
 
   it('should, when the first read after a transaction returns a removed module guard, read again and return none', () => {
     jest.useFakeTimers({ advanceTimers: false })
-    const removedGuard = fakerChecksummedAddress()
-    const safe = extendedSafeInfoBuilder().with({ version: '1.5.0', txHistoryTag: '1' }).build()
-    const openSafe = jest.spyOn(useSafeInfo, 'default')
-    const safeInfo = {
+    const now = String(Math.floor(Date.now() / 1000))
+    const safe = extendedSafeInfoBuilder().with({ version: '1.5.0', txHistoryTag: now }).build()
+    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe,
       safeAddress: safe.address.value,
       safeLoaded: true,
       safeLoading: false,
       safeError: undefined,
-    }
-    openSafe.mockReturnValue(safeInfo)
+    })
     const query = jest.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery')
     const refetch = jest.fn()
     const readResult = (moduleGuard: string) =>
@@ -156,12 +154,10 @@ describe('useModuleGuard', () => {
         isFetching: false,
         refetch,
       }) as unknown as GuardSlotsQuery
-    query.mockReturnValue(readResult(removedGuard))
+    query.mockReturnValue(readResult(fakerChecksummedAddress()))
     refetch.mockImplementation(() => query.mockReturnValue(readResult(ZERO_ADDRESS)))
-    const { result, rerender } = renderHook(() => useModuleGuard())
+    const { result } = renderHook(() => useModuleGuard())
 
-    openSafe.mockReturnValue({ ...safeInfo, safe: { ...safe, txHistoryTag: '2' } })
-    rerender()
     act(() => jest.advanceTimersByTime(POLLING_INTERVAL))
 
     expect(refetch).toHaveBeenCalledTimes(1)
