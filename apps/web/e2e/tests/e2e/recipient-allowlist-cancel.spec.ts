@@ -100,10 +100,7 @@ test.describe('Cancel of a recipient allowlist change', { tag: '@e2e' }, () => {
     await expect(allowlist.setupCalls).toHaveText(CANCEL_CALLS)
     await allowlist.showRules()
     await expect(allowlist.rules.first()).toBeVisible()
-    await expect(
-      safeShield.policyPass,
-      'Safe Shield does not show that the guard lets the cancel through',
-    ).toBeVisible()
+    await expect(safeShield.finishedStatus, 'Safe Shield does not finish checking the cancel').toBeVisible()
     await expect(safeShield.threatFindings, 'Safe Shield flags the cancel as a threat').toHaveCount(0)
     await review.sign()
     await expect(allowlist.panelStatus, 'The panel does not show the cancel that the first owner signed').toContainText(

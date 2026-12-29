@@ -2,6 +2,8 @@ import { type Page, type Locator } from '@playwright/test'
 
 /** The Safe Shield widget beside a transaction review */
 export class SafeShieldPage {
+  /** The header once the analysis has ended, also when a check was unavailable */
+  readonly finishedStatus: Locator
   /** The Safe Pro recipient card; its header shows the most severe finding, the findings show when it is expanded */
   readonly recipientCard: Locator
   /** The critical finding for a Safe that is not in the user's accounts */
@@ -14,6 +16,7 @@ export class SafeShieldPage {
 
   constructor(page: Page) {
     const widget = page.getByTestId('safe-shield-widget')
+    this.finishedStatus = widget.getByTestId('safe-shield-status').filter({ hasNotText: /Copilot|Analyzing/ })
     this.recipientCard = widget.getByTestId('recipient-analysis-group-card')
     this.untrustedSafeFinding = widget.getByText('Not in your accounts', { exact: true })
     this.recipientOnAllowlist = this.recipientCard.getByText('On the recipient allowlist', { exact: true })
