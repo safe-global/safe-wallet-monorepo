@@ -13,7 +13,7 @@ import { ErrorType, getErrorInfo } from '@safe-global/utils/features/safe-shield
 import { fakerChecksummedAddress } from '@/tests/test-utils'
 import type { GuardVerdict } from '../../hooks/useGuardPolicyChecks'
 import type { GuardedTransfer, TransferMethod } from '../toGuardedTransaction'
-import { addAllowlistResults } from '../recipientAllowlistResults'
+import * as allowlistResults from '../recipientAllowlistResults'
 
 const ALLOWED: GuardVerdict = { status: 'allowed' }
 const NOT_LISTED = { status: 'no-policy' } as const
@@ -23,6 +23,19 @@ const transferTo = (recipient: string, method: TransferMethod = 'transfer'): Gua
   method,
   call: { to: fakerChecksummedAddress(), value: '0', data: '0x', operation: 0 },
 })
+
+const addAllowlistResults = (
+  analysis: RecipientAnalysisResults | undefined,
+  transfers: GuardedTransfer[],
+  verdict: GuardVerdict,
+  symbols = new Map<GuardedTransfer, string>(),
+) =>
+  allowlistResults.addAllowlistResults(
+    analysis,
+    transfers,
+    verdict,
+    ({ call }) => [...symbols].find(([transfer]) => transfer.call === call)?.[1],
+  )
 
 const refusing = (...transfers: GuardedTransfer[]): GuardVerdict => ({
   status: 'blocked',
@@ -108,9 +121,66 @@ describe('addAllowlistResults', () => {
       expect.objectContaining({
         severity: Severity.CRITICAL,
         title: 'Not on the recipient allowlist',
-        description: 'This recipient is not on the recipient allowlist for this token. The transaction will fail.',
+        description:
+          'The recipient allowlist of this Safe account does not allow this token to this address. The transaction will fail.',
       }),
     ])
+  })
+
+  it('names the token that an allowed recipient can receive', () => {
+    const transfer = transferTo(fakerChecksummedAddress())
+
+    const results = addAllowlistResults(undefined, [transfer], ALLOWED, new Map([[transfer, 'USDC']]))
+
+    expect(mapVisibleAnalysisResults(results)[0].description).toBe('This Safe account can send USDC to this address.')
+  })
+
+  it('names the token that the allowlist refuses', () => {
+    const transfer = transferTo(fakerChecksummedAddress())
+
+    const results = addAllowlistResults(undefined, [transfer], refusing(transfer), new Map([[transfer, 'USDC']]))
+
+    expect(mapVisibleAnalysisResults(results)[0].description).toBe(
+      'The recipient allowlist of this Safe account does not allow USDC to this address. The transaction will fail.',
+    )
+  })
+
+  it('names only the refused tokens of a recipient that gets several', () => {
+    const recipient = fakerChecksummedAddress()
+    const [usdc, dai, eth] = [transferTo(recipient), transferTo(recipient), transferTo(recipient, 'native')]
+    const symbols = new Map([
+      [usdc, 'USDC'],
+      [dai, 'DAI'],
+      [eth, 'ETH'],
+    ])
+
+    const results = addAllowlistResults(undefined, [usdc, dai, eth], refusing(usdc, eth), symbols)
+
+    expect(mapVisibleAnalysisResults(results)[0].description).toBe(
+      'The recipient allowlist of this Safe account does not allow USDC and ETH to this address. The transaction will fail.',
+    )
+  })
+
+  it('names no token when one of several is unknown', () => {
+    const recipient = fakerChecksummedAddress()
+    const [usdc, unknown] = [transferTo(recipient), transferTo(recipient)]
+
+    const results = addAllowlistResults(undefined, [usdc, unknown], ALLOWED, new Map([[usdc, 'USDC']]))
+
+    expect(mapVisibleAnalysisResults(results)[0].description).toBe(
+      'This Safe account can send these tokens to this address.',
+    )
+  })
+
+  it('names the token of the blocked recipients of a batch', () => {
+    const allowed = transferTo(fakerChecksummedAddress())
+    const blocked = transferTo(fakerChecksummedAddress())
+
+    const results = addAllowlistResults(undefined, [allowed, blocked], refusing(blocked), new Map([[blocked, 'USDC']]))
+
+    expect(mapVisibleAnalysisResults(results)[0].description).toBe(
+      '1 of 2 recipients is not on the recipient allowlist for USDC. The whole transaction will fail.',
+    )
   })
 
   it('lists only the blocked recipients of a batch and says that the whole transaction fails', () => {

@@ -8970,7 +8970,7 @@ exports[`./SafeShield.stories RecipientNotOnAllowlist 1`] = `
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
-                                    1 of 2 recipients is not on the recipient allowlist for the token they would receive. The whole transaction will fail.
+                                    1 of 2 recipients is not on the recipient allowlist for USDC. The whole transaction will fail.
                                   </span>
                                   <div
                                     class="-mt-3"
@@ -9524,7 +9524,7 @@ exports[`./SafeShield.stories RecipientOnAllowlist 1`] = `
                                     data-slot="typography"
                                     data-variant="paragraph-small"
                                   >
-                                    This recipient is on the recipient allowlist.
+                                    This Safe account can send USDC to this address.
                                   </span>
                                 </div>
                               </div>

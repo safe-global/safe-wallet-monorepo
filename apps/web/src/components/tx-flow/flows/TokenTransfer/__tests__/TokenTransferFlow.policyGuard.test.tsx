@@ -42,7 +42,7 @@ jest.mock('@/features/ledger/public/components/LedgerHashComparison', () => ({ _
 
 const SEPOLIA = '11155111'
 const POLICY_GUARD = getPolicyGuardAddress(SEPOLIA) ?? ''
-const PASS = 'This recipient is on the recipient allowlist.'
+const PASS = 'This Safe account can send ETH to this address.'
 const REFUSAL = 'Not on the recipient allowlist'
 const DRAFT_PAUSE_MS = 500
 const GUARD_PAUSE_MS = 500

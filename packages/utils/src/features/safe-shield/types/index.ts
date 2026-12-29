@@ -156,6 +156,8 @@ export type AnalysisResult<T extends AnyStatus = AnyStatus> = {
     logoUrl?: string
   }[]
   error?: string
+  /** Symbols of the tokens the result is about */
+  tokens?: string
 }
 
 export type MasterCopyChangeThreatAnalysisResult = AnalysisResult<ThreatStatus.MASTERCOPY_CHANGE> & {

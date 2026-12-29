@@ -42,13 +42,18 @@ const getVisibleGroupResults = (group: StatusGroup, results: AnalysisResult[]): 
     : [primary]
 }
 
-/** The description of a blocked recipient is the reason, so each reason needs a result of its own. */
-const splitByReason = ([type, results]: [string, ConsolidatedAnalysisResult[]]): [
+const TYPES_SPLIT_BY_DESCRIPTION: readonly string[] = [
+  RecipientStatus.BLOCKED_BY_ALLOWLIST,
+  RecipientStatus.NOT_ON_ALLOWLIST,
+]
+
+/** The description of a blocked recipient names the reason or the token, so each needs a result of its own. */
+const splitByDescription = ([type, results]: [string, ConsolidatedAnalysisResult[]]): [
   string,
   ConsolidatedAnalysisResult[],
 ][] =>
-  type === RecipientStatus.BLOCKED_BY_ALLOWLIST
-    ? Object.values(groupBy(results, 'description')).map((sameReason) => [type, sameReason])
+  TYPES_SPLIT_BY_DESCRIPTION.includes(type)
+    ? Object.values(groupBy(results, 'description')).map((sameDescription) => [type, sameDescription])
     : [[type, results]]
 
 /**
@@ -92,7 +97,7 @@ export const mapConsolidatedAnalysisResults = (
   for (const [group, groupResults] of Object.entries(consolidatedResults)) {
     const currentGroupResults = [] as AnalysisResult[]
 
-    for (const [type, typeResults] of Object.entries(groupResults).flatMap(splitByReason)) {
+    for (const [type, typeResults] of Object.entries(groupResults).flatMap(splitByDescription)) {
       const numResults = typeResults.length
       if (numResults > 0) {
         const formatPluralDescription =
@@ -130,7 +135,7 @@ export const mapConsolidatedAnalysisResults = (
           severity: typeResults[0].severity,
           title: typeResults[0].title,
           type: type as AnyStatus,
-          description: formatPluralDescription(numResults, addressResults.length),
+          description: formatPluralDescription(numResults, addressResults.length, typeResults[0].tokens),
           addresses,
         })
       }

@@ -14,7 +14,7 @@ import useCurrency from '@/hooks/useCurrency'
  * Always uses the Transaction Service endpoint regardless of portfolio endpoint status or user settings.
  * Used specifically for the send flow to ensure consistent token availability.
  */
-export const useTrustedTokenBalances = (): AsyncResult<PortfolioBalances> => {
+export const useTrustedTokenBalances = ({ skip = false } = {}): AsyncResult<PortfolioBalances> => {
   const currency = useCurrency()
   const isTrustedTokenList = useTokenListSetting()
   const { safe, safeAddress } = useSafeInfo()
@@ -33,7 +33,7 @@ export const useTrustedTokenBalances = (): AsyncResult<PortfolioBalances> => {
       trusted: isTrustedTokenList,
     },
     {
-      skip: !isReady || !currency,
+      skip: skip || !isReady || !currency,
       pollingInterval: POLLING_INTERVAL,
       skipPollingIfUnfocused: true,
       refetchOnFocus: true,

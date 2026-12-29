@@ -524,7 +524,11 @@ const allowlistArgs = (verdict: GuardVerdict, recipients = [recipientAddress]): 
   )
   return {
     ...FullAnalysisBuilder.empty().threat(FullAnalysisBuilder.noThreat().build().threat).build(),
-    recipient: [addAllowlistResults(analysis, recipients.map(allowlistTransfer), verdict), undefined, false],
+    recipient: [
+      addAllowlistResults(analysis, recipients.map(allowlistTransfer), verdict, () => 'USDC'),
+      undefined,
+      false,
+    ],
     isBlockedByPolicyGuard: verdict.status === 'blocked',
   }
 }

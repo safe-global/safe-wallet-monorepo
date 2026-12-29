@@ -45,6 +45,10 @@ jest.mock('../../../hooks/useGuardPolicyChecks', () => ({
   useGuardPolicyChecks: (...args: [unknown, boolean, string?]) => mockUseGuardPolicyChecks(...args),
 }))
 
+jest.mock('../../../hooks/useTransferTokenSymbol', () => ({
+  useTransferTokenSymbol: () => () => undefined,
+}))
+
 const mockUseSafeProAccess = jest.fn(() => ({ hasProFeatures: true, isLoading: false }))
 jest.mock('@/features/spaces/public/hooks/useSafeProAccess', () => ({
   useSafeProAccess: () => mockUseSafeProAccess(),
