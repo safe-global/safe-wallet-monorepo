@@ -1,5 +1,6 @@
 import type { PropsWithChildren } from 'react'
 import type Safe from '@safe-global/protocol-kit'
+import type { SafeTransaction } from '@safe-global/types-kit'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
@@ -8,7 +9,7 @@ import {
   TokenTransferType,
   type TokenTransferParams,
 } from '@safe-global/views/components/tx-flow/flows/TokenTransfer/types'
-import { act, advanceClock, fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
+import { act, fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
 import { balanceBuilder } from '@/tests/builders/balances'
 import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
 import { safeTxBuilder } from '@/tests/builders/safeTx'
@@ -25,10 +26,14 @@ jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
   ...jest.requireActual('@/features/safe-shield/public/hooks/useSafeShield'),
   useSafeShieldForDraftTx: jest.fn(),
 }))
+jest.mock('@/services/exceptions', () => ({ ...jest.requireActual('@/services/exceptions'), logError: jest.fn() }))
 
 const CHAIN_ID = '11155111'
 const POLICY_GUARD = getPolicyGuardAddress(CHAIN_ID) ?? ''
 const CHAIN_WITHOUT_POLICY_GUARD = '84532'
+const FIXED_NONCE = 0
+
+const built = (safeTx: SafeTransaction) => ({ status: 'built', safeTx, guardAddress: POLICY_GUARD })
 
 const balance = balanceBuilder().build()
 const tokens = [balance]
@@ -64,10 +69,10 @@ const renderDraftInScope = (scope: SafeScopeContextValue, recipients: TokenTrans
     wrapper: inScope(scope),
   })
 
-const mockModuleGuard = (moduleGuard?: string, error?: Error) =>
+const mockModuleGuard = (moduleGuard?: string, error?: Error, isLoading = false) =>
   jest
     .spyOn(moduleGuardHook, 'useModuleGuard')
-    .mockReturnValue({ isSupported: true, moduleGuard, isLoading: false, error, refetch: jest.fn() })
+    .mockReturnValue({ isSupported: true, moduleGuard, isLoading, error, refetch: jest.fn() })
 
 const renderSpendingLimitDraft = (guard: string, recipients: TokenTransferParams[] = [transferRow()]) =>
   renderHook(() => useDraftTransferGuardCheck(recipients, tokens, TokenTransferType.spendingLimit), {
@@ -92,6 +97,7 @@ describe('useDraftTransferGuardCheck', () => {
       expect(createMultiSendCallOnlyTxSpy).toHaveBeenCalledWith(
         [expect.objectContaining({ to: balance.tokenInfo.address })],
         scope.scope,
+        FIXED_NONCE,
       ),
     )
   })
@@ -102,7 +108,7 @@ describe('useDraftTransferGuardCheck', () => {
     renderDraftInScope(guardedScope({} as Safe), [validRow, transferRow({ recipient: 'not-an-address' })])
 
     await waitFor(() =>
-      expect(createMultiSendCallOnlyTxSpy).toHaveBeenCalledWith([transferOf(validRow)], expect.anything()),
+      expect(createMultiSendCallOnlyTxSpy).toHaveBeenCalledWith([transferOf(validRow)], expect.anything(), FIXED_NONCE),
     )
   })
 
@@ -115,6 +121,7 @@ describe('useDraftTransferGuardCheck', () => {
       expect(createMultiSendCallOnlyTxSpy).toHaveBeenCalledWith(
         [transferOf({ ...row, amount: '1' })],
         expect.anything(),
+        FIXED_NONCE,
       ),
     )
   })
@@ -130,31 +137,46 @@ describe('useDraftTransferGuardCheck', () => {
         wrapper: inScope(guardedScope({} as Safe)),
       },
     )
-    await waitFor(() => expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(draftTx, POLICY_GUARD))
+    await waitFor(() => expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(built(draftTx)))
 
     rerender({ recipients: [{ ...row, amount: '25' }] })
-    expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(draftTx, POLICY_GUARD)
-    await advanceClock(500)
-
+    expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(built(draftTx))
     expect(createMultiSendCallOnlyTxSpy).toHaveBeenCalledTimes(1)
   })
 
-  it('should, when the rows change twice within half a second, build one draft from the last rows', async () => {
-    const lastRow = transferRow()
+  it('should, when the build of earlier rows ends last, hand over the draft of the last rows only', async () => {
+    const lastTx = safeTxBuilder().build()
+    let finishFirstBuild: (tx: SafeTransaction) => void = () => {}
+    createMultiSendCallOnlyTxSpy
+      .mockReturnValueOnce(new Promise((resolve) => (finishFirstBuild = resolve)))
+      .mockResolvedValueOnce(lastTx)
     const { rerender } = renderHook(
       ({ recipients }) => useDraftTransferGuardCheck(recipients, tokens, TokenTransferType.multiSig),
-      {
-        initialProps: { recipients: [] as TokenTransferParams[] },
-        wrapper: inScope(guardedScope({} as Safe)),
-      },
+      { initialProps: { recipients: [transferRow()] }, wrapper: inScope(guardedScope({} as Safe)) },
     )
 
     rerender({ recipients: [transferRow()] })
-    rerender({ recipients: [lastRow] })
-    await advanceClock(500)
+    await waitFor(() => expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(built(lastTx)))
+    await act(async () => finishFirstBuild(safeTxBuilder().build()))
 
-    expect(createMultiSendCallOnlyTxSpy).toHaveBeenCalledTimes(1)
-    expect(createMultiSendCallOnlyTxSpy).toHaveBeenCalledWith([transferOf(lastRow)], expect.anything())
+    expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(built(lastTx))
+  })
+
+  it('should, when the draft cannot be built, report the failure with its transfers', async () => {
+    const row = transferRow()
+    createMultiSendCallOnlyTxSpy.mockRejectedValue(new Error('Build failed'))
+
+    renderDraftInScope(guardedScope({} as Safe), [row])
+
+    await waitFor(() =>
+      expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith({ status: 'failed', calls: [transferOf(row)] }),
+    )
+  })
+
+  it('should, when no recipient is valid, register nothing', async () => {
+    renderDraftInScope(guardedScope({} as Safe), [transferRow({ recipient: '' })])
+
+    expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(undefined)
   })
 
   it('should, when the draft is built, hand it to Safe Shield', async () => {
@@ -163,7 +185,7 @@ describe('useDraftTransferGuardCheck', () => {
 
     renderDraftInScope(guardedScope({} as Safe))
 
-    await waitFor(() => expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(draftTx, POLICY_GUARD))
+    await waitFor(() => expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(built(draftTx)))
   })
 
   it('should, when the rows change, stop handing the earlier draft to Safe Shield before the new one is built', async () => {
@@ -176,11 +198,11 @@ describe('useDraftTransferGuardCheck', () => {
         wrapper: inScope(guardedScope({} as Safe)),
       },
     )
-    await waitFor(() => expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(draftTx, POLICY_GUARD))
+    await waitFor(() => expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(built(draftTx)))
 
     rerender({ recipients: [transferRow()] })
 
-    expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(undefined, POLICY_GUARD)
+    expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith({ status: 'pending' })
   })
 
   it('should, when the rows are re-created with the same values, keep handing the draft to Safe Shield', async () => {
@@ -194,11 +216,11 @@ describe('useDraftTransferGuardCheck', () => {
         wrapper: inScope(guardedScope({} as Safe)),
       },
     )
-    await waitFor(() => expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(draftTx, POLICY_GUARD))
+    await waitFor(() => expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(built(draftTx)))
 
     rerender({ recipients: [{ ...row }] })
 
-    expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(draftTx, POLICY_GUARD)
+    expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(built(draftTx))
   })
 
   it('should, when the scoped Safe has a policy guard of other chains only, not build the draft', async () => {
@@ -216,16 +238,24 @@ describe('useDraftTransferGuardCheck', () => {
 
     renderSpendingLimitDraft(ZERO_ADDRESS)
 
-    await waitFor(() => expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(draftTx, POLICY_GUARD))
+    await waitFor(() => expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(built(draftTx)))
   })
 
   it('should, when a spending limit pays and only the transaction guard is the policy guard, not build the draft', async () => {
     mockModuleGuard(undefined)
 
     renderSpendingLimitDraft(POLICY_GUARD)
-    await advanceClock(500)
 
     expect(createMultiSendCallOnlyTxSpy).not.toHaveBeenCalled()
+    expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(undefined)
+  })
+
+  it('should, while the module guard of a spending limit is read, report a pending draft', () => {
+    mockModuleGuard(undefined, undefined, true)
+
+    renderSpendingLimitDraft(ZERO_ADDRESS)
+
+    expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith({ status: 'pending' })
   })
 
   it('should, when a spending limit pays and the module guard cannot be read, have the transaction guard check the draft', async () => {
@@ -235,7 +265,7 @@ describe('useDraftTransferGuardCheck', () => {
 
     renderSpendingLimitDraft(POLICY_GUARD)
 
-    await waitFor(() => expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(draftTx, POLICY_GUARD))
+    await waitFor(() => expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(built(draftTx)))
   })
 
   it('should, when a spending limit is selected for several recipients, have the transaction guard check the draft', async () => {
@@ -245,7 +275,7 @@ describe('useDraftTransferGuardCheck', () => {
 
     renderSpendingLimitDraft(POLICY_GUARD, [transferRow(), transferRow()])
 
-    await waitFor(() => expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(draftTx, POLICY_GUARD))
+    await waitFor(() => expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith(built(draftTx)))
   })
 
   it('should, when the Safe itself sends, not read the module guard', async () => {
@@ -257,11 +287,12 @@ describe('useDraftTransferGuardCheck', () => {
     expect(moduleGuardSpy).toHaveBeenLastCalledWith({ skip: true })
   })
 
-  it('should, while the scoped Safe SDK loads, not build the draft', async () => {
+  it('should, while the scoped Safe SDK loads, report a pending draft and not build it', async () => {
     renderDraftInScope(guardedScope())
 
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
 
     expect(createMultiSendCallOnlyTxSpy).not.toHaveBeenCalled()
+    expect(useSafeShieldForDraftTx).toHaveBeenLastCalledWith({ status: 'pending' })
   })
 })

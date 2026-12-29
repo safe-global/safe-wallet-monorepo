@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { AbiCoder, dataSlice, Interface, parseEther } from 'ethers'
 import { http, HttpResponse } from 'msw'
 import type { MetaTransactionData } from '@safe-global/types-kit'
@@ -44,7 +45,6 @@ const SEPOLIA = '11155111'
 const POLICY_GUARD = getPolicyGuardAddress(SEPOLIA) ?? ''
 const PASS = 'This Safe account can send ETH to this address.'
 const REFUSAL = 'Not on the recipient allowlist'
-const DRAFT_PAUSE_MS = 500
 const GUARD_PAUSE_MS = 500
 const CHECK_TIMEOUT_MS = 5_000
 
@@ -133,6 +133,22 @@ const mockModuleGuard = (moduleGuard: string | undefined) =>
     .spyOn(moduleGuardHook, 'useModuleGuard')
     .mockReturnValue({ isSupported: true, moduleGuard, isLoading: false, refetch: jest.fn() })
 
+/** Every mount reads the module guard anew, which takes a second. */
+const mockSlowModuleGuard = (moduleGuard: string) =>
+  jest.spyOn(moduleGuardHook, 'useModuleGuard').mockImplementation(() => {
+    const [isRead, setIsRead] = useState(false)
+    useEffect(() => {
+      const timer = setTimeout(() => setIsRead(true), 1_000)
+      return () => clearTimeout(timer)
+    }, [])
+    return {
+      isSupported: true,
+      moduleGuard: isRead ? moduleGuard : undefined,
+      isLoading: !isRead,
+      refetch: jest.fn(),
+    }
+  })
+
 const renderTransferFlow = (transfer: TokenTransferParams, transactionGuard = POLICY_GUARD) =>
   renderOnFakeClock(<TokenTransferFlow recipients={[transfer]} />, {
     initialReduxState: {
@@ -167,7 +183,7 @@ const watchForText = (text: string) => {
 const safeShield = () => within(screen.getByTestId('safe-shield-widget'))
 const isPassShown = () => safeShield().queryByText(PASS) !== null
 const findRefusal = () => safeShield().findByText(REFUSAL, undefined, { timeout: CHECK_TIMEOUT_MS })
-const waitForChecks = () => advanceClock(DRAFT_PAUSE_MS + GUARD_PAUSE_MS)
+const waitForChecks = () => advanceClock(GUARD_PAUSE_MS)
 const next = (user: UserEvent) => user.click(screen.getByRole('button', { name: 'Next' }))
 const back = (user: UserEvent) => user.click(screen.getByRole('button', { name: 'Back' }))
 
@@ -287,6 +303,44 @@ describe('TokenTransferFlow policy guard check', () => {
     expect(
       await safeShield().findByText('Recipient allowlist check failed', undefined, { timeout: CHECK_TIMEOUT_MS }),
     ).toBeInTheDocument()
+  })
+
+  it('should, when the draft of the transfer cannot be built, warn on the form and never claim passed checks', async () => {
+    jest.spyOn(txSender, 'createMultiSendCallOnlyTx').mockRejectedValue(new Error('Build failed'))
+
+    renderTransferFlow(notAllowed)
+    const wasPassClaimed = watchForText('checks passed')
+
+    expect(
+      await safeShield().findByText('Recipient allowlist check failed', undefined, { timeout: CHECK_TIMEOUT_MS }),
+    ).toBeInTheDocument()
+    expect(wasPassClaimed()).toBe(false)
+  })
+
+  it('should, when a spending limit pays, the recipient changes and the user continues at once, show the refusal on the review and never the earlier pass', async () => {
+    mockSpendingLimitWallet()
+    mockModuleGuard(POLICY_GUARD)
+    const { user } = renderTransferFlow(allowed)
+    await waitForChecks()
+    expect(isPassShown()).toBe(true)
+
+    await changes[0].change(user)
+    const wasPassShown = watchForText(PASS)
+    await next(user)
+    await findRefusal()
+
+    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument()
+    expect(wasPassShown()).toBe(false)
+  })
+
+  it('should, when the user continues before the module guard of a spending limit is read, show the refusal on the review', async () => {
+    mockSpendingLimitWallet()
+    mockSlowModuleGuard(POLICY_GUARD)
+    const { user } = renderTransferFlow(notAllowed, ZERO_ADDRESS)
+    await next(user)
+    expect(safeShield().getByTestId('safe-shield-status')).toHaveTextContent('Analyzing...')
+
+    expect(await findRefusal()).toBeInTheDocument()
   })
 
   it.each([

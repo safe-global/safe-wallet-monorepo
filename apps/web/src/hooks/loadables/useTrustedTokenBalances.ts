@@ -40,7 +40,7 @@ export const useTrustedTokenBalances = ({ skip = false } = {}): AsyncResult<Port
     },
   )
 
-  const [cfData, cfError, cfLoading] = useCounterfactualBalances(safe)
+  const [cfData, cfError, cfLoading] = useCounterfactualBalances(safe, { skip })
 
   return useMemo<AsyncResult<PortfolioBalances>>(() => {
     if (isCounterfactual && cfData) {

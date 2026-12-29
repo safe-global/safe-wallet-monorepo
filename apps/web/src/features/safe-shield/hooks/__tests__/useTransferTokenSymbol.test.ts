@@ -7,6 +7,7 @@ import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
 import { server } from '@/tests/server'
 import { GATEWAY_URL } from '@/config/gateway'
 import * as chainHooks from '@/hooks/useChains'
+import * as counterfactualBalance from '@/features/counterfactual/public/services/getCounterfactualBalance'
 import type { GuardedTransfer, TransferMethod } from '../../utils/toGuardedTransaction'
 import { useTransferTokenSymbol } from '../useTransferTokenSymbol'
 
@@ -32,11 +33,11 @@ const serveBalances = () => {
   return onRequest
 }
 
-const renderSymbolLookup = (transfer: GuardedTransfer) =>
+const renderSymbolLookup = (transfer: GuardedTransfer, deployed = true) =>
   renderHook(() => useTransferTokenSymbol([transfer])(transfer), {
     initialReduxState: {
       safeInfo: {
-        data: extendedSafeInfoBuilder().with({ chainId: chain.chainId, deployed: true }).build(),
+        data: extendedSafeInfoBuilder().with({ chainId: chain.chainId, deployed }).build(),
         loading: false,
         loaded: true,
       },
@@ -77,5 +78,14 @@ describe('useTransferTokenSymbol', () => {
 
     expect(result.current).toBe(chain.nativeCurrency.symbol)
     expect(onRequest).not.toHaveBeenCalled()
+  })
+
+  it('names the native currency for a Safe that is not deployed without reading its balance', () => {
+    const readBalance = jest.spyOn(counterfactualBalance, 'getCounterfactualBalance').mockResolvedValue(undefined)
+
+    const { result } = renderSymbolLookup(transferOf(ZERO_ADDRESS, 'native'), false)
+
+    expect(result.current).toBe(chain.nativeCurrency.symbol)
+    expect(readBalance).not.toHaveBeenCalled()
   })
 })

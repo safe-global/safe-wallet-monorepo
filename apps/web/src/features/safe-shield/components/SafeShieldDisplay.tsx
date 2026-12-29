@@ -11,6 +11,7 @@ import {
   type ThreatAnalysisResults,
   type DeadlockAnalysisResults,
   type SafeAnalysisResult,
+  Severity,
 } from '@safe-global/utils/features/safe-shield/types'
 import { SafeShieldHeader } from './SafeShieldHeader'
 import { SafeShieldContent } from './SafeShieldContent'
@@ -107,7 +108,10 @@ export const SafeShieldDisplay = ({
     hasProFeatures,
   })
 
-  const headerStatus = getPrimaryResult(compact([overallStatus, safenet.risk])) ?? undefined
+  const worstStatus = getPrimaryResult(compact([overallStatus, safenet.risk])) ?? undefined
+  // The transaction will revert, so the header must not say that its checks passed
+  const isPassWithheld = isBlockedByPolicyGuard && worstStatus?.severity === Severity.OK
+  const headerStatus = isPassWithheld ? undefined : worstStatus
 
   const checks = useMemo(
     () =>

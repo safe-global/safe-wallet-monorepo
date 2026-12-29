@@ -242,7 +242,7 @@ describe('SafeShieldDisplay', () => {
       expect(screen.queryByText(/checks passed/i)).not.toBeInTheDocument()
     })
 
-    it('should, when the policy guard blocks the transaction, hide its failed threat analysis and leave it out of the header', () => {
+    it('should, when the policy guard blocks the transaction, hide its failed threat analysis and claim no passed checks', () => {
       render(
         <SafeShieldDisplay
           recipient={mockRecipient}
@@ -254,7 +254,7 @@ describe('SafeShieldDisplay', () => {
       )
 
       expect(screen.queryByTestId('threat-analysis-group-card')).not.toBeInTheDocument()
-      expect(screen.getByTestId('safe-shield-status')).toHaveTextContent('2 of 2 checks passed')
+      expect(screen.getByTestId('safe-shield-status')).toHaveTextContent(/^Copilot$/)
     })
 
     it('should, when the policy guard blocks the transaction before its threat analysis is done, keep analyzing', () => {
@@ -271,7 +271,7 @@ describe('SafeShieldDisplay', () => {
       expect(screen.getByTestId('safe-shield-status')).toHaveTextContent('Analyzing...')
     })
 
-    it('should, when the policy guard blocks the transaction, leave a moderate threat out of the header', () => {
+    it('should, when the policy guard blocks the transaction, leave a moderate threat out of the header and claim no passed checks', () => {
       render(
         <SafeShieldDisplay
           recipient={mockRecipient}
@@ -282,7 +282,7 @@ describe('SafeShieldDisplay', () => {
         />,
       )
 
-      expect(screen.getByTestId('safe-shield-status')).toHaveTextContent('2 of 2 checks passed')
+      expect(screen.getByTestId('safe-shield-status')).toHaveTextContent(/^Copilot$/)
     })
 
     it('should, when the policy guard blocks a malicious transaction, keep the risk in the header', () => {

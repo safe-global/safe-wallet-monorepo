@@ -129,13 +129,16 @@ export const useGuardPolicyChecks = (
   const { safe } = useSafeInfo()
   const guard = useCallableGuard(guardAddress ?? safe.guard?.value)
 
-  const current = useMemoDeepCompare(() => {
-    if (!guard || !safeTx) {
+  const isCheckNeeded = !!guard
+  const transaction = useMemo(() => {
+    if (!isCheckNeeded || !safeTx) {
       return undefined
     }
-    const transaction = toGuardedTransaction(safe.chainId, safeTx)
-    return hasProFeatures ? transaction : { ...transaction, transfers: [] }
-  }, [!!guard, safe.chainId, safeTx?.data, hasProFeatures])
+    const guarded = toGuardedTransaction(safe.chainId, safeTx)
+    return hasProFeatures ? guarded : { ...guarded, transfers: [] }
+  }, [isCheckNeeded, safe.chainId, safeTx, hasProFeatures])
+  // The guard does not see the nonce, so a new nonce alone must not repeat the check
+  const current = useMemoDeepCompare(() => transaction, [transaction])
   const settled = useDebounce(current, DEBOUNCE_MS)
 
   const [checked] = useAsync(() => {

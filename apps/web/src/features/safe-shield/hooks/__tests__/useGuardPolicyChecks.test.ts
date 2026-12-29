@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { id, Interface, ZeroAddress } from 'ethers'
 import { encodeMultiSendData } from '@safe-global/protocol-kit'
 import { getMultiSendCallOnlyDeployment } from '@safe-global/safe-deployments'
@@ -169,6 +169,23 @@ describe('useGuardPolicyChecks', () => {
     rerender({ safeTx: nativeTransfer() })
 
     expect(result.current).toMatchObject({ verdict: undefined, isPending: true })
+  })
+
+  it('should, when only the nonce changes, keep the verdict and not ask the guard again', async () => {
+    mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
+    const call = jest.fn().mockResolvedValue('0x')
+    mockProvider(call)
+    const first = nativeTransfer()
+    const { result, rerender } = renderHook(({ safeTx }) => useGuardPolicyChecks(safeTx, true), {
+      initialProps: { safeTx: first },
+    })
+    await waitFor(() => expect(result.current.verdict).toEqual({ status: 'allowed' }))
+
+    rerender({ safeTx: { ...first, data: { ...first.data, nonce: first.data.nonce + 1 } } as typeof first })
+    expect(result.current.isPending).toBe(false)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 600)))
+
+    expect(call).toHaveBeenCalledTimes(1)
   })
 
   it('checks the transaction once a provider that was not ready becomes available', async () => {

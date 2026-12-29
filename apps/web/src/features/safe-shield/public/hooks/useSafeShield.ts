@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, type Dispatch, type SetStateAction } from 'react'
 import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
-import type { SafeTransaction } from '@safe-global/types-kit'
+import type { MetaTransactionData, SafeTransaction } from '@safe-global/types-kit'
 import { useEffectDeepCompare } from '@safe-global/utils/features/safe-shield/hooks/util-hooks/useEffectDeepCompare'
 import type {
   ContractAnalysisResults,
@@ -10,7 +10,11 @@ import type {
   SafeAnalysisResult,
 } from '@safe-global/utils/features/safe-shield/types'
 
-export type DraftTx = { safeTx: SafeTransaction; guardAddress?: string }
+/** A transaction a flow is still composing, with the policy guard that will check it. */
+export type DraftTx =
+  | { status: 'pending' }
+  | { status: 'failed'; calls: MetaTransactionData[] }
+  | { status: 'built'; safeTx: SafeTransaction; guardAddress: string }
 
 type SafeShieldContextType = {
   setRecipientAddresses: Dispatch<SetStateAction<string[] | undefined>>
@@ -85,14 +89,11 @@ export const useSafeShieldForAddressPoisoning = (addresses: Array<string | undef
   return recipient
 }
 
-/**
- * Register a transaction a flow is still composing, so the policy guard check runs before it is built.
- * Pass `guardAddress` when another guard than the Safe's transaction guard will check it.
- */
-export const useSafeShieldForDraftTx = (safeTx: SafeTransaction | undefined, guardAddress?: string) => {
+/** Register a transaction a flow is still composing, so the policy guard checks it before the review step. */
+export const useSafeShieldForDraftTx = (draftTx: DraftTx | undefined) => {
   const { setDraftTx } = useSafeShield()
 
-  useEffectDeepCompare(() => setDraftTx(safeTx && { safeTx, guardAddress }), [safeTx?.data, guardAddress, setDraftTx])
+  useEffectDeepCompare(() => setDraftTx(draftTx), [draftTx, setDraftTx])
 }
 
 const useRegisterTx = (

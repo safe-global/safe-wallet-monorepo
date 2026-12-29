@@ -32,7 +32,12 @@ const decodeTokenTransfer = (data: string): Pick<GuardedTransfer, 'recipient' | 
   }
 }
 
-const toTransfer = ({ to, value, data, operation = OperationType.Call }: MetaTransactionData): GuardedTransfer[] => {
+export const toGuardedTransfers = ({
+  to,
+  value,
+  data,
+  operation = OperationType.Call,
+}: MetaTransactionData): GuardedTransfer[] => {
   if (operation !== OperationType.Call) {
     return []
   }
@@ -50,6 +55,6 @@ export const toGuardedTransaction = (chainId: string, { data: txData }: SafeTran
 
   return {
     call: { to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver },
-    transfers: toTransactionCalls(chainId, { to, value, data, operation }).flatMap(toTransfer),
+    transfers: toTransactionCalls(chainId, { to, value, data, operation }).flatMap(toGuardedTransfers),
   }
 }

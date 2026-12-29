@@ -5,7 +5,7 @@ import { useCounterpartyAnalysis } from '../../hooks/useCounterpartyAnalysis'
 import { useRecipientAnalysis } from '../../hooks/useRecipientAnalysis'
 import { useThreatAnalysis } from '../../hooks/useThreatAnalysis'
 import useUntrustedSafeAnalysis from '../../hooks/useUntrustedSafeAnalysis'
-import { useGuardPolicyChecks } from '../../hooks/useGuardPolicyChecks'
+import { useTxOrDraftPolicyCheck } from '../../hooks/useTxOrDraftPolicyCheck'
 import type { SafeTransaction } from '@safe-global/types-kit'
 import { SafeShieldContext, type DraftTx } from '../hooks/useSafeShield'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
@@ -79,10 +79,10 @@ export const SafeShieldProvider = ({ children }: { children: ReactNode }) => {
   const [deadlockResults] = deadlock
 
   const safeShieldTx = registeredTx || safeTxContext.safeTx
-  const guardCheck = useGuardPolicyChecks(
-    analysisOnlyTx ? undefined : (safeShieldTx ?? draftTx?.safeTx),
+  const guardCheck = useTxOrDraftPolicyCheck(
+    analysisOnlyTx ? undefined : safeShieldTx,
+    analysisOnlyTx ? undefined : draftTx,
     hasProFeatures,
-    safeShieldTx ? undefined : draftTx?.guardAddress,
   )
 
   // Add the address-poisoning check to the recipient analysis (create-step recipients + review-step
