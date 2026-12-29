@@ -8,7 +8,7 @@ import { signedInAuthState } from '@/tests/builders/authState'
 import { spaceBuilder } from '@/tests/builders/space'
 import { server } from '@/tests/server'
 import { render, screen, waitFor } from '@/tests/test-utils'
-import AuthState from './index'
+import AuthState from '../index'
 
 const RESPONSE_DELAY_MS = 50
 
