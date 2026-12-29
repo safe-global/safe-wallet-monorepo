@@ -4,6 +4,7 @@ import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxConte
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import AllowlistSummary from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/AllowlistSummary'
+import ReplacedFallbackHandlerWarning from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ReplacedFallbackHandlerWarning'
 import {
   EDIT_SUMMARY_DETAILS,
   formatPolicyChangeDelayAdjective,
@@ -36,9 +37,9 @@ import useSpendingLimitTokenOptions from '@/hooks/useSpendingLimitTokenOptions'
 import { useAllowlistAddressInfo } from '../hooks/useAllowlistAddressInfo'
 import { useRecipientAllowlistSafeAccounts } from '../hooks/useRecipientAllowlistSafeAccounts'
 import { useContinueWithRequests } from '../../hooks/useContinueWithRequests'
+import ExplorerLinkedIdentity from '../../components/ExplorerLinkedIdentity'
 import AllowlistPolicyDetails from './AllowlistPolicyDetails'
 import AllowlistSetupActions from './AllowlistSetupActions'
-import SetupFallbackHandlerWarning from './SetupFallbackHandlerWarning'
 import { getInstalledFallback } from './ruleKind'
 import { useBuildAllowlistTransaction } from './useBuildAllowlistTransaction'
 
@@ -145,7 +146,10 @@ const ReviewRecipientAllowlist = ({ children, ...props }: ReviewTransactionProps
       )}
 
       {replacedFallbackHandler && chainId && (
-        <SetupFallbackHandlerWarning chainId={chainId} fallbackHandler={replacedFallbackHandler} />
+        <ReplacedFallbackHandlerWarning
+          replacedBy="setup"
+          identity={<ExplorerLinkedIdentity chainId={chainId} address={replacedFallbackHandler} />}
+        />
       )}
 
       {hasSummary && selected && (

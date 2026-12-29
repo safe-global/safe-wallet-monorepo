@@ -135,16 +135,20 @@ export const APPLY_REMOVAL_REVIEW_STEP_TITLE = 'Apply removal'
 export const APPLY_REMOVAL_SUMMARY_TITLE = 'Apply the removal to delete the allowlist.'
 export const applyRemovalSummaryDescription = (missingSlot?: GuardSlotName): string =>
   `The waiting period is over. Once this transaction is executed, the allowlist's rules are deleted and the guard can be removed. Until it is, ${guardRemovalConsequence(missingSlot)}.`
-export const SETUP_FALLBACK_HANDLER_TITLE = 'The setup replaces the fallback handler'
-export const SETUP_FALLBACK_HANDLER_LEAD = 'This Safe account uses this fallback handler:'
-export const SETUP_FALLBACK_HANDLER_TAIL = `The setup replaces it with the ${TOKEN_CALLBACK_HANDLER_NAME}, and the removal does not bring it back.`
 export const REMOVE_GUARD_REVIEW_STEP_TITLE = 'Remove guard'
 export const REMOVE_GUARD_SUMMARY_TITLE = 'Take the Safe policy guard off.'
 export const REMOVE_GUARD_SUMMARY_DESCRIPTION =
   'Once this transaction is executed, transactions are no longer checked against a policy. You can set up a new allowlist at any time.'
-export const REMOVE_GUARD_FALLBACK_HANDLER_TITLE = 'This transaction replaces the fallback handler'
-export const getRemoveGuardFallbackHandlerDescription = (fallbackHandler: string): string =>
-  `This Safe account uses the fallback handler ${fallbackHandler}. Removing the guard replaces it with the default CompatibilityFallbackHandler. If you still need your current one, set it up again after the removal.`
+export const REPLACED_FALLBACK_HANDLER_TITLE = {
+  setup: 'The setup replaces the fallback handler',
+  guardRemoval: 'This transaction replaces the fallback handler',
+} as const
+export const REPLACED_FALLBACK_HANDLER_LEAD = 'This Safe account uses this fallback handler:'
+export const REPLACED_FALLBACK_HANDLER_TAIL = {
+  setup: `The setup replaces it with the ${TOKEN_CALLBACK_HANDLER_NAME}, and the removal does not bring it back.`,
+  guardRemoval:
+    'Removing the guard replaces it with the default CompatibilityFallbackHandler. If you still need your current one, set it up again after the removal.',
+} as const
 
 export const APPLY_REVIEW_STEP_TITLE = 'Apply allowlist'
 export const APPLY_SUMMARY_TITLE = 'Apply the allowlist to turn it on.'

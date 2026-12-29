@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { faker } from '@faker-js/faker'
 import { render, screen, waitFor } from '@/tests/test-utils'
+import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { createRemoveGuardTxs } from '@/features/policy-guard/public/services/policyGuardEncoders'
@@ -78,12 +79,12 @@ describe('ReviewRemoveGuard', () => {
   it.each([
     ['a custom fallback handler', faker.finance.ethereumAddress()],
     ["CoW's TWAP fallback handler", TWAP_FALLBACK_HANDLER],
-  ])('should warn that the handler is replaced, when the Safe uses %s', async (_, handler) => {
+  ])('should warn and show the shortened handler, when the Safe uses %s', async (_, handler) => {
     mockScope('1.5.0', handler)
 
     renderReview()
 
-    expect(await screen.findByTestId('replaced-fallback-handler-warning')).toHaveTextContent(handler)
+    expect(await screen.findByTestId('replaced-fallback-handler-warning')).toHaveTextContent(shortenAddress(handler))
   })
 
   it('should still set the CompatibilityFallbackHandler, when the Safe uses a custom fallback handler', async () => {

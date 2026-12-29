@@ -1,11 +1,8 @@
 import type { ReactElement } from 'react'
-import StatusAlert from '@safe-global/views/components/common/StatusAlert'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
-import {
-  getRemoveGuardFallbackHandlerDescription,
-  REMOVE_GUARD_FALLBACK_HANDLER_TITLE,
-} from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
+import ReplacedFallbackHandlerWarningView from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ReplacedFallbackHandlerWarning'
 import { isCustomFallbackHandler } from '@/features/policy-guard/public/services/fallbackHandlers'
+import ExplorerLinkedIdentity from '../components/ExplorerLinkedIdentity'
 
 const ReplacedFallbackHandlerWarning = (): ReactElement | null => {
   const scope = useSafeScope()
@@ -17,11 +14,9 @@ const ReplacedFallbackHandlerWarning = (): ReactElement | null => {
   }
 
   return (
-    <StatusAlert
-      tone="warning"
-      title={REMOVE_GUARD_FALLBACK_HANDLER_TITLE}
-      description={getRemoveGuardFallbackHandlerDescription(fallbackHandler)}
-      data-testid="replaced-fallback-handler-warning"
+    <ReplacedFallbackHandlerWarningView
+      replacedBy="guardRemoval"
+      identity={<ExplorerLinkedIdentity chainId={chainId} address={fallbackHandler} />}
     />
   )
 }
