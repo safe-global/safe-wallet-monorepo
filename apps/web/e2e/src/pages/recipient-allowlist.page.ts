@@ -32,9 +32,7 @@ export class RecipientAllowlistPage {
   /** The panel's main action: opens the review of the apply, or of the queued transaction while it is signed */
   readonly reviewTransactionButton: Locator
   /** The panel's action while a requested change waits out the guard's delay, offered disabled */
-  readonly applyCountdownButton: Locator
-  /** In the panel of a requested change; disabled until the queue of the Safe is read */
-  readonly cancelChangeButton: Locator
+  readonly disabledPanelAction: Locator
   readonly editButton: Locator
   /** In the panel of the rules in force: opens the review of the removal request */
   readonly removeButton: Locator
@@ -44,9 +42,9 @@ export class RecipientAllowlistPage {
   readonly discardButton: Locator
   /** In the panel of a fully signed transaction that waits for a lower nonce: opens the queue of the Safe */
   readonly queueLink: Locator
-  /** Why the panel offers no change now, with a link to the transaction in the way */
-  readonly changeBlockNote: Locator
-  readonly blockingTransactionLink: Locator
+  /** Why the panel of the rules in force offers no change, with a link to the transaction in the queue */
+  readonly queuedChangeNote: Locator
+  readonly queuedTransactionLink: Locator
 
   constructor(private readonly page: Page) {
     this.setPolicyButton = page.getByRole('button', { name: 'Set policy: Recipient allowlist' })
@@ -59,15 +57,14 @@ export class RecipientAllowlistPage {
     this.panel = page.getByRole('dialog', { name: 'Allowlist' })
     this.panelStatus = this.panel.getByTestId('allowlist-status-tags')
     this.reviewTransactionButton = this.panel.getByRole('button', { name: 'Review transaction' })
-    this.applyCountdownButton = this.panel.getByRole('button', { name: /^Apply in / })
-    this.cancelChangeButton = this.panel.getByRole('button', { name: /^Cancel (edit|removal)$/ })
+    this.disabledPanelAction = this.panel.getByRole('button', { disabled: true })
     this.editButton = this.panel.getByRole('button', { name: 'Edit', exact: true })
     this.removeButton = this.panel.getByRole('button', { name: 'Remove', exact: true })
     this.removeGuardButton = this.panel.getByRole('button', { name: 'Remove guard', exact: true })
     this.discardButton = this.panel.getByRole('button', { name: 'Discard', exact: true })
     this.queueLink = this.panel.getByRole('link', { name: 'Open queue' })
-    this.changeBlockNote = this.panel.getByTestId('change-block-note')
-    this.blockingTransactionLink = this.panel.getByRole('link', { name: 'View transaction' })
+    this.queuedChangeNote = this.panel.getByTestId('queued-change-note')
+    this.queuedTransactionLink = this.panel.getByRole('link', { name: 'View transaction' })
   }
 
   /** Starts the setup from the catalogue tile, through the intro that opens before every setup */

@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react'
+import type { ReactElement } from 'react'
 import { Button } from '@safe-global/views/components/ui/button'
 import { Typography } from '@safe-global/views/components/ui/typography'
 
@@ -7,7 +7,7 @@ type CancelChangeActionProps = {
   onClick?: () => void
   disabled?: boolean
   /** Why the button is disabled, or what it needs first. */
-  hint?: ReactNode
+  hint?: string
 }
 
 /** The cancel of a requested change, under the panel's own action. */

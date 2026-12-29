@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { faker } from '@faker-js/faker'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { HelpCenterArticle } from '@safe-global/utils/config/constants'
 import { fakerChecksummedAddress, render, screen, fireEvent, within } from '@/tests/test-utils'
@@ -36,7 +35,6 @@ import RemoveAllowlistFlow from '../../../RemoveAllowlistFlow'
 import RemoveGuardFlow from '../../../RemoveGuardFlow'
 import { REMOVE_GUARD_LABEL } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import { toAllowlistRules } from '../../utils/allowlistEdit'
-import { useQueuedGuardTransactions, type QueuedGuardTransactions } from '../../../hooks/useQueuedGuardTransactions'
 import { useSpacePolicies } from '../../../hooks/useSpacePolicies'
 import type { GuardStatus } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/GuardStatusBanner'
 import { buildSafeAccountId, flattenSafeAccounts, groupSafeAccounts } from '../../../SafeAccountSelector/utils'
@@ -71,7 +69,6 @@ jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
 jest.mock('../../hooks/useHeldTokenAddresses')
 jest.mock('../../hooks/useSpendingLimitTokens', () => ({ useSpendingLimitTokens: jest.fn() }))
 jest.mock('../../../hooks/useSpacePolicies', () => ({ useSpacePolicies: jest.fn() }))
-jest.mock('../../../hooks/useQueuedGuardTransactions', () => ({ useQueuedGuardTransactions: jest.fn() }))
 jest.mock('@/hooks/useAllAddressBooks', () => ({
   ContactSource: { space: 'space', local: 'local' },
   useMergedAddressBooks: () => ({ list: [], has: () => false, get: () => undefined }),
@@ -221,7 +218,6 @@ describe('CreateRecipientAllowlistPolicy', () => {
     holdNative()
     spendingLimits()
     spacePolicies()
-    jest.mocked(useQueuedGuardTransactions).mockReturnValue({ transactions: [] })
   })
 
   it('should, when the Safe picked in a setup has a live allowlist, hand that allowlist over to be edited', () => {
@@ -233,89 +229,6 @@ describe('CreateRecipientAllowlistPolicy', () => {
     const { onEditAllowlist } = renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
 
     expect(onEditAllowlist).toHaveBeenCalledWith(live)
-  })
-
-  it.each([
-    [
-      'a change of its live allowlist',
-      false,
-      'Execute, reject or delete the queued transaction of this allowlist first.',
-    ],
-    ['a change of its guard', true, "A queued transaction changes this Safe's guard. Reject or delete it first."],
-  ])('should, when the queue of the Safe picked holds %s, say so instead of opening the edit', (_, setsGuard, text) => {
-    accounts([option(SAFE_A)])
-    guard({ status: 'known' })
-    spacePolicies([onSafe(mockActiveAllowlist(), SAFE_A)])
-    const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
-    jest.mocked(useQueuedGuardTransactions).mockReturnValue({
-      transactions: [{ safeTxHash, nonce: faker.number.int({ max: 500 }), appliedRoots: [], setsGuard }],
-    })
-
-    const { onEditAllowlist } = renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
-
-    expect(onEditAllowlist).not.toHaveBeenCalled()
-    expect(screen.getByTestId('change-block-note')).toHaveTextContent(text)
-    expect(mockUseGuardStatus).toHaveBeenLastCalledWith(undefined)
-  })
-
-  it('should, when a queued transaction sets a guard of a Safe without an allowlist, disable Next and say why', () => {
-    accounts([option(SAFE_A)])
-    guard({ status: 'none' })
-    const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
-    jest.mocked(useQueuedGuardTransactions).mockReturnValue({
-      transactions: [{ safeTxHash, nonce: faker.number.int({ max: 500 }), appliedRoots: [], setsGuard: true }],
-    })
-
-    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
-
-    expect(screen.getByTestId('next-btn')).toBeDisabled()
-    expect(screen.getByTestId('change-block-note')).toHaveTextContent(
-      "A queued transaction changes this Safe's guard. Reject or delete it first.",
-    )
-  })
-
-  it.each([
-    ['is read again', { transactions: [], unknown: 'loading' }, "Checking the Safe's queue…"],
-    ['could not be read', { transactions: [], unknown: 'failed' }, "Couldn't check the Safe's queue."],
-    [
-      'holds a new guard setter',
-      { transactions: [{ safeTxHash: '', nonce: 1, appliedRoots: [], setsGuard: true }] },
-      "A queued transaction changes this Safe's guard. Reject or delete it first.",
-    ],
-  ] satisfies [string, QueuedGuardTransactions, string][])(
-    'should, when the queue of the Safe %s while the form is filled in, disable Next with the reason and keep the form',
-    (_, queue, reason) => {
-      accounts([option(SAFE_A)])
-      guard({ status: 'none' })
-      const { rerender } = renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
-      const card = screen.getByTestId('allowlist-token-card')
-      expect(screen.getByTestId('next-btn')).toBeEnabled()
-
-      jest.mocked(useQueuedGuardTransactions).mockReturnValue(queue)
-      rerender()
-
-      expect(screen.getByTestId('next-btn')).toBeDisabled()
-      expect(screen.getByTestId('change-block-note')).toHaveTextContent(reason)
-      expect(screen.getByTestId('allowlist-token-card')).toBe(card)
-
-      jest.mocked(useQueuedGuardTransactions).mockReturnValue({ transactions: [] })
-      rerender()
-
-      expect(screen.getByTestId('next-btn')).toBeEnabled()
-      expect(screen.getByTestId('allowlist-token-card')).toBe(card)
-    },
-  )
-
-  it('should, while the queue of the Safe picked is read, wait before opening the edit', () => {
-    accounts([option(SAFE_A)])
-    guard({ status: 'known' })
-    spacePolicies([onSafe(mockActiveAllowlist(), SAFE_A)])
-    jest.mocked(useQueuedGuardTransactions).mockReturnValue({ transactions: [], unknown: 'loading' })
-
-    const { onEditAllowlist } = renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
-
-    expect(onEditAllowlist).not.toHaveBeenCalled()
-    expect(screen.getByTestId('change-block-note')).toHaveTextContent("Checking the Safe's queue…")
   })
 
   it('should, when another Safe has a live allowlist, keep the setup', () => {
@@ -739,23 +652,6 @@ describe('CreateRecipientAllowlistPolicy', () => {
       )
     },
   )
-
-  it('should, when the guard lacks the module slot and a queued transaction sets a guard, disable the removal and say why', () => {
-    accounts([option(SAFE_A)])
-    guard({ status: 'partial', missingSlot: 'module' })
-    spacePolicies([onSafe(mockPartlyEnabledAllowlist('module'), SAFE_A)])
-    const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
-    jest.mocked(useQueuedGuardTransactions).mockReturnValue({
-      transactions: [{ safeTxHash, nonce: faker.number.int({ max: 500 }), appliedRoots: [], setsGuard: true }],
-    })
-
-    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
-
-    expect(screen.getByRole('button', { name: REMOVE_ALLOWLIST_LABEL })).toBeDisabled()
-    expect(screen.getByTestId('change-block-note')).toHaveTextContent(
-      "A queued transaction changes this Safe's guard. Reject or delete it first.",
-    )
-  })
 
   it('should, when the guard lacks the module slot and the Safe has no allowlist, say to contact support', () => {
     accounts([option(SAFE_A)])

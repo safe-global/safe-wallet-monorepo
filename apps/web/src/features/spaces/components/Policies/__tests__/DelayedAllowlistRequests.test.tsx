@@ -6,27 +6,13 @@ import type {
   PendingDelayedGuardPoliciesDto,
   PendingGuardPoliciesCancellationDto,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
-import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
-import type {
-  PreviewTransactionDto,
-  Transaction,
-  TransactionDetails,
-} from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { PreviewTransactionDto } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { GATEWAY_URL } from '@/config/gateway'
 import {
-  createApplyConfigurationTx,
   createInvalidateRootTx,
-  createRequestConfigurationTx,
-  createSetGuardTx,
   getConfigurationRoot,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { server } from '@/tests/server'
-import { multisigTransactionBuilder, queuedTransactionItem } from '@/tests/builders/queuedTransaction'
-import {
-  multisigExecutionDetailsBuilder,
-  transactionDataBuilder,
-  transactionDetailsBuilder,
-} from '@/tests/builders/transactionDetails'
 import { fakerChecksummedAddress, renderWithUserEvent, screen, waitFor, within } from '@/tests/test-utils'
 import { mockErc20TransferDto } from '../mocks/activePolicies'
 import {
@@ -54,15 +40,13 @@ const HOUR = 3_600
 const DAY = 24 * HOUR
 const nowSeconds = () => Math.floor(Date.now() / 1000)
 
-const mockPush = jest.fn(() => Promise.resolve(true))
-
 const renderPage = (workspace: AllowlistWorkspace) => {
   window.history.replaceState(null, '', `/spaces/policies?spaceId=${workspace.spaceId}`)
   return renderWithUserEvent(
     <TxModalProvider>
       <SpacePoliciesPage spaceId={workspace.spaceId} />
     </TxModalProvider>,
-    { initialReduxState: signedInState(), routerProps: { query: { spaceId: workspace.spaceId }, push: mockPush } },
+    { initialReduxState: signedInState(), routerProps: { query: { spaceId: workspace.spaceId } } },
   )
 }
 
@@ -138,84 +122,6 @@ const queuedCancelOf = (
     proposer: null,
   },
 })
-
-const QUEUE_URL = `${GATEWAY_URL}/v1/chains/:chainId/safes/:safeAddress/transactions/queued`
-
-const serveEmptyQueue = () => server.use(http.get(QUEUE_URL, () => HttpResponse.json({ results: [] })))
-
-const serveQueuedTransaction = (txInfo: Transaction['txInfo'], details: TransactionDetails) => {
-  const transaction = multisigTransactionBuilder().with({ txInfo }).build()
-  server.use(
-    http.get(QUEUE_URL, () => HttpResponse.json({ results: [queuedTransactionItem(transaction)] })),
-    http.get(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`, () => HttpResponse.json(details)),
-  )
-}
-
-const serveQueuedGuardCall = (
-  { guardAddress }: AllowlistWorkspace,
-  data: string,
-  safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' }),
-) => {
-  const details = transactionDetailsBuilder()
-    .with({
-      txData: transactionDataBuilder()
-        .with({ to: { value: guardAddress }, hexData: data, operation: 0 })
-        .build(),
-      detailedExecutionInfo: multisigExecutionDetailsBuilder().with({ safeTxHash }).build(),
-    })
-    .build()
-  serveQueuedTransaction(
-    {
-      type: 'Custom',
-      to: { value: guardAddress },
-      dataSize: '68',
-      value: '0',
-      isCancellation: false,
-      methodName: null,
-    },
-    details,
-  )
-  return safeTxHash
-}
-
-const serveQueuedGuardRemoval = ({ safe }: AllowlistWorkspace, nonce = safe.nonce) => {
-  const safeAddress = safe.address.value
-  const safeTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
-  const { data } = createSetGuardTx(safeAddress, ZERO_ADDRESS)
-  const details = transactionDetailsBuilder()
-    .with({
-      safeAddress,
-      txData: transactionDataBuilder()
-        .with({ to: { value: safeAddress }, hexData: data, operation: 0 })
-        .build(),
-      detailedExecutionInfo: multisigExecutionDetailsBuilder().with({ nonce, safeTxHash }).build(),
-    })
-    .build()
-  serveQueuedTransaction(
-    {
-      type: 'SettingsChange',
-      dataDecoded: { method: 'setGuard', parameters: null },
-      settingsInfo: { type: 'DELETE_GUARD', guard: null },
-    },
-    details,
-  )
-  return safeTxHash
-}
-
-const queuedApplyOfEdit = (workspace: AllowlistWorkspace, nonce = workspace.safe.nonce) =>
-  delayedGuardRequest(workspace, {
-    status: 'application-in-signing',
-    readyAt: nowSeconds() - HOUR,
-    expiresAt: nowSeconds() + 6 * DAY,
-    transaction: {
-      safeTxHash: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
-      nonce,
-      confirmations: 1,
-      confirmationsRequired: 2,
-      proposedAt: nowSeconds() - HOUR,
-      proposer: workspace.wallet.address,
-    },
-  })
 
 const removalOf = (workspace: AllowlistWorkspace) => [
   {
@@ -603,7 +509,21 @@ describe('Policies page with delayed allowlist requests', () => {
     it('should, when the apply of an edit is in the queue, offer the cancel and say that only one of the two can be executed', async () => {
       serveAllowlistWorkspace(workspace, {
         active: [liveAllowlistDto(workspace, fakerChecksummedAddress())],
-        pending: [queuedApplyOfEdit(workspace)],
+        pending: [
+          delayedGuardRequest(workspace, {
+            status: 'application-in-signing',
+            readyAt: nowSeconds() - HOUR,
+            expiresAt: nowSeconds() + 6 * DAY,
+            transaction: {
+              safeTxHash: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
+              nonce: workspace.safe.nonce,
+              confirmations: 1,
+              confirmationsRequired: 2,
+              proposedAt: nowSeconds() - HOUR,
+              proposer: workspace.wallet.address,
+            },
+          }),
+        ],
       })
       recordPreviews()
       const view = renderPage(workspace)
@@ -685,164 +605,32 @@ describe('Policies page with the cancel of an allowlist edit in the queue', () =
     expect(nonce).toHaveTextContent(String(cancelNonce))
     expect(within(nonce).queryByRole('combobox')).not.toBeInTheDocument()
   })
-})
 
-describe('Policies page with an allowlist in force and a guard transaction in the queue of its Safe', () => {
-  let workspace: AllowlistWorkspace
-
-  beforeEach(() => {
-    workspace = buildAllowlistWorkspace()
-    jest.mocked(useWallet).mockReturnValue(workspace.wallet)
-    serveAllowlistRpc(workspace)
-  })
-
-  const expiredEditOf = (configurations = [erc20TransferConfiguration(fakerChecksummedAddress(), [])]) =>
-    delayedGuardRequest(workspace, {
+  it('should, when the edit has expired, disable Edit and Remove of the rules in force and link to the cancel', async () => {
+    const edit = delayedGuardRequest(workspace, {
       status: 'expired',
-      root: getConfigurationRoot(configurations),
-      configurations: configurations.map((configuration) => pendingConfiguration(configuration)),
       readyAt: nowSeconds() - 8 * DAY,
       expiresAt: nowSeconds() - DAY,
     })
-
-  const servePending = (pending: NonNullable<Parameters<typeof serveAllowlistWorkspace>[1]>['pending']) =>
+    const cancel = queuedCancelOf(workspace, edit, workspace.safe.nonce)
     serveAllowlistWorkspace(workspace, {
       active: [liveAllowlistDto(workspace, fakerChecksummedAddress())],
-      pending,
+      pending: [edit, cancel],
     })
+    server.use(
+      http.get(`${GATEWAY_URL}/v1/chains/:chainId/safes/:safeAddress/transactions/queued`, () =>
+        HttpResponse.json({ results: [] }),
+      ),
+    )
+    const view = renderPage(workspace)
 
-  const expectChangesDisabled = async (
-    drawer: HTMLElement,
-    reason = 'Execute, reject or delete the queued transaction of this allowlist first.',
-  ) => {
-    expect(await within(drawer).findByText(reason)).toBeInTheDocument()
+    const drawer = await openRowWithStatus(view, undefined, 'Active')
+
+    expect(await within(drawer).findByRole('link', { name: 'View transaction' })).toHaveAttribute(
+      'href',
+      expect.stringContaining(cancel.transaction.safeTxHash),
+    )
     expect(within(drawer).getByRole('button', { name: 'Edit' })).toBeDisabled()
     expect(within(drawer).getByRole('button', { name: 'Remove' })).toBeDisabled()
-  }
-
-  const expectLinkToTransaction = async (
-    view: ReturnType<typeof renderPage>,
-    drawer: HTMLElement,
-    safeTxHash: string,
-  ) => {
-    await view.user.click(within(drawer).getByRole('link', { name: 'View transaction' }))
-
-    expect(mockPush).toHaveBeenCalledWith(
-      expect.stringMatching(new RegExp(`^/transactions/tx\\?safe=sep(%3A|:)0x.*[?&]id=${safeTxHash}`)),
-      expect.anything(),
-      expect.anything(),
-    )
-  }
-
-  it('should, when an edit expired with its cancel still queued, start no second edit and link to the cancel', async () => {
-    const expired = expiredEditOf()
-    const cancel = queuedCancelOf(workspace, expired, workspace.safe.nonce)
-    servePending([expired, cancel])
-    serveQueuedGuardCall(
-      workspace,
-      createInvalidateRootTx(workspace.guardAddress, expired.root).data,
-      cancel.transaction.safeTxHash,
-    )
-    const view = renderPage(workspace)
-
-    const drawer = await openRowWithStatus(view, undefined, 'Active')
-    await expectChangesDisabled(drawer)
-    await expectLinkToTransaction(view, drawer, cancel.transaction.safeTxHash)
-  })
-
-  it('should, when an edit expired with its apply still queued, disable Edit and Remove and link to the apply', async () => {
-    const configurations = [erc20TransferConfiguration(fakerChecksummedAddress(), [fakerChecksummedAddress()])]
-    servePending([expiredEditOf(configurations)])
-    const applyHash = serveQueuedGuardCall(
-      workspace,
-      createApplyConfigurationTx(workspace.guardAddress, configurations).data,
-    )
-    const view = renderPage(workspace)
-
-    const drawer = await openRowWithStatus(view, undefined, 'Active')
-    await expectChangesDisabled(drawer)
-    await expectLinkToTransaction(view, drawer, applyHash)
-  })
-
-  it('should, when an edit is queued, disable Edit and Remove and link to its transaction', async () => {
-    servePending([])
-    const root = faker.string.hexadecimal({ length: 64, casing: 'lower' })
-    const requestHash = serveQueuedGuardCall(workspace, createRequestConfigurationTx(workspace.guardAddress, root).data)
-    const view = renderPage(workspace)
-
-    const drawer = await openRowWithStatus(view, undefined, 'Active')
-    await expectChangesDisabled(drawer)
-    await expectLinkToTransaction(view, drawer, requestHash)
-  })
-
-  it('should, when a queued transaction removes the guard of the Safe, disable Edit and Remove and link to that transaction', async () => {
-    servePending([])
-    const removalHash = serveQueuedGuardRemoval(workspace)
-    const view = renderPage(workspace)
-
-    const drawer = await openRowWithStatus(view, undefined, 'Active')
-    await expectChangesDisabled(drawer, "A queued transaction changes this Safe's guard. Reject or delete it first.")
-    await expectLinkToTransaction(view, drawer, removalHash)
-  })
-
-  const GUARD_NOTE = "A queued transaction changes this Safe's guard. Reject or delete it first."
-
-  it('should, when an edit is ready to apply and a queued transaction removes the guard, disable the apply and the cancel and link to that transaction', async () => {
-    servePending([delayedGuardRequest(workspace, { readyAt: nowSeconds() - HOUR, expiresAt: nowSeconds() + 6 * DAY })])
-    const removalHash = serveQueuedGuardRemoval(workspace)
-    const view = renderPage(workspace)
-
-    const drawer = await openRowWithStatus(view, 'Edit', 'Ready to apply')
-
-    expect(await within(drawer).findByText(GUARD_NOTE)).toBeInTheDocument()
-    expect(within(drawer).getByRole('button', { name: 'Review transaction' })).toBeDisabled()
-    expect(within(drawer).getByRole('button', { name: 'Cancel edit' })).toBeDisabled()
-    await expectLinkToTransaction(view, drawer, removalHash)
-  })
-
-  it('should, when an edit is in delay and a queued transaction removes the guard, disable the cancel', async () => {
-    servePending([delayedGuardRequest(workspace, { readyAt: nowSeconds() + HOUR, expiresAt: nowSeconds() + 7 * DAY })])
-    serveQueuedGuardRemoval(workspace)
-    const view = renderPage(workspace)
-
-    const drawer = await openRowWithStatus(view, 'Edit', 'In delay')
-
-    expect(await within(drawer).findByText(GUARD_NOTE)).toBeInTheDocument()
-    expect(within(drawer).getByRole('button', { name: 'Cancel edit' })).toBeDisabled()
-  })
-
-  it('should, when a queued transaction removes the guard after the queued apply of an edit, let a signer cancel the edit', async () => {
-    servePending([queuedApplyOfEdit(workspace)])
-    serveQueuedGuardRemoval(workspace, workspace.safe.nonce + 1)
-    recordPreviews()
-    const view = renderPage(workspace)
-
-    const drawer = await openRowWithStatus(view, 'Edit', 'Apply pending · 1/2')
-    await waitFor(() => expect(within(drawer).getByRole('button', { name: 'Cancel edit' })).toBeEnabled())
-    await view.user.click(within(drawer).getByRole('button', { name: 'Cancel edit' }))
-
-    expect(await screen.findByTestId('cancel-allowlist-summary', {}, { timeout: 5_000 })).toBeInTheDocument()
-  })
-
-  it('should, when a queued transaction removes the guard before the queued apply of an edit, disable the cancel', async () => {
-    servePending([queuedApplyOfEdit(workspace, workspace.safe.nonce + 1)])
-    serveQueuedGuardRemoval(workspace)
-    const view = renderPage(workspace)
-
-    const drawer = await openRowWithStatus(view, 'Edit', 'Apply pending · 1/2')
-
-    expect(await within(drawer).findByText(GUARD_NOTE)).toBeInTheDocument()
-    expect(within(drawer).getByRole('button', { name: 'Cancel edit' })).toBeDisabled()
-  })
-
-  it('should, when an edit expired with nothing left in the queue, offer Edit and Remove', async () => {
-    servePending([expiredEditOf()])
-    serveEmptyQueue()
-    const view = renderPage(workspace)
-
-    const drawer = await openRowWithStatus(view, undefined, 'Active')
-
-    await waitFor(() => expect(within(drawer).getByRole('button', { name: 'Edit' })).toBeEnabled())
-    expect(within(drawer).getByRole('button', { name: 'Remove' })).toBeEnabled()
   })
 })

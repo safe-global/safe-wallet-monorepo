@@ -1,4 +1,4 @@
-import { useContext, useMemo, useState, type ReactElement } from 'react'
+import { useContext, useEffect, useMemo, useState, type ReactElement } from 'react'
 import { useRouter } from 'next/router'
 import { parseSafeScopeKey } from '@safe-global/views/components/tx-flow/safe-scope/utils'
 import { useSafeScope, useSafeScopeControls } from '@safe-global/views/components/tx-flow/safe-scope/context'
@@ -21,8 +21,6 @@ import useHeldTokenAddresses from '../hooks/useHeldTokenAddresses'
 import { getAllowlistSafeLabel } from '../utils/allowlistDisplay'
 import { useSpendingLimitTokens } from '../hooks/useSpendingLimitTokens'
 import { toSpendingLimitTokenOption } from '../utils/spendingLimitTokens'
-import ChangeBlockAlert from './ChangeBlockAlert'
-import ExistingAllowlist from './ExistingAllowlist'
 import RecipientAllowlistForm from './RecipientAllowlistForm'
 import {
   createDefaultAllowlistValues,
@@ -43,7 +41,6 @@ import { allowlistSizeParams } from '../../utils/allowlistTracking'
 import { trackEvent } from '@/services/analytics'
 import { POLICY_EVENTS } from '@/services/analytics/events/policies'
 import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
-import { useAllowlistChangeBlock, useAllowlistSetupBlock } from '../../hooks/useAllowlistChangeBlock'
 import { usePoliciesClock } from '../../hooks/usePoliciesClock'
 import { useIsEditMode } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
 import GuardStatusBanner, {
@@ -105,14 +102,18 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
     !isEditMode && scope
       ? findPartlyEnabledAllowlist(spacePolicies.policies, { chainId: scope.chainId, address: scope.safeAddress }, now)
       : undefined
+  useEffect(() => {
+    if (existingAllowlist) {
+      onEditAllowlist?.(existingAllowlist)
+    }
+  }, [existingAllowlist, onEditAllowlist])
 
   const selectedSafe = findSafeAccount(accounts, scopeKey)
   const target =
-    selectedSafe && !selectedSafe.ineligibleReason && !existingAllowlist
+    selectedSafe && !selectedSafe.ineligibleReason
       ? { chainId: selectedSafe.chainId, safeAddress: selectedSafe.address }
       : undefined
   const { guard, retry } = useGuardStatus(target)
-  const setupBlock = useAllowlistSetupBlock(isEditMode ? undefined : target)
 
   const spendingLimits = useSpendingLimitTokens(spacePolicies)
   const heldTokens = useHeldTokenAddresses(spendingLimits.tokens.map(toSpendingLimitTokenOption))
@@ -132,14 +133,12 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
     [baseline, rules],
   )
 
-  const canSetUp = guard !== undefined && isGuardReady(guard)
+  const canContinue = guard !== undefined && isGuardReady(guard)
   const missingGuardSlot = guard?.status === 'partial' ? guard.missingSlot : undefined
   const allowlistToRemove =
     missingGuardSlot && partlyEnabledAllowlist?.missingGuardSlot === missingGuardSlot
       ? partlyEnabledAllowlist
       : undefined
-  const removalBlock = useAllowlistChangeBlock(spacePolicies.policies, allowlistToRemove)
-  const changeBlock = canSetUp ? setupBlock : removalBlock
   const replaceFlow = (flow: ReactElement) => {
     setTxFlow(undefined)
     setTimeout(() => setTxFlow(flow))
@@ -153,7 +152,7 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
   const guardToRemove = missingGuardSlot === 'transaction' && hasNoAllowlist ? target : undefined
   const areTokensReady =
     !heldTokens.isLoading && !heldTokens.isError && !spendingLimits.isLoading && !spendingLimits.isError
-  const canGoNext = canSetUp && !setupBlock && areTokensReady && isAllowlistComplete(values) && !isUnchangedEdit
+  const canGoNext = canContinue && areTokensReady && isAllowlistComplete(values) && !isUnchangedEdit
 
   const handleNext = () => {
     if (!isEditMode) {
@@ -193,7 +192,7 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
           heldTokens={heldTokens}
           spendingLimits={spendingLimits}
           account={account}
-          showSections={!selectedSafe || canSetUp}
+          showSections={!selectedSafe || canContinue}
         >
           <SafeAccountSelector
             accounts={accounts}
@@ -228,14 +227,6 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
             />
           )}
 
-          {existingAllowlist && (
-            <ExistingAllowlist
-              allowlist={existingAllowlist}
-              policies={spacePolicies.policies}
-              onEditAllowlist={onEditAllowlist}
-            />
-          )}
-
           {safeName && guard && (
             <GuardStatusBanner
               guard={guard}
@@ -263,7 +254,6 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
                 allowlistToRemove && (
                   <Button
                     variant="outline"
-                    disabled={!!removalBlock}
                     onClick={() =>
                       replaceFlow(
                         <RemoveAllowlistFlow
@@ -298,7 +288,7 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
             />
           )}
 
-          {account && canSetUp && (
+          {account && canContinue && (
             <OpenApprovalsWarning
               onRevoke={
                 revokeAppHref
@@ -311,8 +301,6 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
             />
           )}
         </RecipientAllowlistForm>
-
-        {account && changeBlock && <ChangeBlockAlert block={changeBlock} safe={account} />}
 
         <TxCardActions>
           <Button type="button" size="submit" disabled={!canGoNext} onClick={handleNext} data-testid="next-btn">

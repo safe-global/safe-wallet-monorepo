@@ -14,7 +14,6 @@ import type {
 } from '@safe-global/store/gateway/AUTO_GENERATED/safe-shield'
 import type {
   CustomTransactionInfo,
-  SettingsChangeTransaction,
   Transaction,
   TransactionDetails,
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
@@ -42,7 +41,6 @@ import { createAllowlistSetupTxs } from '@/features/policy-guard/public/services
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import {
   createRequestConfigurationTx,
-  createSetGuardTx,
   getConfigurationRoot,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { TWAP_FALLBACK_HANDLER } from '@/features/swap/public/utils'
@@ -904,64 +902,6 @@ export const ConfirmQueuedReview: Story = {
   ),
   parameters: { msw: { handlers: [queuedTxDetailsHandler, ...guardInstalledHandlers] } },
   play: ({ canvasElement }) => expectSetupActions(canvasElement),
-}
-
-const guardRemoval = createSetGuardTx(EF_SAFE, ZERO_ADDRESS)
-const guardRemovalTxInfo: SettingsChangeTransaction = {
-  type: 'SettingsChange',
-  dataDecoded: { method: 'setGuard', parameters: null },
-  settingsInfo: { type: 'DELETE_GUARD', guard: null },
-}
-
-/** The queue of the Payments Safe holds a removal of its guard. */
-const queuedGuardRemovalHandlers = [
-  http.get(/\/transactions\/queued/, () =>
-    HttpResponse.json({
-      results: [
-        {
-          type: 'TRANSACTION',
-          transaction: { ...queuedTxSummary, txInfo: guardRemovalTxInfo },
-          conflictType: 'None',
-        },
-      ],
-    }),
-  ),
-  http.get(/\/v1\/chains\/\d+\/transactions\/[^/]+$/, () =>
-    HttpResponse.json({
-      ...queuedTxDetails,
-      txInfo: guardRemovalTxInfo,
-      txData: { hexData: guardRemoval.data, dataDecoded: null, to: owner(EF_SAFE), value: '0', operation: 0 },
-    }),
-  ),
-]
-
-/** A queued transaction changes the Safe's guard: Next is disabled with the reason, and the form stays. */
-export const CreateWithQueuedGuardChange: Story = {
-  parameters: { msw: { handlers: [...queuedGuardRemovalHandlers, ...handlers()] } },
-  play: async ({ canvasElement }) => {
-    await createAllowlist(canvasElement)
-    const canvas = within(canvasElement)
-    await expect(await canvas.findByTestId('change-block-note', {}, LOAD)).toBeVisible()
-    await expect(canvas.getByTestId('next-btn')).toBeDisabled()
-  },
-}
-
-/** The same queue on a Safe whose guard is in the transaction slot only: the allowlist can't be removed now. */
-export const CreateMissingModuleGuardWithQueuedGuardChange: Story = {
-  parameters: {
-    msw: {
-      handlers: [
-        ...queuedGuardRemovalHandlers,
-        ...handlers({ txGuard: POLICY_GUARD, policies: { active: [partlyEnabledAllowlistDto] } }),
-      ],
-    },
-  },
-  play: async ({ canvasElement }) => {
-    await pickSafe(canvasElement)
-    const canvas = within(canvasElement)
-    await expect(await canvas.findByTestId('change-block-note', {}, LOAD)).toBeVisible()
-    await expect(canvas.getByRole('button', { name: 'Remove allowlist' })).toBeDisabled()
-  },
 }
 
 const storedRequestHandler = (status: number) =>

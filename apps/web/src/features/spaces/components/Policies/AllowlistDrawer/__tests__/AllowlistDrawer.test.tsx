@@ -57,8 +57,6 @@ jest.mock('@/features/policy-guard/public/hooks/usePolicyGuardDelay', () => ({
 const mockReviewTransaction = jest.fn()
 const mockEdit = jest.fn()
 
-const SAFE_TX_HASH = faker.string.hexadecimal({ length: 64, casing: 'lower' })
-
 const mockAllowlistPolicyWithChange = (scheduledChange: AllowlistScheduledChange) =>
   asActivePolicy(mockAllowlistPolicy({ scheduledChange }))
 
@@ -211,7 +209,7 @@ describe('AllowlistDrawer', () => {
     expect(screen.queryByTestId('allowlist-token-short-address')).not.toBeInTheDocument()
   })
 
-  it('should, when the row of a change stands beside the rules in force, disable Edit and Remove and say why', () => {
+  it('should, when the row of a change stands beside the rules in force, disable Edit and say why', () => {
     render(
       <AllowlistDrawer
         {...SHARED}
@@ -219,90 +217,52 @@ describe('AllowlistDrawer', () => {
         viewer={MOCK_VIEWERS.signer}
         onEdit={mockEdit}
         onRemove={jest.fn()}
-        changeBlock={{ reason: 'requested' }}
+        isChangeInProgress
       />,
     )
 
     expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument()
     expect(
       screen.getByText("A change to this allowlist is in progress. Wait until it's done to make another."),
     ).toBeInTheDocument()
-    expect(screen.queryByText('View transaction')).not.toBeInTheDocument()
   })
 
-  it('should, when a queued transaction is in the way, disable Edit and Remove and say what to do with it', () => {
-    render(
-      <AllowlistDrawer
-        {...SHARED}
-        policy={mockActiveAllowlist()}
-        viewer={MOCK_VIEWERS.signer}
-        onEdit={mockEdit}
-        onRemove={jest.fn()}
-        changeBlock={{ reason: 'queued', safeTxHash: SAFE_TX_HASH }}
-      />,
-    )
+  it.each([
+    ['the allowlist is active', mockActiveAllowlist(), ['Edit', 'Remove']],
+    ['the guard lacks the module slot', mockPartlyEnabledAllowlist('module'), ['Remove']],
+  ])(
+    'should, when a change is queued and %s, disable the changes and link to the transaction',
+    async (_, policy, buttons) => {
+      const queuedTxHash = faker.string.hexadecimal({ length: 64, casing: 'lower' })
+      const chain = chainBuilder().with({ chainId: policy.safe.chainId }).build()
+      server.use(
+        http.get(`${GATEWAY_URL}/v2/chains`, () =>
+          HttpResponse.json({ count: 1, next: null, previous: null, results: [chain] }),
+        ),
+      )
+      render(
+        <AllowlistDrawer
+          {...SHARED}
+          policy={policy}
+          viewer={MOCK_VIEWERS.signer}
+          onEdit={mockEdit}
+          onRemove={jest.fn()}
+          isChangeInProgress
+          queuedTxHash={queuedTxHash}
+        />,
+      )
 
-    expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
-    expect(screen.getByTestId('change-block-note')).toHaveTextContent(
-      'Execute, reject or delete the queued transaction of this allowlist first.',
-    )
-  })
-
-  it("should, when the Safe's queue could not be read, say so and read it again on Retry", async () => {
-    const retry = jest.fn()
-    const { user } = renderWithUserEvent(
-      <AllowlistDrawer
-        {...SHARED}
-        policy={mockActiveAllowlist()}
-        viewer={MOCK_VIEWERS.signer}
-        onEdit={mockEdit}
-        onRemove={jest.fn()}
-        changeBlock={{ reason: 'failed', retry }}
-      />,
-    )
-
-    expect(screen.getByTestId('change-block-note')).toHaveTextContent("Couldn't check the Safe's queue. Retry")
-    await user.click(screen.getByRole('button', { name: 'Retry' }))
-
-    expect(retry).toHaveBeenCalledTimes(1)
-  })
-
-  it('should, when a queued transaction changes the guard and the wallet can not apply the change, keep saying who can', () => {
-    render(
-      <AllowlistDrawer
-        {...SHARED}
-        policy={mockReadyToApplyAllowlist('update')}
-        viewer={MOCK_VIEWERS.nonSigner}
-        onApply={jest.fn()}
-        onCancel={jest.fn()}
-        changeBlock={{ reason: 'guard-queued', safeTxHash: SAFE_TX_HASH }}
-      />,
-    )
-
-    expect(
-      screen.getByText('Only signers and proposers of this Safe account can apply or cancel this change.'),
-    ).toBeInTheDocument()
-    expect(screen.queryByTestId('change-block-note')).not.toBeInTheDocument()
-  })
-
-  it('should, when the guard lacks the module slot and a queued transaction changes the guard, disable Remove and say what to do with it', () => {
-    render(
-      <AllowlistDrawer
-        {...SHARED}
-        policy={mockPartlyEnabledAllowlist('module')}
-        viewer={MOCK_VIEWERS.signer}
-        onRemove={jest.fn()}
-        changeBlock={{ reason: 'guard-queued', safeTxHash: SAFE_TX_HASH }}
-      />,
-    )
-
-    expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
-    expect(screen.getByTestId('change-block-note')).toHaveTextContent(
-      "A queued transaction changes this Safe's guard. Reject or delete it first.",
-    )
-  })
+      expect(await screen.findByTestId('queued-change-note')).toHaveTextContent(
+        'Execute, reject or delete the queued transaction of this allowlist first.',
+      )
+      expect(screen.getByRole('link', { name: 'View transaction' })).toHaveAttribute(
+        'href',
+        `/transactions/tx?safe=${encodeURIComponent(`${chain.shortName}:${policy.safe.address}`)}&id=${queuedTxHash}`,
+      )
+      buttons.forEach((name) => expect(screen.getByRole('button', { name })).toBeDisabled())
+    },
+  )
 
   it('should offer a signer Edit above Remove, when the allowlist is active', async () => {
     const { user } = setup(mockActiveAllowlist())

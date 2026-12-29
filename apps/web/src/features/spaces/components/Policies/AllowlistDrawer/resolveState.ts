@@ -19,7 +19,7 @@ import {
 } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/messages'
 import {
   APPLIED_ON_EXECUTION_LINE,
-  CHANGE_BLOCK_TEXT,
+  CHANGE_IN_PROGRESS_HELPER,
   EDIT_CONNECT_HELPER,
   EXPIRED_REQUEST_HELPER,
   LOWER_NONCE_HELPER,
@@ -72,7 +72,6 @@ export type CancelAction = {
   action: 'cancel' | 'connect'
   disabled: boolean
   helper?: string
-  isBlocked?: true
 }
 
 /** What the panels of a change and of its cancel say about each other, under their banner. */
@@ -103,7 +102,6 @@ export type ReadyToApplyDrawerState = {
   /** Unset for a setup, while the panel's own action connects a wallet, and once a cancel is queued. */
   cancel?: CancelAction
   notice?: CancelNotice
-  isBlocked?: true
 }
 
 /** The apply window closed: the requested root can no longer be applied. */
@@ -143,7 +141,6 @@ export type PartlyEnabledAllowlistDrawerState = {
   helper?: string
   bannerTitle: string
   bannerLine2: string
-  isBlocked?: true
 }
 
 /** The Safe's queue has not answered yet, or could not be read. */
@@ -168,25 +165,8 @@ export type AllowlistPendingDrawerState = PendingDrawerState & {
   reject?: true
 }
 
-type QueuedChangeBlock = {
-  /** `guard-queued`: the transaction sets, replaces or removes a guard of the Safe. */
-  reason: 'queued' | 'guard-queued'
-  safeTxHash: string
-}
-
-type RequestedChangeBlock = { reason: 'requested' }
-
-/** Why the allowlist can't be changed now, or a first one can't be set up. */
-export type AllowlistChangeBlock =
-  QueuedChangeBlock | RequestedChangeBlock | { reason: QueueUnknown; retry?: () => void }
-
-export const isQueuedBlock = (block: AllowlistChangeBlock | undefined): block is QueuedChangeBlock =>
-  block?.reason === 'queued' || block?.reason === 'guard-queued'
-
-export type AllowlistActiveDrawerState = ActiveDrawerState & { isBlocked?: true }
-
 export type AllowlistDrawerState =
-  | AllowlistActiveDrawerState
+  | ActiveDrawerState
   | AllowlistPendingDrawerState
   | ClosedDrawerState
   | ScheduledDrawerState
@@ -206,27 +186,23 @@ export const reasonOnceKnown = (viewer: Viewer, reason: string): string | undefi
 
 export const cannotStartTransaction = (viewer: Viewer): boolean => !viewer.isSigner && !viewer.isProposer
 
-const blockedBy = ({ reason }: AllowlistChangeBlock) =>
-  ({ disabled: true, isBlocked: true, helper: CHANGE_BLOCK_TEXT[reason] }) as const
-
-/** Whether the block is certain, so that it comes before what the viewer could do about the allowlist. */
-const isKnownBlock = (block: AllowlistChangeBlock | undefined): block is QueuedChangeBlock | RequestedChangeBlock =>
-  isQueuedBlock(block) || block?.reason === 'requested'
-
-const resolveActive = (viewer: Viewer, changeBlock?: AllowlistChangeBlock): AllowlistActiveDrawerState => {
-  const base = { kind: 'active', action: 'manage' } as const
-
-  if (isKnownBlock(changeBlock)) {
-    return { ...base, ...blockedBy(changeBlock) }
+const resolveActive = (viewer: Viewer, isChangeInProgress: boolean): ActiveDrawerState => {
+  if (isChangeInProgress) {
+    return { kind: 'active', action: 'manage', disabled: true, helper: CHANGE_IN_PROGRESS_HELPER }
   }
   if (!viewer.address) {
     return { kind: 'active', action: 'connect', disabled: false, helper: EDIT_CONNECT_HELPER }
   }
   if (cannotStartTransaction(viewer)) {
-    return { ...base, disabled: true, helper: reasonOnceKnown(viewer, NOT_A_SIGNER_EDIT_HELPER) }
+    return {
+      kind: 'active',
+      action: 'manage',
+      disabled: true,
+      helper: reasonOnceKnown(viewer, NOT_A_SIGNER_EDIT_HELPER),
+    }
   }
 
-  return changeBlock ? { ...base, ...blockedBy(changeBlock) } : { ...base, disabled: false }
+  return { kind: 'active', action: 'manage', disabled: false }
 }
 
 const UNENFORCED_STATE: UnenforcedAllowlistDrawerState = {
@@ -239,7 +215,7 @@ const UNENFORCED_STATE: UnenforcedAllowlistDrawerState = {
 const resolvePartlyEnabled = (
   missingSlot: GuardSlotName,
   viewer: Viewer,
-  changeBlock?: AllowlistChangeBlock,
+  isChangeInProgress: boolean,
 ): PartlyEnabledAllowlistDrawerState => {
   const base = {
     kind: 'unenforced',
@@ -247,8 +223,8 @@ const resolvePartlyEnabled = (
     bannerLine2: partlyEnabledBannerLine(missingSlot),
   } as const
 
-  if (isKnownBlock(changeBlock)) {
-    return { ...base, action: 'remove', ...blockedBy(changeBlock) }
+  if (isChangeInProgress) {
+    return { ...base, action: 'remove', disabled: true, helper: CHANGE_IN_PROGRESS_HELPER }
   }
   if (!viewer.address) {
     return { ...base, action: 'connect', disabled: false, helper: REMOVE_CONNECT_HELPER }
@@ -257,17 +233,15 @@ const resolvePartlyEnabled = (
     return { ...base, action: 'remove', disabled: true, helper: reasonOnceKnown(viewer, NOT_A_SIGNER_REMOVE_HELPER) }
   }
 
-  return changeBlock
-    ? { ...base, action: 'remove', ...blockedBy(changeBlock) }
-    : { ...base, action: 'remove', disabled: false, helper: PARTLY_ENABLED_REMOVE_HELPER }
+  return { ...base, action: 'remove', disabled: false, helper: PARTLY_ENABLED_REMOVE_HELPER }
 }
 
 const resolveUnenforced = (
   missingGuardSlot: AllowlistPolicy['missingGuardSlot'],
   viewer: Viewer,
-  changeBlock?: AllowlistChangeBlock,
+  isChangeInProgress: boolean,
 ): UnenforcedAllowlistDrawerState | PartlyEnabledAllowlistDrawerState =>
-  missingGuardSlot ? resolvePartlyEnabled(missingGuardSlot, viewer, changeBlock) : UNENFORCED_STATE
+  missingGuardSlot ? resolvePartlyEnabled(missingGuardSlot, viewer, isChangeInProgress) : UNENFORCED_STATE
 
 const resolveRemoveGuard = (
   viewer: Viewer,
@@ -494,7 +468,7 @@ export const resolveAllowlistDrawerState = (
   nowMs: number = Date.now(),
   changeDelay: string = POLICY_CHANGE_DELAY,
   isBehindLowerNonce?: LowerNonceCheck,
-  changeBlock?: AllowlistChangeBlock,
+  isChangeInProgress = false,
 ): AllowlistDrawerState => {
   if (policy.status !== 'active') {
     if (outcome) {
@@ -516,30 +490,6 @@ export const resolveAllowlistDrawerState = (
   }
 
   return policy.enabled
-    ? resolveActive(viewer, changeBlock)
-    : resolveUnenforced(policy.missingGuardSlot, viewer, changeBlock)
-}
-
-const blockCancel = (cancel: CancelAction, helper: string): CancelAction =>
-  cancel.action === 'cancel' && !cancel.disabled ? { ...cancel, disabled: true, helper, isBlocked: true } : cancel
-
-const blockApply = (state: ReadyToApplyDrawerState, helper: string): ReadyToApplyDrawerState =>
-  state.action === 'apply' && !state.disabled
-    ? { ...state, disabled: true, helper, isBlocked: true, cancel: state.cancel && { ...state.cancel, disabled: true } }
-    : state
-
-/** Disables the apply and the cancel of a requested change; a viewer who can start neither keeps their own reason. */
-export const withChangeBlock = (state: AllowlistDrawerState, block?: AllowlistChangeBlock): AllowlistDrawerState => {
-  if (!block) {
-    return state
-  }
-  const helper = CHANGE_BLOCK_TEXT[block.reason]
-
-  if (state.kind === 'ready-to-apply') {
-    return blockApply(state, helper)
-  }
-
-  return (state.kind === 'scheduled' || state.kind === 'pending') && state.cancel
-    ? { ...state, cancel: blockCancel(state.cancel, helper) }
-    : state
+    ? resolveActive(viewer, isChangeInProgress)
+    : resolveUnenforced(policy.missingGuardSlot, viewer, isChangeInProgress)
 }

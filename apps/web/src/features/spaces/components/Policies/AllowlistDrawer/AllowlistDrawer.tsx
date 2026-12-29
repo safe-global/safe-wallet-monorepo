@@ -7,7 +7,7 @@ import { getBlockExplorerLink } from '@/utils/chains'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { AppRoutes } from '@/config/routes'
-import { buildSafeHref, buildTransactionHref } from '../../../utils/safeHref'
+import { buildSafeHref } from '../../../utils/safeHref'
 import { useUrlSpaceId } from '@/hooks/useUrlSpaceId'
 import { getPolicyIcon } from '@safe-global/views/features/spaces/components/Policies/utils/policyIcon'
 import { getPolicyLabel } from '@safe-global/views/features/spaces/components/Policies/utils/policyLabel'
@@ -47,15 +47,12 @@ import { useAllowlistStatus } from '../hooks/useAllowlistStatus'
 import { usePoliciesClock } from '../hooks/usePoliciesClock'
 import {
   resolveAllowlistDrawerState,
-  withChangeBlock,
   withGuardRemovalCheck,
   type ActiveAllowlistPolicy,
-  type AllowlistChangeBlock,
   type AllowlistDrawerState,
   type GuardRemovalCheck,
   type LowerNonceCheck,
 } from './resolveState'
-import { toChangeBlockAction } from './changeBlockAction'
 import { withRelatedTransactions, type RelatedTransactions } from './relatedTransactions'
 import { toAllowlistIslands } from '../utils/allowlistIslands'
 import type { AllowlistRuleDisplay } from '../RecipientAllowlistFlow/utils/allowlistDisplay'
@@ -83,8 +80,6 @@ type AllowlistDrawerBaseProps = {
   onCancel?: () => void
   /** The Safe's other queued transactions that change what the panel says and offers. */
   related?: RelatedTransactions
-  /** Why the rules in force can't be changed now, or why the change of the row can't be applied or cancelled. */
-  changeBlock?: AllowlistChangeBlock
   /** Opens the panel of another row, such as the cancel queued for this row's change. */
   onOpenPolicy?: (policy: Policy) => void
   /** Opens the reject flow of the single Safe for the transaction the panel asks to clean up. */
@@ -113,6 +108,10 @@ type ActiveAllowlistDrawerProps = AllowlistDrawerBaseProps & {
   justActivated?: boolean
   /** The Safe's spending limits that bypass the allowlist because the guard is not in the module slot. */
   uncoveredSpendingLimitCount?: number
+  /** A change to these rules is under way and has not expired, so they can't be changed again yet. */
+  isChangeInProgress?: boolean
+  /** The queued transaction of such a change, or of an expired one, which the panel links to. */
+  queuedTxHash?: string
 }
 
 type PendingAllowlistDrawerProps = AllowlistDrawerBaseProps & {
@@ -172,13 +171,10 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
     now,
     changeDelay,
     pendingProps?.isBehindLowerNonce,
-    props.changeBlock,
+    activeProps?.isChangeInProgress,
   )
   const state = withGuardRemovalCheck(
-    withChangeBlock(
-      withRelatedTransactions(ownState, policy, viewer, props.related ?? NO_RELATED, now),
-      props.changeBlock,
-    ),
+    withRelatedTransactions(ownState, policy, viewer, props.related ?? NO_RELATED, now),
     activeProps?.guardRemovalCheck,
   )
   const notice = 'notice' in state ? state.notice : undefined
@@ -203,10 +199,8 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
   // The spending limits the allowlist misses are worth naming only while it checks the owners.
   const checksOwnerTransactions = state.kind !== 'unenforced' || activeProps?.policy.missingGuardSlot === 'module'
   const queueHref = buildSafeHref(AppRoutes.transactions.queue, chain?.shortName, policy.safe.address, spaceId)
-  const toTransactionTarget = (safeTxHash: string) => {
-    const href = buildTransactionHref(chain?.shortName, policy.safe.address, safeTxHash, spaceId)
-    return href && { href }
-  }
+  const txHref = buildSafeHref(AppRoutes.transactions.tx, chain?.shortName, policy.safe.address, spaceId)
+  const queuedTxHash = activeProps?.queuedTxHash
   const actions = activeProps
     ? {
         onEdit: activeProps.onEdit,
@@ -214,6 +208,7 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
         onRemoveGuard: activeProps.onRemoveGuard,
         onApply: activeProps.onApply,
         onDiscard: activeProps.onDiscard,
+        queuedTxHref: queuedTxHash && txHref ? { ...txHref, query: { ...txHref.query, id: queuedTxHash } } : undefined,
         applyLaterLabel: scheduledChange ? applyInLabel(scheduledChange.appliesAt, now) : undefined,
       }
     : { transactionLink: pendingProps?.transactionLink, onReviewTransaction: pendingProps?.onReviewTransaction }
@@ -335,7 +330,6 @@ const AllowlistDrawer = (props: AllowlistDrawerProps): ReactElement => {
         onCancel={props.onCancel}
         onReject={props.onReject}
         isLocked={props.isLocked}
-        blockAction={toChangeBlockAction(props.changeBlock, toTransactionTarget)}
         {...actions}
       />
     </Drawer>

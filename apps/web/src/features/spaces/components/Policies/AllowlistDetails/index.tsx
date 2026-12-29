@@ -9,16 +9,15 @@ import RemoveAllowlistFlow from '../RemoveAllowlistFlow'
 import RemoveGuardFlow from '../RemoveGuardFlow'
 import EditRecipientAllowlistFlow from '../RecipientAllowlistFlow/EditFlow'
 import { toAllowlistRules } from '../RecipientAllowlistFlow/utils/allowlistEdit'
-import { useAllowlistChangeBlock, useStuckChangeBlock } from '../hooks/useAllowlistChangeBlock'
 import { usePoliciesClock } from '../hooks/usePoliciesClock'
 import { useOpenRejectTransaction } from '../hooks/useOpenRejectTransaction'
 import { findCancelRow } from '../utils/allowlistCancel'
-import { isExpiredChange } from '../utils/allowlistStatus'
+import { hasChangeInProgress } from '../utils/allowlistStatus'
 import { useAllowlistDetails } from './hooks/useAllowlistDetails'
 import { useDiscardAllowlistRequest } from './hooks/useDiscardAllowlistRequest'
 import { useGuardRemovalCheck } from './hooks/useGuardRemovalCheck'
 import { useOpenCancelAllowlist } from './hooks/useOpenCancelAllowlist'
-import { useQueuedApplyOfExpiredChange } from './hooks/useQueuedApplyOfExpiredChange'
+import { useQueuedChange } from './hooks/useQueuedChange'
 
 export type AllowlistDetailsProps = {
   policy: ActiveAllowlistPolicy
@@ -52,11 +51,10 @@ const AllowlistDetails = ({
 }: AllowlistDetailsProps): ReactElement => {
   const content = useAllowlistDetails(policy, policies)
   const now = usePoliciesClock()
-  const changeBlock = useAllowlistChangeBlock(policies, policy)
-  const stuckChangeBlock = useStuckChangeBlock(policies, policy)
+  const isChangeInProgress = useMemo(() => hasChangeInProgress(policies, policy, now), [policies, policy, now])
   const cancel = useMemo(() => findCancelRow(policies, policy), [policies, policy])
-  const isExpiredEditOrRemoval = isExpiredChange(policy, now) && policy.scheduledChange?.operation !== 'create'
-  const queuedApply = useQueuedApplyOfExpiredChange(policy, isExpiredEditOrRemoval)
+  const { queuedApply, queuedTxHash } = useQueuedChange(policy, policies, now)
+  const isQueueLoading = queuedApply === 'loading'
   const isQueueUnknown = typeof queuedApply === 'string'
   const onReject = useOpenRejectTransaction(policy.safe, isQueueUnknown ? undefined : queuedApply)
   const onDiscard = useDiscardAllowlistRequest(policy)
@@ -70,7 +68,7 @@ const AllowlistDetails = ({
   const { enforcement } = policy
 
   const onRemove =
-    enforcement.via === 'guard'
+    enforcement.via === 'guard' && !isQueueLoading
       ? () =>
           setTxFlow(
             <RemoveAllowlistFlow
@@ -92,7 +90,8 @@ const AllowlistDetails = ({
       policy={policy}
       {...content}
       justActivated={justActivated}
-      changeBlock={policy.scheduledChange ? stuckChangeBlock : changeBlock}
+      isChangeInProgress={isChangeInProgress || !!queuedTxHash}
+      queuedTxHash={queuedTxHash}
       isLocked={isLocked}
       onApply={onApply}
       onCancel={onCancel}
@@ -100,7 +99,11 @@ const AllowlistDetails = ({
       onOpenPolicy={onOpenPolicy}
       onReject={onReject}
       onDiscard={onDiscard}
-      onEdit={() => setTxFlow(<EditRecipientAllowlistFlow policy={policy} onSubmit={onTxSubmit} />)}
+      onEdit={
+        isQueueLoading
+          ? undefined
+          : () => setTxFlow(<EditRecipientAllowlistFlow policy={policy} onSubmit={onTxSubmit} />)
+      }
       onRemove={onRemove}
       guardRemovalCheck={guardRemovalCheck}
       onRemoveGuard={

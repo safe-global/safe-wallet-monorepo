@@ -11,6 +11,7 @@ import {
 import { GATEWAY_URL } from '@/config/gateway'
 import { Errors, logError } from '@/services/exceptions'
 import { server } from '@/tests/server'
+import { getStoreInstance } from '@/store'
 import { act, fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
 import { multisigTransactionBuilder, queuedTransactionItem } from '@/tests/builders/queuedTransaction'
 import {
@@ -25,7 +26,6 @@ import {
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { POLICY_GUARD, mockActiveAllowlist } from '../../../../../public/utils/allowlistPolicies'
 import type { AllowlistRow } from '../../../utils/allowlistStatus'
-import { queuedGuardTransactionsApi } from '../../../store/queuedGuardTransactionsApi'
 import { useQueuedApplyOfExpiredChange } from '../useQueuedApplyOfExpiredChange'
 
 jest.mock('@/services/exceptions', () => ({
@@ -36,8 +36,8 @@ jest.mock('@/services/exceptions', () => ({
 const QUEUE_URL = `${GATEWAY_URL}/v1/chains/:chainId/safes/:safeAddress/transactions/queued`
 const DETAILS_URL = `${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`
 
-const { getQueuedGuardTransactions: queueEndpoint } = queuedGuardTransactionsApi.endpoints
-const { transactionsGetTransactionByIdV1: detailsEndpoint } = cgwApi.endpoints
+const { transactionsGetTransactionQueueV1: queueEndpoint, transactionsGetTransactionByIdV1: detailsEndpoint } =
+  cgwApi.endpoints
 
 const configurationsOf = (): PolicyConfiguration[] => [
   {
@@ -109,8 +109,8 @@ const serveDetails = (detailsById: Record<string, TransactionDetails>) =>
 const renderQueuedApply = (policy: AllowlistRow, isExpired: boolean, candidateId = '') => {
   const { chainId, address: safeAddress } = policy.safe
   return renderHook(() => ({
-    queuedApply: useQueuedApplyOfExpiredChange(policy, isExpired),
-    queue: queueEndpoint.useQueryState({ chainId, safeAddress, guardAddress: POLICY_GUARD }),
+    queuedApply: useQueuedApplyOfExpiredChange(policy, isExpired ? [policy] : []),
+    queue: queueEndpoint.useQueryState({ chainId, safeAddress }),
     details: detailsEndpoint.useQueryState({ chainId, id: candidateId }),
   }))
 }
@@ -154,20 +154,7 @@ describe('useQueuedApplyOfExpiredChange', () => {
 
     const { result } = renderQueuedApply(changeOfRoot(getConfigurationRoot(expiredConfigurations)), true)
 
-    await waitFor(() => expect(result.current.queuedApply).toEqual(expect.objectContaining(execution)))
-  })
-
-  it('should, when the row names its root in upper case, find the apply of that root', async () => {
-    const configurations = configurationsOf()
-    const applyOfExpiredRoot = queuedCallToGuard()
-    const execution = executionOf()
-    serveQueue([applyOfExpiredRoot])
-    serveDetails({ [applyOfExpiredRoot.id]: applyDetailsOf(configurations, execution) })
-    const root = `0x${getConfigurationRoot(configurations).slice(2).toUpperCase()}`
-
-    const { result } = renderQueuedApply(changeOfRoot(root), true)
-
-    await waitFor(() => expect(result.current.queuedApply).toEqual(expect.objectContaining(execution)))
+    await waitFor(() => expect(result.current.queuedApply).toEqual(execution))
   })
 
   it('should, when no queued transaction applies the rules of the expired root, return nothing', async () => {
@@ -252,7 +239,7 @@ describe('useQueuedApplyOfExpiredChange', () => {
 
     const { result } = renderQueuedApply(changeOfRoot(getConfigurationRoot(expiredConfigurations)), true)
 
-    await waitFor(() => expect(result.current.queuedApply).toEqual(expect.objectContaining(execution)))
+    await waitFor(() => expect(result.current.queuedApply).toEqual(execution))
     expect(logError).toHaveBeenCalledWith(Errors._603, expect.objectContaining({ status: 500 }))
   })
 
@@ -266,12 +253,49 @@ describe('useQueuedApplyOfExpiredChange', () => {
     const second = { ...changeOfRoot(getConfigurationRoot(configurationsOf())), safe: first.safe }
     const { result } = renderHook(() => {
       const [policy, setPolicy] = useState(first)
-      return { queuedApply: useQueuedApplyOfExpiredChange(policy, true), setPolicy }
+      return { queuedApply: useQueuedApplyOfExpiredChange(policy, [policy]), setPolicy }
     })
-    await waitFor(() => expect(result.current.queuedApply).toEqual(expect.objectContaining(execution)))
+    await waitFor(() => expect(result.current.queuedApply).toEqual(execution))
 
     act(() => result.current.setPolicy(second))
 
-    expect(result.current.queuedApply).toBeUndefined()
+    expect(result.current.queuedApply).toBe('loading')
+    await waitFor(() => expect(result.current.queuedApply).toBeUndefined())
+  })
+
+  it('should, while the queue of the Safe is read again, keep the apply it found', async () => {
+    const expiredConfigurations = configurationsOf()
+    const applyOfExpiredRoot = queuedCallToGuard()
+    const execution = executionOf()
+    const policy = changeOfRoot(getConfigurationRoot(expiredConfigurations))
+    const { chainId, address: safeAddress } = policy.safe
+    serveQueue([applyOfExpiredRoot])
+    serveDetails({ [applyOfExpiredRoot.id]: applyDetailsOf(expiredConfigurations, execution) })
+    const seen: unknown[] = []
+    const { result } = renderHook(() => {
+      const queuedApply = useQueuedApplyOfExpiredChange(policy, [policy])
+      seen.push(queuedApply)
+      return queuedApply
+    })
+    await waitFor(() => expect(result.current).toEqual(execution))
+    const rendersUntilFound = seen.length
+    const later = queuedCallToGuard()
+    const readIds: string[] = []
+    serveQueue([later, applyOfExpiredRoot])
+    server.use(
+      http.get(DETAILS_URL, ({ params }) => {
+        readIds.push(String(params.id))
+        return HttpResponse.json(applyDetailsOf(configurationsOf(), executionOf()))
+      }),
+    )
+
+    await act(async () => {
+      await getStoreInstance().dispatch(queueEndpoint.initiate({ chainId, safeAddress }, { forceRefetch: true }))
+    })
+    await waitFor(() => expect(readIds).toContain(later.id))
+    await act(async () => {})
+
+    expect(seen.length).toBeGreaterThan(rendersUntilFound)
+    expect(seen.slice(rendersUntilFound)).toEqual(seen.slice(rendersUntilFound).map(() => execution))
   })
 })

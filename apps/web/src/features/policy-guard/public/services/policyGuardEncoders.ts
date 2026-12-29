@@ -8,7 +8,6 @@ import {
   POLICY_GUARD_CONFIGURATION_ABI,
 } from '@safe-global/utils/services/policy-guard/policyGuardAbi'
 import type { PolicyConfiguration, SetupCallDescription } from '../types'
-import { GUARD_SETTER_METHODS } from './guardExit'
 import { isPolicyGuardOnChain } from './policyEngineDeployments'
 
 const policyGuardInterface = new Interface(POLICY_GUARD_CONFIGURATION_ABI)
@@ -211,9 +210,11 @@ export const isPolicyGuardCall = (chainId: string, call: Pick<MetaTransactionDat
 export const hasPolicyGuardCall = (chainId: string, calls: MetaTransactionData[]): boolean =>
   calls.some((call) => isPolicyGuardCall(chainId, call))
 
+const GUARD_SETTERS = ['setGuard', 'setModuleGuard']
+
 /** Installing any other guard is not a policy setup, so that batch keeps the generic view. */
 const isPolicySetter = (chainId: string, { method, param }: SetupCallDescription): boolean =>
-  !GUARD_SETTER_METHODS.includes(method) ||
+  !GUARD_SETTERS.includes(method) ||
   sameAddress(param?.value, ZERO_ADDRESS) ||
   isPolicyGuardOnChain(chainId, param?.value)
 

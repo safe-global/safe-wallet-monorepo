@@ -216,7 +216,7 @@ describe('resolveAllowlistDrawerState', () => {
       Date.now(),
       '1 minute',
       undefined,
-      { reason: 'requested' },
+      true,
     )
 
     expect(state).toMatchObject({
@@ -274,7 +274,7 @@ describe('resolveAllowlistDrawerState', () => {
       Date.now(),
       '1 minute',
       undefined,
-      { reason: 'requested' },
+      true,
     )
 
     expect(state).toMatchObject({
@@ -282,28 +282,6 @@ describe('resolveAllowlistDrawerState', () => {
       disabled: true,
       helper: "A change to this allowlist is in progress. Wait until it's done to make another.",
     })
-  })
-
-  it.each([
-    ['disable the removal for a signer', MOCK_VIEWERS.signer, { action: 'remove', disabled: true, isBlocked: true }],
-    [
-      'still ask for a wallet when none is connected',
-      MOCK_VIEWERS.disconnected,
-      { action: 'connect', disabled: false },
-    ],
-  ])('should, while the queue of a partly enabled allowlist loads, %s', (_, viewer, expected) => {
-    const state = resolveAllowlistDrawerState(
-      mockPartlyEnabledAllowlist('module'),
-      viewer,
-      'Treasury',
-      undefined,
-      Date.now(),
-      '1 minute',
-      undefined,
-      { reason: 'loading' },
-    )
-
-    expect(state).toMatchObject(expected)
   })
 
   it('should show a change waiting out the delay even when the allowlist is not enforced', () => {
@@ -378,61 +356,17 @@ describe('resolveAllowlistDrawerState', () => {
         Date.now(),
         '1 minute',
         undefined,
-        { reason: 'requested' },
+        true,
       )
 
       expect(state).toEqual({
         kind: 'active',
         action: 'manage',
         disabled: true,
-        isBlocked: true,
         helper: "A change to this allowlist is in progress. Wait until it's done to make another.",
       })
     },
   )
-
-  it('should, when a queued transaction changes the guard of the Safe, disable the edit and ask to reject or delete it', () => {
-    const state = resolveAllowlistDrawerState(
-      mockActiveAllowlist(),
-      MOCK_VIEWERS.signer,
-      'Treasury',
-      undefined,
-      Date.now(),
-      '1 minute',
-      undefined,
-      { reason: 'guard-queued', safeTxHash: `0x${'ab'.repeat(32)}` },
-    )
-
-    expect(state).toEqual({
-      kind: 'active',
-      action: 'manage',
-      disabled: true,
-      isBlocked: true,
-      helper: "A queued transaction changes this Safe's guard. Reject or delete it first.",
-    })
-  })
-
-  it.each([
-    ['disable the edit for a signer', MOCK_VIEWERS.signer, { disabled: true, isBlocked: true, action: 'manage' }],
-    [
-      'still ask for a wallet when none is connected',
-      MOCK_VIEWERS.disconnected,
-      { disabled: false, action: 'connect' },
-    ],
-  ])('should, while the queue of the Safe is not read yet, %s', (_, viewer, expected) => {
-    const state = resolveAllowlistDrawerState(
-      mockActiveAllowlist(),
-      viewer,
-      'Treasury',
-      undefined,
-      Date.now(),
-      '1 minute',
-      undefined,
-      { reason: 'loading' },
-    )
-
-    expect(state).toMatchObject(expected)
-  })
 
   it('should let anyone execute a fully signed transaction', () => {
     expect(

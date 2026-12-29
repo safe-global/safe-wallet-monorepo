@@ -1,5 +1,5 @@
 import { AppRoutes } from '@/config/routes'
-import { buildSafeHomeUrl, buildSafeHref, buildTransactionHref } from '../safeHref'
+import { buildSafeHomeUrl, buildSafeHref } from '../safeHref'
 
 describe('buildSafeHref', () => {
   const address = '0x1234567890123456789012345678901234567890'
@@ -23,24 +23,6 @@ describe('buildSafeHref', () => {
   it('returns undefined when the chain has no short name', () => {
     expect(buildSafeHref(AppRoutes.settings.setup, undefined, address, null)).toBeUndefined()
     expect(buildSafeHref(AppRoutes.settings.setup, '', address, null)).toBeUndefined()
-  })
-})
-
-describe('buildTransactionHref', () => {
-  const address = '0x1234567890123456789012345678901234567890'
-  const safeTxHash = `0x${'ab'.repeat(32)}`
-
-  it('should link to the page of the transaction in the Workspace', () => {
-    const spaceId = '11111111-1111-1111-1111-111111111111'
-
-    expect(buildTransactionHref('eth', address, safeTxHash, spaceId)).toEqual({
-      pathname: AppRoutes.transactions.tx,
-      query: { safe: `eth:${address}`, spaceId, id: safeTxHash },
-    })
-  })
-
-  it('should, when the chain has no short name, return undefined', () => {
-    expect(buildTransactionHref(undefined, address, safeTxHash, null)).toBeUndefined()
   })
 })
 
