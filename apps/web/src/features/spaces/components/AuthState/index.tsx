@@ -32,17 +32,19 @@ const AuthState = ({ spaceId, children }: { spaceId: string; children: ReactNode
   const hasMembershipLoaded = !!currentData && !!currentUser
   const isCurrentUserActive = currentMembership?.status === MemberStatus.ACTIVE
 
-  // Unmounting a loaded page during the check would remount it afterwards and repeat the request that was refused
-  const isLoadingState = isLoading || isOidcLoginPending || (isSessionCheckPending && !currentData)
-  const hasLostAccess = isUserSignedIn && !isLoadingState && !isSessionCheckPending && isUnauthorized(error)
+  const isRefused = isUnauthorized(error)
+  // Unmounting the page during the check would remount it afterwards and repeat the request that was refused
+  const hasPageToKeep = (!!currentData || !!error) && !isRefused
+  const isLoadingState = isLoading || isOidcLoginPending || (isSessionCheckPending && !hasPageToKeep)
+  const hasLostAccess = isUserSignedIn && !isLoadingState && isRefused
   const isInactiveMember = isUserSignedIn && !isLoadingState && hasMembershipLoaded && !isCurrentUserActive
 
   useEffect(() => {
     dispatch(setLastUsedSpaceOrigin({ path: router.pathname, spaceId }))
   }, [dispatch, spaceId, router.pathname])
 
-  // A refused request can mean a lost membership, which the cached Workspace does not show
-  const shouldRecheckAccess = isSessionCheckPending && !!currentData && !error
+  // The check usually follows a refused request, which can mean a lost membership that the cached Workspace does not show
+  const shouldRecheckAccess = isSessionCheckPending && hasPageToKeep
   useEffect(() => {
     if (shouldRecheckAccess) {
       void refetch()

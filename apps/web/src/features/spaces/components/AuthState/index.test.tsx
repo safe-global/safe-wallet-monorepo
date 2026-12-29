@@ -385,6 +385,50 @@ describe('AuthState', () => {
     expect(queryByTestId('children')).toBeNull()
   })
 
+  it('shows the loading state without redirecting while the session is being verified after the Workspace refused the user', () => {
+    const refetch = jest.fn()
+    mockIsSessionCheckPending = true
+    mockIsUnauthorized.mockReturnValue(true)
+    mockUseSpacesGetOneV1Query.mockReturnValue({
+      currentData: { uuid: 'uuid-1', members: [{ user: { id: 'u1' }, status: 'ACTIVE' }] },
+      error: { status: 403 },
+      isLoading: false,
+      isFetching: false,
+      refetch,
+    })
+
+    const { queryByTestId } = render(
+      <AuthState spaceId="11111111-1111-1111-1111-111111111111">
+        <div data-testid="children" />
+      </AuthState>,
+    )
+
+    expect(queryByTestId('loading')).not.toBeNull()
+    expect(mockReplace).not.toHaveBeenCalled()
+    expect(refetch).not.toHaveBeenCalled()
+  })
+
+  it('requests the Workspace again during a session check when its last refresh failed', () => {
+    const refetch = jest.fn()
+    mockIsSessionCheckPending = true
+    mockUseSpacesGetOneV1Query.mockReturnValue({
+      currentData: { uuid: 'uuid-1', members: [{ user: { id: 'u1' }, status: 'ACTIVE' }] },
+      error: { status: 500 },
+      isLoading: false,
+      isFetching: false,
+      refetch,
+    })
+
+    const { queryByTestId } = render(
+      <AuthState spaceId="11111111-1111-1111-1111-111111111111">
+        <div data-testid="children" />
+      </AuthState>,
+    )
+
+    expect(queryByTestId('children')).not.toBeNull()
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
   it('does not redirect when the user is still authorized', () => {
     const { queryByTestId } = render(
       <AuthState spaceId="11111111-1111-1111-1111-111111111111">

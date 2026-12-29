@@ -21,7 +21,7 @@ const WorkspacePage = ({ spaceId }: { spaceId: string }) => {
   return isError ? <p>Policies failed to load</p> : null
 }
 
-const openPageWithRefusedPolicies = (detailResponses: (() => Response)[]) => {
+const openPageWithRefusedPolicies = (detailResponses: (() => Response | Promise<Response>)[]) => {
   const spaceId = faker.string.uuid()
   const replace = jest.fn(() => Promise.resolve(true))
   const requests = { detail: 0, policies: 0, sessionCheck: 0 }
@@ -58,12 +58,19 @@ const openPageWithRefusedPolicies = (detailResponses: (() => Response)[]) => {
   return { requests, replace }
 }
 
+const workspace = () => HttpResponse.json(spaceBuilder().build())
+
+const serverError = () => new HttpResponse(null, { status: 500 })
+
+const refusedAfterTheSessionCheck = async () => {
+  await delay(RESPONSE_DELAY_MS)
+  return forbidden()
+}
+
 const isSessionCheckPending = () => getStoreInstance().getState().auth.isSessionCheckPending
 
 describe('AuthState when a page request returns 403 with a valid session', () => {
   it('keeps the page and does not repeat the request while the user is still a member', async () => {
-    const workspace = () => HttpResponse.json(spaceBuilder().build())
-
     const { requests, replace } = openPageWithRefusedPolicies([workspace])
     await waitFor(() => expect(requests.detail).toBe(2))
     await waitFor(() => expect(isSessionCheckPending()).toBe(false))
@@ -73,12 +80,21 @@ describe('AuthState when a page request returns 403 with a valid session', () =>
     expect(replace).not.toHaveBeenCalled()
   })
 
+  it('does not repeat the request when the Workspace itself fails to load', async () => {
+    const { requests } = openPageWithRefusedPolicies([serverError])
+    await waitFor(() => expect(requests.detail).toBe(2))
+    await waitFor(() => expect(isSessionCheckPending()).toBe(false))
+
+    expect(await screen.findByText('Policies failed to load')).toBeInTheDocument()
+    expect(requests).toEqual({ detail: 2, policies: 1, sessionCheck: 1 })
+  })
+
   it('redirects a user who was removed after the Workspace loaded', async () => {
-    const workspace = () => HttpResponse.json(spaceBuilder().build())
+    const { requests, replace } = openPageWithRefusedPolicies([workspace, refusedAfterTheSessionCheck])
+    await waitFor(() => expect(requests.sessionCheck).toBe(2))
+    await waitFor(() => expect(isSessionCheckPending()).toBe(false))
 
-    const { requests, replace } = openPageWithRefusedPolicies([workspace, forbidden])
-
-    await waitFor(() => expect(replace).toHaveBeenCalledWith(AppRoutes.welcome.spaces))
-    expect(requests.policies).toBe(1)
+    expect(replace).toHaveBeenCalledWith(AppRoutes.welcome.spaces)
+    expect(requests).toEqual({ detail: 2, policies: 1, sessionCheck: 2 })
   })
 })
