@@ -39,24 +39,6 @@ const APPLY_CALLS = [/applyConfiguration/]
 const CANCEL_CALLS = [/invalidateRoot/]
 const USDC_TRANSFER = parseUnits('1', SEPOLIA_USDC.decimals)
 
-// TEMPORARY, REVERT BEFORE MERGE: records every test for the review of the PR
-test.use({
-  video: {
-    mode: 'on',
-    size: { width: 1280, height: 720 },
-    show: {
-      actions: {
-        duration: 800,
-        position: 'bottom',
-        style: {
-          highlight: 'outline: 2px solid #1c7ed6; background: rgba(28, 126, 214, 0.15)',
-          title: 'font-size: 16px',
-        },
-      },
-    },
-  },
-})
-
 test.describe('Cancel of a recipient allowlist change', { tag: '@e2e' }, () => {
   test('should, when a signer cancels a requested edit during the delay and two signers execute the cancel, show the cancel through each status and keep the rules in force', async ({
     safePage,
