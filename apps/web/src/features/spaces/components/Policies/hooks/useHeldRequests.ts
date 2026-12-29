@@ -21,8 +21,9 @@ export type HeldRequests = {
 }
 
 /**
- * The roots of the requests that the guard holds for the Safe: requested, and neither applied nor withdrawn. CGW reads
- * them from the policy indexer, and gives such a request its `readyAt`.
+ * The roots of the requests that the guard holds for the Safe: requested, and neither applied, withdrawn nor expired. CGW
+ * reads them from the policy indexer, and gives such a request its `readyAt`. The guard takes an expired root again
+ * without `invalidateRoot`.
  */
 export const useHeldRequests = (chainId?: string, safeAddress?: string, guardAddress?: string): HeldRequests => {
   const spaceId = useCurrentSpaceId()
@@ -38,6 +39,7 @@ export const useHeldRequests = (chainId?: string, safeAddress?: string, guardAdd
     }
     return currentData.flatMap((change) =>
       change.kind === 'delayed-guard-policies' &&
+      change.status !== 'expired' &&
       change.readyAt !== null &&
       change.guard !== null &&
       sameAddress(change.guard, guardAddress) &&
