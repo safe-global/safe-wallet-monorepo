@@ -11,6 +11,7 @@ import {
   mockReadyToApplyAllowlist,
   mockFailedAllowlist,
   mockFullySignedPendingAllowlist,
+  mockPartlyEnabledAllowlist,
   mockPendingAllowlist,
   mockProcessingAllowlist,
   mockUnenforcedAllowlist,
@@ -18,7 +19,7 @@ import {
 import { EXPIRED_REQUEST_HELPER } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 import type { Viewer } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/resolveState'
 import type { AllowlistCancelRow } from '../../utils/allowlistCancel'
-import { resolveAllowlistDrawerState, type LowerNonceCheck } from '../resolveState'
+import { resolveAllowlistDrawerState, withGuardRemovalCheck, type LowerNonceCheck } from '../resolveState'
 
 describe('resolveAllowlistDrawerState', () => {
   it('should let a signer manage an active allowlist', () => {
@@ -71,6 +72,30 @@ describe('resolveAllowlistDrawerState', () => {
       helper: 'Any signer or proposer can start this transaction.',
       bannerTitle: 'Your allowlist is removed',
       bannerLine2: "Remove the guard to finish. Until then, this Safe account can't send anything.",
+    })
+  })
+
+  it('should, when the guard that waits to come off is only in the module slot, say that modules are blocked until then', () => {
+    const awaiting = mockAllowlistAwaitingGuardRemoval({ missingGuardSlot: 'transaction' })
+
+    expect(resolveAllowlistDrawerState(awaiting, MOCK_VIEWERS.signer, 'Treasury')).toMatchObject({
+      kind: 'remove-guard',
+      action: 'remove-guard',
+      disabled: false,
+      bannerLine2: "Remove the guard to finish. Until then, modules can't send anything from this Safe account.",
+    })
+  })
+
+  it('should, when the queued guard removal takes off a guard that is only in the module slot, say that modules are blocked until then', () => {
+    const guardRemoval = mockPendingAllowlist({
+      operation: 'remove',
+      step: 'remove-guard',
+      missingGuardSlot: 'transaction',
+    })
+
+    expect(resolveAllowlistDrawerState(guardRemoval, MOCK_VIEWERS.signer, 'Payroll')).toMatchObject({
+      kind: 'pending',
+      bannerTitle: "Modules can't send anything from this Safe account until the guard is removed.",
     })
   })
 
@@ -130,6 +155,132 @@ describe('resolveAllowlistDrawerState', () => {
       action: 'none',
       bannerTitle: 'Safe policy guard removed',
       bannerLine2: 'Allowlist not applied as the guard is removed.',
+    })
+  })
+
+  it.each([
+    ['a signer', MOCK_VIEWERS.signer],
+    ['a proposer', MOCK_VIEWERS.proposer],
+  ])(
+    'should, when only the module guard slot is empty, say the allowlist is not fully applied and let %s remove it',
+    (_, viewer) => {
+      expect(resolveAllowlistDrawerState(mockPartlyEnabledAllowlist('module'), viewer, 'Treasury')).toEqual({
+        kind: 'unenforced',
+        action: 'remove',
+        disabled: false,
+        helper: 'To fix this, remove the allowlist and set it up again.',
+        bannerTitle: 'Safe policy guard only partly enabled',
+        bannerLine2:
+          "Allowlist not fully applied: the Safe policy guard isn't set as the module guard, so transactions sent through modules skip it. To fix this, remove the allowlist and set it up again.",
+      })
+    },
+  )
+
+  it('should, when only the module guard slot is empty and no wallet is connected, ask to connect one to remove the allowlist', () => {
+    expect(
+      resolveAllowlistDrawerState(mockPartlyEnabledAllowlist('module'), MOCK_VIEWERS.disconnected, 'Treasury'),
+    ).toMatchObject({
+      kind: 'unenforced',
+      action: 'connect',
+      disabled: false,
+      helper: 'Connect a signer or proposer wallet to remove this allowlist.',
+    })
+  })
+
+  it('should, when only the module guard slot is empty and the wallet is neither a signer nor a proposer, disable Remove and say why', () => {
+    expect(
+      resolveAllowlistDrawerState(mockPartlyEnabledAllowlist('module'), MOCK_VIEWERS.nonSigner, 'Treasury'),
+    ).toMatchObject({
+      action: 'remove',
+      disabled: true,
+      helper: 'Only signers and proposers of this Safe account can remove this allowlist.',
+    })
+  })
+
+  it('should, when only the module guard slot is empty and it is not known yet whether the wallet is a proposer, disable Remove without a reason', () => {
+    const viewer = { ...MOCK_VIEWERS.nonSigner, isProposer: undefined }
+
+    expect(resolveAllowlistDrawerState(mockPartlyEnabledAllowlist('module'), viewer, 'Treasury')).toMatchObject({
+      action: 'remove',
+      disabled: true,
+      helper: undefined,
+    })
+  })
+
+  it('should, when only the module guard slot is empty and the row of a change stands beside it, hold the removal until that change is done', () => {
+    const state = resolveAllowlistDrawerState(
+      mockPartlyEnabledAllowlist('module'),
+      MOCK_VIEWERS.signer,
+      'Treasury',
+      undefined,
+      Date.now(),
+      '1 minute',
+      undefined,
+      true,
+    )
+
+    expect(state).toMatchObject({
+      action: 'remove',
+      disabled: true,
+      helper: "A change to this allowlist is in progress. Wait until it's done to make another.",
+    })
+  })
+
+  it.each([
+    ['a signer', MOCK_VIEWERS.signer],
+    ['a proposer', MOCK_VIEWERS.proposer],
+  ])(
+    'should, when only the transaction guard slot is empty, say the allowlist is not fully applied and let %s remove it',
+    (_, viewer) => {
+      expect(resolveAllowlistDrawerState(mockPartlyEnabledAllowlist('transaction'), viewer, 'Treasury')).toEqual({
+        kind: 'unenforced',
+        action: 'remove',
+        disabled: false,
+        helper: 'To fix this, remove the allowlist and set it up again.',
+        bannerTitle: 'Safe policy guard only partly enabled',
+        bannerLine2:
+          "Allowlist not fully applied: the Safe policy guard isn't set as the transaction guard, so the owners can still send any token to any address. To fix this, remove the allowlist and set it up again.",
+      })
+    },
+  )
+
+  it('should, when only the transaction guard slot is empty and no wallet is connected, ask to connect one to remove the allowlist', () => {
+    expect(
+      resolveAllowlistDrawerState(mockPartlyEnabledAllowlist('transaction'), MOCK_VIEWERS.disconnected, 'Treasury'),
+    ).toMatchObject({
+      kind: 'unenforced',
+      action: 'connect',
+      disabled: false,
+      helper: 'Connect a signer or proposer wallet to remove this allowlist.',
+    })
+  })
+
+  it('should, when only the transaction guard slot is empty and the wallet is neither a signer nor a proposer, disable Remove and say why', () => {
+    expect(
+      resolveAllowlistDrawerState(mockPartlyEnabledAllowlist('transaction'), MOCK_VIEWERS.nonSigner, 'Treasury'),
+    ).toMatchObject({
+      action: 'remove',
+      disabled: true,
+      helper: 'Only signers and proposers of this Safe account can remove this allowlist.',
+    })
+  })
+
+  it('should, when only the transaction guard slot is empty and the row of a change stands beside it, hold the removal until that change is done', () => {
+    const state = resolveAllowlistDrawerState(
+      mockPartlyEnabledAllowlist('transaction'),
+      MOCK_VIEWERS.signer,
+      'Treasury',
+      undefined,
+      Date.now(),
+      '1 minute',
+      undefined,
+      true,
+    )
+
+    expect(state).toMatchObject({
+      action: 'remove',
+      disabled: true,
+      helper: "A change to this allowlist is in progress. Wait until it's done to make another.",
     })
   })
 
@@ -853,4 +1004,65 @@ describe('resolveAllowlistDrawerState for a queued cancel', () => {
       })
     },
   )
+})
+
+describe('withGuardRemovalCheck', () => {
+  const removeGuardStateOf = (viewer: Viewer) =>
+    resolveAllowlistDrawerState(mockAllowlistAwaitingGuardRemoval(), viewer, 'Treasury')
+
+  it.each([
+    [
+      'another module guard would be removed too',
+      'other-module-guard',
+      "This Safe account has another module guard, which this would remove too. Remove the transaction guard in the Safe's settings instead.",
+    ],
+    [
+      'another transaction guard would be removed too',
+      'other-transaction-guard',
+      "This Safe account has another transaction guard, which this would remove too. Remove the module guard in the Safe's settings instead.",
+    ],
+    [
+      'only other guards are left in the slots',
+      'other-guards',
+      'The guard is removed. It can take a moment to show here.',
+    ],
+    ['the guard slots are still being read', 'loading', 'Checking the guards on this Safe account…'],
+    [
+      'the guard slots could not be read',
+      'failed',
+      "Couldn't check the guards on this Safe account. Reload to try again.",
+    ],
+  ] as const)('should disable Remove guard and say why, when %s', (_, check, helper) => {
+    expect(withGuardRemovalCheck(removeGuardStateOf(MOCK_VIEWERS.signer), check)).toMatchObject({
+      action: 'remove-guard',
+      disabled: true,
+      helper,
+    })
+  })
+
+  it('should leave Remove guard enabled, when the guard slots hold no other guard', () => {
+    const state = removeGuardStateOf(MOCK_VIEWERS.signer)
+
+    expect(withGuardRemovalCheck(state, 'ok')).toBe(state)
+  })
+
+  it('should keep the reason of a wallet that cannot start the removal, when another guard would be removed too', () => {
+    expect(withGuardRemovalCheck(removeGuardStateOf(MOCK_VIEWERS.nonSigner), 'other-module-guard')).toMatchObject({
+      disabled: true,
+      helper: 'Only signers and proposers of this Safe account can remove the guard.',
+    })
+  })
+
+  it('should leave an allowlist that is not waiting for the guard removal as it is, when another guard is set', () => {
+    const state = resolveAllowlistDrawerState(mockActiveAllowlist(), MOCK_VIEWERS.signer, 'Treasury')
+
+    expect(withGuardRemovalCheck(state, 'other-module-guard')).toBe(state)
+  })
+
+  it('should still offer to connect a wallet, when no wallet is connected and another guard would be removed too', () => {
+    const state = removeGuardStateOf(MOCK_VIEWERS.disconnected)
+
+    expect(withGuardRemovalCheck(state, 'other-module-guard')).toBe(state)
+    expect(state).toMatchObject({ action: 'connect', disabled: false })
+  })
 })

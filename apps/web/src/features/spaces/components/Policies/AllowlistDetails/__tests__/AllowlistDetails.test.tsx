@@ -5,9 +5,11 @@ import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
 import { fakerChecksummedAddress, renderWithUserEvent, screen, waitFor } from '@/tests/test-utils'
 import { TxModalContext } from '@/components/tx-flow'
+import { usePolicyGuard, type UsePolicyGuardResult } from '@/features/policy-guard/public/hooks/usePolicyGuard'
 import { ReplaceTxFlow } from '@/components/tx-flow/flows/ReplaceTxFlow'
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
 import {
+  POLICY_GUARD,
   asAllowlistChangeRow,
   mockActiveAllowlist,
   mockAllowlistAwaitingGuardRemoval,
@@ -20,6 +22,7 @@ import {
 } from '../../../../public/utils/allowlistPolicies'
 import { mockActiveSpendingLimit } from '../../../../public/utils/policies'
 import type { RelatedTransactions } from '../../AllowlistDrawer/relatedTransactions'
+import type { GuardRemovalCheck } from '../../AllowlistDrawer/resolveState'
 import CancelAllowlistFlow from '../../CancelAllowlistFlow'
 import EditRecipientAllowlistFlow from '../../RecipientAllowlistFlow/EditFlow'
 import RemoveGuardFlow from '../../RemoveGuardFlow'
@@ -38,11 +41,13 @@ type MockDrawerProps = {
   onDiscard?: () => void
   isChangeInProgress?: boolean
   related?: RelatedTransactions
+  guardRemovalCheck?: GuardRemovalCheck
 }
 
 const mockDrawer = jest.fn()
 
 jest.mock('../hooks/useAllowlistDetails', () => ({ useAllowlistDetails: () => ({}) }))
+jest.mock('@/features/policy-guard/public/hooks/usePolicyGuard', () => ({ usePolicyGuard: jest.fn() }))
 jest.mock('../hooks/useQueuedApplyOfExpiredChange', () => ({ useQueuedApplyOfExpiredChange: jest.fn() }))
 jest.mock('../../CancelAllowlistFlow', () => ({ __esModule: true, default: () => null }))
 jest.mock('../../RecipientAllowlistFlow/EditFlow', () => ({ __esModule: true, default: () => null }))
@@ -94,6 +99,10 @@ jest.mock('../../AllowlistDrawer/AllowlistDrawer', () => ({
 }))
 
 const mockQueuedApply = jest.mocked(useQueuedApplyOfExpiredChange)
+const mockUsePolicyGuard = jest.mocked(usePolicyGuard)
+
+const guardRead = (state: UsePolicyGuardResult['state']) =>
+  mockUsePolicyGuard.mockReturnValue({ state, isLoading: false, isRetrying: false, refetch: jest.fn() })
 
 const renderDetails = (props: Pick<AllowlistDetailsProps, 'policy'> & Partial<AllowlistDetailsProps>) => {
   const setTxFlow = jest.fn()
@@ -111,6 +120,7 @@ const drawerRelated = (): RelatedTransactions | undefined => mockDrawer.mock.las
 beforeEach(() => {
   mockDrawer.mockClear()
   mockQueuedApply.mockReset()
+  guardRead({ status: 'none' })
 })
 
 describe('AllowlistDetails', () => {
@@ -167,6 +177,22 @@ describe('AllowlistDetails', () => {
     const flow = setTxFlow.mock.calls[0][0] as ReactElement
     expect(flow.type).toBe(RemoveGuardFlow)
     expect(flow.props).toEqual({ chainId: policy.safe.chainId, safeAddress: policy.safe.address })
+  })
+
+  it('should, when a slot of the Safe holds a guard that is not the policy guard, tell the panel that the guard removal would remove it too', () => {
+    guardRead({ status: 'unknown', foreignGuards: [{ slot: 'transaction', address: fakerChecksummedAddress() }] })
+
+    renderDetails({ policy: mockAllowlistAwaitingGuardRemoval() })
+
+    expect(mockDrawer.mock.lastCall?.[0].guardRemovalCheck).toBe('other-transaction-guard')
+  })
+
+  it('should, when the guard slots of the Safe hold no other guard, let the panel offer the guard removal', () => {
+    guardRead({ status: 'known', guardAddress: POLICY_GUARD })
+
+    renderDetails({ policy: mockAllowlistAwaitingGuardRemoval() })
+
+    expect(mockDrawer.mock.lastCall?.[0].guardRemovalCheck).toBe('ok')
   })
 
   it.each([

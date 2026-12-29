@@ -1,7 +1,10 @@
 import { faker } from '@faker-js/faker'
+import { getExtensibleFallbackHandlerDeployment } from '@safe-global/safe-deployments'
+import { TWAP_FALLBACK_HANDLER } from '@/features/swap/public/utils'
 import {
   getDefaultFallbackHandlerAddress,
   getTokenCallbackHandlerAddress,
+  isCustomFallbackHandler,
   isTokenCallbackHandler,
   isUnknownFallbackHandler,
 } from '../fallbackHandlers'
@@ -68,5 +71,29 @@ describe('isUnknownFallbackHandler', () => {
   it('should be false, when the Safe has no fallback handler', () => {
     expect(isUnknownFallbackHandler(SEPOLIA, undefined)).toBe(false)
     expect(isUnknownFallbackHandler(SEPOLIA, '0x0000000000000000000000000000000000000000')).toBe(false)
+  })
+})
+
+describe('isCustomFallbackHandler', () => {
+  const SEPOLIA = '11155111'
+  const EXTENSIBLE_HANDLER = getExtensibleFallbackHandlerDeployment({ version: '1.5.0', network: SEPOLIA })
+    ?.networkAddresses[SEPOLIA]
+
+  it.each([
+    ['a third-party contract', faker.finance.ethereumAddress()],
+    ["CoW's TWAP handler", TWAP_FALLBACK_HANDLER],
+    ['the ExtensibleFallbackHandler', EXTENSIBLE_HANDLER],
+  ])('should be true, when the handler is %s', (_, handler) => {
+    expect(isCustomFallbackHandler(SEPOLIA, handler)).toBe(true)
+  })
+
+  it.each([
+    ['the CompatibilityFallbackHandler of 1.5.0', getDefaultFallbackHandlerAddress(SEPOLIA, '1.5.0')],
+    ['the CompatibilityFallbackHandler of 1.4.1', getDefaultFallbackHandlerAddress(SEPOLIA, '1.4.1')],
+    ['the TokenCallbackHandler', TOKEN_CALLBACK_HANDLER],
+    ['the zero address', '0x0000000000000000000000000000000000000000'],
+    ['not set', undefined],
+  ])('should be false, when the handler is %s', (_, handler) => {
+    expect(isCustomFallbackHandler(SEPOLIA, handler)).toBe(false)
   })
 })

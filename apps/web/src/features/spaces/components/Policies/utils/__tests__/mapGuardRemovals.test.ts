@@ -49,6 +49,26 @@ describe('mergeGuardRemovals', () => {
     ])
   })
 
+  it('should, when the guard of the applied removal is only in the module slot, keep the empty slot on the row', () => {
+    const awaiting = mockAllowlistAwaitingGuardRemoval({ enabled: false, missingGuardSlot: 'transaction' })
+    const guardRemoval: PendingGuardInstallationDto = {
+      kind: 'guard-installation',
+      status: 'in-signing',
+      safe: awaiting.safe,
+      changes: [
+        { kind: 'set-guard', from: null, to: null },
+        { kind: 'set-module-guard', from: faker.finance.ethereumAddress(), to: null },
+      ],
+      transaction: queuedTransaction(),
+    }
+
+    const policies = mergeGuardRemovals([guardRemoval], [awaiting])
+
+    expect(policies).toEqual([
+      expect.objectContaining({ id: awaiting.id, step: 'remove-guard', missingGuardSlot: 'transaction' }),
+    ])
+  })
+
   it("should, when the Safe's allowlist still has its rules in force, leave its row as it is", () => {
     const active = mockActiveAllowlist()
     const guardRemoval: PendingGuardInstallationDto = {

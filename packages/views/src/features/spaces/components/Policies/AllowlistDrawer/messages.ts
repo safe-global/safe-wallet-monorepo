@@ -1,6 +1,7 @@
 import { differenceInDays, formatDistanceStrict } from 'date-fns'
 import { IN_UTC, MS_PER_SECOND, formatTimeUntil, formatUtcDate } from '@safe-global/utils/utils/date'
-import type { AllowlistScheduledChange, PendingPolicyOperation } from '../types'
+import { capitalize } from '@safe-global/utils/utils/formatters'
+import type { AllowlistScheduledChange, GuardSlotName, PendingPolicyOperation } from '../types'
 import type { PendingTxOutcome } from '../SpendingLimitDrawer/resolveState'
 import { PENDING_OUTCOME_TITLE } from '../SpendingLimitDrawer/messages'
 
@@ -13,7 +14,14 @@ export const PENDING_BANNER_TITLE: Record<PendingPolicyOperation, string> = {
   update: 'The current recipients still apply until the change is executed.',
 }
 
-export const GUARD_REMOVAL_PENDING_BANNER_TITLE = "This Safe account can't send anything until the guard is removed."
+/** Without the guard in the transaction slot, only the transactions of modules are blocked. */
+export const guardRemovalConsequence = (missingSlot?: GuardSlotName): string =>
+  missingSlot === 'transaction'
+    ? "modules can't send anything from this Safe account"
+    : "this Safe account can't send anything"
+
+export const guardRemovalPendingBannerTitle = (missingSlot?: GuardSlotName): string =>
+  `${capitalize(guardRemovalConsequence(missingSlot))} until the guard is removed.`
 
 export const lowerNonceLine = (safeName: string): string =>
   `First execute the transactions with a lower nonce in the queue of ${safeName}.`
@@ -75,9 +83,27 @@ export const UNENFORCED_BANNER_TITLE = 'Safe policy guard removed'
 
 export const UNENFORCED_BANNER_LINE = 'Allowlist not applied as the guard is removed.'
 
+export const PARTLY_ENABLED_BANNER_TITLE = 'Safe policy guard only partly enabled'
+
+export const PARTLY_ENABLED_REMOVE_HELPER = 'To fix this, remove the allowlist and set it up again.'
+
+export const PARTLY_ENABLED_REMOVE_GUARD_HELPER = 'To fix this, remove the guard and set the allowlist up again.'
+
+export const OWNERS_UNCHECKED_CONSEQUENCE = 'the owners can still send any token to any address'
+
+export const partlyEnabledBannerLine = (missingSlot: GuardSlotName): string =>
+  missingSlot === 'module'
+    ? `Allowlist not fully applied: the Safe policy guard isn't set as the module guard, so transactions sent through modules skip it. ${PARTLY_ENABLED_REMOVE_HELPER}`
+    : `Allowlist not fully applied: the Safe policy guard isn't set as the transaction guard, so ${OWNERS_UNCHECKED_CONSEQUENCE}. ${PARTLY_ENABLED_REMOVE_HELPER}`
+
+export const REMOVE_CONNECT_HELPER = 'Connect a signer or proposer wallet to remove this allowlist.'
+
+export const NOT_A_SIGNER_REMOVE_HELPER = 'Only signers and proposers of this Safe account can remove this allowlist.'
+
 export const NOT_COVERED_BADGE = 'Not covered'
 
-export const NOT_COVERED_LINE = 'They can still send any token to any address. Edit the allowlist to include them.'
+export const NOT_COVERED_LINE =
+  'Spenders can still send to any address. When you set the allowlist up again, add the tokens and recipients they use.'
 
 /** A delayed request after `requestConfiguration` executed: waiting out the delay, in its apply window, or past it. */
 export type ApplyStage = 'waiting' | 'ready' | 'expired'
@@ -238,14 +264,25 @@ export const EXPIRED_APPLY_NOT_A_SIGNER_HELPER =
 
 export const GUARD_REMOVAL_BANNER_TITLE = 'Your allowlist is removed'
 
-export const GUARD_REMOVAL_BANNER_LINE =
-  "Remove the guard to finish. Until then, this Safe account can't send anything."
+export const guardRemovalBannerLine = (missingSlot?: GuardSlotName): string =>
+  `Remove the guard to finish. Until then, ${guardRemovalConsequence(missingSlot)}.`
 
 export const REMOVE_GUARD_LABEL = 'Remove guard'
 
 export const REMOVE_GUARD_CONNECT_HELPER = 'Connect a signer or proposer wallet to remove the guard.'
 
 export const REMOVE_GUARD_NOT_A_SIGNER_HELPER = 'Only signers and proposers of this Safe account can remove the guard.'
+
+/** Under a disabled Remove guard: the Safe's guards are not read yet, or the removal would take another guard off too. */
+export const GUARD_REMOVAL_CHECK_NOTE = {
+  loading: 'Checking the guards on this Safe account…',
+  failed: "Couldn't check the guards on this Safe account. Reload to try again.",
+  'other-module-guard':
+    "This Safe account has another module guard, which this would remove too. Remove the transaction guard in the Safe's settings instead.",
+  'other-transaction-guard':
+    "This Safe account has another transaction guard, which this would remove too. Remove the module guard in the Safe's settings instead.",
+  'other-guards': GUARD_REMOVED_LINE,
+} as const
 
 export const MANAGE_LOCKED_HELPER = 'Upgrade to Business to edit or remove the recipient allowlist.'
 

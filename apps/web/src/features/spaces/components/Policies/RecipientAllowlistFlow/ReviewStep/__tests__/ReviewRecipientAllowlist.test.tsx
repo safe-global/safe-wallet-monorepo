@@ -307,7 +307,7 @@ describe('ReviewRecipientAllowlist', () => {
   })
 
   it('hides the generic decoded data and action list, since it lists the setup calls itself', () => {
-    built({ status: 'partial', missingSlot: 'module', guardAddress })
+    built({ status: 'known', guardAddress })
     renderReview()
 
     const review = screen.getByTestId('review-transaction')
@@ -344,6 +344,25 @@ describe('ReviewRecipientAllowlist', () => {
     expect(usdc.getByText('Alice')).toBeInTheDocument()
     expect(usdc.getByText(shortenAddress(OTHER))).toBeInTheDocument()
     expect(screen.getByTestId('flow-children')).toBeInTheDocument()
+  })
+
+  it('should, when a token is a contract, show its short address under its symbol', () => {
+    built({ status: 'none' })
+    renderReview()
+
+    const token = within(screen.getByTestId('allowlist-review-summary')).getByTestId(`allowlist-review-token-${USDC}`)
+    expect(within(token).getByTestId('allowlist-review-token-address')).toHaveTextContent(shortenAddress(USDC))
+  })
+
+  it('should, when the token is the native asset, show no address', () => {
+    built({ status: 'none' })
+    renderReview()
+
+    const token = within(screen.getByTestId('allowlist-review-summary')).getByTestId(
+      `allowlist-review-token-${ZERO_ADDRESS}`,
+    )
+    expect(token).toHaveTextContent(/^ETH$/)
+    expect(within(token).queryByTestId('allowlist-review-token-address')).not.toBeInTheDocument()
   })
 
   it('should, when creating, lay out the recipients of every token in two equal columns', () => {
@@ -410,14 +429,6 @@ describe('ReviewRecipientAllowlist', () => {
   it.each([
     [{ status: 'none' }, ['SafePolicyGuard: configureImmediately', 'setGuard', 'setModuleGuard', 'setFallbackHandler']],
     [{ status: 'known', guardAddress }, ['SafePolicyGuard: requestConfiguration']],
-    [
-      { status: 'partial', missingSlot: 'transaction', guardAddress },
-      ['SafePolicyGuard: requestConfiguration', 'setGuard'],
-    ],
-    [
-      { status: 'partial', missingSlot: 'module', guardAddress },
-      ['SafePolicyGuard: requestConfiguration', 'setModuleGuard'],
-    ],
   ] as const)('lists the actions the transaction contains for %j', (guardState, labels) => {
     built(guardState)
     renderReview()
@@ -648,31 +659,26 @@ describe('ReviewRecipientAllowlist', () => {
   })
 
   it('shows the guard a setter action sets', () => {
-    built({ status: 'partial', missingSlot: 'module', guardAddress })
+    built({ status: 'none' })
     renderReview()
 
     fireEvent.click(screen.getAllByTestId('action-item')[1])
 
-    expect(screen.getByText('moduleGuard')).toBeInTheDocument()
+    expect(screen.getByText('guard')).toBeInTheDocument()
   })
 
-  it.each<PolicyGuardState>([
-    { status: 'known', guardAddress },
-    { status: 'partial', missingSlot: 'module', guardAddress },
-  ])(
-    'should, on continue with the guard $status, hand the request over for storing once it is signed',
-    (guardState) => {
-      built(guardState)
-      renderReview()
+  it('should, on continue with the guard in both slots, hand the request over for storing once it is signed', () => {
+    const guardState: PolicyGuardState = { status: 'known', guardAddress }
+    built(guardState)
+    renderReview()
 
-      fireEvent.click(screen.getByRole('button', { name: 'continue' }))
+    fireEvent.click(screen.getByRole('button', { name: 'continue' }))
 
-      const { configurations: requested, root } = setupFor(guardState)
-      expect(onNext).toHaveBeenCalledWith(
-        expect.objectContaining({ rules, configurationRequests: [{ configurations: requested, root }] }),
-      )
-    },
-  )
+    const { configurations: requested, root } = setupFor(guardState)
+    expect(onNext).toHaveBeenCalledWith(
+      expect.objectContaining({ rules, configurationRequests: [{ configurations: requested, root }] }),
+    )
+  })
 
   it('should, on continue with a first setup, hand over no request to store', () => {
     built({ status: 'none' })
@@ -825,6 +831,7 @@ describe('ReviewRecipientAllowlist when editing a live allowlist', () => {
     const removed = tokenItem(DAI)
     expect(within(removed).getByText('Removed')).toBeInTheDocument()
     expect(within(removed).getByText('DAI')).toHaveClass('text-muted-foreground', 'opacity-50')
+    expect(within(removed).getByTestId('allowlist-review-token-address')).toHaveClass('opacity-50')
     expect(within(removed).getByTitle('DAI').getAttribute('srcdoc')).toContain('https://dai.png')
     expect(within(tokenItem(USDC)).queryByText(/Added|Removed/)).not.toBeInTheDocument()
   })

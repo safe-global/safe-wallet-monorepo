@@ -7,6 +7,7 @@ import {
   mockAllowlistCancel,
   mockAllowlistChangePending,
   mockFailedAllowlist,
+  mockPartlyEnabledAllowlist,
   mockPendingAllowlist,
   mockProcessingAllowlist,
   mockUnenforcedAllowlist,
@@ -83,11 +84,37 @@ describe('getAllowlistStatus', () => {
     })
   })
 
-  it('should, when the guard is not in the transaction slot, read not enforced', () => {
+  it('should, when no slot holds the guard, read not enforced', () => {
     const status = getAllowlistStatus(mockUnenforcedAllowlist(), NOW_MS)
 
     expect(status).toMatchObject({ state: 'unenforced', label: 'Not enforced', variant: 'secondary' })
     expect(status.change).toBeUndefined()
+  })
+
+  it('should, when only the module guard slot is empty, read partially enforced and say that module transactions skip the allowlist', () => {
+    const status = getAllowlistStatus(mockPartlyEnabledAllowlist('module'), NOW_MS)
+
+    expect(status).toStrictEqual({
+      state: 'partly-enforced',
+      change: undefined,
+      label: 'Partially enforced',
+      variant: 'warning',
+      tooltip:
+        "The Safe policy guard isn't set as the module guard, so transactions sent through modules skip the allowlist.",
+    })
+  })
+
+  it('should, when only the transaction guard slot is empty, read partially enforced and say that the owners can still send anything', () => {
+    const status = getAllowlistStatus(mockPartlyEnabledAllowlist('transaction'), NOW_MS)
+
+    expect(status).toStrictEqual({
+      state: 'partly-enforced',
+      change: undefined,
+      label: 'Partially enforced',
+      variant: 'warning',
+      tooltip:
+        "The Safe policy guard isn't set as the transaction guard, so the owners can still send any token to any address.",
+    })
   })
 
   it('should, when the request of an edit waits for signatures, read edit and pending', () => {
@@ -336,6 +363,14 @@ describe('getAllowlistStatus', () => {
       variant: 'warning',
       tooltip: "Waiting for a signer to remove the guard. Until then, this Safe account can't send anything.",
     })
+  })
+
+  it('should, when the guard that waits to come off is only in the module slot, say that modules are blocked', () => {
+    const status = getAllowlistStatus(mockAllowlistAwaitingGuardRemoval({ missingGuardSlot: 'transaction' }), NOW_MS)
+
+    expect(status.tooltip).toBe(
+      "Waiting for a signer to remove the guard. Until then, modules can't send anything from this Safe account.",
+    )
   })
 
   it("should, when the Safe's threshold is not known yet, read guard removal and pending without signatures", () => {
