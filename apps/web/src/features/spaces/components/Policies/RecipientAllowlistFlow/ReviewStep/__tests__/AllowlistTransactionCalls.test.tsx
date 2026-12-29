@@ -5,7 +5,11 @@ import { AbiCoder, Interface } from 'ethers'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { fireEvent, render, screen, within } from '@/tests/test-utils'
 import { safeTxBuilder, safeTxDataBuilder } from '@/tests/builders/safeTx'
-import { POLICY_GUARD_NAME } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
+import {
+  POLICY_GUARD_NAME,
+  SAFE_SETTER_LABELS,
+  SAFE_SETTER_RULE_DESCRIPTIONS,
+} from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import {
   buildAllowlistRemovalConfigurations,
@@ -271,8 +275,9 @@ describe('AllowlistTransactionCalls', () => {
     )
     expect(within(token).getByTestId('allowlist-recipient')).toHaveTextContent('Alice')
     expect(within(token).getAllByTestId('change-marker-removed')).toHaveLength(2)
-    expect(allowSetGuard).toHaveTextContent('Always allowed')
-    expect(allowSetModuleGuard).toHaveTextContent('Always allowed')
+    expect(allowSetGuard).toHaveTextContent(SAFE_SETTER_LABELS.setGuard)
+    expect(allowSetGuard).toHaveTextContent(SAFE_SETTER_RULE_DESCRIPTIONS.added)
+    expect(allowSetModuleGuard).toHaveTextContent(SAFE_SETTER_LABELS.setModuleGuard)
   })
 
   it('should, when a removal requests its one root, list the deletes and the rules that let the guard come off under the one request', () => {
@@ -290,7 +295,7 @@ describe('AllowlistTransactionCalls', () => {
 
     const rules = screen.getAllByTestId('allowlist-rule')
     expect(rules).toHaveLength(removal.length - 1)
-    expect(rules[rules.length - 1]).toHaveTextContent('Always allowed')
+    expect(rules[rules.length - 1]).toHaveTextContent(SAFE_SETTER_LABELS.setFallbackHandler)
     expect(screen.queryByTestId('allowlist-configuration-mismatch')).not.toBeInTheDocument()
   })
 
