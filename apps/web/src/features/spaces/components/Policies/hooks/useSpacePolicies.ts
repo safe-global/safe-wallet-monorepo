@@ -7,12 +7,9 @@ import { TxEvent } from '@/services/tx/txEvents'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import type {
   ActivePolicyDto,
-  PendingDelayedGuardPoliciesDto,
-  PendingGuardInstallationDto,
-  PendingImmediateGuardPoliciesDto,
-  PendingPolicyDto,
   SpacePoliciesGetActivePoliciesV1ApiArg,
   SpacePoliciesGetPendingPoliciesV1ApiArg,
+  SpacePoliciesGetPendingPoliciesV1ApiResponse,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import {
   useSpacePoliciesGetActivePoliciesV1Query,
@@ -28,6 +25,7 @@ import { getPendingTxId, mapPendingPolicies } from '../utils/mapPendingPolicies'
 import { mergeDelayedGuardRequests } from '../utils/mapDelayedGuardRequests'
 import { mapImmediateGuardPolicies } from '../utils/mapImmediateGuardPolicies'
 import { mergeGuardRemovals } from '../utils/mapGuardRemovals'
+import { mergeGuardCancellations } from '../utils/mapGuardCancellations'
 import { applyTxOutcome } from '../utils/allowlistStatus'
 import { withAllowlistBlocks } from '../utils/spendingLimitBlocks'
 import type { ApplyAllowlistFlowData } from '../ApplyAllowlistFlow/types'
@@ -74,10 +72,21 @@ const ACTIVE_REFETCH_EVENTS = [TxEvent.SUCCESS]
 const POLL_EVENTS = [TxEvent.PROCESSED, TxEvent.SUCCESS]
 
 const NO_POLICIES: ActivePolicyDto[] = []
-const NO_PENDING: PendingPolicyDto[] = []
-const NO_DELAYED: PendingDelayedGuardPoliciesDto[] = []
-const NO_IMMEDIATE: PendingImmediateGuardPoliciesDto[] = []
-const NO_GUARD_INSTALLATIONS: PendingGuardInstallationDto[] = []
+
+type PendingItem = SpacePoliciesGetPendingPoliciesV1ApiResponse[number]
+
+const NO_PENDING_ITEMS: PendingItem[] = []
+
+const ofKind = <K extends PendingItem['kind']>(items: readonly PendingItem[], kind: K) =>
+  items.filter((item): item is Extract<PendingItem, { kind: K }> => item.kind === kind)
+
+const groupPendingByKind = (items: readonly PendingItem[]) => ({
+  pendingDtos: ofKind(items, 'queued-transaction'),
+  delayedDtos: ofKind(items, 'delayed-guard-policies'),
+  immediateDtos: ofKind(items, 'immediate-guard-policies'),
+  guardInstallationDtos: ofKind(items, 'guard-installation'),
+  cancellationDtos: ofKind(items, 'guard-policies-cancellation'),
+})
 
 const isQueuedAllowlist = (policy: Policy): policy is QueuedAllowlistPolicy =>
   isAllowlistPolicy(policy) && policy.status === 'pending'
@@ -166,37 +175,8 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
 
   const dtos = active.currentData ?? NO_POLICIES
   // Queued changes are extra information: without them the table still shows what is enforced.
-  const pendingDtos = useMemo(
-    () =>
-      pending.currentData?.filter(
-        (dto): dto is PendingPolicyDto & { kind: 'queued-transaction' } => dto.kind === 'queued-transaction',
-      ) ?? NO_PENDING,
-    [pending.currentData],
-  )
-
-  const delayedDtos = useMemo(
-    () =>
-      pending.currentData?.filter(
-        (dto): dto is PendingDelayedGuardPoliciesDto & { kind: 'delayed-guard-policies' } =>
-          dto.kind === 'delayed-guard-policies',
-      ) ?? NO_DELAYED,
-    [pending.currentData],
-  )
-
-  const immediateDtos = useMemo(
-    () =>
-      pending.currentData?.filter(
-        (dto): dto is PendingImmediateGuardPoliciesDto & { kind: 'immediate-guard-policies' } =>
-          dto.kind === 'immediate-guard-policies',
-      ) ?? NO_IMMEDIATE,
-    [pending.currentData],
-  )
-
-  const guardInstallationDtos = useMemo(
-    () =>
-      pending.currentData?.filter(
-        (dto): dto is PendingGuardInstallationDto & { kind: 'guard-installation' } => dto.kind === 'guard-installation',
-      ) ?? NO_GUARD_INSTALLATIONS,
+  const { pendingDtos, delayedDtos, immediateDtos, guardInstallationDtos, cancellationDtos } = useMemo(
+    () => groupPendingByKind(pending.currentData ?? NO_PENDING_ITEMS),
     [pending.currentData],
   )
 
@@ -205,9 +185,10 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
       pendingDtos.some((dto) => dto.confirmations >= dto.confirmationsRequired) ||
         immediateDtos.some((dto) => dto.status === 'ready') ||
         delayedDtos.some((dto) => dto.status === 'application-ready') ||
-        guardInstallationDtos.some((dto) => dto.status === 'ready'),
+        guardInstallationDtos.some((dto) => dto.status === 'ready') ||
+        cancellationDtos.some((dto) => dto.status === 'ready'),
     )
-  }, [pendingDtos, immediateDtos, delayedDtos, guardInstallationDtos])
+  }, [pendingDtos, immediateDtos, delayedDtos, guardInstallationDtos, cancellationDtos])
 
   const activeRows = useMemo(() => toActiveRows(dtos, chains), [dtos, chains])
   const resolveNativeToken = useMemo(() => {
@@ -225,8 +206,8 @@ export const useSpacePolicies = (): SpacePoliciesResult => {
     [delayedDtos, activeRows, resolveNativeToken],
   )
   const allowlistRows = useMemo(
-    () => mergeGuardRemovals(guardInstallationDtos, delayed.policies),
-    [guardInstallationDtos, delayed.policies],
+    () => mergeGuardCancellations(cancellationDtos, mergeGuardRemovals(guardInstallationDtos, delayed.policies)),
+    [cancellationDtos, guardInstallationDtos, delayed.policies],
   )
   const setupRows = useMemo(
     () =>

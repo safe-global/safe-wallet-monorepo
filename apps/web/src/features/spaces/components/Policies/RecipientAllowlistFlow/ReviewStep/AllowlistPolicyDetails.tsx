@@ -1,4 +1,6 @@
 import type { ReactElement } from 'react'
+import { sameAddress } from '@safe-global/utils/utils/addresses'
+import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { Card } from '@safe-global/views/components/ui/card'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import {
@@ -10,6 +12,7 @@ import {
   REVIEW_ACCOUNT_LABEL,
   REVIEW_FALLBACK_LABEL,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
+import ShortAddress from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ShortAddress'
 import { BlockedBadge } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/BlockedBadge'
 import type { SafeAccountOption } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/types'
 import { cn } from '@safe-global/views/utils/cn'
@@ -30,21 +33,32 @@ type AllowlistPolicyDetailsProps = {
   isEdit?: boolean
 }
 
-const TokenLine = ({ token: { address, symbol, logoUri, change } }: Pick<AllowlistRuleDisplay, 'token'>) => (
-  <span className="flex items-center gap-2" data-testid={`allowlist-review-token-${address}`}>
-    <span className={cn('flex shrink-0', change === 'removed' && 'opacity-50')}>
-      <TokenIcon logoUri={logoUri} tokenSymbol={symbol} size={24} />
+const TokenLine = ({ token: { address, symbol, logoUri, change } }: Pick<AllowlistRuleDisplay, 'token'>) => {
+  const isRemoved = change === 'removed'
+
+  return (
+    <span className="flex items-center gap-2" data-testid={`allowlist-review-token-${address}`}>
+      <span className={cn('flex shrink-0', isRemoved && 'opacity-50')}>
+        <TokenIcon logoUri={logoUri} tokenSymbol={symbol} size={24} />
+      </span>
+      <span className="flex min-w-0 flex-col items-start gap-1">
+        <Typography
+          variant="paragraph-small-medium"
+          color={isRemoved ? 'muted' : 'default'}
+          className={cn('leading-none', isRemoved && 'opacity-50')}
+        >
+          {symbol}
+        </Typography>
+        {!sameAddress(address, ZERO_ADDRESS) && (
+          <span className={cn('flex', isRemoved && 'opacity-50')} data-testid="allowlist-review-token-address">
+            <ShortAddress address={address} />
+          </span>
+        )}
+      </span>
+      {change && <ChangeBadge change={change} size="status" />}
     </span>
-    <Typography
-      variant="paragraph-small-medium"
-      color={change === 'removed' ? 'muted' : 'default'}
-      className={cn(change === 'removed' && 'opacity-50')}
-    >
-      {symbol}
-    </Typography>
-    {change && <ChangeBadge change={change} size="status" />}
-  </span>
-)
+  )
+}
 
 const AllowlistPolicyDetails = ({
   safe,

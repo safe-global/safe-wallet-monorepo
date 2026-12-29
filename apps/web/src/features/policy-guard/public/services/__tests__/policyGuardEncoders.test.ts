@@ -15,11 +15,15 @@ import {
   createSetGuardTx,
   createSetModuleGuardTx,
   describeSetupCall,
+  getAppliedRoot,
   getCallConfigurations,
   getConfigurationRoot,
+  getInvalidatedRoot,
   getRequestedRoot,
   getRequestedRoots,
   hasPolicyGuardCall,
+  isInvalidatedRootMismatch,
+  isPolicySetupOnly,
   isRequestedRootMismatch,
 } from '../policyGuardEncoders'
 import { getPolicyGuardAddress } from '../policyEngineDeployments'
@@ -390,6 +394,89 @@ describe('getRequestedRoots', () => {
   })
 })
 
+describe('getInvalidatedRoot', () => {
+  it('should read the root, when the call invalidates a root', () => {
+    const root = getConfigurationRoot(configurations)
+
+    expect(getInvalidatedRoot(createInvalidateRootTx(guardAddress, root))).toBe(root)
+  })
+
+  it('should return nothing, when the call requests the root instead', () => {
+    const root = getConfigurationRoot(configurations)
+
+    expect(getInvalidatedRoot(createRequestConfigurationTx(guardAddress, root))).toBeUndefined()
+  })
+
+  it('should return nothing, when the calldata of the call is cut off', () => {
+    const { data } = createInvalidateRootTx(guardAddress, getConfigurationRoot(configurations))
+
+    expect(getInvalidatedRoot({ data: data.slice(0, 20) })).toBeUndefined()
+  })
+})
+
+describe('getAppliedRoot', () => {
+  it('should hash the applied configurations to their root, when the call applies a configuration', () => {
+    const root = getAppliedRoot(createApplyConfigurationTx(guardAddress, configurations))
+
+    expect(root).toBe(getConfigurationRoot(configurations))
+    expect(root).toMatch(/^0x[0-9a-f]{64}$/)
+  })
+
+  it('should return nothing, when the call requests or invalidates the root instead of applying it', () => {
+    const root = getConfigurationRoot(configurations)
+
+    expect(getAppliedRoot(createRequestConfigurationTx(guardAddress, root))).toBeUndefined()
+    expect(getAppliedRoot(createInvalidateRootTx(guardAddress, root))).toBeUndefined()
+  })
+
+  it('should return nothing, when the call configures the same rules immediately', () => {
+    const [configure] = createFirstSetupTxs({ safeAddress, guardAddress, configurations })
+
+    expect(getAppliedRoot(configure)).toBeUndefined()
+  })
+
+  it('should return nothing, when the call is not a call of the guard', () => {
+    expect(getAppliedRoot(createSetGuardTx(safeAddress, guardAddress))).toBeUndefined()
+    expect(getAppliedRoot({ data: '0x' })).toBeUndefined()
+  })
+
+  it('should return nothing, when the calldata of the apply is cut off', () => {
+    const { data } = createApplyConfigurationTx(guardAddress, configurations)
+
+    expect(getAppliedRoot({ data: data.slice(0, 20) })).toBeUndefined()
+  })
+})
+
+describe('isInvalidatedRootMismatch', () => {
+  const SEPOLIA = '11155111'
+  const policyGuard = getPolicyGuardAddress(SEPOLIA) ?? ''
+
+  it('should find no mismatch, when the configuration hashes to the root the cancel withdraws from our guard', () => {
+    const calls = [createInvalidateRootTx(policyGuard, getConfigurationRoot(configurations))]
+
+    expect(isInvalidatedRootMismatch(SEPOLIA, calls, configurations)).toBe(false)
+  })
+
+  it('should find a mismatch, when the configuration hashes to another root than the one the cancel withdraws', () => {
+    const other: PolicyConfiguration[] = [{ ...configurations[0], target: safeAddress, data: '0x' }]
+    const calls = [createInvalidateRootTx(policyGuard, getConfigurationRoot(other))]
+
+    expect(isInvalidatedRootMismatch(SEPOLIA, calls, configurations)).toBe(true)
+  })
+
+  it('should find a mismatch, when the root is requested and not withdrawn', () => {
+    const calls = [createRequestConfigurationTx(policyGuard, getConfigurationRoot(configurations))]
+
+    expect(isInvalidatedRootMismatch(SEPOLIA, calls, configurations)).toBe(true)
+  })
+
+  it('should find a mismatch, when only a contract that is not our guard withdraws the root', () => {
+    const calls = [createInvalidateRootTx(guardAddress, getConfigurationRoot(configurations))]
+
+    expect(isInvalidatedRootMismatch(SEPOLIA, calls, configurations)).toBe(true)
+  })
+})
+
 describe('isRequestedRootMismatch', () => {
   const SEPOLIA = '11155111'
   const policyGuard = getPolicyGuardAddress(SEPOLIA) ?? ''
@@ -426,5 +513,63 @@ describe('isRequestedRootMismatch', () => {
     expect(
       isRequestedRootMismatch(SEPOLIA, [{ ...request, operation: OperationType.DelegateCall }], configurations),
     ).toBe(true)
+  })
+})
+
+describe('isPolicySetupOnly', () => {
+  const SEPOLIA = '11155111'
+  const policyGuard = getPolicyGuardAddress(SEPOLIA) ?? ''
+  const firstSetup = createFirstSetupTxs({ safeAddress, guardAddress: policyGuard, configurations })
+
+  it('returns true when every call configures the guard or sets it on the Safe', () => {
+    expect(isPolicySetupOnly(SEPOLIA, safeAddress, firstSetup)).toBe(true)
+  })
+
+  it('returns false when the batch also calls another contract', () => {
+    const transfer = { to: getAddress(faker.finance.ethereumAddress()), value: '0', data: '0xa9059cbb' }
+
+    expect(isPolicySetupOnly(SEPOLIA, safeAddress, [...firstSetup, transfer])).toBe(false)
+  })
+
+  it('returns false when the batch also calls another function of the Safe', () => {
+    const addOwner = { to: safeAddress, value: '0', data: id('addOwnerWithThreshold(address,uint256)').slice(0, 10) }
+
+    expect(isPolicySetupOnly(SEPOLIA, safeAddress, [...firstSetup, addOwner])).toBe(false)
+  })
+
+  it('returns false when a setter goes to another Safe', () => {
+    const otherSafe = getAddress(faker.finance.ethereumAddress())
+
+    expect(isPolicySetupOnly(SEPOLIA, safeAddress, [...firstSetup, createSetGuardTx(otherSafe, policyGuard)])).toBe(
+      false,
+    )
+  })
+
+  it('returns false when a call to the guard is not one of its configuration functions', () => {
+    const otherGuardCall = { to: policyGuard, value: '0', data: id('DELAY()').slice(0, 10) }
+
+    expect(isPolicySetupOnly(SEPOLIA, safeAddress, [otherGuardCall])).toBe(false)
+  })
+
+  it('returns false when a call to the guard sends value', () => {
+    const [configure, ...setters] = firstSetup
+
+    expect(isPolicySetupOnly(SEPOLIA, safeAddress, [{ ...configure, value: '1' }, ...setters])).toBe(false)
+  })
+
+  it.each([
+    ['setGuard', createSetGuardTx],
+    ['setModuleGuard', createSetModuleGuardTx],
+  ])('returns false when %s installs a guard that is not a known policy guard', (_, createSetter) => {
+    const otherGuard = getAddress(faker.finance.ethereumAddress())
+    const [configure] = firstSetup
+
+    expect(isPolicySetupOnly(SEPOLIA, safeAddress, [configure, createSetter(safeAddress, otherGuard)])).toBe(false)
+  })
+
+  it('returns true when the setters take the guard off and set a fallback handler back', () => {
+    const fallbackHandler = getAddress(faker.finance.ethereumAddress())
+
+    expect(isPolicySetupOnly(SEPOLIA, safeAddress, createRemoveGuardTxs(safeAddress, fallbackHandler))).toBe(true)
   })
 })

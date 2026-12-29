@@ -29,7 +29,19 @@ import {
 } from '../types'
 import { buildAllowlistRules, getAllRecipients, isAllowlistComplete } from '../utils/allowlistForm'
 import { hasAllowlistChanges, toAllowlistRules } from '../utils/allowlistEdit'
-import { findEditableAllowlist, markExistingAllowlists } from '../utils/existingAllowlists'
+import {
+  findEditableAllowlist,
+  findPartlyEnabledAllowlist,
+  hasAllowlist,
+  markExistingAllowlists,
+} from '../utils/existingAllowlists'
+import RemoveAllowlistFlow from '../../RemoveAllowlistFlow'
+import RemoveGuardFlow from '../../RemoveGuardFlow'
+import { allowlistSizeParams } from '../../utils/allowlistTracking'
+import { trackEvent } from '@/services/analytics'
+import { POLICY_EVENTS } from '@/services/analytics/events/policies'
+import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
+import { usePoliciesClock } from '../../hooks/usePoliciesClock'
 import { useIsEditMode } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
 import GuardStatusBanner, {
   type GuardStatus,
@@ -42,12 +54,14 @@ import NestedSafesNoticeDescription from '@safe-global/views/features/spaces/com
 import {
   NO_ELIGIBLE_SAFES_DESCRIPTION,
   NO_ELIGIBLE_SAFES_TITLE,
+  REMOVE_ALLOWLIST_LABEL,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
+import { REMOVE_GUARD_LABEL } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 
 const renderGuardAddress = (address: string, name: string) => <SafeIdentity address={address} name={name} />
 
-/** The guard states an allowlist can be set up on. */
-const READY_GUARD_STATES: GuardStatus['status'][] = ['none', 'known', 'partial']
+// A guard in one slot has to be removed first, which the banner offers
+const isGuardReady = (guard: GuardStatus): boolean => guard.status === 'none' || guard.status === 'known'
 
 const REVOKE_CASH_APP_URL = 'https://revoke.cash'
 
@@ -74,14 +88,19 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
 
   // A Safe has one allowlist: the setup offers no Safe whose allowlist it can't edit, and edits the one it can
   const spacePolicies = useSpacePolicies()
+  const now = usePoliciesClock()
   const accounts = useMemo(
-    () => (isEditMode ? eligible.accounts : markExistingAllowlists(eligible.accounts, spacePolicies.policies)),
-    [isEditMode, eligible.accounts, spacePolicies.policies],
+    () => (isEditMode ? eligible.accounts : markExistingAllowlists(eligible.accounts, spacePolicies.policies, now)),
+    [isEditMode, eligible.accounts, spacePolicies.policies, now],
   )
   const isLoading = eligible.isLoading || (!isEditMode && spacePolicies.isLoading)
   const existingAllowlist =
     !isEditMode && scope
-      ? findEditableAllowlist(spacePolicies.policies, { chainId: scope.chainId, address: scope.safeAddress })
+      ? findEditableAllowlist(spacePolicies.policies, { chainId: scope.chainId, address: scope.safeAddress }, now)
+      : undefined
+  const partlyEnabledAllowlist =
+    !isEditMode && scope
+      ? findPartlyEnabledAllowlist(spacePolicies.policies, { chainId: scope.chainId, address: scope.safeAddress }, now)
       : undefined
   useEffect(() => {
     if (existingAllowlist) {
@@ -114,10 +133,36 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
     [baseline, rules],
   )
 
-  const canContinue = guard !== undefined && READY_GUARD_STATES.includes(guard.status)
+  const canContinue = guard !== undefined && isGuardReady(guard)
+  const missingGuardSlot = guard?.status === 'partial' ? guard.missingSlot : undefined
+  const allowlistToRemove =
+    missingGuardSlot && partlyEnabledAllowlist?.missingGuardSlot === missingGuardSlot
+      ? partlyEnabledAllowlist
+      : undefined
+  const replaceFlow = (flow: ReactElement) => {
+    setTxFlow(undefined)
+    setTimeout(() => setTxFlow(flow))
+  }
+  const isSpacePoliciesLoaded = !spacePolicies.isLoading && !spacePolicies.isError
+  const hasNoAllowlist =
+    isSpacePoliciesLoaded &&
+    !!scope &&
+    !hasAllowlist(spacePolicies.policies, { chainId: scope.chainId, address: scope.safeAddress })
+  // Rules outlive the guard, so it can come off on its own only when the Safe has none
+  const guardToRemove = missingGuardSlot === 'transaction' && hasNoAllowlist ? target : undefined
   const areTokensReady =
     !heldTokens.isLoading && !heldTokens.isError && !spendingLimits.isLoading && !spendingLimits.isError
   const canGoNext = canContinue && areTokensReady && isAllowlistComplete(values) && !isUnchangedEdit
+
+  const handleNext = () => {
+    if (!isEditMode) {
+      trackEvent(POLICY_EVENTS.RECIPIENT_ALLOWLIST_SET, {
+        [MixpanelEventParams.CHAIN_ID]: scope?.chainId,
+        ...allowlistSizeParams(values),
+      })
+    }
+    onNext({ ...values, rules, baseline, baselineGuard: data?.baselineGuard })
+  }
 
   const isSettled = !isLoading && !isError
   const settingsHref = selectedSafe?.chain
@@ -200,7 +245,46 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
                 )
               }
               renderAddress={renderGuardAddress}
-              onRetry={retry}
+              onRetry={() => {
+                retry()
+                spacePolicies.refetch()
+              }}
+              hasNoAllowlist={hasNoAllowlist}
+              removeAllowlistAction={
+                allowlistToRemove && (
+                  <Button
+                    variant="outline"
+                    onClick={() =>
+                      replaceFlow(
+                        <RemoveAllowlistFlow
+                          chainId={allowlistToRemove.safe.chainId}
+                          safeAddress={allowlistToRemove.safe.address}
+                          guardAddress={allowlistToRemove.enforcement.guardAddress}
+                          rules={toAllowlistRules(allowlistToRemove.data.entries)}
+                        />,
+                      )
+                    }
+                    data-testid="remove-allowlist-btn"
+                  >
+                    {REMOVE_ALLOWLIST_LABEL}
+                  </Button>
+                )
+              }
+              removeGuardAction={
+                guardToRemove && (
+                  <Button
+                    variant="outline"
+                    onClick={() =>
+                      replaceFlow(
+                        <RemoveGuardFlow chainId={guardToRemove.chainId} safeAddress={guardToRemove.safeAddress} />,
+                      )
+                    }
+                    data-testid="remove-guard-btn"
+                  >
+                    {REMOVE_GUARD_LABEL}
+                  </Button>
+                )
+              }
             />
           )}
 
@@ -219,13 +303,7 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
         </RecipientAllowlistForm>
 
         <TxCardActions>
-          <Button
-            type="button"
-            size="submit"
-            disabled={!canGoNext}
-            onClick={() => onNext({ ...values, rules, baseline, baselineGuard: data?.baselineGuard })}
-            data-testid="next-btn"
-          >
+          <Button type="button" size="submit" disabled={!canGoNext} onClick={handleNext} data-testid="next-btn">
             {NEXT_LABEL}
           </Button>
         </TxCardActions>

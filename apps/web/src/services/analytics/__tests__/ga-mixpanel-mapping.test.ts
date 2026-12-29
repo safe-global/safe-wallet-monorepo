@@ -6,6 +6,7 @@ import { ADDRESS_POISONING_EVENTS } from '../events/addressPoisoning'
 import { SAFENET_EVENTS } from '../events/safenet'
 import { WALLETCONNECT_EVENTS } from '../events/walletconnect'
 import { TX_NOTE_EVENTS } from '../events/tx-notes'
+import { POLICY_EVENTS } from '../events/policies'
 
 describe('GA to Mixpanel Mapping', () => {
   describe('GA_TO_MIXPANEL_MAPPING', () => {
@@ -25,6 +26,19 @@ describe('GA to Mixpanel Mapping', () => {
       [TX_NOTE_EVENTS.WORKSPACE_NOTE_ADDED.action, 'Workspace Note Added'],
       [TX_NOTE_EVENTS.WORKSPACE_NOTE_VIEWED.action, 'Workspace Note Viewed'],
     ])('forwards the Workspace note event "%s" to Mixpanel as "%s"', (action, mixpanelEvent) => {
+      expect(GA_TO_MIXPANEL_MAPPING[action]).toBe(mixpanelEvent)
+    })
+
+    it.each([
+      [POLICY_EVENTS.RECIPIENT_ALLOWLIST_SET.action, 'Recipient Allowlist Set'],
+      [POLICY_EVENTS.RECIPIENT_ALLOWLIST_TX_SIGNED.action, 'Recipient Allowlist Tx Signed'],
+      [POLICY_EVENTS.RECIPIENT_ALLOWLIST_EDIT_SIGNED.action, 'Recipient Allowlist Edit Signed'],
+      [POLICY_EVENTS.RECIPIENT_ALLOWLIST_APPLY_SIGNED.action, 'Recipient Allowlist Apply Signed'],
+      [POLICY_EVENTS.RECIPIENT_ALLOWLIST_REMOVAL_SIGNED.action, 'Recipient Allowlist Removal Signed'],
+      [POLICY_EVENTS.RECIPIENT_ALLOWLIST_REQUEST_DISCARDED.action, 'Recipient Allowlist Request Discarded'],
+      [POLICY_EVENTS.RECIPIENT_ALLOWLIST_CANCEL_SIGNED.action, 'Recipient Allowlist Cancel Signed'],
+      [POLICY_EVENTS.POLICY_GUARD_REMOVAL_SIGNED.action, 'Policy Guard Removal Signed'],
+    ])('forwards the recipient allowlist event "%s" to Mixpanel as "%s"', (action, mixpanelEvent) => {
       expect(GA_TO_MIXPANEL_MAPPING[action]).toBe(mixpanelEvent)
     })
 

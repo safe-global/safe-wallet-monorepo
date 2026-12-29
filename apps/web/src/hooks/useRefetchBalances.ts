@@ -16,12 +16,12 @@ import useCurrency from '@/hooks/useCurrency'
  * Shared hook for refetching positions and balances data.
  * Automatically selects the appropriate endpoint (portfolio or positions/balances) based on feature flags.
  *
- * Used by both the portfolio and positions features. With PORTFOLIO_SUMMARIES it also refetches the Safe's summary.
+ * Used by both the portfolio and positions features. It also refetches the Safe's summary.
  *
  * @returns Object containing:
  *   - `refetch`: Function to refetch all data (positions + balances)
  *   - `refetchPositions`: Function to refetch positions only
- *   - `refetchSummary`: Function to refetch the Safe's portfolio summary (no-op without PORTFOLIO_SUMMARIES)
+ *   - `refetchSummary`: Function to refetch the Safe's portfolio summary
  *   - `shouldUsePortfolioEndpoint`: Boolean indicating if portfolio endpoint is active
  *   - `fulfilledTimeStamp`: Timestamp of the last successful fetch (undefined if no data yet)
  *   - `isFetching`: Boolean indicating if a fetch is currently in progress
@@ -36,7 +36,6 @@ export const useRefetchBalances = () => {
   const isPositionsEnabled = useHasFeature(FEATURES.POSITIONS) ?? false
   const isPortfolioEndpointEnabled = useHasFeature(FEATURES.PORTFOLIO_ENDPOINT) ?? false
   const shouldUsePortfolioEndpoint = isPositionsEnabled && isPortfolioEndpointEnabled
-  const hasPortfolioSummaries = useHasFeature(FEATURES.PORTFOLIO_SUMMARIES) ?? false
   const dispatch = useAppDispatch()
 
   const {
@@ -76,7 +75,7 @@ export const useRefetchBalances = () => {
 
   // Runs after the balances refetch, so the summary reads the snapshot it just cached rather than asking Zerion again
   const refetchSummary = useCallback(async () => {
-    if (!hasPortfolioSummaries || !currency || !safeAddress || !safe.deployed || isTrustedTokenList === undefined) {
+    if (!currency || !safeAddress || !safe.deployed || isTrustedTokenList === undefined) {
       return
     }
     await dispatch(
@@ -86,7 +85,7 @@ export const useRefetchBalances = () => {
         trusted: isTrustedTokenList,
       }),
     )
-  }, [hasPortfolioSummaries, safeAddress, safe.deployed, safe.chainId, currency, isTrustedTokenList, dispatch])
+  }, [safeAddress, safe.deployed, safe.chainId, currency, isTrustedTokenList, dispatch])
 
   const refetch = useCallback(async () => {
     if (shouldUsePortfolioEndpoint) {

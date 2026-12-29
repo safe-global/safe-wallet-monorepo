@@ -9,8 +9,13 @@ import QueueTxDrawer, {
   QueueTxDrawerLoading,
   QueueTxDrawerNotFound,
 } from './QueueTxDrawer'
+import type { NestedTxSlot } from './components/NestedTxSection/NestedTxSection'
 import type { QueueTxDrawerModel, SectionsState } from './types'
 import { TypeSectionKind } from './variants/types'
+import {
+  CONFIGURATION_UNAVAILABLE_DESCRIPTION,
+  CONFIGURATION_UNAVAILABLE_TITLE,
+} from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import {
   baseModel,
   conflictsModel,
@@ -18,9 +23,10 @@ import {
   DEFAULT_SECTIONS,
   loadingModel,
   nestedApprovalModel,
+  POLICY_SECTIONS,
   renderStoryMenu,
   renderStoryParty,
-  storyNestedTx,
+  storyNested,
   storySlots,
   TYPE_SECTIONS,
 } from './storyData'
@@ -34,7 +40,7 @@ const DrawerStory = ({
   model: QueueTxDrawerModel
   withPrimary?: boolean
   typeIcon?: ReactNode
-  nested?: ReactNode
+  nested?: NestedTxSlot
 }) => {
   const [sections, setSections] = useState<SectionsState>(DEFAULT_SECTIONS)
   return (
@@ -118,8 +124,58 @@ export const ContractCall: Story = {
   },
 }
 
+/** A policy guard call lists its configurations in the drawer's own Contract call section */
+export const PolicyConfigurations: Story = {
+  args: {
+    model: {
+      ...baseModel,
+      header: { ...baseModel.header, title: 'Call requestConfiguration' },
+      typeSection: POLICY_SECTIONS.request,
+    },
+    typeIcon: <Code />,
+  },
+}
+
+/** Configurations the drawer can't show leave the default section, with one warning at the top */
+export const PolicyConfigurationsMissing: Story = {
+  args: {
+    model: {
+      ...baseModel,
+      header: { ...baseModel.header, title: 'Call requestConfiguration' },
+      alerts: [
+        {
+          id: CONFIGURATION_UNAVAILABLE_TITLE,
+          tone: 'warning',
+          title: CONFIGURATION_UNAVAILABLE_TITLE,
+          description: CONFIGURATION_UNAVAILABLE_DESCRIPTION,
+        },
+      ],
+      typeSection: { ...POLICY_SECTIONS.request, policyConfigurations: { state: 'unavailable' } },
+    },
+    typeIcon: <Code />,
+  },
+}
+
+/** The original transaction reads like the drawer's own Batch section, under its own title */
 export const NestedSafeApproval: Story = {
-  args: { model: nestedApprovalModel, nested: storyNestedTx, typeIcon: <GitBranch /> },
+  args: { model: nestedApprovalModel, nested: storyNested.batch, typeIcon: <GitBranch /> },
+}
+
+export const NestedSafeApprovalContractCall: Story = {
+  args: { model: nestedApprovalModel, nested: storyNested.contractCall, typeIcon: <GitBranch /> },
+}
+
+/** A transfer fits in rows, like Summary */
+export const NestedSafeApprovalTransfer: Story = {
+  args: { model: nestedApprovalModel, nested: storyNested.transfer, typeIcon: <GitBranch /> },
+}
+
+export const NestedSafeApprovalLoading: Story = {
+  args: { model: nestedApprovalModel, nested: storyNested.loading, typeIcon: <GitBranch /> },
+}
+
+export const NestedSafeApprovalError: Story = {
+  args: { model: nestedApprovalModel, nested: storyNested.error, typeIcon: <GitBranch /> },
 }
 
 export const Conflicts: Story = { args: { model: conflictsModel, withPrimary: false } }

@@ -5,6 +5,7 @@ import type {
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import { isRejectAccess } from '@/features/policy-guard/public/services/rejectAccess'
 import { toAllowlistData } from './mapDelayedGuardRequests'
+import { toQueuedTransactionFields } from './queuedTransactionFields'
 
 /** A queued guard setup, whose `configureImmediately` binds a first allowlist, as a pending row; other policy kinds are skipped. */
 export const mapImmediateGuardPolicies = (
@@ -28,10 +29,6 @@ export const mapImmediateGuardPolicies = (
     status: 'pending',
     operation: 'create',
     appliesOnExecution: true,
-    safeTxHash: dto.transaction.safeTxHash,
-    nonce: dto.transaction.nonce,
-    confirmationsSubmitted: dto.transaction.confirmations,
-    confirmationsRequired: dto.transaction.confirmationsRequired,
-    proposedAt: dto.transaction.proposedAt,
+    ...toQueuedTransactionFields(dto.transaction),
   }
 }

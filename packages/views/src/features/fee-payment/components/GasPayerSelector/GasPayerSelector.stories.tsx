@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { useState, type ReactNode } from 'react'
-import ProTag from '@safe-global/views/components/common/ProTag'
 import type {
   FeePayerView,
   GasDetailName,
@@ -63,7 +62,7 @@ const renderTokenIcon: TokenIconRenderer = ({ logoUri, symbol }) => (
 
 const storyFooter = (footer: FeePayerView['footer']): ReactNode => {
   if (footer.kind === 'none') return null
-  if (footer.kind === 'upsell') return <ProUpsell upgradeAction={<ProTag href="/welcome/spaces" />} />
+  if (footer.kind === 'upsell') return <ProUpsell upgradeHref="/welcome/spaces" />
   if (footer.kind === 'campaign') return <CampaignQuota left={footer.left} limit={footer.limit} />
   if (footer.kind === 'trial') return <TrialSponsoringNotice />
   if (footer.isSubscription && footer.left !== null && footer.quota !== null)

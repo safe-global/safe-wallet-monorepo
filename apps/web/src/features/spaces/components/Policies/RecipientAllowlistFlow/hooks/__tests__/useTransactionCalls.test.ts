@@ -1,7 +1,5 @@
-import { encodeMultiSendData } from '@safe-global/protocol-kit'
-import { getMultiSendCallOnlyDeployment } from '@safe-global/safe-deployments'
+import { multiSendBatchOf } from '@/tests/builders/multiSend'
 import { OperationType, type MetaTransactionData } from '@safe-global/types-kit'
-import { Interface } from 'ethers'
 import { mockChainId } from '@/tests/mocks/hooks'
 import { fakerChecksummedAddress, renderHook } from '@/tests/test-utils'
 import { useTransactionCalls } from '../useTransactionCalls'
@@ -9,19 +7,8 @@ import { useTransactionCalls } from '../useTransactionCalls'
 jest.mock('@/hooks/useChainId')
 
 const CHAIN_ID = '11155111'
-const MULTI_SEND_CALL_ONLY =
-  getMultiSendCallOnlyDeployment({ version: '1.4.1', network: CHAIN_ID })?.networkAddresses[CHAIN_ID] ?? ''
 
 const callTo = (to: string): MetaTransactionData => ({ to, value: '0', data: '0x1234', operation: OperationType.Call })
-
-const batchOf = (calls: MetaTransactionData[]): MetaTransactionData => ({
-  to: MULTI_SEND_CALL_ONLY,
-  value: '0',
-  data: new Interface(['function multiSend(bytes transactions)']).encodeFunctionData('multiSend', [
-    encodeMultiSendData(calls),
-  ]),
-  operation: OperationType.DelegateCall,
-})
 
 describe('useTransactionCalls', () => {
   it('returns each call of a batch sent to the official MultiSendCallOnly of the current chain', () => {
@@ -29,7 +16,9 @@ describe('useTransactionCalls', () => {
     const first = fakerChecksummedAddress()
     const second = fakerChecksummedAddress()
 
-    const { result } = renderHook(() => useTransactionCalls(batchOf([callTo(first), callTo(second)])))
+    const { result } = renderHook(() =>
+      useTransactionCalls(multiSendBatchOf(CHAIN_ID, [callTo(first), callTo(second)])),
+    )
 
     expect(result.current?.map(({ to }) => to)).toEqual([first, second])
   })

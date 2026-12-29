@@ -3,6 +3,8 @@ import {
   POLICY_GUARD_DELAY_SECONDS,
 } from '@safe-global/utils/features/policy-guard/constants'
 import { formatDurationFromMilliseconds } from '@safe-global/utils/utils/formatters'
+import type { GuardSlotName } from '@safe-global/views/features/spaces/components/Policies/types'
+import { guardRemovalConsequence } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 
 /** How long a policy change waits before it applies, e.g. `3 minutes`. */
 export const formatPolicyChangeDelay = (delaySeconds: number): string =>
@@ -94,15 +96,13 @@ export const CONFIGURATION_MISMATCH_DESCRIPTION = "Don't sign it, and contact su
 export const CONFIGURATION_UNAVAILABLE_TITLE = "The rules of this transaction can't be shown"
 export const CONFIGURATION_UNAVAILABLE_DESCRIPTION =
   'No configurations were found for this root. Sign only if you know what it changes.'
+export const CANCEL_CONFIGURATION_MISMATCH_TITLE = "The rules from the server don't match this cancel"
+export const CANCEL_CONFIGURATION_MISMATCH_DESCRIPTION =
+  "The rules of the change can't be shown. The cancel only withdraws the root listed below, and the current rules stay in force."
 
 export const POLICY_GUARD_NAME = 'SafePolicyGuard'
 export const TOKEN_CALLBACK_HANDLER_NAME = 'TokenCallbackHandler'
-export const getRuleTitle = (index: number, count: number): string => `Rule ${index + 1} of ${count}`
-export const RULE_POLICY_LABEL = 'Policy'
-export const RULE_TARGET_LABEL = 'Applies to'
-export const RULE_RECIPIENTS_LABEL = 'Allowed recipients'
 export const RULE_DELEGATE_CALL_LABEL = 'Delegate call'
-export const RULE_REVOKED_RECIPIENTS_LABEL = 'Removed recipients'
 export const POLICY_LABELS = {
   erc20: 'Token withdraw allowlist',
   erc20Revoke: 'Token withdraw allowlist',
@@ -127,13 +127,14 @@ export const SAVE_CONFIGURATION_ERROR =
 export const RETRY_LABEL = 'Retry'
 
 export const REMOVE_REVIEW_STEP_TITLE = 'Remove allowlist'
+export const REMOVE_ALLOWLIST_LABEL = 'Remove allowlist'
 export const REMOVE_SUMMARY_TITLE = 'Request to remove the allowlist.'
 export const removeSummaryDescription = (changeDelay: string): string =>
   `After ${changeDelay}, a second transaction needs to be executed to delete its rules, and a third to take the guard off. Until the second one is executed, the allowlist stays active.`
 export const APPLY_REMOVAL_REVIEW_STEP_TITLE = 'Apply removal'
 export const APPLY_REMOVAL_SUMMARY_TITLE = 'Apply the removal to delete the allowlist.'
-export const APPLY_REMOVAL_SUMMARY_DESCRIPTION =
-  "The waiting period is over. Once this transaction is executed, the allowlist's rules are deleted and the guard can be removed. Until it is, this Safe account can't send anything."
+export const applyRemovalSummaryDescription = (missingSlot?: GuardSlotName): string =>
+  `The waiting period is over. Once this transaction is executed, the allowlist's rules are deleted and the guard can be removed. Until it is, ${guardRemovalConsequence(missingSlot)}.`
 export const UNKNOWN_FALLBACK_HANDLER_TITLE = 'The setup replaces the fallback handler'
 export const getUnknownFallbackHandlerDescription = (fallbackHandler: string): string =>
   `This Safe account uses the fallback handler ${fallbackHandler}, which we don't know. The setup replaces it with the TokenCallbackHandler.`
@@ -141,16 +142,34 @@ export const REMOVE_GUARD_REVIEW_STEP_TITLE = 'Remove guard'
 export const REMOVE_GUARD_SUMMARY_TITLE = 'Take the Safe policy guard off.'
 export const REMOVE_GUARD_SUMMARY_DESCRIPTION =
   'Once this transaction is executed, transactions are no longer checked against a policy. You can set up a new allowlist at any time.'
+export const REMOVE_GUARD_FALLBACK_HANDLER_TITLE = 'This transaction replaces the fallback handler'
+export const getRemoveGuardFallbackHandlerDescription = (fallbackHandler: string): string =>
+  `This Safe account uses the fallback handler ${fallbackHandler}. Removing the guard replaces it with the default CompatibilityFallbackHandler. If you still need your current one, set it up again after the removal.`
 
 export const APPLY_REVIEW_STEP_TITLE = 'Apply allowlist'
 export const APPLY_SUMMARY_TITLE = 'Apply the allowlist to turn it on.'
 export const APPLY_SUMMARY_DESCRIPTION =
   'The waiting period is over. Once this transaction is executed, every transfer of an allowlisted token is checked against it.'
 
+export const CANCEL_SUMMARY_TITLE = {
+  edit: 'Cancel the requested edit of the allowlist.',
+  removal: 'Cancel the requested removal of the allowlist.',
+} as const
+export const CANCEL_SUMMARY_DESCRIPTION = {
+  edit: 'The current rules stay in force. The edit is cancelled once this transaction is executed.',
+  removal: 'The current rules stay in force. The removal is cancelled once this transaction is executed.',
+} as const
+export const CANCEL_SAME_NONCE_NOTE = 'Only one of the apply and the cancel can be executed.'
+export const INVALIDATED_ROOT_LABEL = {
+  edit: 'Root of the edit',
+  removal: 'Root of the removal',
+} as const
+export const UNKNOWN_ROOT_LABEL = 'Root'
+
 export const EDIT_LABEL = 'Edit'
 export const getEditSummaryTitle = (account: string): string => `You're editing the allowlist on ${account}.`
 export const EDIT_SUMMARY_DESCRIPTION = 'Anything you deselect will be blocked once the change applies.'
-export const EDIT_SUMMARY_DETAILS = 'Any signer can cancel the change before it applies.'
+export const EDIT_SUMMARY_DETAILS = 'Any signer or proposer can start a cancel before the change applies.'
 export const EDIT_SAFE_LOAD_ERROR_TEXT = 'Could not load this Safe account.'
 export const getEditReviewDescription = (delay: string): string =>
   `Check the details below before you sign. This starts a ${delay} wait, and a second transaction will be needed to apply the changes to the policy.`

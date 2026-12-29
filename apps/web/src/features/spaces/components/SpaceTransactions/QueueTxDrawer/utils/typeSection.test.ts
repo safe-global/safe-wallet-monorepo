@@ -1,10 +1,17 @@
 import { faker } from '@faker-js/faker'
 import type { MultiSend, Transaction, TransactionData } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import { TypeSectionKind } from '@safe-global/views/features/spaces/components/QueueTxDrawer/variants/types'
+import {
+  TypeSectionKind,
+  type PolicyConfigurations,
+} from '@safe-global/views/features/spaces/components/QueueTxDrawer/variants/types'
 import { formatDateTime } from '@safe-global/utils/utils/date'
 import { multiSendTxInfo } from '@/tests/builders/dataDecoded'
 import { fakerChecksummedAddress } from '@/tests/test-utils'
 import { transactionDataBuilder, transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
+import {
+  createApplyConfigurationTx,
+  createRequestConfigurationTx,
+} from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { getMultiSendCalls, getOrderPrice, formatOrderSurplus, getOrderStatus, getTypeSection } from './typeSection'
 import {
   addressInfo,
@@ -38,12 +45,20 @@ const multiSendData = (calls: MultiSend[], overrides: Partial<TransactionData> =
 const section = (
   tx: Transaction,
   sourceOverrides: Parameters<typeof drawerSource>[1] = {},
-  options: { expired?: boolean; detailsError?: boolean; native?: typeof NATIVE } = {},
+  options: {
+    expired?: boolean
+    detailsError?: boolean
+    native?: typeof NATIVE
+    configurations?: PolicyConfigurations
+  } = {},
 ) =>
   getTypeSection(drawerSource(tx, sourceOverrides), {
     native: 'native' in options ? options.native : NATIVE,
     expired: options.expired ?? false,
     detailsError: options.detailsError ?? false,
+    // Every call configures the guard in these tests, unless it sends no call data
+    getPolicyConfigurations:
+      options.configurations && ((call) => (call.data === '0x' ? undefined : options.configurations)),
   })
 
 describe('getMultiSendCalls', () => {
@@ -847,6 +862,79 @@ describe('getTypeSection', () => {
         { label: 'Operation', value: { kind: 'badge', text: 'Unexpected delegate call', variant: 'warning' } },
         { label: 'Method', value: { kind: 'code', method: 'approve' } },
       ])
+    })
+  })
+  describe('policy guard calls', () => {
+    const GUARD = randomAddress()
+    const ROOT = `0x${'ab'.repeat(32)}`
+    const CONFIGURATIONS: PolicyConfigurations = {
+      state: 'ready',
+      transfers: [],
+      signerActions: [],
+      otherConfigurations: [],
+    }
+    const apply = createApplyConfigurationTx(GUARD, [])
+    const request = createRequestConfigurationTx(GUARD, ROOT)
+    const decoded = (method: string, name: string, value: string) => ({
+      method,
+      parameters: [{ name, type: name === 'configureRoot' ? 'bytes32' : 'tuple[]', value }],
+    })
+    const contractCall = (data: string, method: string, name: string, value: string) =>
+      section(
+        queuedTx(customTxInfo({ methodName: method })),
+        {
+          details: transactionDetailsBuilder()
+            .with({
+              txData: transactionDataBuilder()
+                .with({ to: { value: GUARD }, hexData: data, operation: 0, dataDecoded: decoded(method, name, value) })
+                .build(),
+            })
+            .build(),
+        },
+        { configurations: CONFIGURATIONS },
+      )
+
+    it('shows the configurations of a configuring call in place of the configurations argument they decode', () => {
+      expect(contractCall(apply.data, 'applyConfiguration', 'configurations', '[]')).toEqual({
+        kind: TypeSectionKind.CONTRACT_CALL,
+        rows: [{ label: 'Method', value: { kind: 'code', method: 'applyConfiguration' } }],
+        policyConfigurations: CONFIGURATIONS,
+      })
+    })
+
+    it('keeps the root of a request beside its configurations', () => {
+      expect(contractCall(request.data, 'requestConfiguration', 'configureRoot', ROOT)).toEqual({
+        kind: TypeSectionKind.CONTRACT_CALL,
+        rows: [
+          { label: 'Method', value: { kind: 'code', method: 'requestConfiguration' } },
+          { id: 'parameter-0', label: 'configureRoot', value: { kind: 'mono', text: ROOT } },
+        ],
+        policyConfigurations: CONFIGURATIONS,
+      })
+    })
+
+    it('gives the guard call of a batch its configurations and leaves the other calls as they are', () => {
+      const other: MultiSend = { operation: 0, value: '0', to: randomAddress(), data: null }
+      const guardCall: MultiSend = {
+        operation: 0,
+        value: '0',
+        to: GUARD,
+        data: apply.data,
+        dataDecoded: decoded('applyConfiguration', 'configurations', '[]'),
+      }
+      const details = transactionDetailsBuilder()
+        .with({ txData: multiSendData([other, guardCall]) })
+        .build()
+
+      const result = section(queuedTx(multiSendTxInfo(2)), { details }, { configurations: CONFIGURATIONS })
+
+      expect(result.kind === TypeSectionKind.BATCH && result.actions).toMatchObject({
+        state: 'ready',
+        items: [
+          { method: 'Native transfer', policyConfigurations: undefined },
+          { method: 'applyConfiguration', parameters: [], policyConfigurations: CONFIGURATIONS },
+        ],
+      })
     })
   })
 })

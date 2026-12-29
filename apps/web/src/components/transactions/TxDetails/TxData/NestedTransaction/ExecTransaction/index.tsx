@@ -16,7 +16,7 @@ import { useUrlSpaceId, withSpaceId } from '@/hooks/useUrlSpaceId'
 
 const safeInterface = Safe__factory.createInterface()
 
-const extractTransactionData = (data: string): SafeTransaction | undefined => {
+export const extractTransactionData = (data: string): SafeTransaction | undefined => {
   const params = data ? safeInterface.decodeFunctionData('execTransaction', data) : undefined
   if (!params || params.length !== 10) {
     return

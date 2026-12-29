@@ -1,9 +1,8 @@
+import type { ReactElement } from 'react'
+import { multiSendBatchOf } from '@/tests/builders/multiSend'
 import { faker } from '@faker-js/faker'
 import { delay, http, HttpResponse } from 'msw'
-import { encodeMultiSendData } from '@safe-global/protocol-kit'
-import { getMultiSendCallOnlyDeployment } from '@safe-global/safe-deployments'
-import { OperationType, type MetaTransactionData } from '@safe-global/types-kit'
-import { Interface } from 'ethers'
+import { type MetaTransactionData } from '@safe-global/types-kit'
 import { GATEWAY_URL } from '@/config/gateway'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import { encodeErc20TransferPolicyData } from '@/features/policy-guard/public/services/allowlistConfigurations'
@@ -12,6 +11,7 @@ import {
   getPolicyGuardAddress,
 } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import {
+  createApplyConfigurationTx,
   createFirstSetupTxs,
   createRequestConfigurationTx,
   createRequestConfigurationTxs,
@@ -20,7 +20,8 @@ import {
 import { mockChainId, mockHasFeature, mockSafeInfo } from '@/tests/mocks/hooks'
 import { server } from '@/tests/server'
 import { fakerChecksummedAddress, fireEvent, render, screen, waitFor } from '@/tests/test-utils'
-import PolicyGuardRules from '../index'
+import PolicyGuardRules, { type PolicyGuardRulesProps } from '../index'
+import RequestedConfigurations from '../RequestedConfigurations'
 
 jest.mock('@/hooks/useChainId')
 jest.mock('@/hooks/useSafeInfo')
@@ -34,8 +35,6 @@ const SPACE_ID = faker.string.uuid()
 const CHAIN_ID = '11155111'
 const SAFE = fakerChecksummedAddress()
 const GUARD = getPolicyGuardAddress(CHAIN_ID) ?? ''
-const MULTI_SEND =
-  getMultiSendCallOnlyDeployment({ version: '1.4.1', network: CHAIN_ID })?.networkAddresses[CHAIN_ID] ?? ''
 const SIGNED_IN = Date.now() + 60_000
 
 const ruleFor = (recipient: string): PolicyConfiguration => ({
@@ -48,15 +47,6 @@ const ruleFor = (recipient: string): PolicyConfiguration => ({
 
 const STORED = [ruleFor(fakerChecksummedAddress()), ruleFor(fakerChecksummedAddress())]
 const STORED_ROOT = getConfigurationRoot(STORED)
-
-const batchOf = (calls: MetaTransactionData[]): MetaTransactionData => ({
-  to: MULTI_SEND,
-  value: '0',
-  data: new Interface(['function multiSend(bytes transactions)']).encodeFunctionData('multiSend', [
-    encodeMultiSendData(calls.map((call) => ({ ...call, operation: OperationType.Call }))),
-  ]),
-  operation: OperationType.DelegateCall,
-})
 
 const requestOf = (root: string): MetaTransactionData => createRequestConfigurationTx(GUARD, root)
 
@@ -71,13 +61,17 @@ const respondForRoot = (root: string, status: number, body?: object) => {
   return requests
 }
 
-type RenderOptions = { query?: Record<string, string>; isExecuted?: boolean }
+type RenderOptions = {
+  query?: Record<string, string>
+  isExecuted?: boolean
+  Component?: (props: PolicyGuardRulesProps) => ReactElement | null
+}
 
 const renderRules = (
   transaction: MetaTransactionData,
-  { query = { spaceId: SPACE_ID }, isExecuted }: RenderOptions = {},
+  { query = { spaceId: SPACE_ID }, isExecuted, Component = PolicyGuardRules }: RenderOptions = {},
 ) =>
-  render(<PolicyGuardRules transaction={transaction} isExecuted={isExecuted} />, {
+  render(<Component transaction={transaction} isExecuted={isExecuted} />, {
     routerProps: { query },
     initialReduxState: {
       auth: {
@@ -111,7 +105,7 @@ describe('PolicyGuardRules', () => {
   it('lists the stored rules under the request when the batch first withdraws the root it requests', async () => {
     respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
 
-    renderRules(batchOf(createRequestConfigurationTxs(GUARD, [STORED_ROOT], [STORED_ROOT])))
+    renderRules(multiSendBatchOf(CHAIN_ID, createRequestConfigurationTxs(GUARD, [STORED_ROOT], [STORED_ROOT])))
     const [, request] = await screen.findAllByTestId('action-item')
     fireEvent.click(request)
 
@@ -193,7 +187,7 @@ describe('PolicyGuardRules', () => {
     respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
     respondForRoot(otherRoot, 200, { root: otherRoot, configurations: other })
 
-    renderRules(batchOf(createRequestConfigurationTxs(GUARD, [STORED_ROOT, otherRoot])))
+    renderRules(multiSendBatchOf(CHAIN_ID, createRequestConfigurationTxs(GUARD, [STORED_ROOT, otherRoot])))
     const actions = await screen.findAllByTestId('action-item')
     actions.forEach((action) => fireEvent.click(action))
 
@@ -206,7 +200,7 @@ describe('PolicyGuardRules', () => {
     respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
     respondForRoot(otherRoot, 404, { message: 'Not found' })
 
-    renderRules(batchOf(createRequestConfigurationTxs(GUARD, [STORED_ROOT, otherRoot])))
+    renderRules(multiSendBatchOf(CHAIN_ID, createRequestConfigurationTxs(GUARD, [STORED_ROOT, otherRoot])))
     const actions = await screen.findAllByTestId('action-item')
     actions.forEach((action) => fireEvent.click(action))
 
@@ -228,7 +222,7 @@ describe('PolicyGuardRules', () => {
   it('lists the rules from the calldata, without a warning, when the transaction is a first setup', () => {
     const setup = createFirstSetupTxs({ safeAddress: SAFE, guardAddress: GUARD, configurations: STORED })
 
-    renderRules(batchOf(setup))
+    renderRules(multiSendBatchOf(CHAIN_ID, setup))
     fireEvent.click(screen.getAllByTestId('action-item')[0])
 
     expect(screen.getAllByTestId('allowlist-rule')).toHaveLength(STORED.length)
@@ -241,5 +235,102 @@ describe('PolicyGuardRules', () => {
     const { container } = renderRules(request)
 
     expect(container).toBeEmptyDOMElement()
+  })
+})
+
+describe('RequestedConfigurations', () => {
+  const transfer: MetaTransactionData = { to: fakerChecksummedAddress(), value: '0', data: '0x' }
+  const mixedBatch = multiSendBatchOf(CHAIN_ID, [requestOf(STORED_ROOT), transfer])
+  const renderRequested = (transaction: MetaTransactionData, options: RenderOptions = {}) =>
+    renderRules(transaction, { ...options, Component: RequestedConfigurations })
+
+  beforeEach(() => {
+    mockChainId(CHAIN_ID)
+    mockSafeInfo({ address: { value: SAFE } })
+    mockHasFeature(true)
+  })
+
+  it('warns when a batch that also does something else requests configurations CGW has not stored', async () => {
+    respondForRoot(STORED_ROOT, 404, { message: 'Not found' })
+
+    renderRequested(mixedBatch)
+
+    expect(await screen.findByTestId('allowlist-configuration-unavailable')).toBeInTheDocument()
+  })
+
+  it('warns when CGW stores configurations of another root', async () => {
+    const other = [ruleFor(fakerChecksummedAddress())]
+    respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: other })
+
+    renderRequested(mixedBatch)
+
+    expect(await screen.findByTestId('allowlist-configuration-unavailable')).toBeInTheDocument()
+  })
+
+  it('shows the stored configurations, without a warning, when CGW stores the requested ones', async () => {
+    respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
+
+    renderRequested(mixedBatch)
+
+    expect(await screen.findByTestId('policy-configurations-review')).toBeInTheDocument()
+    expect(screen.queryByTestId('allowlist-configuration-unavailable')).not.toBeInTheDocument()
+  })
+
+  it('looks up every request, showing the stored configurations of one and warning for the other', async () => {
+    const missingRoot = getConfigurationRoot([ruleFor(fakerChecksummedAddress())])
+    respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
+    respondForRoot(missingRoot, 404, { message: 'Not found' })
+
+    renderRequested(multiSendBatchOf(CHAIN_ID, [requestOf(STORED_ROOT), requestOf(missingRoot), transfer]))
+
+    expect(await screen.findByTestId('policy-configurations-review')).toBeInTheDocument()
+    expect(await screen.findByTestId('allowlist-configuration-unavailable')).toBeInTheDocument()
+  })
+
+  it('shows the stored configurations of an executed transaction', async () => {
+    respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
+
+    renderRequested(mixedBatch, { isExecuted: true })
+
+    expect(await screen.findByTestId('policy-configurations-review')).toBeInTheDocument()
+  })
+
+  it('shows the configurations of an apply in a batch that also does something else, without a warning or asking CGW', async () => {
+    const requests = respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
+
+    renderRequested(multiSendBatchOf(CHAIN_ID, [createApplyConfigurationTx(GUARD, STORED), transfer]))
+
+    expect(await screen.findAllByTestId('allowlist-recipient')).toHaveLength(STORED.length)
+    expect(screen.queryByTestId('allowlist-configuration-unavailable')).not.toBeInTheDocument()
+    expect(requests.count).toBe(0)
+  })
+
+  it('shows the configurations of both an apply and a stored request in one batch', async () => {
+    const applied = [ruleFor(fakerChecksummedAddress())]
+    respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
+
+    renderRequested(
+      multiSendBatchOf(CHAIN_ID, [createApplyConfigurationTx(GUARD, applied), requestOf(STORED_ROOT), transfer]),
+    )
+
+    // The request waits for CGW, the apply doesn't
+    await waitFor(() => expect(screen.getAllByTestId('policy-configurations-review')).toHaveLength(2))
+  })
+
+  it('renders nothing for an apply to a guard that is not known', () => {
+    const { container } = renderRequested(
+      multiSendBatchOf(CHAIN_ID, [createApplyConfigurationTx(fakerChecksummedAddress(), STORED), transfer]),
+    )
+
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('renders nothing, and asks CGW nothing, for a batch without a request', () => {
+    const requests = respondForRoot(STORED_ROOT, 200, { root: STORED_ROOT, configurations: STORED })
+
+    const { container } = renderRequested(multiSendBatchOf(CHAIN_ID, [transfer, transfer]))
+
+    expect(container).toBeEmptyDOMElement()
+    expect(requests.count).toBe(0)
   })
 })

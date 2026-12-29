@@ -53,4 +53,14 @@ describe('EarnInfo', () => {
     expect(screen.getByRole('button', { name: 'Get started' })).toBeInTheDocument()
     expect(screen.queryByText('Eligible assets')).not.toBeInTheDocument()
   })
+
+  it('promotes only stablecoins and ETH in the intro copy', () => {
+    mockUseChainId.mockReturnValue('1')
+    mockBalances(MAINNET_USDC)
+
+    render(<EarnInfo onGetStarted={jest.fn()} />)
+
+    expect(screen.getByText(/Deposit stablecoins and ETH straight from your account/)).toBeInTheDocument()
+    expect(screen.queryByText(/wstETH|WBTC/)).not.toBeInTheDocument()
+  })
 })

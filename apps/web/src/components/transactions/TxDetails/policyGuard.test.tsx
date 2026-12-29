@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import { encodeMultiSendData } from '@safe-global/protocol-kit'
 import { getMultiSendCallOnlyDeployment } from '@safe-global/safe-deployments'
-import { OperationType } from '@safe-global/types-kit'
+import { OperationType, type MetaTransactionData } from '@safe-global/types-kit'
 import { Operation, TransactionStatus } from '@safe-global/store/gateway/types'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { Interface } from 'ethers'
@@ -43,13 +43,12 @@ const RULES: PolicyConfiguration[] = [fakerChecksummedAddress(), fakerChecksumme
   data: encodeErc20TransferPolicyData([fakerChecksummedAddress()]),
 }))
 
-const setupBatchData = (): string =>
+const setupBatchData = (otherCalls: MetaTransactionData[] = []): string =>
   new Interface(['function multiSend(bytes transactions)']).encodeFunctionData('multiSend', [
     encodeMultiSendData(
-      createFirstSetupTxs({ safeAddress: SAFE, guardAddress: GUARD, configurations: RULES }).map((call) => ({
-        ...call,
-        operation: OperationType.Call,
-      })),
+      [...createFirstSetupTxs({ safeAddress: SAFE, guardAddress: GUARD, configurations: RULES }), ...otherCalls].map(
+        (call) => ({ ...call, operation: OperationType.Call }),
+      ),
     ),
   ])
 
@@ -106,6 +105,27 @@ describe('TxDetails of a transaction that calls a policy guard', () => {
     serveExecutedBatch(
       multiSendTxDataBuilder()
         .with({ to: { value: MULTI_SEND_CALL_ONLY }, hexData: setupBatchData(), operation: Operation.DELEGATE })
+        .build(),
+    )
+
+    render(<TxDetails txSummary={executedSummary()} />)
+
+    expect(await screen.findByTestId('all-actions')).toBeInTheDocument()
+    expect(screen.queryByTestId('tx-policy-guard-rules')).not.toBeInTheDocument()
+  }, 15_000)
+
+  it('keeps the generic actions list for a setup batch that also calls another contract', async () => {
+    jest
+      .spyOn(useChainsModule, 'useHasFeature')
+      .mockImplementation((feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST)
+    const transfer = { to: fakerChecksummedAddress(), value: '0', data: '0xa9059cbb' }
+    serveExecutedBatch(
+      multiSendTxDataBuilder()
+        .with({
+          to: { value: MULTI_SEND_CALL_ONLY },
+          hexData: setupBatchData([transfer]),
+          operation: Operation.DELEGATE,
+        })
         .build(),
     )
 

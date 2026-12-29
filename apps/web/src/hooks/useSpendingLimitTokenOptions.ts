@@ -35,12 +35,16 @@ const noop = (): void => {}
 /**
  * @param extraTokens - Tokens to keep selectable whichever lists the queries return, such as an
  *   existing limit's token in the edit flow. Pass nothing elsewhere.
+ * @param skip - Leaves both lists unrequested, for a caller that may need no token.
  *
  * @remarks
  * Held tokens come from the Transaction Service balances endpoint, not the portfolio one: only it
  * returns zero balances.
  */
-const useSpendingLimitTokenOptions = (extraTokens: readonly TokenOption[] = []): TokenOptionsResult => {
+const useSpendingLimitTokenOptions = (
+  extraTokens: readonly TokenOption[] = [],
+  { skip: isSkipped }: { skip?: boolean } = {},
+): TokenOptionsResult => {
   const chainId = useChainId()
   const { safe, safeAddress } = useSafeInfo()
   const chain = useChain(chainId)
@@ -51,7 +55,7 @@ const useSpendingLimitTokenOptions = (extraTokens: readonly TokenOption[] = []):
   const identityMatchesChain = safe.chainId === chainId
   // The Transaction Service has no balances for an undeployed Safe.
   const hasValidSafe = Boolean(safeAddress) && safe.deployed && identityMatchesChain
-  const skip = !hasValidSafe || trusted === undefined || !currency
+  const skip = isSkipped || !hasValidSafe || trusted === undefined || !currency
 
   const { currentData, isLoading, isFetching, isError, refetch } = useBalancesGetBalancesV1Query(
     { chainId, safeAddress, fiatCode: currency ?? '', trusted },
@@ -66,7 +70,7 @@ const useSpendingLimitTokenOptions = (extraTokens: readonly TokenOption[] = []):
     isFetching: popularIsFetching,
     isError: popularIsError,
     refetch: refetchPopular,
-  } = useTokensGetTokensV1Query({ chainId, addresses: popularAddresses.join(',') }, { skip: !hasPopular })
+  } = useTokensGetTokensV1Query({ chainId, addresses: popularAddresses.join(',') }, { skip: isSkipped || !hasPopular })
 
   // Default to showing it while the chain config loads, as useCounterfactualBalances does.
   const showNative = chain ? getNativeTokenDisplay(chain).showNativeInBalances : true

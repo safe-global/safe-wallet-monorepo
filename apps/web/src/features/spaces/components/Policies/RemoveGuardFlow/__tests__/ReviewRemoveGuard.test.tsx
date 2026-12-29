@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import { faker } from '@faker-js/faker'
-import { render, waitFor } from '@/tests/test-utils'
+import { render, screen, waitFor } from '@/tests/test-utils'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { createRemoveGuardTxs } from '@/features/policy-guard/public/services/policyGuardEncoders'
+import { TWAP_FALLBACK_HANDLER } from '@/features/swap/public/utils'
 import * as useChainsModule from '@/hooks/useChains'
 import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
 import ReviewRemoveGuard from '../ReviewRemoveGuard'
@@ -24,6 +25,7 @@ jest.mock('@/components/tx/ReviewTransactionV2', () => ({
 
 const CHAIN_ID = '11155111'
 const COMPATIBILITY_HANDLER_1_5_0 = '0x3EfCBb83A4A7AfcB4F68D501E2c2203a38be77f4'
+const SETUP_FALLBACK_HANDLER = '0x54e86d004d71a8D2112ec75FaCE57D730b0433F3'
 const SAFE = faker.finance.ethereumAddress()
 
 const renderReview = () =>
@@ -35,12 +37,12 @@ const renderReview = () =>
     </SafeTxContext.Provider>,
   )
 
-const mockScope = (version: string | undefined) =>
+const mockScope = (version: string | undefined, fallbackHandler?: string) =>
   jest.mocked(useSafeScope).mockReturnValue({
     chainId: CHAIN_ID,
     safeAddress: SAFE,
     sdk: {},
-    safe: { version },
+    safe: { version, fallbackHandler: fallbackHandler ? { value: fallbackHandler } : null },
   } as unknown as ReturnType<typeof useSafeScope>)
 
 describe('ReviewRemoveGuard', () => {
@@ -71,5 +73,42 @@ describe('ReviewRemoveGuard', () => {
     renderReview()
 
     expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['a custom fallback handler', faker.finance.ethereumAddress()],
+    ["CoW's TWAP fallback handler", TWAP_FALLBACK_HANDLER],
+  ])('should warn that the handler is replaced, when the Safe uses %s', async (_, handler) => {
+    mockScope('1.5.0', handler)
+
+    renderReview()
+
+    expect(await screen.findByTestId('replaced-fallback-handler-warning')).toHaveTextContent(handler)
+  })
+
+  it('should still set the CompatibilityFallbackHandler, when the Safe uses a custom fallback handler', async () => {
+    mockScope('1.5.0', faker.finance.ethereumAddress())
+
+    renderReview()
+
+    await waitFor(() =>
+      expect(createMultiSendCallOnlyTx).toHaveBeenCalledWith(
+        createRemoveGuardTxs(SAFE, COMPATIBILITY_HANDLER_1_5_0),
+        expect.anything(),
+      ),
+    )
+  })
+
+  it.each([
+    ['the TokenCallbackHandler of the setup', SETUP_FALLBACK_HANDLER],
+    ['the CompatibilityFallbackHandler', COMPATIBILITY_HANDLER_1_5_0],
+    ['no fallback handler', undefined],
+  ])('should not warn, when the Safe uses %s', async (_, handler) => {
+    mockScope('1.5.0', handler)
+
+    renderReview()
+
+    await waitFor(() => expect(createMultiSendCallOnlyTx).toHaveBeenCalled())
+    expect(screen.queryByTestId('replaced-fallback-handler-warning')).not.toBeInTheDocument()
   })
 })

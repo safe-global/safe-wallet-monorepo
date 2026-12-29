@@ -114,7 +114,10 @@ describe('mergeDelayedGuardRequests', () => {
         },
       }),
     ])
-    expect(applyRequests.get(toAllowlistChangeId(live.safe))).toMatchObject({ guardAddress: request.guard })
+    expect(applyRequests.get(toAllowlistChangeId(live.safe))).toMatchObject({
+      guardAddress: request.guard,
+      operation: 'update',
+    })
   })
 
   it("should, when a waiting request binds the Safe's setGuard, show the removal on a row of its own that leaves no entry of the live ones", () => {
@@ -139,7 +142,21 @@ describe('mergeDelayedGuardRequests', () => {
         },
       }),
     ])
-    expect(applyRequests.get(toAllowlistChangeId(live.safe))).toMatchObject({ guardAddress: request.guard })
+    expect(applyRequests.get(toAllowlistChangeId(live.safe))).toMatchObject({
+      guardAddress: request.guard,
+      operation: 'remove',
+    })
+  })
+
+  it("should, when the live allowlist's guard holds only the module slot, tell the apply flow which slot is missing", () => {
+    const live = { ...mockActiveAllowlist(), enabled: false, missingGuardSlot: 'transaction' as const }
+    const request = makeRequest(live.safe, {
+      configurations: [removalConfiguration(live.safe.address, faker.finance.ethereumAddress())],
+    })
+
+    const { applyRequests } = mergeDelayedGuardRequests([request], [live], resolveNativeToken)
+
+    expect(applyRequests.get(toAllowlistChangeId(live.safe))).toMatchObject({ missingGuardSlot: 'transaction' })
   })
 
   it('should, when a removal is still in signing, show it as a queued request on a row of its own that leaves no entry of the live ones', () => {
@@ -206,7 +223,7 @@ describe('mergeDelayedGuardRequests', () => {
       }),
     ])
     expect(policies[0].data).not.toHaveProperty('changes')
-    expect(applyRequests.get(policies[0].id)).toBeDefined()
+    expect(applyRequests.get(policies[0].id)).toMatchObject({ operation: 'create' })
   })
 
   it('should, when the applied removal waits for its guard removal, add a new request as a first allowlist on a row of its own', () => {

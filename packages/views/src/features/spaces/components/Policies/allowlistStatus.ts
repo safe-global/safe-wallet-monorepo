@@ -1,5 +1,10 @@
 import { formatTimeUntil, formatUtcDayTime } from '@safe-global/utils/utils/date'
 import type { PolicyStatusVariant } from './components/PolicyStatusChip'
+import type { GuardSlotName } from '@safe-global/views/features/spaces/components/Policies/types'
+import {
+  OWNERS_UNCHECKED_CONSEQUENCE,
+  guardRemovalConsequence,
+} from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
 
 /** The states of a recipient allowlist that have a status of their own. */
 export type AllowlistState =
@@ -23,17 +28,22 @@ export type AllowlistState =
   | 'removal-expired'
   | 'guard-removal-pending'
   | 'guard-removal-ready-to-execute'
+  | 'partly-enforced'
+  | 'cancel-pending'
+  | 'cancel-ready-to-execute'
   | 'unenforced'
   | 'failed'
 
 /** The change the allowlist is in: the first of the two tags of its status. */
-export type AllowlistChange = 'setup' | 'edit' | 'removal' | 'guard-removal'
+export type AllowlistChange = 'setup' | 'edit' | 'removal' | 'guard-removal' | 'cancel-edit' | 'cancel-removal'
 
 export const ALLOWLIST_CHANGE_LABEL: Record<AllowlistChange, string> = {
   setup: 'Setup',
   edit: 'Edit',
   removal: 'Removal',
   'guard-removal': 'Guard removal',
+  'cancel-edit': 'Cancel edit',
+  'cancel-removal': 'Cancel removal',
 }
 
 type AllowlistStatusCopy = {
@@ -73,6 +83,9 @@ export const ALLOWLIST_STATUS: Record<AllowlistState, AllowlistStatusCopy> = {
   'removal-expired': EXPIRED,
   'guard-removal-pending': PENDING,
   'guard-removal-ready-to-execute': READY_TO_EXECUTE,
+  'partly-enforced': { label: 'Partially enforced', variant: 'warning' },
+  'cancel-pending': PENDING,
+  'cancel-ready-to-execute': READY_TO_EXECUTE,
   unenforced: { label: 'Not enforced', variant: 'secondary' },
   failed: { label: 'Failed', variant: 'destructive' },
 }
@@ -101,6 +114,13 @@ export const awaitingSignaturesTooltip = ({ signed, required }: AllowlistSignatu
 
 export const AWAITING_EXECUTION_TOOLTIP = 'All signatures are in. Waiting for execution.'
 
+export const cancelAwaitingSignaturesTooltip = ({ signed, required }: AllowlistSignatures): string =>
+  `Cancel waiting for signatures: ${signed} of ${required}.`
+
+export const CANCEL_AWAITING_EXECUTION_TOOLTIP = 'Cancel waiting for execution.'
+
+export const CANCEL_PROCESSING_TOOLTIP = 'The cancel is executed. It can take a moment to show here.'
+
 /** Takes unix SECONDS. */
 export const executeByTooltip = (expiresAt: number): string => `Execute it by ${formatUtcDayTime(expiresAt)}.`
 
@@ -121,8 +141,14 @@ export const EXPIRED_TOOLTIP = 'It was not applied in time. The current rules st
 
 export const SIGNING_EXPIRED_TOOLTIP = 'It can no longer be signed. The current rules stay in force.'
 
-export const GUARD_REMOVAL_TOOLTIP =
-  "Waiting for a signer to remove the guard. Until then, this Safe account can't send anything."
+export const guardRemovalTooltip = (missingSlot?: GuardSlotName): string =>
+  `Waiting for a signer to remove the guard. Until then, ${guardRemovalConsequence(missingSlot)}.`
+
+/** Why an allowlist whose guard holds only one slot is not fully enforced. */
+export const missingGuardSlotTooltip = (slot: GuardSlotName): string =>
+  slot === 'module'
+    ? "The Safe policy guard isn't set as the module guard, so transactions sent through modules skip the allowlist."
+    : `The Safe policy guard isn't set as the transaction guard, so ${OWNERS_UNCHECKED_CONSEQUENCE}.`
 
 export const PROCESSING_TOOLTIP = 'The transaction is executed. It can take a moment to show here.'
 

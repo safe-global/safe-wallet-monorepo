@@ -12,7 +12,7 @@ import {
 } from '@safe-global/views/components/common/Drawer/components/DrawerHeader'
 import type { QueueTxDrawerModel, QueueTxSecurity, SectionsState } from './types'
 import type { RenderParty } from './components/RowValue/RowValue'
-import NestedTxSection from './components/NestedTxSection/NestedTxSection'
+import NestedTxSection, { type NestedTxSlot } from './components/NestedTxSection/NestedTxSection'
 import NoteSection from './components/NoteSection/NoteSection'
 import QueueTxDrawerFooter from './components/QueueTxDrawerFooter/QueueTxDrawerFooter'
 import SecurityBanner from './components/SecurityBanner/SecurityBanner'
@@ -29,8 +29,8 @@ type QueueTxDrawerSlots = {
   security: QueueTxSecurity
   /** The transaction type's icon, e.g. an arrow for a send. Without it the header shows the Safe's identicon. */
   typeIcon?: ReactNode
-  /** The decoded transaction a nested Safe approval or execution runs on the child Safe */
-  nested?: ReactNode
+  /** The transaction a nested Safe approval or execution runs on the child Safe */
+  nested?: NestedTxSlot
   primary?: ReactNode
   menu?: ReactNode
 }
@@ -180,7 +180,7 @@ export const QueueTxDrawerContent = ({
             reviewRequest={reviewRequest}
           />
           <TypeSection {...model.typeSection} sections={sections} renderParty={renderParty} />
-          <NestedTxSection nested={slots.nested} sections={sections} />
+          <NestedTxSection slot={slots.nested} sections={sections} renderParty={renderParty} />
           <TransactionDataSection
             technical={model.technical}
             sections={sections}

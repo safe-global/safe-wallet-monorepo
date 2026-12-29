@@ -1,13 +1,23 @@
 import type { ReactElement } from 'react'
 import StatusAlert from '@safe-global/views/components/common/StatusAlert'
-import { CONFIGURATION_MISMATCH_DESCRIPTION, CONFIGURATION_MISMATCH_TITLE } from './constants'
+import {
+  CANCEL_CONFIGURATION_MISMATCH_DESCRIPTION,
+  CANCEL_CONFIGURATION_MISMATCH_TITLE,
+  CONFIGURATION_MISMATCH_DESCRIPTION,
+  CONFIGURATION_MISMATCH_TITLE,
+} from './constants'
 
-/** The rules from CGW don't hash to the root the transaction requests, so they are not what the signer approves. */
-const ConfigurationMismatchAlert = (): ReactElement => (
+type ConfigurationMismatchAlertProps = {
+  /** A cancel only withdraws a root, so it warns without telling the signer not to sign. */
+  of?: 'request' | 'cancel'
+}
+
+/** The rules from CGW don't hash to the root of the transaction, so they are not what the signer approves or stops. */
+const ConfigurationMismatchAlert = ({ of = 'request' }: ConfigurationMismatchAlertProps): ReactElement => (
   <StatusAlert
-    tone="error"
-    title={CONFIGURATION_MISMATCH_TITLE}
-    description={CONFIGURATION_MISMATCH_DESCRIPTION}
+    tone={of === 'cancel' ? 'warning' : 'error'}
+    title={of === 'cancel' ? CANCEL_CONFIGURATION_MISMATCH_TITLE : CONFIGURATION_MISMATCH_TITLE}
+    description={of === 'cancel' ? CANCEL_CONFIGURATION_MISMATCH_DESCRIPTION : CONFIGURATION_MISMATCH_DESCRIPTION}
     data-testid="allowlist-configuration-mismatch"
   />
 )

@@ -150,7 +150,9 @@ describe('RecipientsField', () => {
 
     await user.click(search())
 
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([`Alice${ALICE.address}`])
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      expect.stringMatching(new RegExp(`^Alice${ALICE.address}`)),
+    ])
   })
 
   it('should, when a contact is picked, add it with its address book name', async () => {

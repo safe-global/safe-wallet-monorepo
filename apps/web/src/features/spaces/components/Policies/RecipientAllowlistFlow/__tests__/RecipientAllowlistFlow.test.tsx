@@ -4,12 +4,15 @@ import { http, HttpResponse } from 'msw'
 import { act, fakerChecksummedAddress, render, screen, waitFor } from '@/tests/test-utils'
 import { OperationType } from '@safe-global/types-kit'
 import type { SafeScope } from '@safe-global/views/components/tx-flow/safe-scope/types'
-import { TxFlow } from '@/components/tx-flow/TxFlow'
+import { TxFlow, type SubmitCallback } from '@/components/tx-flow/TxFlow'
 import type { PolicyConfigurationRequest } from '@/features/policy-guard/public/types'
 import { server } from '@/tests/server'
 import { GATEWAY_URL } from '@/config/gateway'
 import { useCurrentSpaceId } from '../../../../public/hooks/useCurrentSpaceId'
 import { TxFlowType } from '@/services/analytics/types'
+import { trackEvent } from '@/services/analytics'
+import { POLICY_EVENTS } from '@/services/analytics/events/policies'
+import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import ReviewRecipientAllowlist from '../ReviewStep'
 import type { ActiveAllowlistPolicy } from '../../AllowlistDrawer/resolveState'
 import { mockActiveAllowlist } from '../../../../public/utils/allowlistPolicies'
@@ -31,6 +34,10 @@ jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => {
   }
 })
 jest.mock('../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: jest.fn() }))
+jest.mock('@/services/analytics', () => ({
+  ...jest.requireActual('@/services/analytics'),
+  trackEvent: jest.fn(),
+}))
 jest.mock('../CreateStep', () => ({
   __esModule: true,
   default: ({ onEditAllowlist }: { onEditAllowlist: (policy: ActiveAllowlistPolicy) => void }) => {
@@ -39,12 +46,14 @@ jest.mock('../CreateStep', () => ({
   },
 }))
 jest.mock('../EditFlow', () => ({
-  EditRecipientAllowlistInScope: ({ policy }: { policy: ActiveAllowlistPolicy }) => (
-    <div data-testid="edit-flow" data-policy={policy.id} />
-  ),
+  EditRecipientAllowlistInScope: (props: { policy: ActiveAllowlistPolicy; onSubmit?: SubmitCallback }) => {
+    mockEditFlow(props)
+    return <div data-testid="edit-flow" data-policy={props.policy.id} />
+  },
 }))
 
 let mockEditAllowlist: (policy: ActiveAllowlistPolicy) => void
+const mockEditFlow = jest.fn()
 
 const CHAIN_ID = '11155111'
 const SAFE = fakerChecksummedAddress()
@@ -130,6 +139,22 @@ describe('RecipientAllowlistFlow', () => {
     )
   })
 
+  it.each([false, true])(
+    'tracks the signed setup once, with the chain of the Safe picked, executed: %s',
+    (isExecuted) => {
+      render(<RecipientAllowlistFlow />)
+      const { onSubmit, initialData } = mockTxFlow.mock.calls[0][0]
+
+      act(() => onSubmit?.({ txId: 'tx', isExecuted, data: initialData }))
+
+      expect(trackEvent).toHaveBeenCalledTimes(1)
+      expect(trackEvent).toHaveBeenCalledWith(POLICY_EVENTS.RECIPIENT_ALLOWLIST_TX_SIGNED, {
+        [MixpanelEventParams.CHAIN_ID]: CHAIN_ID,
+        [MixpanelEventParams.IS_EXECUTED]: isExecuted,
+      })
+    },
+  )
+
   it('reviews through the allowlist review step', () => {
     render(<RecipientAllowlistFlow />)
 
@@ -160,6 +185,28 @@ describe('RecipientAllowlistFlow', () => {
     expect(screen.getByTestId('edit-flow')).toHaveAttribute('data-policy', live.id)
     expect(screen.queryByTestId('create-step')).not.toBeInTheDocument()
     expect(screen.getByTestId('safe-scope')).toContainElement(screen.getByTestId('edit-flow'))
+  })
+
+  it('should, once the setup is signed, tell the caller which transaction was submitted', () => {
+    const txId = `multisig_${SAFE}_${faker.string.hexadecimal({ length: 64, casing: 'lower' })}`
+    const onSubmit = jest.fn()
+    render(<RecipientAllowlistFlow onSubmit={onSubmit} />)
+    const { initialData } = mockTxFlow.mock.calls[0][0]
+
+    act(() => mockTxFlow.mock.calls[0][0].onSubmit?.({ txId, isExecuted: true, data: initialData }))
+
+    expect(onSubmit).toHaveBeenCalledWith({ txId, isExecuted: true })
+  })
+
+  it('should, when the setup turned into the edit of a live allowlist, tell the caller which transaction the edit submitted', () => {
+    const txId = `multisig_${SAFE}_${faker.string.hexadecimal({ length: 64, casing: 'lower' })}`
+    const onSubmit = jest.fn()
+    render(<RecipientAllowlistFlow onSubmit={onSubmit} />)
+    act(() => mockEditAllowlist(mockActiveAllowlist()))
+
+    mockEditFlow.mock.lastCall?.[0].onSubmit?.({ txId, isExecuted: false })
+
+    expect(onSubmit).toHaveBeenCalledWith({ txId, isExecuted: false })
   })
 
   it('names the policy in the subtitle', () => {

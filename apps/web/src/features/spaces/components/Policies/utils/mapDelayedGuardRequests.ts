@@ -25,6 +25,7 @@ import type { ApplyAllowlistFlowData } from '../ApplyAllowlistFlow/types'
 import { applyAllowlistRequest } from './applyAllowlistRequest'
 import { entryFor } from './allowlistEntries'
 import { toAllowlistChangeId } from './mapAllowlists'
+import { toQueuedTransactionFields } from './queuedTransactionFields'
 import { toPolicyToken } from './toPolicyToken'
 
 type MapOptions = {
@@ -113,11 +114,7 @@ export const mapDelayedGuardRequest = (
         ...base,
         status: 'pending',
         operation,
-        safeTxHash: dto.transaction.safeTxHash,
-        nonce: dto.transaction.nonce,
-        confirmationsSubmitted: dto.transaction.confirmations,
-        confirmationsRequired: dto.transaction.confirmationsRequired,
-        proposedAt: dto.transaction.proposedAt,
+        ...toQueuedTransactionFields(dto.transaction),
         expiresAt: dto.expiresAt ?? undefined,
         step: dto.status === 'configuration-in-signing' ? 'request' : 'apply',
         root: dto.root,
@@ -138,13 +135,19 @@ const toPolicyConfiguration = ({
 }: PendingPolicyConfigurationDto): PolicyConfiguration => ({ target, selector, operation, policy, data })
 
 /** What the apply flow needs to replay the request, once CGW knows its configurations. */
-export const getApplyAllowlistRequest = (dto: PendingDelayedGuardPoliciesDto): ApplyAllowlistFlowData | undefined =>
+export const getApplyAllowlistRequest = (
+  dto: PendingDelayedGuardPoliciesDto,
+  operation: ApplyAllowlistFlowData['operation'],
+  missingGuardSlot?: ApplyAllowlistFlowData['missingGuardSlot'],
+): ApplyAllowlistFlowData | undefined =>
   dto.guard && dto.configurations
     ? {
         chainId: dto.safe.chainId,
         safeAddress: dto.safe.address,
         guardAddress: dto.guard,
+        operation,
         configurations: dto.configurations.map(toPolicyConfiguration),
+        ...(missingGuardSlot && { missingGuardSlot }),
       }
     : undefined
 
@@ -187,10 +190,8 @@ export const mergeDelayedGuardRequests = (
 
     const isRemoval = !!dto.configurations && isAllowlistRemoval(dto.configurations, dto.safe.address)
     const nativeToken = resolveNativeToken(dto.safe.chainId)
-    const row = mapDelayedGuardRequest(dto, {
-      operation: isRemoval ? 'remove' : live ? 'update' : 'create',
-      nativeToken,
-    })
+    const operation = isRemoval ? 'remove' : live ? 'update' : 'create'
+    const row = mapDelayedGuardRequest(dto, { operation, nativeToken })
     if (!row) {
       continue
     }
@@ -210,7 +211,7 @@ export const mergeDelayedGuardRequests = (
     } else {
       added.push(shown)
     }
-    const request = getApplyAllowlistRequest(dto)
+    const request = getApplyAllowlistRequest(dto, operation, live?.missingGuardSlot)
     if (request) {
       applyRequests.set(shown.id, request)
     }

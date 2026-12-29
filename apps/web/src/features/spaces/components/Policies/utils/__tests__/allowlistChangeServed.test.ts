@@ -1,8 +1,12 @@
 import type { Policy } from '@safe-global/views/features/spaces/components/Policies/types'
+import { MOCK_SAFES } from '../../../../public/utils/policies'
 import {
   mockActiveAllowlist,
   mockAllowlistAwaitingGuardRemoval,
+  mockAllowlistCancel,
+  mockAllowlistChangePending,
   mockPendingAllowlist,
+  withChangeRoot,
 } from '../../../../public/utils/allowlistPolicies'
 import { isAllowlistChangeServed } from '../allowlistChangeServed'
 
@@ -66,5 +70,44 @@ describe('isAllowlistChangeServed', () => {
     const guardRemoval = mockPendingAllowlist({ step: 'remove-guard' })
 
     expect(isAllowlistChangeServed(guardRemoval, [])).toBe(true)
+  })
+})
+
+describe('isAllowlistChangeServed for an executed cancel', () => {
+  it('should, while the row of the cancelled change is still listed with its root, say the cancel is not served', () => {
+    const live = mockActiveAllowlist()
+    const change = withChangeRoot(mockAllowlistChangePending())
+    const cancel = mockAllowlistCancel(change)
+
+    expect(isAllowlistChangeServed(cancel, [live, change])).toBe(false)
+  })
+
+  it('should, while the queued apply of the cancelled change is still listed with its root, say the cancel is not served', () => {
+    const queuedApply = withChangeRoot(mockPendingAllowlist({ operation: 'update', step: 'apply' }))
+    const cancel = mockAllowlistCancel(queuedApply)
+
+    expect(isAllowlistChangeServed(cancel, [queuedApply])).toBe(false)
+  })
+
+  it('should, once no row of the Safe shows the cancelled root any more, say the cancel is served', () => {
+    const live = mockActiveAllowlist()
+    const cancel = mockAllowlistCancel(withChangeRoot(mockAllowlistChangePending()))
+
+    expect(isAllowlistChangeServed(cancel, [live])).toBe(true)
+  })
+
+  it('should, when only the row of the cancel itself still names the root, say the cancel is served', () => {
+    const live = mockActiveAllowlist()
+    const cancel = mockAllowlistCancel(withChangeRoot(mockAllowlistChangePending()))
+
+    expect(isAllowlistChangeServed(cancel, [live, cancel])).toBe(true)
+  })
+
+  it('should, when only a change of another Safe names the same root, say the cancel is served', () => {
+    const change = withChangeRoot(mockAllowlistChangePending())
+    const cancel = mockAllowlistCancel(change)
+    const elsewhere: Policy = { ...change, safe: MOCK_SAFES.grants }
+
+    expect(isAllowlistChangeServed(cancel, [elsewhere])).toBe(true)
   })
 })

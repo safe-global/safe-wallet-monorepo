@@ -126,7 +126,7 @@ export type AllowlistScheduledChange = {
   expiresAt?: number
   /** Unix SECONDS `requestConfiguration` executed on chain (CGW `requestedAt`); unset until it does. */
   requestedAt?: number
-  /** The configuration root the change commits to, which a discard deletes from CGW. */
+  /** The configuration root the change commits to. */
   root?: string
 }
 
@@ -158,11 +158,15 @@ export type SpendingLimitPolicy = PolicyBase & {
 }
 export type RecoveryPolicy = PolicyBase & { type: 'recovery'; data: RecoveryPolicyData }
 export type ProposerPolicy = PolicyBase & { type: 'proposer'; data: ProposerPolicyData }
+export type GuardSlotName = 'transaction' | 'module'
+
 export type AllowlistPolicy = PolicyBase & {
   type: 'allowlist'
   data: AllowlistPolicyData
   /** Whether the guard also checks module transactions, such as spending limits. */
   spendingLimitsCovered: boolean
+  /** The guard slot that lacks the guard the other slot holds; then the allowlist is not enforced. */
+  missingGuardSlot?: GuardSlotName
   scheduledChange?: AllowlistScheduledChange
   /** An applied removal deleted every rule; the guard is still on and only lets itself be taken off. */
   awaitingGuardRemoval?: boolean
@@ -185,7 +189,7 @@ type PendingPolicyBase = PolicyBase & {
   proposedAt: number
 }
 
-export type AllowlistTransactionStep = 'request' | 'apply' | 'remove-guard'
+export type AllowlistTransactionStep = 'request' | 'apply' | 'remove-guard' | 'cancel'
 
 /** A proposer grant is granted off chain and takes effect at once, so it is never pending. */
 export type PendingSpendingLimitPolicy = PendingPolicyBase & { type: 'spending-limit'; data: SpendingLimitPolicyData }
@@ -200,10 +204,14 @@ export type PendingAllowlistPolicy = Omit<PendingPolicyBase, 'status'> & {
   expiresAt?: number
   /** A first setup (`configureImmediately`): its rules apply as it executes, without the guard's delay. */
   appliesOnExecution?: boolean
-  /** What the queued transaction does to a live allowlist: request a change, apply it, or take the guard off. */
+  /** Set on a queued guard removal: the slot that the guard was already missing from. */
+  missingGuardSlot?: GuardSlotName
+  /** What the queued transaction does to a live allowlist: request a change, apply it, cancel it, or take the guard off. */
   step?: AllowlistTransactionStep
-  /** The configuration root a request or an apply commits to. */
+  /** The configuration root a request or an apply commits to, or a cancel withdraws. */
   root?: string
+  /** Who proposed the queued transaction, as only they can delete it from the queue. */
+  proposer?: string
 }
 export type PendingPolicy = PendingSpendingLimitPolicy | PendingRecoveryPolicy | PendingAllowlistPolicy
 

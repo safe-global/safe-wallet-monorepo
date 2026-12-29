@@ -1,12 +1,15 @@
-import { useState, type ReactElement } from 'react'
+import { useCallback, useState, type ReactElement } from 'react'
 import { useSafesGetSafeV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
-import { TxFlow } from '@/components/tx-flow/TxFlow'
+import { TxFlow, type SubmitCallback, type SubmitCallbackWithData } from '@/components/tx-flow/TxFlow'
 import { TxFlowStep } from '@/components/tx-flow/TxFlowStep'
 import TxLayoutBase from '@/components/tx-flow/common/TxLayoutBase'
 import TxCard from '@safe-global/views/components/tx-flow/common/TxCard'
 import { Skeleton } from '@safe-global/views/components/ui/skeleton'
+import { trackEvent } from '@/services/analytics'
+import { POLICY_EVENTS } from '@/services/analytics/events/policies'
+import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import { TxFlowType } from '@/services/analytics/types'
 import LoadError from '@safe-global/views/features/spaces/components/Policies/components/LoadError'
 import { EditModeProvider } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
@@ -23,7 +26,14 @@ import ReviewRecipientAllowlist from '../ReviewStep'
 import useHeldTokenAddresses from '../hooks/useHeldTokenAddresses'
 import { useSaveRequestsAfterSigning } from '../../hooks/useSaveRequestsAfterSigning'
 import { toAllowlistEditValues } from '../utils/allowlistEdit'
+import { allowlistSizeParams } from '../../utils/allowlistTracking'
 import type { RecipientAllowlistFlowData } from '../types'
+
+type EditRecipientAllowlistFlowProps = {
+  policy: ActiveAllowlistPolicy
+  /** The request of the edit was signed, proposed or executed. */
+  onSubmit?: SubmitCallback
+}
 
 /** `TxFlow` is not mounted yet, so the wait wears its chrome. */
 const Chrome = ({ children }: { children: ReactElement }): ReactElement => (
@@ -51,8 +61,26 @@ const FormSkeleton = (): ReactElement => (
   </div>
 )
 
-const EditTxFlow = ({ initialData }: { initialData: RecipientAllowlistFlowData }): ReactElement => {
-  const saveRequests = useSaveRequestsAfterSigning<RecipientAllowlistFlowData>()
+const EditTxFlow = ({
+  initialData,
+  onSubmit,
+}: {
+  initialData: RecipientAllowlistFlowData
+  onSubmit?: SubmitCallback
+}): ReactElement => {
+  const saveRequests = useSaveRequestsAfterSigning<RecipientAllowlistFlowData>(onSubmit)
+  const chainId = useSafeScope()?.chainId
+  const handleSubmit = useCallback<SubmitCallbackWithData<RecipientAllowlistFlowData>>(
+    (args) => {
+      trackEvent(POLICY_EVENTS.RECIPIENT_ALLOWLIST_EDIT_SIGNED, {
+        [MixpanelEventParams.CHAIN_ID]: chainId,
+        [MixpanelEventParams.IS_EXECUTED]: args.isExecuted ?? false,
+        ...(args.data && allowlistSizeParams(args.data)),
+      })
+      saveRequests(args)
+    },
+    [chainId, saveRequests],
+  )
 
   return (
     <TxFlow<RecipientAllowlistFlowData>
@@ -61,7 +89,7 @@ const EditTxFlow = ({ initialData }: { initialData: RecipientAllowlistFlowData }
       ReviewTransactionComponent={ReviewRecipientAllowlist}
       eventCategory={TxFlowType.EDIT_SPACE_RECIPIENT_ALLOWLIST}
       initialData={initialData}
-      onSubmit={saveRequests}
+      onSubmit={handleSubmit}
       isBatchable={false}
     >
       <TxFlowStep title={EDIT_STEP_TITLE} hideNonce>
@@ -72,7 +100,7 @@ const EditTxFlow = ({ initialData }: { initialData: RecipientAllowlistFlowData }
 }
 
 /** The form is seeded once, since `TxFlow` reads `initialData` only at mount; it waits for the tokens the form lists. */
-const EditFlowBody = ({ policy }: { policy: ActiveAllowlistPolicy }): ReactElement => {
+const EditFlowBody = ({ policy, onSubmit }: EditRecipientAllowlistFlowProps): ReactElement => {
   const scope = useSafeScope()
   const heldTokens = useHeldTokenAddresses()
   // Shares the scope's own query, so a retry reloads the Safe the scope reads.
@@ -96,7 +124,7 @@ const EditFlowBody = ({ policy }: { policy: ActiveAllowlistPolicy }): ReactEleme
   }
 
   if (initialData) {
-    return <EditTxFlow initialData={initialData} />
+    return <EditTxFlow initialData={initialData} onSubmit={onSubmit} />
   }
 
   return (
@@ -113,15 +141,15 @@ const EditFlowBody = ({ policy }: { policy: ActiveAllowlistPolicy }): ReactEleme
 }
 
 /** The edit inside a scope already on the policy's Safe, as the setup has once it picks a Safe with an allowlist. */
-export const EditRecipientAllowlistInScope = ({ policy }: { policy: ActiveAllowlistPolicy }): ReactElement => (
+export const EditRecipientAllowlistInScope = (props: EditRecipientAllowlistFlowProps): ReactElement => (
   <EditModeProvider>
-    <EditFlowBody policy={policy} />
+    <EditFlowBody {...props} />
   </EditModeProvider>
 )
 
-const EditRecipientAllowlistFlow = ({ policy }: { policy: ActiveAllowlistPolicy }): ReactElement => (
+const EditRecipientAllowlistFlow = ({ policy, onSubmit }: EditRecipientAllowlistFlowProps): ReactElement => (
   <SafeScopeProvider initial={{ chainId: policy.safe.chainId, safeAddress: policy.safe.address }}>
-    <EditRecipientAllowlistInScope policy={policy} />
+    <EditRecipientAllowlistInScope policy={policy} onSubmit={onSubmit} />
   </SafeScopeProvider>
 )
 

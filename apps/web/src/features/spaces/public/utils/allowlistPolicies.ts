@@ -15,6 +15,11 @@ import {
 } from '@safe-global/views/features/spaces/components/Policies/types'
 import { mapActivePolicies } from '../../components/Policies/utils/mapActivePolicies'
 import {
+  changeOperationOf,
+  toAllowlistCancelId,
+  type AllowlistCancelRow,
+} from '../../components/Policies/utils/allowlistCancel'
+import {
   MODULE_GUARD_ONLY,
   TRANSACTION_GUARD_ONLY,
   mockTreasuryAllowlistDtos,
@@ -80,15 +85,20 @@ export const mockCgwAllowlist = (
   return policy
 }
 
-export const mockCgwUnenforcedAllowlist = (): AllowlistPolicy & { status: 'active' } =>
+export const mockCgwModuleGuardOnlyAllowlist = (): AllowlistPolicy & { status: 'active' } =>
   mockCgwAllowlist(mockTreasuryAllowlistDtos(MODULE_GUARD_ONLY))
 
 export const mockCgwUncoveredAllowlist = (): AllowlistPolicy & { status: 'active' } =>
   mockCgwAllowlist(mockTreasuryAllowlistDtos(TRANSACTION_GUARD_ONLY))
 
-/** The transaction slot is empty, so the row reads "Not enforced". */
+/** No slot holds the guard, so the row reads "Not enforced". */
 export const mockUnenforcedAllowlist = (): AllowlistPolicy & { status: 'active' } =>
   asActivePolicy(mockAllowlistPolicy({ id: '0xallowlist-unenforced', enabled: false }))
+
+export const mockPartlyEnabledAllowlist = (
+  missingGuardSlot: NonNullable<AllowlistPolicy['missingGuardSlot']>,
+): AllowlistPolicy & { status: 'active' } =>
+  asActivePolicy(mockAllowlistPolicy({ id: '0xallowlist-partly-enabled', enabled: false, missingGuardSlot }))
 
 /** Queued and short of its threshold. */
 export const mockPendingAllowlist = (overrides: Partial<QueuedAllowlistPolicy> = {}): QueuedAllowlistPolicy => ({
@@ -215,14 +225,43 @@ export const mockAllowlistRemovalScheduled = (): AllowlistPolicy & { status: 'ac
   )
 
 /** The removal is applied: no rule is left, and the guard only lets itself be taken off. */
-export const mockAllowlistAwaitingGuardRemoval = (): AllowlistPolicy & { status: 'active' } =>
+export const mockAllowlistAwaitingGuardRemoval = (
+  overrides: Partial<AllowlistPolicy> = {},
+): AllowlistPolicy & { status: 'active' } =>
   asActivePolicy(
     mockAllowlistPolicy({
       id: '0xallowlist-awaiting-guard-removal',
       data: { entries: [] },
       awaitingGuardRemoval: true,
+      ...overrides,
     }),
   )
+
+export const MOCK_CHANGE_ROOT = `0x${'c0'.repeat(32)}`
+
+/** The row with the root that a requested change needs before it can be cancelled. */
+export const withChangeRoot = <T extends Extract<Policy, { type: 'allowlist' }>>(policy: T): T =>
+  policy.status === 'active' && policy.scheduledChange
+    ? { ...policy, scheduledChange: { ...policy.scheduledChange, root: MOCK_CHANGE_ROOT } }
+    : { ...policy, root: MOCK_CHANGE_ROOT }
+
+/** The cancel queued for the change that `change` shows, short of its threshold and with a nonce of its own. */
+export const mockAllowlistCancel = (
+  change: Extract<Policy, { type: 'allowlist' }>,
+  overrides: Partial<QueuedAllowlistPolicy> = {},
+): AllowlistCancelRow => ({
+  ...mockPendingAllowlist({ safe: change.safe }),
+  id: toAllowlistCancelId(change.id),
+  data: change.data,
+  operation: changeOperationOf(change) ?? 'update',
+  root: MOCK_CHANGE_ROOT,
+  safeTxHash: '0x7c1d9e3b5a6f48200f1e2d3c4b5a69788796a5b4c3d2e1f00112233445566778',
+  nonce: 44,
+  expiresAt: undefined,
+  proposer: MOCK_ADDRESSES.alice,
+  ...overrides,
+  step: 'cancel',
+})
 
 /** Executed, and CGW does not serve the change yet. */
 export const mockProcessingAllowlist = (overrides: Partial<PendingAllowlistPolicy> = {}): PendingAllowlistPolicy => ({

@@ -316,6 +316,25 @@ describe('mapDelayedGuardRequest', () => {
     })
   })
 
+  it.each(['application-in-signing', 'application-ready'] as const)(
+    'should carry the proposer of a queued apply with status %s onto its row',
+    (status) => {
+      const proposer = faker.finance.ethereumAddress()
+      const transaction = {
+        safeTxHash: faker.string.hexadecimal({ length: 64 }),
+        nonce: faker.number.int({ min: 1, max: 500 }),
+        confirmations: 1,
+        confirmationsRequired: 2,
+        proposedAt: 1_800_100_000,
+        proposer,
+      }
+
+      const row = mapDelayedGuardRequest(makeRequest({ status, transaction }), { operation: 'update', nativeToken })
+
+      expect(row).toMatchObject({ step: 'apply', proposer })
+    },
+  )
+
   it('maps a queued request to a pending change, so the next owner can sign it from the panel', () => {
     const transaction = {
       safeTxHash: faker.string.hexadecimal({ length: 64 }),
@@ -363,13 +382,14 @@ describe('getApplyAllowlistRequest', () => {
     data,
   })
 
-  it('returns the guard and the configurations to replay in applyConfiguration, without their token metadata', () => {
+  it('returns the guard, the change and the configurations to replay in applyConfiguration, without their token metadata', () => {
     const request = makeRequest()
 
-    expect(getApplyAllowlistRequest(request)).toEqual({
+    expect(getApplyAllowlistRequest(request, 'update')).toEqual({
       chainId: request.safe.chainId,
       safeAddress: request.safe.address,
       guardAddress: request.guard,
+      operation: 'update',
       configurations: request.configurations?.map(toGuardFields),
     })
   })
@@ -379,13 +399,13 @@ describe('getApplyAllowlistRequest', () => {
     const guard = faker.finance.ethereumAddress()
     const listed = request.configurations ?? []
 
-    const { configurations } = getApplyAllowlistRequest(request) ?? { configurations: [] }
+    const { configurations } = getApplyAllowlistRequest(request, 'create') ?? { configurations: [] }
 
     expect(createApplyConfigurationTx(guard, configurations)).toEqual(createApplyConfigurationTx(guard, listed))
     expect(getConfigurationRoot(configurations)).toBe(getConfigurationRoot(listed))
   })
 
   it('returns nothing without the configurations', () => {
-    expect(getApplyAllowlistRequest(makeRequest({ configurations: null }))).toBeUndefined()
+    expect(getApplyAllowlistRequest(makeRequest({ configurations: null }), 'create')).toBeUndefined()
   })
 })

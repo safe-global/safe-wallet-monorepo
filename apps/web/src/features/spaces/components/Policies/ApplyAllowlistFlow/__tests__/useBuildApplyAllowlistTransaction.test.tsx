@@ -28,8 +28,9 @@ const makeConfiguration = (): PolicyConfiguration => ({
 
 const setSafeTx = jest.fn()
 const setSafeTxError = jest.fn()
+const setNonce = jest.fn()
 const wrapper = ({ children }: { children: ReactNode }) => (
-  <SafeTxContext.Provider value={{ setSafeTx, setSafeTxError } as unknown as SafeTxContextParams}>
+  <SafeTxContext.Provider value={{ setSafeTx, setSafeTxError, setNonce } as unknown as SafeTxContextParams}>
     {children}
   </SafeTxContext.Provider>
 )
@@ -53,6 +54,44 @@ describe('useBuildApplyAllowlistTransaction', () => {
 
     await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))
     expect(createTx).toHaveBeenCalledWith(createApplyConfigurationTx(guardAddress, configurations), undefined, scope)
+  })
+
+  it('should, when the nonce of a queued cancel is given, build at that nonce and pin the flow to it', async () => {
+    const configurations = [makeConfiguration()]
+    const cancelNonce = faker.number.int({ min: 1, max: 500 })
+
+    renderHook(() => useBuildApplyAllowlistTransaction(guardAddress, configurations, cancelNonce), { wrapper })
+
+    await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))
+    expect(createTx).toHaveBeenCalledWith(createApplyConfigurationTx(guardAddress, configurations), cancelNonce, scope)
+    expect(setNonce).toHaveBeenCalledWith(cancelNonce)
+  })
+
+  it('should, when no nonce is given, leave the nonce to the flow', async () => {
+    renderHook(() => useBuildApplyAllowlistTransaction(guardAddress, [makeConfiguration()]), { wrapper })
+
+    await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))
+    expect(setNonce).not.toHaveBeenCalled()
+  })
+
+  it('should, when a cancel is queued after the apply was built, build the apply again at the nonce of the cancel', async () => {
+    const configurations = [makeConfiguration()]
+    const cancelNonce = faker.number.int({ min: 1, max: 500 })
+    const { rerender } = renderHook(
+      ({ nonce }: { nonce?: number }) => useBuildApplyAllowlistTransaction(guardAddress, configurations, nonce),
+      { wrapper, initialProps: {} },
+    )
+    await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))
+
+    rerender({ nonce: cancelNonce })
+
+    await waitFor(() => expect(createTx).toHaveBeenCalledTimes(2))
+    expect(createTx).toHaveBeenLastCalledWith(
+      createApplyConfigurationTx(guardAddress, configurations),
+      cancelNonce,
+      scope,
+    )
+    expect(setNonce).toHaveBeenCalledWith(cancelNonce)
   })
 
   it('waits for the Safe SDK before building', () => {

@@ -54,10 +54,9 @@ describe('useClearPortfolioOnTx', () => {
         chainBuilder()
           .with({
             chainId: SUMMARIES_CHAIN,
-            features: [FEATURES.PORTFOLIO_SUMMARIES, FEATURES.PORTFOLIO_ENDPOINT, FEATURES.DEFAULT_TOKENLIST],
+            features: [FEATURES.PORTFOLIO_ENDPOINT, FEATURES.DEFAULT_TOKENLIST],
           })
           .build(),
-        chainBuilder().with({ chainId: OTHER_CHAIN, features: [] }).build(),
       ],
     })
   })
@@ -105,7 +104,7 @@ describe('useClearPortfolioOnTx', () => {
     expect(summaries).toEqual([])
   })
 
-  it('does nothing on a chain without the flag', async () => {
+  it('does nothing on a chain without a config', async () => {
     const { clears, summaries } = recordRequests()
     renderHook(() => useClearPortfolioOnTx())
 

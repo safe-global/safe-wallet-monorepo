@@ -1,5 +1,6 @@
 import { AbiCoder, Interface, keccak256, type Result, type TransactionDescription } from 'ethers'
 import { OperationType, type MetaTransactionData } from '@safe-global/types-kit'
+import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { Safe__factory } from '@safe-global/utils/types/contracts/factories/@safe-global/safe-deployments/dist/assets/v1.5.0/Safe__factory'
 import {
@@ -55,7 +56,10 @@ export const createSetFallbackHandlerTx = (safeAddress: string, handler: string)
   data: safeInterface.encodeFunctionData('setFallbackHandler', [handler]),
 })
 
-/** Takes the guard off both slots and sets the fallback handler back, which only an applied removal lets through. */
+/**
+ * Takes the guard off both slots and sets the fallback handler back. A guard in the transaction slot refuses it until
+ * a removal is applied.
+ */
 export const createRemoveGuardTxs = (safeAddress: string, fallbackHandler: string): MetaTransactionData[] => [
   createSetGuardTx(safeAddress, ZERO_ADDRESS),
   createSetModuleGuardTx(safeAddress, ZERO_ADDRESS),
@@ -165,32 +169,92 @@ export const getCallConfigurations = (
   }
 }
 
-/** The root a `requestConfiguration` call commits to, lower-cased; undefined for any other call. */
-export const getRequestedRoot = ({ data }: Pick<MetaTransactionData, 'data'>): string | undefined => {
-  if (policyGuardInterface.getFunction(data.slice(0, 10))?.name !== 'requestConfiguration') {
+const getRootArgument = (
+  method: 'requestConfiguration' | 'invalidateRoot',
+  { data }: Pick<MetaTransactionData, 'data'>,
+): string | undefined => {
+  if (policyGuardInterface.getFunction(data.slice(0, 10))?.name !== method) {
     return undefined
   }
 
   try {
-    const [root] = policyGuardInterface.decodeFunctionData('requestConfiguration', data)
+    const [root] = policyGuardInterface.decodeFunctionData(method, data)
     return String(root).toLowerCase()
   } catch {
     return undefined
   }
 }
 
-const isPolicyGuardCall = (chainId: string, call: MetaTransactionData): boolean =>
+/** The root a `requestConfiguration` call commits to, lower-cased; undefined for any other call. */
+export const getRequestedRoot = (call: Pick<MetaTransactionData, 'data'>): string | undefined =>
+  getRootArgument('requestConfiguration', call)
+
+/** The root an `invalidateRoot` call withdraws, lower-cased; undefined for any other call. */
+export const getInvalidatedRoot = (call: Pick<MetaTransactionData, 'data'>): string | undefined =>
+  getRootArgument('invalidateRoot', call)
+
+/** The root of the configurations an `applyConfiguration` call commits, lower-cased; undefined for any other call. */
+export const getAppliedRoot = (call: Pick<MetaTransactionData, 'data'>): string | undefined => {
+  if (policyGuardInterface.getFunction(call.data.slice(0, 10))?.name !== 'applyConfiguration') {
+    return undefined
+  }
+
+  const configurations = getCallConfigurations(call)
+  return configurations && getConfigurationRoot(configurations)
+}
+
+/** Whether the call is a plain call to a known policy guard on the chain. */
+export const isPolicyGuardCall = (chainId: string, call: Pick<MetaTransactionData, 'to' | 'operation'>): boolean =>
   (call.operation ?? OperationType.Call) === OperationType.Call && isPolicyGuardOnChain(chainId, call.to)
 
 export const hasPolicyGuardCall = (chainId: string, calls: MetaTransactionData[]): boolean =>
   calls.some((call) => isPolicyGuardCall(chainId, call))
 
-/** The roots that the calls request from a known guard, lower-cased and in call order. */
-export const getRequestedRoots = (chainId: string, calls: MetaTransactionData[]): string[] =>
+const GUARD_SETTERS = ['setGuard', 'setModuleGuard']
+
+/** Installing any other guard is not a policy setup, so that batch keeps the generic view. */
+const isPolicySetter = (chainId: string, { method, param }: SetupCallDescription): boolean =>
+  !GUARD_SETTERS.includes(method) ||
+  sameAddress(param?.value, ZERO_ADDRESS) ||
+  isPolicyGuardOnChain(chainId, param?.value)
+
+const isSafeSetupCall = (chainId: string, safeAddress: string, call: MetaTransactionData): boolean => {
+  const setup = describeSetupCall(call)
+  return (
+    (call.operation ?? OperationType.Call) === OperationType.Call &&
+    sameAddress(call.to, safeAddress) &&
+    setup?.target === 'safe' &&
+    isPolicySetter(chainId, setup)
+  )
+}
+
+const isGuardConfigurationCall = (chainId: string, call: MetaTransactionData): boolean =>
+  isPolicyGuardCall(chainId, call) && describeSetupCall(call)?.target === 'guard'
+
+/**
+ * Whether every call configures a known guard, or sets a known guard, no guard or a fallback handler on the Safe, and sends no
+ * value.
+ */
+export const isPolicySetupOnly = (chainId: string, safeAddress: string, calls: MetaTransactionData[]): boolean =>
+  calls.every(
+    (call) =>
+      BigInt(call.value) === 0n &&
+      (isGuardConfigurationCall(chainId, call) || isSafeSetupCall(chainId, safeAddress, call)),
+  )
+
+const getGuardRoots = (
+  getRoot: (call: MetaTransactionData) => string | undefined,
+  chainId: string,
+  calls: MetaTransactionData[],
+): string[] =>
   calls.flatMap((call) => {
-    const root = isPolicyGuardCall(chainId, call) ? getRequestedRoot(call) : undefined
+    const root = isPolicyGuardCall(chainId, call) ? getRoot(call) : undefined
     return root ? [root] : []
   })
+
+/** The roots that the calls request from a known guard, lower-cased and in call order. */
+export const getRequestedRoots = (chainId: string, calls: MetaTransactionData[]): string[] =>
+  getGuardRoots(getRequestedRoot, chainId, calls)
 
 /**
  * Whether the configuration from CGW hashes to none of the roots that the calls request from our guard, so its rules
@@ -201,3 +265,13 @@ export const isRequestedRootMismatch = (
   calls: MetaTransactionData[],
   configurations: PolicyConfiguration[],
 ): boolean => !getRequestedRoots(chainId, calls).includes(getConfigurationRoot(configurations))
+
+/**
+ * Whether the configuration from CGW hashes to none of the roots that the calls withdraw from our guard, so its rules
+ * are not the ones the cancel stops.
+ */
+export const isInvalidatedRootMismatch = (
+  chainId: string,
+  calls: MetaTransactionData[],
+  configurations: PolicyConfiguration[],
+): boolean => !getGuardRoots(getInvalidatedRoot, chainId, calls).includes(getConfigurationRoot(configurations))

@@ -38,14 +38,37 @@ export const Expired: Story = {
   },
 }
 
-/** The widest pair, which still stays on one line. */
-export const Widest: Story = {
+export const GuardRemoval: Story = {
   args: {
     badge: {
       state: 'guard-removal-ready-to-execute',
       change: 'guard-removal',
       label: formatAllowlistStatus('guard-removal-ready-to-execute'),
       variant: ALLOWLIST_STATUS['guard-removal-ready-to-execute'].variant,
+    },
+  },
+}
+
+/** The cancel queued for an edit, on the row beside the row of that edit. */
+export const CancelPending: Story = {
+  args: {
+    badge: {
+      state: 'cancel-pending',
+      change: 'cancel-edit',
+      label: formatAllowlistStatus('cancel-pending', { signed: 1, required: 2 }),
+      variant: ALLOWLIST_STATUS['cancel-pending'].variant,
+    },
+  },
+}
+
+/** The widest pair, which still stays on one line. */
+export const Widest: Story = {
+  args: {
+    badge: {
+      state: 'cancel-ready-to-execute',
+      change: 'cancel-removal',
+      label: formatAllowlistStatus('cancel-ready-to-execute'),
+      variant: ALLOWLIST_STATUS['cancel-ready-to-execute'].variant,
     },
   },
 }

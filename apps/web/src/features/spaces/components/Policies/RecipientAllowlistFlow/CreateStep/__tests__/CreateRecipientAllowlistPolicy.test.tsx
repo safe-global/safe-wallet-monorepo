@@ -6,6 +6,9 @@ import userEvent from '@testing-library/user-event'
 import { TxModalContext } from '@/components/tx-flow'
 import { TxFlowContext, initialContext } from '@/components/tx-flow/TxFlowProvider'
 import { useSafeShieldForAddressPoisoning } from '@/features/safe-shield/public/hooks/useSafeShield'
+import { trackEvent } from '@/services/analytics'
+import { POLICY_EVENTS } from '@/services/analytics/events/policies'
+import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import { createAllowlistEntry, type RecipientAllowlistFormValues } from '../../types'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import type {
@@ -19,10 +22,19 @@ import {
   NESTED_SAFES_NOT_SUPPORTED_TEXT,
   OPEN_APPROVALS_TITLE,
   RECIPIENTS_SEARCH_PLACEHOLDER,
+  REMOVE_ALLOWLIST_LABEL,
   REVOKE_APPROVALS_LABEL,
   TOKENS_SEARCH_PLACEHOLDER,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
-import { mockActiveAllowlist, mockPendingAllowlist } from '../../../../../public/utils/allowlistPolicies'
+import {
+  mockActiveAllowlist,
+  mockPartlyEnabledAllowlist,
+  mockPendingAllowlist,
+} from '../../../../../public/utils/allowlistPolicies'
+import RemoveAllowlistFlow from '../../../RemoveAllowlistFlow'
+import RemoveGuardFlow from '../../../RemoveGuardFlow'
+import { REMOVE_GUARD_LABEL } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
+import { toAllowlistRules } from '../../utils/allowlistEdit'
 import { useSpacePolicies } from '../../../hooks/useSpacePolicies'
 import type { GuardStatus } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/GuardStatusBanner'
 import { buildSafeAccountId, flattenSafeAccounts, groupSafeAccounts } from '../../../SafeAccountSelector/utils'
@@ -45,6 +57,10 @@ const mockPush = jest.fn()
 
 jest.mock('../../hooks/useRecipientAllowlistSafeAccounts', () => ({ useRecipientAllowlistSafeAccounts: jest.fn() }))
 jest.mock('../../hooks/useGuardStatus', () => ({ useGuardStatus: jest.fn() }))
+jest.mock('@/services/analytics', () => ({
+  ...jest.requireActual('@/services/analytics'),
+  trackEvent: jest.fn(),
+}))
 jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
   ...jest.requireActual('@/features/safe-shield/public/hooks/useSafeShield'),
   useSafeShieldForAddressPoisoning: jest.fn(),
@@ -142,13 +158,13 @@ const accounts = (
 
 const guard = (status?: GuardStatus, retry = jest.fn()) => mockUseGuardStatus.mockReturnValue({ guard: status, retry })
 
-const spacePolicies = (policies: Policy[] = [], isLoading = false) =>
+const spacePolicies = (policies: Policy[] = [], isLoading = false, refetch = jest.fn()) =>
   jest.mocked(useSpacePolicies).mockReturnValue({
     policies,
     allowlistApplyRequests: new Map(),
     isLoading,
     isError: false,
-    refetch: jest.fn(),
+    refetch,
   })
 
 const onSafe = <T extends Policy>(policy: T, address: string): T => ({ ...policy, safe: { chainId: SEPOLIA, address } })
@@ -293,6 +309,8 @@ describe('CreateRecipientAllowlistPolicy', () => {
     { status: 'unknown', foreignGuards: [{ slot: 'transaction', address: SAFE_B }] },
     { status: 'unsupported' },
     { status: 'not-activated' },
+    { status: 'partial', missingSlot: 'module' },
+    { status: 'partial', missingSlot: 'transaction' },
   ])('keeps Next disabled and hides the form, with guard state %o', (status) => {
     accounts([option(SAFE_A)])
     guard(status)
@@ -302,37 +320,35 @@ describe('CreateRecipientAllowlistPolicy', () => {
     expect(screen.queryByTestId('allowlist-token-card')).not.toBeInTheDocument()
   })
 
-  it.each<GuardStatus>([
-    { status: 'none' },
-    { status: 'known' },
-    { status: 'partial', missingSlot: 'module' },
-    { status: 'partial', missingSlot: 'transaction' },
-  ])('enables Next once a token and a recipient are selected, with guard state %o', (status) => {
-    accounts([option(SAFE_A)])
-    guard(status)
-    const { onNext } = renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+  it.each<GuardStatus>([{ status: 'none' }, { status: 'known' }])(
+    'enables Next once a token and a recipient are selected, with guard state %o',
+    (status) => {
+      accounts([option(SAFE_A)])
+      guard(status)
+      const { onNext } = renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
 
-    expect(screen.getByTestId('allowlist-token-card')).toBeInTheDocument()
-    expect(screen.getByTestId('next-btn')).toBeDisabled()
+      expect(screen.getByTestId('allowlist-token-card')).toBeInTheDocument()
+      expect(screen.getByTestId('next-btn')).toBeDisabled()
 
-    pickToken('ETH')
-    expect(screen.getByTestId('next-btn')).toBeDisabled()
+      pickToken('ETH')
+      expect(screen.getByTestId('next-btn')).toBeDisabled()
 
-    pasteRecipient(RECIPIENT)
-    expect(screen.getByTestId('next-btn')).toBeEnabled()
+      pasteRecipient(RECIPIENT)
+      expect(screen.getByTestId('next-btn')).toBeEnabled()
 
-    fireEvent.click(screen.getByTestId('next-btn'))
-    expect(onNext).toHaveBeenCalledWith({
-      entries: [
-        {
-          id: expect.any(String),
-          token: { address: ZERO_ADDRESS, symbol: 'ETH' },
-          recipients: [{ address: RECIPIENT }],
-        },
-      ],
-      rules: [{ tokenAddress: ZERO_ADDRESS, recipients: [RECIPIENT] }],
-    })
-  })
+      fireEvent.click(screen.getByTestId('next-btn'))
+      expect(onNext).toHaveBeenCalledWith({
+        entries: [
+          {
+            id: expect.any(String),
+            token: { address: ZERO_ADDRESS, symbol: 'ETH' },
+            recipients: [{ address: RECIPIENT }],
+          },
+        ],
+        rules: [{ tokenAddress: ZERO_ADDRESS, recipients: [RECIPIENT] }],
+      })
+    },
+  )
 
   it("should, when two tokens get different recipients, send each token's own recipients to the review", () => {
     const usdc = fakerChecksummedAddress()
@@ -364,6 +380,28 @@ describe('CreateRecipientAllowlistPolicy', () => {
         ],
       }),
     )
+  })
+
+  it('should, when the setup goes on to the review, track the allowlist set with its chain, token count and recipient count', () => {
+    accounts([option(SAFE_A)])
+    guard({ status: 'none' })
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), {
+      entries: [
+        createAllowlistEntry({ address: ZERO_ADDRESS, symbol: 'ETH' }, [
+          { address: RECIPIENT },
+          { address: fakerChecksummedAddress() },
+        ]),
+      ],
+    })
+
+    fireEvent.click(screen.getByTestId('next-btn'))
+
+    expect(trackEvent).toHaveBeenCalledTimes(1)
+    expect(trackEvent).toHaveBeenCalledWith(POLICY_EVENTS.RECIPIENT_ALLOWLIST_SET, {
+      [MixpanelEventParams.CHAIN_ID]: SEPOLIA,
+      [MixpanelEventParams.TOKEN_COUNT]: 1,
+      [MixpanelEventParams.RECIPIENT_COUNT]: 2,
+    })
   })
 
   it('should, when a second card has no token yet, keep Next disabled', () => {
@@ -532,13 +570,121 @@ describe('CreateRecipientAllowlistPolicy', () => {
     },
   )
 
-  it('shows the partial guard warning next to the form', () => {
+  it('should, when only the transaction guard slot is empty, show the partial guard banner in red and not warn about open approvals', () => {
+    accounts([option(SAFE_A)])
+    guard({ status: 'partial', missingSlot: 'transaction' })
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+
+    expect(screen.getByTestId('guard-status-destructive')).toHaveTextContent(
+      'The Safe policy guard is only partly enabled',
+    )
+    expect(screen.queryByTestId('open-approvals-warning')).not.toBeInTheDocument()
+  })
+
+  it('should, when the guard lacks the transaction slot and the Safe has no allowlist, close the setup and then start the removal of the guard from the banner', async () => {
+    accounts([option(SAFE_A)])
+    spacePolicies([])
+    guard({ status: 'partial', missingSlot: 'transaction' })
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+
+    await userEvent.click(screen.getByRole('button', { name: REMOVE_GUARD_LABEL }))
+
+    expect(mockSetTxFlow).toHaveBeenNthCalledWith(1, undefined)
+    expect(mockSetTxFlow).toHaveBeenNthCalledWith(2, <RemoveGuardFlow chainId={SEPOLIA} safeAddress={SAFE_A} />)
+  })
+
+  it('should, when the guard lacks the module slot, not offer to remove the guard', () => {
     accounts([option(SAFE_A)])
     guard({ status: 'partial', missingSlot: 'module' })
     renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
 
-    expect(screen.getByTestId('guard-status-warning')).toHaveTextContent('The Safe policy guard is only partly enabled')
-    expect(screen.getByTestId('allowlist-token-card')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: REMOVE_GUARD_LABEL })).not.toBeInTheDocument()
+  })
+
+  it('should, when only the module guard slot is empty, show the partial guard banner in red and not warn about open approvals', () => {
+    accounts([option(SAFE_A)])
+    guard({ status: 'partial', missingSlot: 'module' })
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+
+    expect(screen.getByTestId('guard-status-destructive')).toHaveTextContent(
+      'The Safe policy guard is only partly enabled',
+    )
+    expect(screen.queryByTestId('open-approvals-warning')).not.toBeInTheDocument()
+  })
+
+  it('should, when the guard lacks the transaction slot and the policies failed to load, offer a retry and not the removal of the guard', () => {
+    accounts([option(SAFE_A)])
+    guard({ status: 'partial', missingSlot: 'transaction' })
+    jest.mocked(useSpacePolicies).mockReturnValue({
+      policies: [],
+      allowlistApplyRequests: new Map(),
+      isLoading: false,
+      isError: true,
+      refetch: jest.fn(),
+    })
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: REMOVE_GUARD_LABEL })).not.toBeInTheDocument()
+  })
+
+  it.each(['module', 'transaction'] as const)(
+    'should, when the guard lacks the %s slot, close the setup and then start the removal of the Safe allowlist from the banner',
+    async (missingSlot) => {
+      const partlyEnabled = onSafe(mockPartlyEnabledAllowlist(missingSlot), SAFE_A)
+      accounts([option(SAFE_A)])
+      guard({ status: 'partial', missingSlot })
+      spacePolicies([partlyEnabled])
+      renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+
+      expect(screen.queryByRole('button', { name: REMOVE_GUARD_LABEL })).not.toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: REMOVE_ALLOWLIST_LABEL }))
+
+      expect(mockSetTxFlow).toHaveBeenNthCalledWith(1, undefined)
+      expect(mockSetTxFlow).toHaveBeenNthCalledWith(
+        2,
+        <RemoveAllowlistFlow
+          chainId={SEPOLIA}
+          safeAddress={SAFE_A}
+          guardAddress={partlyEnabled.enforcement.via === 'guard' ? partlyEnabled.enforcement.guardAddress : ''}
+          rules={toAllowlistRules(partlyEnabled.data.entries)}
+        />,
+      )
+    },
+  )
+
+  it('should, when the guard lacks the module slot and the Safe has no allowlist, say to contact support', () => {
+    accounts([option(SAFE_A)])
+    guard({ status: 'partial', missingSlot: 'module' })
+    spacePolicies([onSafe(mockPartlyEnabledAllowlist('module'), SAFE_B)])
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+
+    expect(screen.getByTestId('guard-status-destructive')).toHaveTextContent(
+      "This Safe has no allowlist, so you can't set one up here. Contact support to remove the guard.",
+    )
+    expect(screen.queryByRole('button', { name: REMOVE_ALLOWLIST_LABEL })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
+  })
+
+  it('should, when the guard lacks the module slot and the policies failed to load, read the guards and policies again on retry', () => {
+    const retry = jest.fn()
+    const refetchPolicies = jest.fn()
+    accounts([option(SAFE_A)])
+    guard({ status: 'partial', missingSlot: 'module' }, retry)
+    jest.mocked(useSpacePolicies).mockReturnValue({
+      policies: [],
+      allowlistApplyRequests: new Map(),
+      isLoading: false,
+      isError: true,
+      refetch: refetchPolicies,
+    })
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
+
+    expect(screen.queryByRole('button', { name: REMOVE_ALLOWLIST_LABEL })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(retry).toHaveBeenCalledTimes(1)
+    expect(refetchPolicies).toHaveBeenCalledTimes(1)
   })
 
   it('shows the guard banner when the guard blocks an allowlist', () => {

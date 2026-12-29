@@ -6,7 +6,6 @@ import {
 } from '@safe-global/store/gateway/portfolioSummaries'
 import type { PortfolioSummary } from '@safe-global/store/gateway/AUTO_GENERATED/portfolios'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
-import { FEATURES, hasFeature } from '@safe-global/utils/utils/chains'
 import useChains from '@/hooks/useChains'
 import { type RootState, useAppSelector } from '@/store'
 import { selectTokenList, type TOKEN_LISTS } from '@/store/settingsSlice'
@@ -93,7 +92,7 @@ const summariesArgs = (safes: string[], currency: string | undefined, trusted: b
 const isFirstFetch = (query: { isFetching: boolean; currentData?: unknown }): boolean =>
   query.isFetching && !query.currentData
 
-/** Summaries of PORTFOLIO_SUMMARIES Safes in `currency` (default {@link useCurrency}); loading while it is unknown. */
+/** Summaries of the Safes on the configured chains in `currency` (default {@link useCurrency}); loading while it is unknown. */
 const usePortfolioSummaries = (safes: SafeRef[], currency?: string) => {
   const { configs } = useChains()
   const defaultCurrency = useCurrency()
@@ -101,15 +100,7 @@ const usePortfolioSummaries = (safes: SafeRef[], currency?: string) => {
   const tokenList = useAppSelector(selectTokenList)
   const cached = useAppSelector((state: RootState) => selectCachedSummaries(state, fiatCode), isSameCache)
 
-  const enabledChains = useMemo(
-    () =>
-      new Map(
-        configs
-          .filter((chain) => hasFeature(chain, FEATURES.PORTFOLIO_SUMMARIES))
-          .map((chain) => [chain.chainId, chain]),
-      ),
-    [configs],
-  )
+  const enabledChains = useMemo(() => new Map(configs.map((chain) => [chain.chainId, chain])), [configs])
 
   const requestedSafes = useMemo(
     () => splitByTrusted(safes, enabledChains, tokenList),

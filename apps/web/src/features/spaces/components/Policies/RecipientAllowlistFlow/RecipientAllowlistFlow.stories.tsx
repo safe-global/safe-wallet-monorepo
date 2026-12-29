@@ -43,6 +43,7 @@ import {
   createRequestConfigurationTx,
   getConfigurationRoot,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
+import { TWAP_FALLBACK_HANDLER } from '@/features/swap/public/utils'
 import {
   RECIPIENTS_SEARCH_PLACEHOLDER,
   TOKENS_SEARCH_PLACEHOLDER,
@@ -50,12 +51,14 @@ import {
 import { mockAllowlistPolicy } from '../../../public/utils/allowlistPolicies'
 import { asActivePolicy } from '../../../public/utils/policies'
 import ApplyAllowlistFlow from '../ApplyAllowlistFlow'
+import CancelAllowlistFlow from '../CancelAllowlistFlow'
 import ConfirmAllowlistFlow from '../ConfirmAllowlistFlow'
 import RemoveAllowlistFlow from '../RemoveAllowlistFlow'
 import RemoveGuardFlow from '../RemoveGuardFlow'
 import RecipientAllowlistFlow from '.'
 import EditRecipientAllowlistFlow from './EditFlow'
 import AllowlistTransactionCalls from './ReviewStep/AllowlistTransactionCalls'
+import { toPolicyReview } from './ReviewStep/policyReview'
 
 /** The policy guard is only deployed on Sepolia. */
 const CHAIN_ID = '11155111'
@@ -122,13 +125,14 @@ const safeOverviewHandler = http.get(/\/v2\/safes$/, () =>
   ]),
 )
 
-const safeInfoHandler = (version: string, txGuard?: string) =>
+const safeInfoHandler = (version: string, txGuard?: string, fallbackHandler = safeFixtures.efSafe.fallbackHandler) =>
   http.get(/\/v1\/chains\/\d+\/safes\/0x[a-fA-F0-9]+$/, () =>
     HttpResponse.json({
       ...safeFixtures.efSafe,
       chainId: CHAIN_ID,
       version,
       guard: txGuard ? { value: txGuard, name: null, logoUri: null } : null,
+      fallbackHandler,
       threshold: 2,
       owners: OWNERS.map(owner),
     }),
@@ -433,12 +437,6 @@ export const ReviewMissingTransactionGuard: Story = {
   play: Review.play,
 }
 
-/** Only the transaction guard is set: a request plus setModuleGuard. */
-export const ReviewMissingModuleGuard: Story = {
-  parameters: { msw: { handlers: handlers({ txGuard: POLICY_GUARD }) } },
-  play: Review.play,
-}
-
 /** USDC, USDT and ETH, each with its own recipients: two ERC-20 rules and one native rule per recipient. */
 export const ReviewMixedTokens: Story = {
   play: async ({ canvasElement }) => {
@@ -538,6 +536,27 @@ export const CreateSafeWithAllowlist: Story = {
   },
 }
 
+/** The live allowlist of the Payments Safe with the guard in the transaction slot only, as CGW serves it. */
+const partlyEnabledAllowlistDto: ActivePolicyDto = {
+  ...liveAllowlistDto,
+  enforcement: {
+    via: 'guard',
+    guards: { transactionGuard: { policyContract: POLICY_GUARD, safePolicyGuard: POLICY_GUARD } },
+    access: { target: SEPOLIA_USDC, selector: '0xa9059cbb', operation: 'CALL' },
+  },
+}
+
+/** Only the transaction guard is set: setup is blocked, and the banner offers to remove the allowlist. */
+export const CreateMissingModuleGuard: Story = {
+  parameters: {
+    msw: { handlers: handlers({ txGuard: POLICY_GUARD, policies: { active: [partlyEnabledAllowlistDto] } }) },
+  },
+  play: async ({ canvasElement }) => {
+    await pickSafe(canvasElement)
+    await expect(await within(canvasElement).findByRole('button', { name: 'Remove allowlist' }, LOAD)).toBeVisible()
+  },
+}
+
 /** The Payments Safe has a first setup waiting for signatures: the selector lists it as not selectable. */
 export const CreateSafeWithAllowlistWaiting: Story = {
   parameters: { msw: { handlers: handlers({ policies: { pending: queuedSetup } }) } },
@@ -633,6 +652,10 @@ const guardInstalledHandlers = [
 /** USDC to the payroll and the contractor. */
 const allowlistRules = [{ tokenAddress: SEPOLIA_USDC, recipients: [PAYROLL, CONTRACTOR].map(checksumAddress) }]
 const allowlistConfigurations = buildAllowlistConfigurations(CHAIN_ID, allowlistRules)
+/** One row per token's transfers and one per other configuration; a setup removes nothing. */
+const allowlistReview = toPolicyReview(CHAIN_ID, EF_SAFE, allowlistConfigurations)
+const allowlistRowCount =
+  allowlistReview.transfers.length + allowlistReview.signerActions.length + allowlistReview.otherConfigurations.length
 
 const expectSetupActions = async (canvasElement: HTMLElement) => {
   await expect(await within(canvasElement).findByTestId('allowlist-setup-actions', {}, LOAD)).toBeVisible()
@@ -645,6 +668,7 @@ export const ApplyReview: Story = {
       chainId={CHAIN_ID}
       safeAddress={EF_SAFE}
       guardAddress={POLICY_GUARD}
+      operation="create"
       configurations={allowlistConfigurations}
     />
   ),
@@ -668,6 +692,7 @@ export const ApplyRemovalReview: Story = {
       chainId={CHAIN_ID}
       safeAddress={EF_SAFE}
       guardAddress={POLICY_GUARD}
+      operation="remove"
       configurations={buildAllowlistRemovalConfigurations({
         chainId: CHAIN_ID,
         safeAddress: EF_SAFE,
@@ -679,9 +704,129 @@ export const ApplyRemovalReview: Story = {
   play: ({ canvasElement }) => expectSetupActions(canvasElement),
 }
 
+/** The guard holds only the module slot, so the summary says that modules stay blocked, not the Safe account. */
+export const ApplyRemovalReviewModuleGuardOnly: Story = {
+  render: () => (
+    <ApplyAllowlistFlow
+      chainId={CHAIN_ID}
+      safeAddress={EF_SAFE}
+      guardAddress={POLICY_GUARD}
+      operation="remove"
+      missingGuardSlot="transaction"
+      configurations={buildAllowlistRemovalConfigurations({
+        chainId: CHAIN_ID,
+        safeAddress: EF_SAFE,
+        rules: allowlistRules,
+      })}
+    />
+  ),
+  parameters: { msw: { handlers: guardInstalledHandlers } },
+  play: ({ canvasElement }) => expectSetupActions(canvasElement),
+}
+
+const removeGuardHandlers = (fallbackHandler: string) => [
+  safeInfoHandler('1.5.0', POLICY_GUARD, { value: fallbackHandler, name: null, logoUri: null }),
+  ...guardInstalledHandlers,
+]
+
 /** The last transaction of a removal: both guard slots emptied and the fallback handler set back. */
 export const RemoveGuardReview: Story = {
   render: () => <RemoveGuardFlow chainId={CHAIN_ID} safeAddress={EF_SAFE} />,
+  parameters: { msw: { handlers: removeGuardHandlers('0x54e86d004d71a8D2112ec75FaCE57D730b0433F3') } },
+  play: ({ canvasElement }) => expectSetupActions(canvasElement),
+}
+
+/** The Safe uses a fallback handler that the allowlist setup did not set, so the review warns that it is replaced. */
+export const RemoveGuardReplacesFallbackHandler: Story = {
+  render: () => <RemoveGuardFlow chainId={CHAIN_ID} safeAddress={EF_SAFE} />,
+  parameters: { msw: { handlers: removeGuardHandlers(TWAP_FALLBACK_HANDLER) } },
+  play: async ({ canvasElement }) => {
+    await expectSetupActions(canvasElement)
+    await within(canvasElement).findByTestId('replaced-fallback-handler-warning')
+  },
+}
+
+const removalConfigurations = buildAllowlistRemovalConfigurations({
+  chainId: CHAIN_ID,
+  safeAddress: EF_SAFE,
+  rules: allowlistRules,
+})
+
+/** An edit is cancelled before it applies: one `invalidateRoot` with the root of the edit. */
+export const CancelEditReview: Story = {
+  render: () => (
+    <CancelAllowlistFlow
+      chainId={CHAIN_ID}
+      safeAddress={EF_SAFE}
+      guardAddress={POLICY_GUARD}
+      change="edit"
+      root={getConfigurationRoot(allowlistConfigurations)}
+      configurations={allowlistConfigurations}
+    />
+  ),
+  parameters: { msw: { handlers: guardInstalledHandlers } },
+  play: async ({ canvasElement }) => {
+    await expectSetupActions(canvasElement)
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Expand all' }))
+    await expect(within(canvasElement).getAllByTestId('allowlist-rule')).toHaveLength(allowlistConfigurations.length)
+  },
+}
+
+/** A removal is cancelled: one `invalidateRoot` with the root of the removal. */
+export const CancelRemovalReview: Story = {
+  render: () => (
+    <CancelAllowlistFlow
+      chainId={CHAIN_ID}
+      safeAddress={EF_SAFE}
+      guardAddress={POLICY_GUARD}
+      change="removal"
+      root={getConfigurationRoot(removalConfigurations)}
+      configurations={removalConfigurations}
+    />
+  ),
+  parameters: { msw: { handlers: guardInstalledHandlers } },
+  play: async ({ canvasElement }) => {
+    await expectSetupActions(canvasElement)
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Expand all' }))
+    await expect(within(canvasElement).getAllByTestId('invalidated-root')).toHaveLength(1)
+    await expect(within(canvasElement).getAllByTestId('allowlist-rule')).toHaveLength(removalConfigurations.length)
+  },
+}
+
+/** The rules the server stored don't hash to the root of the edit: the review warns and lists no rules. */
+export const CancelEditMismatchReview: Story = {
+  render: () => (
+    <CancelAllowlistFlow
+      chainId={CHAIN_ID}
+      safeAddress={EF_SAFE}
+      guardAddress={POLICY_GUARD}
+      change="edit"
+      root={getConfigurationRoot(removalConfigurations)}
+      configurations={allowlistConfigurations}
+    />
+  ),
+  parameters: { msw: { handlers: guardInstalledHandlers } },
+  play: async ({ canvasElement }) => {
+    await expectSetupActions(canvasElement)
+    await expect(within(canvasElement).getByTestId('allowlist-configuration-mismatch')).toBeVisible()
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Expand all' }))
+    await expect(within(canvasElement).queryByTestId('allowlist-rule')).not.toBeInTheDocument()
+  },
+}
+
+/** The apply is already queued: the cancel takes its nonce, so only one of the two can be executed. */
+export const CancelQueuedApplyReview: Story = {
+  render: () => (
+    <CancelAllowlistFlow
+      chainId={CHAIN_ID}
+      safeAddress={EF_SAFE}
+      guardAddress={POLICY_GUARD}
+      change="edit"
+      root={getConfigurationRoot(allowlistConfigurations)}
+      configurations={allowlistConfigurations}
+      nonce={42}
+    />
+  ),
   parameters: { msw: { handlers: guardInstalledHandlers } },
   play: ({ canvasElement }) => expectSetupActions(canvasElement),
 }
@@ -780,9 +925,7 @@ export const ConfirmFromQueueReview: Story = {
   play: async ({ canvasElement }) => {
     await expectSetupActions(canvasElement)
     await userEvent.click(within(canvasElement).getByTestId('expande-all-btn'))
-    await expect(await within(canvasElement).findAllByTestId('allowlist-rule')).toHaveLength(
-      allowlistConfigurations.length,
-    )
+    await expect(await within(canvasElement).findAllByTestId('allowlist-rule')).toHaveLength(allowlistRowCount)
   },
 }
 
@@ -831,6 +974,6 @@ export const TransactionCallsFirstSetup: Story = {
   play: async ({ canvasElement }) => {
     await expectSetupActions(canvasElement)
     await userEvent.click(within(canvasElement).getByTestId('expande-all-btn'))
-    await expect((await within(canvasElement).findAllByTestId('allowlist-rule')).length).toBeGreaterThan(0)
+    await expect(await within(canvasElement).findAllByTestId('allowlist-rule')).toHaveLength(allowlistRowCount)
   },
 }

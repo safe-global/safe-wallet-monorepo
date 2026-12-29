@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react'
+import { renderHook } from '@/tests/test-utils'
 import { useSafeSponsoredTxs } from '../useSafeSponsoredTxs'
 
 const mockUseIsSafeProEnabled = jest.fn()
@@ -8,9 +8,12 @@ const mockUseSpaceSafesGetV1Query = jest.fn()
 const mockUseSpacePlan = jest.fn()
 jest.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
 jest.mock('@/hooks/useSafeInfo', () => ({ __esModule: true, default: () => mockUseSafeInfo() }))
-jest.mock('@/store', () => ({ useAppSelector: () => mockIsSignedIn() }))
-jest.mock('@/store/authSlice', () => ({ isAuthenticated: jest.fn() }))
+jest.mock('@/store/authSlice', () => ({
+  ...jest.requireActual('@/store/authSlice'),
+  isAuthenticated: () => mockIsSignedIn(),
+}))
 jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/spaces'),
   useSpaceSafesGetV1Query: (...args: unknown[]) => mockUseSpaceSafesGetV1Query(...args),
 }))
 jest.mock('../../../hooks/useSpacePlan', () => ({
@@ -48,7 +51,7 @@ describe('useSafeSponsoredTxs', () => {
     expect(result.current).toEqual({
       isEnabled: true,
       isPro: true,
-      isTrialing: false,
+      isSponsoringWithheld: false,
       meter,
       left: 30,
       spaceId: 'space-1',
@@ -110,7 +113,7 @@ describe('useSafeSponsoredTxs', () => {
     })
   })
 
-  it('flags a trial, which has nothing to sponsor with', () => {
+  it('withholds sponsoring on a trial whose quota is 0', () => {
     mockUseSpacePlan.mockReturnValue({
       plan: { status: 'trialing' },
       isTrialing: true,
@@ -120,10 +123,27 @@ describe('useSafeSponsoredTxs', () => {
 
     expect(renderHook(() => useSafeSponsoredTxs()).result.current).toMatchObject({
       isPro: true,
-      isTrialing: true,
+      isSponsoringWithheld: true,
       left: 0,
       canSponsor: false,
     })
+  })
+
+  it.each([
+    { condition: 'has some of its quota left', used: 20, quota: 50, left: 30, canSponsor: true },
+    { condition: 'has used its whole quota', used: 50, quota: 50, left: 0, canSponsor: false },
+    { condition: 'has no cap', used: 20, quota: null, left: null, canSponsor: true },
+  ])('treats a trial that $condition like a paid plan', ({ used, quota, left, canSponsor }) => {
+    mockUseSpacePlan.mockReturnValue({
+      plan: { status: 'trialing' },
+      isTrialing: true,
+      sponsoredTxs: { ...meter, used, quota },
+      isLoading: false,
+    })
+
+    const { result } = renderHook(() => useSafeSponsoredTxs())
+
+    expect(result.current).toMatchObject({ isPro: true, isSponsoringWithheld: false, left, canSponsor })
   })
 
   it('is not Pro for a Safe outside any Workspace, or in one without a live plan', () => {
@@ -153,7 +173,7 @@ describe('useSafeSponsoredTxs', () => {
     expect(result.current).toEqual({
       isEnabled: false,
       isPro: false,
-      isTrialing: false,
+      isSponsoringWithheld: false,
       meter: null,
       left: null,
       spaceId: null,
