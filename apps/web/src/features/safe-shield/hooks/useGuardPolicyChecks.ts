@@ -16,7 +16,7 @@ import { useHasFeature } from '@/hooks/useChains'
 import { logError } from '@/services/exceptions'
 import { extractRevertData } from '@/utils/customErrorRegistry'
 import { isRateLimitError } from '@/utils/transaction-errors'
-import { isPolicyGuardOnChain } from '@/features/policy-guard/public/services/policyEngineDeployments'
+import { isPolicyGuardOnChain } from '@safe-global/utils/services/policy-guard/policyGuardDeployments'
 
 export type GuardPolicyCheck = {
   blocked?: GuardCheckResult

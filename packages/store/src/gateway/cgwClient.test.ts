@@ -180,3 +180,48 @@ describe('dynamicBaseQuery', () => {
     expect(result).toEqual({ data: 'objectResult' })
   })
 })
+
+describe('isCredentialRoute', () => {
+  const CREDENTIAL_PATHS = [
+    '/v1/users',
+    '/v1/spaces/1/members',
+    '/v1/billing/trial-plans',
+    '/v1/surveys/onboarding',
+    '/v1/auth/me',
+    '/v2/register/notifications',
+    '/v2/chains/1/notifications/devices/1',
+  ]
+
+  it.each(CREDENTIAL_PATHS)('accepts the path %s', (path) => {
+    expect(cgwClient.isCredentialRoute(path)).toBe(true)
+  })
+
+  it.each(CREDENTIAL_PATHS)('accepts the full URL of %s', (path) => {
+    expect(cgwClient.isCredentialRoute(`https://example.com${path}`)).toBe(true)
+    expect(cgwClient.isCredentialRoute(`http://localhost:3000${path}`)).toBe(true)
+  })
+
+  it('accepts the full URL of a gateway served under a path prefix', () => {
+    cgwClient.setBaseUrl('https://example.com/gateway')
+
+    expect(cgwClient.isCredentialRoute('https://example.com/gateway/v1/spaces/1')).toBe(true)
+    expect(cgwClient.isCredentialRoute('https://example.com/gateway/v1/chains/1/v1/spaces')).toBe(false)
+  })
+
+  it.each(CREDENTIAL_PATHS)('matches %s only at the start of the path', (path) => {
+    expect(cgwClient.isCredentialRoute(`/v1/chains/1${path}`)).toBe(false)
+    expect(cgwClient.isCredentialRoute(`https://example.com/v1/chains/1${path}`)).toBe(false)
+  })
+
+  it.each(['/v1/spaces/../1', '/v1/spaces/..', '/v1/spaces/./1', '/v1/spaces/%2E%2e/1', '/v1/spaces/.%2e?a=1'])(
+    'does not match the relative path %s',
+    (path) => {
+      expect(cgwClient.isCredentialRoute(path)).toBe(false)
+      expect(cgwClient.isCredentialRoute(`https://example.com${path}`)).toBe(false)
+    },
+  )
+
+  it.each(['/v1/spaces/a..b', '/v1/spaces/1?cursor=a..b'])('matches %s', (path) => {
+    expect(cgwClient.isCredentialRoute(path)).toBe(true)
+  })
+})

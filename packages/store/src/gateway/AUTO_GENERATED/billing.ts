@@ -8,7 +8,7 @@ const injectedRtkApi = api
     endpoints: (build) => ({
       billingGetSubscriptionsV1: build.query<BillingGetSubscriptionsV1ApiResponse, BillingGetSubscriptionsV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/billing/spaces/${queryArg.spaceId}/subscriptions`,
+          url: `/v1/billing/spaces/${encodeURIComponent(String(queryArg.spaceId))}/subscriptions`,
           params: {
             status: queryArg.status,
           },
@@ -20,12 +20,12 @@ const injectedRtkApi = api
         providesTags: ['billing'],
       }),
       billingGetPlanV1: build.query<BillingGetPlanV1ApiResponse, BillingGetPlanV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/billing/plans/${queryArg.planId}` }),
+        query: (queryArg) => ({ url: `/v1/billing/plans/${encodeURIComponent(String(queryArg.planId))}` }),
         providesTags: ['billing'],
       }),
       billingGetSessionUrlV1: build.query<BillingGetSessionUrlV1ApiResponse, BillingGetSessionUrlV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/billing/spaces/${queryArg.spaceId}/session-url`,
+          url: `/v1/billing/spaces/${encodeURIComponent(String(queryArg.spaceId))}/session-url`,
           params: {
             returnUrl: queryArg.returnUrl,
           },
@@ -36,12 +36,14 @@ const injectedRtkApi = api
         BillingGetSpacePaymentLinksV1ApiResponse,
         BillingGetSpacePaymentLinksV1ApiArg
       >({
-        query: (queryArg) => ({ url: `/v1/billing/spaces/${queryArg.spaceId}/payment-links` }),
+        query: (queryArg) => ({
+          url: `/v1/billing/spaces/${encodeURIComponent(String(queryArg.spaceId))}/payment-links`,
+        }),
         providesTags: ['billing'],
       }),
       billingGetCheckoutUrlV1: build.query<BillingGetCheckoutUrlV1ApiResponse, BillingGetCheckoutUrlV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/billing/spaces/${queryArg.spaceId}/payment-links/${queryArg.paymentLinkId}/checkout-url`,
+          url: `/v1/billing/spaces/${encodeURIComponent(String(queryArg.spaceId))}/payment-links/${encodeURIComponent(String(queryArg.paymentLinkId))}/checkout-url`,
           params: {
             returnUrl: queryArg.returnUrl,
           },
@@ -53,7 +55,7 @@ const injectedRtkApi = api
         BillingPreviewSubscriptionUpdateV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/billing/spaces/${queryArg.spaceId}/subscriptions/${queryArg.subscriptionId}/preview-update`,
+          url: `/v1/billing/spaces/${encodeURIComponent(String(queryArg.spaceId))}/subscriptions/${encodeURIComponent(String(queryArg.subscriptionId))}/preview-update`,
           params: {
             planId: queryArg.planId,
           },
@@ -65,7 +67,7 @@ const injectedRtkApi = api
         BillingUpdateSubscriptionV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/billing/spaces/${queryArg.spaceId}/subscriptions/${queryArg.subscriptionId}`,
+          url: `/v1/billing/spaces/${encodeURIComponent(String(queryArg.spaceId))}/subscriptions/${encodeURIComponent(String(queryArg.subscriptionId))}`,
           method: 'PATCH',
           body: queryArg.updateSubscriptionDto,
         }),
@@ -75,7 +77,7 @@ const injectedRtkApi = api
         BillingGetCheckoutSessionV1ApiResponse,
         BillingGetCheckoutSessionV1ApiArg
       >({
-        query: (queryArg) => ({ url: `/v1/billing/sessions/${queryArg.sessionId}` }),
+        query: (queryArg) => ({ url: `/v1/billing/sessions/${encodeURIComponent(String(queryArg.sessionId))}` }),
         providesTags: ['billing'],
       }),
     }),

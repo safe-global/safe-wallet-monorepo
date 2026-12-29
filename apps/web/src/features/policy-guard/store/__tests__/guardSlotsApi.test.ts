@@ -1,8 +1,11 @@
 import type { JsonRpcProvider } from 'ethers'
+import { delay, http, HttpResponse } from 'msw'
 import { apiSliceWithChainsConfig, chainsAdapter, chainsInitialState } from '@safe-global/store/gateway'
 import { CONFIG_SERVICE_KEY } from '@/config/constants'
+import { GATEWAY_URL } from '@/config/gateway'
 import { makeStore } from '@/store'
 import { chainBuilder } from '@/tests/builders/chains'
+import { server } from '@/tests/server'
 import { getReadOnlyProvider } from '@/hooks/wallets/getReadOnlyProvider'
 import { GUARD_STORAGE_SLOT, MODULE_GUARD_STORAGE_SLOT } from '../../public/constants'
 import { guardSlotsApi } from '../guardSlotsApi'
@@ -26,6 +29,12 @@ const setupStore = async (chains = [sepolia]) => {
     ),
   )
   return store
+}
+
+const mockChainList = (answer: () => Promise<unknown[]>) => {
+  const onRequest = jest.fn(answer)
+  server.use(http.get(`${GATEWAY_URL}/v2/chains`, async () => HttpResponse.json({ results: await onRequest() })))
+  return onRequest
 }
 
 const mockStorage = (getStorage: jest.Mock) =>
@@ -97,6 +106,33 @@ describe('guardSlotsApi.getGuardSlots', () => {
     const store = await setupStore()
     mockGetProvider.mockResolvedValue(undefined)
     await expect(read(store).unwrap()).rejects.toBeInstanceOf(Error)
+  })
+
+  it('waits for a chain list that is still loading, without a second request', async () => {
+    const onChainListRequest = mockChainList(async () => {
+      await delay(100)
+      return [sepolia]
+    })
+    mockStorage(jest.fn().mockResolvedValue(slotOf(GUARD)))
+    const store = makeStore()
+    store.dispatch(apiSliceWithChainsConfig.endpoints.getChainsConfigV2.initiate(CONFIG_SERVICE_KEY))
+
+    const guardSlots = await read(store).unwrap()
+
+    expect(guardSlots.moduleGuard).toBe(GUARD)
+    expect(onChainListRequest).toHaveBeenCalledTimes(1)
+  })
+
+  it('loads the chain list again on a refetch after it failed to load', async () => {
+    const onChainListRequest = mockChainList(async () => [sepolia]).mockResolvedValueOnce([])
+    mockStorage(jest.fn().mockResolvedValue(slotOf(GUARD)))
+    const subscription = read(makeStore())
+    await expect(subscription.unwrap()).rejects.toThrow('Chain config not found')
+
+    const { data } = await subscription.refetch()
+
+    expect(data?.moduleGuard).toBe(GUARD)
+    expect(onChainListRequest).toHaveBeenCalledTimes(2)
   })
 
   it('returns an error when the chain config is missing', async () => {

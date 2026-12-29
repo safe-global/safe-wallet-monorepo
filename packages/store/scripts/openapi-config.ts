@@ -9,6 +9,7 @@ const config: ConfigFile = {
   hooks: { queries: true, lazyQueries: true, mutations: true },
   filterEndpoints: [/^(?!.*delegates).*/],
   tag: true,
+  encodePathParams: true,
   outputFiles: {
     '../src/gateway/AUTO_GENERATED/about.ts': {
       filterEndpoints: [/^about/],

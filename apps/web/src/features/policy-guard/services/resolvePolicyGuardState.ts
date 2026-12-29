@@ -1,7 +1,7 @@
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import type { ForeignGuard, GuardSlot, PolicyGuardState } from '../public/types'
-import { isPolicyGuardOnChain } from '../public/services/policyEngineDeployments'
+import { isPolicyGuardOnChain } from '@safe-global/utils/services/policy-guard/policyGuardDeployments'
 import { getMissingGuardSlot } from '../public/services/missingGuardSlot'
 
 export const resolvePolicyGuardState = ({

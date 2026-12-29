@@ -2,6 +2,7 @@ import { TransactionStatus } from '@safe-global/store/gateway/types'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type { TransactionReceipt } from 'ethers'
 import { isHexString } from 'ethers'
+import { isSafeTxHash } from '@safe-global/utils/utils/gatewayParams'
 import { numberToHex } from '@/utils/hex'
 
 const TX_HASH_BYTES = 32
@@ -456,6 +457,10 @@ export class SafeWalletProvider {
     return { id: safeTxHash }
   }
   async wallet_getCallsStatus(safeTxHash: GetCallsParams): Promise<GetCallsResult> {
+    if (!isSafeTxHash(safeTxHash)) {
+      throw new Error('Transaction not found')
+    }
+
     let tx: TransactionDetails | undefined
 
     try {

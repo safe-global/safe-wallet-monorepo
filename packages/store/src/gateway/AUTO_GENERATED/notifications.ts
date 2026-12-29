@@ -18,7 +18,7 @@ const injectedRtkApi = api
         NotificationsUnregisterDeviceV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/notifications/devices/${queryArg.uuid}`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/notifications/devices/${encodeURIComponent(String(queryArg.uuid))}`,
           method: 'DELETE',
         }),
         invalidatesTags: ['notifications'],
@@ -28,7 +28,7 @@ const injectedRtkApi = api
         NotificationsUnregisterSafeV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/notifications/devices/${queryArg.uuid}/safes/${queryArg.safeAddress}`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/notifications/devices/${encodeURIComponent(String(queryArg.uuid))}/safes/${encodeURIComponent(String(queryArg.safeAddress))}`,
           method: 'DELETE',
         }),
         invalidatesTags: ['notifications'],
@@ -49,7 +49,7 @@ const injectedRtkApi = api
         NotificationsGetSafeSubscriptionV2ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v2/chains/${queryArg.chainId}/notifications/devices/${queryArg.deviceUuid}/safes/${queryArg.safeAddress}`,
+          url: `/v2/chains/${encodeURIComponent(String(queryArg.chainId))}/notifications/devices/${encodeURIComponent(String(queryArg.deviceUuid))}/safes/${encodeURIComponent(String(queryArg.safeAddress))}`,
         }),
         providesTags: ['notifications'],
       }),
@@ -58,7 +58,7 @@ const injectedRtkApi = api
         NotificationsDeleteSubscriptionV2ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v2/chains/${queryArg.chainId}/notifications/devices/${queryArg.deviceUuid}/safes/${queryArg.safeAddress}`,
+          url: `/v2/chains/${encodeURIComponent(String(queryArg.chainId))}/notifications/devices/${encodeURIComponent(String(queryArg.deviceUuid))}/safes/${encodeURIComponent(String(queryArg.safeAddress))}`,
           method: 'DELETE',
         }),
         invalidatesTags: ['notifications'],
@@ -79,7 +79,7 @@ const injectedRtkApi = api
         NotificationsDeleteDeviceV2ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v2/chains/${queryArg.chainId}/notifications/devices/${queryArg.deviceUuid}`,
+          url: `/v2/chains/${encodeURIComponent(String(queryArg.chainId))}/notifications/devices/${encodeURIComponent(String(queryArg.deviceUuid))}`,
           method: 'DELETE',
         }),
         invalidatesTags: ['notifications'],

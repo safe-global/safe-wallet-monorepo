@@ -11,7 +11,7 @@ const injectedRtkApi = api
         DataDecodedGetDataDecodedV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/data-decoder`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/data-decoder`,
           method: 'POST',
           body: queryArg.transactionDataDto,
         }),

@@ -8,7 +8,7 @@ import {
   POLICY_GUARD_CONFIGURATION_ABI,
 } from '@safe-global/utils/services/policy-guard/policyGuardAbi'
 import type { PolicyConfiguration, SetupCallDescription } from '../types'
-import { isPolicyGuardOnChain } from './policyEngineDeployments'
+import { isPolicyGuardOnChain } from '@safe-global/utils/services/policy-guard/policyGuardDeployments'
 
 const policyGuardInterface = new Interface(POLICY_GUARD_CONFIGURATION_ABI)
 

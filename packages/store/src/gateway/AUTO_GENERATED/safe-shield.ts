@@ -11,7 +11,7 @@ const injectedRtkApi = api
         SpaceSafeShieldAnalyzeRecipientV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/chains/${queryArg.chainId}/security/${queryArg.safeAddress}/recipient/${queryArg.recipientAddress}`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/chains/${encodeURIComponent(String(queryArg.chainId))}/security/${encodeURIComponent(String(queryArg.safeAddress))}/recipient/${encodeURIComponent(String(queryArg.recipientAddress))}`,
         }),
         providesTags: ['safe-shield'],
       }),
@@ -20,7 +20,7 @@ const injectedRtkApi = api
         SpaceSafeShieldAnalyzeCounterpartyV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/spaces/${queryArg.spaceId}/chains/${queryArg.chainId}/security/${queryArg.safeAddress}/counterparty-analysis`,
+          url: `/v1/spaces/${encodeURIComponent(String(queryArg.spaceId))}/chains/${encodeURIComponent(String(queryArg.chainId))}/security/${encodeURIComponent(String(queryArg.safeAddress))}/counterparty-analysis`,
           method: 'POST',
           body: queryArg.counterpartyAnalysisRequestDto,
         }),
@@ -31,7 +31,7 @@ const injectedRtkApi = api
         SafeShieldAnalyzeRecipientV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/security/${queryArg.safeAddress}/recipient/${queryArg.recipientAddress}`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/security/${encodeURIComponent(String(queryArg.safeAddress))}/recipient/${encodeURIComponent(String(queryArg.recipientAddress))}`,
         }),
         providesTags: ['safe-shield'],
       }),
@@ -40,7 +40,7 @@ const injectedRtkApi = api
         SafeShieldAnalyzeCounterpartyV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/security/${queryArg.safeAddress}/counterparty-analysis`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/security/${encodeURIComponent(String(queryArg.safeAddress))}/counterparty-analysis`,
           method: 'POST',
           body: queryArg.counterpartyAnalysisRequestDto,
         }),
@@ -48,7 +48,7 @@ const injectedRtkApi = api
       }),
       safeShieldAnalyzeThreatV1: build.mutation<SafeShieldAnalyzeThreatV1ApiResponse, SafeShieldAnalyzeThreatV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/security/${queryArg.safeAddress}/threat-analysis`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/security/${encodeURIComponent(String(queryArg.safeAddress))}/threat-analysis`,
           method: 'POST',
           body: queryArg.threatAnalysisRequestDto,
         }),
@@ -59,7 +59,7 @@ const injectedRtkApi = api
         SafeShieldReportFalseResultV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/security/${queryArg.safeAddress}/report-false-result`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/security/${encodeURIComponent(String(queryArg.safeAddress))}/report-false-result`,
           method: 'POST',
           body: queryArg.reportFalseResultRequestDto,
         }),

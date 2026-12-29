@@ -3,7 +3,6 @@ import {
   getPolicyEngineAddress,
   getPolicyGuardAddress,
   getPolicyGuardDelay,
-  isPolicyGuardOnChain,
   hasPolicyGuardOnChain,
   isSafeVersionSupported,
 } from '../policyEngineDeployments'
@@ -13,7 +12,6 @@ const CHAINS_WITH_POLICY_ENGINE = ['1', '10', '56', '100', '137', '143', '4663',
 
 const POLICY_GUARD_DELAY_0_EXPIRY_7D = '0x35dbd75dA862777224Ce2F56403377889fc848ce'
 const POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN = '0xf72B9e66c1d76B30D1bAc9d06254125467DAD488'
-const POLICY_GUARD_DELAY_5MIN_EXPIRY_7D = '0x670AD3afc0D4349070C5047B1Ac127BFa1Ee961B'
 const POLICY_GUARD_DELAY_10MIN_EXPIRY_7D = '0x7768b510C8550E35DB85410842F9C85A8C88d97c'
 const POLICY_GUARD_DELAY_1D_EXPIRY_7D = '0x6A268B120F2A59aD8FbBcB640BA400Fc6b586C36'
 
@@ -48,30 +46,7 @@ describe('policyEngineDeployments', () => {
   })
 })
 
-describe('isPolicyGuardOnChain', () => {
-  it('accepts the guard of any delay deployed on the chain, in any casing', () => {
-    expect(isPolicyGuardOnChain('11155111', POLICY_GUARD_DELAY_10MIN_EXPIRY_7D)).toBe(true)
-    expect(isPolicyGuardOnChain('11155111', POLICY_GUARD_DELAY_5MIN_EXPIRY_7D.toLowerCase())).toBe(true)
-  })
-
-  it('rejects a guard on a chain it is not deployed on', () => {
-    expect(isPolicyGuardOnChain('84532', POLICY_GUARD_DELAY_10MIN_EXPIRY_7D)).toBe(false)
-  })
-
-  it('rejects other addresses and missing ones', () => {
-    expect(isPolicyGuardOnChain('11155111', '0x0000000000000000000000000000000000000001')).toBe(false)
-    expect(isPolicyGuardOnChain('11155111', undefined)).toBe(false)
-    expect(isPolicyGuardOnChain('11155111', null)).toBe(false)
-  })
-
-  it.each(CHAINS_WITH_POLICY_ENGINE)(
-    'accepts the audited one-minute guard with a five-minute expiry on chain %s',
-    (chainId) => {
-      expect(isPolicyGuardOnChain(chainId, POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)).toBe(true)
-      expect(getPolicyGuardDelay(chainId, POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN.toLowerCase())).toBe(60)
-    },
-  )
-
+describe('hasPolicyGuardOnChain', () => {
   it('has a guard on chains with any deployment only', () => {
     expect(hasPolicyGuardOnChain('1')).toBe(true)
     expect(hasPolicyGuardOnChain('999999')).toBe(false)
@@ -122,7 +97,7 @@ describe('the policy guard of the configured delay', () => {
       networkAddresses: { '11155111': address },
       constructorArgs: { delay: '600', expiry },
     })
-    const { getPolicyGuardAddress: guardOf, isPolicyGuardOnChain: isGuard } = loadWithDelay('600', () => {
+    const { getPolicyGuardAddress: guardOf, getPolicyGuardDelay: delayOf } = loadWithDelay('600', () => {
       jest.doMock('@safe-global/safe-modules-deployments', () => ({
         getSafePolicyGuardDeployments: () => [
           guardWithExpiry(SHORT_EXPIRY_GUARD, '300'),
@@ -132,11 +107,18 @@ describe('the policy guard of the configured delay', () => {
     })
 
     expect(guardOf('11155111')).toBeUndefined()
-    expect(isGuard('11155111', SHORT_EXPIRY_GUARD)).toBe(true)
+    expect(delayOf('11155111', SHORT_EXPIRY_GUARD)).toBe(600)
   })
 })
 
 describe('getPolicyGuardDelay', () => {
+  it.each(CHAINS_WITH_POLICY_ENGINE)(
+    'should return 60 seconds for the audited one-minute guard on chain %s',
+    (chainId) => {
+      expect(getPolicyGuardDelay(chainId, POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN.toLowerCase())).toBe(60)
+    },
+  )
+
   it.each([
     [POLICY_GUARD_DELAY_0_EXPIRY_7D, 0],
     [POLICY_GUARD_DELAY_10MIN_EXPIRY_7D.toLowerCase(), 600],

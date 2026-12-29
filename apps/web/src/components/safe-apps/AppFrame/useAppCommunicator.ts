@@ -2,6 +2,7 @@ import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERAT
 import type { MutableRefObject } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { getAddress } from 'ethers'
+import { isFiatCode, isGatewayTxId, isMessageHash, isSafeTxHash } from '@safe-global/utils/utils/gatewayParams'
 import type { SafeApp as SafeAppData } from '@safe-global/store/gateway/AUTO_GENERATED/safe-apps'
 import type { Chain as WebCoreChain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import type {
@@ -150,6 +151,11 @@ const useAppCommunicator = (
     communicator?.on(Methods.getTxBySafeTxHash, (msg) => {
       const { safeTxHash } = msg.data.params as GetTxBySafeTxHashParams
 
+      // Apps may also pass the `txId` of a transaction they got from the gateway
+      if (!isSafeTxHash(safeTxHash) && !isGatewayTxId(safeTxHash)) {
+        throw new Error('Invalid safeTxHash')
+      }
+
       return handlers.onGetTxBySafeTxHash(safeTxHash)
     })
 
@@ -159,6 +165,10 @@ const useAppCommunicator = (
 
     communicator?.on(Methods.getSafeBalances, (msg) => {
       const { currency = 'usd' } = msg.data.params as GetBalanceParams
+
+      if (!isFiatCode(currency)) {
+        throw new Error('Invalid currency')
+      }
 
       return handlers.onGetSafeBalances(currency)
     })
@@ -203,7 +213,13 @@ const useAppCommunicator = (
     })
 
     communicator?.on(Methods.getOffChainSignature, (msg) => {
-      return handlers.onGetOffChainSignature(msg.data.params as string)
+      const messageHash = msg.data.params as string
+
+      if (!isMessageHash(messageHash)) {
+        throw new Error('Invalid message hash')
+      }
+
+      return handlers.onGetOffChainSignature(messageHash)
     })
 
     communicator?.on(Methods.signTypedMessage, (msg) => {

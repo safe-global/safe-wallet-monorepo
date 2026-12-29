@@ -7,7 +7,9 @@ const injectedRtkApi = api
   .injectEndpoints({
     endpoints: (build) => ({
       messagesGetMessageByHashV1: build.query<MessagesGetMessageByHashV1ApiResponse, MessagesGetMessageByHashV1ApiArg>({
-        query: (queryArg) => ({ url: `/v1/chains/${queryArg.chainId}/messages/${queryArg.messageHash}` }),
+        query: (queryArg) => ({
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/messages/${encodeURIComponent(String(queryArg.messageHash))}`,
+        }),
         providesTags: ['messages'],
       }),
       messagesGetMessagesBySafeV1: build.query<
@@ -15,7 +17,7 @@ const injectedRtkApi = api
         MessagesGetMessagesBySafeV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/safes/${queryArg.safeAddress}/messages`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/safes/${encodeURIComponent(String(queryArg.safeAddress))}/messages`,
           params: {
             cursor: queryArg.cursor,
           },
@@ -24,7 +26,7 @@ const injectedRtkApi = api
       }),
       messagesCreateMessageV1: build.mutation<MessagesCreateMessageV1ApiResponse, MessagesCreateMessageV1ApiArg>({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/safes/${queryArg.safeAddress}/messages`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/safes/${encodeURIComponent(String(queryArg.safeAddress))}/messages`,
           method: 'POST',
           body: queryArg.createMessageDto,
         }),
@@ -35,7 +37,7 @@ const injectedRtkApi = api
         MessagesUpdateMessageSignatureV1ApiArg
       >({
         query: (queryArg) => ({
-          url: `/v1/chains/${queryArg.chainId}/messages/${queryArg.messageHash}/signatures`,
+          url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/messages/${encodeURIComponent(String(queryArg.messageHash))}/signatures`,
           method: 'POST',
           body: queryArg.updateMessageSignatureDto,
         }),

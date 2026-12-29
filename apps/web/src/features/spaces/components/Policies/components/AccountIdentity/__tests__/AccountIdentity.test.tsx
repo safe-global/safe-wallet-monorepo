@@ -58,6 +58,21 @@ describe('AccountIdentity', () => {
     expect(screen.getByRole('link', { name: '0x8675...a19b' })).toHaveAttribute('href', '/settings/setup')
   })
 
+  it('opens a link to a page of the app in the same tab', () => {
+    render(<AccountIdentity address={ADDRESS} href="/settings/setup" />)
+
+    expect(screen.getByRole('link')).not.toHaveAttribute('target')
+  })
+
+  it('opens a link to an external site in a new tab', () => {
+    render(<AccountIdentity address={ADDRESS} href={`https://sepolia.etherscan.io/address/${ADDRESS}`} />)
+
+    const link = screen.getByRole('link', { name: '0x8675...a19b' })
+    expect(link).toHaveAttribute('href', `https://sepolia.etherscan.io/address/${ADDRESS}`)
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noreferrer noopener')
+  })
+
   it('renders no link without an href', () => {
     render(<AccountIdentity address={ADDRESS} name="Ops" />)
 

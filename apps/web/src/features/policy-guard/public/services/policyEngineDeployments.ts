@@ -6,9 +6,11 @@ import {
   getERC20TransferPolicyDeployment,
   getMultiSendPolicyDeployment,
   getNativeTransferPolicyDeployment,
-  getSafePolicyGuardDeployments,
 } from '@safe-global/safe-modules-deployments'
-import { sameAddress } from '@safe-global/utils/utils/addresses'
+import {
+  findPolicyGuardOnChain,
+  getPolicyGuardsOnChain,
+} from '@safe-global/utils/services/policy-guard/policyGuardDeployments'
 import {
   MIN_POLICY_GUARD_SAFE_VERSION,
   POLICY_GUARD_DELAY_SECONDS,
@@ -32,17 +34,6 @@ const POLICY_DEPLOYMENTS: Record<Exclude<PolicyEngineContract, 'SafePolicyGuard'
   MultiSendPolicy: getMultiSendPolicyDeployment,
 }
 
-type PolicyGuard = { address: string; delay: number }
-
-const getPolicyGuardsOnChain = (chainId: string): PolicyGuard[] =>
-  getSafePolicyGuardDeployments({ network: chainId, released: true }).map(({ networkAddresses, constructorArgs }) => ({
-    address: networkAddresses[chainId],
-    delay: Number(constructorArgs?.delay),
-  }))
-
-const findPolicyGuardOnChain = (chainId: string, address?: string | null): PolicyGuard | undefined =>
-  getPolicyGuardsOnChain(chainId).find((guard) => sameAddress(guard.address, address ?? undefined))
-
 export const getPolicyGuardAddress = (chainId: string): string | undefined => {
   const guards = getPolicyGuardsOnChain(chainId).filter(({ delay }) => delay === POLICY_GUARD_DELAY_SECONDS)
   // Guards that share a delay differ in expiry, so the allowlist stays unavailable rather than installing either
@@ -53,9 +44,6 @@ export const getPolicyEngineAddress = (chainId: string, contract: PolicyEngineCo
   contract === 'SafePolicyGuard'
     ? getPolicyGuardAddress(chainId)
     : POLICY_DEPLOYMENTS[contract]({ network: chainId, released: true })?.networkAddresses[chainId]
-
-export const isPolicyGuardOnChain = (chainId: string, address?: string | null): boolean =>
-  !!findPolicyGuardOnChain(chainId, address)
 
 export const getPolicyGuardDelay = (chainId: string, address?: string | null): number | undefined =>
   findPolicyGuardOnChain(chainId, address)?.delay

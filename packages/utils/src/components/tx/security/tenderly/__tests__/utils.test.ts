@@ -13,7 +13,7 @@ import {
 } from '../utils'
 import { ImplementationVersionState } from '@safe-global/store/gateway/types'
 import type { SafeTransaction, SafeSignature } from '@safe-global/types-kit'
-import type { SingleTransactionSimulationParams } from '../utils'
+import type { MultiSendTransactionSimulationParams, SingleTransactionSimulationParams } from '../utils'
 import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
@@ -21,6 +21,10 @@ import { EthSafeSignature } from '@safe-global/protocol-kit'
 import { FETCH_STATUS, type TenderlySimulation } from '../types'
 import type { UseSimulationReturn } from '../useSimulation'
 import { TENDERLY_ORG_NAME, TENDERLY_PROJECT_NAME } from '@safe-global/utils/config/constants'
+
+const SEPOLIA_CHAIN_ID = '11155111'
+const CHAIN_WITHOUT_POLICY_GUARD = '84532'
+const POLICY_GUARD = '0xf72B9e66c1d76B30D1bAc9d06254125467DAD488'
 
 describe('getStateOverwrites', () => {
   const mockOwners = [faker.finance.ethereumAddress(), faker.finance.ethereumAddress(), faker.finance.ethereumAddress()]
@@ -118,6 +122,57 @@ describe('getStateOverwrites', () => {
     const result = getStateOverwrites(params)
     expect(result).toEqual({
       [GUARD_STORAGE_POSITION]: toBeHex(ZERO_ADDRESS, 32),
+    })
+  })
+
+  it('keeps the policy guard on the Safe', () => {
+    const params: SingleTransactionSimulationParams = {
+      safe: { ...mockSafe, chainId: SEPOLIA_CHAIN_ID, guard: { value: POLICY_GUARD } },
+      executionOwner: mockOwners[1],
+      transactions: mockTransaction,
+    }
+
+    const result = getStateOverwrites(params)
+
+    expect(result).toEqual({})
+  })
+
+  it('keeps the policy guard on the Safe when several transactions run in one batch', () => {
+    const params: MultiSendTransactionSimulationParams = {
+      safe: { ...mockSafe, chainId: SEPOLIA_CHAIN_ID, guard: { value: POLICY_GUARD } },
+      executionOwner: mockOwners[1],
+      transactions: [{ to: faker.finance.ethereumAddress(), value: '0', data: '0x' }],
+    }
+
+    const result = getStateOverwrites(params)
+
+    expect(result).toEqual({})
+  })
+
+  it('takes off a guard at the policy guard address when the chain has no policy guard', () => {
+    const params: SingleTransactionSimulationParams = {
+      safe: { ...mockSafe, chainId: CHAIN_WITHOUT_POLICY_GUARD, guard: { value: POLICY_GUARD } },
+      executionOwner: mockOwners[1],
+      transactions: mockTransaction,
+    }
+
+    const result = getStateOverwrites(params)
+
+    expect(result).toEqual({ [GUARD_STORAGE_POSITION]: toBeHex(ZERO_ADDRESS, 32) })
+  })
+
+  it('overwrites the threshold and the nonce but not the policy guard for a queued transaction with missing signatures', () => {
+    const params: SingleTransactionSimulationParams = {
+      safe: { ...mockSafe, chainId: SEPOLIA_CHAIN_ID, guard: { value: POLICY_GUARD }, threshold: 3 },
+      executionOwner: mockOwners[1],
+      transactions: { ...mockTransaction, data: { ...mockTransaction.data, nonce: 6 } },
+    }
+
+    const result = getStateOverwrites(params)
+
+    expect(result).toEqual({
+      [THRESHOLD_STORAGE_POSITION]: THRESHOLD_OVERWRITE,
+      [NONCE_STORAGE_POSITION]: toBeHex('0x6', 32),
     })
   })
 
