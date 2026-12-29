@@ -1,23 +1,32 @@
-import type { ExtendedSafeInfo } from '@safe-global/store/slices/SafeInfo/types'
+import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { POLLING_INTERVAL } from '@/config/constants'
-import * as useSafeInfo from '@/hooks/useSafeInfo'
-import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
-import { act, renderHook } from '@/tests/test-utils'
+import { act, fakerChecksummedAddress, renderHook } from '@/tests/test-utils'
+import type { GuardSlotsArgs } from '../../store/guardSlotsApi'
 import { useRereadAfterTransaction } from '../useRereadAfterTransaction'
 
 const SECOND = 1000
 const MINUTE = 60 * SECOND
+const GUARD_SLOTS = { txGuard: ZERO_ADDRESS, moduleGuard: ZERO_ADDRESS }
 
 const historyTag = (msAgo: number) => String(Math.floor((Date.now() - msAgo) / SECOND))
 
-const openSafe = (safe: ExtendedSafeInfo) =>
-  jest.spyOn(useSafeInfo, 'default').mockReturnValue({
-    safe,
-    safeAddress: safe.address.value,
-    safeLoaded: true,
-    safeLoading: false,
-    safeError: undefined,
-  })
+const buildArgs = (overrides: Partial<GuardSlotsArgs>): GuardSlotsArgs => ({
+  chainId: '1',
+  safeAddress: fakerChecksummedAddress(),
+  txHistoryTag: historyTag(10 * SECOND),
+  ...overrides,
+})
+
+type Read = { currentData?: typeof GUARD_SLOTS; error?: Error }
+
+const setup = (initialArgs: GuardSlotsArgs, initialRead: Read = { currentData: GUARD_SLOTS }) => {
+  const refetch = jest.fn()
+  const { rerender } = renderHook(
+    ({ args, read }: { args: GuardSlotsArgs; read: Read }) => useRereadAfterTransaction(args, { ...read, refetch }),
+    { initialProps: { args: initialArgs, read: initialRead } },
+  )
+  return { refetch, rerender }
+}
 
 const waitPollingIntervals = (count: number) => {
   for (let i = 0; i < count; i++) {
@@ -26,20 +35,11 @@ const waitPollingIntervals = (count: number) => {
 }
 
 describe('useRereadAfterTransaction', () => {
-  beforeEach(() => {
-    jest.restoreAllMocks()
-    jest.useFakeTimers({ advanceTimers: false })
-  })
+  beforeEach(() => jest.useFakeTimers({ advanceTimers: false }))
 
-  it('should, when the last transaction is recent, read again exactly once', () => {
-    const refetch = jest.fn()
-    openSafe(
-      extendedSafeInfoBuilder()
-        .with({ txHistoryTag: historyTag(10 * SECOND) })
-        .build(),
-    )
+  it('should, when the last transaction is four minutes old, read again exactly once', () => {
+    const { refetch } = setup(buildArgs({ txHistoryTag: historyTag(4 * MINUTE) }))
 
-    renderHook(() => useRereadAfterTransaction(true, refetch))
     waitPollingIntervals(3)
 
     expect(refetch).toHaveBeenCalledTimes(1)
@@ -47,42 +47,44 @@ describe('useRereadAfterTransaction', () => {
 
   it.each([
     ['is older than five minutes', () => historyTag(6 * MINUTE)],
-    ['does not exist', () => null],
+    ['does not exist', () => ''],
   ])('should, when the last transaction %s, not read again', (_, getTxHistoryTag) => {
-    const refetch = jest.fn()
-    openSafe(extendedSafeInfoBuilder().with({ txHistoryTag: getTxHistoryTag() }).build())
+    const { refetch } = setup(buildArgs({ txHistoryTag: getTxHistoryTag() }))
 
-    renderHook(() => useRereadAfterTransaction(true, refetch))
     waitPollingIntervals(3)
 
     expect(refetch).not.toHaveBeenCalled()
   })
 
-  it('should, when another transaction executes, read again for that one too', () => {
-    const refetch = jest.fn()
-    const safe = extendedSafeInfoBuilder()
-      .with({ txHistoryTag: historyTag(10 * SECOND) })
-      .build()
-    openSafe(safe)
-    const { rerender } = renderHook(() => useRereadAfterTransaction(true, refetch))
+  it.each([
+    ['another transaction executes', () => ({ txHistoryTag: historyTag(0) })],
+    ['the user opens the same Safe on another chain', () => ({ chainId: '137' })],
+    ['the user changes the custom RPC', () => ({ customRpc: 'https://custom.rpc' })],
+  ])('should, when %s, read again for that too', (_, getChange) => {
+    const args = buildArgs({})
+    const { refetch, rerender } = setup(args)
     waitPollingIntervals(2)
 
-    openSafe({ ...safe, txHistoryTag: historyTag(0) })
-    rerender()
+    rerender({ args: { ...args, ...getChange() }, read: { currentData: GUARD_SLOTS } })
     waitPollingIntervals(2)
 
     expect(refetch).toHaveBeenCalledTimes(2)
   })
 
-  it('should, when the first read has no result, not read again', () => {
-    const refetch = jest.fn()
-    openSafe(
-      extendedSafeInfoBuilder()
-        .with({ txHistoryTag: historyTag(10 * SECOND) })
-        .build(),
-    )
+  it('should, when the second read fails, try again at most twice', () => {
+    const args = buildArgs({})
+    const { refetch, rerender } = setup(args)
+    waitPollingIntervals(1)
 
-    renderHook(() => useRereadAfterTransaction(false, refetch))
+    rerender({ args, read: { currentData: GUARD_SLOTS, error: new Error('The RPC did not answer') } })
+    waitPollingIntervals(5)
+
+    expect(refetch).toHaveBeenCalledTimes(3)
+  })
+
+  it('should, when the first read has no result, not read again', () => {
+    const { refetch } = setup(buildArgs({}), {})
+
     waitPollingIntervals(3)
 
     expect(refetch).not.toHaveBeenCalled()

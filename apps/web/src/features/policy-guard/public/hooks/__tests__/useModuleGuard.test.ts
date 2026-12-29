@@ -218,6 +218,30 @@ describe('useModuleGuard', () => {
     expect(query).toHaveBeenCalledWith(skipToken)
   })
 
+  it('should, when the Safe has a version below 1.5.0 and a recent transaction, not read again', () => {
+    jest.useFakeTimers({ advanceTimers: false })
+    const now = String(Math.floor(Date.now() / 1000))
+    const safe = extendedSafeInfoBuilder().with({ version: '1.4.1', txHistoryTag: now }).build()
+    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+      safe,
+      safeAddress: safe.address.value,
+      safeLoaded: true,
+      safeLoading: false,
+      safeError: undefined,
+    })
+    const refetch = jest.fn()
+    jest.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
+      currentData: undefined,
+      isFetching: false,
+      refetch,
+    } as unknown as GuardSlotsQuery)
+    renderHook(() => useModuleGuard())
+
+    act(() => jest.advanceTimersByTime(POLLING_INTERVAL))
+
+    expect(refetch).not.toHaveBeenCalled()
+  })
+
   it('should, when the Safe is not loaded, skip the read and report no support', () => {
     const safe = extendedSafeInfoBuilder().with({ version: '1.5.0' }).build()
     jest.spyOn(useSafeInfo, 'default').mockReturnValue({
