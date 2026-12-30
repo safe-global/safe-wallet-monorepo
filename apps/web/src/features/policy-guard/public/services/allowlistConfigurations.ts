@@ -13,7 +13,7 @@ import {
   ZERO_ADDRESS_RECIPIENT_ERROR,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import type { AllowlistRule, PolicyConfiguration } from '../types'
-import { AllowlistError } from './AllowlistError'
+import { AllowlistError, AllowlistTooLargeError } from './AllowlistError'
 import { SAFE_SETTER_SELECTORS } from './guardExit'
 import { getAllowlistPairKeys, pairKey } from './allowlistPairs'
 import { getPolicyEngineAddress, type PolicyEngineContract } from './policyEngineDeployments'
@@ -106,7 +106,7 @@ export const buildAllowlistRemovalConfigurations = ({
   const configurations = [...removals, ...guardExitConfigurations(safeAddress, requirePolicy(chainId, 'AllowPolicy'))]
 
   if (configurations.length > MAX_POLICY_CONFIGURATIONS) {
-    throw new AllowlistError(TOO_MANY_CONFIGURATIONS_ERROR)
+    throw new AllowlistTooLargeError(TOO_MANY_CONFIGURATIONS_ERROR)
   }
 
   return configurations
@@ -146,7 +146,7 @@ export const buildAllowlistConfigurations = (chainId: string, rules: AllowlistRu
   })
 
   if (configurations.length > MAX_POLICY_CONFIGURATIONS) {
-    throw new AllowlistError(TOO_MANY_CONFIGURATIONS_ERROR)
+    throw new AllowlistTooLargeError(TOO_MANY_CONFIGURATIONS_ERROR)
   }
 
   return configurations
@@ -236,7 +236,7 @@ export const buildAllowlistChangeConfigurations = (
   const configurations = [...erc20Changes, ...tokenRemovals, ...nativeAdds, ...nativeRemovals]
 
   if (configurations.length > MAX_POLICY_CONFIGURATIONS) {
-    throw new AllowlistError(TOO_MANY_CONFIGURATIONS_ERROR)
+    throw new AllowlistTooLargeError(TOO_MANY_CONFIGURATIONS_ERROR)
   }
 
   return configurations

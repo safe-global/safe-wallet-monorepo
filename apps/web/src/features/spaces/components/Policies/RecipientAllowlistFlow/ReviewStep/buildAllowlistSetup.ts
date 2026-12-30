@@ -6,38 +6,46 @@ import {
   RECIPIENT_IS_SAFE_ERROR,
   REMOVAL_TOO_LARGE_ERROR,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
-import type { AllowlistRule, AllowlistSetup, PolicyGuardState } from '@/features/policy-guard/public/types'
-import { AllowlistError } from '@/features/policy-guard/public/services/AllowlistError'
+import type {
+  AllowlistRule,
+  AllowlistSetup,
+  PolicyConfiguration,
+  PolicyGuardState,
+} from '@/features/policy-guard/public/types'
+import { AllowlistError, AllowlistTooLargeError } from '@/features/policy-guard/public/services/AllowlistError'
 import {
   buildAllowlistChangeConfigurations,
   buildAllowlistConfigurations,
   clearGuardExitConfigurations,
 } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import { isAllowlistRemovable } from '@/features/policy-guard/public/services/allowlistLimits'
-import { createAllowlistSetupTxs } from '@/features/policy-guard/public/services/createAllowlistSetupTxs'
+import {
+  createAllowlistSetupTxs,
+  getInstalledConfigurations,
+} from '@/features/policy-guard/public/services/createAllowlistSetupTxs'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 
-export type AllowlistSetupInput = {
+export type AllowlistChangeInput = {
   chainId: string
   safeAddress: string
   guardState: PolicyGuardState
   rules: AllowlistRule[]
   /** Only for an edit: the rules in force, each token with its own recipients, and the guard that holds them. */
   edit?: { rulesInForce: AllowlistRule[]; guardAddress?: string }
+}
+
+export type AllowlistSetupInput = AllowlistChangeInput & {
   currentFallbackHandler?: string
   heldRoots: string[]
 }
 
-/** Throws the error to show when the allowlist cannot be set up. */
-export const buildAllowlistSetup = ({
+const buildCheckedConfigurations = ({
   chainId,
   safeAddress,
   guardState,
   rules,
   edit,
-  currentFallbackHandler,
-  heldRoots,
-}: AllowlistSetupInput): AllowlistSetup => {
+}: AllowlistChangeInput): { guardAddress: string; configurations: PolicyConfiguration[] } => {
   // A rule to the Safe itself would replace the rule that lets the signers reject a transaction
   if (rules.some(({ recipients }) => recipients.some((recipient) => sameAddress(recipient, safeAddress)))) {
     throw new AllowlistError(RECIPIENT_IS_SAFE_ERROR)
@@ -63,7 +71,31 @@ export const buildAllowlistSetup = ({
     throw new AllowlistError(EMPTY_ALLOWLIST_ERROR)
   }
 
-  const setup = createAllowlistSetupTxs({
+  getInstalledConfigurations({ chainId, safeAddress, guardState, configurations })
+  if (!isAllowlistRemovable(rules)) {
+    throw new AllowlistTooLargeError(REMOVAL_TOO_LARGE_ERROR)
+  }
+  return { guardAddress, configurations }
+}
+
+/** Why the allowlist is too large to be set up. The review reports every other error. */
+export const getAllowlistSizeError = (input: AllowlistChangeInput): string | undefined => {
+  try {
+    buildCheckedConfigurations(input)
+  } catch (error) {
+    return error instanceof AllowlistTooLargeError ? error.message : undefined
+  }
+}
+
+/** Throws the error to show when the allowlist cannot be set up. */
+export const buildAllowlistSetup = ({
+  currentFallbackHandler,
+  heldRoots,
+  ...change
+}: AllowlistSetupInput): AllowlistSetup => {
+  const { chainId, safeAddress, guardState } = change
+  const { guardAddress, configurations } = buildCheckedConfigurations(change)
+  return createAllowlistSetupTxs({
     chainId,
     safeAddress,
     guardAddress,
@@ -72,8 +104,4 @@ export const buildAllowlistSetup = ({
     currentFallbackHandler,
     heldRoots,
   })
-  if (!isAllowlistRemovable(rules)) {
-    throw new AllowlistError(REMOVAL_TOO_LARGE_ERROR)
-  }
-  return setup
 }

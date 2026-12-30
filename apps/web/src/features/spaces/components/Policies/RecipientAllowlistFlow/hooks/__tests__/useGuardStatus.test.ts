@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker'
-import { renderHook } from '@/tests/test-utils'
+import { fakerChecksummedAddress, renderHook } from '@/tests/test-utils'
 import { usePolicyGuard } from '@/features/policy-guard/public/hooks/usePolicyGuard'
 import type { UsePolicyGuardResult } from '@/features/policy-guard/public/hooks/usePolicyGuard'
 import { useGuardStatus } from '../useGuardStatus'
@@ -45,6 +45,15 @@ describe('useGuardStatus', () => {
       status: 'unknown',
       foreignGuards: [{ slot: 'module', address: TARGET.safeAddress }],
     })
+  })
+
+  it('returns the state read from the chain with the guard address', () => {
+    const state = { status: 'known' as const, guardAddress: fakerChecksummedAddress() }
+    read({ state })
+
+    const { result } = renderHook(() => useGuardStatus(TARGET))
+
+    expect(result.current.guardState).toEqual(state)
   })
 
   it('reports a failed read, with a retry that re-reads', () => {

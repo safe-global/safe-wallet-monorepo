@@ -285,6 +285,17 @@ describe('SearchPicker', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })
 
+  it('should, when it is enabled again after it was disabled with an open list, keep the list closed', async () => {
+    const { user, rerender } = renderWithUserEvent(<Picker />)
+    await user.click(field())
+
+    rerender(<Picker disabled />)
+    rerender(<Picker />)
+
+    expect(field()).toBeEnabled()
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
   it('should, when it picks a single item, list the items without checkboxes', async () => {
     const { user } = renderWithUserEvent(<Picker multiple={false} />)
 

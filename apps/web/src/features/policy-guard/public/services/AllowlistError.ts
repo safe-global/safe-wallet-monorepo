@@ -6,3 +6,5 @@ export class AllowlistError extends UserFacingError {
     this.name = 'AllowlistError'
   }
 }
+
+export class AllowlistTooLargeError extends AllowlistError {}
