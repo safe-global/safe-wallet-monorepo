@@ -63,7 +63,7 @@ async function runBiome(args) {
 
 const runReport = async (...args) => parseReport(await runBiome(['--reporter=json', '--max-diagnostics=none', ...args]))
 
-/** Biome reads only the first overload of React's `act()`, and rejects an optional call that returns a promise. */
+/** Biome misreads `act()` and optional calls, so every `await` of one is accepted, also one that returns a plain value. */
 function isFalseAwaitReport({ location }) {
   const { line, column } = location.start
   const lines = readFileSync(location.path, 'utf-8').split('\n')
