@@ -303,7 +303,7 @@ export const VariantCounterfactualSafe: Story = {
       <SafeSidebarVariant
         workspaceHeader={{ variant: 'addToWorkspace' }}
         mainNavItems={variantMainNavItems}
-        defiGroup={{ label: 'Defi', items: [] }}
+        defiGroup={{ label: 'DeFi', items: [] }}
       />
     </VariantLayout>
   ),

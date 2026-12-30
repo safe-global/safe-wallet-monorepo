@@ -49,7 +49,7 @@ export const SidebarTopBar = (): ReactElement => {
         data-testid="logo-container"
         className={cn(
           'absolute z-10 top-1/2 -translate-y-1/2',
-          (showHomeLabel || isCollapsed) && 'shadow-xs',
+          isCollapsed && 'shadow-xs',
           showHomeLabel
             ? 'left-0'
             : isCollapsed

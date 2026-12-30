@@ -23,8 +23,8 @@ export const Pulse = ({ className }: { className: string }): ReactElement => (
 
 const NavRow = (): ReactElement => (
   <SidebarMenuItem>
-    <div className="relative flex h-9 min-h-9 w-full items-center rounded-md p-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-2">
-      <div className="flex w-full items-center gap-3 group-data-[collapsible=icon]:hidden">
+    <div className="relative flex h-8 min-h-8 w-full items-center rounded-md p-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-2">
+      <div className="flex w-full items-center gap-2 group-data-[collapsible=icon]:hidden">
         <Pulse className="size-4 shrink-0 rounded-md" />
         <Pulse className="h-4 min-h-4 flex-1 rounded-md" />
       </div>

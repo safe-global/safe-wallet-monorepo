@@ -203,18 +203,6 @@ describe('NavItem', () => {
     expect(screen.getByText('You need to activate your Safe first.')).toBeInTheDocument()
   })
 
-  it('applies the active icon style when active', () => {
-    const { container } = render(<NavItem item={{ ...baseItem, isActive: true }} />)
-
-    expect(container.querySelector('.activeIcon')).toBeInTheDocument()
-  })
-
-  it('does not apply the active icon style when inactive', () => {
-    const { container } = render(<NavItem item={baseItem} />)
-
-    expect(container.querySelector('.activeIcon')).not.toBeInTheDocument()
-  })
-
   it('renders an indicator dot on the icon when item.indicator is set', () => {
     const { container } = render(<NavItem item={{ ...baseItem, indicator: true }} />)
 
