@@ -119,19 +119,22 @@ export function readUsdcPermission(env: JourneyEnvironment, safe: string, recipi
   })
 }
 
-/** Ends the guard's delay without moving the shared fork's clock: dates the request back to the latest block and sets the page's clock past `readyAt` */
+/** Ends the guard's delay without moving the shared fork's clock: dates the request back and sets the page's clock past `readyAt`; returns the new ready time. */
 export async function skipDelayUntil(
   env: JourneyEnvironment,
   page: Page,
   request: ConfigurationRequest,
   readyAt: number,
-): Promise<void> {
-  await readChain(env, async (provider) => {
+): Promise<number> {
+  const passedReadyAt = await readChain(env, async (provider) => {
     const latest = await provider.getBlock('latest')
     if (!latest) {
       throw new Error('The fork has no latest block')
     }
-    await setRequestReadyAt(provider, request, Math.min(readyAt, latest.timestamp))
+    const passed = Math.min(readyAt, latest.timestamp, Math.floor(Date.now() / 1000))
+    await setRequestReadyAt(provider, request, passed)
+    return passed
   })
   await page.clock.setSystemTime(new Date((readyAt + 1) * 1000))
+  return passedReadyAt
 }

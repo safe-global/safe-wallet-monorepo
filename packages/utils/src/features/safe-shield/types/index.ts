@@ -25,6 +25,7 @@ export enum StatusGroup {
   CUSTOM_CHECKS = 'CUSTOM_CHECKS', // 10
   DEADLOCK = 'DEADLOCK', // 11
   ADDRESS_POISONING = 'ADDRESS_POISONING', // 12 — client-side look-alike check against trusted anchors
+  RECIPIENT_ALLOWLIST = 'RECIPIENT_ALLOWLIST', // 13 — client-side check against the Safe's policy guard (web only)
 }
 
 export type StatusGroupType<T extends StatusGroup> = {
@@ -32,7 +33,9 @@ export type StatusGroupType<T extends StatusGroup> = {
   [StatusGroup.ADDRESS_BOOK]: RecipientStatus.KNOWN_RECIPIENT | RecipientStatus.UNKNOWN_RECIPIENT
   [StatusGroup.RECIPIENT_ACTIVITY]: RecipientStatus.LOW_ACTIVITY | CommonSharedStatus.FAILED
   [StatusGroup.RECIPIENT_INTERACTION]:
-    RecipientStatus.NEW_RECIPIENT | RecipientStatus.RECURRING_RECIPIENT | CommonSharedStatus.FAILED
+    | RecipientStatus.NEW_RECIPIENT
+    | RecipientStatus.RECURRING_RECIPIENT
+    | CommonSharedStatus.FAILED
   [StatusGroup.BRIDGE]:
     | BridgeStatus.INCOMPATIBLE_SAFE
     | BridgeStatus.MISSING_OWNERSHIP
@@ -46,7 +49,9 @@ export type StatusGroupType<T extends StatusGroup> = {
     | ContractStatus.VERIFICATION_UNAVAILABLE
     | CommonSharedStatus.FAILED
   [StatusGroup.CONTRACT_INTERACTION]:
-    ContractStatus.KNOWN_CONTRACT | ContractStatus.NEW_CONTRACT | CommonSharedStatus.FAILED
+    | ContractStatus.KNOWN_CONTRACT
+    | ContractStatus.NEW_CONTRACT
+    | CommonSharedStatus.FAILED
   [StatusGroup.DELEGATECALL]: ContractStatus.UNEXPECTED_DELEGATECALL | CommonSharedStatus.FAILED
   [StatusGroup.FALLBACK_HANDLER]: ContractStatus.UNOFFICIAL_FALLBACK_HANDLER | CommonSharedStatus.FAILED
   [StatusGroup.THREAT]:
@@ -62,8 +67,15 @@ export type StatusGroupType<T extends StatusGroup> = {
     | CommonSharedStatus.FAILED
   [StatusGroup.CUSTOM_CHECKS]: ThreatStatus.NO_THREAT | ThreatStatus.CUSTOM_CHECKS_FAILED
   [StatusGroup.DEADLOCK]:
-    DeadlockStatus.DEADLOCK_DETECTED | DeadlockStatus.NESTED_SAFE_WARNING | CommonSharedStatus.FAILED
+    | DeadlockStatus.DEADLOCK_DETECTED
+    | DeadlockStatus.NESTED_SAFE_WARNING
+    | CommonSharedStatus.FAILED
   [StatusGroup.ADDRESS_POISONING]: RecipientStatus.RESEMBLES_TRUSTED_ADDRESS
+  [StatusGroup.RECIPIENT_ALLOWLIST]:
+    | RecipientStatus.ON_ALLOWLIST
+    | RecipientStatus.NOT_ON_ALLOWLIST
+    | RecipientStatus.BLOCKED_BY_ALLOWLIST
+    | CommonSharedStatus.FAILED
 }[T]
 
 export enum RecipientStatus {
@@ -75,6 +87,10 @@ export enum RecipientStatus {
   // Client-side address-poisoning check against trusted anchors (no backend counterpart).
   // Any front- or back-end resemblance is treated as a single CRITICAL state.
   RESEMBLES_TRUSTED_ADDRESS = 'RESEMBLES_TRUSTED_ADDRESS',
+  ON_ALLOWLIST = 'ON_ALLOWLIST',
+  NOT_ON_ALLOWLIST = 'NOT_ON_ALLOWLIST',
+  // The recipient may be allowed, but the allowlist refuses the transaction for another reason
+  BLOCKED_BY_ALLOWLIST = 'BLOCKED_BY_ALLOWLIST',
 }
 
 export enum BridgeStatus {
@@ -133,7 +149,12 @@ export type SafeAnalysisResult = {
 }
 
 export type AnyStatus =
-  RecipientStatus | BridgeStatus | ContractStatus | ThreatStatus | DeadlockStatus | CommonSharedStatus
+  | RecipientStatus
+  | BridgeStatus
+  | ContractStatus
+  | ThreatStatus
+  | DeadlockStatus
+  | CommonSharedStatus
 
 export type AnalysisResult<T extends AnyStatus = AnyStatus> = {
   severity: Severity
@@ -146,6 +167,8 @@ export type AnalysisResult<T extends AnyStatus = AnyStatus> = {
     logoUrl?: string
   }[]
   error?: string
+  /** Symbols of the tokens the result is about */
+  tokens?: string
 }
 
 export type MasterCopyChangeThreatAnalysisResult = AnalysisResult<ThreatStatus.MASTERCOPY_CHANGE> & {
@@ -188,7 +211,8 @@ export type UnofficialFallbackHandlerAnalysisResult = AnalysisResult<ContractSta
 }
 
 export type FallbackHandlerAnalysisResult =
-  UnofficialFallbackHandlerAnalysisResult | AnalysisResult<CommonSharedStatus.FAILED>
+  | UnofficialFallbackHandlerAnalysisResult
+  | AnalysisResult<CommonSharedStatus.FAILED>
 
 export type GroupedAnalysisResults<G extends StatusGroup = StatusGroup> = {
   [K in Exclude<G, StatusGroup.THREAT | StatusGroup.FALLBACK_HANDLER | StatusGroup.CUSTOM_CHECKS>]?: AnalysisResult<
@@ -207,6 +231,7 @@ export type RecipientAnalysisResults = {
     | StatusGroup.RECIPIENT_INTERACTION
     | StatusGroup.BRIDGE
     | StatusGroup.ADDRESS_POISONING
+    | StatusGroup.RECIPIENT_ALLOWLIST
     | StatusGroup.COMMON
   > & {
     isSafe?: boolean

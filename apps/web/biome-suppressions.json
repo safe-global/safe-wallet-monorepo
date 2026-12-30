@@ -1372,9 +1372,6 @@
   "src/features/safe-shield/hooks/__tests__/useThreatAnalysis.test.tsx": {
     "lint/plugin/complexity": 1
   },
-  "src/features/safe-shield/hooks/useGuardPolicyChecks.ts": {
-    "lint/plugin/complexity": 2
-  },
   "src/features/safe-shield/hooks/useNestedThreatAnalysis.ts": {
     "lint/plugin/complexity": 1
   },

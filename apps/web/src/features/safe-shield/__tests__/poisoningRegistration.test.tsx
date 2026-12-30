@@ -7,6 +7,7 @@ import { StatusGroup } from '@safe-global/utils/features/safe-shield/types'
 
 const mockUseHasFeature = jest.fn(() => true)
 jest.mock('@/hooks/useChains', () => ({
+  useCurrentChain: () => undefined,
   useHasFeature: () => mockUseHasFeature(),
 }))
 
