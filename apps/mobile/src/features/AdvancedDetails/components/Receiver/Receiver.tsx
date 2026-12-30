@@ -4,7 +4,7 @@ import { Logo } from '@/src/components/Logo'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 import { Identicon } from '@/src/components/Identicon'
 import { useAppSelector } from '@/src/store/hooks'
-import { selectContactByAddress } from '@/src/store/addressBookSlice'
+import { selectContactOnActiveSafeChain } from '@/src/store/addressBookSlice'
 
 interface ReceiverProps {
   txData: TransactionDetails['txData']
@@ -13,7 +13,7 @@ interface ReceiverProps {
 export function Receiver({ txData }: ReceiverProps) {
   const { to: { value = '', name, logoUri } = {} } = txData || {}
 
-  const contact = useAppSelector(selectContactByAddress(value))
+  const contact = useAppSelector(selectContactOnActiveSafeChain(value))
 
   const content = contact?.name || name
 

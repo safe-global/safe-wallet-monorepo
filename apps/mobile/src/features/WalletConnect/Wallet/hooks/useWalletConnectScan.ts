@@ -11,14 +11,16 @@ const UNRECOGNISED_MESSAGE = 'Unrecognised QR code'
 
 export type ScanStatus = 'scanning' | 'connecting' | 'error'
 
+// `handled`: an address was recognised and routed away; `error`: recognised but rejected, shown on the lens.
+export type AddressScanOutcome = { handled: true } | { handled: false; error?: string }
+
 export const useWalletConnectScan = ({
   isActive = true,
   onAddressScanned,
 }: {
   isActive?: boolean
-  // Handles a scanned non-WalletConnect code. Returns true when it recognised and handled the code
-  // (e.g. an Ethereum address routed into the Send flow), false to fall through to the error overlay.
-  onAddressScanned?: (raw: string) => boolean
+  // Handles a scanned non-WalletConnect code (e.g. an Ethereum address routed into the Send flow).
+  onAddressScanned?: (raw: string) => AddressScanOutcome
 } = {}) => {
   const router = useRouter()
   const { permission, requestPermission, openSettings } = useCameraPermissionFlow()
@@ -141,11 +143,12 @@ export const useWalletConnectScan = ({
       }
       // Not a WalletConnect URI — give the address handler a chance before failing. It navigates
       // away when it recognises an address, so this hook just needs to avoid the error overlay.
-      if (onAddressScanned?.(raw)) {
+      const outcome = onAddressScanned?.(raw)
+      if (outcome?.handled) {
         handledRef.current = true
         return
       }
-      toError(UNRECOGNISED_MESSAGE)
+      toError(outcome?.error ?? UNRECOGNISED_MESSAGE)
     },
     [startPair, toError, status, onAddressScanned],
   )

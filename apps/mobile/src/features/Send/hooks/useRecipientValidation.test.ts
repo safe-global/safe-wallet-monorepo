@@ -109,4 +109,26 @@ describe('useRecipientValidation', () => {
     expect(result.current.state).toBe('known')
     expect(result.current.contactName).toBe('My Signer')
   })
+
+  it('names an owned Safe "My Safe" when its address book entry is saved only for another network', () => {
+    const ownedSafeAddress = generateChecksummedAddress()
+    ;(useAppSelector as unknown as jest.Mock).mockImplementation((selector) => {
+      if (selector.name?.includes('AddressBook') || selector.toString().includes('addressBook')) {
+        return {
+          contacts: {
+            [ownedSafeAddress]: { value: ownedSafeAddress, name: 'Other network name', chainIds: ['999999'] },
+          },
+        }
+      }
+      if (selector.name?.includes('Safes') || selector.toString().includes('safes')) {
+        return { [ownedSafeAddress]: { [mockActiveSafe.chainId]: {} } }
+      }
+      return {}
+    })
+
+    const { result } = renderHook(() => useRecipientValidation(ownedSafeAddress))
+
+    expect(result.current.state).toBe('known')
+    expect(result.current.contactName).toBe('My Safe')
+  })
 })

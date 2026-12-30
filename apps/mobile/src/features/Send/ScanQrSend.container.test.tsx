@@ -54,17 +54,15 @@ jest.mock('@/src/components/Camera', () => {
         </Pressable>
       </>
     ),
-    resolveScannedAddress: (raw: string) => mockResolve(raw),
     INVALID_ADDRESS_MESSAGE: 'Not a valid address',
     useCameraPermissionFlow: () => ({ permission: 'granted', requestPermission: jest.fn(), openSettings: jest.fn() }),
   }
 })
 
 const mockResolve = jest.fn()
-const mockWarn = jest.fn()
 const mockNavigate = jest.fn()
 jest.mock('./hooks/useScannedAddressToSend', () => ({
-  useScannedAddressToSend: () => ({ warnChainMismatch: mockWarn, navigateToRecipient: mockNavigate }),
+  useScannedAddressToSend: () => ({ resolveRecipient: mockResolve, navigateToRecipient: mockNavigate }),
 }))
 
 describe('ScanQrSendContainer', () => {
@@ -120,13 +118,24 @@ describe('ScanQrSendContainer', () => {
     expect(qrProps?.centerOverlay).toBeTruthy()
   })
 
-  it('warns on chain mismatch and navigates to the recipient for a valid address', () => {
-    mockResolve.mockReturnValue({ address: '0xabc', prefix: 'gno' })
+  it('navigates to the recipient for an address on the active network', () => {
+    mockResolve.mockReturnValue({ ok: true, address: '0xabc' })
     render(<ScanQrSendContainer />)
 
     act(() => qrProps?.onScan([{ value: 'gno:0xabc' }]))
 
-    expect(mockWarn).toHaveBeenCalledWith('gno')
     expect(mockNavigate).toHaveBeenCalledWith('0xabc')
+  })
+
+  it('shows the network error on the lens and does not navigate for an address on another network', () => {
+    const error = 'This address is for another network (gno). Your Safe is on Ethereum.'
+    mockResolve.mockReturnValue({ ok: false, error })
+    const { getByText } = render(<ScanQrSendContainer />)
+
+    act(() => qrProps?.onScan([{ value: 'gno:0xabc' }]))
+
+    expect(getByText(error)).toBeTruthy()
+    expect(qrProps?.isCameraActive).toBe(false)
+    expect(mockNavigate).not.toHaveBeenCalled()
   })
 })

@@ -3,6 +3,7 @@ import { Receiver } from '../Receiver'
 import { faker } from '@faker-js/faker'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { useAppSelector } from '@/src/store/hooks'
+import type { RootState } from '@/src/store'
 
 // Mock the store hooks
 jest.mock('@/src/store/hooks', () => ({
@@ -105,5 +106,18 @@ describe('Receiver', () => {
 
     // Should still render the component even without logoUri
     expect(getByText(mockContact.name)).toBeTruthy()
+  })
+
+  it('should fall back to transaction data name when the contact is saved only for another network', () => {
+    const state = {
+      activeSafe: { address: faker.finance.ethereumAddress(), chainId: '100' },
+      addressBook: { contacts: { [mockAddress]: mockContact }, selectedContact: null },
+    }
+    jest.mocked(useAppSelector).mockImplementation((selector) => selector(state as unknown as RootState))
+
+    const { getByText, queryByText } = render(<Receiver txData={createMockTxData()} />)
+
+    expect(getByText(mockTo.name)).toBeTruthy()
+    expect(queryByText(mockContact.name)).toBeNull()
   })
 })

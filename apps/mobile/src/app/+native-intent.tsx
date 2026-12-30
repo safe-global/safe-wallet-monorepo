@@ -35,12 +35,38 @@ const isNonNavigationalDeepLink = (path: string): boolean => {
   return authority === '' || authority === 'wc' || firstSegment === 'wc'
 }
 
+// Send steps after the recipient trust their params, so a link to any `token` or `amount` segment goes home.
+const sendFlowStepsAfterRecipient = new Set(['token', 'amount'])
+
+const stripQuery = (path: string): string => path.split(/[?#]/)[0]
+
+const decodeSafely = (value: string): string => {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
+const opensSendFlowAfterRecipient = (path: string): boolean => {
+  const route = stripQuery(path)
+  const withoutScheme = route.includes('://') ? route.slice(route.indexOf('://') + 3) : route
+  return decodeSafely(withoutScheme)
+    .toLowerCase()
+    .split('/')
+    .some((segment) => sendFlowStepsAfterRecipient.has(segment))
+}
+
 export function redirectSystemPath({ path, initial: _initial }: { path: string; initial: boolean }) {
   try {
     if (isNonNavigationalDeepLink(path)) {
       // '' performs no navigation (expo-router skips routing on a falsy result); '/' would reset
       // the stack to the root index, breaking a flow that's mid-navigation (e.g. importing a signer).
       return ''
+    }
+    if (opensSendFlowAfterRecipient(path)) {
+      trackEvent(createProtectedRouteAttemptEvent(stripQuery(path)))
+      return '/'
     }
     const isProtectedRoute = protectedRoutes.some((route) => path.includes(route))
     if (isProtectedRoute) {
