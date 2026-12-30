@@ -72,6 +72,10 @@ vi.mock('@/features/policy-guard/public/hooks/usePolicyGuardDelay', async () => 
   ...(await vi.importActual('@/features/policy-guard/public/hooks/usePolicyGuardDelay')),
   usePolicyGuardDelay: (...args: unknown[]) => mockPolicyGuardDelay(...args),
 }))
+const mockPolicyGuardDelayRead = vi.fn()
+vi.mock('@/features/policy-guard/public/hooks/usePolicyGuardDelayRead', () => ({
+  usePolicyGuardDelayRead: (...args: unknown[]) => mockPolicyGuardDelayRead(...args),
+}))
 vi.mock('../../hooks/useRecipientAllowlistSafeAccounts', () => ({ useRecipientAllowlistSafeAccounts: vi.fn() }))
 vi.mock('../../hooks/useGuardStatus', () => ({ useGuardStatus: vi.fn() }))
 vi.mock('../../hooks/useHeldTokenAddresses')
@@ -227,6 +231,10 @@ const actionLabels = () => screen.getAllByTestId('action-item').map((item) => it
 beforeEach(() => {
   vi.clearAllMocks()
   mockGuardDelay()
+  mockPolicyGuardDelayRead.mockImplementation((_, guard?: string) => ({
+    delaySeconds: guard ? 86_400 : undefined,
+    isError: false,
+  }))
   mockOwners([WALLET, TOM, PRIYA])
   mockWallet({ address: WALLET })
   vi.spyOn(useChainsModule, 'useChain').mockReturnValue(chainBuilder().with({ chainId: SEPOLIA }).build())
@@ -403,6 +411,21 @@ describe('ReviewRecipientAllowlist', () => {
     const grids = screen.getAllByTestId('allowlist-review-recipients')
     expect(grids).toHaveLength(2)
     grids.forEach((grid) => expect(grid).toHaveClass('grid-cols-2', 'gap-x-4'))
+  })
+
+  it('should, when creating, say how long later changes wait on the guard that the setup installs', () => {
+    built({ status: 'none' })
+    renderReview()
+
+    expect(mockPolicyGuardDelayRead).toHaveBeenCalledWith(SEPOLIA, guardAddress)
+    expect(screen.getByTestId('allowlist-setup-delay')).toHaveTextContent('waits 1 day before it can be applied')
+  })
+
+  it('should, when the guard is already installed, not describe the delay of a setup', () => {
+    built({ status: 'known', guardAddress })
+    renderReview()
+
+    expect(screen.queryByTestId('allowlist-setup-delay')).not.toBeInTheDocument()
   })
 
   it('names the other owners who sign next', () => {

@@ -14,7 +14,8 @@ const ExternalLink = ({
   mode = 'link',
   className,
   ...props
-}: Omit<ComponentProps<'a'>, 'target' | 'rel'> & { noIcon?: boolean; mode?: 'button' | 'link' }): ReactElement => {
+}: Omit<ComponentProps<'a'>, 'target' | 'rel'> &
+  Pick<ComponentProps<typeof Link>, 'variant'> & { noIcon?: boolean; mode?: 'button' | 'link' }): ReactElement => {
   if (!href) {
     return <>{children}</>
   }

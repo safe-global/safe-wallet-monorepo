@@ -17,9 +17,11 @@ import {
   createRequestConfigurationTxs,
   getConfigurationRoot,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
+import * as delayRead from '@/features/policy-guard/public/hooks/usePolicyGuardDelayRead'
 import { mockChainId, mockHasFeature, mockSafeInfo } from '@/tests/mocks/hooks'
 import { server } from '@/tests/server'
 import { fakerChecksummedAddress, fireEvent, render, screen, waitFor } from '@/tests/test-utils'
+import { firstSetupCalls } from '../../mocks/firstSetupCalls'
 import PolicyGuardRules, { type PolicyGuardRulesProps } from '../index'
 import RequestedConfigurations from '../RequestedConfigurations'
 
@@ -89,6 +91,35 @@ describe('PolicyGuardRules', () => {
     mockChainId(CHAIN_ID)
     mockSafeInfo({ address: { value: SAFE } })
     mockHasFeature(true)
+  })
+
+  describe('when the transaction is a first setup', () => {
+    const firstSetup = multiSendBatchOf(
+      CHAIN_ID,
+      firstSetupCalls({ chainId: CHAIN_ID, safeAddress: SAFE, guardAddress: GUARD }),
+    )
+
+    beforeEach(() => {
+      vi.spyOn(delayRead, 'usePolicyGuardDelayRead').mockImplementation((_, guard) => ({
+        delaySeconds: guard === GUARD ? 86_400 : undefined,
+        isError: false,
+        refetch: vi.fn(),
+      }))
+    })
+
+    afterEach(() => vi.restoreAllMocks())
+
+    it('says how long later changes wait while it is queued', () => {
+      renderRules(firstSetup)
+
+      expect(screen.getByTestId('allowlist-setup-delay')).toHaveTextContent('waits 1 day before it can be applied')
+    })
+
+    it('does not say how long later changes wait once it is executed', () => {
+      renderRules(firstSetup, { isExecuted: true })
+
+      expect(screen.queryByTestId('allowlist-setup-delay')).not.toBeInTheDocument()
+    })
   })
 
   it('lists every stored rule when the transaction requests their root from a known guard', async () => {

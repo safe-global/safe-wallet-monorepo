@@ -91,6 +91,11 @@ export const REVIEW_TOKEN_LABEL = 'Token'
 export const getReviewRecipientsLabel = (count: number): string => `Allowed recipients (${count})`
 export const getNextSignersText = (names: string): string =>
   `${names} will be asked to sign next. Nothing changes until it's executed.`
+export const getSetupDelayText = (delaySeconds: number): string =>
+  delaySeconds === 0
+    ? 'After the setup, every change or removal of this allowlist can be applied immediately.'
+    : `After the setup, every change or removal of this allowlist waits ${formatPolicyChangeDelay(delaySeconds)} before it can be applied.`
+export const SETUP_DELAY_LOAD_ERROR_TEXT = 'Could not load how long later changes of this allowlist wait.'
 export const CONFIGURATION_MISMATCH_TITLE = "The rules from the server don't match this transaction"
 export const CONFIGURATION_MISMATCH_DESCRIPTION = "Don't sign it, and contact support."
 export const CONFIGURATION_UNAVAILABLE_TITLE = "The rules of this transaction can't be shown"

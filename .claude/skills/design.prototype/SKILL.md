@@ -1,6 +1,6 @@
 ---
 name: design.prototype
-description: Creates a Storybook UI prototype from a PRD-style input using existing shadcn/ui components, subtle visual tone, and a clear hierarchy. Use when the user invokes /design.prototype or asks for a prototype Storybook story.
+description: Creates a Storybook UI prototype from a PRD-style input using the existing shared and shadcn/ui components, subtle visual tone, and a clear hierarchy. Use when the user invokes /design.prototype or asks for a prototype Storybook story.
 argument-hint: '[prd-description]'
 allowed-tools:
   - Read
@@ -16,11 +16,14 @@ allowed-tools:
 
 # Design Prototype (Storybook)
 
-Create a Storybook prototype from **$ARGUMENTS** using only shadcn/ui components.
+Create a Storybook prototype from **$ARGUMENTS** using only the shared and shadcn/ui components in `packages/views`.
 
 **Goal:** besides a good design, produce a diff that is a pleasure to review. A developer should be able to skim it, see that it is only markup and touches no business logic, and approve it quickly. Keep that goal in mind at every step.
 
-**Note:** All shadcn/ui components are already installed and available at `packages/views/src/components/ui/`. Import them directly (e.g., `import { Button } from '@safe-global/views/components/ui/button'`).
+**Note:** Both sets of components are ready to import from the file that declares them:
+
+- **Shared components** in `packages/views/src/components/common/` (e.g., `import SubmitButton from '@safe-global/views/components/common/SubmitButton'`)
+- **shadcn/ui primitives** in `packages/views/src/components/ui/` (e.g., `import { Button } from '@safe-global/views/components/ui/button'`)
 
 ## Step 1: Gather Requirements
 
@@ -29,7 +32,7 @@ If missing, ask:
 - Target story name (short, Title Case)
 - Storybook port (default: 6006)
 - Desired variants (single Default or multiple states)
-- Component constraints beyond shadcn/ui
+- Component constraints beyond the shared and shadcn/ui components
 
 ## Step 2: Design Process
 
@@ -55,14 +58,17 @@ Lay the prototype out the way a developer would build the real feature, so each 
 
 **Rules**:
 
-- Use only shadcn/ui components from `packages/views/src/components/ui/`
+- Use only components from `packages/views/src/components/common/` and `packages/views/src/components/ui/`
+- Look in `components/common/` first, and use a `components/ui/` primitive only when no shared component fits. For example, use `SubmitButton`, `ActionBar` with `ActionButton`, or `IconAction` before a plain `Button`
+- For a side panel, use `Drawer` from `components/common/Drawer/Drawer` with the parts in `components/common/Drawer/components/`, not `components/ui/drawer` or `components/ui/sheet`
+- For a chip, use `components/ui/chip`; `components/common/Chip` is a legacy wrapper
 - No custom styling on components
 - Use layout-only Tailwind classes (`flex`, `grid`, `gap-*`, `p-*`) on wrapper `div`s
 
 **Views (sections and screen)** only turn props into markup:
 
 - Before writing new markup, look in `packages/views` for a view that already renders it, and reuse it.
-- In a view, write only markup and shadcn components, layout classes and variants, copy, `items.map(...)` over a prop, and `cond && …` or `a ? b : c` on a prop.
+- In a view, write only markup, shared and shadcn components, layout classes and variants, copy, `items.map(...)` over a prop, and `cond && …` or `a ? b : c` on a prop.
 - A view does not compute, format, sort, filter or decide anything. Pass it the finished values: `"1,250.00 USDC"`, not a number to format. Handlers only call the callback prop they were given (`onClick={onConfirm}`).
 - The only state a view may hold is what the eye sees and nothing else reads: open or closed, hovered, the selected tab (`useState`). No effects, timers, `window` or `document`.
 - Views do not import from the app (`@/…`), the store, hooks that fetch data, or analytics. The package's lint rejects them.
@@ -77,8 +83,8 @@ If the prototype truly needs to break one of these rules, it may; they are defau
 
 **Styling:**
 
-- Use shadcn variants (`variant="outline"`, `size="sm"`) and the shadcn CSS variables for colors
-- Don't add custom colors (`bg-blue-500`), override shadcn styles, or hardcode pixel values
+- Use the variants and props a component already has (`variant="outline"`, `size="sm"`) and the shadcn CSS variables for colors
+- Don't add custom colors (`bg-blue-500`), override component styles, or hardcode pixel values
 
 **Template**:
 

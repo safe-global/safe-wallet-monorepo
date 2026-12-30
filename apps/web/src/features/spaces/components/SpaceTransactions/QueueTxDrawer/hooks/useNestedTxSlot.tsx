@@ -85,7 +85,7 @@ const getNestedKind = (
 
 const OpenLink = ({ href, label }: { href: string; label: string }): ReactElement => (
   <Track {...MODALS_EVENTS.OPEN_NESTED_TX}>
-    <ExternalLink href={href} className="text-sm font-medium">
+    <ExternalLink href={href} variant="muted" className="text-sm font-medium">
       {label}
     </ExternalLink>
   </Track>
@@ -103,7 +103,7 @@ const getOpenLink = (args: {
     return undefined
   }
   const href = getNestedTxHref({ shortName: chain.shortName, childSafe, approvedHash, spaceId })
-  return <OpenLink href={href} label={approvedHash ? 'Open' : 'Open Safe'} />
+  return <OpenLink href={href} label={approvedHash ? 'View transaction' : 'Open Safe'} />
 }
 
 /** The original transaction of a nested Safe approval or execution. Call inside the transaction's SafeScope. */

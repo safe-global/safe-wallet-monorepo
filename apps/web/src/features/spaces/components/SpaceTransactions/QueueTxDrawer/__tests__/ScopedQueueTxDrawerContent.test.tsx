@@ -367,7 +367,7 @@ describe('ScopedQueueTxDrawerContent', () => {
       serveDetails(entry, approveHashHexData())
       renderContent(entry, [entry])
 
-      expect(await screen.findByRole('link', { name: /^Open$/ })).toBeVisible()
+      expect(await screen.findByRole('link', { name: /^View transaction$/ })).toBeVisible()
       expect(screen.getByRole('button', { name: /^Original transaction/ })).toHaveAttribute('aria-expanded', 'true')
     })
 
