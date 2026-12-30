@@ -262,7 +262,7 @@ const SolidityForm = ({
       {/* set up the dev tool only in dev env */}
       {!isProdEnv() && (
         <Suspense>
-          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+          {/* biome-ignore lint/suspicious/noExplicitAny: suppressed before the move to Biome */}
           <DevTool control={control as any} />
         </Suspense>
       )}

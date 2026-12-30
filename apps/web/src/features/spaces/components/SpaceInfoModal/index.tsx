@@ -137,7 +137,7 @@ const SpaceInfoModal = ({ onClose }: { onClose: () => void }) => {
       <DialogContent
         showCloseButton={false}
         padding="none"
-        // eslint-disable-next-line no-restricted-syntax -- bespoke 960px width + borderless full-bleed panel + sm:rounded-3xl (grandfathered, needs design)
+        // biome-ignore lint/plugin/designSystemClassName: bespoke 960px width + borderless full-bleed panel + sm:rounded-3xl (grandfathered, needs design)
         className="max-w-[960px] overflow-hidden border-0 sm:rounded-3xl"
       >
         {/* Mobile close — the dark panel (with its own close) is hidden on small screens */}

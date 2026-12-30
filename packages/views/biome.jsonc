@@ -1,0 +1,56 @@
+{
+  "$schema": "../../node_modules/@biomejs/biome/configuration_schema.json",
+  "root": false,
+  "extends": "//",
+  "files": {
+    "includes": ["**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}", "!**/*.stories.tsx", "!**/__mocks__"],
+  },
+  "plugins": [
+    {
+      // CommonJS can only load modules with require(), and Jest loads a .js config as CommonJS.
+      "path": "../../config/biome/plugins/no-require-imports.js",
+      "includes": ["**", "!**/*.cjs", "!**/jest.*.js"],
+    },
+    "../../config/biome/plugins/no-unescaped-entities.js",
+    {
+      "path": "../../config/biome/plugins/no-reexport.js",
+      "includes": ["src/**/*.{ts,tsx}"],
+    },
+    {
+      "path": "../../config/biome/plugins/svg-colors.js",
+      "includes": ["src/**/*.{ts,tsx}", "!**/*.test.{ts,tsx}", "!**/__tests__/**/*.{ts,tsx}"],
+    },
+    {
+      "path": "../../config/biome/plugins/design-system.js",
+      "includes": ["src/**/*.{ts,tsx}", "!**/*.test.{ts,tsx}", "!**/__tests__/**/*.{ts,tsx}"],
+    },
+  ],
+  "overrides": [
+    {
+      "includes": ["src/**/*.{ts,tsx}", "!**/*.test.{ts,tsx}", "!**/__tests__/**/*.{ts,tsx}"],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "noTailwindRawColors": "error",
+          },
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "next/image": "Use a plain <img>. Images are served unoptimized, so next/image adds nothing.",
+                },
+                "patterns": [
+                  {
+                    "group": ["@/*", "@/**", "@views/*", "@views/**", "**/apps/web*/**"],
+                    "message": "Views must not import from an app. Move what you need into @safe-global/views or pass it in as a prop.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+  ],
+}

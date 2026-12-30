@@ -27,7 +27,7 @@ const safesSlice = createSlice({
       return action.payload
     },
     removeSafe: (state, action: PayloadAction<Address>) => {
-      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+      // biome-ignore lint/nursery/noDynamicDelete: suppressed before the move to Biome
       delete state[action.payload]
     },
   },

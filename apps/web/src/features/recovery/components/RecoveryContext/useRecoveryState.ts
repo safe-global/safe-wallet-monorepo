@@ -85,6 +85,7 @@ export function useRecoveryState(delayModifiers?: Array<Delay>): AsyncResult<Rec
     return unsubscribe
   }, [safe.chainId, delayModifiers, refetch, dispatch])
 
+  // biome-ignore lint/plugin/unnecessaryDependencies: suppressed before the move to Biome
   return useAsync<RecoveryState>(
     () => {
       if (!delayModifiers || delayModifiers.length === 0 || !web3ReadOnly) {
@@ -98,7 +99,6 @@ export function useRecoveryState(delayModifiers?: Array<Delay>): AsyncResult<Rec
         chainId: safe.chainId,
       })
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [delayModifiers, counter, refetchDep, web3ReadOnly, safeAddress, safe.chainId],
     false,
   )

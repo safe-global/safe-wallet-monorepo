@@ -54,7 +54,7 @@ export const AllVariants: Story = {
               </strong>{' '}
               — width, margins, and flex/grid alignment. Spacing (gap/padding), radius, and surface
               (background/border/shadow) belong to the <code>size</code>, <code>radius</code>, and <code>variant</code>{' '}
-              props. The Card-family ESLint guard enforces this.
+              props. The Card-family lint guard enforces this.
             </p>
             <ul className="ml-4 list-disc">
               <li>

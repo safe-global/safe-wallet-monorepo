@@ -6,31 +6,26 @@
   "scripts": {
     "test": "jest",
     "test:integration": "jest --config jest.integration.config.js",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
+    "lint": "node ../../scripts/lint.mjs",
+    "lint:fix": "node ../../scripts/lint.mjs --fix",
     "type-check": "yarn run -T -B tsc --noEmit",
     "prettier": "prettier --check . --config ../../.prettierrc --ignore-path ../../.prettierignore",
     "prettier:fix": "prettier --write . --config ../../.prettierrc --ignore-path ../../.prettierignore",
     "test:coverage": "jest --coverage"
   },
   "devDependencies": {
-    "@eslint/js": "^9.18.0",
     "@faker-js/faker": "^10.5.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/jest": "^30.0.0",
     "@types/node": "^22.13.1",
-    "eslint": "^9.39.4",
-    "eslint-plugin-react": "^7.37.5",
-    "eslint-plugin-react-hooks": "^7.1.1",
     "ethers": "6.17.0",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
     "prettier": "^3.9.10",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-eslint": "^8.72.1"
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
   "dependencies": {
     "@cowprotocol/sdk-app-data": "5.3.2",

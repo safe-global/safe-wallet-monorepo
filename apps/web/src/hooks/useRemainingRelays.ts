@@ -38,6 +38,7 @@ export const useLeastRemainingRelays = (ownerAddresses: string[]): AsyncResult<R
   const { safe } = useSafeInfo()
   const [trigger] = useLazyRelayGetRelaysRemainingV1Query()
 
+  // biome-ignore lint/plugin/unnecessaryDependencies: suppressed before the move to Biome
   return useAsync(() => {
     if (!chain?.relayer?.safeCreationSponsored) {
       return
@@ -53,6 +54,5 @@ export const useLeastRemainingRelays = (ownerAddresses: string[]): AsyncResult<R
       .catch(() => {
         return { remaining: 0, limit: MAX_DAY_RELAYS }
       })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chain, ownerAddresses, safe.txHistoryTag, trigger])
 }

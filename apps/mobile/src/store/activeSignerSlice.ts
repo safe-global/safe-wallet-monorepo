@@ -26,7 +26,7 @@ const activeSignerSlice = createSlice({
     builder.addCase(removeSigner, (state, action) => {
       for (const [safeAddress, signerInfo] of Object.entries(state) as [Address, SignerInfo][]) {
         if (signerInfo.value === action.payload) {
-          // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+          // biome-ignore lint/nursery/noDynamicDelete: suppressed before the move to Biome
           delete state[safeAddress]
         }
       }

@@ -107,6 +107,7 @@ export const TenderlySimulation = ({
 
   // Once per transaction: the reset effect above clears the previous result, this one starts the next run.
   const autoRanKeyRef = useRef<string | null>(null)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the tx data; the handler reads live values
   useEffect(() => {
     if (!autoRun || !showSimulation || !safeTx) {
       return
@@ -124,7 +125,6 @@ export const TenderlySimulation = ({
     }
     autoRanKeyRef.current = key
     handleRunSimulation()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the tx data; the handler reads live values
   }, [autoRun, showSimulation, safeTx, signer?.address, safe.owners, isNestedLoading])
 
   const { mainIsSuccess, nestedIsSuccess, isSimulationSuccess, isSimulationFinished, isLoading } = getSimulationOutcome(

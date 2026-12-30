@@ -411,7 +411,7 @@ const NetworkSelector = ({
       <SelectTrigger
         variant={triggerClassName ? undefined : 'ghost'}
         className={cn(
-          // eslint-disable-next-line no-restricted-syntax -- h-full fills the header row; the `ghost` variant owns the stripped bg/border/shadow/padding
+          // biome-ignore lint/plugin/designSystemClassName: h-full fills the header row; the `ghost` variant owns the stripped bg/border/shadow/padding
           triggerClassName ?? 'h-full',
         )}
         iconWrapperClassName={compactButton ? 'text-base' : undefined}
@@ -426,7 +426,7 @@ const NetworkSelector = ({
           {/* rounded-[6px] is the popup's 12px corner less this header's 6px inset, to stay concentric. */}
           <SearchInput
             variant="surface"
-            // eslint-disable-next-line no-restricted-syntax -- the radius has to be the popup's less this field's inset; no preset can know the container it is nested in
+            // biome-ignore lint/plugin/designSystemClassName: the radius has to be the popup's less this field's inset; no preset can know the container it is nested in
             className="rounded-[6px] shadow-xs"
             placeholder="Search networks"
             aria-label="Search networks"

@@ -56,7 +56,6 @@ export const useResolvedGasToken = (
     } catch {
       return safe.nonce
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [safeAddress, safe.chainId, safe.deployed, safe.nonce, safe.txQueuedTag, safe.txHistoryTag])
 
   const probeArg =

@@ -1,6 +1,6 @@
 # Shared Config AI Contributor Guidelines
 
-Guidance for the workspaces under `config/` (`test`, `eslint`, `tsconfig`). For monorepo-wide rules, see the root [AGENTS.md](../AGENTS.md). Most rules here concern `config/test` (`@safe-global/test`), the shared test workspace that **both** `apps/web` and `apps/mobile` consume.
+Guidance for the workspaces under `config/` (`test`, `biome`, `tsconfig`). For monorepo-wide rules, see the root [AGENTS.md](../AGENTS.md). Most rules here concern `config/test` (`@safe-global/test`), the shared test workspace that **both** `apps/web` and `apps/mobile` consume.
 
 ## Verifying config/ changes
 

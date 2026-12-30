@@ -12,7 +12,7 @@ describe('the global fake clock', () => {
   it('starts the next test at the configured instant after the previous test moved the clock', () => {
     expect(Date.now() - FAKE_CLOCK_START).toBeLessThan(1_000)
 
-    // eslint-disable-next-line no-restricted-properties -- checks that the next test gets the fake clock back
+    // biome-ignore lint/nursery/noJsRestrictedProperties: checks that the next test gets the fake clock back
     jest.useRealTimers()
   })
 

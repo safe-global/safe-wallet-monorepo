@@ -1,0 +1,20 @@
+{
+  "plugins/vite-plugin-import-map-integrity.test.ts": {
+    "lint/style/noNonNullAssertion": 1
+  },
+  "plugins/vite-plugin-import-map-integrity.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/compat/next-link.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/compat/next-router.test.tsx": {
+    "lint/style/noNonNullAssertion": 13
+  },
+  "src/main.tsx": {
+    "lint/suspicious/noExplicitAny": 4
+  },
+  "vite.config.ts": {
+    "lint/plugin/maxLinesPerFunction": 1
+  }
+}

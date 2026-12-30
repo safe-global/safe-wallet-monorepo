@@ -1,4 +1,4 @@
-/* eslint-disable */
+// biome-ignore-all lint: this mock keeps the style of the module that it replaces
 // Standalone mock for react-native-reanimated in Storybook
 // Based on the official mock but self-contained
 

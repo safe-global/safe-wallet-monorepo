@@ -450,11 +450,11 @@ const AddAccounts = ({
       )}
 
       <Dialog open={isOpen} onOpenChange={(next) => !next && handleClose()}>
-        {/* eslint-disable-next-line no-restricted-syntax -- bespoke full-height dialog layout preserved from dev's #8271 redesign */}
+        {/* biome-ignore lint/plugin/designSystemClassName: bespoke full-height dialog layout preserved from dev's #8271 redesign */}
         <DialogContent className="flex max-h-[90vh] w-full max-w-[min(900px,calc(100vw-2rem))] flex-col gap-0 p-0">
           {view === 'manage' ? (
             <>
-              {/* eslint-disable-next-line no-restricted-syntax -- bespoke dialog header (back button row + divider) from dev's #8271 redesign */}
+              {/* biome-ignore lint/plugin/designSystemClassName: bespoke dialog header (back button row + divider) from dev's #8271 redesign */}
               <DialogHeader className="shrink-0 flex-row items-center gap-2 border-b border-border px-6 pb-4 pt-6">
                 <Button
                   type="button"
@@ -480,7 +480,7 @@ const AddAccounts = ({
             </>
           ) : (
             <>
-              {/* eslint-disable-next-line no-restricted-syntax -- bespoke dialog header divider/padding from dev's #8271 redesign */}
+              {/* biome-ignore lint/plugin/designSystemClassName: bespoke dialog header divider/padding from dev's #8271 redesign */}
               <DialogHeader className="shrink-0 border-b border-border px-6 pb-4 pt-6">
                 <div className="flex items-center gap-2">
                   {view === 'name' && (

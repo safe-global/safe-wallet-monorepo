@@ -18,10 +18,11 @@ export default function RecoveryDescription({ item }: { item: RecoveryQueueItem 
   // Keyed on the owner addresses, not the array: a safe-info refresh rebuilds the array.
   const ownersKey = safe.owners.map((owner) => owner.value).join(',')
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
+  // biome-ignore lint/plugin/unnecessaryDependencies: suppressed before the move to Biome
   const newSetup = useMemo(
     () => getRecoveredSafeInfo(safe, { to: args.to, value: args.value.toString(), data: args.data }),
     // We only render the threshold and owners
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [args.data, args.to, args.value, safe.threshold, ownersKey],
   )
 

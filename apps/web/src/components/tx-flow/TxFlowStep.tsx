@@ -10,9 +10,9 @@ export type TxFlowStepProps = TxFlowContextType['txLayoutProps'] & { children?: 
 export const TxFlowStep = ({ children, ...txLayoutProps }: TxFlowStepProps) => {
   const { updateTxLayoutProps } = useContext(TxFlowContext)
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   useEffect(() => {
     updateTxLayoutProps(txLayoutProps)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [txLayoutProps.subtitle, txLayoutProps.title])
 
   return <>{children}</>

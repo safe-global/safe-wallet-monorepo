@@ -58,6 +58,7 @@ export const useBuildRemoveAllowlistTransaction = (
       : { request: { configurations, root: getConfigurationRoot(configurations) }, heldRoots }
   }, [heldRequestsError, isAllowlistEnabled, sdk, chainId, safeAddress, heldRoots, rulesKey])
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `scope` is a new object on every Safe poll
   useEffect(() => {
     setRequest(undefined)
     setSafeTx(undefined)
@@ -84,7 +85,6 @@ export const useBuildRemoveAllowlistTransaction = (
     return () => {
       isStale = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `scope` is a new object on every Safe poll
   }, [planned, guardAddress, setSafeTx, setSafeTxError])
 
   return request

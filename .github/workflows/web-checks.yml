@@ -47,6 +47,10 @@ jobs:
             .yarn/patches/**
             config/**
             yarn.config.cjs
+            biome.jsonc
+            scripts/lint.mjs
+            scripts/lint.test.ts
+            scripts/biome-rules.test.ts
             .prettierrc
             .prettierignore
             knip.json
@@ -65,10 +69,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: $/.github/actions/yarn
-      - name: Run ESLint
+      - name: Run Biome
         run: yarn workspace @safe-global/web lint
-      - name: Run ESLint (packages/views)
+      - name: Run Biome (packages/views)
         run: yarn workspace @safe-global/views lint
+      - name: Test the lint rules
+        run: yarn test:scripts 'scripts/(lint|biome-rules)' --coverage=false
 
   prettier:
     needs: changes

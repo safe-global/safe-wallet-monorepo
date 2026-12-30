@@ -123,13 +123,14 @@ export const useCheckoutReturn = (spaceId?: string | null) => {
   }
 
   // Back from Stripe is silent: drop the session id so the Workspace shows whatever it showed before checkout.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: dismiss is a new function every render
   useEffect(() => {
     if (!isCanceled || !sessionId || dismissedSessions.has(sessionId)) {
       return
     }
     dismissedSessions.add(sessionId)
     dismiss()
-  }, [isCanceled, sessionId]) // eslint-disable-line react-hooks/exhaustive-deps -- dismiss is a new function every render
+  }, [isCanceled, sessionId])
 
   const status: CheckoutReturnStatus = !isReturning
     ? 'idle'

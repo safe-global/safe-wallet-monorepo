@@ -310,7 +310,7 @@ const TxDetails = ({
     <Card
       size={contrastSurface ? 'none' : 'default'}
       radius={contrastSurface ? 'none' : 'lg'}
-      // eslint-disable-next-line no-restricted-syntax -- contrast variant clears the surface (bg-transparent) so css.containerContrast can paint it; nested-surface token
+      // biome-ignore lint/plugin/designSystemClassName: contrast variant clears the surface (bg-transparent) so css.containerContrast can paint it; nested-surface token
       className={classNames(css.container, contrastSurface && 'bg-transparent', {
         [css.containerContrast]: contrastSurface,
       })}

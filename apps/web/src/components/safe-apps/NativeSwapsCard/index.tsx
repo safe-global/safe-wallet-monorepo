@@ -16,7 +16,7 @@ const NativeSwapsCard = ({ onDismiss }: NativeSwapsCardProps) => {
   const safeLinkQuery = useSafeLinkQuery()
 
   return (
-    // eslint-disable-next-line no-restricted-syntax -- h-full fills the dashboard grid cell (layout); the hover tint is a bespoke affordance with no variant
+    // biome-ignore lint/plugin/designSystemClassName: h-full fills the dashboard grid cell (layout); the hover tint is a bespoke affordance with no variant
     <Card size="none" className="h-full transition-colors">
       <div className="flex items-start justify-between px-4 pt-4 pb-2">
         <div className="rounded-full bg-[var(--color-secondary-light)] p-2">

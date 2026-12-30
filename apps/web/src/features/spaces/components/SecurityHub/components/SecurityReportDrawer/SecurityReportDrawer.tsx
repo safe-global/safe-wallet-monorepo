@@ -42,11 +42,11 @@ const SecurityReportDrawer = ({
   }, [onClose])
 
   // Forward scan completion to parent
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   useEffect(() => {
     if (isComplete && lastScannedAt && onScanComplete && scanContextRef.current) {
       onScanComplete(scanContextRef.current.safeAddress, scanContextRef.current.chainId, lastScannedAt, results)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isComplete, lastScannedAt])
 
   return (

@@ -15,6 +15,7 @@ export function useAsyncDeepCompare<T>(asyncFn: () => Promise<T>, deps: Dependen
     prevDepsRef.current = deps
   }
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
+  // biome-ignore lint/plugin/unnecessaryDependencies: suppressed before the move to Biome
   return useAsync(() => asyncFn(), [prevDepsRef.current])
 }

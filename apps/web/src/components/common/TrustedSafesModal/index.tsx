@@ -11,12 +11,12 @@ const TrustedSafesModal = ({ modal }: TrustedSafesModalProps) => {
     <Dialog open={modal.isOpen} onOpenChange={(open) => !open && modal.close()}>
       <DialogContent
         padding="none"
-        // eslint-disable-next-line no-restricted-syntax -- responsive max-w-[min(900px,calc(100vw-2rem))]: not a size token (needs design)
+        // biome-ignore lint/plugin/designSystemClassName: responsive max-w-[min(900px,calc(100vw-2rem))]: not a size token (needs design)
         className="flex max-h-[90vh] max-w-[min(900px,calc(100vw-2rem))] flex-col"
       >
         <DialogHeader
           divided
-          // eslint-disable-next-line no-restricted-syntax -- bespoke header padding px-6 pb-4 pt-6, no token
+          // biome-ignore lint/plugin/designSystemClassName: bespoke header padding px-6 pb-4 pt-6, no token
           className="shrink-0 px-6 pb-4 pt-6"
         >
           <DialogTitle className="font-bold">Manage my account list</DialogTitle>

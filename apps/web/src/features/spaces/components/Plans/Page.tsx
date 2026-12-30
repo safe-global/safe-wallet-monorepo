@@ -93,7 +93,7 @@ export default function SpacePlansPage({ spaceId }: { spaceId: string }) {
         {!isSafePro ? (
           <Card
             size="none"
-            // eslint-disable-next-line no-restricted-syntax -- Figma's 32px corner has no Card `radius` option
+            // biome-ignore lint/plugin/designSystemClassName: Figma's 32px corner has no Card `radius` option
             className="w-full rounded-4xl"
           >
             <SafeProAnnouncement location="plans_page" />

@@ -22,7 +22,7 @@ export const useWizardNavigation = (stepId: WizardStepId) => {
 
   const goTo = useCallback(
     (step: WizardStep, method: 'push' | 'replace' = 'push') =>
-      // eslint-disable-next-line no-restricted-syntax -- The Workspace to create does not exist yet
+      // biome-ignore lint/plugin/safeLinkSpaceId: The Workspace to create does not exist yet
       void router[method]({ pathname: step.route, query: safe ? { safe } : {} }),
     [router, safe],
   )

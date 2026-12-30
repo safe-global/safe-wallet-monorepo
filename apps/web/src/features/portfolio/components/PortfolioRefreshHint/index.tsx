@@ -97,7 +97,7 @@ const PortfolioRefreshHint = ({
             onClick={handleRefresh}
             disabled={isDisabled}
             data-testid="portfolio-refresh-button"
-            // eslint-disable-next-line no-restricted-syntax -- 20px circular icon button sized to the timestamp line; no size variant is this small or round
+            // biome-ignore lint/plugin/designSystemClassName: 20px circular icon button sized to the timestamp line; no size variant is this small or round
             className="size-5 rounded-full"
           >
             <RefreshIcon isLoading={isFetching} />

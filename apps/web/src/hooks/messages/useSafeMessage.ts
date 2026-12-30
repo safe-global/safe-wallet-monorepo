@@ -22,7 +22,6 @@ const useSafeMessage = (safeMessageHash: string | undefined) => {
       return
     }
     return fetchSafeMessage(safeMessageHash, safe.chainId)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [safeMessageHash, safe.chainId, safe.messagesTag])
 
   useEffect(() => {

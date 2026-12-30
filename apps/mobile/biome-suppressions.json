@@ -1,0 +1,494 @@
+{
+  ".storybook/preview.tsx": {
+    "noRestrictedIgnore": 1
+  },
+  "src/app/import-signers/__tests__/_layout.test.tsx": {
+    "lint/correctness/noUnusedVariables": 1
+  },
+  "src/app/import-signers/_layout.tsx": {
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/components/ActionsRow/ActionsRow.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/components/Alert/Alert.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/components/Camera/QrCamera.tsx": {
+    "lint/plugin/complexity": 2,
+    "lint/suspicious/noConfusingVoidType": 4
+  },
+  "src/components/ChainIndicator/ChainIndicator.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/components/HashDisplay/HashDisplay.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/components/Logo/Logo.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/components/OptIn/OptIn.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/components/SafeAccountInput/hooks/useImportSafe.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/components/SafeAccountInput/index.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/components/SafeBottomSheet/SafeBottomSheet.tsx": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/components/SafeButton/SafeButton.tsx": {
+    "lint/plugin/complexity": 2
+  },
+  "src/components/SafeListItem/SafeListItem.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/components/SafeSkeleton/SafeSkeleton.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/components/TxInfo/TxInfo.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/components/transactions-list/Card/SignersCard/SignersCard.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/components/transactions-list/Card/TxBridgeCard/TxBridgeCard.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/components/transactions-list/Card/TxContractInteractionCard/TxContractInteractionCard.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/AccountsSheet/AccountItem/utils/__tests__/editAccountHelpers.test.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/AccountsSheet/AccountItem/utils/editAccountHelpers.ts": {
+    "lint/plugin/complexity": 2,
+    "lint/plugin/noEmptyInterface": 2
+  },
+  "src/features/AddressBook/Contact/ContactForm.container.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/AddressBook/Contact/components/ContactNameField.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/AdvancedDetails/utils/formatParameters.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/AdvancedDetails/utils/formatTxDetails.tsx": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/Assets/components/Balance/ChainItems.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/Assets/components/Navbar/Navbar.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/ChangeEstimatedFeeSheet/components/ChangeEstimatedFeeForm/ChangeEstimatedFeeForm.tsx": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/ConfirmTx/ConfirmTx.container.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/ConfirmTx/components/ConfirmTxForm/ConfirmTxForm.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/ConfirmTx/components/ConfirmationView/ConfirmationView.tsx": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/ConfirmTx/components/ReviewAndConfirm/ReviewAndConfirmContainer.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/ConfirmTx/components/ReviewAndConfirm/ReviewAndConfirmView.tsx": {
+    "noRestrictedIgnore": 1
+  },
+  "src/features/ConfirmTx/components/SignTransaction/hooks/useTransactionSigning.test.ts": {
+    "noRestrictedIgnore": 1
+  },
+  "src/features/ConfirmTx/components/SignTransaction/hooks/useTransactionSigning.ts": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/ConfirmTx/components/TransactionChecks/hooks/useTransactionSecurity.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/ConfirmTx/components/TransactionInfo/FeesBreakdown.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/ConfirmTx/components/TransactionInfo/feeRows.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/ConfirmTx/components/confirmation-views/BridgeTransaction/BridgeTransaction.tsx": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 2
+  },
+  "src/features/ConfirmTx/utils/synthesizeDraftTxDetails.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/ConfirmationsSheet/ConfirmationsSheet.container.tsx": {
+    "lint/correctness/noUnsafeOptionalChaining": 1
+  },
+  "src/features/DataImport/components/ReviewDataView.tsx": {
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/DataImport/helpers/transforms.ts": {
+    "lint/complexity/useMaxParams": 1,
+    "lint/nursery/noExcessiveNestedBlocks": 2,
+    "lint/plugin/complexity": 2
+  },
+  "src/features/DataImport/hooks/useLegacyImport.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/Developer/Developer.container.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/EditApprovalSheet/components/EditApprovalForm.tsx": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/ExecuteTx/components/ReviewAndExecute/ReviewAndExecuteContainer.tsx": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/ExecuteTx/components/ReviewAndExecute/ReviewExecuteFooter.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/ExecuteTx/components/ReviewAndExecute/helpers.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/HistoryTransactionDetails/components/HistoryTransactionInfo/HistoryTransactionInfo.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/HistoryTransactionDetails/components/HistoryTransactionView/HistoryTransactionView.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/HistoryTransactionDetails/components/history-views/HistoryTokenTransfer.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/HowToExecuteSheet/HowToExecuteSheet.container.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/ImportReadOnly/ScanQrAccount.container.test.tsx": {
+    "lint/correctness/noUnusedVariables": 1
+  },
+  "src/features/ImportReadOnly/components/ImportAccountFormView.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/ImportReadOnly/components/ScanQrAccountView.tsx": {
+    "lint/suspicious/noConfusingVoidType": 1
+  },
+  "src/features/ImportReadOnly/hooks/useScan/useScan.test.tsx": {
+    "lint/suspicious/noConfusingVoidType": 1
+  },
+  "src/features/ImportSigner/SeedPhraseAddresses.container.tsx": {
+    "lint/plugin/complexity": 2,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/ImportSigner/hooks/useImportPrivateKey.ts": {
+    "lint/nursery/noExcessiveNestedBlocks": 1,
+    "lint/plugin/complexity": 1
+  },
+  "src/features/ImportSigner/hooks/useImportSeedPhraseAddress.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/Ledger/LedgerAddresses.container.tsx": {
+    "lint/plugin/complexity": 2,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/Ledger/components/LedgerConnect.tsx": {
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/Ledger/hooks/useImportLedgerAddress.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/LedgerExecute/LedgerReview.container.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/LedgerSign/LedgerReview.container.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/PendingTx/components/PendingTxList/PendingTxList.container.tsx": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/PendingTx/utils.tsx": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/hookOwner": 2
+  },
+  "src/features/SafeShield/components/AnalysisDetails/AnalysisDetails.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/SafeShield/components/AnalysisDetails/AnalysisDetailsContent.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/SafeShield/components/AnalysisGroup/AnalysisDisplay/AnalysisDisplay.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/SafeShield/components/AnalysisGroup/AnalysisDisplay/components/AnalysisDetailsDropdown.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/SafeShield/components/AnalysisGroup/AnalysisDisplay/components/AnalysisIssuesDisplay.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/SafeShield/components/BalanceChange/BalanceChangeItem.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/SafeShield/components/SafeShieldWidget/SafeShieldWidget.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/SafeShield/components/SafeShieldWidget/WidgetDisplay/WidgetDisplay.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/SafeShield/components/TransactionSimulation/TransactionSimulation.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/Send/EnterAmount.container.tsx": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/Send/ScanQrSend.container.test.tsx": {
+    "lint/correctness/noUnusedVariables": 1
+  },
+  "src/features/Send/SelectRecipient.container.tsx": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/Send/components/RecipientInput.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/Send/hooks/useRecipientValidation.test.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/Send/hooks/useSuspiciousAddressDetection.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/Send/services/prepareSendDraft.test.ts": {
+    "noRestrictedIgnore": 1
+  },
+  "src/features/Settings/Settings.tsx": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/Settings/components/AppSettings/AppSettings.container.tsx": {
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/Settings/components/Navbar/SettingsMenu.tsx": {
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/Signer/Signer.container.tsx": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/Signer/components/SignerView.tsx": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/TransactionActions/components/TxActionsList.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/TransactionChecks/components/TransactionChecksView.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/TransactionChecks/components/blockaid/balance/BlockaidBalanceChanges.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/TransactionChecks/components/blockaid/scans/BlockaidWarning.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/WalletConnect/Signer/components/WalletConnectBadge/WalletConnectBadge.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/WalletConnect/Signer/context/WalletConnectContext.e2e.tsx": {
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/WalletConnect/Signer/context/__tests__/WalletConnectContext.test.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/WalletConnect/Signer/hooks/useConnect.ts": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/WalletConnect/Signer/hooks/useImportSignerFlow.ts": {
+    "lint/nursery/noExcessiveNestedBlocks": 1
+  },
+  "src/features/WalletConnect/Wallet/WalletKitController.tsx": {
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/WalletConnect/Wallet/components/DappIcon.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/WalletConnect/Wallet/components/RequestSheetHost.tsx": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/WalletConnect/Wallet/components/WalletConnectScan.container.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/WalletConnect/Wallet/components/__tests__/WalletConnectScan.container.test.tsx": {
+    "lint/correctness/noUnusedVariables": 1
+  },
+  "src/features/WalletConnect/Wallet/hooks/useSessionProposalHandler.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/WalletConnect/Wallet/hooks/useWalletConnectScan.ts": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/WalletConnect/Wallet/services/getCallsStatus.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/WalletConnect/Wallet/services/methodRouter.ts": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/WalletConnect/Wallet/store/walletKitListeners.ts": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/hooks/coreSDK/safeCoreSDK.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/hooks/coreSDK/useInitSafeCoreSDK.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/hooks/useBiometrics.ts": {
+    "lint/nursery/noExcessiveNestedBlocks": 2,
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1,
+    "noRestrictedIgnore": 1
+  },
+  "src/hooks/useDelegate.test.ts": {
+    "lint/plugin/consistentTypeImports": 1
+  },
+  "src/hooks/useDelegateCleanup/utils.test.ts": {
+    "lint/plugin/consistentTypeImports": 1
+  },
+  "src/hooks/useDisplayName.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/hooks/useFeeParams/useFeeParams.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/hooks/useNotificationManager.ts": {
+    "lint/nursery/noExcessiveNestedBlocks": 2,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/hooks/useSafeCreationData.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/hooks/useTokenDetails/useTokenDetails.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/hooks/useTransactionType/index.tsx": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/platform/crypto-shims.ts": {
+    "lint/plugin/banTsComment": 3
+  },
+  "src/platform/fetch.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/platform/security.ts": {
+    "lint/plugin/banTsComment": 1
+  },
+  "src/services/analytics/utils.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/services/contracts/safeContracts.ts": {
+    "noRestrictedIgnore": 1
+  },
+  "src/services/delegate-cleanup/DelegateCleanupService.ts": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/services/key-storage/device-crypto.test.ts": {
+    "lint/plugin/consistentTypeImports": 1
+  },
+  "src/services/key-storage/errors.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/services/key-storage/key-storage.service.ts": {
+    "lint/nursery/noExcessiveNestedBlocks": 1,
+    "lint/plugin/complexity": 2
+  },
+  "src/services/ledger/ledger-dmk.service.ts": {
+    "lint/nursery/noExcessiveNestedBlocks": 1
+  },
+  "src/services/ledger/ledger-ethereum.service.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/services/ledger/ledger-execution.service.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/services/notifications/NotificationService.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/services/notifications/__tests__/backend.test.ts": {
+    "lint/plugin/consistentTypeImports": 2
+  },
+  "src/services/notifications/__tests__/notificationNavigationHandler.test.ts": {
+    "lint/plugin/consistentTypeImports": 1
+  },
+  "src/services/notifications/backend.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/services/notifications/backgroundHandlers.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/services/notifications/notificationNavigationHandler.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/services/notifications/notificationParser.ts": {
+    "lint/plugin/complexity": 2
+  },
+  "src/services/tx-execution/walletConnectExecutor.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/services/tx/extractTx.ts": {
+    "lint/plugin/complexity": 3,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/services/tx/proposeNewTransaction.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/services/tx/rebuildDraftWithApproval.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/store/__tests__/signersSlice.test.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/store/constants.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/store/hooks/storeHooks.test.ts": {
+    "lint/plugin/hookOwner": 2
+  },
+  "src/store/middleware/pendingTxs.ts": {
+    "lint/complexity/useMaxParams": 1
+  },
+  "src/store/migrations.ts": {
+    "lint/nursery/noExcessiveNestedBlocks": 1,
+    "lint/plugin/complexity": 1
+  },
+  "src/store/safesSettingsSlice.ts": {
+    "lint/plugin/noEmptyInterface": 1
+  },
+  "src/tests/e2e-maestro/setup/setupHelpers.ts": {
+    "lint/complexity/useMaxParams": 1
+  },
+  "src/utils/notifications/cleanup.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/utils/retry.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/utils/transactions.tsx": {
+    "lint/plugin/complexity": 2
+  }
+}

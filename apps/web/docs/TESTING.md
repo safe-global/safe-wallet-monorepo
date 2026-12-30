@@ -90,5 +90,5 @@ Every test runs on a fake clock (`fakeTimers` in `jest.config.cjs`). It starts a
 - **Use the same clock for every test in the file, not a different clock for one test or one block.** `beforeEach` is fine, but each call installs a new clock, and a new clock drops the pending timers of the old one. If the code under test keeps a timer between tests (for example the batcher in `safeOverviews`), install the clock once in `beforeAll`.
 - **A `doNotFake` list replaces the one in the config.** List `queueMicrotask` in it again, or it becomes fake.
 - **Cookies:** jsdom checks a cookie's expiry against the real date. `jest.setup.js` changes `expires` to `max-age` from the fake clock, so a cookie lives as long as the code sets. Moving the fake clock does not make a cookie expire.
-- **Never call `jest.useRealTimers()`.** ESLint rejects it in tests. If a test removes the fake clock anyway, `jest.setup.js` puts it back before the next test.
+- **Never call `jest.useRealTimers()`.** Biome rejects it in tests. If a test removes the fake clock anyway, `jest.setup.js` puts it back before the next test.
 - **Each test starts at the same instant:** `jest.setup.js` sets the clock back to the start before every test, so `setSystemTime` and advances do not carry over. Pending timers are not cleared, because UI libraries keep timers across tests.

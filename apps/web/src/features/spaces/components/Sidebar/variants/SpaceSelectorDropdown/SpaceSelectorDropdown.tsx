@@ -111,7 +111,7 @@ export const SpaceSelectorDropdown = ({
   }
 
   const handleCreateSpace = () => {
-    // eslint-disable-next-line no-restricted-syntax -- The Workspace to create does not exist yet
+    // biome-ignore lint/plugin/safeLinkSpaceId: The Workspace to create does not exist yet
     router.push(safe ? { pathname: AppRoutes.welcome.createSpace, query: { safe } } : AppRoutes.welcome.createSpace)
   }
 

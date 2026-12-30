@@ -68,7 +68,7 @@ describe('prepareSendDraft', () => {
       getChainId: jest.fn().mockResolvedValue(BigInt(chainId)),
       createTransaction: jest.fn().mockResolvedValue(fakeSafeTx),
       getTransactionHash: jest.fn().mockResolvedValue(safeTxHashReturned),
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // biome-ignore lint/suspicious/noExplicitAny: suppressed before the move to Biome
     } as any)
   })
 

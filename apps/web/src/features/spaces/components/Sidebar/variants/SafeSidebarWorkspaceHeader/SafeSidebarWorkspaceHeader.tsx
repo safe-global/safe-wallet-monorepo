@@ -63,7 +63,7 @@ export const SafeSidebarWorkspaceHeader = ({
           </Track>
           <DialogContent
             padding="none"
-            // eslint-disable-next-line no-restricted-syntax -- max-w-[420px]: bespoke width, not a size token (needs design to snap)
+            // biome-ignore lint/plugin/designSystemClassName: max-w-[420px]: bespoke width, not a size token (needs design to snap)
             className="max-w-[420px]"
             showCloseButton={false}
           >

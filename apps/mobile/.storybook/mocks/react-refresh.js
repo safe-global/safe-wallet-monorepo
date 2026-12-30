@@ -1,4 +1,4 @@
-/* eslint-disable */
+// biome-ignore-all lint: this mock keeps the style of the module that it replaces
 // Mock react-refresh for Storybook to prevent production bundle errors
 // Provides no-op implementations of all required functions
 

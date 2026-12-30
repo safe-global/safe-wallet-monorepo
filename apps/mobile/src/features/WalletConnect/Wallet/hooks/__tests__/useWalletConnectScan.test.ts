@@ -123,7 +123,7 @@ describe('useWalletConnectScan', () => {
   })
 
   it('shows a friendly error message on failure instead of the raw pair() error', async () => {
-    // eslint-disable-next-line @typescript-eslint/no-empty-function
+    // biome-ignore lint/suspicious/noEmptyBlockStatements: suppressed before the move to Biome
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
     mockPair.mockRejectedValueOnce(new Error("No matching key. session topic doesn't exist"))
     const { result } = renderHook(() => useWalletConnectScan())

@@ -20,7 +20,7 @@ Web-specific guidance for the Next.js app under `apps/web/`. For monorepo-wide r
 
 Use a component's variant/size prop before a one-off `className`. When a pattern recurs (~3 places), add a variant or a preset. The `UI/Button` → Guidelines and `UI/Input` stories are the variant/size reference.
 
-- **On `<Button>`, `className` is layout-only** (`w-full`, margins, grid placement); size/skin utilities are **ESLint-enforced errors** (`no-restricted-syntax` in `eslint.config.mjs`). The only sanctioned escape is a justified `// eslint-disable-next-line no-restricted-syntax -- <reason>` — when a pattern recurs, add a size/variant to `packages/views/src/components/ui/button.tsx` rather than disabling.
+- **On `<Button>`, `className` is layout-only** (`w-full`, margins, grid placement); size/skin utilities are **Biome-enforced errors** (`config/biome/plugins/design-system.js`). The only sanctioned escape is a justified `// biome-ignore lint/plugin/designSystemClassName: <reason>` — when a pattern recurs, add a size/variant to `packages/views/src/components/ui/button.tsx` rather than disabling.
 - **Prefer the closed presets in `components/common/`** (`SubmitButton`, `ActionBar`+`ActionButton`, `DialogActions`, `OnboardingFooter`, `IconAction`) over the raw primitive — they take semantic props and reject styling `className` at the type level.
 - **`--input` is the field fill token, not a border colour** — a visible field/button border uses `border-border`, never `border-input` or hard-coded `border-gray-*`. Don't re-declare borders/backgrounds on the field primitives.
 
@@ -31,7 +31,7 @@ Each feature's `public/` folder is its only entry point. Import the one file you
 - **Public components** are gated and lazy: `gatedDynamic(FEATURES.X, () => import('../../components/Y'))` from `@/utils/gatedDynamic`. Consumers do not check the flag. A component that must render with the current chain's flag off uses `dynamic()` with a one-line reason.
 - **Public hooks** run on every chain, so make one public only for a cheap value. If it reads its feature's flag, it returns a neutral value (`false`, `[]`, `undefined`) when the flag is off and has a flag-off test. It loads heavy libraries inside its async step.
 
-ESLint enforces the `public/` boundary for every feature (`config/eslint/feature-public-imports.mjs`). Full guide, with the exceptions: [docs/feature-architecture.md](docs/feature-architecture.md).
+Biome enforces the `public/` boundary for every feature (`config/biome/plugins/feature-imports.js`). Full guide, with the exceptions: [docs/feature-architecture.md](docs/feature-architecture.md).
 
 ## Web Testing
 

@@ -15,6 +15,8 @@ export const useSafeVersions = (
   const dispatch = useAppDispatch()
   const accountsKey = accounts.map((account) => account.id).join(',')
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
+  // biome-ignore lint/plugin/unnecessaryDependencies: suppressed before the move to Biome
   const [versions, , isLoading] = useAsync<SafeVersions>(() => {
     if (accounts.length === 0) {
       return
@@ -33,7 +35,6 @@ export const useSafeVersions = (
         }
       }),
     ).then((entries) => new Map(entries.flat()))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accountsKey, dispatch])
 
   // `useAsync` only flips to loading once its effect runs, so a first render with accounts would read as settled.

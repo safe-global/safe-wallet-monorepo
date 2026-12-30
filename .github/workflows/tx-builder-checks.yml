@@ -43,6 +43,8 @@ jobs:
             .yarn/patches/**
             config/**
             yarn.config.cjs
+            biome.jsonc
+            scripts/lint.mjs
             .prettierrc
             .prettierignore
             .github/workflows/tx-builder-checks.yml
@@ -62,7 +64,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: $/.github/actions/yarn
-      - name: Run ESLint
+      - name: Run Biome
         run: yarn workspace @safe-global/tx-builder lint
 
   prettier:

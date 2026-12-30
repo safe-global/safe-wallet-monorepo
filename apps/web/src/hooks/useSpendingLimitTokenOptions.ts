@@ -92,9 +92,10 @@ const useSpendingLimitTokenOptions = (
   const extra = [...extraTokens, ...customTokens]
   // A new array every render at the call sites, so key on the addresses rather than the reference.
   const extraKey = extra.map((token) => token.address).join(',')
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
+  // biome-ignore lint/plugin/unnecessaryDependencies: suppressed before the move to Biome
   const options = useMemo(
     () => buildTokenOptions({ balances: currentData?.items, popular, native, showNative, extra }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [currentData, popular, native, showNative, extraKey],
   )
 

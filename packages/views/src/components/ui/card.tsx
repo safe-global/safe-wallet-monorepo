@@ -35,7 +35,7 @@ import { cn } from '@safe-global/views/utils/cn'
  * - CardHeader / CardTitle / CardDescription / CardAction / CardContent / CardFooter: `className`
  *
  * `className` is layout-only. Padding, gap, radius, background and borders belong to `size`/`variant`/`radius`.
- * The Card-family ESLint guard enforces this.
+ * The Card-family lint guard enforces this.
  *
  * Figma: https://www.figma.com/design/trBVcpjZslO63zxiNUI9io/?node-id=179:29234
  *

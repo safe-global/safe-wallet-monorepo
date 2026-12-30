@@ -6,11 +6,12 @@ import type { AnalyticsEvent } from './types'
 export const useTrackOnce = (event: AnalyticsEvent, params?: Record<string, unknown>, ready = true) => {
   const hasTracked = useRef(false)
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, with the values of that moment
   useEffect(() => {
     if (!ready || hasTracked.current) {
       return
     }
     hasTracked.current = true
     trackEvent(event, params)
-  }, [ready]) // eslint-disable-line react-hooks/exhaustive-deps -- once, with the values of that moment
+  }, [ready])
 }

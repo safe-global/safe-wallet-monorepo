@@ -6,6 +6,7 @@ import { rankSafeApps } from '@/services/safe-apps/track-app-usage-count'
 const NUMBER_OF_SAFE_APPS = 5
 
 const useRankedSafeApps = (safeApps: SafeAppData[], pinnedSafeApps: SafeAppData[]): SafeAppData[] => {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   return useMemo(() => {
     if (!safeApps.length) {
       return []
@@ -19,7 +20,6 @@ const useRankedSafeApps = (safeApps: SafeAppData[], pinnedSafeApps: SafeAppData[
 
     // Use a Set to remove duplicates
     return [...new Set(allRankedApps)].slice(0, NUMBER_OF_SAFE_APPS)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [safeApps])
 }
 

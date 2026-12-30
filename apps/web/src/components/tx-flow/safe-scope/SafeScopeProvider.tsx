@@ -108,6 +108,7 @@ export const SafeScopeProvider = ({
   }, [chain, customRpcUrl])
 
   // 3. protocol-kit instance for the target Safe. Inputs mirror `useInitSafeCoreSDK`.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   const sdkInputs = useMemo(() => {
     if (!safe || !web3ReadOnly) {
       return undefined
@@ -123,7 +124,6 @@ export const SafeScopeProvider = ({
       isZkChain: chain?.zk,
     }
     // `safe` itself is intentionally not a dependency: polling returns a new object every 15s.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     safe?.chainId,
     safe?.address.value,

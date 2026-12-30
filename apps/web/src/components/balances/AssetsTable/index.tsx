@@ -234,7 +234,7 @@ const AssetsTable = ({
       {hasNoAssets ? (
         <AddFundsCTA />
       ) : isMobile ? (
-        // eslint-disable-next-line no-restricted-syntax -- transparent 4px border reserves space for the row hover outline; not a card surface
+        // biome-ignore lint/plugin/designSystemClassName: transparent 4px border reserves space for the row hover outline; not a card surface
         <Card size="none" className="mb-4 border-4 border-transparent">
           <div className={css.mobileContainer}>
             <div className={css.mobileHeader}>
@@ -276,7 +276,7 @@ const AssetsTable = ({
           </div>
         </Card>
       ) : (
-        // eslint-disable-next-line no-restricted-syntax -- transparent 4px border reserves space for the row hover outline; not a card surface
+        // biome-ignore lint/plugin/designSystemClassName: transparent 4px border reserves space for the row hover outline; not a card surface
         <Card size="none" className="mb-4 border-4 border-transparent">
           <div className={classNames(css.container, { [css.containerWideActions]: showHiddenAssets })}>
             <EnhancedTable

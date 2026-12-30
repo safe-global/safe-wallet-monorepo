@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-namespace */
+/* biome-ignore-all lint/style/noNamespace: suppressed before the move to Biome */
 export interface AddressAssetExposure {
   /**
    * description of the asset for the current diff

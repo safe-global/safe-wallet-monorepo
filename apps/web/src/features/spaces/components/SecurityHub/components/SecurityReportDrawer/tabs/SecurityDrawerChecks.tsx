@@ -58,7 +58,7 @@ const SecurityDrawerChecks = ({
   return (
     <div className="flex flex-col gap-6">
       {header.status === 'ready' && (
-        // eslint-disable-next-line no-restricted-syntax -- fixed 88px score-summary row: horizontal layout, tight gap-3/px-4 and a dark surface tint; bespoke, no matching variant
+        // biome-ignore lint/plugin/designSystemClassName: fixed 88px score-summary row: horizontal layout, tight gap-3/px-4 and a dark surface tint; bespoke, no matching variant
         <Card size="none" className="h-[88px] flex-row items-center gap-3 px-4 dark:bg-secondary">
           <ScoreGauge scorePct={header.score} color={header.band.color} size="small" />
 

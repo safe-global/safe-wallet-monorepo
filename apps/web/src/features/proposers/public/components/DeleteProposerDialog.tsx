@@ -300,7 +300,7 @@ const InternalDeleteProposer = ({ wallet, safeAddress, chainId, chain, proposer 
 
           <Separator />
 
-          {/* eslint-disable-next-line no-restricted-syntax -- p-6: bespoke footer padding around DialogActions (item A), no token */}
+          {/* biome-ignore lint/plugin/designSystemClassName: p-6: bespoke footer padding around DialogActions (item A), no token */}
           <DialogFooter className="p-6">
             {multiSigInitiated ? (
               <DialogActions confirmLabel="Done" onConfirm={onCancel} />

@@ -13,7 +13,7 @@ const SafeProAnnouncementModal = ({
       size="md"
       surface="card"
       padding="none"
-      // eslint-disable-next-line no-restricted-syntax -- Figma spec calls for a 32px corner one-off; no radius token in the scale matches it
+      // biome-ignore lint/plugin/designSystemClassName: Figma spec calls for a 32px corner one-off; no radius token in the scale matches it
       className="rounded-[2rem]"
     >
       <DialogTitle className="sr-only" render={<div />}>

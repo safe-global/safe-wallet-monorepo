@@ -36,7 +36,6 @@ const SafeApps = () => {
     [remoteSafeApps, pinnedSafeAppIds],
   )
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const onChangeQuery = useCallback(debounce(setQuery, 300), [])
 
   // Redirect to an individual safe app page if the appUrl is in the query params

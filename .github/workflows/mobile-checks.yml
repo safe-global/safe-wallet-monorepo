@@ -41,6 +41,8 @@ jobs:
             config/**
             yarn.config.cjs
             expo-plugins/**
+            biome.jsonc
+            scripts/lint.mjs
             .prettierrc
             .prettierignore
             .github/workflows/mobile-checks.yml

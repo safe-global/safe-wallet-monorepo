@@ -186,7 +186,7 @@ export const AllVariants: Story = {
  * (w-full, margins, grid placement). Height, padding, font-size, radius, and background are owned
  * by the `size`/`variant` props — never re-declare them via className. If no size/variant fits a
  * recurring need, add one to `components/ui/button.tsx`. This is enforced by the `no-restricted-syntax`
- * ESLint rule and documented in `.storybook/AGENTS.md`.
+ * lint rule and documented in `.storybook/AGENTS.md`.
  */
 export const Guidelines: Story = {
   tags: ['!chromatic'],
@@ -410,12 +410,12 @@ export const Guidelines: Story = {
           <div className="border-border rounded-lg border p-4">
             <p className="mb-3 text-sm font-semibold text-destructive">✗ Don&apos;t</p>
             <div className="flex flex-wrap items-center gap-2">
-              {/* eslint-disable-next-line no-restricted-syntax -- intentional anti-pattern for the docs */}
+              {/* biome-ignore lint/plugin/designSystemClassName: intentional anti-pattern for the docs */}
               <Button variant="outline" size="sm" className="h-9 rounded-lg px-4 text-base">
                 <Plus />
                 Add
               </Button>
-              {/* eslint-disable-next-line no-restricted-syntax -- intentional anti-pattern for the docs */}
+              {/* biome-ignore lint/plugin/designSystemClassName: intentional anti-pattern for the docs */}
               <Button variant="default" size="sm" className="rounded-lg text-base">
                 Create account
               </Button>
@@ -423,7 +423,7 @@ export const Guidelines: Story = {
             <p className="mt-3 text-xs text-muted-foreground">
               Same intent, but <code>size=&quot;sm&quot;</code> is overridden by <code>h-9</code>/<code>text-base</code>
               /<code>rounded-lg</code> on one and not the other → mismatched height, font and radius. This is exactly
-              the drift the ESLint rule now blocks.
+              the drift the lint rule now blocks.
             </p>
           </div>
         </div>

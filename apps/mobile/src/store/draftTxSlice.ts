@@ -59,7 +59,7 @@ const pruneRedirects = (state: DraftTxState) => {
   }
   for (const from of Object.keys(redirects)) {
     if (!state.drafts[followRedirects(redirects, from)]) {
-      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+      // biome-ignore lint/nursery/noDynamicDelete: suppressed before the move to Biome
       delete redirects[from]
     }
   }
@@ -73,12 +73,12 @@ export const draftTxSlice = createSlice({
       state.drafts[action.payload.safeTxHash] = action.payload
       // A fresh draft under this hash supersedes any stale redirect
       if (state.redirects) {
-        // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+        // biome-ignore lint/nursery/noDynamicDelete: suppressed before the move to Biome
         delete state.redirects[action.payload.safeTxHash]
       }
     },
     clearDraft: (state, action: PayloadAction<string>) => {
-      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+      // biome-ignore lint/nursery/noDynamicDelete: suppressed before the move to Biome
       delete state.drafts[action.payload]
     },
     clearAllDrafts: (state) => {
@@ -106,7 +106,7 @@ export const draftTxSlice = createSlice({
         for (const key of Object.keys(state.drafts)) {
           const draft = state.drafts[key]
           if (!isSameSafe(draft, next.chainId, next.address)) {
-            // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+            // biome-ignore lint/nursery/noDynamicDelete: suppressed before the move to Biome
             delete state.drafts[key]
           }
         }
@@ -116,7 +116,7 @@ export const draftTxSlice = createSlice({
         const { chainId } = action.payload
         for (const key of Object.keys(state.drafts)) {
           if (state.drafts[key].chainId !== chainId) {
-            // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+            // biome-ignore lint/nursery/noDynamicDelete: suppressed before the move to Biome
             delete state.drafts[key]
           }
         }
@@ -138,7 +138,7 @@ export const draftTxSlice = createSlice({
         }
         const draft = state.drafts[safeTxHash]
         if (draft && draft.chainId === chainId) {
-          // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+          // biome-ignore lint/nursery/noDynamicDelete: suppressed before the move to Biome
           delete state.drafts[safeTxHash]
         }
       })
@@ -152,7 +152,7 @@ export const draftTxSlice = createSlice({
         // Defensive chainId check: safeTxHash collisions across chains
         // are cryptographically improbable but cheap to guard against.
         if (draft && draft.chainId === chainId) {
-          // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+          // biome-ignore lint/nursery/noDynamicDelete: suppressed before the move to Biome
           delete state.drafts[id]
         }
       })

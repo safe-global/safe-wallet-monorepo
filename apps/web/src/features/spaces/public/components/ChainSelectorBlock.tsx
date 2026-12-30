@@ -97,7 +97,7 @@ function ChainSelectorBlock({
         {/* rounded-[16px] is the popup's 24px corner less the 8px m-1 inset, to stay concentric. */}
         <SearchInput
           variant="surface"
-          // eslint-disable-next-line no-restricted-syntax -- the radius has to be the popup's less this field's inset; no preset can know the container it is nested in
+          // biome-ignore lint/plugin/designSystemClassName: the radius has to be the popup's less this field's inset; no preset can know the container it is nested in
           className="m-1 w-[calc(100%-0.5rem)] rounded-[16px] shadow-xs"
           placeholder="Search networks"
           aria-label="Search networks"

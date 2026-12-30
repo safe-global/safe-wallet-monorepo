@@ -206,7 +206,7 @@ describe('WalletConnectProvider', () => {
       .build()
 
     const getUpdateSafeInfoComponent = (safeInfo: ExtendedSafeInfo) => {
-      // eslint-disable-next-line react/display-name
+      // biome-ignore lint/plugin/displayName: suppressed before the move to Biome
       return () => {
         const dispatch = useAppDispatch()
         const updateSafeInfo = () => {

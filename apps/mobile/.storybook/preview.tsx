@@ -61,7 +61,7 @@ const createStorybookStore = () => {
           },
         },
       },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // biome-ignore lint/suspicious/noExplicitAny: suppressed before the move to Biome
     } as any,
   })
 }

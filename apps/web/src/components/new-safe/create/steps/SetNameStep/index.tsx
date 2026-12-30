@@ -104,12 +104,12 @@ function SetNameStep({
 
   // The form's default networks are computed once on mount; if the chain configs weren't
   // loaded yet at that point, seed the wallet's chain when it becomes available.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   useEffect(() => {
     if (!networks.length && walletChain) {
       setValue(SetNameStepFields.networks, [walletChain], { shouldValidate: true })
     }
     // Only a late-arriving walletChain should trigger the seed, not the user clearing the field
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [walletChain, setValue])
 
   const isDisabled = !isValid

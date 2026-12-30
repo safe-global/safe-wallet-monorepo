@@ -269,7 +269,7 @@ const AddProposer = ({ onClose, onSuccess }: AddProposerProps) => {
 
           <Separator />
 
-          {/* eslint-disable-next-line no-restricted-syntax -- p-6: bespoke footer padding around DialogActions (item A), no token */}
+          {/* biome-ignore lint/plugin/designSystemClassName: p-6: bespoke footer padding around DialogActions (item A), no token */}
           <DialogFooter className="p-6">
             <DialogActions confirmLabel="Done" onConfirm={onClose} />
           </DialogFooter>
@@ -379,7 +379,7 @@ const AddProposer = ({ onClose, onSuccess }: AddProposerProps) => {
 
             <Separator />
 
-            {/* eslint-disable-next-line no-restricted-syntax -- p-6: bespoke footer padding around DialogActions (item A), no token */}
+            {/* biome-ignore lint/plugin/designSystemClassName: p-6: bespoke footer padding around DialogActions (item A), no token */}
             <DialogFooter className="p-6">
               <DialogActions
                 onCancel={onCancel}

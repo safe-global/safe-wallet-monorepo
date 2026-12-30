@@ -18,7 +18,7 @@ Safe (formerly Gnosis Safe) is a multi-signature smart contract wallet for Ether
 - **packages/utils** - Utilities and TypeScript types, shared by web and mobile
 - **packages/theme** - Design tokens, shared by web and mobile
 - **packages/views** - Web-only presentation components and shadcn/ui primitives
-- **config/** - Shared ESLint, TypeScript and test configuration
+- **config/** - Shared Biome, TypeScript and test configuration
 
 ## Getting started
 

@@ -34,6 +34,7 @@ export const useApprovalInfos = (payload: {
 
   const hasApprovalSignatures = !!approvals && !!approvals.payload && approvals.payload.length > 0
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   const [approvalInfos, error, loading] = useAsync<ApprovalInfo[] | undefined>(
     async () => {
       if (!hasApprovalSignatures) {
@@ -68,7 +69,6 @@ export const useApprovalInfos = (payload: {
         }),
       )
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [hasApprovalSignatures, balances.items.length],
     false, // Do not clear data on balance updates
   )

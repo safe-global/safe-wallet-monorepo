@@ -84,10 +84,10 @@ const SideDrawer = ({
             size="auto"
             padding="none"
             className={classnames(
-              // eslint-disable-next-line no-restricted-syntax -- border-0 removes base data-[side]:border-r; no borderless-sheet token
+              // biome-ignore lint/plugin/designSystemClassName: border-0 removes base data-[side]:border-r; no borderless-sheet token
               'border-0',
               isTabletDrawer &&
-                // eslint-disable-next-line no-restricted-syntax -- tablet drawer is a bespoke transparent full-height overlay
+                // biome-ignore lint/plugin/designSystemClassName: tablet drawer is a bespoke transparent full-height overlay
                 'flex h-dvh max-h-dvh overflow-visible bg-transparent bg-none shadow-none [&]:bg-transparent',
             )}
           >

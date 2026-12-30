@@ -113,7 +113,7 @@ const AddManually = ({
                       }
                     }}
                   >
-                    {/* eslint-disable-next-line no-restricted-syntax -- h-full/w-full fill the row cell (layout); skin is variant="ghost" */}
+                    {/* biome-ignore lint/plugin/designSystemClassName: h-full/w-full fill the row cell (layout); skin is variant="ghost" */}
                     <SelectTrigger variant="ghost" className="h-full w-full">
                       <SelectValue>{(value) => <ChainIndicator chainId={value} />}</SelectValue>
                     </SelectTrigger>

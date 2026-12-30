@@ -67,6 +67,7 @@ export const useQueuedApplyOfExpiredChange = (
   const changeKey = `${chainId}:${safeAddress}:${root}`
 
   // The last result stays while the queue is read again, tagged with what it answers for.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `candidateIds` is a new array on every poll
   const [found] = useAsync(
     async () => {
       if (!isAsked || !guardAddress || !root) {
@@ -79,7 +80,6 @@ export const useQueuedApplyOfExpiredChange = (
       })
       return { changeKey, candidatesKey, apply }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `candidateIds` is a new array on every poll
     [isAsked, chainId, guardAddress, changeKey, candidatesKey, fetchDetails],
     false,
   )

@@ -1,0 +1,8 @@
+{
+  "src/App.test.tsx": {
+    "lint/style/noNonNullAssertion": 1
+  },
+  "src/App.tsx": {
+    "lint/plugin/noUnescapedEntities": 1
+  }
+}

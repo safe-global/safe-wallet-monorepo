@@ -43,15 +43,17 @@ export const useEditState = (form: UseFormReturn<SpendingLimitPolicyFormValues>)
     )
     .join(',')
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
+  // biome-ignore lint/plugin/unnecessaryDependencies: suppressed before the move to Biome
   const removals = useMemo(
     () => (isEditMode && baseline ? findPendingRemovals(baseline, getValues()) : undefined),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [isEditMode, baseline, policyKey],
   )
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
+  // biome-ignore lint/plugin/unnecessaryDependencies: suppressed before the move to Biome
   const isUnchangedEdit = useMemo(
     () => isEditMode && baseline !== undefined && !hasEditChanges(baseline, getValues()),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [isEditMode, baseline, policyKey],
   )
 

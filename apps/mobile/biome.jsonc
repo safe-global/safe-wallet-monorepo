@@ -1,0 +1,42 @@
+{
+  "$schema": "../../node_modules/@biomejs/biome/configuration_schema.json",
+  "root": false,
+  "extends": "//",
+  "overrides": [
+    {
+      // Maestro runs this file and defines these globals.
+      "includes": ["e2e/utils/scripts/defaults.js"],
+      "javascript": {
+        "globals": ["output", "maestro"],
+      },
+    },
+  ],
+  "files": {
+    "includes": [
+      "**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}",
+      "!android",
+      "!ios",
+      "!.expo",
+      "!dist",
+      "!web-build",
+      "!storybook-static",
+      "!.storybook/storybook.requires.ts",
+    ],
+  },
+  // React Native loads assets with require() and has no HTML text, so those two plugins are left out.
+  "plugins": ["../../config/biome/plugins/stylistic.js"],
+  "linter": {
+    "rules": {
+      "style": {
+        "noInferrableTypes": "error",
+        "useConsistentArrayType": "error",
+        "useForOf": "error",
+        "useShorthandFunctionType": "error",
+      },
+      "suspicious": {
+        "noEmptyBlockStatements": "error",
+        "useAdjacentOverloadSignatures": "error",
+      },
+    },
+  },
+}

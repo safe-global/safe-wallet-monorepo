@@ -257,9 +257,9 @@ const TxFlowProvider = <T extends unknown>({
     [onContinueToExecute],
   )
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   const updateTxLayoutProps = useCallback((props: TxFlowContextType['txLayoutProps']) => {
     setTxLayoutProps({ ...defaultTxLayoutProps, ...props })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const isPayFromSafeChain = useIsPayFromSafeEnabled() ?? false

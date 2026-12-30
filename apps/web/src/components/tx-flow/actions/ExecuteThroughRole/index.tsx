@@ -19,9 +19,9 @@ const ExecuteThroughRole = ({
   const { safeTx } = useContext(SafeTxContext)
   const { trackTxEvent, role, isSubmitDisabled, setShouldExecute } = useContext(TxFlowContext)
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   useEffect(() => {
     setShouldExecute(true)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const handleSubmit = useCallback<SubmitCallback>(

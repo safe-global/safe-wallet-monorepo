@@ -57,6 +57,7 @@ export const useTxMonitor = (): void => {
   )
 
   // Monitor pending transaction mining/validating progress
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   useEffect(() => {
     if (!provider) {
       return
@@ -113,7 +114,6 @@ export const useTxMonitor = (): void => {
       }
     }
     // `monitorKey` stands in for `pendingTxEntriesOnChain`; `provider` is updated when switching chains
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [monitorKey, chainId, provider])
 }
 

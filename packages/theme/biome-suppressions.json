@@ -1,0 +1,6 @@
+{
+  "src/generators/mui.ts": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1
+  }
+}

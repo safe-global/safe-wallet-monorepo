@@ -69,7 +69,6 @@ const ImportAddressBookDialog = ({ handleClose }: { handleClose: () => void }) =
     handleCloseRef.current = handleClose
   })
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const handleSearch = useCallback(debounce(setSearchQuery, 300), [])
 
   useEffect(() => () => handleSearch.cancel(), [handleSearch])
