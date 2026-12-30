@@ -17,7 +17,6 @@ import { useImportSignerFlow } from '../hooks/useImportSignerFlow'
 import { useReconnectFlow } from '../hooks/useReconnectFlow'
 import { useSwitchNetwork } from '../hooks/useSwitchNetwork'
 import { useWalletConnectSigning } from '../hooks/useWalletConnectSigning'
-import { useChainSync } from '../hooks/useChainSync'
 import type { WalletConnectContextValue } from './types'
 
 const WalletConnectContext = createContext<WalletConnectContextValue | null>(null)
@@ -53,10 +52,9 @@ function WalletConnectContextBridge({
 }) {
   const { initiateConnection } = useImportSignerFlow()
   const { reconnect } = useReconnectFlow()
-  const { switchNetwork, switchNetworkIfNeeded, isWrongNetwork } = useSwitchNetwork()
+  const { switchNetworkIfNeeded, isWrongNetwork } = useSwitchNetwork()
   const { sign, hasProvider } = useWalletConnectSigning()
   const { provider } = useProvider()
-  useChainSync()
   const appKitHook = useAppKit()
   const { address, chainId, isConnected } = useAccount()
   const { walletInfo } = useWalletInfo()
@@ -91,7 +89,6 @@ function WalletConnectContextBridge({
       isConnected,
       reconnect,
       isWalletConnectSigner,
-      switchNetwork,
       switchNetworkIfNeeded,
       isWrongNetwork,
       sign,
@@ -108,7 +105,6 @@ function WalletConnectContextBridge({
       isConnected,
       reconnect,
       isWalletConnectSigner,
-      switchNetwork,
       switchNetworkIfNeeded,
       isWrongNetwork,
       sign,
