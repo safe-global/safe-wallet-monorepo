@@ -92,7 +92,7 @@ const mockUseSafeShield = jest.fn<RiskState, []>(() => NO_RISK)
 jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
   ...jest.requireActual('@/features/safe-shield/public/hooks/useSafeShield'),
   useSafeShield: () => mockUseSafeShield(),
-  useSafeShieldForTxData: () => undefined,
+  useSafeShieldForAnalysisOnlyTx: () => undefined,
 }))
 
 jest.mock('@/services/tx/tx-sender/recommendedNonce', () => ({

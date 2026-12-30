@@ -977,3 +977,53 @@ export const TransactionCallsFirstSetup: Story = {
     await expect(await within(canvasElement).findAllByTestId('allowlist-rule')).toHaveLength(allowlistRowCount)
   },
 }
+
+const queuedSetupInfo: CustomTransactionInfo = {
+  ...queuedTxInfo,
+  to: owner(MULTI_SEND_CALL_ONLY),
+  dataSize: String((firstSetupTx.data.data.length - 2) / 2),
+  methodName: 'multiSend',
+}
+const queuedSetupSummary: Transaction = { ...queuedTxSummary, txInfo: queuedSetupInfo }
+const queuedSetupDetails: TransactionDetails = {
+  ...queuedTxDetails,
+  txInfo: queuedSetupInfo,
+  txData: {
+    hexData: firstSetupTx.data.data,
+    dataDecoded: null,
+    to: owner(MULTI_SEND_CALL_ONLY),
+    value: '0',
+    operation: OperationType.DelegateCall,
+    trustedDelegateCallTarget: true,
+  },
+}
+const queuedSetupHandlers = [
+  http.get(/\/v1\/chains\/\d+\/transactions\/[^/]+$/, () => HttpResponse.json(queuedSetupDetails)),
+  ...safeShieldHandlers,
+  ...handlers(),
+]
+
+const expectSetupDelay = async (canvasElement: HTMLElement) => {
+  await expectSetupActions(canvasElement)
+  await expect(await within(canvasElement).findByTestId('allowlist-setup-delay', {}, LOAD)).toHaveTextContent(
+    'waits 1 day before it can be applied',
+  )
+}
+
+/** A queued first setup opened from the allowlist panel: the next signer sees how long later changes wait. */
+export const ConfirmQueuedSetupReview: Story = {
+  render: () => <ConfirmAllowlistFlow chainId={CHAIN_ID} safeAddress={EF_SAFE} txSummary={queuedSetupSummary} />,
+  parameters: { msw: { handlers: queuedSetupHandlers } },
+  play: ({ canvasElement }) => expectSetupDelay(canvasElement),
+}
+
+/** The same queued setup confirmed from the transaction queue. */
+export const ConfirmSetupFromQueueReview: Story = {
+  render: () => (
+    <SafeScopeProvider initial={{ chainId: CHAIN_ID, safeAddress: EF_SAFE }}>
+      <ConfirmTxFlow txSummary={queuedSetupSummary} />
+    </SafeScopeProvider>
+  ),
+  parameters: { msw: { handlers: queuedSetupHandlers } },
+  play: ({ canvasElement }) => expectSetupDelay(canvasElement),
+}

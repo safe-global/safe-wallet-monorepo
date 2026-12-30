@@ -6,7 +6,7 @@ import { useCurrentChain } from '@/hooks/useChains'
 import type { Balances } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
 import { getNativeTokenDisplay } from '@safe-global/utils/utils/chains'
 
-export function useCounterfactualBalances(safe: ExtendedSafeInfo) {
+export function useCounterfactualBalances(safe: ExtendedSafeInfo, { skip = false } = {}) {
   const web3 = useWeb3()
   const chain = useCurrentChain()
   const safeAddress = safe.address.value
@@ -14,7 +14,7 @@ export function useCounterfactualBalances(safe: ExtendedSafeInfo) {
   const showNativeInBalances = chain ? getNativeTokenDisplay(chain).showNativeInBalances : true
 
   return useAsync<Balances | undefined>(() => {
-    if (!chain || !isCounterfactual || !safeAddress) {
+    if (skip || !chain || !isCounterfactual || !safeAddress) {
       return
     }
 
@@ -23,5 +23,5 @@ export function useCounterfactualBalances(safe: ExtendedSafeInfo) {
     }
 
     return getCounterfactualBalance(safeAddress, web3, chain)
-  }, [chain, safeAddress, web3, isCounterfactual, showNativeInBalances])
+  }, [skip, chain, safeAddress, web3, isCounterfactual, showNativeInBalances])
 }
