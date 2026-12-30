@@ -225,14 +225,32 @@ describe('mapActivePolicies', () => {
       ])
     })
 
-    it('should carry the latest date, when the policies of the Safe have different ones or none', () => {
+    it('should carry the latest date, when the policy on the first guard is newer than the one on the second', () => {
       const older = 1_790_000_000
       const latest = older + 60
-      const dated = [older, latest, null].map((updatedAt) => ({ ...mockErc20TransferDto(), updatedAt }))
+      const otherGuard = { ...CONTRACTS, safePolicyGuard: fakerChecksummedAddress() }
+      const onFirstGuard = {
+        ...withGuards(mockErc20TransferDto(), { transactionGuard: CONTRACTS }),
+        updatedAt: latest,
+      }
+      const onSecondGuard = {
+        ...withGuards(mockErc20TransferDto(), { moduleGuard: otherGuard }),
+        updatedAt: older,
+      }
 
-      const [policy] = toAllowlists(dated)
+      const [policy] = toAllowlists([onFirstGuard, onSecondGuard])
 
       expect(policy).toMatchObject({ updatedAt: latest })
+    })
+
+    it('should keep the date, when another policy of the Safe has none', () => {
+      const updatedAt = 1_790_000_000
+      const dated = { ...mockErc20TransferDto(), updatedAt }
+      const undated = { ...mockNativeTransferDto(), updatedAt: null }
+
+      const [policy] = toAllowlists([dated, undated])
+
+      expect(policy).toMatchObject({ updatedAt })
     })
 
     it('should carry the date of the removal, when an applied removal waits for the guard to come off', () => {
