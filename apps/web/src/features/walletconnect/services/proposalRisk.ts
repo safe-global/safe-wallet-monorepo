@@ -1,6 +1,7 @@
 import type { WalletKitTypes } from '@reown/walletkit'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { isSafePassApp } from '@/services/safe-apps/utils'
+import { getAttestedOrigin } from '@safe-global/utils/features/walletconnect/verify'
 import { getPeerName, getSupportedChainIds, isBlockedBridge, isWarnedBridge } from './utils'
 
 export type ProposalRisk = {
@@ -41,3 +42,9 @@ export const needsConnectionForm = (risk: ProposalRisk, sanctionedAddress: strin
   risk.isHighRisk ||
   risk.isUnsupportedChain ||
   (risk.isSafePass && Boolean(sanctionedAddress))
+
+/** The origin a repeat proposal may be auto-approved for: attested by WalletConnect and not a scam */
+export const getAutoApproveOrigin = (proposal: WalletKitTypes.SessionProposal): string | undefined => {
+  const { verified } = proposal.verifyContext
+  return verified.isScam ? undefined : getAttestedOrigin(verified)
+}

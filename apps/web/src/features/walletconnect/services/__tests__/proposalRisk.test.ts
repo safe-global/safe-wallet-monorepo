@@ -1,6 +1,6 @@
 import { chainBuilder } from '@/tests/builders/chains'
 import { sessionProposalBuilder } from '@/tests/builders/walletConnect'
-import { getProposalRisk, needsConnectionForm, type ProposalRisk } from '../proposalRisk'
+import { getAutoApproveOrigin, getProposalRisk, needsConnectionForm, type ProposalRisk } from '../proposalRisk'
 
 const configs = [chainBuilder().with({ chainId: '1' }).build(), chainBuilder().with({ chainId: '137' }).build()]
 
@@ -78,5 +78,21 @@ describe('needsConnectionForm', () => {
 
     expect(risk.isVerified).toBe(true)
     expect(needsConnectionForm(risk, undefined)).toBe(true)
+  })
+})
+
+describe('getAutoApproveOrigin', () => {
+  const origin = 'https://app.example.org'
+
+  it('returns the origin of a verified dApp', () => {
+    expect(getAutoApproveOrigin(sessionProposalBuilder({ origin }))).toBe(origin)
+  })
+
+  it.each([
+    ['an unverified domain', { validation: 'UNKNOWN' as const }],
+    ['a domain that does not match the dApp', { validation: 'INVALID' as const }],
+    ['a verified scam', { isScam: true }],
+  ])('returns nothing for %s', (_, overrides) => {
+    expect(getAutoApproveOrigin(sessionProposalBuilder({ origin, ...overrides }))).toBeUndefined()
   })
 })

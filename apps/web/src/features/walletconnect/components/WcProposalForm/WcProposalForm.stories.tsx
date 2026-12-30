@@ -89,6 +89,18 @@ export const Default: Story = {
   },
 }
 
+export const Unverified: Story = {
+  args: {
+    proposal: createProposal({
+      name: 'Unverified dApp',
+      url: 'https://unverified-dapp.example',
+      icon: '',
+      chains: ['eip155:1'],
+      validation: 'UNKNOWN',
+    }),
+  },
+}
+
 export const HighRisk: Story = {
   args: {
     proposal: createProposal({

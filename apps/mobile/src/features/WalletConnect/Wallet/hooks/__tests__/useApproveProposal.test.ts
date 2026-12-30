@@ -10,7 +10,9 @@ import type { RootState } from '@/src/store'
 
 const safeAddress = getAddress(faker.finance.ethereumAddress()) as `0x${string}`
 
-const makePending = (id: number): { id: number; proposal: WalletKitTypes.SessionProposal } => ({
+const VALID = { validation: 'VALID', origin: 'https://dapp.test', isScam: false }
+
+const makePending = (id: number, verified = VALID): { id: number; proposal: WalletKitTypes.SessionProposal } => ({
   id,
   proposal: {
     id,
@@ -19,7 +21,7 @@ const makePending = (id: number): { id: number; proposal: WalletKitTypes.Session
       requiredNamespaces: { eip155: { chains: ['eip155:1'], methods: [], events: [] } },
       optionalNamespaces: {},
     },
-    verifyContext: { verified: { validation: 'VALID', origin: 'https://dapp.test', isScam: false } },
+    verifyContext: { verified },
   } as unknown as WalletKitTypes.SessionProposal,
 })
 
@@ -85,5 +87,22 @@ describe('useApproveProposal', () => {
 
     expect(wk.rejectSession).toHaveBeenCalledWith({ id: 4, reason: getSdkError('USER_REJECTED') })
     expect(wk.approveSession).not.toHaveBeenCalled()
+  })
+
+  it('rejects without approving a dApp flagged as a known scam', async () => {
+    const wk = {
+      approveSession: jest.fn(),
+      rejectSession: jest.fn().mockResolvedValue(undefined),
+    } as unknown as IWalletKit & { approveSession: jest.Mock; rejectSession: jest.Mock }
+    const store = storeWithSafe()
+    const { result } = renderHookWithStore(() => useApproveProposal(wk), store)
+
+    await act(async () => {
+      await result.current.approve(makePending(5, { ...VALID, isScam: true }))
+    })
+
+    expect(wk.approveSession).not.toHaveBeenCalled()
+    expect(wk.rejectSession).toHaveBeenCalledWith({ id: 5, reason: getSdkError('USER_REJECTED') })
+    expect(selectSessions(store.getState() as RootState)).toHaveLength(0)
   })
 })

@@ -1,5 +1,5 @@
 import type React from 'react'
-import { Text, YStack, XStack } from 'tamagui'
+import { Text, YStack, XStack, type ColorTokens } from 'tamagui'
 import { SafeFontIcon } from '@/src/components/SafeFontIcon'
 import type { IconName } from '@/src/types/iconTypes'
 import type { VerifyVariant } from '../utils/verifyStatus'
@@ -13,13 +13,18 @@ const CAN = ['View your balance and activity', 'Request transactions approval'] 
 
 const CANNOT = ['Move funds without permission'] as const
 
-// Three copy variants over a binary colour: verified is green, unverified/malicious share
-// the red error treatment (the linked Figma has no distinct malicious colour). Malicious
-// copy mirrors the web wallet's ProposalVerification scam message.
 const BANNER_COPY: Record<VerifyVariant, string> = {
   verified: 'This domain has been verified.',
   unverified: 'This domain could not be verified.',
+  invalid: "This domain doesn't match the app.",
   malicious: 'This domain is flagged as a known scam.',
+}
+
+const BANNER_BACKGROUND: Record<VerifyVariant, ColorTokens> = {
+  verified: '$backgroundSuccess',
+  unverified: '$backgroundWarning',
+  invalid: '$backgroundError',
+  malicious: '$backgroundError',
 }
 
 const Row: React.FC<{ allowed: boolean; text: string }> = ({ allowed, text }) => {
@@ -36,7 +41,8 @@ const Row: React.FC<{ allowed: boolean; text: string }> = ({ allowed, text }) =>
 
 // Content only — the "Got it" CTA is rendered by RequestSheetHost as a pinned BottomSheetFooter.
 export const ConnectionPermissionsPanel: React.FC<Props> = ({ variant }) => {
-  const isVerified = variant === 'verified'
+  // Connecting to a known scam is blocked, so there is no "continue" to warn about.
+  const showsTrustWarning = variant === 'unverified' || variant === 'invalid'
 
   return (
     <YStack>
@@ -52,7 +58,7 @@ export const ConnectionPermissionsPanel: React.FC<Props> = ({ variant }) => {
           borderRadius="$4"
           alignItems="center"
           testID="wc-permissions-banner"
-          backgroundColor={isVerified ? '$backgroundSuccess' : '$backgroundError'}
+          backgroundColor={BANNER_BACKGROUND[variant]}
         >
           <VerifyStatusIcon variant={variant} size={24} />
           <Text flex={1} fontSize={16} fontWeight="700" lineHeight={22}>
@@ -78,7 +84,7 @@ export const ConnectionPermissionsPanel: React.FC<Props> = ({ variant }) => {
           ))}
         </YStack>
 
-        {!isVerified && (
+        {showsTrustWarning && (
           <Text paddingHorizontal="$2" fontSize={16} fontWeight="700" lineHeight={22}>
             Only continue if you trust the source.
           </Text>
