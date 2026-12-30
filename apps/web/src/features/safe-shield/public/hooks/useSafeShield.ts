@@ -1,8 +1,7 @@
 import { createContext, useContext, useEffect, useRef, type Dispatch, type SetStateAction } from 'react'
 import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
-import type { SafeTransaction } from '@safe-global/types-kit'
+import type { MetaTransactionData, SafeTransaction } from '@safe-global/types-kit'
 import { useEffectDeepCompare } from '@safe-global/utils/features/safe-shield/hooks/util-hooks/useEffectDeepCompare'
-import type { GuardPolicyCheck } from '../../hooks/useGuardPolicyChecks'
 import type {
   ContractAnalysisResults,
   ThreatAnalysisResults,
@@ -11,12 +10,20 @@ import type {
   SafeAnalysisResult,
 } from '@safe-global/utils/features/safe-shield/types'
 
+/** A transaction a flow is still composing, with the policy guard that will check it. */
+export type DraftTx =
+  | { status: 'pending' }
+  | { status: 'failed'; calls: MetaTransactionData[] }
+  | { status: 'built'; safeTx: SafeTransaction; guardAddress: string }
+
 type SafeShieldContextType = {
   setRecipientAddresses: Dispatch<SetStateAction<string[] | undefined>>
   setPoisoningAddresses: Dispatch<SetStateAction<string[] | undefined>>
   setSafeTx: Dispatch<SetStateAction<SafeTransaction | undefined>>
-  setDraftTx: Dispatch<SetStateAction<SafeTransaction | undefined>>
-  guardCheck: GuardPolicyCheck
+  setAnalysisOnlyTx: Dispatch<SetStateAction<SafeTransaction | undefined>>
+  setDraftTx: Dispatch<SetStateAction<DraftTx | undefined>>
+  /** The Safe's policy guard refuses the transaction, so it will revert. */
+  isBlockedByPolicyGuard: boolean
   safeTx?: SafeTransaction
   recipient: AsyncResult<RecipientAnalysisResults>
   contract: AsyncResult<ContractAnalysisResults>
@@ -82,20 +89,17 @@ export const useSafeShieldForAddressPoisoning = (addresses: Array<string | undef
   return recipient
 }
 
-/** Register a transaction a flow is still composing, so the policy guard check runs before it is built. */
-export const useSafeShieldForDraftTx = (draftTx: SafeTransaction | undefined) => {
+/** Register a transaction a flow is still composing, so the policy guard checks it before the review step. */
+export const useSafeShieldForDraftTx = (draftTx: DraftTx | undefined) => {
   const { setDraftTx } = useSafeShield()
 
-  useEffectDeepCompare(() => setDraftTx(draftTx), [draftTx?.data, setDraftTx])
+  useEffectDeepCompare(() => setDraftTx(draftTx), [draftTx, setDraftTx])
 }
 
-/**
- * Hook to register transaction data for Safe Shield analysis
- * @param txData - Transaction data to analyze
- */
-export const useSafeShieldForTxData = (txData: SafeTransaction | undefined) => {
-  const { setSafeTx } = useSafeShield()
-
+const useRegisterTx = (
+  txData: SafeTransaction | undefined,
+  setTx: Dispatch<SetStateAction<SafeTransaction | undefined>>,
+) => {
   // Callers may pass a freshly-constructed SafeTransaction every render (e.g. Pay from Safe's previewed tx).
   const lastDataKeyRef = useRef<string | undefined>(undefined)
 
@@ -103,7 +107,7 @@ export const useSafeShieldForTxData = (txData: SafeTransaction | undefined) => {
     if (!txData) {
       if (lastDataKeyRef.current !== undefined) {
         lastDataKeyRef.current = undefined
-        setSafeTx(undefined)
+        setTx(undefined)
       }
       return
     }
@@ -112,6 +116,21 @@ export const useSafeShieldForTxData = (txData: SafeTransaction | undefined) => {
       return
     }
     lastDataKeyRef.current = key
-    setSafeTx(txData)
-  }, [txData, setSafeTx])
+    setTx(txData)
+  }, [txData, setTx])
+}
+
+/**
+ * Hook to register transaction data for Safe Shield analysis
+ * @param txData - Transaction data to analyze
+ */
+export const useSafeShieldForTxData = (txData: SafeTransaction | undefined) => {
+  const { setSafeTx } = useSafeShield()
+  useRegisterTx(txData, setSafeTx)
+}
+
+/** Register a transaction that is analysed but never sent, so the policy guard is not asked about it. */
+export const useSafeShieldForAnalysisOnlyTx = (txData: SafeTransaction | undefined) => {
+  const { setAnalysisOnlyTx } = useSafeShield()
+  useRegisterTx(txData, setAnalysisOnlyTx)
 }

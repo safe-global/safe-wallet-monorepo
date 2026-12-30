@@ -11,6 +11,8 @@ vi.mock('@/components/tx-flow/flows/TokenTransfer/ReviewTokenTransfer', () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
+vi.mock('../useDraftTransferGuardCheck', () => ({ useDraftTransferGuardCheck: vi.fn() }))
+
 vi.mock('@/features/spending-limits/public/components/ReviewSpendingLimitTx', () => ({
   default: () => <div>Spending limit review</div>,
 }))

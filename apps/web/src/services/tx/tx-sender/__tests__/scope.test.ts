@@ -105,6 +105,18 @@ describe('tx-sender scope handling', () => {
     expect(singletonSdk.createTransaction).not.toHaveBeenCalled()
   })
 
+  it('createMultiSendCallOnlyTx hands a given nonce to the SDK, so that it does not read one', async () => {
+    const txParams = { to: scope.safeAddress, value: '0', data: '0x' }
+
+    await createMultiSendCallOnlyTx([txParams], scope, 0)
+
+    expect(scopedSdk.createTransaction).toHaveBeenCalledWith({
+      transactions: [txParams],
+      onlyCalls: true,
+      options: { nonce: 0 },
+    })
+  })
+
   it('createExistingTx builds on the scoped SDK while a SafeScope is mounted', async () => {
     const executionInfo = multisigExecutionDetailsBuilder().build()
     const txDetails = transactionDetailsBuilder().with({ detailedExecutionInfo: executionInfo }).build()

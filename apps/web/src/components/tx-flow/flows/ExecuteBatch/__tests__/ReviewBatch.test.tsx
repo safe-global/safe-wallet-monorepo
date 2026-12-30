@@ -90,7 +90,7 @@ const mockUseSafeShield = vi.fn<(...args: []) => RiskState>(() => NO_RISK)
 vi.mock('@/features/safe-shield/public/hooks/useSafeShield', async () => ({
   ...(await vi.importActual('@/features/safe-shield/public/hooks/useSafeShield')),
   useSafeShield: () => mockUseSafeShield(),
-  useSafeShieldForTxData: () => undefined,
+  useSafeShieldForAnalysisOnlyTx: () => undefined,
 }))
 
 vi.mock('@/services/tx/tx-sender/recommendedNonce', () => ({

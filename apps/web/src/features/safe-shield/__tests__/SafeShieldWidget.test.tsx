@@ -1,5 +1,6 @@
 import type { MockedFunction } from 'vitest'
 import { render, screen } from '@/tests/test-utils'
+import { ThreatAnalysisBuilder } from '@safe-global/utils/features/safe-shield/builders/threat-analysis.builder'
 import SafeShieldWidget from '../components/SafeShieldWidget'
 import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
 import type {
@@ -74,8 +75,9 @@ const safeShieldResult = (
   setRecipientAddresses: vi.fn(),
   setPoisoningAddresses: vi.fn(),
   setSafeTx: vi.fn(),
+  setAnalysisOnlyTx: vi.fn(),
   setDraftTx: vi.fn(),
-  guardCheck: { isAllowed: false },
+  isBlockedByPolicyGuard: false,
   safeAnalysis: null,
   addToTrustedList: vi.fn(),
   hasProFeatures: true,
@@ -132,13 +134,13 @@ describe('SafeShieldWidget', () => {
     expect(screen.queryByTestId('hypernative-login-line')).not.toBeInTheDocument()
   })
 
-  it('should, when the policy guard refuses the transaction, show the refusal', () => {
+  it('should, when the policy guard blocks the transaction, hide the threat analysis', () => {
     mockUseSafeShield.mockReturnValue(
-      safeShieldResult({ guardCheck: { blocked: { status: 'no-policy' }, isAllowed: false } }),
+      safeShieldResult({ threat: ThreatAnalysisBuilder.noThreat(), isBlockedByPolicyGuard: true }),
     )
 
     render(<SafeShieldWidget />)
 
-    expect(screen.getByTestId('policy-guard-check')).toBeInTheDocument()
+    expect(screen.queryByTestId('threat-analysis-group-card')).not.toBeInTheDocument()
   })
 })
