@@ -126,7 +126,7 @@ export const hookOwner = createRule({
 })
 
 const EFFECT = /^use(Layout|Insertion)?Effect$/
-const HOOK_WITH_DEPENDENCIES = /^use((Layout|Insertion)?Effect|Memo|Callback|Async)$/
+const HOOK_WITH_DEPENDENCIES = /^use((Layout|Insertion)?Effect|Memo|Callback|Async(DeepCompare)?)$/
 const REFERENCES = nodeKinds('JS_REFERENCE_IDENTIFIER')
 
 const isModuleBinding = (model, reference) =>

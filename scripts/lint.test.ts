@@ -104,18 +104,64 @@ describe('lint script', () => {
     expect(stdout).toContain(NO_VAR)
   })
 
-  it.each(['// @ts-nocheck', '/** @param {string} id */', '/* biome-ignore-all lint/plugin/complexity: legacy */'])(
-    'rejects %s above the first line of code',
-    (comment) => {
+  describe('in a git repository', () => {
+    beforeEach(() => {
       spawnSync('git', ['init'], { cwd: workspace })
-      write('a.ts', `${comment}\nexport const a = 1\n`)
+    })
+
+    it.each(['// @ts-nocheck', '// @ts-expect-error', '/** @param {string} id */'])(
+      'rejects %s above the first line of code',
+      (comment) => {
+        write('a.ts', `${comment}\nexport const a = 1\n`)
+
+        const { status, stdout } = lint()
+
+        expect(status).toBe(1)
+        expect(stdout).toContain('a.ts:1:1 error')
+      },
+    )
+
+    it('accepts @ts-expect-error with a reason above the first line of code', () => {
+      write('a.ts', '// @ts-expect-error the types of the mock differ\nexport const a = 1\n')
+
+      const { status } = lint()
+
+      expect(status).toBe(0)
+    })
+
+    it.each([
+      '// biome-ignore lint: reason',
+      '// biome-ignore lint/plugin: reason',
+      '// biome-ignore lint/suspicious/noExplicitAny: reason',
+      '// biome-ignore  lint/suspicious/noExplicitAny: reason',
+      '/** biome-ignore lint/suspicious/noExplicitAny: reason */',
+      '// biome-ignore-start lint/plugin/complexity: reason',
+    ])('rejects %s', (comment) => {
+      write('a.ts', `export const a = 1\n${comment}\nexport const b = 1\n`)
 
       const { status, stdout } = lint()
 
       expect(status).toBe(1)
-      expect(stdout).toContain('a.ts:1:1 error')
-    },
-  )
+      expect(stdout).toContain('a.ts:2:1 error')
+      expect(stdout).toContain('noRestrictedIgnore')
+    })
+
+    it('rejects a protected ignore at the top of a file', () => {
+      write('a.ts', '// biome-ignore-all lint/plugin/complexity: reason\nexport const a = 1\n')
+
+      const { stdout } = lint()
+
+      expect(stdout).toContain('noRestrictedIgnore')
+    })
+
+    it('accepts an ignore of a rule that is not protected', () => {
+      write('a.ts', 'export const a = 1\n// biome-ignore lint/suspicious/noDebugger: reason\ndebugger\n')
+
+      const { status } = lint()
+
+      expect(status).toBe(0)
+    })
+  })
 
   it('prints warnings without failing', () => {
     write('a.js', 'a(b == 1)\n')

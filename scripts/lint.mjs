@@ -18,15 +18,19 @@ import { parseArgs } from 'node:util'
 
 const SUPPRESSIONS_FILE = 'biome-suppressions.json'
 const MAX_REPORT_BYTES = 512 * 1024 * 1024
+const TYPESCRIPT_FILE = /\.[cm]?tsx?$/
 const HEADER_COMMENTS = /^(?:\s*(?:\/\/[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/))+/
 const HEADER_RULES = [
-  { rule: 'lint/plugin/banTsComment', pattern: /@ts-(?:ignore|nocheck)\b/ },
+  { rule: 'lint/plugin/banTsComment', pattern: /@ts-(?:ignore|nocheck)\b|@ts-expect-error(?![ \t:-]*[^\s:-][^\n]{9})/ },
   { rule: 'lint/plugin/noJsdocTypes', pattern: /@(?:param|arg|argument|returns?|prop|property)\s+\{/ },
-  {
-    rule: 'lint/plugin/noRestrictedIgnore',
-    pattern:
-      /biome-ignore(?:-all|-start)? lint(?:\/suspicious(?:\/noExplicitAny)?|\/plugin(?:\/complexity|\/maxLinesPerFunction)?|\/complexity(?:\/useMaxParams)?|\/nursery(?:\/noExcessiveNestedBlocks)?)?:/,
-  },
+]
+const IGNORE_COMMENTS = /\/[/*][/*\s]*biome-ignore(?:-all|-start)?\s+([\w/]+)/g
+const PROTECTED_RULES = [
+  'lint/suspicious/noExplicitAny',
+  'lint/plugin/complexity',
+  'lint/plugin/maxLinesPerFunction',
+  'lint/complexity/useMaxParams',
+  'lint/nursery/noExcessiveNestedBlocks',
 ]
 const PLUGIN_RULE = /\((lint\/plugin\/\w+)\)$/
 
@@ -53,24 +57,35 @@ function runBiome(args, spawnOptions) {
 }
 
 /** Plugins cannot see a comment before the first token of a file, so this checks the directives there. */
-function findHeaderViolations() {
+function findHeaderViolations(source) {
+  const header = source.match(HEADER_COMMENTS)?.[0] ?? ''
+  const message = 'This directive is not allowed at the top of a file: change the code instead.'
+  return HEADER_RULES.filter(({ pattern }) => pattern.test(header)).map(({ rule }) => ({ line: 1, rule, message }))
+}
+
+/** A plugin cannot check these comments, because the comment would also hide the plugin's own report. */
+function findRestrictedIgnores(source) {
+  return [...source.matchAll(IGNORE_COMMENTS)]
+    .filter(([, category]) => PROTECTED_RULES.some((rule) => `${rule}/`.startsWith(`${category}/`)))
+    .map(({ index, 1: category }) => ({
+      line: source.slice(0, index).split('\n').length,
+      rule: 'noRestrictedIgnore',
+      message: `Do not ignore '${category}': change the code instead.`,
+    }))
+}
+
+function findCommentViolations() {
   const { stdout } = spawnSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', ...targets], {
     encoding: 'utf-8',
     maxBuffer: MAX_REPORT_BYTES,
   })
   return (stdout ?? '')
     .split('\n')
-    .filter((file) => /\.[cm]?tsx?$/.test(file) && existsSync(file))
+    .filter((file) => TYPESCRIPT_FILE.test(file) && existsSync(file))
     .flatMap((file) => {
-      const header = readFileSync(file, 'utf-8').match(HEADER_COMMENTS)?.[0] ?? ''
-      return HEADER_RULES.filter(({ pattern }) => pattern.test(header)).map(({ rule }) => ({
-        file,
-        line: 1,
-        column: 1,
-        rule,
-        isError: true,
-        message: 'This directive is not allowed at the top of a file: change the code instead.',
-      }))
+      const source = readFileSync(file, 'utf-8')
+      const violations = [...findHeaderViolations(source), ...findRestrictedIgnores(source)]
+      return violations.map((violation) => ({ file, column: 1, isError: true, ...violation }))
     })
 }
 
@@ -161,7 +176,7 @@ function main() {
   }
 
   const report = parseReport(runBiome(['--reporter=json', '--max-diagnostics=none']))
-  const violations = [...report.map(toViolation), ...findHeaderViolations()]
+  const violations = [...report.map(toViolation), ...findCommentViolations()]
   const counts = countByFileAndRule(violations.filter(({ isError }) => isError))
   const suppressions = readSuppressions()
 
