@@ -291,17 +291,20 @@ describe('useGuardPolicyChecks', () => {
     )
   })
 
-  it('asks nothing about the other calls of a batch when a transfer is refused', async () => {
+  it('names both the refused transfer and the refused other call of a batch', async () => {
     mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
-    const blocked = fakerChecksummedAddress()
-    const safeTx = batchOf([nativeTransferCall(blocked), contractCall(fakerChecksummedAddress())])
-    const call = refusingCallsWith([blocked], ACCESS_DENIED)
-    mockProvider(call)
+    const [blocked, refusedContract] = [fakerChecksummedAddress(), fakerChecksummedAddress()]
+    const safeTx = batchOf([nativeTransferCall(blocked), contractCall(refusedContract)])
+    mockProvider(refusingCallsWith([blocked, refusedContract], ACCESS_DENIED))
 
     const { result } = renderHook(() => useGuardPolicyChecks(safeTx, true))
 
-    await waitFor(() => expect(result.current.verdict).toMatchObject({ refusedTransfers: [{ recipient: blocked }] }))
-    expect(call).toHaveBeenCalledTimes(2)
+    await waitFor(() =>
+      expect(result.current.verdict).toMatchObject({
+        refusedTransfers: [{ recipient: blocked }],
+        refusedOtherCalls: [{ call: { to: refusedContract } }],
+      }),
+    )
   })
 
   it('asks the guard only once about a refused transaction without transfers', async () => {

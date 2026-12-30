@@ -20,7 +20,6 @@ export type GuardedTransaction = {
 
 const erc20Interface = ERC20__factory.createInterface()
 const erc721Interface = ERC721__factory.createInterface()
-const APPROVE_SELECTOR = erc20Interface.getFunction('approve').selector
 
 const decodeTokenTransfer = (data: string): Pick<GuardedTransfer, 'recipient' | 'method'> | undefined => {
   try {
@@ -37,8 +36,6 @@ const decodeTokenTransfer = (data: string): Pick<GuardedTransfer, 'recipient' | 
     return undefined
   }
 }
-
-export const isApproval = ({ call }: GuardedCall): boolean => call.data.startsWith(APPROVE_SELECTOR)
 
 export const toGuardedTransfers = ({
   to,

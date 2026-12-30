@@ -12,9 +12,10 @@ import {
 } from '@safe-global/utils/features/safe-shield/types'
 import { checksumAddress, sameAddress } from '@safe-global/utils/utils/addresses'
 import type { GuardVerdict, RefusedTransfer } from '../hooks/useGuardPolicyChecks'
-import { isApproval, type GuardedTransfer } from './toGuardedTransaction'
+import type { GuardedTransfer } from './toGuardedTransaction'
 
 type AllowlistResult = AnalysisResult<StatusGroupType<StatusGroup.RECIPIENT_ALLOWLIST>>
+type TransactionResult = AnalysisResult<StatusGroupType<StatusGroup.TRANSACTION_ALLOWLIST>>
 type BlockedVerdict = Extract<GuardVerdict, { status: 'blocked' }>
 type RecipientGroups = RecipientAnalysisResults[string]
 export type TokenSymbolLookup = (transfer: GuardedTransfer) => string | undefined
@@ -59,33 +60,26 @@ const UNSUPPORTED_REASONS: Record<string, string> = {
     'This transaction sets a Safe gas limit other than 0, which the recipient allowlist does not allow.',
 }
 const OTHER_REASON = 'The recipient allowlist does not allow this transaction.'
-const REFUSED_APPROVAL_REASON =
-  'This transaction also includes a token approval, which the recipient allowlist does not allow.'
-const REFUSED_ACTION_REASON =
-  'This transaction also includes another action, which the recipient allowlist does not allow.'
+const REFUSED_ACTION =
+  'This batch includes an action that is not a transfer to an allowed recipient. The recipient allowlist does not allow it, so the whole transaction will fail.'
+const BLOCKED_TITLE = 'Blocked by the recipient allowlist'
+
+const failsBecause = (reason: string): string => `${reason} The transaction will fail.`
 
 const blockedBecause = (reason: string): AllowlistResult => ({
   severity: Severity.CRITICAL,
   type: RecipientStatus.BLOCKED_BY_ALLOWLIST,
-  title: 'Blocked by the recipient allowlist',
-  description: `${reason} The transaction will fail.`,
+  title: BLOCKED_TITLE,
+  description: failsBecause(reason),
 })
 
-/** The refusal is about the transaction as a whole, so no recipient is to blame. */
-const transactionBlockedBecause = (reason: string): AllowlistResult => ({
-  ...blockedBecause(reason),
-  type: RecipientStatus.TRANSACTION_BLOCKED_BY_ALLOWLIST,
-})
+const getKnownReason = (refusal: GuardCheckResult): string | undefined =>
+  refusal.status === 'unsupported' ? UNSUPPORTED_REASONS[refusal.reason] : undefined
 
-const describeReason = (refusal: GuardCheckResult): string =>
-  (refusal.status === 'unsupported' && UNSUPPORTED_REASONS[refusal.reason]) || OTHER_REASON
+const describeReason = (refusal: GuardCheckResult): string => getKnownReason(refusal) ?? OTHER_REASON
 
-const describeTransactionReason = ({ refusal, refusedOtherCalls }: BlockedVerdict): string => {
-  if (refusal.status === 'unsupported' || refusedOtherCalls.length === 0) {
-    return describeReason(refusal)
-  }
-  return refusedOtherCalls.every(isApproval) ? REFUSED_APPROVAL_REASON : REFUSED_ACTION_REASON
-}
+const describeTransactionRefusal = ({ refusal, refusedOtherCalls }: BlockedVerdict): string =>
+  refusedOtherCalls.length > 0 && !getKnownReason(refusal) ? REFUSED_ACTION : failsBecause(describeReason(refusal))
 
 const isPulled = ({ method }: GuardedTransfer): boolean => method === 'transferFrom' || method === 'safeTransferFrom'
 
@@ -110,24 +104,41 @@ const sentTo = <T extends GuardedTransfer>(recipient: string, transfers: T[]): T
 const isUncheckedTransferSuspect = ({ refusal, uncheckedTransfers, refusedOtherCalls }: BlockedVerdict): boolean =>
   uncheckedTransfers.length > 0 && refusal.status !== 'unsupported' && refusedOtherCalls.length === 0
 
+/** Whether neither a refused nor an unchecked transfer accounts for the refusal, so no recipient is to blame. */
+const isNoRecipientToBlame = (verdict: BlockedVerdict): boolean =>
+  verdict.refusedTransfers.length === 0 && !isUncheckedTransferSuspect(verdict)
+
+const toTransactionResult = (verdict: GuardVerdict): TransactionResult | undefined => {
+  if (verdict.status !== 'blocked') {
+    return undefined
+  }
+  return verdict.refusedOtherCalls.length > 0 || isNoRecipientToBlame(verdict)
+    ? {
+        severity: Severity.CRITICAL,
+        type: RecipientStatus.TRANSACTION_BLOCKED_BY_ALLOWLIST,
+        title: BLOCKED_TITLE,
+        description: describeTransactionRefusal(verdict),
+      }
+    : undefined
+}
+
 const toBlockedVerdictResult = (
   recipient: string,
   transfers: GuardedTransfer[],
   verdict: BlockedVerdict,
   getSymbol: TokenSymbolLookup,
-): AllowlistResult => {
+): AllowlistResult | undefined => {
   const refused = sentTo(recipient, verdict.refusedTransfers)
   if (refused.length > 0) {
     return toRefusedTransfersResult(refused, getSymbol)
   }
-  const isExplained = verdict.refusedTransfers.length > 0
-  if (!isExplained && !isUncheckedTransferSuspect(verdict)) {
-    return transactionBlockedBecause(describeTransactionReason(verdict))
+  if (isNoRecipientToBlame(verdict)) {
+    return undefined
   }
   if (sentTo(recipient, verdict.uncheckedTransfers).length === 0) {
     return allowedFor(sentTo(recipient, transfers), getSymbol)
   }
-  return isExplained ? CHECK_FAILED : blockedBecause(OTHER_REASON)
+  return verdict.refusedTransfers.length > 0 ? CHECK_FAILED : blockedBecause(OTHER_REASON)
 }
 
 const toAllowlistResult = (
@@ -135,7 +146,7 @@ const toAllowlistResult = (
   transfers: GuardedTransfer[],
   verdict: GuardVerdict,
   getSymbol: TokenSymbolLookup,
-): AllowlistResult => {
+): AllowlistResult | undefined => {
   if (verdict.status === 'failed') {
     return CHECK_FAILED
   }
@@ -165,12 +176,19 @@ const withoutFamiliarityWarnings = (groups: RecipientGroups): RecipientGroups =>
   return Object.fromEntries(kept.filter(([, results]) => !Array.isArray(results) || results.length > 0))
 }
 
-const withAllowlistResult = (groups: RecipientGroups, result: AllowlistResult, isAllowed: boolean): RecipientGroups => {
+type AllowlistResults = { recipientResult?: AllowlistResult; transactionResult?: TransactionResult }
+
+const withAllowlistResults = (
+  groups: RecipientGroups,
+  { recipientResult, transactionResult }: AllowlistResults,
+  isAllowed: boolean,
+): RecipientGroups => {
   const { [StatusGroup.ADDRESS_POISONING]: poisoning, ...others } = groups
   return {
     // The first result leads the card on a severity tie
     ...(poisoning && { [StatusGroup.ADDRESS_POISONING]: poisoning }),
-    [StatusGroup.RECIPIENT_ALLOWLIST]: [result],
+    ...(recipientResult && { [StatusGroup.RECIPIENT_ALLOWLIST]: [recipientResult] }),
+    ...(transactionResult && { [StatusGroup.TRANSACTION_ALLOWLIST]: [transactionResult] }),
     ...(isAllowed ? withoutFamiliarityWarnings(others) : others),
   }
 }
@@ -190,11 +208,12 @@ export const addAllowlistResults = (
   const failure: RecipientGroups = Object.assign({}, ...failures.map(([, groups]) => groups))
 
   const next = Object.fromEntries(entries.filter((entry) => !failures.includes(entry)))
+  const transactionResult = toTransactionResult(verdict)
   for (const { recipient } of transfers) {
     const address = Object.keys(next).find((key) => sameAddress(key, recipient)) ?? checksumAddress(recipient)
-    next[address] = withAllowlistResult(
+    next[address] = withAllowlistResults(
       { ...failure, ...next[address] },
-      toAllowlistResult(recipient, transfers, verdict, getSymbol),
+      { recipientResult: toAllowlistResult(recipient, transfers, verdict, getSymbol), transactionResult },
       isRecipientAllowed(recipient, verdict),
     )
   }

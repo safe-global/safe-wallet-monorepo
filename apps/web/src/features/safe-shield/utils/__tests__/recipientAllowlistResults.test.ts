@@ -1,3 +1,4 @@
+import { faker } from '@faker-js/faker'
 import {
   RecipientAnalysisBuilder,
   RecipientAnalysisResultBuilder,
@@ -61,19 +62,16 @@ const refusingAsUnsupported = (reason: string): GuardVerdict => ({
   refusedOtherCalls: [],
 })
 
-const APPROVE_CALLDATA = '0x095ea7b3'
-const UNKNOWN_CALLDATA = '0x12345678'
+const REFUSED_ACTION =
+  'This batch includes an action that is not a transfer to an allowed recipient. The recipient allowlist does not allow it, so the whole transaction will fail.'
 
-const callWith = (data: string): GuardedCall => ({
-  call: { to: fakerChecksummedAddress(), value: '0', data, operation: 0 },
+const contractCall = (): GuardedCall => ({
+  call: { to: fakerChecksummedAddress(), value: '0', data: '0x12345678', operation: 0 },
 })
 
-const refusingOnly = (otherCalls: GuardedCall[], uncheckedTransfers: GuardedTransfer[] = []): GuardVerdict => ({
-  status: 'blocked',
-  refusal: NOT_LISTED,
-  refusedTransfers: [],
-  uncheckedTransfers,
-  refusedOtherCalls: otherCalls,
+const alsoRefusingAnAction = (verdict: GuardVerdict): GuardVerdict => ({
+  ...verdict,
+  ...(verdict.status === 'blocked' && { refusedOtherCalls: [contractCall()] }),
 })
 
 const unfamiliar = (address: string): RecipientAnalysisResults => {
@@ -276,33 +274,17 @@ describe('addAllowlistResults', () => {
     ])
   })
 
-  it.each([
-    [
-      'the token approval',
-      [APPROVE_CALLDATA],
-      'This transaction also includes a token approval, which the recipient allowlist does not allow. The transaction will fail.',
-    ],
-    [
-      'another action',
-      [UNKNOWN_CALLDATA],
-      'This transaction also includes another action, which the recipient allowlist does not allow. The transaction will fail.',
-    ],
-    [
-      'another action next to an approval',
-      [APPROVE_CALLDATA, UNKNOWN_CALLDATA],
-      'This transaction also includes another action, which the recipient allowlist does not allow. The transaction will fail.',
-    ],
-  ])('blames %s and no recipient when every transfer of a batch is allowed', (_label, calldata, description) => {
+  it('blames another action and no recipient when every transfer of a batch is allowed', () => {
     const transfers = [transferTo(fakerChecksummedAddress()), transferTo(fakerChecksummedAddress())]
 
-    const results = addAllowlistResults(undefined, transfers, refusingOnly(calldata.map(callWith)))
+    const results = addAllowlistResults(undefined, transfers, alsoRefusingAnAction(refusing()))
 
     expect(mapVisibleAnalysisResults(results)).toEqual([
       {
         severity: Severity.CRITICAL,
         type: RecipientStatus.TRANSACTION_BLOCKED_BY_ALLOWLIST,
         title: 'Blocked by the recipient allowlist',
-        description,
+        description: REFUSED_ACTION,
         addresses: undefined,
       },
     ])
@@ -314,10 +296,51 @@ describe('addAllowlistResults', () => {
     const results = addAllowlistResults(
       undefined,
       [allowed, unchecked],
-      refusingOnly([callWith(APPROVE_CALLDATA)], [unchecked]),
+      alsoRefusingAnAction(refusingUnchecked([], [unchecked])),
     )
 
+    expect(mapVisibleAnalysisResults(results).map(({ description }) => description)).toEqual([REFUSED_ACTION])
+  })
+
+  it.each([
+    ['the gas refund', 'NonZeroGasPrice', expect.stringContaining('gas refund')],
+    ['the refused action when the reason is unknown', faker.lorem.word(), REFUSED_ACTION],
+  ])('blames %s of a batch that includes a refused action', (_, reason, description) => {
+    const verdict = alsoRefusingAnAction({
+      status: 'blocked',
+      refusal: { status: 'unsupported', reason },
+      refusedTransfers: [],
+      uncheckedTransfers: [],
+      refusedOtherCalls: [],
+    })
+
+    const results = addAllowlistResults(undefined, [transferTo(fakerChecksummedAddress())], verdict)
+
+    expect(mapVisibleAnalysisResults(results).map((result) => result.description)).toEqual([description])
+  })
+
+  it('reports both the blocked recipient and the refused action of a batch', () => {
+    const allowed = transferTo(fakerChecksummedAddress())
+    const blocked = transferTo(fakerChecksummedAddress())
+
+    const results = addAllowlistResults(undefined, [allowed, blocked], alsoRefusingAnAction(refusing(blocked)))
+
+    expect(mapVisibleAnalysisResults(results)).toEqual([
+      expect.objectContaining({
+        title: 'Not on the recipient allowlist',
+        addresses: [expect.objectContaining({ address: blocked.recipient })],
+      }),
+      expect.objectContaining({ description: REFUSED_ACTION, addresses: undefined }),
+    ])
+  })
+
+  it('reports both problems when the blocked recipient is the only recipient of the batch', () => {
+    const blocked = transferTo(fakerChecksummedAddress())
+
+    const results = addAllowlistResults(undefined, [blocked], alsoRefusingAnAction(refusing(blocked)))
+
     expect(mapVisibleAnalysisResults(results).map(({ type }) => type)).toEqual([
+      RecipientStatus.NOT_ON_ALLOWLIST,
       RecipientStatus.TRANSACTION_BLOCKED_BY_ALLOWLIST,
     ])
   })

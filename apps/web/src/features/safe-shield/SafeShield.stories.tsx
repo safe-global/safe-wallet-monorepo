@@ -574,6 +574,8 @@ export const AllowlistCheckFailed: Story = {
   parameters: { docs: { description: { story: 'SafeShieldWidget when the allowlist could not be checked' } } },
 }
 
+const refusedAction = { call: { to: contractAddress, value: '0', data: '0x095ea7b3', operation: 0 } }
+
 export const TransactionBlockedByAllowlist: Story = {
   args: allowlistArgs(
     {
@@ -581,13 +583,31 @@ export const TransactionBlockedByAllowlist: Story = {
       refusal: { status: 'no-policy' },
       refusedTransfers: [],
       uncheckedTransfers: [],
-      refusedOtherCalls: [{ call: { to: contractAddress, value: '0', data: '0x095ea7b3', operation: 0 } }],
+      refusedOtherCalls: [refusedAction],
     },
     [recipientAddress, secondRecipientAddress],
   ),
   parameters: {
     docs: {
-      description: { story: 'SafeShieldWidget when a batch pays allowed recipients and includes a refused approval' },
+      description: { story: 'SafeShieldWidget when a batch pays allowed recipients and includes a refused action' },
+    },
+  },
+}
+
+export const TransactionAndRecipientBlockedByAllowlist: Story = {
+  args: allowlistArgs(
+    {
+      status: 'blocked',
+      refusal: { status: 'no-policy' },
+      refusedTransfers: [{ ...allowlistTransfer(secondRecipientAddress), refusal: { status: 'no-policy' } }],
+      uncheckedTransfers: [],
+      refusedOtherCalls: [refusedAction],
+    },
+    [recipientAddress, secondRecipientAddress],
+  ),
+  parameters: {
+    docs: {
+      description: { story: 'SafeShieldWidget when a batch includes a blocked recipient and a refused action' },
     },
   },
 }

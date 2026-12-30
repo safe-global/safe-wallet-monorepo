@@ -32,10 +32,7 @@ export type RefusedTransfer = GuardedTransfer & { refusal: GuardCheckResult }
 
 export type GuardVerdict =
   | { status: 'allowed' }
-  /**
-   * `uncheckedTransfers` are the ones the guard could not be asked about.
-   * `refusedOtherCalls` is only filled when no transfer is refused.
-   */
+  /** `uncheckedTransfers` are the ones the guard could not be asked about. */
   | {
       status: 'blocked'
       refusal: GuardCheckResult
@@ -105,9 +102,9 @@ const checkCalls = async <T extends GuardedCall>(guard: Guard, calls: T[]) => {
 
 const findRefusedCalls = async (guard: Guard, { transfers, otherCalls }: GuardedTransaction) => {
   const { refused, unchecked } = await checkCalls(guard, transfers)
-  const areOtherCallsSuspect = transfers.length > 0 && refused.length === 0
-  const others = areOtherCallsSuspect ? await checkCalls(guard, otherCalls) : undefined
-  return { refusedTransfers: refused, uncheckedTransfers: unchecked, refusedOtherCalls: others?.refused ?? [] }
+  // Without a transfer there is no recipient check that could show the result
+  const others = await checkCalls(guard, transfers.length > 0 ? otherCalls : [])
+  return { refusedTransfers: refused, uncheckedTransfers: unchecked, refusedOtherCalls: others.refused }
 }
 
 const getVerdict = async (guard: Guard, transaction: GuardedTransaction): Promise<GuardVerdict> => {

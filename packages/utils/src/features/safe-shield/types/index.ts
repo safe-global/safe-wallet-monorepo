@@ -26,6 +26,7 @@ export enum StatusGroup {
   DEADLOCK = 'DEADLOCK', // 11
   ADDRESS_POISONING = 'ADDRESS_POISONING', // 12 — client-side look-alike check against trusted anchors
   RECIPIENT_ALLOWLIST = 'RECIPIENT_ALLOWLIST', // 13 — client-side check against the Safe's policy guard (web only)
+  TRANSACTION_ALLOWLIST = 'TRANSACTION_ALLOWLIST', // 14 — the policy guard's refusal of the transaction as a whole (web only)
 }
 
 export type StatusGroupType<T extends StatusGroup> = {
@@ -69,8 +70,8 @@ export type StatusGroupType<T extends StatusGroup> = {
     | RecipientStatus.ON_ALLOWLIST
     | RecipientStatus.NOT_ON_ALLOWLIST
     | RecipientStatus.BLOCKED_BY_ALLOWLIST
-    | RecipientStatus.TRANSACTION_BLOCKED_BY_ALLOWLIST
     | CommonSharedStatus.FAILED
+  [StatusGroup.TRANSACTION_ALLOWLIST]: RecipientStatus.TRANSACTION_BLOCKED_BY_ALLOWLIST
 }[T]
 
 export enum RecipientStatus {
@@ -221,6 +222,7 @@ export type RecipientAnalysisResults = {
     | StatusGroup.BRIDGE
     | StatusGroup.ADDRESS_POISONING
     | StatusGroup.RECIPIENT_ALLOWLIST
+    | StatusGroup.TRANSACTION_ALLOWLIST
     | StatusGroup.COMMON
   > & {
     isSafe?: boolean

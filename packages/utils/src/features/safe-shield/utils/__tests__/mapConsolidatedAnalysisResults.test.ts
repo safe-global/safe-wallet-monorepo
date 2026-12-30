@@ -657,10 +657,17 @@ describe('mapConsolidatedAnalysisResults', () => {
     })
 
     it('lists no recipients when the allowlist blocks the transaction as a whole', () => {
-      const groups = [
-        RecipientStatus.TRANSACTION_BLOCKED_BY_ALLOWLIST,
-        RecipientStatus.TRANSACTION_BLOCKED_BY_ALLOWLIST,
-      ].map((type) => allowlistResult(type))
+      const blocked: GroupedAnalysisResults = {
+        [StatusGroup.TRANSACTION_ALLOWLIST]: [
+          {
+            type: RecipientStatus.TRANSACTION_BLOCKED_BY_ALLOWLIST,
+            severity: Severity.CRITICAL,
+            title: faker.lorem.words(),
+            description: faker.lorem.sentence(),
+          },
+        ],
+      }
+      const groups = [blocked, blocked]
       const byAddress = Object.fromEntries(groups.map((group) => [faker.finance.ethereumAddress(), group]))
 
       const results = mapConsolidatedAnalysisResults(byAddress, groups)
