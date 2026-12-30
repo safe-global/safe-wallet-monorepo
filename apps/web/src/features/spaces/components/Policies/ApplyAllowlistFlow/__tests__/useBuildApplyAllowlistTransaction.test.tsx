@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { faker } from '@faker-js/faker'
+import { allowlistError } from '@/tests/allowlistError'
 import { OperationType } from '@safe-global/types-kit'
 import { act, fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
@@ -113,7 +114,7 @@ describe('useBuildApplyAllowlistTransaction', () => {
   it('should, when the guard address is not one of our guards on the chain, set the not-supported error and build nothing', () => {
     renderHook(() => useBuildApplyAllowlistTransaction(fakerChecksummedAddress(), [makeConfiguration()]), { wrapper })
 
-    expect(setSafeTxError).toHaveBeenLastCalledWith(new Error(GUARD_NOT_SUPPORTED_ERROR))
+    expect(setSafeTxError).toHaveBeenLastCalledWith(allowlistError(GUARD_NOT_SUPPORTED_ERROR))
     expect(createTx).not.toHaveBeenCalled()
   })
 

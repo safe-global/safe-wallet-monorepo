@@ -1,5 +1,6 @@
 import { getAddress, Interface } from 'ethers'
 import { faker } from '@faker-js/faker'
+import { allowlistError } from '@/tests/allowlistError'
 import { OperationType } from '@safe-global/types-kit'
 import {
   GUARD_NOT_SUPPORTED_ERROR,
@@ -110,7 +111,7 @@ describe('createAllowlistSetupTxs', () => {
     }))
 
     expect(() => setup({ status: 'known', guardAddress }, many)).not.toThrow()
-    expect(() => setup({ status: 'none' }, many)).toThrow(TOO_MANY_CONFIGURATIONS_ERROR)
+    expect(() => setup({ status: 'none' }, many)).toThrow(allowlistError(TOO_MANY_CONFIGURATIONS_ERROR))
     expect(() => setup({ status: 'none' }, many.slice(1))).not.toThrow()
   })
 
@@ -118,14 +119,14 @@ describe('createAllowlistSetupTxs', () => {
     const recipients = Array.from({ length: 143 }, () => getAddress(faker.finance.ethereumAddress()))
     const large = [{ ...configurations[0], data: encodeErc20TransferPolicyData(recipients) }]
 
-    expect(() => setup({ status: 'none' }, large)).toThrow(TRANSACTION_TOO_LARGE_ERROR)
+    expect(() => setup({ status: 'none' }, large)).toThrow(allowlistError(TRANSACTION_TOO_LARGE_ERROR))
   })
 
   it('should refuse a change, when its later apply needs more gas than one transaction holds', () => {
     const recipients = Array.from({ length: 146 }, () => getAddress(faker.finance.ethereumAddress()))
     const large = [{ ...configurations[0], data: encodeErc20TransferPolicyData(recipients) }]
 
-    expect(() => setup({ status: 'known', guardAddress }, large)).toThrow(TRANSACTION_TOO_LARGE_ERROR)
+    expect(() => setup({ status: 'known', guardAddress }, large)).toThrow(allowlistError(TRANSACTION_TOO_LARGE_ERROR))
   })
 
   it('only requests the configuration root when both slots are set', () => {
@@ -140,7 +141,9 @@ describe('createAllowlistSetupTxs', () => {
   it.each(['module', 'transaction'] as const)(
     'should, when only the %s guard slot is missing, throw instead of building a setup',
     (missingSlot) => {
-      expect(() => build({ status: 'partial', missingSlot, guardAddress })).toThrow(GUARD_NOT_SUPPORTED_ERROR)
+      expect(() => build({ status: 'partial', missingSlot, guardAddress })).toThrow(
+        allowlistError(GUARD_NOT_SUPPORTED_ERROR),
+      )
     },
   )
 
@@ -162,10 +165,10 @@ describe('createAllowlistSetupTxs', () => {
   })
 
   it('throws for a foreign guard', () => {
-    expect(() => build({ status: 'unknown', foreignGuards: [] })).toThrow(GUARD_NOT_SUPPORTED_ERROR)
+    expect(() => build({ status: 'unknown', foreignGuards: [] })).toThrow(allowlistError(GUARD_NOT_SUPPORTED_ERROR))
   })
 
   it('throws for an unsupported Safe', () => {
-    expect(() => build({ status: 'unsupported' })).toThrow(GUARD_NOT_SUPPORTED_ERROR)
+    expect(() => build({ status: 'unsupported' })).toThrow(allowlistError(GUARD_NOT_SUPPORTED_ERROR))
   })
 })

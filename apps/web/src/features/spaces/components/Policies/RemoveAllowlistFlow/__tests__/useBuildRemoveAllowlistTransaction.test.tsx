@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { allowlistError } from '@/tests/allowlistError'
 import { id } from 'ethers'
 import { faker } from '@faker-js/faker'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
@@ -104,7 +105,7 @@ describe('useBuildRemoveAllowlistTransaction', () => {
     jest.mocked(useHeldRequests).mockReturnValue({ error: new Error('CGW down') })
     const { result } = renderHook(() => useBuildRemoveAllowlistTransaction(GUARD, rules), { wrapper })
 
-    expect(setSafeTxError).toHaveBeenCalledWith(expect.objectContaining({ message: GUARD_READ_ERROR }))
+    expect(setSafeTxError).toHaveBeenCalledWith(expect.objectContaining({ name: 'Error', message: GUARD_READ_ERROR }))
     expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
     expect(result.current).toBeUndefined()
   })
@@ -122,7 +123,7 @@ describe('useBuildRemoveAllowlistTransaction', () => {
     ;(useSafeScope as jest.Mock).mockReturnValue({ ...scope, chainId: '999999' })
     const { result } = renderHook(() => useBuildRemoveAllowlistTransaction(GUARD, rules), { wrapper })
 
-    expect(setSafeTxError).toHaveBeenCalledWith(new Error(ALLOWLIST_UNAVAILABLE_ERROR))
+    expect(setSafeTxError).toHaveBeenCalledWith(allowlistError(ALLOWLIST_UNAVAILABLE_ERROR))
     expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
     expect(result.current).toBeUndefined()
   })
@@ -134,7 +135,7 @@ describe('useBuildRemoveAllowlistTransaction', () => {
       { wrapper },
     )
 
-    expect(setSafeTxError).toHaveBeenCalledWith(new Error(TOO_MANY_RECIPIENTS_ERROR))
+    expect(setSafeTxError).toHaveBeenCalledWith(allowlistError(TOO_MANY_RECIPIENTS_ERROR))
     expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
     expect(result.current).toBeUndefined()
   })

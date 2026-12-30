@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import type { MetaTransactionData } from '@safe-global/types-kit'
+import { allowlistError } from '@/tests/allowlistError'
+import { AllowlistError } from '@/features/policy-guard/public/services/AllowlistError'
 import { act, fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
@@ -128,7 +130,7 @@ describe('useBuildAllowlistTransaction', () => {
     jest.mocked(useHeldRequests).mockReturnValue({ error: new Error('CGW down') })
     const { result } = renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
-    expect(setSafeTxError).toHaveBeenCalledWith(expect.objectContaining({ message: GUARD_READ_ERROR }))
+    expect(setSafeTxError).toHaveBeenCalledWith(expect.objectContaining({ name: 'Error', message: GUARD_READ_ERROR }))
     expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
     expect(result.current.configurations).toBeUndefined()
   })
@@ -253,7 +255,7 @@ describe('useBuildAllowlistTransaction', () => {
     mockGuard({ error: new Error('rpc down') })
     const { result } = renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
-    expect(setSafeTxError).toHaveBeenCalledWith(expect.objectContaining({ message: GUARD_READ_ERROR }))
+    expect(setSafeTxError).toHaveBeenCalledWith(expect.objectContaining({ name: 'Error', message: GUARD_READ_ERROR }))
     expect(setSafeTx).not.toHaveBeenCalledWith(expect.anything())
     expect(result.current.configurations).toBeUndefined()
   })
@@ -262,7 +264,7 @@ describe('useBuildAllowlistTransaction', () => {
     mockGuard({ state: { status: 'unknown', foreignGuards: [{ slot: 'transaction', address: RECIPIENT }] } })
     const { result } = renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
-    expect(setSafeTxError).toHaveBeenCalledWith(new Error(GUARD_NOT_SUPPORTED_ERROR))
+    expect(setSafeTxError).toHaveBeenCalledWith(allowlistError(GUARD_NOT_SUPPORTED_ERROR))
     expect(setSafeTx).not.toHaveBeenCalledWith(expect.anything())
     expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
     expect(result.current.configurations).toBeUndefined()
@@ -300,12 +302,12 @@ describe('useBuildAllowlistTransaction', () => {
 
   it('sets the error when the configurations cannot be built', () => {
     mockBuildConfigurations.mockImplementation(() => {
-      throw new Error(ALLOWLIST_UNAVAILABLE_ERROR)
+      throw new AllowlistError(ALLOWLIST_UNAVAILABLE_ERROR)
     })
     mockGuard({ state: { status: 'none' } })
     const { result } = renderHook(() => useBuildAllowlistTransaction(nativeRules), { wrapper })
 
-    expect(setSafeTxError).toHaveBeenCalledWith(expect.objectContaining({ message: ALLOWLIST_UNAVAILABLE_ERROR }))
+    expect(setSafeTxError).toHaveBeenCalledWith(allowlistError(ALLOWLIST_UNAVAILABLE_ERROR))
     expect(setSafeTx).not.toHaveBeenCalledWith(expect.anything())
     expect(result.current.configurations).toBeUndefined()
   })
@@ -318,7 +320,7 @@ describe('useBuildAllowlistTransaction', () => {
     mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
     renderHook(() => useBuildAllowlistTransaction(manyTokens), { wrapper })
 
-    expect(setSafeTxError).toHaveBeenCalledWith(new Error(REMOVAL_TOO_LARGE_ERROR))
+    expect(setSafeTxError).toHaveBeenCalledWith(allowlistError(REMOVAL_TOO_LARGE_ERROR))
     expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
   })
 
@@ -380,7 +382,9 @@ describe('useBuildAllowlistTransaction', () => {
     rerender()
 
     expect(setSafeTx).toHaveBeenCalledWith(undefined)
-    expect(setSafeTxError).toHaveBeenLastCalledWith(expect.objectContaining({ message: GUARD_READ_ERROR }))
+    expect(setSafeTxError).toHaveBeenLastCalledWith(
+      expect.objectContaining({ name: 'Error', message: GUARD_READ_ERROR }),
+    )
   })
 
   it('clears an earlier error when the guard read recovers', async () => {
@@ -411,7 +415,7 @@ describe('useBuildAllowlistTransaction', () => {
     })
     renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
-    expect(setSafeTxError).toHaveBeenCalledWith(new Error(GUARD_NOT_SUPPORTED_ERROR))
+    expect(setSafeTxError).toHaveBeenCalledWith(allowlistError(GUARD_NOT_SUPPORTED_ERROR))
     expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
   })
 
@@ -422,7 +426,7 @@ describe('useBuildAllowlistTransaction', () => {
       mockGuard({ state: { status: 'none' } })
       renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
-      expect(setSafeTxError).toHaveBeenCalledWith(expect.objectContaining({ message: GUARD_UNAVAILABLE_ERROR }))
+      expect(setSafeTxError).toHaveBeenCalledWith(allowlistError(GUARD_UNAVAILABLE_ERROR))
       expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
     })
 
@@ -440,7 +444,7 @@ describe('useBuildAllowlistTransaction', () => {
     mockGuard({})
     renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
-    expect(setSafeTxError).toHaveBeenCalledWith(expect.objectContaining({ message: GUARD_UNAVAILABLE_ERROR }))
+    expect(setSafeTxError).toHaveBeenCalledWith(allowlistError(GUARD_UNAVAILABLE_ERROR))
     expect(setSafeTx).not.toHaveBeenCalledWith(builtTx)
   })
 
@@ -476,7 +480,7 @@ describe('useBuildAllowlistTransaction', () => {
       mockGuard({ state })
       renderHook(() => useBuildAllowlistTransaction(desired, baseline, POLICY_GUARD_DELAY_5MIN_EXPIRY_7D), { wrapper })
 
-      expect(setSafeTxError).toHaveBeenCalledWith(new Error(GUARD_NOT_SUPPORTED_ERROR))
+      expect(setSafeTxError).toHaveBeenCalledWith(allowlistError(GUARD_NOT_SUPPORTED_ERROR))
       expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
     })
 
@@ -496,7 +500,7 @@ describe('useBuildAllowlistTransaction', () => {
       mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_10MIN_EXPIRY_7D } })
       renderHook(() => useBuildAllowlistTransaction(desired, baseline, POLICY_GUARD_DELAY_5MIN_EXPIRY_7D), { wrapper })
 
-      expect(setSafeTxError).toHaveBeenCalledWith(new Error(GUARD_NOT_SUPPORTED_ERROR))
+      expect(setSafeTxError).toHaveBeenCalledWith(allowlistError(GUARD_NOT_SUPPORTED_ERROR))
       expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
     })
 
@@ -504,7 +508,7 @@ describe('useBuildAllowlistTransaction', () => {
       mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
       renderHook(() => useBuildAllowlistTransaction(baseline, baseline, POLICY_GUARD_DELAY_5MIN_EXPIRY_7D), { wrapper })
 
-      expect(setSafeTxError).toHaveBeenCalledWith(new Error(EMPTY_ALLOWLIST_ERROR))
+      expect(setSafeTxError).toHaveBeenCalledWith(allowlistError(EMPTY_ALLOWLIST_ERROR))
       expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
     })
 

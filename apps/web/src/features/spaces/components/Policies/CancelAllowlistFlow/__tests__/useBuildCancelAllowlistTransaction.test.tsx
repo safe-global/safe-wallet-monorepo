@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { allowlistError } from '@/tests/allowlistError'
 import { faker } from '@faker-js/faker'
 import { act, fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
@@ -99,7 +100,7 @@ describe('useBuildCancelAllowlistTransaction', () => {
     })
     await settleBuild()
 
-    expect(setSafeTxError).toHaveBeenLastCalledWith(new Error(GUARD_NOT_SUPPORTED_ERROR))
+    expect(setSafeTxError).toHaveBeenLastCalledWith(allowlistError(GUARD_NOT_SUPPORTED_ERROR))
     expect(createTx).not.toHaveBeenCalled()
   })
 
