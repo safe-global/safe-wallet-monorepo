@@ -82,12 +82,4 @@ describe('ConfirmAllowlistFlow', () => {
 
     expect(mockReview.mock.calls[0][0]).toMatchObject({ cancelled })
   })
-
-  it('should, on a queued setup, tell the review that it is one', () => {
-    render(<ConfirmAllowlistFlow {...flowProps()} isSetup />)
-
-    renderReviewStep()
-
-    expect(mockReview.mock.calls[0][0]).toMatchObject({ isSetup: true })
-  })
 })

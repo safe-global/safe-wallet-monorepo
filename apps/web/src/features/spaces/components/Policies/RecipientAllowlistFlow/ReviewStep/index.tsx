@@ -4,7 +4,6 @@ import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxConte
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import AllowlistSummary from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/AllowlistSummary'
-import RecoveryBlockedWarning from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/RecoveryBlockedWarning'
 import ReplacedFallbackHandlerWarning from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ReplacedFallbackHandlerWarning'
 import {
   EDIT_SUMMARY_DETAILS,
@@ -163,8 +162,6 @@ const ReviewRecipientAllowlist = ({ children, ...props }: ReviewTransactionProps
           }
         />
       )}
-
-      {data?.blocksRecovery && <RecoveryBlockedWarning />}
 
       {hasSummary && selected && (
         <AllowlistPolicyDetails

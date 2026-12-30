@@ -48,9 +48,7 @@ import GuardStatusBanner, {
   type GuardStatus,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/GuardStatusBanner'
 import StatusAlert from '@safe-global/views/components/common/StatusAlert'
-import { AcknowledgementBox } from '@safe-global/views/features/spaces/components/Policies/PolicyIntroDialog'
-import RecoveryBlockedWarning from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/RecoveryBlockedWarning'
-import RecoveryCheck from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/RecoveryCheck'
+import RecoveryAcknowledgement from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/RecoveryAcknowledgement'
 import OpenApprovalsWarning from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/OpenApprovalsWarning'
 import { NESTED_SAFES_NOTICE_TITLE } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/constants'
 import { NEXT_LABEL } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/constants'
@@ -58,7 +56,6 @@ import NestedSafesNoticeDescription from '@safe-global/views/features/spaces/com
 import {
   NO_ELIGIBLE_SAFES_DESCRIPTION,
   NO_ELIGIBLE_SAFES_TITLE,
-  RECOVERY_BLOCKED_ACKNOWLEDGEMENT,
   REMOVE_ALLOWLIST_LABEL,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { REMOVE_GUARD_LABEL } from '@safe-global/views/features/spaces/components/Policies/AllowlistDrawer/messages'
@@ -84,8 +81,7 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
   const [values, setValues] = useState<RecipientAllowlistFormValues>(() => ({
     entries: (data ?? createDefaultAllowlistValues()).entries,
   }))
-  // Coming back from the review, the user has confirmed it already
-  const [isRecoveryAcknowledged, setIsRecoveryAcknowledged] = useState(data?.blocksRecovery === true)
+  const [isRecoveryAcknowledged, setIsRecoveryAcknowledged] = useState(data?.isRecoveryAcknowledged ?? false)
   const eligible = useRecipientAllowlistSafeAccounts()
   const { isError, refetch, hasWallet, hasSelectableAccount } = eligible
   const { setScope } = useSafeScopeControls()
@@ -136,10 +132,10 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
   }
 
   const rules = useMemo(() => buildAllowlistRules(heldTokens.addresses, values), [heldTokens.addresses, values])
-  const recovery = useRecoveryCheck()
   // The allowlist that an edit changes blocks recovery already
-  const blocksRecovery = isEditMode ? false : recovery.hasRecovery
-  const isRecoveryConfirmed = blocksRecovery === false || (blocksRecovery === true && isRecoveryAcknowledged)
+  const recovery = useRecoveryCheck({ skip: isEditMode })
+  const isRecoveryConfirmed =
+    isEditMode || recovery.hasRecovery === false || (recovery.hasRecovery === true && isRecoveryAcknowledged)
   const isUnchangedEdit = useMemo(
     () => baseline !== undefined && !hasAllowlistChanges(toAllowlistRules(baseline), rules),
     [baseline, rules],
@@ -174,7 +170,7 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
         ...allowlistSizeParams(values),
       })
     }
-    onNext({ ...values, rules, baseline, baselineGuard: data?.baselineGuard, blocksRecovery })
+    onNext({ ...values, rules, baseline, baselineGuard: data?.baselineGuard, isRecoveryAcknowledged })
   }
 
   const isSettled = !isLoading && !isError
@@ -301,14 +297,14 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
             />
           )}
 
-          {account && canContinue && (
-            <RecoveryCheck blocksRecovery={blocksRecovery} isError={recovery.isError} onRetry={recovery.refetch}>
-              <AcknowledgementBox
-                acknowledgement={{ summary: <RecoveryBlockedWarning />, label: RECOVERY_BLOCKED_ACKNOWLEDGEMENT }}
-                isAcknowledged={isRecoveryAcknowledged}
-                onAcknowledgedChange={setIsRecoveryAcknowledged}
-              />
-            </RecoveryCheck>
+          {account && canContinue && !isEditMode && (
+            <RecoveryAcknowledgement
+              hasRecovery={recovery.hasRecovery}
+              isError={recovery.isError}
+              onRetry={recovery.refetch}
+              isAcknowledged={isRecoveryAcknowledged}
+              onAcknowledgedChange={setIsRecoveryAcknowledged}
+            />
           )}
 
           {account && canContinue && (

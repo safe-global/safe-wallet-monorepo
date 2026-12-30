@@ -6,7 +6,6 @@ import { encodeMultiSendData, EthSafeTransaction } from '@safe-global/protocol-k
 import { getMultiSendCallOnlyDeployment } from '@safe-global/safe-deployments'
 import { OperationType } from '@safe-global/types-kit'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
-import type { SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import type { Balances } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
 import type { Erc20TokenMetadata } from '@safe-global/store/gateway/AUTO_GENERATED/tokens'
 import type {
@@ -23,7 +22,7 @@ import type {
   SpacePoliciesGetPendingPoliciesV1ApiResponse,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { FEATURES } from '@safe-global/utils/utils/chains'
-import { SENTINEL_ADDRESS, ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
+import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { SAFE_ADDRESSES, safeFixtures } from '@safe-global/test/msw/fixtures'
@@ -70,8 +69,6 @@ const WALLET = OWNERS[0]
 const RPC_URL = 'https://rpc.recipient-allowlist.story'
 /** The Safe load, the guard RPC read and the setup build run one after another before the form enables. */
 const LOAD = { timeout: 30000 }
-/** The official Delay Modifier on Sepolia, which a Recoverer turns into a recovery module. */
-const RECOVERY_MODULE = '0xd54895B1121A2eE3f37b502F507631FA1331BED6'
 const FOREIGN_GUARD = '0x1a4F7b8C9d0E1f2a3B4c5D6e7F8091A2b3C4c802'
 const POLICY_GUARD = getPolicyGuardAddress(CHAIN_ID)!
 
@@ -92,7 +89,7 @@ const chain: Chain = {
   chainId: CHAIN_ID,
   rpcUri: { authentication: 'NO_AUTHENTICATION', value: RPC_URL },
   publicRpcUri: { authentication: 'NO_AUTHENTICATION', value: RPC_URL },
-  features: [...baseChain.features, FEATURES.POLICY_RECIPIENT_ALLOWLIST, FEATURES.RECOVERY],
+  features: [...baseChain.features, FEATURES.POLICY_RECIPIENT_ALLOWLIST],
 }
 
 const chainHandlers = [
@@ -128,18 +125,16 @@ const safeOverviewHandler = http.get(/\/v2\/safes$/, () =>
   ]),
 )
 
-type SafeInfoOverrides = { fallbackHandler?: SafeState['fallbackHandler']; modules?: SafeState['modules'] }
-
-const safeInfoHandler = (version: string, txGuard?: string, overrides: SafeInfoOverrides = {}) =>
+const safeInfoHandler = (version: string, txGuard?: string, fallbackHandler = safeFixtures.efSafe.fallbackHandler) =>
   http.get(/\/v1\/chains\/\d+\/safes\/0x[a-fA-F0-9]+$/, () =>
     HttpResponse.json({
       ...safeFixtures.efSafe,
       chainId: CHAIN_ID,
       version,
       guard: txGuard ? { value: txGuard, name: null, logoUri: null } : null,
+      fallbackHandler,
       threshold: 2,
       owners: OWNERS.map(owner),
-      ...overrides,
     }),
   )
 
@@ -250,10 +245,6 @@ const abiCoder = AbiCoder.defaultAbiCoder()
 const CALL_RESULTS: Record<string, string> = {
   [id('nonce()').slice(0, 10)]: abiCoder.encode(['uint256'], [12]),
   [id('VERSION()').slice(0, 10)]: abiCoder.encode(['string'], ['1.5.0']),
-  [id('getModulesPaginated(address,uint256)').slice(0, 10)]: abiCoder.encode(
-    ['address[]', 'address'],
-    [['0x5e2a1b3c4d5e6f708192a3b4c5d6e7f8091a77d0'], SENTINEL_ADDRESS],
-  ),
   [id('DELAY()').slice(0, 10)]: abiCoder.encode(['uint256'], [24 * 60 * 60]),
 }
 
@@ -291,13 +282,7 @@ const rpcHandler = (moduleGuard: string, txGuard = ZERO_ADDRESS) =>
     return HttpResponse.json(Array.isArray(body) ? body.map(respond) : respond(body))
   })
 
-type HandlerOptions = {
-  version?: string
-  moduleGuard?: string
-  txGuard?: string
-  policies?: SpacePolicies
-  modules?: SafeState['modules']
-}
+type HandlerOptions = { version?: string; moduleGuard?: string; txGuard?: string; policies?: SpacePolicies }
 
 const setup = createMockStory({
   scenario: 'efSafe',
@@ -310,18 +295,12 @@ const setup = createMockStory({
   store: { addressBook: { [CHAIN_ID]: LOCAL_CONTACTS } },
 })
 
-const handlers = ({
-  version = '1.5.0',
-  moduleGuard = ZERO_ADDRESS,
-  txGuard,
-  policies = {},
-  modules = null,
-}: HandlerOptions = {}) => [
+const handlers = ({ version = '1.5.0', moduleGuard = ZERO_ADDRESS, txGuard, policies = {} }: HandlerOptions = {}) => [
   ...chainHandlers,
   spaceSafesHandler,
   ...spacePoliciesHandlers(policies),
   safeOverviewHandler,
-  safeInfoHandler(version, txGuard, { modules }),
+  safeInfoHandler(version, txGuard),
   balancesHandler,
   popularTokensHandler,
   spaceAddressBookHandler,
@@ -443,29 +422,6 @@ export const Review: Story = {
   play: async ({ canvasElement }) => {
     await createAllowlist(canvasElement)
     await goToReview(canvasElement)
-  },
-}
-
-const recoveryHandlers = handlers({ modules: [{ value: RECOVERY_MODULE, name: null, logoUri: null }] })
-
-/** The Safe has account recovery: Next stays disabled until the user confirms that it stops working. */
-export const CreateBlocksRecovery: Story = {
-  parameters: { msw: { handlers: recoveryHandlers } },
-  play: async ({ canvasElement }) => {
-    await createAllowlist(canvasElement)
-    await within(canvasElement).findByTestId('recovery-blocked-warning', {}, LOAD)
-    await expect(within(canvasElement).getByTestId('next-btn')).toBeDisabled()
-  },
-}
-
-/** The review warns about account recovery again, without the confirmation. */
-export const ReviewBlocksRecovery: Story = {
-  parameters: { msw: { handlers: recoveryHandlers } },
-  play: async ({ canvasElement }) => {
-    await createAllowlist(canvasElement)
-    await userEvent.click(await within(canvasElement).findByRole('checkbox', { name: /account recovery/ }, LOAD))
-    await goToReview(canvasElement)
-    await expect(within(canvasElement).getByTestId('recovery-blocked-warning')).toBeVisible()
   },
 }
 
@@ -769,7 +725,7 @@ export const ApplyRemovalReviewModuleGuardOnly: Story = {
 }
 
 const removeGuardHandlers = (fallbackHandler: string) => [
-  safeInfoHandler('1.5.0', POLICY_GUARD, { fallbackHandler: owner(fallbackHandler) }),
+  safeInfoHandler('1.5.0', POLICY_GUARD, { value: fallbackHandler, name: null, logoUri: null }),
   ...guardInstalledHandlers,
 ]
 
@@ -946,24 +902,6 @@ export const ConfirmQueuedReview: Story = {
   ),
   parameters: { msw: { handlers: [queuedTxDetailsHandler, ...guardInstalledHandlers] } },
   play: ({ canvasElement }) => expectSetupActions(canvasElement),
-}
-
-/** A queued setup opened from the allowlist panel: the other signers see that it blocks account recovery. */
-export const ConfirmQueuedSetupBlocksRecovery: Story = {
-  render: () => (
-    <ConfirmAllowlistFlow
-      chainId={CHAIN_ID}
-      safeAddress={EF_SAFE}
-      txSummary={queuedTxSummary}
-      requestedConfigurations={allowlistConfigurations}
-      isSetup
-    />
-  ),
-  parameters: { msw: { handlers: [queuedTxDetailsHandler, ...recoveryHandlers] } },
-  play: async ({ canvasElement }) => {
-    await expectSetupActions(canvasElement)
-    await expect(await within(canvasElement).findByTestId('recovery-blocked-warning', {}, LOAD)).toBeVisible()
-  },
 }
 
 const storedRequestHandler = (status: number) =>

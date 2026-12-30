@@ -40,6 +40,6 @@ export type RecipientAllowlistFlowData = RecipientAllowlistFormValues &
     baseline?: AllowlistEntry[]
     /** The guard holding the live allowlist's rules. */
     baselineGuard?: string
-    /** Whether the setup stops account recovery, as the account step showed it. */
-    blocksRecovery?: boolean
+    /** The user confirmed in the account step that account recovery stops working. */
+    isRecoveryAcknowledged?: boolean
   }

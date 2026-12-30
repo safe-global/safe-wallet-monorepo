@@ -84,7 +84,6 @@ const PendingAllowlistDetails = ({
               txSummary={txSummary}
               requestedConfigurations={requestConfigurations}
               cancelled={cancelled}
-              isSetup={policy.operation === 'create' && !isCancel}
             />,
           )
       : undefined

@@ -86,6 +86,15 @@ describe('useRecoveryCheck', () => {
     expect(result.current.hasRecovery).toBeUndefined()
   })
 
+  it('does not read while skipped', () => {
+    loadSafe([MODULE])
+
+    const { result } = renderHook(() => useRecoveryCheck({ skip: true }))
+
+    expect(result.current.hasRecovery).toBeUndefined()
+    expect(mockRead).not.toHaveBeenCalled()
+  })
+
   it('reports a failed read and reads again on refetch', async () => {
     loadSafe([MODULE])
     mockRead.mockRejectedValueOnce(new Error('RPC is down')).mockResolvedValueOnce(RECOVERY)

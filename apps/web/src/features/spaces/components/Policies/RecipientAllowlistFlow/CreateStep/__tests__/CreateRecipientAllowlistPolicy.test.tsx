@@ -279,7 +279,7 @@ describe('CreateRecipientAllowlistPolicy', () => {
     it('should, when the user comes back from the review, keep the confirmation', () => {
       readRecovery({ hasRecovery: true })
 
-      renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), { ...completeValues(), blocksRecovery: true })
+      renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), { ...completeValues(), isRecoveryAcknowledged: true })
 
       expect(recoveryCheckbox()).toBeChecked()
     })
@@ -294,12 +294,13 @@ describe('CreateRecipientAllowlistPolicy', () => {
       expect(screen.getByTestId('next-btn')).toBeEnabled()
     })
 
-    it('should, in an edit, not warn, because the live allowlist blocks recovery already', () => {
-      readRecovery({ hasRecovery: true })
+    it('should, in an edit, neither check recovery nor wait for it', () => {
+      readRecovery({})
 
       renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues(), { isEditMode: true })
 
-      expect(screen.queryByTestId('recovery-blocked-warning')).not.toBeInTheDocument()
+      expect(useRecoveryCheck).toHaveBeenLastCalledWith({ skip: true })
+      expect(screen.queryByTestId('recovery-check-loading')).not.toBeInTheDocument()
       expect(screen.getByTestId('next-btn')).toBeEnabled()
     })
 
@@ -428,7 +429,7 @@ describe('CreateRecipientAllowlistPolicy', () => {
           },
         ],
         rules: [{ tokenAddress: ZERO_ADDRESS, recipients: [RECIPIENT] }],
-        blocksRecovery: false,
+        isRecoveryAcknowledged: false,
       })
     },
   )

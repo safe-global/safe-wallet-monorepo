@@ -5,14 +5,14 @@ import { useWeb3ReadOnly } from '@/hooks/wallets/web3ReadOnly'
 import { useIsRecoverySupported } from './useIsRecoverySupported'
 
 type RecoveryCheck = {
-  /** Undefined until the modules of the Safe are read */
+  /** Undefined until the modules of the Safe are read, and while skipped */
   hasRecovery?: boolean
   isError: boolean
   refetch: () => void
 }
 
 /** Tells whether account recovery is on for the current Safe, or for the Safe of the flow. */
-export const useRecoveryCheck = (): RecoveryCheck => {
+export const useRecoveryCheck = ({ skip = false }: { skip?: boolean } = {}): RecoveryCheck => {
   const isSupported = useIsRecoverySupported()
   const provider = useWeb3ReadOnly()
   const { safe, safeLoaded } = useSafeInfo()
@@ -22,7 +22,7 @@ export const useRecoveryCheck = (): RecoveryCheck => {
   const { chainId } = safe
   const modules = safe.modules ?? []
   const modulesKey = modules.map(({ value }) => value).join()
-  const needsRead = isSupported && modules.length > 0
+  const needsRead = !skip && isSupported && modules.length > 0
 
   const [isRecoveryModuleOn, error] = useAsync(
     () => {
@@ -38,5 +38,5 @@ export const useRecoveryCheck = (): RecoveryCheck => {
   )
 
   const hasRecovery = needsRead ? isRecoveryModuleOn : false
-  return { hasRecovery: safeLoaded ? hasRecovery : undefined, isError: !!error, refetch }
+  return { hasRecovery: safeLoaded && !skip ? hasRecovery : undefined, isError: !!error, refetch }
 }

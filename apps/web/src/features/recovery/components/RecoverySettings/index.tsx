@@ -8,10 +8,6 @@ import { Typography } from '@safe-global/views/components/ui/typography'
 import ExternalLink from '@safe-global/views/components/common/ExternalLink'
 import { DelayModifierRow } from './DelayModifierRow'
 import useRecovery from '../../public/hooks/useRecovery'
-import { useModuleGuard } from '@/features/policy-guard/public/hooks/useModuleGuard'
-import { hasPolicyGuardOnChain } from '@/features/policy-guard/public/services/policyEngineDeployments'
-import useChainId from '@/hooks/useChainId'
-import { isPolicyGuardOnChain } from '@safe-global/utils/services/policy-guard/policyGuardDeployments'
 import EthHashInfo from '@/components/common/EthHashInfo'
 import EnhancedTable from '@safe-global/views/components/common/EnhancedTable'
 import InfoIcon from '@safe-global/views/assets/images/notifications/info.svg'
@@ -23,9 +19,6 @@ import tableCss from '@safe-global/views/components/common/EnhancedTable/styles.
 import { HelpCenterArticle, HelperCenterArticleTitles } from '@safe-global/utils/config/constants'
 import { TxModalContext } from '@/components/tx-flow'
 import UpsertRecoveryFlow from '@/components/tx-flow/flows/UpsertRecovery'
-import RecoverySettingsDescription, {
-  type RecoveryStatus,
-} from '@safe-global/views/features/recovery/components/RecoverySettings/RecoverySettingsDescription'
 import SettingsCard from '@safe-global/views/components/settings/SettingsCard'
 
 enum HeadCells {
@@ -68,33 +61,10 @@ const headCells = [
   { id: HeadCells.Actions, label: '', sticky: true },
 ]
 
-const getRecoveryStatus = (
-  isRecoveryEnabled: boolean,
-  chainId: string,
-  { moduleGuard, isLoading, error }: ReturnType<typeof useModuleGuard>,
-): RecoveryStatus => {
-  if (!isRecoveryEnabled) {
-    return 'off'
-  }
-  if (!hasPolicyGuardOnChain(chainId)) {
-    return 'on'
-  }
-  if (isLoading) {
-    return 'loading'
-  }
-  if (error) {
-    return 'error'
-  }
-  return isPolicyGuardOnChain(chainId, moduleGuard) ? 'blockedByAllowlist' : 'on'
-}
-
 function RecoverySettings(): ReactElement {
   const [recovery] = useRecovery()
-  const chainId = useChainId()
-  const moduleGuardRead = useModuleGuard()
 
-  const isRecoveryEnabled = recovery !== undefined && recovery.length > 0
-  const status = getRecoveryStatus(isRecoveryEnabled, chainId, moduleGuardRead)
+  const isRecoveryEnabled = recovery && recovery.length > 0
 
   const rows = useMemo(() => {
     return recovery?.flatMap((delayModifier) => {
@@ -134,21 +104,20 @@ function RecoverySettings(): ReactElement {
 
   return (
     <SettingsCard title="Account recovery" titleClassName="mb-2">
-      <RecoverySettingsDescription
-        status={status}
-        onRetry={moduleGuardRead.refetch}
-        learnMoreLink={
-          <Track {...RECOVERY_EVENTS.LEARN_MORE} label="settings">
-            <ExternalLink
-              className="font-bold hover:text-muted-foreground"
-              href={HelpCenterArticle.RECOVERY}
-              title={HelperCenterArticleTitles.RECOVERY}
-            >
-              Learn more
-            </ExternalLink>
-          </Track>
-        }
-      />
+      <Typography className="mb-4">
+        {isRecoveryEnabled
+          ? 'The trusted Recoverer will be able to recover your Safe account if you ever lose access. You can change Recoverers or alter your recovery setup at any time.'
+          : 'Choose a trusted Recoverer to recover your Safe account if you ever lose access. Enabling the Account recovery module will require a transaction.'}{' '}
+        <Track {...RECOVERY_EVENTS.LEARN_MORE} label="settings">
+          <ExternalLink
+            className="font-bold hover:text-muted-foreground"
+            href={HelpCenterArticle.RECOVERY}
+            title={HelperCenterArticleTitles.RECOVERY}
+          >
+            Learn more
+          </ExternalLink>
+        </Track>
+      </Typography>
 
       {!isRecoveryEnabled ? (
         <SetupRecoveryButton eventLabel="settings" />
