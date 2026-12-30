@@ -3,6 +3,7 @@ import type { MetaTransactionData } from '@safe-global/types-kit'
 import { hasPolicyGuardCall } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import useChainId from '@/hooks/useChainId'
 import AllowlistCalls from '../RecipientAllowlistFlow/ReviewStep/AllowlistCalls'
+import SetupDelay from '../RecipientAllowlistFlow/ReviewStep/SetupDelay'
 import { useTransactionCalls } from '../RecipientAllowlistFlow/hooks/useTransactionCalls'
 
 const NO_CALLS: never[] = []
@@ -22,7 +23,12 @@ const PolicyGuardRules = ({ transaction, isExecuted = false }: PolicyGuardRulesP
     return null
   }
 
-  return <AllowlistCalls calls={calls} requestLookup={isExecuted ? 'quiet' : 'warn'} />
+  return (
+    <div className="flex flex-col gap-4">
+      {!isExecuted && <SetupDelay calls={calls} />}
+      <AllowlistCalls calls={calls} requestLookup={isExecuted ? 'quiet' : 'warn'} />
+    </div>
+  )
 }
 
 export default PolicyGuardRules

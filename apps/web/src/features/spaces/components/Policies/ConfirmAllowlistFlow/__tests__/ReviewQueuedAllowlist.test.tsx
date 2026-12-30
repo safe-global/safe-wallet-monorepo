@@ -9,11 +9,14 @@ import {
   getPolicyGuardAddress,
 } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import {
+  createFirstSetupTxs,
   createInvalidateRootTx,
   createRequestConfigurationTx,
   getConfigurationRoot,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
+import * as delayRead from '@/features/policy-guard/public/hooks/usePolicyGuardDelayRead'
 import * as useChainsModule from '@/hooks/useChains'
+import { multiSendBatchOf } from '@/tests/builders/multiSend'
 import { mockChainId, mockSafeInfo } from '@/tests/mocks/hooks'
 import { mockConfigurationRoot } from '../../mocks/configurationRoot'
 import type { CancelAllowlistRequest } from '../../utils/cancelAllowlistRequest'
@@ -140,5 +143,26 @@ describe('ReviewQueuedAllowlist', () => {
     expect(screen.queryByTestId('invalidated-root')).not.toBeInTheDocument()
     expect(screen.queryByTestId('allowlist-rule')).not.toBeInTheDocument()
     expect(screen.queryByTestId('allowlist-configuration-mismatch')).not.toBeInTheDocument()
+  })
+
+  it('should, when it confirms a queued first setup, say how long later changes wait on its guard', () => {
+    const safeAddress = fakerChecksummedAddress()
+    mockSafeInfo({ address: { value: safeAddress } })
+    const read = jest
+      .spyOn(delayRead, 'usePolicyGuardDelayRead')
+      .mockReturnValue({ delaySeconds: 86_400, isError: false, refetch: jest.fn() })
+    const setup = multiSendBatchOf(CHAIN_ID, createFirstSetupTxs({ safeAddress, guardAddress: GUARD, configurations }))
+    const safeTx = safeTxBuilder()
+      .with({ data: safeTxDataBuilder().with(setup).build() })
+      .build()
+
+    render(
+      <SafeTxContext.Provider value={{ safeTx } as unknown as SafeTxContextParams}>
+        <ReviewQueuedAllowlist onSubmit={jest.fn()} />
+      </SafeTxContext.Provider>,
+    )
+
+    expect(read).toHaveBeenCalledWith(CHAIN_ID, GUARD)
+    expect(screen.getByTestId('allowlist-setup-delay')).toHaveTextContent('waits 1 day before it can be applied')
   })
 })

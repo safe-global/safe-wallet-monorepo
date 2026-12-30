@@ -18,6 +18,7 @@ import {
   getAppliedRoot,
   getCallConfigurations,
   getConfigurationRoot,
+  getInstalledGuard,
   getInvalidatedRoot,
   getRequestedRoot,
   getRequestedRoots,
@@ -27,6 +28,7 @@ import {
   isRequestedRootMismatch,
 } from '../policyGuardEncoders'
 import { getPolicyGuardAddress } from '../policyEngineDeployments'
+import { getPolicyGuardsOnChain } from '@safe-global/utils/services/policy-guard/policyGuardDeployments'
 
 const TUPLE = 'tuple(address target, bytes4 selector, uint8 operation, address policy, bytes data)'
 const guardIface = new Interface([
@@ -571,5 +573,52 @@ describe('isPolicySetupOnly', () => {
     const fallbackHandler = getAddress(faker.finance.ethereumAddress())
 
     expect(isPolicySetupOnly(SEPOLIA, safeAddress, createRemoveGuardTxs(safeAddress, fallbackHandler))).toBe(true)
+  })
+})
+
+describe('getInstalledGuard', () => {
+  const SEPOLIA = '11155111'
+  const guardWithDelay = (seconds: number) =>
+    getPolicyGuardsOnChain(SEPOLIA).find(({ delay }) => delay === seconds)?.address ?? ''
+  const DELAY_1MIN = guardWithDelay(60)
+  const DELAY_24H = guardWithDelay(86_400)
+
+  it.each([
+    ['1 minute', DELAY_1MIN],
+    ['24 hours', DELAY_24H],
+  ])('returns the guard with a delay of %s when the setup installs that one', (_, guard) => {
+    const setup = createFirstSetupTxs({ safeAddress, guardAddress: guard, configurations })
+
+    expect(getInstalledGuard(SEPOLIA, safeAddress, setup)).toBe(guard)
+  })
+
+  it('returns nothing when the calls set no guard', () => {
+    const request = createRequestConfigurationTx(DELAY_24H, getConfigurationRoot(configurations))
+
+    expect(getInstalledGuard(SEPOLIA, safeAddress, [request])).toBeUndefined()
+  })
+
+  it('returns nothing when the two setters install different guards', () => {
+    const calls = [createSetGuardTx(safeAddress, DELAY_24H), createSetModuleGuardTx(safeAddress, DELAY_1MIN)]
+
+    expect(getInstalledGuard(SEPOLIA, safeAddress, calls)).toBeUndefined()
+  })
+
+  it('returns nothing when a later call takes the guard off again', () => {
+    const setup = createFirstSetupTxs({ safeAddress, guardAddress: DELAY_24H, configurations })
+
+    expect(
+      getInstalledGuard(SEPOLIA, safeAddress, [...setup, createSetGuardTx(safeAddress, ZERO_ADDRESS)]),
+    ).toBeUndefined()
+  })
+
+  it('returns nothing when the guard is not a known policy guard', () => {
+    expect(getInstalledGuard(SEPOLIA, safeAddress, [createSetGuardTx(safeAddress, guardAddress)])).toBeUndefined()
+  })
+
+  it('returns nothing when the setters go to another Safe', () => {
+    const otherSafe = getAddress(faker.finance.ethereumAddress())
+
+    expect(getInstalledGuard(SEPOLIA, safeAddress, [createSetGuardTx(otherSafe, DELAY_24H)])).toBeUndefined()
   })
 })

@@ -17,6 +17,7 @@ import {
   createRequestConfigurationTxs,
   getConfigurationRoot,
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
+import * as delayRead from '@/features/policy-guard/public/hooks/usePolicyGuardDelayRead'
 import { mockChainId, mockHasFeature, mockSafeInfo } from '@/tests/mocks/hooks'
 import { server } from '@/tests/server'
 import { fakerChecksummedAddress, fireEvent, render, screen, waitFor } from '@/tests/test-utils'
@@ -90,6 +91,33 @@ describe('PolicyGuardRules', () => {
     mockChainId(CHAIN_ID)
     mockSafeInfo({ address: { value: SAFE } })
     mockHasFeature(true)
+  })
+
+  describe('when the transaction is a first setup', () => {
+    const firstSetup = multiSendBatchOf(
+      CHAIN_ID,
+      createFirstSetupTxs({ safeAddress: SAFE, guardAddress: GUARD, configurations: STORED }),
+    )
+
+    beforeEach(() => {
+      jest
+        .spyOn(delayRead, 'usePolicyGuardDelayRead')
+        .mockReturnValue({ delaySeconds: 86_400, isError: false, refetch: jest.fn() })
+    })
+
+    afterEach(() => jest.restoreAllMocks())
+
+    it('says how long later changes wait while it is queued', () => {
+      renderRules(firstSetup)
+
+      expect(screen.getByTestId('allowlist-setup-delay')).toHaveTextContent('waits 1 day before it can be applied')
+    })
+
+    it('does not say how long later changes wait once it is executed', () => {
+      renderRules(firstSetup, { isExecuted: true })
+
+      expect(screen.queryByTestId('allowlist-setup-delay')).not.toBeInTheDocument()
+    })
   })
 
   it('lists every stored rule when the transaction requests their root from a known guard', async () => {
