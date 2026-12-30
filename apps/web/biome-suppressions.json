@@ -116,7 +116,6 @@
     "lint/suspicious/noExplicitAny": 1
   },
   "src/components/common/AddressInput/index.tsx": {
-    "lint/nursery/useAwaitThenable": 1,
     "lint/plugin/complexity": 1,
     "lint/plugin/maxLinesPerFunction": 1
   },

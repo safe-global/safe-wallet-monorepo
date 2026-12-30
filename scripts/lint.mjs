@@ -34,6 +34,9 @@ const PROTECTED_RULES = [
   'lint/complexity/useMaxParams',
   'lint/nursery/noExcessiveNestedBlocks',
 ]
+const TYPE_AWARE_RULE = 'lint/nursery/useAwaitThenable'
+const ACT_CALL = /^await\s+act\(/
+const OPTIONAL_CALL = /^await\s+(?=[\w$.]*\?\.)[\w$.?]+\(/
 const PLUGIN_RULE = /\((lint\/plugin\/\w+)\)$/
 
 const { values: options, positionals } = parseArgs({
@@ -59,19 +62,18 @@ async function runBiome(args) {
 
 const runReport = async (...args) => parseReport(await runBiome(['--reporter=json', '--max-diagnostics=none', ...args]))
 
-/** Biome reads only the first overload of React's `act()`, which returns void, so it rejects every awaited call. */
-function isAwaitedAct({ location }) {
+/** Biome reads only the first overload of React's `act()`, and rejects an optional call that returns a promise. */
+function isFalseAwaitReport({ location }) {
   const { line, column } = location.start
   const lines = readFileSync(location.path, 'utf-8').split('\n')
-  return /^await\s+act\(/.test(lines[line - 1].slice(column - 1))
+  const awaited = lines[line - 1].slice(column - 1)
+  return ACT_CALL.test(awaited) || OPTIONAL_CALL.test(awaited)
 }
 
 async function findTypeAwareViolations() {
   const config = path.join(import.meta.dirname, '../config/biome/type-aware.jsonc')
   const report = await runReport(`--config-path=${config}`)
-  return report
-    .filter(({ category }) => category === 'lint/nursery/useAwaitThenable')
-    .filter((item) => !isAwaitedAct(item))
+  return report.filter(({ category }) => category === TYPE_AWARE_RULE).filter((item) => !isFalseAwaitReport(item))
 }
 
 /** Plugins cannot see a comment before the first token of a file, so this checks the directives there. */
@@ -155,6 +157,7 @@ function findStale(suppressions, counts) {
   return Object.entries(suppressions)
     .filter(([file]) => isWholeWorkspace || linted.has(file))
     .flatMap(([file, rules]) => Object.entries(rules).map(([rule, recorded]) => ({ file, rule, recorded })))
+    .filter(({ rule }) => options['type-aware'] || rule !== TYPE_AWARE_RULE)
     .map((entry) => ({ ...entry, found: counts[entry.file]?.[entry.rule] ?? 0 }))
     .filter(({ recorded, found }) => found < recorded)
 }
