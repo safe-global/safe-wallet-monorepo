@@ -31,13 +31,19 @@ export const createTx = async (
 /**
  * Create a multiSendCallOnly transaction from an array of MetaTransactionData and options
  * If only one tx is passed it will be created without multiSend and without onlyCalls.
+ * Without a nonce, the Safe's current nonce is read from the chain.
  */
 export const createMultiSendCallOnlyTx = async (
   txParams: MetaTransactionData[],
   scope?: TxSenderScope,
+  nonce?: number,
 ): Promise<SafeTransaction> => {
   const safeSDK = getAndValidateSafeSDK(scope)
-  return safeSDK.createTransaction({ transactions: txParams, onlyCalls: true })
+  return safeSDK.createTransaction({
+    transactions: txParams,
+    onlyCalls: true,
+    ...(nonce !== undefined && { options: { nonce } }),
+  })
 }
 
 export const createRemoveOwnerTx = async (txParams: RemoveOwnerTxParams): Promise<SafeTransaction> => {

@@ -43,7 +43,7 @@ import { HexEncodedData } from '@/components/transactions/HexEncodedData'
 import { useTransactionsGetMultipleTransactionDetailsQuery } from '@safe-global/store/gateway/transactions'
 import NetworkWarning from '@/components/new-safe/create/NetworkWarning'
 import { FEATURES, getLatestSafeVersion, hasFeature } from '@safe-global/utils/utils/chains'
-import { useSafeShield, useSafeShieldForTxData } from '@/features/safe-shield/public/hooks/useSafeShield'
+import { useSafeShield, useSafeShieldForAnalysisOnlyTx } from '@/features/safe-shield/public/hooks/useSafeShield'
 import type { SafeTransaction } from '@safe-global/types-kit'
 import { fetchRecommendedParams } from '@/services/tx/tx-sender/recommendedNonce'
 import { useMultiSendContract } from './useMultiSendContract'
@@ -178,7 +178,7 @@ export const ReviewBatch = ({ params }: { params: ExecuteBatchFlowProps }) => {
     return safeTx
   }, [multiSendTxs, safeSDK, safe.chainId, safe.address.value])
 
-  useSafeShieldForTxData(safeTx)
+  useSafeShieldForAnalysisOnlyTx(safeTx)
 
   const onRelay = async ({
     multiSendTxData,

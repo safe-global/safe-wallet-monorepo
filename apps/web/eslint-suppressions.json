@@ -2496,11 +2496,6 @@
       "count": 1
     }
   },
-  "src/features/safe-shield/hooks/useGuardPolicyChecks.ts": {
-    "complexity": {
-      "count": 2
-    }
-  },
   "src/features/safe-shield/hooks/useNestedThreatAnalysis.ts": {
     "complexity": {
       "count": 1

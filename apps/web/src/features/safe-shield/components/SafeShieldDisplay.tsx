@@ -6,24 +6,24 @@ import { useDarkMode } from '@/hooks/useDarkMode'
 import ExternalLink from '@safe-global/views/components/common/ExternalLink'
 import { HelpCenterArticle } from '@safe-global/utils/config/constants'
 import {
-  Severity,
   type ContractAnalysisResults,
   type RecipientAnalysisResults,
   type ThreatAnalysisResults,
   type DeadlockAnalysisResults,
   type SafeAnalysisResult,
+  Severity,
 } from '@safe-global/utils/features/safe-shield/types'
-import { POLICY_GUARD_BLOCKED_TITLE } from '@safe-global/views/features/safe-shield/constants'
 import { SafeShieldHeader } from './SafeShieldHeader'
 import { SafeShieldContent } from './SafeShieldContent'
 import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
 import type { SafeTransaction } from '@safe-global/types-kit'
-import type { GuardPolicyCheck } from '../hooks/useGuardPolicyChecks'
 import { getOverallStatus, getPrimaryResult } from '@safe-global/utils/features/safe-shield/utils'
 import { useCheckSimulation } from '../hooks/useCheckSimulation'
 import type { HypernativeAuthStatus } from '@/features/hypernative/public/hooks/useHypernativeOAuth'
 import { useCurrentChain } from '@/hooks/useChains'
 import { FEATURES, hasFeature } from '@safe-global/utils/utils/chains'
+import { hasThreatCardResults } from '../utils/hasThreatCardResults'
+import { keepCriticalThreats } from '../utils/keepCriticalThreats'
 import { countChecks } from '../utils/countChecks'
 import { isContractCall } from '../utils/isContractCall'
 import { useIsSafenetChecksEnabled } from '@/features/safenet-checks/public/hooks/useIsSafenetChecksEnabled'
@@ -38,15 +38,13 @@ const shieldLogoOnHover = [
   'hover:[&_.shield-text]:fill-[var(--color-text-primary)]',
 ].join(' ')
 
-const POLICY_REFUSAL = { severity: Severity.CRITICAL, title: POLICY_GUARD_BLOCKED_TITLE }
-
 export const SafeShieldDisplay = ({
   recipient,
   contract,
-  threat,
+  threat: fullThreat,
   deadlock,
   safeTx,
-  guardCheck,
+  isBlockedByPolicyGuard = false,
   hypernativeAuth,
   showHypernativeInfo = true,
   showHypernativeActiveStatus = true,
@@ -61,7 +59,8 @@ export const SafeShieldDisplay = ({
   threat: AsyncResult<ThreatAnalysisResults>
   deadlock: AsyncResult<DeadlockAnalysisResults>
   safeTx?: SafeTransaction
-  guardCheck?: GuardPolicyCheck
+  /** The transaction will revert, so only the critical findings of its threat analysis are shown. */
+  isBlockedByPolicyGuard?: boolean
   hypernativeAuth?: HypernativeAuthStatus
   showHypernativeInfo?: boolean
   showHypernativeActiveStatus?: boolean
@@ -72,8 +71,12 @@ export const SafeShieldDisplay = ({
   isSafePro?: boolean
   isOffchainMessage?: boolean
 }): ReactElement => {
-  const [recipientResults] = recipient || []
+  const [recipientResults, recipientError, isRecipientLoading] = recipient || []
   const [contractResults] = contract || []
+  const threat = useMemo(
+    () => (isBlockedByPolicyGuard ? keepCriticalThreats(fullThreat) : fullThreat),
+    [isBlockedByPolicyGuard, fullThreat],
+  )
   const [threatResults] = threat || []
   const [deadlockResults] = deadlock || []
   const { hasSimulationError, isSimulationSuccess } = useCheckSimulation(safeTx)
@@ -105,13 +108,10 @@ export const SafeShieldDisplay = ({
     hasProFeatures,
   })
 
-  const isGuardRefusal = !!guardCheck?.blocked
-  // Without Safe Pro the widget shows a refusal, but no row for a pass.
-  const isGuardPassShown = isSafePro && hasProFeatures && !!guardCheck?.isAllowed
-
-  // A Safenet risk or a policy refusal outranks a calmer result; the refusal goes first so its title wins a tie.
-  const headerStatus =
-    getPrimaryResult(compact([isGuardRefusal && POLICY_REFUSAL, overallStatus, safenet.risk])) ?? undefined
+  const worstStatus = getPrimaryResult(compact([overallStatus, safenet.risk])) ?? undefined
+  // The transaction will revert, so the header must not say that its checks passed
+  const isPassWithheld = isBlockedByPolicyGuard && worstStatus?.severity === Severity.OK
+  const headerStatus = isPassWithheld ? undefined : worstStatus
 
   const checks = useMemo(
     () =>
@@ -126,7 +126,6 @@ export const SafeShieldDisplay = ({
         isContractCall: isContractCall(safeTx),
         isOffchainMessage,
         safenet: safenet.check,
-        guard: { shown: isGuardRefusal || isGuardPassShown, passed: isGuardPassShown },
       }),
     [
       threatResults,
@@ -139,8 +138,6 @@ export const SafeShieldDisplay = ({
       safeTx,
       isOffchainMessage,
       safenet.check,
-      isGuardRefusal,
-      isGuardPassShown,
     ],
   )
 
@@ -152,7 +149,7 @@ export const SafeShieldDisplay = ({
           two curves stay concentric instead of the inner corner cutting inside the outer one. */}
       <div className="overflow-hidden rounded-lg bg-card">
         <SafeShieldHeader
-          recipient={recipient}
+          recipient={[recipientResults, recipientError, isRecipientLoading]}
           contract={contract}
           threat={threat}
           deadlock={deadlock}
@@ -166,7 +163,7 @@ export const SafeShieldDisplay = ({
           contract={contract}
           deadlock={deadlock}
           safeTx={safeTx}
-          guardCheck={guardCheck}
+          isThreatAnalysisShown={!isBlockedByPolicyGuard || hasThreatCardResults(threatResults)}
           overallStatus={overallStatus}
           hypernativeAuth={hypernativeAuth}
           showHypernativeInfo={showHypernativeInfo}
