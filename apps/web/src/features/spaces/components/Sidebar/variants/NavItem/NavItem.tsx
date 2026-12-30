@@ -41,8 +41,8 @@ const SkeletonPulse = ({ className }: { className: string }): ReactElement => (
 )
 
 const NavItemSkeleton = (): ReactElement => (
-  <div className="relative flex h-9 min-h-9 w-full items-center rounded-md p-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-2">
-    <div className="flex w-full items-center gap-3 group-data-[collapsible=icon]:hidden">
+  <div className="relative flex h-8 min-h-8 w-full items-center rounded-md p-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-2">
+    <div className="flex w-full items-center gap-2 group-data-[collapsible=icon]:hidden">
       <SkeletonPulse className="size-4 shrink-0 rounded-md" />
       <SkeletonPulse className="h-4 min-h-4 flex-1 rounded-md" />
     </div>
@@ -105,24 +105,21 @@ export const NavItem = ({ item, isSpacesVariant = false, isLoading = false, chil
 
   const menuButton = (
     <SidebarMenuButton
-      size="lg"
       isActive={item.isActive}
       disabled={item.disabled}
-      className={`h-9 gap-3 ${css.sidebarInteractive} ${css.sidebarNavItem}`}
+      className={`${css.sidebarInteractive} ${css.sidebarNavItem}`}
       render={!item.disabled && item.link ? <Link href={item.link} /> : undefined}
       data-testid={dataTestId}
       onClick={handleClick}
     >
-      <div className={item.isActive ? css.activeIcon : undefined}>
-        {item.indicator ? (
-          <span className="relative">
-            <item.icon />
-            <span className={css.outdatedDot} aria-hidden />
-          </span>
-        ) : (
+      {item.indicator ? (
+        <span className="relative">
           <item.icon />
-        )}
-      </div>
+          <span className={css.outdatedDot} aria-hidden />
+        </span>
+      ) : (
+        <item.icon />
+      )}
       <span className="truncate group-data-[collapsible=icon]:hidden">{item.label}</span>
     </SidebarMenuButton>
   )
@@ -148,7 +145,7 @@ export const NavItem = ({ item, isSpacesVariant = false, isLoading = false, chil
       {!!item.badge && (
         <>
           <span
-            className={cn(css.transactionsBadge, item.isActive && css.transactionsBadgeActive)}
+            className={css.transactionsBadge}
             aria-label={getBadgeAriaLabel(item.label, item.badge)}
             data-testid="queued-tx-info"
           >

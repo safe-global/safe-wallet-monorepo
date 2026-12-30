@@ -129,7 +129,7 @@ export const safeMainNavigation: SidebarItemConfig[] = [
 ]
 
 export const safeDefiGroup: SidebarGroupConfig = {
-  label: 'Defi',
+  label: 'DeFi',
   items: [
     {
       icon: Repeat2,
