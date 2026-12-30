@@ -28,6 +28,8 @@ export type DrawerSignaturesProps = {
   meta?: ReactNode
   /** Icon buttons after the status, such as copy link. */
   actions?: ReactNode
+  /** Restyles the "Signatures" label, e.g. to line up with a summary table's label column. */
+  labelClassName?: string
   /** A line under the title row, such as "You aren't a signer of this Safe". */
   note?: ReactNode
   /** Folded by default so the body keeps most of the height. */
@@ -124,6 +126,7 @@ export const DrawerSignatures = ({
   rows,
   meta,
   actions,
+  labelClassName,
   note,
   defaultOpen = false,
   open: controlledOpen,
@@ -143,7 +146,7 @@ export const DrawerSignatures = ({
       onOpenChange={setOpen}
     >
       <div className="flex items-center gap-2">
-        <span className="text-sm font-medium">Signatures</span>
+        <span className={cn('text-sm font-medium', labelClassName)}>Signatures</span>
         {status}
         {actions}
         <span className="flex-1" />
