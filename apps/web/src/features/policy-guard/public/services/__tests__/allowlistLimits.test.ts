@@ -84,6 +84,24 @@ describe('isAllowlistRemovable', () => {
     expect(isAllowlistRemovable(rules)).toBe(false)
   })
 
+  it('should be true, when 48 tokens with 20 recipients each just fit into one removal', () => {
+    const rules = addresses(48).map((tokenAddress) => ({ tokenAddress, recipients: addresses(20) }))
+
+    expect(isAllowlistRemovable(rules)).toBe(true)
+  })
+
+  it('should be false, when 48 tokens with 21 recipients each need more gas than one removal has', () => {
+    const rules = addresses(48).map((tokenAddress) => ({ tokenAddress, recipients: addresses(21) }))
+
+    expect(isAllowlistRemovable(rules)).toBe(false)
+  })
+
+  it('should be true, when a token has the most recipients that one removal rule can revoke', () => {
+    const rules = [{ tokenAddress: getAddress(faker.finance.ethereumAddress()), recipients: addresses(1023) }]
+
+    expect(isAllowlistRemovable(rules)).toBe(true)
+  })
+
   it('should be false, when a token has more recipients than one removal rule can revoke', () => {
     const rules = [{ tokenAddress: getAddress(faker.finance.ethereumAddress()), recipients: addresses(1024) }]
 

@@ -1,6 +1,6 @@
 import { getAddress, Interface } from 'ethers'
 import { faker } from '@faker-js/faker'
-import { allowlistError } from '@/tests/allowlistError'
+import { allowlistError, allowlistInputError } from '@/tests/allowlistError'
 import { OperationType } from '@safe-global/types-kit'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import {
@@ -186,7 +186,7 @@ describe('buildAllowlistSetup', () => {
     const withSafe = [{ tokenAddress: rules[0].tokenAddress, recipients: [SAFE.toLowerCase()] }]
 
     expect(() => buildAllowlistSetup(input({ ...overrides, rules: withSafe }))).toThrow(
-      allowlistError(RECIPIENT_IS_SAFE_ERROR),
+      allowlistInputError(RECIPIENT_IS_SAFE_ERROR),
     )
   })
 

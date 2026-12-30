@@ -22,6 +22,11 @@ const BASE_GAS = 406_000
 const GAS_PER_RULE = 119_000
 const GAS_PER_RECIPIENT = 112_000
 
+// Measured on Sepolia for the transaction that applies a removal
+const REMOVAL_BASE_GAS = 400_000
+const REMOVAL_GAS_PER_RULE = 17_500
+const REMOVAL_GAS_PER_RECIPIENT = 15_250
+
 const REMOVAL_SETTER_RULES = SAFE_SETTER_SELECTORS.length
 
 const dataBytes = (data: string): number => (data.length - 2) / 2
@@ -59,8 +64,13 @@ export const isAllowlistRemovable = (rules: AllowlistRule[]): boolean => {
   const removalRules =
     tokenRules.length * 2 + ethRecipients.flatMap(({ recipients }) => recipients).length + REMOVAL_SETTER_RULES
 
+  const tokenRecipients = tokenRules.flatMap(({ recipients }) => recipients).length
+  const removalGas =
+    REMOVAL_BASE_GAS + removalRules * REMOVAL_GAS_PER_RULE + tokenRecipients * REMOVAL_GAS_PER_RECIPIENT
+
   return (
     removalRules <= MAX_POLICY_CONFIGURATIONS &&
+    removalGas <= MAX_TRANSACTION_GAS &&
     tokenRules.every(
       ({ recipients }) => dataBytes(encodeErc20TransferPolicyData(recipients)) <= MAX_CONFIGURATION_DATA_BYTES,
     )

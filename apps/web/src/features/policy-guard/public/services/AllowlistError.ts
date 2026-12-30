@@ -1,4 +1,4 @@
-import { UserFacingError } from '@/services/exceptions/UserFacingError'
+import { UserFacingError, UserInputError } from '@/services/exceptions/UserFacingError'
 
 export class AllowlistError extends UserFacingError {
   constructor(message: string) {
@@ -7,4 +7,11 @@ export class AllowlistError extends UserFacingError {
   }
 }
 
-export class AllowlistTooLargeError extends AllowlistError {}
+export class AllowlistInputError extends UserInputError {
+  constructor(message: string) {
+    super(message)
+    this.name = 'AllowlistInputError'
+  }
+}
+
+export class AllowlistTooLargeError extends AllowlistInputError {}

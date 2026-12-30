@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { MetaTransactionData } from '@safe-global/types-kit'
-import { allowlistError } from '@/tests/allowlistError'
+import { allowlistError, allowlistInputError } from '@/tests/allowlistError'
 import { AllowlistError } from '@/features/policy-guard/public/services/AllowlistError'
 import { act, fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
@@ -320,7 +320,7 @@ describe('useBuildAllowlistTransaction', () => {
     mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
     renderHook(() => useBuildAllowlistTransaction(manyTokens), { wrapper })
 
-    expect(setSafeTxError).toHaveBeenCalledWith(allowlistError(REMOVAL_TOO_LARGE_ERROR))
+    expect(setSafeTxError).toHaveBeenCalledWith(allowlistInputError(REMOVAL_TOO_LARGE_ERROR))
     expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
   })
 
@@ -508,7 +508,7 @@ describe('useBuildAllowlistTransaction', () => {
       mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
       renderHook(() => useBuildAllowlistTransaction(baseline, baseline, POLICY_GUARD_DELAY_5MIN_EXPIRY_7D), { wrapper })
 
-      expect(setSafeTxError).toHaveBeenCalledWith(allowlistError(EMPTY_ALLOWLIST_ERROR))
+      expect(setSafeTxError).toHaveBeenCalledWith(allowlistInputError(EMPTY_ALLOWLIST_ERROR))
       expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
     })
 

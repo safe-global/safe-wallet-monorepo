@@ -13,7 +13,7 @@ import {
   ZERO_ADDRESS_RECIPIENT_ERROR,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import type { AllowlistRule, PolicyConfiguration } from '../types'
-import { AllowlistError, AllowlistTooLargeError } from './AllowlistError'
+import { AllowlistError, AllowlistInputError, AllowlistTooLargeError } from './AllowlistError'
 import { SAFE_SETTER_SELECTORS } from './guardExit'
 import { getAllowlistPairKeys, pairKey } from './allowlistPairs'
 import { getPolicyEngineAddress, type PolicyEngineContract } from './policyEngineDeployments'
@@ -106,7 +106,7 @@ export const buildAllowlistRemovalConfigurations = ({
   const configurations = [...removals, ...guardExitConfigurations(safeAddress, requirePolicy(chainId, 'AllowPolicy'))]
 
   if (configurations.length > MAX_POLICY_CONFIGURATIONS) {
-    throw new AllowlistTooLargeError(TOO_MANY_CONFIGURATIONS_ERROR)
+    throw new AllowlistError(TOO_MANY_CONFIGURATIONS_ERROR)
   }
 
   return configurations
@@ -114,11 +114,11 @@ export const buildAllowlistRemovalConfigurations = ({
 
 export const buildAllowlistConfigurations = (chainId: string, rules: AllowlistRule[]): PolicyConfiguration[] => {
   if (rules.length === 0 || rules.some(({ recipients }) => recipients.length === 0)) {
-    throw new AllowlistError(EMPTY_ALLOWLIST_ERROR)
+    throw new AllowlistInputError(EMPTY_ALLOWLIST_ERROR)
   }
   // A zero-address target with the native selector is the guard's catch-all access, not a recipient
   if (rules.some(({ recipients }) => recipients.some((recipient) => sameAddress(recipient, ZERO_ADDRESS)))) {
-    throw new AllowlistError(ZERO_ADDRESS_RECIPIENT_ERROR)
+    throw new AllowlistInputError(ZERO_ADDRESS_RECIPIENT_ERROR)
   }
 
   const configurations = rules.flatMap(({ tokenAddress, recipients }): PolicyConfiguration[] => {
@@ -181,7 +181,7 @@ export const buildAllowlistChangeConfigurations = (
   desired: AllowlistRule[],
 ): PolicyConfiguration[] => {
   if (desired.some(({ recipients }) => recipients.some((recipient) => sameAddress(recipient, ZERO_ADDRESS)))) {
-    throw new AllowlistError(ZERO_ADDRESS_RECIPIENT_ERROR)
+    throw new AllowlistInputError(ZERO_ADDRESS_RECIPIENT_ERROR)
   }
 
   const baselineKeys = getAllowlistPairKeys(baseline)

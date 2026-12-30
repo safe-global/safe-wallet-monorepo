@@ -8,7 +8,7 @@ import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxConte
 import { getTxOrigin } from '@/utils/transactions'
 import type { ConnectedWallet } from '@/hooks/wallets/useOnboard'
 import { Errors, logError } from '@/services/exceptions'
-import { UserFacingError } from '@/services/exceptions/UserFacingError'
+import { UserFacingError, UserInputError } from '@/services/exceptions/UserFacingError'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import type { SafeScope } from '@safe-global/views/components/tx-flow/safe-scope/types'
 import { createMockSafeTransaction } from '@/tests/transactions'
@@ -360,8 +360,22 @@ describe('SafeTxProvider', () => {
       expect(mockedLogError).toHaveBeenCalledWith(Errors._103, error)
     })
 
-    it('shows an error meant for the user without reporting it', async () => {
+    it('reports a fault that is shown to the user', async () => {
       const error = new UserFacingError(faker.lorem.sentence())
+
+      render(
+        <SafeTxProvider>
+          <FailingFlow error={error} />
+          <SafeTxErrorMessage />
+        </SafeTxProvider>,
+      )
+
+      expect(await screen.findByText(error.message)).toBeInTheDocument()
+      expect(mockedLogError).toHaveBeenCalledWith(Errors._103, error)
+    })
+
+    it('shows an error the user can fix without reporting it', async () => {
+      const error = new UserInputError(faker.lorem.sentence())
 
       render(
         <SafeTxProvider>

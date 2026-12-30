@@ -162,6 +162,17 @@ describe('getAllowlistCapacity', () => {
     expect(getAllowlistCapacity([ethCard([...inForce, ...addresses(1)])], context).error).toBe(REMOVAL_TOO_LARGE_ERROR)
   })
 
+  it('lets an edit shrink an allowlist that is already too large to remove', () => {
+    const inForce = [1, 2].map(() => ({ tokenAddress: fakerChecksummedAddress(), recipients: addresses(700) }))
+    const [shrunk, untouched] = inForce.map(({ tokenAddress, recipients }) => card(tokenAddress, recipients))
+    shrunk.recipients = shrunk.recipients.slice(100)
+
+    expect(getAllowlistCapacity([shrunk, untouched], editOf(inForce))).toEqual({
+      canAddToken: false,
+      fullEntryIds: [untouched.id],
+    })
+  })
+
   it('lets the user put a recipient back when the edit takes too many out', () => {
     const tokenAddress = fakerChecksummedAddress()
     const inForce = addresses(200)

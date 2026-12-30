@@ -1,6 +1,6 @@
 import { AbiCoder } from 'ethers'
 import { fakerChecksummedAddress } from '@/tests/test-utils'
-import { allowlistError } from '@/tests/allowlistError'
+import { allowlistError, allowlistInputError } from '@/tests/allowlistError'
 import { OperationType } from '@safe-global/types-kit'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import {
@@ -86,17 +86,17 @@ describe('allowlistConfigurations', () => {
 
   it.each([TOKEN, ZERO_ADDRESS])('throws when a rule for %s lists the zero address as a recipient', (tokenAddress) => {
     expect(() => buildAllowlistConfigurations(CHAIN_ID, [{ tokenAddress, recipients: [ALICE, ZERO_ADDRESS] }])).toThrow(
-      allowlistError(ZERO_ADDRESS_RECIPIENT_ERROR),
+      allowlistInputError(ZERO_ADDRESS_RECIPIENT_ERROR),
     )
   })
 
   it('throws when there are no rules', () => {
-    expect(() => buildAllowlistConfigurations(CHAIN_ID, [])).toThrow(allowlistError(EMPTY_ALLOWLIST_ERROR))
+    expect(() => buildAllowlistConfigurations(CHAIN_ID, [])).toThrow(allowlistInputError(EMPTY_ALLOWLIST_ERROR))
   })
 
   it.each([TOKEN, ZERO_ADDRESS])('throws when a rule for %s has no recipients', (tokenAddress) => {
     expect(() => buildAllowlistConfigurations(CHAIN_ID, [{ tokenAddress, recipients: [] }])).toThrow(
-      allowlistError(EMPTY_ALLOWLIST_ERROR),
+      allowlistInputError(EMPTY_ALLOWLIST_ERROR),
     )
   })
 
@@ -118,7 +118,7 @@ describe('allowlistConfigurations', () => {
     )
 
     expect(() => buildAllowlistConfigurations(CHAIN_ID, [{ tokenAddress: ZERO_ADDRESS, recipients }])).toThrow(
-      allowlistError(TOO_MANY_CONFIGURATIONS_ERROR),
+      allowlistInputError(TOO_MANY_CONFIGURATIONS_ERROR),
     )
   })
 
@@ -413,7 +413,7 @@ describe('buildAllowlistChangeConfigurations', () => {
 
   it('should throw, when a desired recipient is the zero address', () => {
     expect(() => buildAllowlistChangeConfigurations(CHAIN_ID, [rule(USDC, ALICE)], [rule(USDC, ZERO_ADDRESS)])).toThrow(
-      allowlistError(ZERO_ADDRESS_RECIPIENT_ERROR),
+      allowlistInputError(ZERO_ADDRESS_RECIPIENT_ERROR),
     )
   })
 
@@ -430,7 +430,7 @@ describe('buildAllowlistChangeConfigurations', () => {
     )
 
     expect(() => buildAllowlistChangeConfigurations(CHAIN_ID, [], [rule(ZERO_ADDRESS, ...recipients)])).toThrow(
-      allowlistError(TOO_MANY_CONFIGURATIONS_ERROR),
+      allowlistInputError(TOO_MANY_CONFIGURATIONS_ERROR),
     )
   })
 })

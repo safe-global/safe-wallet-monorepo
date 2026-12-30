@@ -13,13 +13,18 @@ import type {
   PolicyConfiguration,
   PolicyGuardState,
 } from '@/features/policy-guard/public/types'
-import { AllowlistError, AllowlistTooLargeError } from '@/features/policy-guard/public/services/AllowlistError'
+import {
+  AllowlistError,
+  AllowlistInputError,
+  AllowlistTooLargeError,
+} from '@/features/policy-guard/public/services/AllowlistError'
 import {
   buildAllowlistChangeConfigurations,
   buildAllowlistConfigurations,
   clearGuardExitConfigurations,
 } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import { isAllowlistRemovable } from '@/features/policy-guard/public/services/allowlistLimits'
+import { getAllowlistPairKeys } from '@/features/policy-guard/public/services/allowlistPairs'
 import {
   createAllowlistSetupTxs,
   getInstalledConfigurations,
@@ -49,7 +54,7 @@ const buildCheckedConfigurations = ({
 }: AllowlistChangeInput): { guardAddress: string; configurations: PolicyConfiguration[] } => {
   // A rule to the Safe itself would replace the rule that lets the signers reject a transaction
   if (rules.some(({ recipients }) => recipients.some((recipient) => sameAddress(recipient, safeAddress)))) {
-    throw new AllowlistError(RECIPIENT_IS_SAFE_ERROR)
+    throw new AllowlistInputError(RECIPIENT_IS_SAFE_ERROR)
   }
 
   if (
@@ -69,11 +74,14 @@ const buildCheckedConfigurations = ({
     ? buildAllowlistChangeConfigurations(chainId, edit.rulesInForce, rules)
     : [...clearGuardExitConfigurations(safeAddress), ...buildAllowlistConfigurations(chainId, rules)]
   if (configurations.length === 0) {
-    throw new AllowlistError(EMPTY_ALLOWLIST_ERROR)
+    throw new AllowlistInputError(EMPTY_ALLOWLIST_ERROR)
   }
 
   getInstalledConfigurations({ chainId, safeAddress, guardState, configurations })
-  if (!isAllowlistRemovable(rules)) {
+  // An allowlist that is already too large to remove gets smaller step by step
+  const pairsInForce = getAllowlistPairKeys(edit?.rulesInForce ?? [])
+  const addsRecipients = [...getAllowlistPairKeys(rules)].some((pair) => !pairsInForce.has(pair))
+  if (addsRecipients && !isAllowlistRemovable(rules)) {
     throw new AllowlistTooLargeError(REMOVAL_TOO_LARGE_ERROR)
   }
   return { guardAddress, configurations }
@@ -87,8 +95,8 @@ export const getAllowlistSizeError = (input: AllowlistChangeInput): string | und
     if (!(error instanceof AllowlistTooLargeError)) {
       return undefined
     }
-    // An edit can take out too much at once, so a list that is fine by itself needs fewer changes, not fewer entries
-    return input.edit && isAllowlistRemovable(input.rules) ? CHANGE_TOO_LARGE_ERROR : error.message
+    // An edit can also take out too much at once, and taking out more would not help
+    return input.edit && error.message !== REMOVAL_TOO_LARGE_ERROR ? CHANGE_TOO_LARGE_ERROR : error.message
   }
 }
 

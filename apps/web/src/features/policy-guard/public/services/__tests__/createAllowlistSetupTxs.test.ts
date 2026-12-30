@@ -1,6 +1,6 @@
 import { getAddress, Interface } from 'ethers'
 import { faker } from '@faker-js/faker'
-import { allowlistError } from '@/tests/allowlistError'
+import { allowlistError, allowlistInputError } from '@/tests/allowlistError'
 import { OperationType } from '@safe-global/types-kit'
 import {
   ALLOWLIST_UNAVAILABLE_ERROR,
@@ -113,7 +113,7 @@ describe('createAllowlistSetupTxs', () => {
     }))
 
     expect(() => setup({ status: 'known', guardAddress }, many)).not.toThrow()
-    expect(() => setup({ status: 'none' }, many)).toThrow(allowlistError(TOO_MANY_CONFIGURATIONS_ERROR))
+    expect(() => setup({ status: 'none' }, many)).toThrow(allowlistInputError(TOO_MANY_CONFIGURATIONS_ERROR))
     expect(() => setup({ status: 'none' }, many.slice(1))).not.toThrow()
   })
 
@@ -121,14 +121,16 @@ describe('createAllowlistSetupTxs', () => {
     const recipients = Array.from({ length: 143 }, () => getAddress(faker.finance.ethereumAddress()))
     const large = [{ ...configurations[0], data: encodeErc20TransferPolicyData(recipients) }]
 
-    expect(() => setup({ status: 'none' }, large)).toThrow(allowlistError(TRANSACTION_TOO_LARGE_ERROR))
+    expect(() => setup({ status: 'none' }, large)).toThrow(allowlistInputError(TRANSACTION_TOO_LARGE_ERROR))
   })
 
   it('should refuse a change, when its later apply needs more gas than one transaction holds', () => {
     const recipients = Array.from({ length: 146 }, () => getAddress(faker.finance.ethereumAddress()))
     const large = [{ ...configurations[0], data: encodeErc20TransferPolicyData(recipients) }]
 
-    expect(() => setup({ status: 'known', guardAddress }, large)).toThrow(allowlistError(TRANSACTION_TOO_LARGE_ERROR))
+    expect(() => setup({ status: 'known', guardAddress }, large)).toThrow(
+      allowlistInputError(TRANSACTION_TOO_LARGE_ERROR),
+    )
   })
 
   it('should refuse a first setup, when the chain has no token callback handler', () => {
