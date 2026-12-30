@@ -718,6 +718,7 @@ services:
       # The indexer mock serves a root as soon as a journey registers it, so a discard need not wait for indexer lag.
       POLICIES_INDEXER_LAG_SECONDS: '2'
       FF_GUARD_POLICIES: 'true'
+      FF_WORKSPACE_REPORTS: 'true'
       # The portfolio, the positions and the Safe overviews come from Zerion, as on staging. Testnets keep the
       # Transaction Service. Without a rate limit, a fast run does not push the overviews onto their fallback.
       FF_ZERION_ENABLED: 'true'
