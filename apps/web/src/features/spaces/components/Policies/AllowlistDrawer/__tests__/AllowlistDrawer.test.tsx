@@ -106,6 +106,26 @@ describe('AllowlistDrawer', () => {
     expect(islands.map((island) => within(island).getAllByTestId('allowlist-recipient').length)).toEqual([3, 2])
   })
 
+  it('should show when the allowlist was last updated, when the overview has the date', () => {
+    setup(mockActiveAllowlist())
+
+    expect(screen.getByText('Last updated').closest('dt')?.nextElementSibling).toHaveTextContent('Oct 12, 2026')
+  })
+
+  it('should leave out the last updated row, when the overview has no date', () => {
+    renderWithUserEvent(
+      <AllowlistDrawer
+        {...SHARED}
+        overview={{ enforcedBy: 'Safe policy contract' }}
+        policy={mockActiveAllowlist()}
+        viewer={MOCK_VIEWERS.signer}
+      />,
+    )
+
+    expect(screen.getByText('Enforced by')).toBeInTheDocument()
+    expect(screen.queryByText('Last updated')).not.toBeInTheDocument()
+  })
+
   it('should, when the allowlist is active, title each island by its token and count its recipients under a divider', () => {
     setup(mockActiveAllowlist())
 

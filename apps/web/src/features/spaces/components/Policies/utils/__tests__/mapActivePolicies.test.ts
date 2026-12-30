@@ -225,6 +225,31 @@ describe('mapActivePolicies', () => {
       ])
     })
 
+    it('should carry the latest date, when the policies of the Safe have different ones or none', () => {
+      const older = 1_790_000_000
+      const latest = older + 60
+      const dated = [older, latest, null].map((updatedAt) => ({ ...mockErc20TransferDto(), updatedAt }))
+
+      const [policy] = toAllowlists(dated)
+
+      expect(policy).toMatchObject({ updatedAt: latest })
+    })
+
+    it('should carry the date of the removal, when an applied removal waits for the guard to come off', () => {
+      const updatedAt = 1_790_000_000
+      const guardExit = { ...mockGuardExitDto(), updatedAt }
+
+      const [policy] = toAllowlists([guardExit])
+
+      expect(policy).toMatchObject({ awaitingGuardRemoval: true, updatedAt })
+    })
+
+    it('should have no date, when the gateway serves none', () => {
+      const [policy] = toAllowlists(mockTreasuryAllowlistDtos())
+
+      expect(policy).toMatchObject({ updatedAt: undefined })
+    })
+
     it('gives each Safe its own row', () => {
       const policies = toAllowlists([mockErc20TransferDto(), mockErc20TransferDto({ safe: MOCK_SAFES.payroll })])
 
