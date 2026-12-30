@@ -1,4 +1,5 @@
 import { useContext, useEffect, type ReactNode } from 'react'
+import { faker } from '@faker-js/faker'
 import type Safe from '@safe-global/protocol-kit'
 import type { SafeTransaction } from '@safe-global/types-kit'
 import { act, fakerChecksummedAddress, render, renderHook, screen, waitFor } from '@/tests/test-utils'
@@ -7,6 +8,7 @@ import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxConte
 import { getTxOrigin } from '@/utils/transactions'
 import type { ConnectedWallet } from '@/hooks/wallets/useOnboard'
 import { Errors, logError } from '@/services/exceptions'
+import { UserFacingError, UserInputError } from '@/services/exceptions/UserFacingError'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import type { SafeScope } from '@safe-global/views/components/tx-flow/safe-scope/types'
 import { createMockSafeTransaction } from '@/tests/transactions'
@@ -61,6 +63,11 @@ const FailingFlow = ({ error }: { error: Error }) => {
     setSafeTxError(error)
   }, [error, setSafeTxError])
   return null
+}
+
+const SafeTxErrorMessage = () => {
+  const { safeTxError } = useContext(SafeTxContext)
+  return <div>{safeTxError?.message}</div>
 }
 
 const SCOPED_SAFE = '0x1111111111111111111111111111111111111111'
@@ -351,6 +358,34 @@ describe('SafeTxProvider', () => {
         expect(mockedLogError).toHaveBeenCalledTimes(1)
       })
       expect(mockedLogError).toHaveBeenCalledWith(Errors._103, error)
+    })
+
+    it('reports a fault that is shown to the user', async () => {
+      const error = new UserFacingError(faker.lorem.sentence())
+
+      render(
+        <SafeTxProvider>
+          <FailingFlow error={error} />
+          <SafeTxErrorMessage />
+        </SafeTxProvider>,
+      )
+
+      expect(await screen.findByText(error.message)).toBeInTheDocument()
+      expect(mockedLogError).toHaveBeenCalledWith(Errors._103, error)
+    })
+
+    it('shows an error the user can fix without reporting it', async () => {
+      const error = new UserInputError(faker.lorem.sentence())
+
+      render(
+        <SafeTxProvider>
+          <FailingFlow error={error} />
+          <SafeTxErrorMessage />
+        </SafeTxProvider>,
+      )
+
+      expect(await screen.findByText(error.message)).toBeInTheDocument()
+      expect(mockedLogError).not.toHaveBeenCalled()
     })
 
     it('reports it once while the failure stands', async () => {

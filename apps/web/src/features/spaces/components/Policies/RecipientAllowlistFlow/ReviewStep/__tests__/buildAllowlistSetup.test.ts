@@ -1,5 +1,6 @@
 import { getAddress, Interface } from 'ethers'
 import { faker } from '@faker-js/faker'
+import { allowlistError, allowlistInputError } from '@/tests/allowlistError'
 import { OperationType } from '@safe-global/types-kit'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import {
@@ -175,7 +176,7 @@ describe('buildAllowlistSetup', () => {
   it('should, when an edit targets another guard than the one holding the rules in force, throw the not-supported error', () => {
     const edit = { rulesInForce: rules, guardAddress: faker.finance.ethereumAddress() }
 
-    expect(() => buildAllowlistSetup(input({ edit }))).toThrow(GUARD_NOT_SUPPORTED_ERROR)
+    expect(() => buildAllowlistSetup(input({ edit }))).toThrow(allowlistError(GUARD_NOT_SUPPORTED_ERROR))
   })
 
   it.each([
@@ -184,12 +185,14 @@ describe('buildAllowlistSetup', () => {
   ])('should, when a rule of %s has the Safe as a recipient, throw the Safe-recipient error', (_, overrides) => {
     const withSafe = [{ tokenAddress: rules[0].tokenAddress, recipients: [SAFE.toLowerCase()] }]
 
-    expect(() => buildAllowlistSetup(input({ ...overrides, rules: withSafe }))).toThrow(RECIPIENT_IS_SAFE_ERROR)
+    expect(() => buildAllowlistSetup(input({ ...overrides, rules: withSafe }))).toThrow(
+      allowlistInputError(RECIPIENT_IS_SAFE_ERROR),
+    )
   })
 
   it('should, when the chain has no guard to install, throw the unavailable error', () => {
     expect(() => buildAllowlistSetup(input({ chainId: CHAIN_WITHOUT_GUARD, guardState: { status: 'none' } }))).toThrow(
-      GUARD_UNAVAILABLE_ERROR,
+      allowlistError(GUARD_UNAVAILABLE_ERROR),
     )
   })
 
@@ -200,7 +203,7 @@ describe('buildAllowlistSetup', () => {
     }
 
     expect(() => buildAllowlistSetup(input({ chainId: CHAIN_WITHOUT_GUARD, guardState }))).toThrow(
-      GUARD_NOT_SUPPORTED_ERROR,
+      allowlistError(GUARD_NOT_SUPPORTED_ERROR),
     )
   })
 })

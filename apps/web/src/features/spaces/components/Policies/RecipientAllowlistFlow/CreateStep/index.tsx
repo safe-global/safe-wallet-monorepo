@@ -17,6 +17,7 @@ import type { ActiveAllowlistPolicy } from '../../AllowlistDrawer/resolveState'
 import { useSpacePolicies } from '../../hooks/useSpacePolicies'
 import { useRecipientAllowlistSafeAccounts } from '../hooks/useRecipientAllowlistSafeAccounts'
 import { useGuardStatus } from '../hooks/useGuardStatus'
+import { useAllowlistCapacity } from '../hooks/useAllowlistCapacity'
 import useHeldTokenAddresses from '../hooks/useHeldTokenAddresses'
 import { getAllowlistSafeLabel } from '../utils/allowlistDisplay'
 import { useSpendingLimitTokens } from '../hooks/useSpendingLimitTokens'
@@ -113,7 +114,13 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
     selectedSafe && !selectedSafe.ineligibleReason
       ? { chainId: selectedSafe.chainId, safeAddress: selectedSafe.address }
       : undefined
-  const { guard, retry } = useGuardStatus(target)
+  const { guard, guardState, retry } = useGuardStatus(target)
+  const capacity = useAllowlistCapacity(values, {
+    target,
+    guardState,
+    baseline,
+    baselineGuard: data?.baselineGuard,
+  })
 
   const spendingLimits = useSpendingLimitTokens(spacePolicies)
   const heldTokens = useHeldTokenAddresses(spendingLimits.tokens.map(toSpendingLimitTokenOption))
@@ -152,7 +159,7 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
   const guardToRemove = missingGuardSlot === 'transaction' && hasNoAllowlist ? target : undefined
   const areTokensReady =
     !heldTokens.isLoading && !heldTokens.isError && !spendingLimits.isLoading && !spendingLimits.isError
-  const canGoNext = canContinue && areTokensReady && isAllowlistComplete(values) && !isUnchangedEdit
+  const canGoNext = canContinue && areTokensReady && isAllowlistComplete(values) && !isUnchangedEdit && !capacity.error
 
   const handleNext = () => {
     if (!isEditMode) {
@@ -192,6 +199,7 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
           heldTokens={heldTokens}
           spendingLimits={spendingLimits}
           account={account}
+          capacity={capacity}
           showSections={!selectedSafe || canContinue}
         >
           <SafeAccountSelector

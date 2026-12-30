@@ -1,7 +1,9 @@
 import { getAddress, Interface } from 'ethers'
 import { faker } from '@faker-js/faker'
+import { allowlistError, allowlistInputError } from '@/tests/allowlistError'
 import { OperationType } from '@safe-global/types-kit'
 import {
+  ALLOWLIST_UNAVAILABLE_ERROR,
   GUARD_NOT_SUPPORTED_ERROR,
   TOO_MANY_CONFIGURATIONS_ERROR,
   TRANSACTION_TOO_LARGE_ERROR,
@@ -11,6 +13,7 @@ import { encodeErc20TransferPolicyData, MAX_POLICY_CONFIGURATIONS } from '../all
 import { createAllowlistSetupTxs } from '../createAllowlistSetupTxs'
 import { withFirstSetupDefaults } from '../../../services/firstSetupDefaults'
 import { getConfigurationRoot } from '../policyGuardEncoders'
+import * as fallbackHandlers from '../fallbackHandlers'
 
 const TUPLE = 'tuple(address target, bytes4 selector, uint8 operation, address policy, bytes data)'
 const iface = new Interface([
@@ -110,7 +113,7 @@ describe('createAllowlistSetupTxs', () => {
     }))
 
     expect(() => setup({ status: 'known', guardAddress }, many)).not.toThrow()
-    expect(() => setup({ status: 'none' }, many)).toThrow(TOO_MANY_CONFIGURATIONS_ERROR)
+    expect(() => setup({ status: 'none' }, many)).toThrow(allowlistInputError(TOO_MANY_CONFIGURATIONS_ERROR))
     expect(() => setup({ status: 'none' }, many.slice(1))).not.toThrow()
   })
 
@@ -118,14 +121,22 @@ describe('createAllowlistSetupTxs', () => {
     const recipients = Array.from({ length: 143 }, () => getAddress(faker.finance.ethereumAddress()))
     const large = [{ ...configurations[0], data: encodeErc20TransferPolicyData(recipients) }]
 
-    expect(() => setup({ status: 'none' }, large)).toThrow(TRANSACTION_TOO_LARGE_ERROR)
+    expect(() => setup({ status: 'none' }, large)).toThrow(allowlistInputError(TRANSACTION_TOO_LARGE_ERROR))
   })
 
   it('should refuse a change, when its later apply needs more gas than one transaction holds', () => {
     const recipients = Array.from({ length: 146 }, () => getAddress(faker.finance.ethereumAddress()))
     const large = [{ ...configurations[0], data: encodeErc20TransferPolicyData(recipients) }]
 
-    expect(() => setup({ status: 'known', guardAddress }, large)).toThrow(TRANSACTION_TOO_LARGE_ERROR)
+    expect(() => setup({ status: 'known', guardAddress }, large)).toThrow(
+      allowlistInputError(TRANSACTION_TOO_LARGE_ERROR),
+    )
+  })
+
+  it('should refuse a first setup, when the chain has no token callback handler', () => {
+    jest.spyOn(fallbackHandlers, 'getTokenCallbackHandlerAddress').mockReturnValueOnce(undefined)
+
+    expect(() => setup({ status: 'none' })).toThrow(allowlistError(ALLOWLIST_UNAVAILABLE_ERROR))
   })
 
   it('only requests the configuration root when both slots are set', () => {
@@ -140,7 +151,9 @@ describe('createAllowlistSetupTxs', () => {
   it.each(['module', 'transaction'] as const)(
     'should, when only the %s guard slot is missing, throw instead of building a setup',
     (missingSlot) => {
-      expect(() => build({ status: 'partial', missingSlot, guardAddress })).toThrow(GUARD_NOT_SUPPORTED_ERROR)
+      expect(() => build({ status: 'partial', missingSlot, guardAddress })).toThrow(
+        allowlistError(GUARD_NOT_SUPPORTED_ERROR),
+      )
     },
   )
 
@@ -162,10 +175,10 @@ describe('createAllowlistSetupTxs', () => {
   })
 
   it('throws for a foreign guard', () => {
-    expect(() => build({ status: 'unknown', foreignGuards: [] })).toThrow(GUARD_NOT_SUPPORTED_ERROR)
+    expect(() => build({ status: 'unknown', foreignGuards: [] })).toThrow(allowlistError(GUARD_NOT_SUPPORTED_ERROR))
   })
 
   it('throws for an unsupported Safe', () => {
-    expect(() => build({ status: 'unsupported' })).toThrow(GUARD_NOT_SUPPORTED_ERROR)
+    expect(() => build({ status: 'unsupported' })).toThrow(allowlistError(GUARD_NOT_SUPPORTED_ERROR))
   })
 })

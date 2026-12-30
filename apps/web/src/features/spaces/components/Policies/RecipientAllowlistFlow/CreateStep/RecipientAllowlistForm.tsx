@@ -2,6 +2,7 @@ import type { ReactElement, ReactNode } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import StatusAlert from '@safe-global/views/components/common/StatusAlert'
+import AllowlistLimitNotice from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/AllowlistLimitNotice'
 import AllowlistSummary from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/AllowlistSummary'
 import TokenRecipientsCard from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/TokenRecipientsCard'
 import { useIsEditMode } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
@@ -18,6 +19,7 @@ import {
 import { createAllowlistEntry, type AllowlistTokenEntry, type RecipientAllowlistFormValues } from '../types'
 import type { HeldTokenAddresses } from '../hooks/useHeldTokenAddresses'
 import type { SpendingLimitTokensResult } from '../hooks/useSpendingLimitTokens'
+import type { AllowlistCapacity } from '../utils/allowlistCapacity'
 import TokenField from './TokenField'
 import RecipientsField from './RecipientsField'
 
@@ -27,6 +29,7 @@ export type RecipientAllowlistFormProps = {
   heldTokens: HeldTokenAddresses
   spendingLimits: SpendingLimitTokensResult
   account?: { chainId: string; address: string; label: string }
+  capacity: AllowlistCapacity
   /** False when the picked Safe cannot take an allowlist: only `children` show. */
   showSections: boolean
   /** Between the edit summary and the cards: the account field and its banners. */
@@ -61,12 +64,15 @@ const RecipientAllowlistForm = ({
   heldTokens,
   spendingLimits,
   account,
+  capacity,
   showSections,
   children,
 }: RecipientAllowlistFormProps): ReactElement => {
   const isEditMode = useIsEditMode()
   const accountKey = account ? `${account.chainId}:${account.address}` : 'none'
   const { entries } = values
+  const { error: sizeError, canAddToken, fullEntryIds } = capacity
+  const isAllowlistFull = !canAddToken && fullEntryIds.length === entries.length
 
   const setEntries = (next: AllowlistTokenEntry[]) => onChange({ ...values, entries: next })
   const updateEntry = (id: string, change: Partial<AllowlistTokenEntry>) =>
@@ -124,13 +130,18 @@ const RecipientAllowlistForm = ({
                 />
               }
               recipients={
-                <RecipientsField
-                  recipients={recipients}
-                  onChange={(next) => updateEntry(id, { recipients: next })}
-                  safeAddress={account?.address}
-                  chainId={account?.chainId}
-                  disabled={!token}
-                />
+                <>
+                  <RecipientsField
+                    recipients={recipients}
+                    onChange={(next) => updateEntry(id, { recipients: next })}
+                    safeAddress={account?.address}
+                    chainId={account?.chainId}
+                    disabled={!token || fullEntryIds.includes(id)}
+                  />
+                  {!sizeError && !isAllowlistFull && fullEntryIds.includes(id) && (
+                    <AllowlistLimitNotice canAddToken canAddRecipients={false} />
+                  )}
+                </>
               }
               onRemove={entries.length > 1 ? () => setEntries(entries.filter((entry) => entry.id !== id)) : undefined}
             />
@@ -141,13 +152,15 @@ const RecipientAllowlistForm = ({
               type="button"
               variant="secondary"
               onClick={() => setEntries([...entries, createAllowlistEntry()])}
-              disabled={!account}
+              disabled={!account || !canAddToken}
               data-testid="add-token-btn"
             >
               <Plus />
               {ADD_TOKEN_LABEL}
             </Button>
           </div>
+
+          <AllowlistLimitNotice sizeError={sizeError} canAddToken={canAddToken} canAddRecipients={!isAllowlistFull} />
         </div>
       )}
     </>

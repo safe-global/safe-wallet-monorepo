@@ -13,6 +13,7 @@ import type { HeldTokenAddresses } from '../../hooks/useHeldTokenAddresses'
 import { tokenOptionsResult } from '@/hooks/useSpendingLimitTokenOptions.testData'
 import type { SpendingLimitTokensResult } from '../../hooks/useSpendingLimitTokens'
 import { spendingLimitTokensResult } from '../../hooks/useSpendingLimitTokens.testData'
+import { UNLIMITED_CAPACITY, type AllowlistCapacity } from '../../utils/allowlistCapacity'
 import RecipientAllowlistForm from '../RecipientAllowlistForm'
 
 jest.mock('../TokenField', () => ({
@@ -63,6 +64,7 @@ const Form = ({
   hasAccount = true,
   held = heldTokens(),
   limits = spendingLimitTokensResult(),
+  capacity = UNLIMITED_CAPACITY,
   children,
 }: {
   initialValues?: RecipientAllowlistFormValues
@@ -70,6 +72,7 @@ const Form = ({
   hasAccount?: boolean
   held?: HeldTokenAddresses
   limits?: SpendingLimitTokensResult
+  capacity?: AllowlistCapacity
   children?: ReactNode
 }) => {
   const [values, setValues] = useState(initialValues)
@@ -80,6 +83,7 @@ const Form = ({
       heldTokens={held}
       spendingLimits={limits}
       account={hasAccount ? ACCOUNT : undefined}
+      capacity={capacity}
       showSections={showSections}
     >
       {children}
@@ -150,6 +154,55 @@ describe('RecipientAllowlistForm', () => {
 
     expect(within(cards()[0]).getByTestId('token-field')).toHaveAttribute('data-token', USDC.address)
     expect(within(cards()[1]).getByTestId('token-field')).not.toHaveAttribute('data-token', '')
+  })
+
+  it('should, when no more tokens fit, disable Add token and say so', () => {
+    const card = createAllowlistEntry(USDC, [recipient()])
+
+    renderWithUserEvent(
+      <Form initialValues={{ entries: [card] }} capacity={{ canAddToken: false, fullEntryIds: [] }} />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Add token' })).toBeDisabled()
+    expect(screen.getByTestId('recipients-field')).toHaveAttribute('data-disabled', 'false')
+    expect(screen.getByRole('status')).toHaveTextContent('No more tokens can be added.')
+  })
+
+  it('should, when one card takes no more recipients, disable the field of that card and say so in the card', () => {
+    const full = createAllowlistEntry(ETH, [recipient()])
+    const open = createAllowlistEntry(USDC, [recipient()])
+
+    renderWithUserEvent(
+      <Form initialValues={{ entries: [full, open] }} capacity={{ canAddToken: true, fullEntryIds: [full.id] }} />,
+    )
+
+    const [fullCard, openCard] = cards().map((card) => within(card))
+    expect(fullCard.getByTestId('recipients-field')).toHaveAttribute('data-disabled', 'true')
+    expect(fullCard.getByRole('status')).toHaveTextContent('No more recipients can be added.')
+    expect(openCard.getByTestId('recipients-field')).toHaveAttribute('data-disabled', 'false')
+    expect(openCard.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('should, when nothing more fits, say so once for tokens and recipients', () => {
+    const card = createAllowlistEntry(ETH, [recipient()])
+
+    renderWithUserEvent(
+      <Form initialValues={{ entries: [card] }} capacity={{ canAddToken: false, fullEntryIds: [card.id] }} />,
+    )
+
+    expect(screen.getByRole('status')).toHaveTextContent('No more tokens or recipients can be added.')
+  })
+
+  it('should, when the allowlist is too large, show the reason instead of the warnings', () => {
+    const card = createAllowlistEntry(ETH, [recipient()])
+    const error = faker.lorem.sentence()
+
+    renderWithUserEvent(
+      <Form initialValues={{ entries: [card] }} capacity={{ error, canAddToken: false, fullEntryIds: [card.id] }} />,
+    )
+
+    expect(screen.getByRole('alert')).toHaveTextContent(error)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
   it('should, when there is a single card, offer no way to remove it', () => {

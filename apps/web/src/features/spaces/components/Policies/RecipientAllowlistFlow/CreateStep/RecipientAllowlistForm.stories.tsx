@@ -23,6 +23,9 @@ import type { PolicyTokenInfo } from '@safe-global/views/features/spaces/compone
 import GuardStatusBanner, {
   type GuardStatus,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/GuardStatusBanner'
+import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
+import type { PolicyGuardState } from '@/features/policy-guard/public/types'
+import { useAllowlistCapacity } from '../hooks/useAllowlistCapacity'
 import useHeldTokenAddresses from '../hooks/useHeldTokenAddresses'
 import { toSpendingLimitTokenOption } from '../utils/spendingLimitTokens'
 import RecipientAllowlistForm, { type RecipientAllowlistFormProps } from './RecipientAllowlistForm'
@@ -91,6 +94,16 @@ const manyCards: RecipientAllowlistFormValues = {
   ],
 }
 
+const ethCard = (recipientCount: number) =>
+  createAllowlistEntry(
+    { address: ZERO_ADDRESS, symbol: 'ETH' },
+    Array.from({ length: recipientCount }, () => ({ address: faker.finance.ethereumAddress() })),
+  )
+
+const FIRST_SETUP: PolicyGuardState = { status: 'none' }
+/** A network with the policy guard, whose limits the form shows. */
+const capacityTarget = { chainId: '11155111', safeAddress: EF_SAFE }
+
 const NO_SPENDING_LIMIT_TOKENS: PolicyTokenInfo[] = []
 const usdcLimit: PolicyTokenInfo = { address: USDC, symbol: 'USDC', decimals: 6, logoUri: null }
 
@@ -132,18 +145,20 @@ const ScopedForm = ({
   hasAccount,
   spendingLimitTokens,
   ...props
-}: Omit<RecipientAllowlistFormProps, 'heldTokens' | 'spendingLimits' | 'account'> & {
+}: Omit<RecipientAllowlistFormProps, 'heldTokens' | 'spendingLimits' | 'account' | 'capacity'> & {
   hasAccount: boolean
   spendingLimitTokens: PolicyTokenInfo[]
 }) => {
   const extraTokens = useMemo(() => spendingLimitTokens.map(toSpendingLimitTokenOption), [spendingLimitTokens])
   const heldTokens = useHeldTokenAddresses(extraTokens)
+  const capacity = useAllowlistCapacity(props.values, { target: capacityTarget, guardState: FIRST_SETUP })
   const spendingLimits = { tokens: spendingLimitTokens, isLoading: false, isError: false, refetch: () => {} }
   return (
     <RecipientAllowlistForm
       {...props}
       heldTokens={heldTokens}
       spendingLimits={spendingLimits}
+      capacity={capacity}
       account={hasAccount ? account : undefined}
     />
   )
@@ -258,6 +273,21 @@ export const CreateFilled: Story = {
 /** Five cards, the first with twenty recipients. */
 export const CreateFiveTokensTwentyRecipients: Story = {
   args: { initialValues: manyCards },
+}
+
+/** A first setup at its limit: nothing more can be added, and a recipient can still be taken out. */
+export const CreateAtLimit: Story = {
+  args: { initialValues: { entries: [ethCard(93)] } },
+}
+
+/** ETH takes no more recipients, but the USDC card does. */
+export const CreateRecipientsAtLimit: Story = {
+  args: { initialValues: { entries: [ethCard(92), usdcCard([nicole, dev])] } },
+}
+
+/** A first setup above its limit: the error says what to remove. */
+export const CreateAboveLimit: Story = {
+  args: { initialValues: { entries: [ethCard(94)] } },
 }
 
 /** Editing: a card per live token, its recipients as chips, under the edit summary. */

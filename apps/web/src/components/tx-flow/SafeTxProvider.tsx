@@ -8,6 +8,7 @@ import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/c
 import { useSafeSDK, useSafeSDKInitError } from '@/hooks/coreSDK/safeCoreSDK'
 import { useRecommendedNonce, useSafeTxGas } from '@/components/tx/shared/hooks'
 import { Errors, logError } from '@/services/exceptions'
+import { UserInputError } from '@/services/exceptions/UserFacingError'
 import { getTxOrigin } from '@/utils/transactions'
 import { isPaidFromSafe } from '@safe-global/utils/utils/isPaidFromSafe'
 
@@ -31,7 +32,7 @@ const SafeTxProvider = ({ children, txId }: { children: ReactNode; txId?: string
 
   // Every flow routes a failed tx build here, so this is the one place it is reported.
   const setSafeTxError = useCallback((error: Error | undefined) => {
-    if (error) {
+    if (error && !(error instanceof UserInputError)) {
       logError(Errors._103, error)
     }
     setSafeTxErrorState(error)

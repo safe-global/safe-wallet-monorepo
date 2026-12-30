@@ -1,4 +1,6 @@
 import { AbiCoder } from 'ethers'
+import { fakerChecksummedAddress } from '@/tests/test-utils'
+import { allowlistError, allowlistInputError } from '@/tests/allowlistError'
 import { OperationType } from '@safe-global/types-kit'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import {
@@ -72,29 +74,29 @@ describe('allowlistConfigurations', () => {
 
   it('throws when a native rule is on a chain without the native policy', () => {
     expect(() => buildAllowlistConfigurations('84532', [{ tokenAddress: ZERO_ADDRESS, recipients: [ALICE] }])).toThrow(
-      ALLOWLIST_UNAVAILABLE_ERROR,
+      allowlistError(ALLOWLIST_UNAVAILABLE_ERROR),
     )
   })
 
   it('throws when an ERC-20 rule is on a chain without the ERC-20 policy', () => {
     expect(() => buildAllowlistConfigurations('84532', [{ tokenAddress: TOKEN, recipients: [ALICE] }])).toThrow(
-      ALLOWLIST_UNAVAILABLE_ERROR,
+      allowlistError(ALLOWLIST_UNAVAILABLE_ERROR),
     )
   })
 
   it.each([TOKEN, ZERO_ADDRESS])('throws when a rule for %s lists the zero address as a recipient', (tokenAddress) => {
     expect(() => buildAllowlistConfigurations(CHAIN_ID, [{ tokenAddress, recipients: [ALICE, ZERO_ADDRESS] }])).toThrow(
-      ZERO_ADDRESS_RECIPIENT_ERROR,
+      allowlistInputError(ZERO_ADDRESS_RECIPIENT_ERROR),
     )
   })
 
   it('throws when there are no rules', () => {
-    expect(() => buildAllowlistConfigurations(CHAIN_ID, [])).toThrow(EMPTY_ALLOWLIST_ERROR)
+    expect(() => buildAllowlistConfigurations(CHAIN_ID, [])).toThrow(allowlistInputError(EMPTY_ALLOWLIST_ERROR))
   })
 
   it.each([TOKEN, ZERO_ADDRESS])('throws when a rule for %s has no recipients', (tokenAddress) => {
     expect(() => buildAllowlistConfigurations(CHAIN_ID, [{ tokenAddress, recipients: [] }])).toThrow(
-      EMPTY_ALLOWLIST_ERROR,
+      allowlistInputError(EMPTY_ALLOWLIST_ERROR),
     )
   })
 
@@ -116,7 +118,7 @@ describe('allowlistConfigurations', () => {
     )
 
     expect(() => buildAllowlistConfigurations(CHAIN_ID, [{ tokenAddress: ZERO_ADDRESS, recipients }])).toThrow(
-      TOO_MANY_CONFIGURATIONS_ERROR,
+      allowlistInputError(TOO_MANY_CONFIGURATIONS_ERROR),
     )
   })
 
@@ -237,6 +239,18 @@ describe('buildAllowlistRemovalConfigurations', () => {
     expect(configurations.some((configuration) => isRejectAccess(configuration, SAFE))).toBe(false)
   })
 
+  it('should throw that the allowlist is too large, when the removal exceeds the configuration limit', () => {
+    const recipients = Array.from({ length: MAX_POLICY_CONFIGURATIONS }, () => fakerChecksummedAddress())
+
+    expect(() =>
+      buildAllowlistRemovalConfigurations({
+        chainId: CHAIN_ID,
+        safeAddress: SAFE,
+        rules: [{ tokenAddress: ZERO_ADDRESS, recipients }],
+      }),
+    ).toThrow(allowlistError(TOO_MANY_CONFIGURATIONS_ERROR))
+  })
+
   it('should throw that the allowlist is unavailable, when the chain has no policy deployments', () => {
     expect(() =>
       buildAllowlistRemovalConfigurations({
@@ -244,7 +258,7 @@ describe('buildAllowlistRemovalConfigurations', () => {
         safeAddress: SAFE,
         rules: [{ tokenAddress: TOKEN, recipients: [ALICE] }],
       }),
-    ).toThrow(ALLOWLIST_UNAVAILABLE_ERROR)
+    ).toThrow(allowlistError(ALLOWLIST_UNAVAILABLE_ERROR))
   })
 })
 
@@ -399,13 +413,13 @@ describe('buildAllowlistChangeConfigurations', () => {
 
   it('should throw, when a desired recipient is the zero address', () => {
     expect(() => buildAllowlistChangeConfigurations(CHAIN_ID, [rule(USDC, ALICE)], [rule(USDC, ZERO_ADDRESS)])).toThrow(
-      ZERO_ADDRESS_RECIPIENT_ERROR,
+      allowlistInputError(ZERO_ADDRESS_RECIPIENT_ERROR),
     )
   })
 
   it('should throw, when the chain has no policy deployments', () => {
     expect(() => buildAllowlistChangeConfigurations('999999', [rule(USDC, ALICE)], [rule(USDC, ALICE, BOB)])).toThrow(
-      ALLOWLIST_UNAVAILABLE_ERROR,
+      allowlistError(ALLOWLIST_UNAVAILABLE_ERROR),
     )
   })
 
@@ -416,7 +430,7 @@ describe('buildAllowlistChangeConfigurations', () => {
     )
 
     expect(() => buildAllowlistChangeConfigurations(CHAIN_ID, [], [rule(ZERO_ADDRESS, ...recipients)])).toThrow(
-      TOO_MANY_CONFIGURATIONS_ERROR,
+      allowlistInputError(TOO_MANY_CONFIGURATIONS_ERROR),
     )
   })
 })

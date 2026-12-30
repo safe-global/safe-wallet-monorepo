@@ -89,6 +89,10 @@ const SearchPicker = ({
 }: SearchPickerProps): ReactElement => {
   const [isOpen, setIsOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
+  // A disabled field gets no blur, so its list would open again once it is enabled
+  if (disabled && isOpen) {
+    setIsOpen(false)
+  }
   const anchorRef = useRef<HTMLDivElement>(null)
   const listId = useId()
   const portalContainer = usePortalContainerElement()

@@ -1,6 +1,7 @@
 import { getAddress } from 'ethers'
 import { faker } from '@faker-js/faker'
 import { getMultiSendCallOnlyDeployments } from '@safe-global/safe-deployments'
+import { allowlistError } from '@/tests/allowlistError'
 import { OperationType } from '@safe-global/types-kit'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { MULTISEND_SIGNATURE_HASH } from '@safe-global/utils/components/tx/ApprovalEditor/utils/approvals'
@@ -148,7 +149,9 @@ describe('withFirstSetupDefaults', () => {
   it('throws when the chain has no 1.5.0 MultiSendCallOnly deployment', () => {
     withoutDeploymentOf('1.5.0')
 
-    expect(() => withFirstSetupDefaults(CHAIN_ID, SAFE, [transfer])).toThrow(ALLOWLIST_UNAVAILABLE_ERROR)
+    expect(() => withFirstSetupDefaults(CHAIN_ID, SAFE, [transfer])).toThrow(
+      allowlistError(ALLOWLIST_UNAVAILABLE_ERROR),
+    )
   })
 
   it('should, when it is a first setup, let the Safe call itself with no data through the AllowPolicy, so the signers can reject', () => {
@@ -210,6 +213,6 @@ describe('withFirstSetupDefaults', () => {
   })
 
   it('throws when the policies are not deployed on the chain', () => {
-    expect(() => withFirstSetupDefaults('84532', SAFE, [transfer])).toThrow(ALLOWLIST_UNAVAILABLE_ERROR)
+    expect(() => withFirstSetupDefaults('84532', SAFE, [transfer])).toThrow(allowlistError(ALLOWLIST_UNAVAILABLE_ERROR))
   })
 })

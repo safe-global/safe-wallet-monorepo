@@ -4,6 +4,7 @@ import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxConte
 import { asError } from '@safe-global/utils/services/exceptions/utils'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { ALLOWLIST_UNAVAILABLE_ERROR } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
+import { AllowlistError } from '@/features/policy-guard/public/services/AllowlistError'
 import { createRemoveGuardTxs } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { useHasFeature } from '@/hooks/useChains'
 import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
@@ -23,7 +24,7 @@ export const useBuildRemoveGuardTransaction = (fallbackHandler?: string | null):
     setSafeTx(undefined)
     setSafeTxError(undefined)
     if (fallbackHandler === null) {
-      setSafeTxError(new Error(ALLOWLIST_UNAVAILABLE_ERROR))
+      setSafeTxError(new AllowlistError(ALLOWLIST_UNAVAILABLE_ERROR))
       return
     }
     if (!isAllowlistEnabled || !sdk || !safeAddress || !fallbackHandler) {

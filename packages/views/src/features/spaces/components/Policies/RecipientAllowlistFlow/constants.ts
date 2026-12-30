@@ -43,6 +43,9 @@ export const TOKEN_FIELD_LABEL = 'Token'
 export const RECIPIENTS_FIELD_LABEL = 'Recipients'
 export const RECIPIENTS_FIELD_DESCRIPTION = 'Only transfers of this token to these recipients will be allowed.'
 export const ADD_TOKEN_LABEL = 'Add token'
+export const NO_MORE_TOKENS_TEXT = 'No more tokens can be added.'
+export const NO_MORE_RECIPIENTS_TEXT = 'No more recipients can be added.'
+export const NO_MORE_TOKENS_OR_RECIPIENTS_TEXT = 'No more tokens or recipients can be added.'
 export const REMOVE_TOKEN_LABEL = 'Remove token'
 export const TOKEN_ALREADY_ADDED_TEXT = 'This token is already in the allowlist. Add the recipients to its card.'
 export const TOKENS_SEARCH_PLACEHOLDER = 'Search tokens by name or address'
@@ -79,6 +82,7 @@ export const TOO_MANY_CONFIGURATIONS_ERROR = 'This allowlist is too large. Remov
 export const TOO_MANY_RECIPIENTS_ERROR = 'A token has too many recipients. Remove some recipients.'
 export const TRANSACTION_TOO_LARGE_ERROR =
   'This allowlist is too large for one transaction. Remove some tokens or recipients.'
+export const CHANGE_TOO_LARGE_ERROR = 'This change is too large for one transaction. Make fewer changes at once.'
 export const REMOVAL_TOO_LARGE_ERROR =
   'This allowlist would be too large to remove later. Remove some tokens or recipients.'
 export const EMPTY_ALLOWLIST_ERROR = 'Select at least one token and one recipient.'

@@ -6,10 +6,12 @@ import userEvent from '@testing-library/user-event'
 import { TxModalContext } from '@/components/tx-flow'
 import { TxFlowContext, initialContext } from '@/components/tx-flow/TxFlowProvider'
 import { useSafeShieldForAddressPoisoning } from '@/features/safe-shield/public/hooks/useSafeShield'
+import { MAX_POLICY_CONFIGURATIONS } from '@/features/policy-guard/public/services/allowlistConfigurations'
+import { createAllowlistSetupTxs } from '@/features/policy-guard/public/services/createAllowlistSetupTxs'
 import { trackEvent } from '@/services/analytics'
 import { POLICY_EVENTS } from '@/services/analytics/events/policies'
 import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
-import { createAllowlistEntry, type RecipientAllowlistFormValues } from '../../types'
+import { createAllowlistEntry, type RecipientAllowlistFlowData, type RecipientAllowlistFormValues } from '../../types'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import type {
   SafeAccountEntry,
@@ -51,6 +53,15 @@ const SEPOLIA = '11155111'
 const SAFE_A = fakerChecksummedAddress()
 const SAFE_B = fakerChecksummedAddress()
 const RECIPIENT = fakerChecksummedAddress()
+
+const FIRST_SETUP_DEFAULT_RULES = createAllowlistSetupTxs({
+  chainId: SEPOLIA,
+  safeAddress: SAFE_A,
+  guardAddress: fakerChecksummedAddress(),
+  guardState: { status: 'none' },
+  configurations: [],
+}).configurations.length
+const MAX_ETH_RECIPIENTS_IN_FIRST_SETUP = MAX_POLICY_CONFIGURATIONS - FIRST_SETUP_DEFAULT_RULES
 
 const mockSetTxFlow = jest.fn()
 const mockPush = jest.fn()
@@ -158,6 +169,9 @@ const accounts = (
 
 const guard = (status?: GuardStatus, retry = jest.fn()) => mockUseGuardStatus.mockReturnValue({ guard: status, retry })
 
+const firstSetupGuard = () =>
+  mockUseGuardStatus.mockReturnValue({ guard: { status: 'none' }, guardState: { status: 'none' }, retry: jest.fn() })
+
 const spacePolicies = (policies: Policy[] = [], isLoading = false, refetch = jest.fn()) =>
   jest.mocked(useSpacePolicies).mockReturnValue({
     policies,
@@ -167,11 +181,20 @@ const spacePolicies = (policies: Policy[] = [], isLoading = false, refetch = jes
     refetch,
   })
 
+const ethRecipients = (count: number): RecipientAllowlistFormValues => ({
+  entries: [
+    createAllowlistEntry(
+      { address: ZERO_ADDRESS, symbol: 'ETH' },
+      Array.from({ length: count }, () => ({ address: fakerChecksummedAddress() })),
+    ),
+  ],
+})
+
 const onSafe = <T extends Policy>(policy: T, address: string): T => ({ ...policy, safe: { chainId: SEPOLIA, address } })
 
 const renderStep = (
   scopeKey?: string,
-  data?: RecipientAllowlistFormValues,
+  data?: Omit<RecipientAllowlistFlowData, 'rules'>,
   { isEditMode = false }: { isEditMode?: boolean } = {},
 ) => {
   const setScope = jest.fn()
@@ -446,6 +469,68 @@ describe('CreateRecipientAllowlistPolicy', () => {
     spendingLimits([], { isLoading: true })
     renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
 
+    expect(screen.getByTestId('next-btn')).toBeDisabled()
+  })
+
+  it('should, when a first setup reaches its limit, say that nothing more can be added and still offer Next', () => {
+    accounts([option(SAFE_A)])
+    firstSetupGuard()
+
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), ethRecipients(MAX_ETH_RECIPIENTS_IN_FIRST_SETUP))
+
+    expect(screen.getByText('No more tokens or recipients can be added.')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: RECIPIENTS_SEARCH_PLACEHOLDER })).toBeDisabled()
+    expect(screen.getByTestId('next-btn')).toBeEnabled()
+  })
+
+  it('should, when a recipient is taken out at the limit, let the user add one again', () => {
+    accounts([option(SAFE_A)])
+    firstSetupGuard()
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), ethRecipients(MAX_ETH_RECIPIENTS_IN_FIRST_SETUP))
+
+    fireEvent.click(screen.getAllByRole('button', { name: /^Allow 0x/ })[0])
+
+    expect(screen.getByRole('combobox', { name: RECIPIENTS_SEARCH_PLACEHOLDER })).toBeEnabled()
+    expect(screen.queryByText('No more tokens or recipients can be added.')).not.toBeInTheDocument()
+  })
+
+  it('should, when a first setup is above its limit, say what to remove and keep Next disabled', () => {
+    accounts([option(SAFE_A)])
+    firstSetupGuard()
+
+    renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), ethRecipients(MAX_ETH_RECIPIENTS_IN_FIRST_SETUP + 1))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'This allowlist is too large. Remove some tokens or recipients.',
+    )
+    expect(screen.getByTestId('next-btn')).toBeDisabled()
+  })
+
+  it('should, when an edit takes out too many recipients at once, ask for fewer changes and keep Next disabled', () => {
+    const token = { address: fakerChecksummedAddress(), symbol: 'USDC', decimals: 6, logoUri: null }
+    const inForce = Array.from({ length: 200 }, () => fakerChecksummedAddress())
+    const guardAddress = fakerChecksummedAddress()
+    accounts([option(SAFE_A)])
+    mockUseGuardStatus.mockReturnValue({
+      guard: { status: 'known' },
+      guardState: { status: 'known', guardAddress },
+      retry: jest.fn(),
+    })
+
+    renderStep(
+      buildSafeAccountId(SEPOLIA, SAFE_A),
+      {
+        entries: [createAllowlistEntry({ address: token.address, symbol: token.symbol }, [{ address: inForce[0] }])],
+        baseline: [{ token, recipients: inForce.map((account) => ({ account, permission: 'ALWAYS' })) }],
+        baselineGuard: guardAddress,
+      },
+      { isEditMode: true },
+    )
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'This change is too large for one transaction. Make fewer changes at once.',
+    )
+    expect(screen.getByRole('combobox', { name: RECIPIENTS_SEARCH_PLACEHOLDER })).toBeEnabled()
     expect(screen.getByTestId('next-btn')).toBeDisabled()
   })
 

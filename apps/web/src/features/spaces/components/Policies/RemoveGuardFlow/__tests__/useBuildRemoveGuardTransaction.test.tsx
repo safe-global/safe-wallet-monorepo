@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { allowlistError } from '@/tests/allowlistError'
 import { faker } from '@faker-js/faker'
 import { renderHook, waitFor } from '@/tests/test-utils'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
@@ -52,7 +53,7 @@ describe('useBuildRemoveGuardTransaction', () => {
   it('should, when the chain has no default fallback handler for the Safe, set the error and build nothing', () => {
     renderHook(() => useBuildRemoveGuardTransaction(null), { wrapper })
 
-    expect(setSafeTxError).toHaveBeenCalledWith(new Error(ALLOWLIST_UNAVAILABLE_ERROR))
+    expect(setSafeTxError).toHaveBeenCalledWith(allowlistError(ALLOWLIST_UNAVAILABLE_ERROR))
     expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
   })
 
