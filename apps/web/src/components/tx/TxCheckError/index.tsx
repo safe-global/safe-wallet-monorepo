@@ -72,12 +72,8 @@ const TxCheckError = ({ error, context }: { error: Error; context?: 'estimation'
     return <HypernativeApprovalRequired />
   }
 
-  // The tx was never built because there is no SDK: the network is not the cause, so name the real one.
-  if (error instanceof SafeSDKUnavailableError) {
-    return <ErrorMessage level="error">{error.message}</ErrorMessage>
-  }
-
-  if (error instanceof AllowlistError) {
+  // The app knows why it could not build the tx: the network is not the cause, so name the real one.
+  if (error instanceof SafeSDKUnavailableError || error instanceof AllowlistError) {
     return <ErrorMessage level="error">{error.message}</ErrorMessage>
   }
 
