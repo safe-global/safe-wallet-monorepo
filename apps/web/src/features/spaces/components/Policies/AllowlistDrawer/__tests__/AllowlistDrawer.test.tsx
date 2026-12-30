@@ -64,7 +64,7 @@ const SHARED = {
   open: true,
   onClose: jest.fn(),
   safe: { address: '0x8675B754342754A30A2AeF474D114d8460bca19b', name: 'Treasury' },
-  overview: { lastUpdated: 'Oct 12, 2026', enforcedBy: 'Safe policy contract' },
+  overview: { enforcedBy: 'Safe policy contract' },
   onConnectWallet: jest.fn(),
 }
 
@@ -104,6 +104,35 @@ describe('AllowlistDrawer', () => {
       'USDT',
     ])
     expect(islands.map((island) => within(island).getAllByTestId('allowlist-recipient').length)).toEqual([3, 2])
+  })
+
+  it('should show when the allowlist was last updated, when the overview has the date', () => {
+    const lastUpdated = 'Oct 12, 2026 · 13:02 UTC'
+
+    renderWithUserEvent(
+      <AllowlistDrawer
+        {...SHARED}
+        overview={{ enforcedBy: 'Safe policy contract', lastUpdated }}
+        policy={mockActiveAllowlist()}
+        viewer={MOCK_VIEWERS.signer}
+      />,
+    )
+
+    expect(screen.getByText('Last updated').closest('dt')?.nextElementSibling).toHaveTextContent(lastUpdated)
+  })
+
+  it('should leave out the last updated row, when the overview has no date', () => {
+    renderWithUserEvent(
+      <AllowlistDrawer
+        {...SHARED}
+        overview={{ enforcedBy: 'Safe policy contract' }}
+        policy={mockActiveAllowlist()}
+        viewer={MOCK_VIEWERS.signer}
+      />,
+    )
+
+    expect(screen.getByText('Enforced by')).toBeInTheDocument()
+    expect(screen.queryByText('Last updated')).not.toBeInTheDocument()
   })
 
   it('should, when the allowlist is active, title each island by its token and count its recipients under a divider', () => {

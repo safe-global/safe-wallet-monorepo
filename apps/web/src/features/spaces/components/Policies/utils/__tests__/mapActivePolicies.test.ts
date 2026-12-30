@@ -225,6 +225,52 @@ describe('mapActivePolicies', () => {
       ])
     })
 
+    it.each([
+      { order: 'newest first', dates: [1_790_000_060, 1_790_000_000] },
+      { order: 'oldest first', dates: [1_790_000_000, 1_790_000_060] },
+    ])('should carry the latest date, when the policies on two guards come $order', ({ dates }) => {
+      const otherGuard = { ...CONTRACTS, safePolicyGuard: fakerChecksummedAddress() }
+      const onFirstGuard = {
+        ...withGuards(mockErc20TransferDto(), { transactionGuard: CONTRACTS }),
+        updatedAt: dates[0],
+      }
+      const onSecondGuard = {
+        ...withGuards(mockErc20TransferDto(), { moduleGuard: otherGuard }),
+        updatedAt: dates[1],
+      }
+
+      const [policy] = toAllowlists([onFirstGuard, onSecondGuard])
+
+      expect(policy).toMatchObject({ updatedAt: 1_790_000_060 })
+    })
+
+    it.each([
+      { position: 'after', dates: [1_790_000_000, null] },
+      { position: 'before', dates: [null, 1_790_000_000] },
+    ])('should keep the date, when a policy without one comes $position the dated policy', ({ dates }) => {
+      const erc20 = { ...mockErc20TransferDto(), updatedAt: dates[0] }
+      const native = { ...mockNativeTransferDto(), updatedAt: dates[1] }
+
+      const [policy] = toAllowlists([erc20, native])
+
+      expect(policy).toMatchObject({ updatedAt: 1_790_000_000 })
+    })
+
+    it('should carry the date of the removal, when an applied removal waits for the guard to come off', () => {
+      const updatedAt = 1_790_000_000
+      const guardExit = { ...mockGuardExitDto(), updatedAt }
+
+      const [policy] = toAllowlists([guardExit])
+
+      expect(policy).toMatchObject({ awaitingGuardRemoval: true, updatedAt })
+    })
+
+    it('should have no date, when the gateway serves none', () => {
+      const [policy] = toAllowlists(mockTreasuryAllowlistDtos())
+
+      expect(policy).toMatchObject({ updatedAt: undefined })
+    })
+
     it('gives each Safe its own row', () => {
       const policies = toAllowlists([mockErc20TransferDto(), mockErc20TransferDto({ safe: MOCK_SAFES.payroll })])
 

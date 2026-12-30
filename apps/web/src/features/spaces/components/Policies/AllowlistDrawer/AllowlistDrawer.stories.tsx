@@ -76,6 +76,8 @@ type Story = StoryObj<typeof meta>
 
 export const ActiveSigner: Story = {}
 
+export const ActiveWithoutLastUpdated: Story = { args: { overview: { enforcedBy: 'Safe policy contract' } } }
+
 export const ActiveJustActivated: Story = { args: { justActivated: true } }
 
 /** The guard holds only the transaction slot: Remove is the way out. */

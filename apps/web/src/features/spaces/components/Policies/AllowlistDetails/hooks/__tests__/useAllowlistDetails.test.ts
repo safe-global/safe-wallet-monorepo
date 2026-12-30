@@ -66,8 +66,18 @@ describe('useAllowlistDetails', () => {
     expect(mockUsePolicyDetailsBase.mock.calls[0][1]).toContain(MOCK_ADDRESSES.unresolved)
   })
 
-  it('says the Safe policy contract enforces it, with no last updated time', () => {
-    const { result } = renderHook(() => useAllowlistDetails(policy, []))
+  it('should show the last update as month, day, year and UTC time, when the allowlist has a date', () => {
+    const dated = asActivePolicy(mockAllowlistPolicy({ updatedAt: Date.UTC(2026, 5, 24, 3, 35) / 1_000 }))
+
+    const { result } = renderHook(() => useAllowlistDetails(dated, []))
+
+    expect(result.current.overview.lastUpdated).toBe('Jun 24, 2026 · 03:35 UTC')
+  })
+
+  it('should show who enforces it and no last update, when the allowlist has no date', () => {
+    const undated = asActivePolicy(mockAllowlistPolicy({ updatedAt: undefined }))
+
+    const { result } = renderHook(() => useAllowlistDetails(undated, []))
 
     expect(result.current.overview).toEqual({ enforcedBy: 'Safe policy contract' })
   })
