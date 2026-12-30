@@ -1,3 +1,4 @@
+import partition from 'lodash/partition'
 import { ERC20__factory, ERC721__factory } from '@safe-global/utils/types/contracts'
 import type { GuardCheckTransaction } from '@safe-global/utils/services/policy-guard'
 import { OperationType, type MetaTransactionData, type SafeTransaction } from '@safe-global/types-kit'
@@ -5,12 +6,16 @@ import { toTransactionCalls } from '@/features/policy-guard/public/services/tran
 
 export type TransferMethod = 'native' | 'transfer' | 'transferFrom' | 'safeTransferFrom'
 
-export type GuardedTransfer = { recipient: string; method: TransferMethod; call: GuardCheckTransaction }
+export type GuardedCall = { call: GuardCheckTransaction }
+
+export type GuardedTransfer = GuardedCall & { recipient: string; method: TransferMethod }
 
 export type GuardedTransaction = {
   /** The one call the guard sees; a batch stays one DELEGATECALL to MultiSend. */
   call: GuardCheckTransaction
   transfers: GuardedTransfer[]
+  /** The calls that are not a transfer, e.g. an approval. */
+  otherCalls: GuardedCall[]
 }
 
 const erc20Interface = ERC20__factory.createInterface()
@@ -52,9 +57,14 @@ export const toGuardedTransfers = ({
 export const toGuardedTransaction = (chainId: string, { data: txData }: SafeTransaction): GuardedTransaction => {
   const { to, value, data, operation = OperationType.Call } = txData
   const { safeTxGas, baseGas, gasPrice, gasToken, refundReceiver } = txData
+  const calls = toTransactionCalls(chainId, { to, value, data, operation })
+  const [transferCalls, otherCalls] = partition(calls, (call) => toGuardedTransfers(call).length > 0)
 
   return {
     call: { to, value, data, operation, safeTxGas, baseGas, gasPrice, gasToken, refundReceiver },
-    transfers: toTransactionCalls(chainId, { to, value, data, operation }).flatMap(toGuardedTransfers),
+    transfers: transferCalls.flatMap(toGuardedTransfers),
+    otherCalls: otherCalls.map(({ to, value, data, operation = OperationType.Call }) => ({
+      call: { to, value, data, operation },
+    })),
   }
 }

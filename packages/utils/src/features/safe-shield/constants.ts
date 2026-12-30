@@ -45,6 +45,7 @@ export const MULTI_RESULT_DESCRIPTION: Record<MultiResultStatus, MultiResultDesc
       number === 1 ? 'is' : 'are'
     } not on the recipient allowlist for ${tokens}. The whole transaction will fail.`,
   [RecipientStatus.BLOCKED_BY_ALLOWLIST]: undefined,
+  [RecipientStatus.TRANSACTION_BLOCKED_BY_ALLOWLIST]: undefined,
   [BridgeStatus.INCOMPATIBLE_SAFE]: (number, totalNumber) =>
     `${capitalise(
       formatCount(number, 'Safe account', totalNumber),

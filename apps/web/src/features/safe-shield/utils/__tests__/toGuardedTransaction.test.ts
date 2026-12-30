@@ -108,6 +108,13 @@ describe('toGuardedTransaction', () => {
     expect(guarded(batch).transfers.map(({ recipient }) => recipient)).toEqual(recipients)
   })
 
+  it('keeps the calls of a batch that are not a transfer', () => {
+    const approval = tokenCall('approve', [fakerChecksummedAddress(), 1])
+    const batch = batchOf([nativeTransfer(fakerChecksummedAddress(), '1'), approval])
+
+    expect(guarded(batch).otherCalls).toEqual([{ call: expect.objectContaining({ data: approval.data }) }])
+  })
+
   it.each<[string, MetaTransactionData]>([
     ['an approval', tokenCall('approve', [fakerChecksummedAddress(), 1])],
     ['an on-chain rejection, which sends nothing', nativeTransfer(fakerChecksummedAddress(), '0')],
