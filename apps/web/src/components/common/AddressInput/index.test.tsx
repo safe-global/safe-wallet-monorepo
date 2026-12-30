@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import * as addressBook from '@/hooks/useAddressBook'
 import * as allAddressBooks from '@/hooks/useAllAddressBooks'
 import * as urlChainId from '@/hooks/useChainId'
@@ -22,7 +23,7 @@ const mockMainnetChain = chainBuilder()
   .with({ chainId: '1', shortName: 'eth' })
   .build()
 
-const mockUseChain = jest.fn((chainId: string) => {
+const mockUseChain = vi.fn((chainId: string) => {
   if (chainId === '1') {
     return mockMainnetChain
   }
@@ -33,18 +34,17 @@ const mockUseChain = jest.fn((chainId: string) => {
 })
 
 // mock useCurrentChain / useChain
-jest.mock('@/hooks/useChains', () => ({
-  useCurrentChain: jest.fn(() => mockChain),
+vi.mock('@/hooks/useChains', () => ({
+  useCurrentChain: vi.fn(() => mockChain),
   useChain: (chainId: string) => mockUseChain(chainId),
-  useHasFeature: jest.fn(() => false),
+  useHasFeature: vi.fn(() => false),
 }))
 
 // mock useNameResolver
-jest.mock('@/components/common/AddressInput/useNameResolver', () => ({
-  __esModule: true,
+vi.mock('@/components/common/AddressInput/useNameResolver', () => ({
   getEnsNotAvailableError: (chain?: { chainName?: string }) =>
     `ENS name not available on ${chain?.chainName || 'this network'}`,
-  default: jest.fn((val: string) => ({
+  default: vi.fn((val: string) => ({
     address: val === 'zero.eth' ? '0x0000000000000000000000000000000000000000' : undefined,
     name: val === 'zero.eth' ? 'zero.eth' : undefined,
     resolverError: val === 'bogus.eth' ? new Error('Failed to resolve') : undefined,
@@ -116,12 +116,12 @@ const TEST_ADDRESS_B = '0x0000000000000000000000000000000000000001'
 
 describe('AddressInput tests', () => {
   beforeAll(() => {
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.useFakeTimers({ shouldAdvanceTime: false })
   })
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(useCurrentChain as jest.Mock).mockImplementation(() => mockChain)
+    vi.clearAllMocks()
+    ;(useCurrentChain as Mock).mockImplementation(() => mockChain)
     mockUseChain.mockImplementation((chainId: string) => {
       if (chainId === '1') {
         return mockMainnetChain
@@ -131,7 +131,7 @@ describe('AddressInput tests', () => {
       }
       return undefined
     })
-    jest.spyOn(addressBook, 'default').mockReturnValue({})
+    vi.spyOn(addressBook, 'default').mockReturnValue({})
   })
 
   it('should render with a default address value', async () => {
@@ -174,7 +174,7 @@ describe('AddressInput tests', () => {
 
     act(() => {
       fireEvent.change(input, { target: { value: `eth:${TEST_ADDRESS_A}` } })
-      jest.advanceTimersByTime(1000)
+      vi.advanceTimersByTime(1000)
     })
 
     await waitFor(() =>
@@ -184,7 +184,7 @@ describe('AddressInput tests', () => {
     // The validation error should persist on blur
     await act(async () => {
       fireEvent.blur(input)
-      jest.advanceTimersByTime(1000)
+      vi.advanceTimersByTime(1000)
       await Promise.resolve()
     })
 
@@ -194,7 +194,7 @@ describe('AddressInput tests', () => {
 
     act(() => {
       fireEvent.change(input, { target: { value: `${mockChain.shortName}:0x123` } })
-      jest.advanceTimersByTime(1000)
+      vi.advanceTimersByTime(1000)
     })
 
     await waitFor(() => expect(utils.getByLabelText(`Invalid address format`, { exact: false })).toBeDefined())
@@ -205,7 +205,7 @@ describe('AddressInput tests', () => {
 
     act(() => {
       fireEvent.change(input, { target: { value: '0X6D0B6F96F665BB4490F9DDB2E450DA2F7E546DC1' } })
-      jest.advanceTimersByTime(1000)
+      vi.advanceTimersByTime(1000)
     })
 
     await waitFor(() => expect(utils.getByLabelText('Invalid address checksum', { exact: false })).toBeDefined())
@@ -227,14 +227,14 @@ describe('AddressInput tests', () => {
 
     act(() => {
       fireEvent.change(input, { target: { value: `${mockChain.shortName}:${TEST_ADDRESS_A}` } })
-      jest.advanceTimersByTime(1000)
+      vi.advanceTimersByTime(1000)
     })
 
     await waitFor(() => expect(utils.getByLabelText(`${TEST_ADDRESS_A} is wrong`, { exact: false })).toBeDefined())
 
     act(() => {
       fireEvent.change(input, { target: { value: `${mockChain.shortName}:${TEST_ADDRESS_B}` } })
-      jest.advanceTimersByTime(1000)
+      vi.advanceTimersByTime(1000)
     })
 
     await waitFor(() => expect(utils.getByLabelText(`${TEST_ADDRESS_B} is wrong`, { exact: false })).toBeDefined())
@@ -250,7 +250,7 @@ describe('AddressInput tests', () => {
 
     act(() => {
       fireEvent.change(input, { target: { value: `${mockChain.shortName}:${TEST_ADDRESS_A}` } })
-      jest.advanceTimersByTime(1000)
+      vi.advanceTimersByTime(1000)
     })
 
     await waitFor(() => {
@@ -259,7 +259,7 @@ describe('AddressInput tests', () => {
     })
 
     act(() => {
-      jest.advanceTimersByTime(1000)
+      vi.advanceTimersByTime(1000)
     })
 
     await waitFor(() => expect(utils.getByLabelText(`${TEST_ADDRESS_A} is wrong`, { exact: false })).toBeDefined())
@@ -312,7 +312,7 @@ describe('AddressInput tests', () => {
   it('should resolve ENS names against the given chain even if the current chain lacks the feature', async () => {
     // The Spaces address book is chain-agnostic, so it passes mainnet to resolve .eth names while
     // the connected/current chain would otherwise not be the ENS hub.
-    ;(useCurrentChain as jest.Mock).mockImplementation(() => ({
+    ;(useCurrentChain as Mock).mockImplementation(() => ({
       shortName: 'gno',
       chainId: '100',
       chainName: 'Gnosis Chain',
@@ -337,7 +337,7 @@ describe('AddressInput tests', () => {
 
     await act(async () => {
       fireEvent.change(input, { target: { value: 'bogus.eth' } })
-      jest.advanceTimersByTime(1000)
+      vi.advanceTimersByTime(1000)
     })
 
     expect(useNameResolver).toHaveBeenCalledWith('bogus.eth', undefined)
@@ -345,7 +345,7 @@ describe('AddressInput tests', () => {
   })
 
   it('should not resolve ENS names if hub domain lookup is disabled', async () => {
-    ;(useCurrentChain as jest.Mock).mockImplementation(() => ({
+    ;(useCurrentChain as Mock).mockImplementation(() => ({
       shortName: 'base',
       chainId: '8453',
       chainName: 'Base',
@@ -360,7 +360,7 @@ describe('AddressInput tests', () => {
 
     act(() => {
       fireEvent.change(input, { target: { value: 'zero.eth' } })
-      jest.advanceTimersByTime(1000)
+      vi.advanceTimersByTime(1000)
     })
 
     expect(useNameResolver).toHaveBeenCalledWith('', undefined)
@@ -369,7 +369,7 @@ describe('AddressInput tests', () => {
   })
 
   it('shows a domain-specific error when an ENS name cannot be resolved on the chain', async () => {
-    ;(useCurrentChain as jest.Mock).mockImplementation(() => ({
+    ;(useCurrentChain as Mock).mockImplementation(() => ({
       shortName: 'matic',
       chainId: '137',
       chainName: 'Polygon',
@@ -380,7 +380,7 @@ describe('AddressInput tests', () => {
 
     act(() => {
       fireEvent.change(input, { target: { value: 'vitalik.eth' } })
-      jest.advanceTimersByTime(1000)
+      vi.advanceTimersByTime(1000)
     })
 
     await waitFor(() =>
@@ -431,7 +431,7 @@ describe('AddressInput tests', () => {
   })
 
   it('should clean up the input value if it contains a valid address', async () => {
-    ;(useCurrentChain as jest.Mock).mockImplementation(() => ({
+    ;(useCurrentChain as Mock).mockImplementation(() => ({
       shortName: 'gor',
       chainId: '5',
       chainName: 'Goerli',
@@ -465,9 +465,9 @@ describe('AddressInput tests', () => {
       source: ContactSource.local,
     }
 
-    jest.spyOn(urlChainId, 'default').mockImplementation(() => mockChainId)
-    jest.spyOn(allAddressBooks, 'useAddressBookItem').mockReturnValue(mockContact)
-    jest.spyOn(addressBook, 'default').mockImplementation(() => mockAB)
+    vi.spyOn(urlChainId, 'default').mockImplementation(() => mockChainId)
+    vi.spyOn(allAddressBooks, 'useAddressBookItem').mockReturnValue(mockContact)
+    vi.spyOn(addressBook, 'default').mockImplementation(() => mockAB)
 
     const { input, utils } = setup(TEST_ADDRESS_A)
 
@@ -504,9 +504,9 @@ describe('AddressInput tests', () => {
       source: ContactSource.local,
     }
 
-    jest.spyOn(urlChainId, 'default').mockImplementation(() => mockChainId)
-    jest.spyOn(allAddressBooks, 'useAddressBookItem').mockReturnValue(mockContact)
-    jest.spyOn(addressBook, 'default').mockImplementation(() => mockAB)
+    vi.spyOn(urlChainId, 'default').mockImplementation(() => mockChainId)
+    vi.spyOn(allAddressBooks, 'useAddressBookItem').mockReturnValue(mockContact)
+    vi.spyOn(addressBook, 'default').mockImplementation(() => mockAB)
 
     const { input, utils } = setup(TEST_ADDRESS_A)
 
@@ -546,9 +546,9 @@ describe('AddressInput tests', () => {
       source: ContactSource.local,
     }
 
-    jest.spyOn(urlChainId, 'default').mockImplementation(() => mockChainId)
-    jest.spyOn(allAddressBooks, 'useAddressBookItem').mockReturnValue(mockContact)
-    jest.spyOn(addressBook, 'default').mockImplementation(() => mockAB)
+    vi.spyOn(urlChainId, 'default').mockImplementation(() => mockChainId)
+    vi.spyOn(allAddressBooks, 'useAddressBookItem').mockReturnValue(mockContact)
+    vi.spyOn(addressBook, 'default').mockImplementation(() => mockAB)
 
     const { input, utils } = setup(TEST_ADDRESS_A, undefined, true)
 
@@ -573,8 +573,8 @@ describe('AddressInput tests', () => {
 
     const mockSavedContact = () => {
       const mockChainId = '11155111'
-      jest.spyOn(urlChainId, 'default').mockImplementation(() => mockChainId)
-      jest.spyOn(allAddressBooks, 'useAddressBookItem').mockReturnValue({
+      vi.spyOn(urlChainId, 'default').mockImplementation(() => mockChainId)
+      vi.spyOn(allAddressBooks, 'useAddressBookItem').mockReturnValue({
         name: mockSafeName,
         address: TEST_ADDRESS_A,
         chainIds: [mockChainId],
@@ -587,7 +587,7 @@ describe('AddressInput tests', () => {
         updatedAt: '',
         source: ContactSource.local,
       })
-      jest.spyOn(addressBook, 'default').mockImplementation(() => ({ [TEST_ADDRESS_A]: mockSafeName }))
+      vi.spyOn(addressBook, 'default').mockImplementation(() => ({ [TEST_ADDRESS_A]: mockSafeName }))
     }
 
     it('moves focus from the hidden input to the chip when the address becomes a saved contact', async () => {

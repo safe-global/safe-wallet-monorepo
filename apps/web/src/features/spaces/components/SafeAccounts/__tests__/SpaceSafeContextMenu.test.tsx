@@ -1,3 +1,5 @@
+import type * as UseSpaceMembersModule from '../../../public/hooks/useSpaceMembers'
+import type { Mock } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import SpaceSafeContextMenu from '../SpaceSafeContextMenu'
 import { isMultiChainSafeItem } from '@/hooks/safes/isMultiChainSafeItem'
@@ -8,62 +10,32 @@ import { useSafeDisplayName } from '@/hooks/useSafeDisplayName'
 import { trackEvent } from '@/services/analytics'
 import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 
-jest.mock('../../../public/hooks/useSpaceMembers', () => ({
-  get MemberStatus() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').MemberStatus
-  },
-  get MEMBER_ALIAS_MAX_LENGTH() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').MEMBER_ALIAS_MAX_LENGTH
-  },
-  get getMemberDisplayName() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').getMemberDisplayName
-  },
-  get sanitizeMemberAlias() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').sanitizeMemberAlias
-  },
-  get isAdmin() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isAdmin
-  },
-  get isActiveAdmin() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isActiveAdmin
-  },
-  get isInviteExpired() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isInviteExpired
-  },
-  get useSpaceMembersByStatus() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useSpaceMembersByStatus
-  },
-  get useCurrentMembership() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useCurrentMembership
-  },
-  get useCurrentMemberProfile() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useCurrentMemberProfile
-  },
-  get useIsActiveMember() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useIsActiveMember
-  },
-  get useIsInvited() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useIsInvited
-  },
-  useIsAdmin: jest.fn(),
+vi.mock('../../../public/hooks/useSpaceMembers', async () => {
+  const actualUseSpaceMembers = await vi.importActual<typeof UseSpaceMembersModule>(
+    '../../../public/hooks/useSpaceMembers',
+  )
+  return {
+    ...actualUseSpaceMembers,
+    useIsAdmin: vi.fn(),
+  }
+})
+vi.mock('../../../public/hooks/useAddressBookWriteScope', () => ({
+  useAddressBookWriteScope: vi.fn(),
 }))
-jest.mock('../../../public/hooks/useAddressBookWriteScope', () => ({
-  useAddressBookWriteScope: jest.fn(),
+vi.mock('@/hooks/useSafeDisplayName', () => ({
+  useSafeDisplayName: vi.fn(),
 }))
-jest.mock('@/hooks/useSafeDisplayName', () => ({
-  useSafeDisplayName: jest.fn(),
-}))
-jest.mock('@/services/analytics')
-jest.mock('@/hooks/safes/isMultiChainSafeItem', () => ({
-  isMultiChainSafeItem: jest.fn(),
+vi.mock('@/services/analytics')
+vi.mock('@/hooks/safes/isMultiChainSafeItem', () => ({
+  isMultiChainSafeItem: vi.fn(),
 }))
 
-jest.mock('../RemoveSafeDialog', () => {
-  return jest.fn(() => <div data-testid="remove-safe-dialog">Remove Safe Dialog</div>)
+vi.mock('../RemoveSafeDialog', () => {
+  return { default: vi.fn(() => <div data-testid="remove-safe-dialog">Remove Safe Dialog</div>) }
 })
 
-jest.mock('@/components/address-book/EntryDialog', () => {
-  return jest.fn(() => <div data-testid="entry-dialog">Entry Dialog</div>)
+vi.mock('@/components/address-book/EntryDialog', () => {
+  return { default: vi.fn(() => <div data-testid="entry-dialog">Entry Dialog</div>) }
 })
 
 describe('SpaceSafeContextMenu', () => {
@@ -88,15 +60,15 @@ describe('SpaceSafeContextMenu', () => {
   }
 
   const mockWriteScope = (canRename: boolean) => {
-    ;(useAddressBookWriteScope as jest.Mock).mockReturnValue({ scope: 'workspace', canRename })
+    ;(useAddressBookWriteScope as Mock).mockReturnValue({ scope: 'workspace', canRename })
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(useSafeDisplayName as jest.Mock).mockReturnValue('Test Safe Name')
-    ;(useIsAdmin as jest.Mock).mockReturnValue(false)
+    vi.clearAllMocks()
+    ;(useSafeDisplayName as Mock).mockReturnValue('Test Safe Name')
+    ;(useIsAdmin as Mock).mockReturnValue(false)
     mockWriteScope(true)
-    ;(isMultiChainSafeItem as unknown as jest.Mock).mockImplementation(
+    ;(isMultiChainSafeItem as unknown as Mock).mockImplementation(
       (item) => 'safes' in item && Array.isArray(item.safes),
     )
   })
@@ -127,7 +99,7 @@ describe('SpaceSafeContextMenu', () => {
   })
 
   it('shows "Rename" when safe has no name', async () => {
-    ;(useSafeDisplayName as jest.Mock).mockReturnValue('')
+    ;(useSafeDisplayName as Mock).mockReturnValue('')
 
     render(<SpaceSafeContextMenu safeItem={mockSafeItem} />)
 
@@ -162,7 +134,7 @@ describe('SpaceSafeContextMenu', () => {
   })
 
   it('shows Remove option for admin users', async () => {
-    ;(useIsAdmin as jest.Mock).mockReturnValue(true)
+    ;(useIsAdmin as Mock).mockReturnValue(true)
 
     render(<SpaceSafeContextMenu safeItem={mockSafeItem} />)
 
@@ -216,7 +188,7 @@ describe('SpaceSafeContextMenu', () => {
   })
 
   it('opens RemoveSafeDialog when clicking Remove option', async () => {
-    ;(useIsAdmin as jest.Mock).mockReturnValue(true)
+    ;(useIsAdmin as Mock).mockReturnValue(true)
 
     render(<SpaceSafeContextMenu safeItem={mockSafeItem} />)
 

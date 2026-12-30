@@ -1,15 +1,10 @@
 const loadDelay = async (env: Record<string, string>): Promise<number> => {
   const original = { ...process.env }
   Object.assign(process.env, env)
-  let delay: number | undefined
-  await jest.isolateModulesAsync(async () => {
-    delay = (await import('../constants')).POLICY_GUARD_DELAY_SECONDS
-  })
+  vi.resetModules()
+  const { POLICY_GUARD_DELAY_SECONDS } = await import('../constants')
   process.env = original
-  if (delay === undefined) {
-    throw new Error('constants did not load')
-  }
-  return delay
+  return POLICY_GUARD_DELAY_SECONDS
 }
 
 describe('POLICY_GUARD_DELAY_SECONDS', () => {

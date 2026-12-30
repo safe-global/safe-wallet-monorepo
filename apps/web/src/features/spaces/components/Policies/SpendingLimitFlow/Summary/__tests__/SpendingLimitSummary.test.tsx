@@ -9,10 +9,10 @@ import {
   spenderSummaryBuilder,
 } from '../SpendingLimitSummary.testData'
 
-jest.mock('@/components/common/ChainIndicator', () => {
+vi.mock('@/components/common/ChainIndicator', () => {
   const Mock = ({ chainId }: { chainId: string }) => <img data-testid="chain-logo-img" alt={`chain-${chainId}`} />
   Mock.displayName = 'ChainIndicator'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
 
 const withPeriods = (name: string | undefined, resetTimes: string[]) =>

@@ -8,11 +8,11 @@ describe('useIsPinnedSafe', () => {
   const mockChainId = '1'
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should return true when safe is pinned', () => {
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe: { chainId: mockChainId } as ReturnType<typeof useSafeInfo.default>['safe'],
       safeAddress: mockSafeAddress,
       safeLoaded: true,
@@ -20,7 +20,7 @@ describe('useIsPinnedSafe', () => {
       safeError: undefined,
     })
 
-    jest.spyOn(store, 'useAppSelector').mockReturnValue({
+    vi.spyOn(store, 'useAppSelector').mockReturnValue({
       [mockChainId]: {
         [mockSafeAddress]: { owners: [], threshold: 1 },
       },
@@ -32,7 +32,7 @@ describe('useIsPinnedSafe', () => {
   })
 
   it('should return false when safe is not pinned', () => {
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe: { chainId: mockChainId } as ReturnType<typeof useSafeInfo.default>['safe'],
       safeAddress: mockSafeAddress,
       safeLoaded: true,
@@ -40,7 +40,7 @@ describe('useIsPinnedSafe', () => {
       safeError: undefined,
     })
 
-    jest.spyOn(store, 'useAppSelector').mockReturnValue({})
+    vi.spyOn(store, 'useAppSelector').mockReturnValue({})
 
     const { result } = renderHook(() => useIsPinnedSafe())
 
@@ -48,7 +48,7 @@ describe('useIsPinnedSafe', () => {
   })
 
   it('should return false when safe is on different chain', () => {
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe: { chainId: mockChainId } as ReturnType<typeof useSafeInfo.default>['safe'],
       safeAddress: mockSafeAddress,
       safeLoaded: true,
@@ -56,7 +56,7 @@ describe('useIsPinnedSafe', () => {
       safeError: undefined,
     })
 
-    jest.spyOn(store, 'useAppSelector').mockReturnValue({
+    vi.spyOn(store, 'useAppSelector').mockReturnValue({
       '10': {
         [mockSafeAddress]: { owners: [], threshold: 1 },
       },
@@ -68,7 +68,7 @@ describe('useIsPinnedSafe', () => {
   })
 
   it('should return false when chainId is missing', () => {
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe: { chainId: '' } as ReturnType<typeof useSafeInfo.default>['safe'],
       safeAddress: mockSafeAddress,
       safeLoaded: false,
@@ -76,7 +76,7 @@ describe('useIsPinnedSafe', () => {
       safeError: undefined,
     })
 
-    jest.spyOn(store, 'useAppSelector').mockReturnValue({
+    vi.spyOn(store, 'useAppSelector').mockReturnValue({
       [mockChainId]: {
         [mockSafeAddress]: { owners: [], threshold: 1 },
       },
@@ -88,7 +88,7 @@ describe('useIsPinnedSafe', () => {
   })
 
   it('should return false when safeAddress is missing', () => {
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe: { chainId: mockChainId } as ReturnType<typeof useSafeInfo.default>['safe'],
       safeAddress: '',
       safeLoaded: false,
@@ -96,7 +96,7 @@ describe('useIsPinnedSafe', () => {
       safeError: undefined,
     })
 
-    jest.spyOn(store, 'useAppSelector').mockReturnValue({
+    vi.spyOn(store, 'useAppSelector').mockReturnValue({
       [mockChainId]: {
         [mockSafeAddress]: { owners: [], threshold: 1 },
       },
@@ -111,7 +111,7 @@ describe('useIsPinnedSafe', () => {
     const lowercaseAddress = mockSafeAddress.toLowerCase()
     const checksummedAddress = '0x1234567890AbCdEf1234567890aBcDeF12345678'
 
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe: { chainId: mockChainId } as ReturnType<typeof useSafeInfo.default>['safe'],
       safeAddress: checksummedAddress,
       safeLoaded: true,
@@ -120,7 +120,7 @@ describe('useIsPinnedSafe', () => {
     })
 
     // Stored with lowercase
-    jest.spyOn(store, 'useAppSelector').mockReturnValue({
+    vi.spyOn(store, 'useAppSelector').mockReturnValue({
       [mockChainId]: {
         [lowercaseAddress]: { owners: [], threshold: 1 },
       },
@@ -134,7 +134,7 @@ describe('useIsPinnedSafe', () => {
   it('should return true when stored address is checksummed but lookup is lowercase', () => {
     const checksummedAddress = '0x1234567890AbCdEf1234567890aBcDeF12345678'
 
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe: { chainId: mockChainId } as ReturnType<typeof useSafeInfo.default>['safe'],
       safeAddress: mockSafeAddress.toLowerCase(),
       safeLoaded: true,
@@ -143,7 +143,7 @@ describe('useIsPinnedSafe', () => {
     })
 
     // Stored with checksummed address
-    jest.spyOn(store, 'useAppSelector').mockReturnValue({
+    vi.spyOn(store, 'useAppSelector').mockReturnValue({
       [mockChainId]: {
         [checksummedAddress]: { owners: [], threshold: 1 },
       },

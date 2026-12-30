@@ -8,7 +8,7 @@ import type { RawLog } from '../../utils/decodeLogs'
  * single and batched bodies — so the reader is exercised through an actual
  * ethers `JsonRpcProvider`, not a mocked one.
  *
- * Not a test file: `testMatch` only picks `*.test.ts`.
+ * Not a test file: the Vitest `include` only picks `*.test.ts`.
  */
 
 export type GetLogsFilter = { address?: string; topics: unknown[]; fromBlock: number; toBlock: number }

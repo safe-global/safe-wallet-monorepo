@@ -1,9 +1,10 @@
+import type { Mock } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 
 // Capture calls to the user/space CF endpoints so we can assert re-sync behavior.
-const userInitiate = jest.fn()
-const spaceInitiate = jest.fn()
-const deleteInitiate = jest.fn()
+const userInitiate = vi.fn()
+const spaceInitiate = vi.fn()
+const deleteInitiate = vi.fn()
 let userResponse: unknown = { safes: {} }
 let spaceResponse: unknown = { safes: {} }
 let deleteShouldFail = false
@@ -13,10 +14,10 @@ let userFailureCount = 0
 
 const makeThunk = (data: unknown) => ({
   unwrap: () => Promise.resolve(data),
-  unsubscribe: jest.fn(),
+  unsubscribe: vi.fn(),
 })
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/counterfactual-safes', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/counterfactual-safes', () => ({
   cgwApi: {
     endpoints: {
       counterfactualSafesGetV1: {
@@ -26,7 +27,7 @@ jest.mock('@safe-global/store/gateway/AUTO_GENERATED/counterfactual-safes', () =
             userFailureCount--
             return {
               unwrap: () => Promise.reject(new Error('transient GET failure')),
-              unsubscribe: jest.fn(),
+              unsubscribe: vi.fn(),
             }
           }
           return makeThunk(userResponse)
@@ -52,14 +53,14 @@ jest.mock('@safe-global/store/gateway/AUTO_GENERATED/counterfactual-safes', () =
   },
 }))
 
-jest.mock('@/services/exceptions', () => ({
+vi.mock('@/services/exceptions', () => ({
   Errors: { _650: '650' },
-  logError: jest.fn(),
+  logError: vi.fn(),
 }))
 
-const logErrorMock = jest.requireMock('@/services/exceptions').logError as jest.Mock
+const logErrorMock = (await import('@/services/exceptions')).logError as Mock
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
   cgwApi: {
     endpoints: {
       spaceCounterfactualSafesGetV1: {
@@ -73,7 +74,7 @@ jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
 }))
 
 const dispatched: unknown[] = []
-const dispatchFn = jest.fn((thunk: unknown) => {
+const dispatchFn = vi.fn((thunk: unknown) => {
   dispatched.push(thunk)
   if (typeof thunk === 'function') {
     return thunk()
@@ -82,31 +83,31 @@ const dispatchFn = jest.fn((thunk: unknown) => {
 })
 
 // Stub the shared store instance so getStoreInstance() doesn't throw.
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppDispatch: () => dispatchFn,
-  useAppSelector: jest.fn(),
+  useAppSelector: vi.fn(),
   getStoreInstance: () => ({
     getState: () => ({ undeployedSafes: {}, pendingCfDeletes: pendingDeletesState }),
   }),
 }))
 
 let urlSpaceId: string | null = null
-jest.mock('@/hooks/useUrlSpaceId', () => ({
+vi.mock('@/hooks/useUrlSpaceId', () => ({
   useUrlSpaceId: () => urlSpaceId,
 }))
 
-jest.mock('@/store/authSlice', () => ({
+vi.mock('@/store/authSlice', () => ({
   isAuthenticated: Symbol('isAuthenticated'),
   selectIsStoreHydrated: Symbol('selectIsStoreHydrated'),
   setCfSafeSynced: (payload: boolean) => ({ type: 'setCfSafeSynced', payload }),
 }))
 
-jest.mock('../../store/undeployedSafesSlice', () => ({
+vi.mock('../../store/undeployedSafesSlice', () => ({
   addUndeployedSafe: (payload: unknown) => ({ type: 'addUndeployedSafe', payload }),
   selectUndeployedSafes: () => ({}),
 }))
 
-jest.mock('../../store/pendingCfDeletesSlice', () => ({
+vi.mock('../../store/pendingCfDeletesSlice', () => ({
   removePendingCfDelete: (payload: unknown) => ({ type: 'removePendingCfDelete', payload }),
   selectPendingCfDeletes: (state: { pendingCfDeletes: unknown[] }) => state.pendingCfDeletes,
 }))
@@ -119,7 +120,7 @@ const MOCK_SPACE_UUID_ALT = '22222222-2222-2222-2222-222222222222'
 
 const mockSelectors = (authenticated: boolean, hydrated: boolean, spaceId: string | null) => {
   urlSpaceId = spaceId
-  ;(useAppSelector as jest.Mock).mockImplementation((selector: unknown) => {
+  ;(useAppSelector as Mock).mockImplementation((selector: unknown) => {
     if (selector === isAuthenticated) {
       return authenticated
     }
@@ -134,7 +135,7 @@ const flush = () => act(async () => {})
 
 describe('useCounterfactualSafeSync', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.useFakeTimers({ shouldAdvanceTime: false })
     userInitiate.mockClear()
     spaceInitiate.mockClear()
     deleteInitiate.mockClear()
@@ -147,7 +148,7 @@ describe('useCounterfactualSafeSync', () => {
     pendingDeletesState = []
     userFailureCount = 0
     logErrorMock.mockClear()
-    ;(useAppSelector as jest.Mock).mockReset()
+    ;(useAppSelector as Mock).mockReset()
   })
 
   it('does nothing until the store has hydrated', async () => {
@@ -441,7 +442,7 @@ describe('useCounterfactualSafeSync', () => {
 
     // Advance past the retry backoff so the second attempt runs
     await act(async () => {
-      jest.advanceTimersByTime(2000)
+      vi.advanceTimersByTime(2000)
     })
     await act(async () => {})
 
@@ -461,7 +462,7 @@ describe('useCounterfactualSafeSync', () => {
     renderHook(() => useCounterfactualSafeSync())
     await act(async () => {})
     await act(async () => {
-      jest.advanceTimersByTime(2000)
+      vi.advanceTimersByTime(2000)
     })
     await act(async () => {})
 
@@ -484,7 +485,7 @@ describe('useCounterfactualSafeSync', () => {
     renderHook(() => useCounterfactualSafeSync())
     await act(async () => {})
     await act(async () => {
-      jest.advanceTimersByTime(2000)
+      vi.advanceTimersByTime(2000)
     })
     await act(async () => {})
 

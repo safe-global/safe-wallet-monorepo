@@ -12,32 +12,29 @@ import { RemoveRecoveryFlow } from '@/components/tx-flow/flows/RemoveRecoveryFlo
 import SafeModules from '..'
 import { zeroPadValue } from 'ethers'
 
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/hooks/useIsSafeOwner')
-jest.mock('@/hooks/useIsWrongChain')
-jest.mock('@/hooks/useProposers')
-jest.mock('@/hooks/useIsNestedSafeOwner')
-jest.mock('@/hooks/coreSDK/safeCoreSDK')
-jest.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/useIsSafeOwner')
+vi.mock('@/hooks/useIsWrongChain')
+vi.mock('@/hooks/useProposers')
+vi.mock('@/hooks/useIsNestedSafeOwner')
+vi.mock('@/hooks/coreSDK/safeCoreSDK')
+vi.mock('@/hooks/useSafeInfo')
 
-jest.mock('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary', () => ({
-  ...jest.requireActual('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary'),
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary', async () => ({
+  ...(await vi.importActual('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary')),
+  default: vi.fn(),
 }))
 
-jest.mock('@/features/recovery/public/hooks/useRecovery', () => ({
-  ...jest.requireActual('@/features/recovery/public/hooks/useRecovery'),
-  __esModule: true,
-  default: jest.fn(() => [undefined, undefined, false]),
+vi.mock('@/features/recovery/public/hooks/useRecovery', async () => ({
+  ...(await vi.importActual('@/features/recovery/public/hooks/useRecovery')),
+  default: vi.fn(() => [undefined, undefined, false]),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ configs: [] })),
-  useChain: jest.fn(),
-  useCurrentChain: jest.fn(),
-  useHasFeature: jest.fn(),
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(() => ({ configs: [] })),
+  useChain: vi.fn(),
+  useCurrentChain: vi.fn(),
+  useHasFeature: vi.fn(),
 }))
 
 const NOT_CONNECTED = 'Please connect your wallet'
@@ -60,7 +57,7 @@ describe('SafeModules', () => {
   const extendedSafeInfo = extendedSafeInfoBuilder().build()
 
   it('should render placeholder label without any modules', async () => {
-    jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+    vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
       safe: extendedSafeInfo,
       safeAddress: '0x123',
       safeError: undefined,
@@ -73,7 +70,7 @@ describe('SafeModules', () => {
   })
 
   it('should render placeholder label if safe is loading', async () => {
-    jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+    vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
       safe: extendedSafeInfo,
       safeAddress: '',
       safeError: undefined,
@@ -85,7 +82,7 @@ describe('SafeModules', () => {
     await waitFor(() => expect(utils.getByText('No modules enabled')).toBeDefined())
   })
   it('should render module addresses for defined modules', async () => {
-    jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+    vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
       safe: {
         ...extendedSafeInfo,
         modules: [
@@ -110,7 +107,7 @@ describe('SafeModules', () => {
 
   describe('remove module button', () => {
     beforeEach(() => {
-      jest.clearAllMocks()
+      vi.clearAllMocks()
       mockSafeInfo({ deployed: true, modules: [{ value: MOCK_MODULE_1 }] })
       mockHasFeature(true)
     })
@@ -148,17 +145,17 @@ describe('SafeModules', () => {
 
   describe('remove module flow', () => {
     beforeEach(() => {
-      jest.clearAllMocks()
+      vi.clearAllMocks()
       mockSafeInfo({ deployed: true, modules: [{ value: MOCK_MODULE_1 }, { value: MOCK_MODULE_2 }] })
       mockHasFeature(true)
       mockRole('owner')
-      jest.mocked(useRecovery).mockReturnValue([[delayModifierAt(MOCK_MODULE_1)], undefined, false])
+      vi.mocked(useRecovery).mockReturnValue([[delayModifierAt(MOCK_MODULE_1)], undefined, false])
     })
 
     const removeModule = async (moduleIndex: number) => {
-      const setTxFlow = jest.fn()
+      const setTxFlow = vi.fn()
       render(
-        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
           <SafeModules />
         </TxModalContext.Provider>,
       )

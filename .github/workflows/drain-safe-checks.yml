@@ -101,7 +101,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: $/.github/actions/yarn
       - name: Run unit tests
-        run: yarn workspace @safe-global/drain-safe test --ci --coverage
+        run: yarn workspace @safe-global/drain-safe test --coverage
       - name: Upload coverage
         uses: codecov/codecov-action@v7.1.1
         with:

@@ -1,8 +1,7 @@
 import { walletConnectServices } from '../walletConnectServices'
 
-const mockUpdateSessions = jest.fn()
-jest.mock('../../../services/walletConnectInstance', () => ({
-  __esModule: true,
+const mockUpdateSessions = vi.fn()
+vi.mock('../../../services/walletConnectInstance', () => ({
   default: { updateSessions: (...args: unknown[]) => mockUpdateSessions(...args) },
 }))
 

@@ -9,7 +9,7 @@ import { safeMsgBuilder } from '@/tests/builders/safeMessage'
 const safeMessage = safeMsgBuilder().build()
 const extendedSafeInfo = extendedSafeInfoBuilder().build()
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter() {
     return {
       pathname: '/transactions/msg',
@@ -21,7 +21,7 @@ jest.mock('next/router', () => ({
   },
 }))
 
-jest.spyOn(useSafeInfo, 'default').mockImplementation(() => ({
+vi.spyOn(useSafeInfo, 'default').mockImplementation(() => ({
   safeAddress: extendedSafeInfo.address.value,
   safe: {
     ...extendedSafeInfo,
@@ -34,24 +34,24 @@ jest.spyOn(useSafeInfo, 'default').mockImplementation(() => ({
 
 describe('SingleMsg', () => {
   beforeAll(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('renders <SingleMsg />', async () => {
-    jest
-      .spyOn(syncSafeMessageSigner, 'fetchSafeMessage')
-      .mockImplementation(() => Promise.resolve(safeMsgBuilder().build()))
+    vi.spyOn(syncSafeMessageSigner, 'fetchSafeMessage').mockImplementation(() =>
+      Promise.resolve(safeMsgBuilder().build()),
+    )
     const screen = render(<SingleMsg />)
     expect(await screen.findByText('Signature')).toBeInTheDocument()
   })
 
   it('shows an error when the transaction has failed to load', async () => {
-    jest
-      .spyOn(syncSafeMessageSigner, 'fetchSafeMessage')
-      .mockImplementation(() => Promise.reject(new Error('Server error')))
+    vi.spyOn(syncSafeMessageSigner, 'fetchSafeMessage').mockImplementation(() =>
+      Promise.reject(new Error('Server error')),
+    )
 
     const screen = render(<SingleMsg />)
 

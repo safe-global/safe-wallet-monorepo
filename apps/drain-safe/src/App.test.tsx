@@ -1,3 +1,4 @@
+import type * as SdkModule from './test/sdk'
 import { faker } from '@faker-js/faker'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { encodeFunctionData, erc20Abi, getAddress, parseGwei, parseUnits } from 'viem'
@@ -6,7 +7,10 @@ import { renderApp } from './test/app'
 import { erc20Balance, nativeBalance } from './test/balances'
 import { fakeSdk, registerEnsName } from './test/sdk'
 
-jest.mock('@safe-global/safe-apps-react-sdk', () => jest.requireActual('./test/sdk').safeAppsReactSdkFake)
+vi.mock(
+  '@safe-global/safe-apps-react-sdk',
+  async () => (await vi.importActual<typeof SdkModule>('./test/sdk')).safeAppsReactSdkFake,
+)
 
 const newAddress = () => getAddress(faker.finance.ethereumAddress())
 const sentTxs = () => fakeSdk.txs.send.mock.calls[0][0].txs

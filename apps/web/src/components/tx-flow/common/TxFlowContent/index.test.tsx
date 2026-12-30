@@ -3,19 +3,17 @@ import { TxFlowContent } from '.'
 import { initialContext, TxFlowContext, type TxFlowContextType } from '@/components/tx-flow/TxFlowProvider'
 import { SlotProvider } from '@safe-global/views/components/tx-flow/slots/SlotProvider'
 
-jest.mock('@/features/safe-shield/public/components/SafeShieldWidget', () => ({
-  __esModule: true,
+vi.mock('@/features/safe-shield/public/components/SafeShieldWidget', () => ({
   default: () => <div data-testid="safe-shield-widget" />,
 }))
 
-jest.mock('@/components/tx-flow/common/TxStatusWidget', () => ({
-  __esModule: true,
+vi.mock('@/components/tx-flow/common/TxStatusWidget', () => ({
   default: () => <div data-testid="tx-status-widget" />,
 }))
 
 const renderContent = (context: Partial<TxFlowContextType>) =>
   render(
-    <TxFlowContext.Provider value={{ ...initialContext, onPrev: jest.fn(), step: 1, ...context }}>
+    <TxFlowContext.Provider value={{ ...initialContext, onPrev: vi.fn(), step: 1, ...context }}>
       <SlotProvider>
         <TxFlowContent>
           <div>First</div>

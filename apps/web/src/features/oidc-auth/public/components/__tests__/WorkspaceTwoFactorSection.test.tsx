@@ -2,9 +2,9 @@ import { render, screen } from '@/tests/test-utils'
 import { memberBuilder, memberUserBuilder } from '@/tests/builders/member'
 import WorkspaceTwoFactorSection from '../WorkspaceTwoFactorSection'
 
-const mockUseHasFeature = jest.fn(() => true)
+const mockUseHasFeature = vi.fn(() => true)
 
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useHasFeature: () => mockUseHasFeature(),
 }))
 
@@ -26,7 +26,7 @@ const walletMember = (id: number) =>
 
 describe('WorkspaceTwoFactorSection', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseHasFeature.mockReturnValue(true)
   })
 

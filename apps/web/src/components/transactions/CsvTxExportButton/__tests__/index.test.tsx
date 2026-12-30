@@ -1,32 +1,35 @@
+import type { MockedFunction } from 'vitest'
 import { fireEvent, render, screen } from '@/tests/test-utils'
 import { trackEvent } from '@/services/analytics'
 import { TX_LIST_EVENTS } from '@/services/analytics/events/txList'
 import CsvTxExportButton from '../index'
 import * as csvExportQueries from '@safe-global/store/gateway/AUTO_GENERATED/csv-export'
 
-jest.mock('@/services/analytics', () =>
+vi.mock('@/services/analytics', async () =>
   (
-    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+    (await vi.importActual('@safe-global/test/mocks/analytics')) as { createAnalyticsMock: () => object }
   ).createAnalyticsMock(),
 )
 
 let mockIsOwnerOrProposer = true
-jest.mock('@/components/common/OnlyOwnerOrProposer', () => {
-  return function MockOnlyOwnerOrProposer({ children }: { children: (isOk: boolean) => React.ReactNode }) {
-    return <>{children(mockIsOwnerOrProposer)}</>
+vi.mock('@/components/common/OnlyOwnerOrProposer', () => {
+  return {
+    default: function MockOnlyOwnerOrProposer({ children }: { children: (isOk: boolean) => React.ReactNode }) {
+      return <>{children(mockIsOwnerOrProposer)}</>
+    },
   }
 })
 
-const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
+const mockTrackEvent = trackEvent as MockedFunction<typeof trackEvent>
 
 describe('CsvTxExportButton', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockIsOwnerOrProposer = true
 
-    jest.spyOn(csvExportQueries, 'useCsvExportGetExportStatusV1Query').mockImplementation(() => ({
+    vi.spyOn(csvExportQueries, 'useCsvExportGetExportStatusV1Query').mockImplementation(() => ({
       data: undefined,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     }))
   })
 

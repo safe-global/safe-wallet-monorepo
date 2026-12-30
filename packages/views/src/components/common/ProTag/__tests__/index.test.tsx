@@ -36,7 +36,7 @@ describe('ProTag', () => {
   })
 
   it('reports a click on "Try for free"', async () => {
-    const onUpgradeClick = jest.fn()
+    const onUpgradeClick = vi.fn()
     render(<ProTag title={faker.lorem.sentence()} href={faker.internet.url()} onUpgradeClick={onUpgradeClick} />)
 
     fireEvent.click(await openProTag())

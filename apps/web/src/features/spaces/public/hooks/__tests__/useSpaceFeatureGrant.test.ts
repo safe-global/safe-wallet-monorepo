@@ -1,14 +1,14 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { renderHook } from '@testing-library/react'
 import { useSpaceFeatureGrant } from '../useSpaceFeatureGrant'
 
-jest.mock('../../../hooks/billing/useBillingSpaceId', () => ({ useBillingSpaceId: jest.fn() }))
-jest.mock('../../../hooks/billing/useSpaceEntitlements', () => ({ useSpaceEntitlements: jest.fn() }))
+vi.mock('../../../hooks/billing/useBillingSpaceId', () => ({ useBillingSpaceId: vi.fn() }))
+vi.mock('../../../hooks/billing/useSpaceEntitlements', () => ({ useSpaceEntitlements: vi.fn() }))
 
-const mockUseBillingSpaceId = jest.requireMock('../../../hooks/billing/useBillingSpaceId')
-  .useBillingSpaceId as jest.Mock
-const mockUseSpaceEntitlements = jest.requireMock('../../../hooks/billing/useSpaceEntitlements')
-  .useSpaceEntitlements as jest.Mock
+const mockUseBillingSpaceId = (await import('../../../hooks/billing/useBillingSpaceId')).useBillingSpaceId as Mock
+const mockUseSpaceEntitlements = (await import('../../../hooks/billing/useSpaceEntitlements'))
+  .useSpaceEntitlements as Mock
 
 const SPACE_ID = faker.string.uuid()
 const FEATURE = faker.word.noun()
@@ -24,7 +24,7 @@ const entitlements = (overrides: Record<string, unknown> = {}) => ({
 
 describe('useSpaceFeatureGrant', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseBillingSpaceId.mockReturnValue(SPACE_ID)
     mockUseSpaceEntitlements.mockReturnValue(entitlements())
   })

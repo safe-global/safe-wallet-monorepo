@@ -2,60 +2,60 @@ import type * as ReactHookForm from 'react-hook-form'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import SpaceCreationModal from './index'
 
-const mockPush = jest.fn()
-const mockDispatch = jest.fn()
-const mockCreateSpaceWithUser = jest.fn()
+const mockPush = vi.fn()
+const mockDispatch = vi.fn()
+const mockCreateSpaceWithUser = vi.fn()
 
 // Cut the DialogActions -> CheckWallet -> safeCoreSDK -> chains.ts import chain (circular AppRoutes) in unit tests.
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWallet', () => ({
   default: ({ children }: { children: (ok: boolean) => unknown }) => children(true),
 }))
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({ push: mockPush }),
 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppDispatch: () => mockDispatch,
 }))
 
-jest.mock('@/hooks/useDarkMode', () => ({ useDarkMode: () => false }))
+vi.mock('@/hooks/useDarkMode', () => ({ useDarkMode: () => false }))
 
-jest.mock('@/store/notificationsSlice', () => ({
+vi.mock('@/store/notificationsSlice', () => ({
   showNotification: (payload: unknown) => ({ type: 'notifications/show', payload }),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useSpacesCreateV1Mutation: () => [mockCreateSpaceWithUser],
 }))
 
-jest.mock('@/components/common/NameInput', () => ({
-  __esModule: true,
-  default: ({ name, label }: { name: string; label: string }) => {
-    const rhf = jest.requireActual('react-hook-form') as typeof ReactHookForm
-    const { register } = rhf.useFormContext()
-    return <input aria-label={label} {...register(name, { required: true })} data-testid="space-name-input" />
-  },
-}))
+vi.mock('@/components/common/NameInput', async () => {
+  const actualReactHookForm = await vi.importActual('react-hook-form')
+  return {
+    default: ({ name, label }: { name: string; label: string }) => {
+      const rhf = actualReactHookForm as typeof ReactHookForm
+      const { register } = rhf.useFormContext()
+      return <input aria-label={label} {...register(name, { required: true })} data-testid="space-name-input" />
+    },
+  }
+})
 
-jest.mock('@/components/common/ModalDialog', () => ({
-  __esModule: true,
+vi.mock('@/components/common/ModalDialog', () => ({
   default: ({ children, open }: { children: React.ReactNode; open: boolean }) => (open ? <div>{children}</div> : null),
 }))
 
-jest.mock('@safe-global/views/components/common/ExternalLink', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/components/common/ExternalLink', () => ({
   default: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
 }))
 
-jest.mock('@/config/routes', () => ({
+vi.mock('@/config/routes', () => ({
   AppRoutes: { spaces: { index: '/spaces' } },
 }))
 
 describe('SpaceCreationModal', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('opens the new Workspace after successful creation', async () => {
@@ -63,7 +63,7 @@ describe('SpaceCreationModal', () => {
       data: { id: 99, uuid: '11111111-1111-1111-1111-111111111111', name: 'My Space' },
     })
 
-    render(<SpaceCreationModal onClose={jest.fn()} />)
+    render(<SpaceCreationModal onClose={vi.fn()} />)
 
     fireEvent.change(screen.getByTestId('space-name-input'), { target: { value: 'My Space' } })
 
@@ -84,7 +84,7 @@ describe('SpaceCreationModal', () => {
   it('does not open a Workspace when the API returns an error', async () => {
     mockCreateSpaceWithUser.mockResolvedValue({ error: { status: 500 } })
 
-    render(<SpaceCreationModal onClose={jest.fn()} />)
+    render(<SpaceCreationModal onClose={vi.fn()} />)
 
     fireEvent.change(screen.getByTestId('space-name-input'), { target: { value: 'My Space' } })
 
@@ -103,7 +103,7 @@ describe('SpaceCreationModal', () => {
   it('surfaces the backend error message when creation fails', async () => {
     mockCreateSpaceWithUser.mockResolvedValue({ error: { status: 422, data: { message: 'Name already taken' } } })
 
-    render(<SpaceCreationModal onClose={jest.fn()} />)
+    render(<SpaceCreationModal onClose={vi.fn()} />)
 
     fireEvent.change(screen.getByTestId('space-name-input'), { target: { value: 'My Space' } })
 
@@ -119,7 +119,7 @@ describe('SpaceCreationModal', () => {
   it('falls back to a generic message when the backend provides no error message', async () => {
     mockCreateSpaceWithUser.mockResolvedValue({ error: { status: 500, data: {} } })
 
-    render(<SpaceCreationModal onClose={jest.fn()} />)
+    render(<SpaceCreationModal onClose={vi.fn()} />)
 
     fireEvent.change(screen.getByTestId('space-name-input'), { target: { value: 'My Space' } })
 

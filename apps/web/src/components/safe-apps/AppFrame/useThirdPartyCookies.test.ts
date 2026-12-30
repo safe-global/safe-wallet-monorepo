@@ -1,20 +1,21 @@
+import type { MockInstance } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import useThirdPartyCookies from './useThirdPartyCookies'
 
 const COOKIE_CHECK_URL = 'https://third-party-cookies-check.gnosis-safe.com'
 const COOKIE_CHECK_ORIGIN = new URL(COOKIE_CHECK_URL).origin
 
-jest.mock('@/config/constants', () => ({
+vi.mock('@/config/constants', () => ({
   SAFE_APPS_THIRD_PARTY_COOKIES_CHECK_URL: 'https://third-party-cookies-check.gnosis-safe.com',
 }))
 
 describe('useThirdPartyCookies', () => {
-  let appendChildSpy: jest.SpyInstance
-  let removeChildSpy: jest.SpyInstance
+  let appendChildSpy: MockInstance
+  let removeChildSpy: MockInstance
 
   beforeEach(() => {
-    appendChildSpy = jest.spyOn(document.body, 'appendChild').mockImplementation((node) => node)
-    removeChildSpy = jest.spyOn(document.body, 'removeChild').mockImplementation((node) => node)
+    appendChildSpy = vi.spyOn(document.body, 'appendChild').mockImplementation((node) => node)
+    removeChildSpy = vi.spyOn(document.body, 'removeChild').mockImplementation((node) => node)
   })
 
   afterEach(() => {
@@ -53,15 +54,15 @@ describe('useThirdPartyCookies', () => {
   })
 
   it('should use the cookie check origin instead of wildcard when posting to iframe', () => {
-    const mockPostMessage = jest.fn()
+    const mockPostMessage = vi.fn()
     let capturedOnload: (() => void) | null = null
 
     const origCreateElement = document.createElement.bind(document)
-    const createElementSpy = jest.spyOn(document, 'createElement').mockImplementation((tag: string, options?: any) => {
+    const createElementSpy = vi.spyOn(document, 'createElement').mockImplementation((tag: string, options?: any) => {
       if (tag === 'iframe') {
         const fakeIframe = {
           src: '',
-          setAttribute: jest.fn(),
+          setAttribute: vi.fn(),
           set onload(fn: () => void) {
             capturedOnload = fn
           },

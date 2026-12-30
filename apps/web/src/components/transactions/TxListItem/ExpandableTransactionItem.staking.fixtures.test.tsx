@@ -17,9 +17,9 @@ import { server } from '@/tests/server'
 import { getFieldValue, render, screen, within } from '@/tests/test-utils'
 import ExpandableTransactionItem from './ExpandableTransactionItem'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
 const { stake, withdrawal } = stakingFixtures
@@ -63,11 +63,11 @@ describe('ExpandableTransactionItem with recorded staking transactions', () => {
       ...createTransactionHandlersFromFixture(GATEWAY_URL),
       ...createBalanceHandlersFromFixture('empty', GATEWAY_URL),
     )
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(mainnet)
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(mainnet)
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('shows the staked amount and type of a stake', async () => {

@@ -6,8 +6,7 @@ import type { SpaceSafeEntry, SelectedSafe } from '../../components/SecurityHub'
 // useSafeScanContext is mocked to return the value we inject via `mockScanContext`
 // so these tests stay focused on queue/scanner orchestration, not the context builder.
 let mockScanContext: ScanContext | null = null
-jest.mock('../useSafeScanContext', () => ({
-  __esModule: true,
+vi.mock('../useSafeScanContext', () => ({
   default: () => mockScanContext,
 }))
 
@@ -67,13 +66,13 @@ const mkContext = (): ScanContext => ({
 /** A scanner that resolves on the next tick with a static result. */
 const mkScanner = (id: ScannerId, result: ScanResult = mkResult()): SecurityScanner => ({
   id,
-  scan: jest.fn(() => Promise.resolve(result)),
+  scan: vi.fn(() => Promise.resolve(result)),
 })
 
 /** A scanner that rejects — simulates a failure that should NOT block the queue. */
 const mkFailingScanner = (id: ScannerId, error: Error = new Error('boom')): SecurityScanner => ({
   id,
-  scan: jest.fn(() => Promise.reject(error)),
+  scan: vi.fn(() => Promise.reject(error)),
 })
 
 /** Build the services bundle with sensible defaults + an in-test setCachedScan spy. */
@@ -84,7 +83,7 @@ const mkServices = (
   return {
     scanners,
     scanKey: (address: string, chainId: string) => `${address}:${chainId}`,
-    setCachedScan: jest.fn((key: string, results, timestamp) => {
+    setCachedScan: vi.fn((key: string, results, timestamp) => {
       writes.set(key, { results: results as Record<string, ScanResult>, timestamp })
     }),
     // Pass-through timeout wrapper for tests (real version races with a 15s timer)
@@ -98,24 +97,24 @@ const mkServices = (
 describe('useAutoScan', () => {
   beforeEach(() => {
     mockScanContext = null
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.useFakeTimers({ shouldAdvanceTime: false })
     // Silence expected console.error for failing-scanner tests
-    jest.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(console, 'error').mockImplementation(() => {})
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('returns initial idle state', () => {
-    const { result } = renderHook(() => useAutoScan([], [], {}, mkServices([mkScanner('account_setup')]), jest.fn()))
+    const { result } = renderHook(() => useAutoScan([], [], {}, mkServices([mkScanner('account_setup')]), vi.fn()))
     expect(result.current.isRunning).toBe(false)
     expect(result.current.justCompleted).toBe(false)
     expect(result.current.scanningKeys.size).toBe(0)
   })
 
   it('startScan no-ops when services are null', () => {
-    const onComplete = jest.fn()
+    const onComplete = vi.fn()
     const queue = [mkSelected(SAFE_A)]
     const { result } = renderHook(() => useAutoScan(queue, [mkSafe(SAFE_A)], {}, null, onComplete))
 
@@ -132,7 +131,7 @@ describe('useAutoScan', () => {
   it('populates scanningKeys and starts running when startScan is called', () => {
     const services = mkServices([mkScanner('account_setup')])
     const queue = [mkSelected(SAFE_A), mkSelected(SAFE_B)]
-    const { result } = renderHook(() => useAutoScan(queue, [mkSafe(SAFE_A), mkSafe(SAFE_B)], {}, services, jest.fn()))
+    const { result } = renderHook(() => useAutoScan(queue, [mkSafe(SAFE_A), mkSafe(SAFE_B)], {}, services, vi.fn()))
 
     act(() => {
       result.current.startScan()
@@ -145,7 +144,7 @@ describe('useAutoScan', () => {
   })
 
   it('runs scanners and invokes onComplete when context is ready', async () => {
-    const onComplete = jest.fn()
+    const onComplete = vi.fn()
     const scanner = mkScanner('account_setup', mkResult({ status: 'clear' }))
     const services = mkServices([scanner])
     mockScanContext = mkContext()
@@ -173,7 +172,7 @@ describe('useAutoScan', () => {
     mockScanContext = mkContext()
 
     const queue = [mkSelected(SAFE_A)]
-    const { result } = renderHook(() => useAutoScan(queue, [mkSafe(SAFE_A)], {}, services, jest.fn()))
+    const { result } = renderHook(() => useAutoScan(queue, [mkSafe(SAFE_A)], {}, services, vi.fn()))
 
     act(() => {
       result.current.startScan()
@@ -188,7 +187,7 @@ describe('useAutoScan', () => {
   })
 
   it('does not commit a partial scan (a scanner failed) but still drains the queue', async () => {
-    const onComplete = jest.fn()
+    const onComplete = vi.fn()
     // One pass + one fail: the Safe's result set is incomplete, so it must NOT be
     // committed (committing a partial set would shift the gauge score between scans).
     // The queue must still advance so it doesn't hang.
@@ -215,7 +214,7 @@ describe('useAutoScan', () => {
   })
 
   it('commits a complete scan and reports scanIncomplete=false', async () => {
-    const onComplete = jest.fn()
+    const onComplete = vi.fn()
     const a = mkScanner('account_setup', mkResult({ status: 'clear' }))
     const b = mkScanner('modules', mkResult({ status: 'clear' }))
     const services = mkServices([a, b])
@@ -234,7 +233,7 @@ describe('useAutoScan', () => {
   })
 
   it('resets scanIncomplete when a fresh scan starts', async () => {
-    const onComplete = jest.fn()
+    const onComplete = vi.fn()
     const passing = mkScanner('account_setup', mkResult({ status: 'clear' }))
     const failing = mkFailingScanner('modules')
     const services = mkServices([passing, failing])
@@ -256,8 +255,8 @@ describe('useAutoScan', () => {
   })
 
   it('marks scanIncomplete when a target is bailed past', async () => {
-    jest.spyOn(console, 'warn').mockImplementation(() => {})
-    const onComplete = jest.fn()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const onComplete = vi.fn()
     const scanner = mkScanner('account_setup')
     const services = mkServices([scanner])
 
@@ -271,7 +270,7 @@ describe('useAutoScan', () => {
     })
 
     await act(async () => {
-      jest.advanceTimersByTime(10_000)
+      vi.advanceTimersByTime(10_000)
     })
 
     await waitFor(() => expect(result.current.scanIncomplete).toBe(true))
@@ -284,7 +283,7 @@ describe('useAutoScan', () => {
     mockScanContext = mkContext()
 
     const queue = [mkSelected(SAFE_A)]
-    const { result } = renderHook(() => useAutoScan(queue, [mkSafe(SAFE_A)], {}, services, jest.fn()))
+    const { result } = renderHook(() => useAutoScan(queue, [mkSafe(SAFE_A)], {}, services, vi.fn()))
 
     act(() => {
       result.current.startScan()
@@ -295,7 +294,7 @@ describe('useAutoScan', () => {
 
     // Advance past the 2.5s completion grace period
     act(() => {
-      jest.advanceTimersByTime(2600)
+      vi.advanceTimersByTime(2600)
     })
     expect(result.current.justCompleted).toBe(false)
   })
@@ -304,8 +303,8 @@ describe('useAutoScan', () => {
     // Regression: a multichain Safe can include chains marked isDeployed=true locally but
     // counterfactual in reality; Safe/masterCopies queries 404, scanContext stays null,
     // and the sequential queue used to hang indefinitely.
-    jest.spyOn(console, 'warn').mockImplementation(() => {})
-    const onComplete = jest.fn()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const onComplete = vi.fn()
     const scanner = mkScanner('account_setup')
     const services = mkServices([scanner])
 
@@ -325,7 +324,7 @@ describe('useAutoScan', () => {
     // Advance past the bail timeout — queue should move off SAFE_A and onto SAFE_B.
     mockScanContext = mkContext()
     await act(async () => {
-      jest.advanceTimersByTime(15_000)
+      vi.advanceTimersByTime(15_000)
     })
     rerender()
 
@@ -341,7 +340,7 @@ describe('useAutoScan', () => {
     mockScanContext = mkContext()
 
     const queue = [mkSelected(SAFE_A)]
-    const { result } = renderHook(() => useAutoScan(queue, [mkSafe(SAFE_A)], {}, services, jest.fn()))
+    const { result } = renderHook(() => useAutoScan(queue, [mkSafe(SAFE_A)], {}, services, vi.fn()))
 
     act(() => {
       result.current.startScan({ isManual: true })
@@ -354,7 +353,7 @@ describe('useAutoScan', () => {
       await Promise.resolve()
     })
     act(() => {
-      jest.advanceTimersByTime(1_000)
+      vi.advanceTimersByTime(1_000)
     })
     expect(result.current.isRunning).toBe(false)
     expect(result.current.isRescanning).toBe(false)
@@ -366,7 +365,7 @@ describe('useAutoScan', () => {
     mockScanContext = mkContext()
 
     const queue = [mkSelected(SAFE_A)]
-    const { result } = renderHook(() => useAutoScan(queue, [mkSafe(SAFE_A)], {}, services, jest.fn()))
+    const { result } = renderHook(() => useAutoScan(queue, [mkSafe(SAFE_A)], {}, services, vi.fn()))
 
     act(() => {
       result.current.startScan({ isManual: true })
@@ -382,7 +381,7 @@ describe('useAutoScan', () => {
 
     // Once the minimum window (1s) elapses, it finishes.
     act(() => {
-      jest.advanceTimersByTime(1_000)
+      vi.advanceTimersByTime(1_000)
     })
     expect(result.current.isRunning).toBe(false)
   })
@@ -393,7 +392,7 @@ describe('useAutoScan', () => {
     mockScanContext = mkContext()
 
     const queue = [mkSelected(SAFE_A)]
-    const { result } = renderHook(() => useAutoScan(queue, [mkSafe(SAFE_A)], {}, services, jest.fn()))
+    const { result } = renderHook(() => useAutoScan(queue, [mkSafe(SAFE_A)], {}, services, vi.fn()))
 
     act(() => {
       result.current.startScan()
@@ -409,7 +408,7 @@ describe('useAutoScan', () => {
     mockScanContext = mkContext()
 
     const queue = [mkSelected(SAFE_A)]
-    const { result } = renderHook(() => useAutoScan(queue, [mkSafe(SAFE_A)], {}, services, jest.fn()))
+    const { result } = renderHook(() => useAutoScan(queue, [mkSafe(SAFE_A)], {}, services, vi.fn()))
 
     act(() => {
       result.current.startScan()
@@ -419,7 +418,7 @@ describe('useAutoScan', () => {
   })
 
   it('does not bail while the tab is hidden, then resumes the countdown on return', async () => {
-    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
     const setVisibility = (state: 'visible' | 'hidden') => {
       Object.defineProperty(document, 'visibilityState', { value: state, configurable: true })
       document.dispatchEvent(new Event('visibilitychange'))
@@ -430,7 +429,7 @@ describe('useAutoScan', () => {
     // Context never resolves so only the bail timer can advance the queue.
     mockScanContext = null
     const queue = [mkSelected(SAFE_A)]
-    const { result } = renderHook(() => useAutoScan(queue, [mkSafe(SAFE_A)], {}, services, jest.fn()))
+    const { result } = renderHook(() => useAutoScan(queue, [mkSafe(SAFE_A)], {}, services, vi.fn()))
 
     act(() => {
       result.current.startScan()
@@ -441,7 +440,7 @@ describe('useAutoScan', () => {
       setVisibility('hidden')
     })
     act(() => {
-      jest.advanceTimersByTime(10_000)
+      vi.advanceTimersByTime(10_000)
     })
     expect(result.current.scanIncomplete).toBe(false)
     expect(result.current.scanningKeys.has(`${SAFE_A}:${CHAIN}`)).toBe(true)
@@ -452,7 +451,7 @@ describe('useAutoScan', () => {
       setVisibility('visible')
     })
     await act(async () => {
-      jest.advanceTimersByTime(10_000)
+      vi.advanceTimersByTime(10_000)
     })
     await waitFor(() => expect(result.current.scanIncomplete).toBe(true))
   })
@@ -463,7 +462,7 @@ describe('useAutoScan', () => {
     mockScanContext = mkContext()
 
     const queue = [mkSelected(SAFE_A)]
-    const { result } = renderHook(() => useAutoScan(queue, [mkSafe(SAFE_A)], {}, services, jest.fn()))
+    const { result } = renderHook(() => useAutoScan(queue, [mkSafe(SAFE_A)], {}, services, vi.fn()))
 
     act(() => {
       result.current.startScan()

@@ -3,7 +3,7 @@ import CopyButton from '.'
 
 describe('CopyButton', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.useFakeTimers({ shouldAdvanceTime: false })
     mockClipboard()
   })
 
@@ -23,7 +23,7 @@ describe('CopyButton', () => {
     expect(queryByTestId('copy-btn-icon')).not.toBeInTheDocument()
 
     act(() => {
-      jest.advanceTimersByTime(500)
+      vi.advanceTimersByTime(500)
     })
 
     await waitFor(() => expect(getByTestId('copy-btn-icon')).toBeInTheDocument())

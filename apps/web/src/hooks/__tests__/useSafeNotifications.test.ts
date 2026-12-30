@@ -1,42 +1,43 @@
+import type * as NotificationsSliceModule from '@/store/notificationsSlice'
+import type { Mock } from 'vitest'
 import { renderHook } from '@/tests//test-utils'
 import useSafeNotifications from '../../hooks/useSafeNotifications'
 import useSafeInfo from '../../hooks/useSafeInfo'
 import { showNotification } from '@/store/notificationsSlice'
 
 // mock showNotification
-jest.mock('@/store/notificationsSlice', () => {
-  const original = jest.requireActual('@/store/notificationsSlice')
+vi.mock('@/store/notificationsSlice', async () => {
+  const original = await vi.importActual<typeof NotificationsSliceModule>('@/store/notificationsSlice')
   return {
     ...original,
-    showNotification: jest.fn(original.showNotification),
+    showNotification: vi.fn(original.showNotification),
   }
 })
 
 // mock useSafeInfo
-jest.mock('../../hooks/useSafeInfo')
+vi.mock('../../hooks/useSafeInfo')
 
 // mock useIsSafeOwner
-jest.mock('../../hooks/useIsSafeOwner', () => ({
-  __esModule: true,
-  default: jest.fn(() => true),
+vi.mock('../../hooks/useIsSafeOwner', () => ({
+  default: vi.fn(() => true),
 }))
 
 // mock router
-jest.mock('next/router', () => ({
-  useRouter: jest.fn(() => ({
+vi.mock('next/router', () => ({
+  useRouter: vi.fn(() => ({
     query: { safe: 'eth:0x123' },
   })),
 }))
 
 describe('useSafeNotifications', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('Safe upgrade', () => {
     it('should show a notification when the Safe version is out of date', () => {
       // mock useSafeInfo to return a SafeInfo with an outdated version
-      ;(useSafeInfo as jest.Mock).mockReturnValue({
+      ;(useSafeInfo as Mock).mockReturnValue({
         safe: {
           implementation: { value: '0x234' },
           implementationVersionState: 'OUTDATED',
@@ -68,7 +69,7 @@ describe('useSafeNotifications', () => {
 
     it('should show a notification for legacy Safes', () => {
       // mock useSafeInfo to return a SafeInfo with an outdated version
-      ;(useSafeInfo as jest.Mock).mockReturnValue({
+      ;(useSafeInfo as Mock).mockReturnValue({
         safe: {
           implementation: { value: '0x234' },
           implementationVersionState: 'OUTDATED',
@@ -96,7 +97,7 @@ describe('useSafeNotifications', () => {
     })
 
     it('should not show a notification when the Safe version is up to date', () => {
-      ;(useSafeInfo as jest.Mock).mockReturnValue({
+      ;(useSafeInfo as Mock).mockReturnValue({
         safe: {
           implementation: { value: '0x234' },
           implementationVersionState: 'UP_TO_DATE',
@@ -114,7 +115,7 @@ describe('useSafeNotifications', () => {
     })
 
     it('should not show a notification for a non-critical outdated version (>= 1.3.0)', () => {
-      ;(useSafeInfo as jest.Mock).mockReturnValue({
+      ;(useSafeInfo as Mock).mockReturnValue({
         safe: {
           implementation: { value: '0x234' },
           implementationVersionState: 'OUTDATED',

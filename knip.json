@@ -17,7 +17,7 @@
         "src/components/ui/**",
         ".storybook/mocks/querystring.ts"
       ],
-      "ignoreDependencies": ["@storybook/*", "storybook", "jest", "@testing-library/*", "msw", "@faker-js/faker"]
+      "ignoreDependencies": ["@storybook/*", "storybook", "vitest", "@testing-library/*", "msw", "@faker-js/faker"]
     },
     "apps/web-tanstack": {
       "entry": [
@@ -50,7 +50,7 @@
       "ignore": ["src/types/contracts/**", "src/**/__tests__/**"]
     },
     "config/test": {
-      "entry": ["index.ts", "presets/jest-preset.js", "factories/index.ts", "msw/index.ts"],
+      "entry": ["index.ts", "presets/*.{ts,mts}", "factories/index.ts", "msw/index.ts"],
       "project": ["**/*.ts"]
     }
   },

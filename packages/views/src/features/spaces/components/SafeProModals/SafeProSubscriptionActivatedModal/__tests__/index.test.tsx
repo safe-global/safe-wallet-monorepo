@@ -3,7 +3,7 @@ import SafeProSubscriptionActivatedModal from '../index'
 
 describe('SafeProSubscriptionActivatedModal', () => {
   it('names the plan and closes from the CTA', () => {
-    const onOpenChange = jest.fn()
+    const onOpenChange = vi.fn()
     render(
       <SafeProSubscriptionActivatedModal
         open

@@ -3,9 +3,9 @@ import { trackMixpanelEvent } from '@/services/analytics'
 import { SAFE_PRO_INTRO_URL } from '@/config/constants'
 import { trackSafeProBannerClick } from '../trackSafeProBannerClick'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackMixpanelEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackMixpanelEvent: vi.fn(),
 }))
 
 describe('trackSafeProBannerClick', () => {

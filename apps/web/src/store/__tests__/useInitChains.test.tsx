@@ -14,7 +14,7 @@ describe('useInitChains', () => {
 
   it('dispatches a chains fetch on mount', async () => {
     const store = makeStore()
-    const dispatchSpy = jest.spyOn(store, 'dispatch')
+    const dispatchSpy = vi.spyOn(store, 'dispatch')
 
     const wrapper = ({ children }: { children: ReactNode }) => <Provider store={store}>{children}</Provider>
 

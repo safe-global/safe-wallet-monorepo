@@ -5,20 +5,18 @@ import { render, screen } from '@/tests/test-utils'
 
 const SourceProbe = ({ testId }: { testId: string }) => <span data-testid={testId}>{useAddressBookSource()}</span>
 
-jest.mock('@/components/settings/owner/OwnerList', () => ({
+vi.mock('@/components/settings/owner/OwnerList', () => ({
   OwnerList: () => <SourceProbe testId="signers-source" />,
 }))
-jest.mock('@/components/settings/ProposersList', () => ({
-  __esModule: true,
+vi.mock('@/components/settings/ProposersList', () => ({
   default: () => <SourceProbe testId="proposers-source" />,
 }))
-jest.mock('@/components/settings/SettingsHeader', () => ({ __esModule: true, default: () => null }))
-jest.mock('@/components/settings/ContractVersion', () => ({ ContractVersion: () => null }))
-jest.mock('@/components/settings/RequiredConfirmations', () => ({ RequiredConfirmation: () => null }))
-jest.mock('@/components/settings/NestedSafesList', () => ({ NestedSafesList: () => null }))
-jest.mock('@/components/settings/FeeTokenPreference', () => ({ FeeTokenPreference: () => null }))
-jest.mock('@/features/spending-limits/public/components/SpendingLimitsSettings', () => ({
-  __esModule: true,
+vi.mock('@/components/settings/SettingsHeader', () => ({ default: () => null }))
+vi.mock('@/components/settings/ContractVersion', () => ({ ContractVersion: () => null }))
+vi.mock('@/components/settings/RequiredConfirmations', () => ({ RequiredConfirmation: () => null }))
+vi.mock('@/components/settings/NestedSafesList', () => ({ NestedSafesList: () => null }))
+vi.mock('@/components/settings/FeeTokenPreference', () => ({ FeeTokenPreference: () => null }))
+vi.mock('@/features/spending-limits/public/components/SpendingLimitsSettings', () => ({
   default: () => null,
 }))
 

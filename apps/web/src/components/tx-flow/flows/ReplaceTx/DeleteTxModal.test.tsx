@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import type { ReactElement } from 'react'
 import { faker } from '@faker-js/faker'
 import { renderWithUserEvent, screen, waitFor } from '@/tests/test-utils'
@@ -6,37 +7,36 @@ import { deleteTx } from '@/utils/gateway'
 import { TxEvent, txSubscribe } from '@/services/tx/txEvents'
 import DeleteTxModal from './DeleteTxModal'
 
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/hooks/useChains')
-jest.mock('@/hooks/useSafeAddress')
-jest.mock('@/hooks/useIsWrongChain')
-jest.mock('@/utils/gateway')
-jest.mock('@/services/tx/tx-sender/sdk')
-jest.mock('@/services/analytics')
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/useChains')
+vi.mock('@/hooks/useSafeAddress')
+vi.mock('@/hooks/useIsWrongChain')
+vi.mock('@/utils/gateway')
+vi.mock('@/services/tx/tx-sender/sdk')
+vi.mock('@/services/analytics')
 
 let mockIsWalletOk = true
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWallet', () => ({
   default: ({ children }: { children: (ok: boolean) => ReactElement }) => children(mockIsWalletOk),
 }))
 
-const mockUseSafeAddress = jest.requireMock('@/hooks/useSafeAddress').default as jest.Mock
-const mockUseChains = jest.requireMock('@/hooks/useChains').default as jest.Mock
-const mockDeleteTx = jest.mocked(deleteTx)
+const mockUseSafeAddress = (await import('@/hooks/useSafeAddress')).default as Mock
+const mockUseChains = (await import('@/hooks/useChains')).default as Mock
+const mockDeleteTx = vi.mocked(deleteTx)
 
 const SAFE_TX_HASH = faker.string.hexadecimal({ length: 64 })
 const CONFIRM_BUTTON = 'Yes, delete'
 const ERROR_TITLE = 'Error deleting transaction'
 
-const onSuccess = jest.fn()
-const onClose = jest.fn()
+const onSuccess = vi.fn()
+const onClose = vi.fn()
 
 const renderModal = () =>
   renderWithUserEvent(<DeleteTxModal safeTxHash={SAFE_TX_HASH} onSuccess={onSuccess} onClose={onClose} />)
 
 describe('DeleteTxModal', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockIsWalletOk = true
     mockWallet()
     mockCurrentChain()
@@ -59,7 +59,7 @@ describe('DeleteTxModal', () => {
   })
 
   it('deletes the transaction, announces the deletion and reports success', async () => {
-    const onDeleted = jest.fn()
+    const onDeleted = vi.fn()
     const unsubscribe = txSubscribe(TxEvent.DELETED, onDeleted)
     const { user } = renderModal()
 
@@ -72,7 +72,7 @@ describe('DeleteTxModal', () => {
   })
 
   it('shows an error and stays open when the deletion fails', async () => {
-    const onDeleted = jest.fn()
+    const onDeleted = vi.fn()
     const unsubscribe = txSubscribe(TxEvent.DELETED, onDeleted)
     mockDeleteTx.mockRejectedValue(new Error('Request failed with status 403'))
     const { user } = renderModal()

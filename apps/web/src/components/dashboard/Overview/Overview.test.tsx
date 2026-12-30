@@ -13,20 +13,18 @@ import { portfolioSummaryBuilder } from '@/tests/builders/portfolioSummary'
 import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
 import Overview from './Overview'
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(),
-  useChain: jest.fn(),
-  useCurrentChain: jest.fn(),
-  useHasFeature: jest.fn(),
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(),
+  useChain: vi.fn(),
+  useCurrentChain: vi.fn(),
+  useHasFeature: vi.fn(),
 }))
-jest.mock('@/hooks/useSafeInfo', () => ({ __esModule: true, default: jest.fn() }))
-jest.mock('@/hooks/useVisibleBalances', () => ({ useVisibleBalances: jest.fn() }))
-jest.mock('@/features/portfolio/public/components/PortfolioRefreshHint', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useSafeInfo', () => ({ default: vi.fn() }))
+vi.mock('@/hooks/useVisibleBalances', () => ({ useVisibleBalances: vi.fn() }))
+vi.mock('@/features/portfolio/public/components/PortfolioRefreshHint', () => ({
   default: () => null,
 }))
-jest.mock('@/features/actions-tray/public/components/ActionsTray', () => ({ __esModule: true, default: () => null }))
+vi.mock('@/features/actions-tray/public/components/ActionsTray', () => ({ default: () => null }))
 
 const normalize = (text: string | null | undefined) => text?.replace(/\s/g, ' ')
 
@@ -36,18 +34,18 @@ const SUMMARY_TOTAL = faker.finance.amount({ min: 1000, max: 9999 })
 const setup = () => {
   const chain = chainBuilder().with({ features: [] }).build()
   const safe = extendedSafeInfoBuilder().with({ chainId: chain.chainId, deployed: true }).build()
-  jest.mocked(useChains).mockReturnValue({ configs: [chain] })
-  jest.mocked(useChain).mockReturnValue(chain)
-  jest.mocked(useCurrentChain).mockReturnValue(chain)
-  jest.mocked(useHasFeature).mockReturnValue(false)
-  jest.mocked(useSafeInfo).mockReturnValue({
+  vi.mocked(useChains).mockReturnValue({ configs: [chain] })
+  vi.mocked(useChain).mockReturnValue(chain)
+  vi.mocked(useCurrentChain).mockReturnValue(chain)
+  vi.mocked(useHasFeature).mockReturnValue(false)
+  vi.mocked(useSafeInfo).mockReturnValue({
     safe,
     safeAddress: safe.address.value,
     safeLoaded: true,
     safeLoading: false,
     safeError: undefined,
   })
-  jest.mocked(useVisibleBalances).mockReturnValue({
+  vi.mocked(useVisibleBalances).mockReturnValue({
     balances: { fiatTotal: BALANCES_TOTAL, items: [balanceBuilder().build()] },
     loaded: true,
     loading: false,

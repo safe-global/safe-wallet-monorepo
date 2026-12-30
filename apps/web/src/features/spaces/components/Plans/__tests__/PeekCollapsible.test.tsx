@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { fireEvent, render, screen } from '@/tests/test-utils'
 import PeekCollapsible from '../PeekCollapsible'
 
-const Peek = ({ open, onOpen = jest.fn() }: { open: boolean; onOpen?: () => void }) => {
+const Peek = ({ open, onOpen = vi.fn() }: { open: boolean; onOpen?: () => void }) => {
   const peekRef = useRef<HTMLDivElement>(null)
   return (
     <PeekCollapsible id="peek" open={open} onOpen={onOpen} peekUntil={peekRef} expandLabel="Expand table">
@@ -14,16 +14,16 @@ const Peek = ({ open, onOpen = jest.fn() }: { open: boolean; onOpen?: () => void
 
 describe('PeekCollapsible', () => {
   beforeEach(() => {
-    jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(500)
-    jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(500)
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       const bottom = this.dataset.testid === 'peek-end' ? 120 : 500
       return { top: 0, bottom } as DOMRect
     })
   })
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('clips to the peek element and offers to expand', () => {
-    const onOpen = jest.fn()
+    const onOpen = vi.fn()
     render(<Peek open={false} onOpen={onOpen} />)
 
     expect(document.getElementById('peek')).toHaveStyle({ height: '120px' })

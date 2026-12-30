@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { renderWithUserEvent, screen } from '@/tests/test-utils'
 import { TxFlowContext, type TxFlowContextType } from '@/components/tx-flow/TxFlowProvider'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
@@ -26,16 +27,16 @@ import {
 import { SAFENET_EVENTS } from '@/services/analytics/events/safenet'
 import { trackEvent } from '@/services/analytics'
 
-jest.mock('@safe-global/utils/features/safenet-checks/hooks', () => ({
-  ...jest.requireActual('@safe-global/utils/features/safenet-checks/hooks'),
-  useSafenetCheck: jest.fn(),
+vi.mock('@safe-global/utils/features/safenet-checks/hooks', async () => ({
+  ...(await vi.importActual('@safe-global/utils/features/safenet-checks/hooks')),
+  useSafenetCheck: vi.fn(),
 }))
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
-const mockUseSafenetCheck = useSafenetCheck as jest.MockedFunction<typeof useSafenetCheck>
+const mockUseSafenetCheck = useSafenetCheck as MockedFunction<typeof useSafenetCheck>
 
 const HASH = `0x${'cd'.repeat(32)}`
 const SAFE = '0x0000000000000000000000000000000000000123'
@@ -57,7 +58,7 @@ const renderInFlow = (flow: Partial<TxFlowContextType>, locked = false) =>
   )
 
 describe('SafenetChecksSection', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('subscribes with the hash from the flow txId and the submission time', () => {
     mockUseSafenetCheck.mockReturnValue(buildCheckView())
@@ -277,7 +278,7 @@ describe('SafenetChecksSection Mixpanel tracking', () => {
       buildCheckView({ snapshot: buildSnapshot({ safeTxHash: hash, status, events }), status, publicStatus: status }),
     )
 
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('tracks a risk with its rules, the sentinel tally and the signer role', () => {
     const hash = newHash()
@@ -411,7 +412,7 @@ describe('SafenetChecksSection Mixpanel tracking', () => {
       </TxFlowContext.Provider>,
     )
 
-    expect(jest.mocked(trackEvent).mock.calls.map(([, params]) => params?.[MixpanelEventParams.RESULT])).toEqual([
+    expect(vi.mocked(trackEvent).mock.calls.map(([, params]) => params?.[MixpanelEventParams.RESULT])).toEqual([
       SafenetCheckResult.NO_RULING,
       SafenetCheckResult.RISK_DETECTED,
     ])

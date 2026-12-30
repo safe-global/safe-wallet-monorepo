@@ -54,51 +54,50 @@ describe('hasPolicyGuardOnChain', () => {
 })
 
 describe('the policy guard of the configured delay', () => {
-  const loadWithDelay = (delay: string, mockDeployments?: () => void): typeof PolicyEngineDeployments => {
+  const loadWithDelay = async (
+    delay: string,
+    mockDeployments?: () => void,
+  ): Promise<typeof PolicyEngineDeployments> => {
     process.env.NEXT_PUBLIC_POLICY_GUARD_DELAY_SECONDS = delay
-    let deployments: typeof PolicyEngineDeployments | undefined
-    jest.isolateModules(() => {
-      mockDeployments?.()
-      deployments = require('../policyEngineDeployments')
-    })
+    vi.resetModules()
+    mockDeployments?.()
+    const deployments = await import('../policyEngineDeployments')
     delete process.env.NEXT_PUBLIC_POLICY_GUARD_DELAY_SECONDS
-    if (!deployments) {
-      throw new Error('policyEngineDeployments did not load')
-    }
     return deployments
   }
 
   it.each(CHAINS_WITH_POLICY_ENGINE)(
     'should return the ten-minute guard on chain %s, when the env sets 600 seconds',
-    (chainId) => {
-      expect(loadWithDelay('600').getPolicyGuardAddress(chainId)).toBe(POLICY_GUARD_DELAY_10MIN_EXPIRY_7D)
+    async (chainId) => {
+      expect((await loadWithDelay('600')).getPolicyGuardAddress(chainId)).toBe(POLICY_GUARD_DELAY_10MIN_EXPIRY_7D)
     },
   )
 
-  it('should return no policy guard, when the env sets a delay no deployed guard has', () => {
-    expect(loadWithDelay('180').getPolicyGuardAddress('11155111')).toBeUndefined()
+  it('should return no policy guard, when the env sets a delay no deployed guard has', async () => {
+    expect((await loadWithDelay('180')).getPolicyGuardAddress('11155111')).toBeUndefined()
   })
 
   it.each(CHAINS_WITH_POLICY_ENGINE)(
     'should return the one-day guard on chain %s, when the env sets the production delay of 86400 seconds',
-    (chainId) => {
-      expect(loadWithDelay('86400').getPolicyGuardAddress(chainId)).toBe(POLICY_GUARD_DELAY_1D_EXPIRY_7D)
+    async (chainId) => {
+      expect((await loadWithDelay('86400')).getPolicyGuardAddress(chainId)).toBe(POLICY_GUARD_DELAY_1D_EXPIRY_7D)
     },
   )
 
-  it('should fall back to the one-minute guard, when the env sets something that is not a number', () => {
-    expect(loadWithDelay('soon').getPolicyGuardAddress('11155111')).toBe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
+  it('should fall back to the one-minute guard, when the env sets something that is not a number', async () => {
+    expect((await loadWithDelay('soon')).getPolicyGuardAddress('11155111')).toBe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
   })
 
-  it('should return no policy guard, when two guards on the chain share the configured delay', () => {
+  it('should return no policy guard, when two guards on the chain share the configured delay', async () => {
     const SHORT_EXPIRY_GUARD = faker.finance.ethereumAddress()
     const LONG_EXPIRY_GUARD = faker.finance.ethereumAddress()
     const guardWithExpiry = (address: string, expiry: string) => ({
       networkAddresses: { '11155111': address },
       constructorArgs: { delay: '600', expiry },
     })
-    const { getPolicyGuardAddress: guardOf, getPolicyGuardDelay: delayOf } = loadWithDelay('600', () => {
-      jest.doMock('@safe-global/safe-modules-deployments', () => ({
+    const { getPolicyGuardAddress: guardOf, getPolicyGuardDelay: delayOf } = await loadWithDelay('600', () => {
+      vi.doMock('@safe-global/safe-modules-deployments', async () => ({
+        ...(await vi.importActual('@safe-global/safe-modules-deployments')),
         getSafePolicyGuardDeployments: () => [
           guardWithExpiry(SHORT_EXPIRY_GUARD, '300'),
           guardWithExpiry(LONG_EXPIRY_GUARD, '604800'),

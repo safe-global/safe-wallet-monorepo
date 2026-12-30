@@ -5,12 +5,12 @@ import { memberBuilder, memberUserBuilder } from '@/tests/builders/member'
 import { useMemberNameResolver } from '../useMemberNameResolver'
 import { useSpaceMembersByStatus } from '../useSpaceMembers'
 
-jest.mock('../useSpaceMembers', () => ({
-  ...jest.requireActual('../useSpaceMembers'),
-  useSpaceMembersByStatus: jest.fn(),
+vi.mock('../useSpaceMembers', async () => ({
+  ...(await vi.importActual('../useSpaceMembers')),
+  useSpaceMembersByStatus: vi.fn(),
 }))
 
-const mockMembersByStatus = jest.mocked(useSpaceMembersByStatus)
+const mockMembersByStatus = vi.mocked(useSpaceMembersByStatus)
 
 const member = (overrides: Partial<MemberDto> = {}): MemberDto =>
   memberBuilder()

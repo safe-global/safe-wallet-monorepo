@@ -9,11 +9,11 @@ describe('useAddressBookCheck', () => {
   const mockChainId = '1'
   const mockAddress = faker.finance.ethereumAddress()
 
-  const mockIsInAddressBook = jest.fn()
+  const mockIsInAddressBook = vi.fn()
   const mockOwnedSafes: Record<string, string[]> = {}
 
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockIsInAddressBook.mockReturnValue(false)
     mockOwnedSafes[mockChainId] = []
   })

@@ -1,59 +1,55 @@
+import type { Mock } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { useSpaceSafeSelectorItems } from '../useSpaceSafeSelectorItems'
 import type { SafeItem } from '@/hooks/safes/useAllSafes'
 import type { MultiChainSafeItem } from '@/hooks/safes/useAllSafesGrouped'
 
-jest.mock('@/hooks/useCurrency')
+vi.mock('@/hooks/useCurrency')
 
 // ── mocks ──────────────────────────────────────────────────────────────
 
-jest.mock('@/features/spaces/public/hooks/useCurrentSpaceId', () => ({
-  useCurrentSpaceId: jest.fn(),
+vi.mock('@/features/spaces/public/hooks/useCurrentSpaceId', () => ({
+  useCurrentSpaceId: vi.fn(),
 }))
 
-jest.mock('../useSafeBarSafes', () => ({
-  useSafeBarSafes: jest.fn(),
+vi.mock('../useSafeBarSafes', () => ({
+  useSafeBarSafes: vi.fn(),
 }))
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useSafeInfo', () => ({
+  default: vi.fn(),
 }))
-jest.mock('@/hooks/useSafeAddressFromUrl', () => ({
-  useSafeAddressFromUrl: jest.fn(),
+vi.mock('@/hooks/useSafeAddressFromUrl', () => ({
+  useSafeAddressFromUrl: vi.fn(),
 }))
-jest.mock('@/hooks/useChainId', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useChainId', () => ({
+  default: vi.fn(),
 }))
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(),
 }))
-jest.mock('@/store/api/gateway', () => ({
-  useGetMultipleSafeOverviewsQuery: jest.fn(),
+vi.mock('@/store/api/gateway', () => ({
+  useGetMultipleSafeOverviewsQuery: vi.fn(),
 }))
-jest.mock('@/features/portfolio/public/hooks/usePortfolioSummaries', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/features/portfolio/public/hooks/usePortfolioSummaries', () => ({
+  default: vi.fn(),
 }))
-jest.mock('@/store', () => ({
-  useAppSelector: jest.fn(),
+vi.mock('@/store', () => ({
+  useAppSelector: vi.fn(),
 }))
-jest.mock('@/store/settingsSlice', () => ({
-  selectCurrency: jest.fn(),
+vi.mock('@/store/settingsSlice', () => ({
+  selectCurrency: vi.fn(),
 }))
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/wallets/useWallet', () => ({
+  default: vi.fn(),
 }))
-jest.mock('next/router', () => ({
-  useRouter: jest.fn(),
+vi.mock('next/router', () => ({
+  useRouter: vi.fn(),
 }))
-jest.mock('@/config/routes', () => ({
+vi.mock('@/config/routes', () => ({
   AppRoutes: {
     home: '/home',
     spaces: {
@@ -119,7 +115,7 @@ const chainConfigs = [
   { chainId: '137', chainName: 'Polygon', chainLogoUri: 'polygon.png', shortName: 'matic' },
 ]
 
-const mockPush = jest.fn()
+const mockPush = vi.fn()
 
 function setupDefaults(
   overrides: {
@@ -141,13 +137,13 @@ function setupDefaults(
     summariesLoading?: boolean
   } = {},
 ) {
-  ;(useSafeBarSafes as jest.Mock).mockReturnValue({
+  ;(useSafeBarSafes as Mock).mockReturnValue({
     workspaceSafes: [],
     localSafes: overrides.allSafes ?? [singleChainSafe],
     isInSpaceContext: false,
   })
-  ;(useCurrentSpaceId as jest.Mock).mockReturnValue(overrides.spaceId ?? '42')
-  ;(useSafeInfo as jest.Mock).mockReturnValue({
+  ;(useCurrentSpaceId as Mock).mockReturnValue(overrides.spaceId ?? '42')
+  ;(useSafeInfo as Mock).mockReturnValue({
     safe: {
       address: { value: overrides.safeAddress ?? '0xSafe1' },
       threshold: 2,
@@ -155,33 +151,33 @@ function setupDefaults(
     },
     safeAddress: overrides.safeAddress ?? '0xSafe1',
   })
-  ;(useSafeAddressFromUrl as jest.Mock).mockReturnValue(overrides.safeAddress ?? '0xSafe1')
-  ;(useChainId as jest.Mock).mockReturnValue(overrides.currentChainId ?? '1')
-  ;(useChains as jest.Mock).mockReturnValue({ configs: chainConfigs })
-  ;(useGetMultipleSafeOverviewsQuery as jest.Mock).mockReturnValue({
+  ;(useSafeAddressFromUrl as Mock).mockReturnValue(overrides.safeAddress ?? '0xSafe1')
+  ;(useChainId as Mock).mockReturnValue(overrides.currentChainId ?? '1')
+  ;(useChains as Mock).mockReturnValue({ configs: chainConfigs })
+  ;(useGetMultipleSafeOverviewsQuery as Mock).mockReturnValue({
     data: overrides.overviews ?? [
       { address: { value: '0xSafe1' }, chainId: '1', fiatTotal: '5000', threshold: 2, owners: [{ value: '0xOwner1' }] },
     ],
     isLoading: overrides.overviewsLoading ?? false,
     isError: overrides.overviewsError ?? false,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
   })
-  ;(usePortfolioSummaries as jest.Mock).mockReturnValue({
+  ;(usePortfolioSummaries as Mock).mockReturnValue({
     isEnabled: (chainId: string) => (overrides.summaryChainIds ?? []).includes(chainId),
     getSummary: (chainId: string, address: string) =>
       overrides.summaries?.find((s) => s.chainId === chainId && s.address.toLowerCase() === address.toLowerCase()),
     isLoading: overrides.summariesLoading ?? false,
   })
-  ;(useAppSelector as jest.Mock).mockReturnValue('usd')
-  ;(useWallet as jest.Mock).mockReturnValue({ address: '0xWallet' })
-  ;(useRouter as jest.Mock).mockReturnValue({ push: mockPush })
+  ;(useAppSelector as Mock).mockReturnValue('usd')
+  ;(useWallet as Mock).mockReturnValue({ address: '0xWallet' })
+  ;(useRouter as Mock).mockReturnValue({ push: mockPush })
 }
 
 // ── tests ──────────────────────────────────────────────────────────────
 
 describe('useSpaceSafeSelectorItems', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     setupDefaults()
   })
 
@@ -204,7 +200,7 @@ describe('useSpaceSafeSelectorItems', () => {
   })
 
   it('requests the overviews in the selected currency', () => {
-    ;(useAppSelector as jest.Mock).mockReturnValue('cad')
+    ;(useAppSelector as Mock).mockReturnValue('cad')
 
     renderHook(() => useSpaceSafeSelectorItems())
 
@@ -326,7 +322,7 @@ describe('useSpaceSafeSelectorItems', () => {
         },
       ],
     })
-    ;(useWallet as jest.Mock).mockReturnValue(undefined)
+    ;(useWallet as Mock).mockReturnValue(undefined)
 
     const { result } = renderHook(() => useSpaceSafeSelectorItems())
     expect(result.current.items[0].chains[0].isReadOnly).toBe(true)
@@ -458,15 +454,15 @@ describe('useSpaceSafeSelectorItems', () => {
     renderHook(() => useSpaceSafeSelectorItems())
 
     // When flatSafes is empty, useGetMultipleSafeOverviewsQuery is called with skipToken (Symbol)
-    const queryArg = (useGetMultipleSafeOverviewsQuery as jest.Mock).mock.calls[0][0]
+    const queryArg = (useGetMultipleSafeOverviewsQuery as Mock).mock.calls[0][0]
     expect(typeof queryArg).toBe('symbol')
   })
 
   // ── refetch is returned ──
 
   it('returns a refetch function from the hook', () => {
-    const mockRefetch = jest.fn()
-    ;(useGetMultipleSafeOverviewsQuery as jest.Mock).mockReturnValue({
+    const mockRefetch = vi.fn()
+    ;(useGetMultipleSafeOverviewsQuery as Mock).mockReturnValue({
       data: [],
       isLoading: false,
       isError: false,
@@ -613,7 +609,7 @@ describe('useSpaceSafeSelectorItems', () => {
   // ── current safe uses live safe info ──
 
   it('uses live safe threshold/owners for the currently viewed safe', () => {
-    ;(useSafeInfo as jest.Mock).mockReturnValue({
+    ;(useSafeInfo as Mock).mockReturnValue({
       safe: {
         threshold: 5,
         owners: [{ value: '0x1' }, { value: '0x2' }, { value: '0x3' }, { value: '0x4' }, { value: '0x5' }],
@@ -638,7 +634,7 @@ describe('useSpaceSafeSelectorItems', () => {
       name: 'Mixed Case',
     }
 
-    ;(useSafeInfo as jest.Mock).mockReturnValue({
+    ;(useSafeInfo as Mock).mockReturnValue({
       safe: {
         address: { value: '0xAbCdEf' },
         threshold: 3,
@@ -646,8 +642,8 @@ describe('useSpaceSafeSelectorItems', () => {
       },
       safeAddress: '0xAbCdEf',
     })
-    ;(useSafeAddressFromUrl as jest.Mock).mockReturnValue('0xabcdef') // lowercase vs mixed-case in item
-    ;(useSafeBarSafes as jest.Mock).mockReturnValue({
+    ;(useSafeAddressFromUrl as Mock).mockReturnValue('0xabcdef') // lowercase vs mixed-case in item
+    ;(useSafeBarSafes as Mock).mockReturnValue({
       workspaceSafes: [],
       localSafes: [mixedCaseSafe],
       isInSpaceContext: false,
@@ -666,7 +662,7 @@ describe('useSpaceSafeSelectorItems', () => {
       allSafes: [singleChainSafe],
       safeAddress: '0xSafe1',
     })
-    ;(useSafeAddressFromUrl as jest.Mock).mockReturnValue('0xNewSafeFromUrl')
+    ;(useSafeAddressFromUrl as Mock).mockReturnValue('0xNewSafeFromUrl')
 
     const { result } = renderHook(() => useSpaceSafeSelectorItems())
     expect(result.current.selectedItemId).toBe('1:0xNewSafeFromUrl')
@@ -674,8 +670,8 @@ describe('useSpaceSafeSelectorItems', () => {
 
   it('falls back to Redux safeAddress for selectedItemId when URL has no safe', () => {
     setupDefaults()
-    ;(useSafeAddressFromUrl as jest.Mock).mockReturnValue('')
-    ;(useSafeInfo as jest.Mock).mockReturnValue({
+    ;(useSafeAddressFromUrl as Mock).mockReturnValue('')
+    ;(useSafeInfo as Mock).mockReturnValue({
       safe: { address: { value: '0xFromRedux' }, threshold: 2, owners: [] },
       safeAddress: '0xFromRedux',
     })
@@ -686,8 +682,8 @@ describe('useSpaceSafeSelectorItems', () => {
 
   it('returns empty selectedItemId when both URL and Redux are empty', () => {
     setupDefaults()
-    ;(useSafeAddressFromUrl as jest.Mock).mockReturnValue('')
-    ;(useSafeInfo as jest.Mock).mockReturnValue({
+    ;(useSafeAddressFromUrl as Mock).mockReturnValue('')
+    ;(useSafeInfo as Mock).mockReturnValue({
       safe: { address: { value: '' }, threshold: 0, owners: [] },
       safeAddress: '',
     })
@@ -720,7 +716,7 @@ describe('useSpaceSafeSelectorItems', () => {
   // ── wallet is null ──
 
   it('does not crash when useWallet returns null', () => {
-    ;(useWallet as jest.Mock).mockReturnValue(null)
+    ;(useWallet as Mock).mockReturnValue(null)
 
     const { result } = renderHook(() => useSpaceSafeSelectorItems())
     expect(result.current.items).toHaveLength(1)
@@ -754,7 +750,7 @@ describe('useSpaceSafeSelectorItems', () => {
         { address: { value: '0xSafe2' }, chainId: '137', fiatTotal: '200', threshold: 1, owners: [{ value: '0xO' }] },
       ],
     })
-    ;(useSafeAddressFromUrl as jest.Mock).mockReturnValue('0xSafe2')
+    ;(useSafeAddressFromUrl as Mock).mockReturnValue('0xSafe2')
 
     const { result } = renderHook(() => useSpaceSafeSelectorItems())
     expect(result.current.items[0].id).toBe('137:0xSafe2')
@@ -764,7 +760,7 @@ describe('useSpaceSafeSelectorItems', () => {
   // ── undeployed (counterfactual) status on single-chain safes ──
 
   const mockUndeployedSafes = (undeployedSafes: Record<string, Record<string, { status: { status: string } }>>) => {
-    ;(useAppSelector as jest.Mock).mockImplementation((selector: unknown) =>
+    ;(useAppSelector as Mock).mockImplementation((selector: unknown) =>
       selector === selectUndeployedSafes ? undeployedSafes : 'usd',
     )
   }

@@ -14,7 +14,7 @@ describe('LazyTooltip', () => {
 
     await user.hover(screen.getByRole('group', { name: 'Alice' }))
     await user.unhover(screen.getByRole('group', { name: 'Alice' }))
-    await act(() => jest.advanceTimersByTimeAsync(1000))
+    await act(() => vi.advanceTimersByTimeAsync(1000))
 
     expect(screen.queryByText('Full address')).not.toBeInTheDocument()
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
@@ -29,7 +29,7 @@ describe('LazyTooltip', () => {
     expect(await screen.findByText('Full address')).toBeInTheDocument()
 
     await user.unhover(screen.getByRole('group', { name: 'Alice' }))
-    await act(() => jest.advanceTimersByTimeAsync(1000))
+    await act(() => vi.advanceTimersByTimeAsync(1000))
     expect(screen.queryByText('Full address')).not.toBeInTheDocument()
   })
 

@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import type { TransactionInfo } from '@safe-global/store/gateway/types'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
@@ -17,29 +18,27 @@ import * as useChains from '@/hooks/useChains'
 import SpaceQueueRow, { Counterparty } from './SpaceQueueRow'
 import { createActiveStore, createHighlightStore, QueueNavigationContext } from './SpaceQueueTable/queueNavigation'
 
-jest.mock('@/services/analytics', () =>
+vi.mock('@/services/analytics', async () =>
   (
-    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+    (await vi.importActual('@safe-global/test/mocks/analytics')) as { createAnalyticsMock: () => object }
   ).createAnalyticsMock(),
 )
-const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
+const mockTrackEvent = trackEvent as MockedFunction<typeof trackEvent>
 
-jest.mock('@/components/transactions/TxSummary/QueueActions', () => ({
-  __esModule: true,
+vi.mock('@/components/transactions/TxSummary/QueueActions', () => ({
   default: ({ tx }: { tx: SpaceTransactionQueuedItem['transaction'] }) => (
     <button>{tx.txStatus === 'AWAITING_EXECUTION' ? 'Execute' : 'Sign'}</button>
   ),
 }))
-jest.mock('./RowActionsMenu', () => ({ __esModule: true, default: () => <button>More</button> }))
-jest.mock('./SignersTooltip', () => ({
-  __esModule: true,
+vi.mock('./RowActionsMenu', () => ({ default: () => <button>More</button> }))
+vi.mock('./SignersTooltip', () => ({
   default: ({ submitted, required }: { submitted: number; required: number }) => (
     <span data-testid="signature-gauge">
       {submitted}/{required}
     </span>
   ),
 }))
-jest.mock('./QueueRowSafeTag', () => ({ __esModule: true, default: () => <span data-testid="queue-safe-tag" /> }))
+vi.mock('./QueueRowSafeTag', () => ({ default: () => <span data-testid="queue-safe-tag" /> }))
 
 const party = () => ({ value: checksumAddress(faker.finance.ethereumAddress()), name: faker.person.fullName() })
 
@@ -252,14 +251,12 @@ describe('SpaceQueueRow', () => {
 
   describe('opening the drawer', () => {
     const renderOpenable = (activeId?: string) => {
-      const openTx = jest.fn()
+      const openTx = vi.fn()
       const active = createActiveStore()
       const row = item(7)
       active.set(activeId === 'self' ? row.transaction.id : activeId)
       const result = renderWithUserEvent(
-        <QueueNavigationContext.Provider
-          value={{ goTo: jest.fn(), highlights: createHighlightStore(), openTx, active }}
-        >
+        <QueueNavigationContext.Provider value={{ goTo: vi.fn(), highlights: createHighlightStore(), openTx, active }}>
           <Table>
             <TableBody>
               <SpaceQueueRow item={row} chainId="1" status="sign" safeAddress={safeAddress} />
@@ -330,12 +327,12 @@ describe('SpaceQueueRow', () => {
     const cellsOf = () => within(screen.getByTestId('space-queue-row')).getAllByRole('cell')
 
     beforeEach(() => {
-      jest
-        .spyOn(useChains, 'useHasFeature')
-        .mockImplementation((feature) => [FEATURES.TX_NOTES, FEATURES.WORKSPACE_NOTES].includes(feature))
+      vi.spyOn(useChains, 'useHasFeature').mockImplementation((feature) =>
+        [FEATURES.TX_NOTES, FEATURES.WORKSPACE_NOTES].includes(feature),
+      )
     })
 
-    afterEach(() => jest.restoreAllMocks())
+    afterEach(() => vi.restoreAllMocks())
 
     it('sits in Details when there is no Note column', async () => {
       renderRow({ note, noteDisplay: 'inline' })

@@ -9,10 +9,10 @@ import { useTWAPFallbackHandlerAddress } from '@/features/swap/public/hooks/useI
 import { TWAP_FALLBACK_HANDLER } from '@/features/swap/public/utils'
 import { useSetsUntrustedFallbackHandler } from './UntrustedFallbackHandlerTxAlert'
 
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/features/swap/public/hooks/useIsTWAPFallbackHandler', () => ({
-  ...jest.requireActual('@/features/swap/public/hooks/useIsTWAPFallbackHandler'),
-  useTWAPFallbackHandlerAddress: jest.fn(),
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/features/swap/public/hooks/useIsTWAPFallbackHandler', async () => ({
+  ...(await vi.importActual('@/features/swap/public/hooks/useIsTWAPFallbackHandler')),
+  useTWAPFallbackHandlerAddress: vi.fn(),
 }))
 
 const OFFICIAL_HANDLER = getCompatibilityFallbackHandlerDeployment({ network: '1', version: '1.4.1' })?.defaultAddress!
@@ -28,7 +28,7 @@ const batchSetting = (handler: string) =>
 describe('useSetsUntrustedFallbackHandler', () => {
   beforeEach(() => {
     mockSafeInfo({ chainId: '1' })
-    jest.mocked(useTWAPFallbackHandlerAddress).mockReturnValue(TWAP_FALLBACK_HANDLER)
+    vi.mocked(useTWAPFallbackHandlerAddress).mockReturnValue(TWAP_FALLBACK_HANDLER)
   })
 
   it('returns true when a single call sets an unofficial fallback handler', () => {

@@ -48,7 +48,7 @@ const tokenIcon = (symbol: string) => screen.getByTitle(symbol)
 
 describe('TransferTx', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('shows an ERC-20 amount with its logo and the placeholder as fallback', () => {
@@ -80,7 +80,7 @@ describe('TransferTx', () => {
     const chain = chainBuilder()
       .with({ nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18, logoUri: faker.image.url() } })
       .build()
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(chain)
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(chain)
 
     render(<TransferTx info={incoming({ type: 'NATIVE_COIN', value: '18000000000000000' })} />)
 

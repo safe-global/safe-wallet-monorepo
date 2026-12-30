@@ -1,3 +1,4 @@
+import type * as SecurityServicesModule from '@/features/security/public/services/securityServices'
 import type { ReactNode } from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
 import SecuritySafesTable from '../components/SecuritySafesTable/SecuritySafesTable'
@@ -10,7 +11,7 @@ const scanKey = (address: string, chainId: string) => `${address.toLowerCase()}:
 
 // ─── mocks ────────────────────────────────────────────────────────────────────
 
-jest.mock('next/link', () => {
+vi.mock('next/link', () => {
   type Href = string | { pathname: string; query: Record<string, string> }
   const MockLink = ({ children, href, ...rest }: { children: ReactNode; href: Href } & Record<string, unknown>) => (
     <a href={typeof href === 'string' ? href : `${href.pathname}?${new URLSearchParams(href.query)}`} {...rest}>
@@ -18,31 +19,30 @@ jest.mock('next/link', () => {
     </a>
   )
   MockLink.displayName = 'MockLink'
-  return { __esModule: true, default: MockLink }
+  return { default: MockLink }
 })
 
-jest.mock('@/components/common/ChainIndicator', () => {
+vi.mock('@/components/common/ChainIndicator', () => {
   const MockCI = ({ chainId }: { chainId: string }) => <span data-testid={`chain-${chainId}`} />
   MockCI.displayName = 'MockChainIndicator'
-  return { __esModule: true, default: MockCI }
+  return { default: MockCI }
 })
 
-jest.mock('@/components/common/NetworkLogosList', () => ({
-  __esModule: true,
+vi.mock('@/components/common/NetworkLogosList', () => ({
   default: ({ networks }: { networks: { chainId: string }[] }) => (
     <span data-testid="network-logos">{networks.length}</span>
   ),
 }))
 
-jest.mock('@safe-global/views/components/common/Identicon', () => {
+vi.mock('@safe-global/views/components/common/Identicon', () => {
   const MockId = ({ address }: { address: string }) => <span data-testid={`identicon-${address.slice(0, 6)}`} />
   MockId.displayName = 'MockIdenticon'
-  return { __esModule: true, default: MockId }
+  return { default: MockId }
 })
 
 // Mock only the query hook, not the entire gateway module (avoids breaking Redux store bootstrap)
-jest.mock('@safe-global/store/gateway', () => ({
-  ...jest.requireActual('@safe-global/store/gateway'),
+vi.mock('@safe-global/store/gateway', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway')),
   useGetChainsConfigV2Query: () => ({
     data: {
       ids: ['1', '137'],
@@ -54,18 +54,22 @@ jest.mock('@safe-global/store/gateway', () => ({
   }),
 }))
 
-jest.mock('@/store/api/gateway', () => ({
+vi.mock('@/store/api/gateway', () => ({
   useGetMultipleSafeOverviewsQuery: () => ({ data: [] }),
 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppSelector: () => 'usd',
 }))
 
-jest.mock('@/features/security/public/hooks/useSecurityServices', () => ({
-  useSecurityServices: () =>
-    jest.requireActual('@/features/security/public/services/securityServices').securityServices,
-}))
+vi.mock('@/features/security/public/hooks/useSecurityServices', async () => {
+  const actualSecurityServices = await vi.importActual<typeof SecurityServicesModule>(
+    '@/features/security/public/services/securityServices',
+  )
+  return {
+    useSecurityServices: () => actualSecurityServices.securityServices,
+  }
+})
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -125,7 +129,7 @@ type Props = React.ComponentProps<typeof SecuritySafesTable>
 const renderTable = (overrides: Partial<Props> = {}) => {
   const defaults: Props = {
     safes: [singleSafe],
-    onViewReport: jest.fn(),
+    onViewReport: vi.fn(),
     selectedSafe: null,
     scanResults: buildScanResults([{ address: singleSafe.address, chainId: singleSafe.chainId }]),
     balanceMap: {},
@@ -148,9 +152,9 @@ describe('SecuritySafesTable', () => {
   })
 
   it('copying the address does not trigger the row click', () => {
-    const writeText = jest.fn()
+    const writeText = vi.fn()
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
-    const onViewReport = jest.fn()
+    const onViewReport = vi.fn()
     renderTable({ onViewReport })
 
     fireEvent.click(screen.getByRole('button', { name: 'Copy address' }))
@@ -160,14 +164,14 @@ describe('SecuritySafesTable', () => {
   })
 
   it('calls onViewReport when a deployed row is clicked', () => {
-    const onViewReport = jest.fn()
+    const onViewReport = vi.fn()
     renderTable({ onViewReport })
     fireEvent.click(screen.getByText('My Vault').closest('[data-testid="security-safe-row"]')!)
     expect(onViewReport).toHaveBeenCalledWith(singleSafe.address, singleSafe.chainId)
   })
 
   it('does not fire onViewReport for an undeployed safe', () => {
-    const onViewReport = jest.fn()
+    const onViewReport = vi.fn()
     const undeployed: SpaceSafeEntry = {
       ...singleSafe,
       chainEntries: [{ chainId: '1', isDeployed: false }],
@@ -257,7 +261,7 @@ describe('SecuritySafesTable', () => {
     })
 
     it('does not open the side card when the Update link is clicked', () => {
-      const onViewReport = jest.fn()
+      const onViewReport = vi.fn()
       renderTable({
         onViewReport,
         scanResults: buildScanResults([{ address: singleSafe.address, chainId: '1' }], {
@@ -336,7 +340,7 @@ describe('SecuritySafesTable', () => {
     })
 
     it('reveals per-chain child rows when the parent is expanded', () => {
-      const onViewReport = jest.fn()
+      const onViewReport = vi.fn()
       renderTable({ safes: [multiSafe], scanResults, onViewReport })
       // Expand the multichain row — click the parent (first match)
       const parentRow = screen.getAllByText('Multi Safe')[0].closest('[data-testid="security-safe-row"]')!

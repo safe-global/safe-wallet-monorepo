@@ -9,9 +9,9 @@ import type { CurrentPlan, PlanSummary } from '@safe-global/views/features/space
 import { trackEvent } from '@/services/analytics'
 import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
 const offer = (planName: string, paymentLinkId: string, price: number, billingCycle: 'month' | 'year') => ({
@@ -70,7 +70,7 @@ describe('Plans', () => {
     [{ used: 6, quota: 10 }, 4],
     [{ used: 12, quota: 10 }, 0],
     [{ used: 3, quota: null }, null],
-  ])('_remaining(%p) → %p', (meter, expected) => {
+  ])('_remaining(%o) → %o', (meter, expected) => {
     expect(_remaining(meter)).toBe(expected)
   })
 
@@ -90,13 +90,13 @@ describe('Plans', () => {
       { ...trialing(14), daysLeft: null },
       { label: 'Free access', variant: 'brand' },
     ],
-  ])('derives the plan badge for %p', (plan, badge) => {
+  ])('derives the plan badge for %o', (plan, badge) => {
     expect(getCurrentBadge(plan)).toEqual(badge)
   })
 
   it('renders a trial with the countdown, the current plan card asking for billing details and Starter on offer', () => {
-    const onManage = jest.fn()
-    const onSubscribe = jest.fn()
+    const onManage = vi.fn()
+    const onSubscribe = vi.fn()
     render(
       <Plans
         plan={trialing(14)}
@@ -137,8 +137,8 @@ describe('Plans', () => {
         plan={{ ...trialing(7), hasPaymentMethod: true }}
         {...meters}
         tiers={buildPlanTiers([STARTER], { subscription: subscription('Business', 499), seatsQuota: 20 })}
-        onManage={jest.fn()}
-        onSubscribe={jest.fn()}
+        onManage={vi.fn()}
+        onSubscribe={vi.fn()}
         currentPlan={current('Business', 499, true, true)}
       />,
     )
@@ -193,7 +193,7 @@ describe('Plans', () => {
   })
 
   it('renders a paid plan with Manage plan in the header and Upgrade to Business on offer', () => {
-    const onManage = jest.fn()
+    const onManage = vi.fn()
     render(
       <Plans
         plan={{ ...active, name: 'Starter' }}
@@ -201,7 +201,7 @@ describe('Plans', () => {
         canManage
         tiers={buildPlanTiers([BUSINESS], { subscription: subscription('Starter', 149), seatsQuota: 2 })}
         onManage={onManage}
-        onSubscribe={jest.fn()}
+        onSubscribe={vi.fn()}
         currentPlan={current('Starter', 149, false)}
       />,
     )
@@ -220,8 +220,8 @@ describe('Plans', () => {
         plan={{ ...active, name: 'Starter' }}
         {...meters}
         tiers={buildPlanTiers([BUSINESS], { subscription: subscription('Starter', 149), seatsQuota: 2 })}
-        onManage={jest.fn()}
-        onSubscribe={jest.fn()}
+        onManage={vi.fn()}
+        onSubscribe={vi.fn()}
         currentPlan={current('Starter', 149, false)}
         readOnly
       />,
@@ -242,8 +242,8 @@ describe('Plans', () => {
         plan={{ ...active, name: 'Starter' }}
         {...meters}
         tiers={buildPlanTiers([BUSINESS], { subscription: subscription('Starter', 149), seatsQuota: 2 })}
-        onManage={jest.fn()}
-        onSubscribe={jest.fn()}
+        onManage={vi.fn()}
+        onSubscribe={vi.fn()}
         currentPlan={current('Starter', 149, false)}
       />,
     )
@@ -427,7 +427,7 @@ describe('Plans', () => {
   })
 
   it('shows the locked state and sells an offered plan when the Workspace has none', () => {
-    const onSubscribe = jest.fn()
+    const onSubscribe = vi.fn()
     render(
       <Plans
         plan={null}
@@ -454,14 +454,14 @@ describe('Plans', () => {
   it.each([
     [1, 'Active until Dec 6, 2026 · 1 day left'],
     [null, 'Active until Dec 6, 2026.'],
-  ])('words a trial with a card and %p days left as "%s"', (daysLeft, text) => {
+  ])('words a trial with a card and %o days left as "%s"', (daysLeft, text) => {
     render(<PlanStatusCard plan={{ ...trialing(7), daysLeft, hasPaymentMethod: true }} {...meters} />)
 
     expect(screen.getByText(text)).toBeInTheDocument()
   })
 
   it('offers the yearly saving on a monthly card and states it on the yearly one', () => {
-    render(<Plans plan={null} {...meters} tiers={buildPlanTiers([STARTER])} onSubscribe={jest.fn()} />)
+    render(<Plans plan={null} {...meters} tiers={buildPlanTiers([STARTER])} onSubscribe={vi.fn()} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Save €180 (10.1%) with yearly' }))
 
@@ -470,7 +470,7 @@ describe('Plans', () => {
   })
 
   describe('tracking', () => {
-    beforeEach(() => jest.clearAllMocks())
+    beforeEach(() => vi.clearAllMocks())
 
     it.each([
       ['Add payment method', current('Business', 499, true), 'add_payment_method', 'business', true],
@@ -481,8 +481,8 @@ describe('Plans', () => {
           plan={trialing(14)}
           {...meters}
           tiers={buildPlanTiers([STARTER], { subscription: subscription('Business', 499), seatsQuota: 20 })}
-          onManage={jest.fn()}
-          onSubscribe={jest.fn()}
+          onManage={vi.fn()}
+          onSubscribe={vi.fn()}
           currentPlan={currentPlan}
         />,
       )
@@ -503,7 +503,7 @@ describe('Plans', () => {
     ['the plan card', 'current-plan-card', 'talk_to_sales'],
     ['the sales prompt', 'plans-sales-prompt', 'sales_prompt'],
   ])('counts Talk to sales on %s as a Plans click', (_, testId, label) => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     render(
       <Plans
         plan={trialing(14)}
@@ -521,7 +521,7 @@ describe('Plans', () => {
   })
 
   it('expands and counts the compare table from the catalog link', () => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     render(<Plans plan={null} {...meters} tiers={buildPlanTiers([STARTER])} />)
 
     fireEvent.click(screen.getByRole('link', { name: 'Compare all features' }))
@@ -534,7 +534,7 @@ describe('Plans', () => {
   })
 
   it('keeps the Stripe portal reachable for a lapsed subscription', () => {
-    render(<Plans plan={null} {...meters} tiers={buildPlanTiers([STARTER])} canManage onManage={jest.fn()} />)
+    render(<Plans plan={null} {...meters} tiers={buildPlanTiers([STARTER])} canManage onManage={vi.fn()} />)
 
     expect(screen.getByRole('button', { name: 'Manage plan' })).toBeInTheDocument()
   })

@@ -26,7 +26,7 @@ Use a component's variant/size prop before a one-off `className`. When a pattern
 
 ## Feature Architecture Import Rules
 
-Each feature's `public/` folder is its only entry point. Import the one file you need, for example `@/features/recovery/public/components/RecoveryList`; `public/` uses the private folder names (`components/`, `hooks/`, `store/`, `services/`, `utils/`); inside a feature, use relative imports. No `index.ts` under `public/`, and no value re-exports (`export … from`) in `src/features`: a re-export makes every importer depend on every re-exported file, which ties features into one import cycle and makes `jest --findRelatedTests` select most of the suite.
+Each feature's `public/` folder is its only entry point. Import the one file you need, for example `@/features/recovery/public/components/RecoveryList`; `public/` uses the private folder names (`components/`, `hooks/`, `store/`, `services/`, `utils/`); inside a feature, use relative imports. No `index.ts` under `public/`, and no value re-exports (`export … from`) in `src/features`: a re-export makes every importer depend on every re-exported file, which ties features into one import cycle and makes `vitest related` select most of the suite.
 
 - **Public components** are gated and lazy: `gatedDynamic(FEATURES.X, () => import('../../components/Y'))` from `@/utils/gatedDynamic`. Consumers do not check the flag. A component that must render with the current chain's flag off uses `dynamic()` with a one-line reason.
 - **Public hooks** run on every chain, so make one public only for a cheap value. If it reads its feature's flag, it returns a neutral value (`false`, `[]`, `undefined`) when the flag is off and has a flag-off test. It loads heavy libraries inside its async step.
@@ -38,7 +38,7 @@ ESLint enforces the `public/` boundary for every feature (`config/eslint/feature
 Before writing or changing any test, read [docs/ai/testing-conventions.md](../../docs/ai/testing-conventions.md) (cross-cutting) and [docs/TESTING.md](docs/TESTING.md) (web). Two traps it covers: `window.location` is non-configurable in jsdom, and every test runs on a fake clock with a fixed start.
 
 - **E2E:** E2E tests are Playwright — `e2e/` ([e2e/AGENTS.md](e2e/AGENTS.md); canonical rules in [e2e/docs/README.md](e2e/docs/README.md); answer the 4 questions in [e2e/docs/AI_TEST_OUTPUT_FORMAT.md](e2e/docs/AI_TEST_OUTPUT_FORMAT.md) before writing any test).
-- **Write each test at the lowest level that can show the behaviour.** Playwright only for what needs a real browser or several real services together; everything else goes in Jest. A Playwright test does not make up for missing unit and component tests. Levels, examples and when to mock: [docs/TESTING.md](docs/TESTING.md#choose-the-test-level).
+- **Write each test at the lowest level that can show the behaviour.** Playwright only for what needs a real browser or several real services together; everything else goes in Vitest. A Playwright test does not make up for missing unit and component tests. Levels, examples and when to mock: [docs/TESTING.md](docs/TESTING.md#choose-the-test-level).
 
 ## Storybook
 

@@ -8,16 +8,17 @@ import { spaceBuilder } from '@/tests/builders/space'
 import { SPACE_NAME_MAX_LENGTH } from '@safe-global/utils/validation/names'
 const MOCK_SPACE_UUID = '11111111-1111-1111-1111-111111111111'
 
-const mockUnwrap = jest.fn()
-const mockUpdateSpace = jest.fn(() => ({ unwrap: mockUnwrap }))
-const mockUseIsAdmin = jest.fn()
+const mockUnwrap = vi.fn()
+const mockUpdateSpace = vi.fn(() => ({ unwrap: mockUnwrap }))
+const mockUseIsAdmin = vi.fn()
 
-jest.mock('../../../public/hooks/useSpaceMembers', () => ({
-  useIsAdmin: jest.fn(() => mockUseIsAdmin()),
+vi.mock('../../../public/hooks/useSpaceMembers', () => ({
+  useIsAdmin: vi.fn(() => mockUseIsAdmin()),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
-  useSpacesUpdateV1Mutation: jest.fn(() => [mockUpdateSpace]),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
+  useSpacesUpdateV1Mutation: vi.fn(() => [mockUpdateSpace]),
 }))
 
 // Helper to render with a specific store instance for notification assertions
@@ -56,7 +57,7 @@ describe('UpdateSpaceForm', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUnwrap.mockReset()
     mockUseIsAdmin.mockReset()
   })
@@ -163,7 +164,7 @@ describe('UpdateSpaceForm', () => {
 
   it('should call onClose after a successful update', async () => {
     mockUnwrap.mockResolvedValue({})
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     setupForm(mockSpace, true, onClose)
 
     await changeSpaceNameAndAwaitValid('New Space Name')
@@ -178,7 +179,7 @@ describe('UpdateSpaceForm', () => {
 
   it('should not call onClose when the update fails', async () => {
     mockUnwrap.mockRejectedValue({ status: 422, data: { message: 'Name contains invalid characters' } })
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     setupForm(mockSpace, true, onClose)
 
     await changeSpaceNameAndAwaitValid('New Space Name')

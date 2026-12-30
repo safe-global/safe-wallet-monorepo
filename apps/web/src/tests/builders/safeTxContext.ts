@@ -3,14 +3,14 @@ import { Builder, type IBuilder } from '../Builder'
 
 export const safeTxContextBuilder = (): IBuilder<SafeTxContextParams> =>
   Builder.new<SafeTxContextParams>().with({
-    setSafeTx: jest.fn(),
-    setSafeMessage: jest.fn(),
-    setSafeMessageHash: jest.fn(),
-    setSafeTxError: jest.fn(),
-    setNonce: jest.fn(),
-    setNonceNeeded: jest.fn(),
-    setSafeTxGas: jest.fn(),
-    setTxOrigin: jest.fn(),
+    setSafeTx: vi.fn(),
+    setSafeMessage: vi.fn(),
+    setSafeMessageHash: vi.fn(),
+    setSafeTxError: vi.fn(),
+    setNonce: vi.fn(),
+    setNonceNeeded: vi.fn(),
+    setSafeTxGas: vi.fn(),
+    setTxOrigin: vi.fn(),
     isReadOnly: false,
-    setFeeGasToken: jest.fn(),
+    setFeeGasToken: vi.fn(),
   })

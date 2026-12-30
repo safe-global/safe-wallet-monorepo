@@ -9,13 +9,13 @@ import { FEATURES } from '@safe-global/utils/utils/chains'
 
 describe('SettingsHeader', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   describe('A safe is open', () => {
     beforeEach(() => {
-      jest.resetAllMocks()
-      jest.spyOn(safeAddress, 'default').mockReturnValue(faker.finance.ethereumAddress())
+      vi.resetAllMocks()
+      vi.spyOn(safeAddress, 'default').mockReturnValue(faker.finance.ethereumAddress())
     })
 
     it('displays safe specific preferences if on a safe', () => {
@@ -41,8 +41,8 @@ describe('SettingsHeader', () => {
 
   describe('No safe is open', () => {
     beforeEach(() => {
-      jest.resetAllMocks()
-      jest.spyOn(safeAddress, 'default').mockReturnValue('')
+      vi.resetAllMocks()
+      vi.spyOn(safeAddress, 'default').mockReturnValue('')
     })
 
     it('displays general preferences if no safe is open', () => {

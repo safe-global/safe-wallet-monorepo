@@ -12,8 +12,8 @@ describe('useTxDetails hook', () => {
   const txId = faker.string.hexadecimal({ length: 66, prefix: '0x' })
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(useChainId, 'default').mockReturnValue(chainId)
+    vi.clearAllMocks()
+    vi.spyOn(useChainId, 'default').mockReturnValue(chainId)
   })
 
   it('should fetch transaction details successfully', async () => {
@@ -80,7 +80,7 @@ describe('useTxDetails hook', () => {
   })
 
   it('should skip query when chainId is not available', () => {
-    jest.spyOn(useChainId, 'default').mockReturnValue('')
+    vi.spyOn(useChainId, 'default').mockReturnValue('')
 
     const { result } = renderHook(() => useTxDetails(txId))
 

@@ -22,29 +22,27 @@ import { PARENT_SAFE_WALLET_COPY } from '@safe-global/views/features/spaces/comp
 import { ADDRESS_ERROR_DEBOUNCE_MS } from '@/components/common/AddressInput'
 import ProposerRoleForm, { type ProposerRoleFormProps } from '../ProposerRoleForm'
 
-jest.mock('@/components/common/ChainIndicator', () => {
+vi.mock('@/components/common/ChainIndicator', () => {
   const Mock = ({ chainId }: { chainId: string }) => <img data-testid="chain-logo-img" alt={`chain-${chainId}`} />
   Mock.displayName = 'ChainIndicator'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
 
 // No wallet or scoped Safe here; the wallet gate is CheckWallet's own concern.
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWallet', () => ({
   default: ({ children }: { children: (ok: boolean) => ReactNode }) => <>{children(true)}</>,
 }))
 
 const NO_WORKSPACE_CONTACTS: SpaceAddressBookItemDto[] = []
 
-jest.mock('../../../../public/hooks/useGetSpaceAddressBook', () => ({
-  ...jest.requireActual('../../../../public/hooks/useGetSpaceAddressBook'),
-  __esModule: true,
-  default: jest.fn(() => NO_WORKSPACE_CONTACTS),
+vi.mock('../../../../public/hooks/useGetSpaceAddressBook', async () => ({
+  ...(await vi.importActual('../../../../public/hooks/useGetSpaceAddressBook')),
+  default: vi.fn(() => NO_WORKSPACE_CONTACTS),
 }))
 
-jest.mock('../../../../public/hooks/useSpaceMembers', () => ({
-  ...jest.requireActual('../../../../public/hooks/useSpaceMembers'),
-  useIsAdmin: jest.fn(() => false),
+vi.mock('../../../../public/hooks/useSpaceMembers', async () => ({
+  ...(await vi.importActual('../../../../public/hooks/useSpaceMembers')),
+  useIsAdmin: vi.fn(() => false),
 }))
 
 const CHAIN_ID = '1'
@@ -69,18 +67,18 @@ const eligible = {
   isError: false,
   hasWallet: true,
   signersOnly: true,
-  refetch: jest.fn(),
+  refetch: vi.fn(),
 }
 
 const renderForm = (props: Partial<ProposerRoleFormProps> = {}, addressBook = {}) =>
   renderWithUserEvent(
-    <ProposerRoleForm onSubmit={jest.fn()} safeAccounts={eligible} onSafeAccountChange={jest.fn()} {...props} />,
+    <ProposerRoleForm onSubmit={vi.fn()} safeAccounts={eligible} onSafeAccountChange={vi.fn()} {...props} />,
     { initialReduxState: { addressBook } },
   )
 
 const renderFormOnFakeClock = (props: Partial<ProposerRoleFormProps>) =>
   renderOnFakeClock(
-    <ProposerRoleForm onSubmit={jest.fn()} safeAccounts={eligible} onSafeAccountChange={jest.fn()} {...props} />,
+    <ProposerRoleForm onSubmit={vi.fn()} safeAccounts={eligible} onSafeAccountChange={vi.fn()} {...props} />,
   )
 
 const submitButton = () => screen.getByRole('button', { name: 'Submit' })
@@ -182,14 +180,14 @@ describe('ProposerRoleForm', () => {
     })
 
     it('closes the flow and pushes the settings route itself when the link is clicked', async () => {
-      const onNavigate = jest.fn()
-      const push = jest.fn().mockResolvedValue(true)
+      const onNavigate = vi.fn()
+      const push = vi.fn().mockResolvedValue(true)
       const settingsHref = { pathname: '/settings/setup', query: { safe: `eth:${SAFE}` } }
       const { user } = renderWithUserEvent(
         <ProposerRoleForm
-          onSubmit={jest.fn()}
+          onSubmit={vi.fn()}
           safeAccounts={eligible}
-          onSafeAccountChange={jest.fn()}
+          onSafeAccountChange={vi.fn()}
           safeAccount={treasury.id}
           parentSafeWallet={{
             ...PARENT_SAFE_WALLET_COPY,
@@ -210,7 +208,7 @@ describe('ProposerRoleForm', () => {
     })
 
     it('keeps the settings link mousedown from the document-level navigation guard', () => {
-      const guard = jest.fn()
+      const guard = vi.fn()
       document.addEventListener('mousedown', guard)
       renderForm({
         safeAccount: treasury.id,
@@ -232,7 +230,7 @@ describe('ProposerRoleForm', () => {
     })
 
     it('runs the proposer rule on the typed address and blocks submit on its message', async () => {
-      const validateProposer = jest.fn().mockResolvedValue('Cannot add a signer of this Safe account as proposer')
+      const validateProposer = vi.fn().mockResolvedValue('Cannot add a signer of this Safe account as proposer')
       const { user } = renderFormOnFakeClock({ safeAccount: treasury.id, validateProposer })
 
       await user.type(screen.getByRole('combobox', { name: 'Proposer' }), PROPOSER)
@@ -244,7 +242,7 @@ describe('ProposerRoleForm', () => {
     })
 
     it('re-validates the proposer when the Safe account changes', async () => {
-      const validateProposer = jest.fn().mockResolvedValue(undefined)
+      const validateProposer = vi.fn().mockResolvedValue(undefined)
       const { user, rerender } = renderForm({ safeAccount: treasury.id, validateProposer })
 
       await user.type(screen.getByRole('combobox', { name: 'Proposer' }), PROPOSER)
@@ -253,9 +251,9 @@ describe('ProposerRoleForm', () => {
 
       rerender(
         <ProposerRoleForm
-          onSubmit={jest.fn()}
+          onSubmit={vi.fn()}
           safeAccounts={eligible}
-          onSafeAccountChange={jest.fn()}
+          onSafeAccountChange={vi.fn()}
           safeAccount="137:0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB"
           validateProposer={validateProposer}
         />,
@@ -265,8 +263,8 @@ describe('ProposerRoleForm', () => {
     })
 
     it('re-validates the proposer when the rule itself changes, e.g. once the Safe has loaded', async () => {
-      const loading = jest.fn().mockResolvedValue('Loading the Safe account details, please wait')
-      const loaded = jest.fn().mockResolvedValue(undefined)
+      const loading = vi.fn().mockResolvedValue('Loading the Safe account details, please wait')
+      const loaded = vi.fn().mockResolvedValue(undefined)
       const { user, rerender } = renderFormOnFakeClock({ safeAccount: treasury.id, validateProposer: loading })
 
       await user.type(screen.getByRole('combobox', { name: 'Proposer' }), PROPOSER)
@@ -276,9 +274,9 @@ describe('ProposerRoleForm', () => {
 
       rerender(
         <ProposerRoleForm
-          onSubmit={jest.fn()}
+          onSubmit={vi.fn()}
           safeAccounts={eligible}
-          onSafeAccountChange={jest.fn()}
+          onSafeAccountChange={vi.fn()}
           safeAccount={treasury.id}
           validateProposer={loaded}
         />,
@@ -290,7 +288,7 @@ describe('ProposerRoleForm', () => {
     })
 
     it('re-validates a prefilled proposer when the Safe account changes', async () => {
-      const validateProposer = jest.fn().mockResolvedValue(undefined)
+      const validateProposer = vi.fn().mockResolvedValue(undefined)
       const { rerender } = renderForm({
         safeAccount: treasury.id,
         defaultValues: { proposer: PROPOSER },
@@ -302,9 +300,9 @@ describe('ProposerRoleForm', () => {
 
       rerender(
         <ProposerRoleForm
-          onSubmit={jest.fn()}
+          onSubmit={vi.fn()}
           safeAccounts={eligible}
-          onSafeAccountChange={jest.fn()}
+          onSafeAccountChange={vi.fn()}
           safeAccount="137:0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB"
           defaultValues={{ proposer: PROPOSER }}
           validateProposer={validateProposer}
@@ -315,7 +313,7 @@ describe('ProposerRoleForm', () => {
     })
 
     it('reports the entered values to onSubmit', async () => {
-      const onSubmit = jest.fn()
+      const onSubmit = vi.fn()
       const { user } = renderForm({
         safeAccount: treasury.id,
         defaultValues: { proposer: PROPOSER, name: 'Nicole' },
@@ -345,7 +343,7 @@ describe('ProposerRoleForm', () => {
     })
 
     it('submits without a name, which is optional', async () => {
-      const onSubmit = jest.fn()
+      const onSubmit = vi.fn()
       const { user } = renderForm({
         safeAccount: treasury.id,
         defaultValues: { proposer: PROPOSER },
@@ -377,11 +375,13 @@ describe('ProposerRoleForm', () => {
     }
     const workspaceContacts = [workspaceContact]
 
-    beforeEach(() => jest.spyOn(useChainIdHook, 'default').mockReturnValue(CHAIN_ID))
+    beforeEach(() => {
+      vi.spyOn(useChainIdHook, 'default').mockReturnValue(CHAIN_ID)
+    })
     afterEach(() => {
-      jest.restoreAllMocks()
-      jest.mocked(useIsAdmin).mockReturnValue(false)
-      jest.mocked(useGetSpaceAddressBook).mockReturnValue(NO_WORKSPACE_CONTACTS)
+      vi.restoreAllMocks()
+      vi.mocked(useIsAdmin).mockReturnValue(false)
+      vi.mocked(useGetSpaceAddressBook).mockReturnValue(NO_WORKSPACE_CONTACTS)
     })
 
     it('fills in the local address book name and lets a member change it', async () => {
@@ -394,7 +394,7 @@ describe('ProposerRoleForm', () => {
     })
 
     it('fills in the local address book name, lets an admin change it and says it goes to the Workspace', async () => {
-      jest.mocked(useIsAdmin).mockReturnValue(true)
+      vi.mocked(useIsAdmin).mockReturnValue(true)
       const { user } = renderForm({ defaultValues: { proposer: PROPOSER } }, localContact)
 
       await waitFor(() => expect(nameField()).toHaveValue('Alice'))
@@ -408,23 +408,23 @@ describe('ProposerRoleForm', () => {
       ['an admin', true],
       ['a member', false],
     ])('hides the name field from %s when the proposer is in the Workspace address book', async (_, isAdmin) => {
-      jest.mocked(useIsAdmin).mockReturnValue(isAdmin)
-      jest.mocked(useGetSpaceAddressBook).mockReturnValue(workspaceContacts)
+      vi.mocked(useIsAdmin).mockReturnValue(isAdmin)
+      vi.mocked(useGetSpaceAddressBook).mockReturnValue(workspaceContacts)
       renderForm({ defaultValues: { proposer: PROPOSER } })
 
       await waitFor(() => expect(queryNameField()).not.toBeInTheDocument())
     })
 
     it('hides the name field when the proposer is in both the Workspace and the local address book', async () => {
-      jest.mocked(useGetSpaceAddressBook).mockReturnValue(workspaceContacts)
+      vi.mocked(useGetSpaceAddressBook).mockReturnValue(workspaceContacts)
       renderForm({ defaultValues: { proposer: PROPOSER } }, localContact)
 
       await waitFor(() => expect(queryNameField()).not.toBeInTheDocument())
     })
 
     it('submits the Workspace address book name while the name field is hidden', async () => {
-      jest.mocked(useGetSpaceAddressBook).mockReturnValue(workspaceContacts)
-      const onSubmit = jest.fn()
+      vi.mocked(useGetSpaceAddressBook).mockReturnValue(workspaceContacts)
+      const onSubmit = vi.fn()
       const { user } = renderForm({ safeAccount: treasury.id, defaultValues: { proposer: PROPOSER }, onSubmit })
 
       await waitFor(() => expect(submitButton()).toBeEnabled())
@@ -437,10 +437,8 @@ describe('ProposerRoleForm', () => {
 
     it('restores the Workspace name when switching from an edited local contact to a Workspace contact with the same name', async () => {
       const otherContact = '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed'
-      jest
-        .mocked(useGetSpaceAddressBook)
-        .mockReturnValue([{ ...workspaceContact, name: 'Alice', address: otherContact }])
-      const onSubmit = jest.fn()
+      vi.mocked(useGetSpaceAddressBook).mockReturnValue([{ ...workspaceContact, name: 'Alice', address: otherContact }])
+      const onSubmit = vi.fn()
       const { user } = renderForm({ safeAccount: treasury.id, onSubmit }, localContact)
       const proposerField = () => screen.getByRole('combobox', { name: 'Proposer' })
 
@@ -470,7 +468,7 @@ describe('ProposerRoleForm', () => {
     })
 
     it('flags a local address book name the Workspace would reject so the admin can fix it', async () => {
-      jest.mocked(useIsAdmin).mockReturnValue(true)
+      vi.mocked(useIsAdmin).mockReturnValue(true)
       renderForm({ defaultValues: { proposer: PROPOSER } }, { [CHAIN_ID]: { [PROPOSER]: 'Al' } })
 
       await waitFor(() => expect(nameField()).toHaveValue('Al'))
@@ -481,10 +479,10 @@ describe('ProposerRoleForm', () => {
   describe('proposer field', () => {
     const proposerField = () => screen.getByRole('combobox', { name: 'Proposer' })
 
-    afterEach(() => jest.restoreAllMocks())
+    afterEach(() => vi.restoreAllMocks())
 
     it('does not suggest the picked Safe account as proposer', async () => {
-      jest.spyOn(useChainIdHook, 'default').mockReturnValue(CHAIN_ID)
+      vi.spyOn(useChainIdHook, 'default').mockReturnValue(CHAIN_ID)
       const { user } = renderForm(
         { safeAccount: treasury.id },
         { [CHAIN_ID]: { [SAFE]: 'Treasury', [PROPOSER]: 'Alice' } },
@@ -510,10 +508,10 @@ describe('ProposerRoleForm', () => {
       fireEvent.focus(field)
       fireEvent.blur(field)
       await act(async () => {
-        jest.advanceTimersByTime(200)
+        vi.advanceTimersByTime(200)
       })
       await act(async () => {
-        jest.advanceTimersByTime(1000)
+        vi.advanceTimersByTime(1000)
       })
 
       expect(field).not.toHaveAttribute('aria-invalid')
@@ -534,7 +532,7 @@ describe('ProposerRoleForm', () => {
     })
 
     it('reports a picked account to onSafeAccountChange', async () => {
-      const onSafeAccountChange = jest.fn()
+      const onSafeAccountChange = vi.fn()
       const { user } = renderForm({ onSafeAccountChange })
 
       await openAccountField(user)
@@ -575,7 +573,7 @@ describe('ProposerRoleForm', () => {
     })
 
     it('offers a retry when the accounts failed to load', async () => {
-      const refetch = jest.fn()
+      const refetch = vi.fn()
       const { user } = renderForm({ safeAccounts: { ...eligible, accounts: [], isError: true, refetch } })
 
       await openAccountField(user)
@@ -587,17 +585,17 @@ describe('ProposerRoleForm', () => {
 
   describe('wallet network', () => {
     beforeEach(() => {
-      jest
-        .spyOn(useChainsHook, 'useCurrentChain')
-        .mockReturnValue(chainBuilder().with({ chainId: CHAIN_ID, chainName: 'Ethereum' }).build())
+      vi.spyOn(useChainsHook, 'useCurrentChain').mockReturnValue(
+        chainBuilder().with({ chainId: CHAIN_ID, chainName: 'Ethereum' }).build(),
+      )
     })
 
     afterEach(() => {
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     it('asks to change the wallet network when the wallet is on another chain than the picked Safe', () => {
-      jest.spyOn(useIsWrongChainHook, 'default').mockReturnValue(true)
+      vi.spyOn(useIsWrongChainHook, 'default').mockReturnValue(true)
 
       renderForm({ safeAccount: treasury.id })
 
@@ -607,7 +605,7 @@ describe('ProposerRoleForm', () => {
     })
 
     it('shows no network warning when the wallet is on the picked Safe chain', () => {
-      jest.spyOn(useIsWrongChainHook, 'default').mockReturnValue(false)
+      vi.spyOn(useIsWrongChainHook, 'default').mockReturnValue(false)
 
       renderForm({ safeAccount: treasury.id })
 

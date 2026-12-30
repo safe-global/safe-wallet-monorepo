@@ -3,15 +3,14 @@ import userEvent from '@testing-library/user-event'
 import { PRIVACY_URL, TERMS_URL } from '@safe-global/utils/config/constants'
 import GetStartedCard from './index'
 
-const mockConnectWallet = jest.fn()
-jest.mock('@/components/common/ConnectWallet/useConnectWallet', () => ({
-  __esModule: true,
+const mockConnectWallet = vi.fn()
+vi.mock('@/components/common/ConnectWallet/useConnectWallet', () => ({
   default: () => mockConnectWallet,
 }))
 
 describe('GetStartedCard', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('renders the heading and both call-to-actions', () => {

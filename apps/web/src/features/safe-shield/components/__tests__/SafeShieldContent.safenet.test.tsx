@@ -1,3 +1,4 @@
+import type { MockInstance, MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { render, screen } from '@/tests/test-utils'
 import { RecipientAnalysisBuilder } from '@safe-global/utils/features/safe-shield/builders'
@@ -12,9 +13,9 @@ import * as useChainsModule from '@/hooks/useChains'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 
 // The real lazy feature chunk mounts inside the widget; only the chain read is mocked.
-jest.mock('@safe-global/utils/features/safenet-checks/hooks', () => ({
-  ...jest.requireActual('@safe-global/utils/features/safenet-checks/hooks'),
-  useSafenetCheck: jest.fn(),
+vi.mock('@safe-global/utils/features/safenet-checks/hooks', async () => ({
+  ...(await vi.importActual('@safe-global/utils/features/safenet-checks/hooks')),
+  useSafenetCheck: vi.fn(),
 }))
 
 const HASH = `0x${'ef'.repeat(32)}`
@@ -23,9 +24,9 @@ const TX_ID = `multisig_0x0000000000000000000000000000000000000123_${HASH}`
 const emptyAnalysis: [undefined, undefined, boolean] = [undefined, undefined, false]
 
 describe('SafeShieldContent Safenet section integration', () => {
-  let hasFeatureSpy: jest.SpyInstance
+  let hasFeatureSpy: MockInstance
   beforeAll(() => {
-    hasFeatureSpy = jest
+    hasFeatureSpy = vi
       .spyOn(useChainsModule, 'useHasFeature')
       .mockImplementation((feature) => feature === FEATURES.SAFENET_CHECKS)
   })
@@ -34,7 +35,7 @@ describe('SafeShieldContent Safenet section integration', () => {
   })
 
   const renderContent = (props: { hasProFeatures?: boolean; isSafePro?: boolean } = {}) => {
-    const mocked = useSafenetCheck as jest.MockedFunction<typeof useSafenetCheck>
+    const mocked = useSafenetCheck as MockedFunction<typeof useSafenetCheck>
     mocked.mockReturnValue(
       buildCheckView({
         snapshot: buildBenignSnapshot({ safeTxHash: HASH as `0x${string}` }),

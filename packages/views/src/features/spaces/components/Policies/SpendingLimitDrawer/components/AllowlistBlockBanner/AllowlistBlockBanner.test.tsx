@@ -29,7 +29,7 @@ describe('AllowlistBlockBanner', () => {
   })
 
   it('should, when View allowlist is clicked, open the allowlist', async () => {
-    const onOpenAllowlist = jest.fn()
+    const onOpenAllowlist = vi.fn()
     const { user } = renderWithUserEvent(
       <AllowlistBlockBanner blocksAll tokens={tokenSymbol()} onOpenAllowlist={onOpenAllowlist} />,
     )

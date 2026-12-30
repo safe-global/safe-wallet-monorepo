@@ -3,10 +3,9 @@ import { act, renderHook } from '@/tests/test-utils'
 import useAsync from '@safe-global/utils/hooks/useAsync'
 import { waitFor } from '@testing-library/react'
 
-// Jest tests for the useAsync hook
 describe('useAsync hook', () => {
   beforeAll(() => {
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.useFakeTimers({ shouldAdvanceTime: false })
   })
 
   it('should not set loading state to true when callback returns undefined', async () => {
@@ -68,7 +67,7 @@ describe('useAsync hook', () => {
     expect(hookResult!.current.data).toEqual('test 1')
 
     await act(async () => {
-      jest.advanceTimersByTime(10)
+      vi.advanceTimersByTime(10)
     })
 
     expect(hookResult!.current.data).toEqual('test 2')
@@ -104,7 +103,7 @@ describe('useAsync hook', () => {
     expect(hookResult!.current.data).toEqual('test 1')
 
     await act(async () => {
-      jest.advanceTimersByTime(10)
+      vi.advanceTimersByTime(10)
     })
 
     expect(hookResult!.current.data).toEqual('test 2')

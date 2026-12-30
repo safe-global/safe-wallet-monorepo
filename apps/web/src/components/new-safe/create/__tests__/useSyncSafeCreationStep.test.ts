@@ -11,16 +11,16 @@ import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 
 describe('useSyncSafeCreationStep', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should go to the first step if no wallet is connected and there is no pending safe', async () => {
-    const mockPushRoute = jest.fn()
-    jest.spyOn(wallet, 'default').mockReturnValue(null)
-    jest.spyOn(useRouter, 'useRouter').mockReturnValue({
+    const mockPushRoute = vi.fn()
+    vi.spyOn(wallet, 'default').mockReturnValue(null)
+    vi.spyOn(useRouter, 'useRouter').mockReturnValue({
       push: mockPushRoute,
     } as unknown as NextRouter)
-    const mockSetStep = jest.fn()
+    const mockSetStep = vi.fn()
 
     renderHook(() => useSyncSafeCreationStep(mockSetStep, []))
 
@@ -28,11 +28,11 @@ describe('useSyncSafeCreationStep', () => {
   })
 
   it('should go to the first step if the wrong chain is connected', async () => {
-    jest.spyOn(localStorage, 'default').mockReturnValue([{}, jest.fn()])
-    jest.spyOn(wallet, 'default').mockReturnValue({ address: '0x1' } as ConnectedWallet)
-    jest.spyOn(currentChain, 'useCurrentChain').mockReturnValue({ chainId: '100' } as Chain)
+    vi.spyOn(localStorage, 'default').mockReturnValue([{}, vi.fn()])
+    vi.spyOn(wallet, 'default').mockReturnValue({ address: '0x1' } as ConnectedWallet)
+    vi.spyOn(currentChain, 'useCurrentChain').mockReturnValue({ chainId: '100' } as Chain)
 
-    const mockSetStep = jest.fn()
+    const mockSetStep = vi.fn()
 
     renderHook(() => useSyncSafeCreationStep(mockSetStep, [{ chainId: '4' } as Chain]))
 
@@ -40,11 +40,11 @@ describe('useSyncSafeCreationStep', () => {
   })
 
   it('should not do anything if wallet is connected and there is no pending safe', async () => {
-    jest.spyOn(localStorage, 'default').mockReturnValue([undefined, jest.fn()])
-    jest.spyOn(wallet, 'default').mockReturnValue({ address: '0x1' } as ConnectedWallet)
-    jest.spyOn(useIsWrongChain, 'default').mockReturnValue(false)
+    vi.spyOn(localStorage, 'default').mockReturnValue([undefined, vi.fn()])
+    vi.spyOn(wallet, 'default').mockReturnValue({ address: '0x1' } as ConnectedWallet)
+    vi.spyOn(useIsWrongChain, 'default').mockReturnValue(false)
 
-    const mockSetStep = jest.fn()
+    const mockSetStep = vi.fn()
 
     renderHook(() => useSyncSafeCreationStep(mockSetStep, []))
 

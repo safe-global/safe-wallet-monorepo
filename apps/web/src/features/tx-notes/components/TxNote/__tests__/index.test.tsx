@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
 import type { WorkspaceNoteDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
@@ -23,12 +24,15 @@ import {
 } from '@/services/analytics/mixpanel-events'
 import TxNote from '..'
 
-jest.mock('../../../public/hooks/useWorkspaceNote', () => ({ useWorkspaceNote: jest.fn() }))
-jest.mock('@/services/exceptions', () => ({ logError: jest.fn() }))
-jest.mock('@/services/analytics', () => ({ ...jest.requireActual('@/services/analytics'), trackEvent: jest.fn() }))
+vi.mock('../../../public/hooks/useWorkspaceNote', () => ({ useWorkspaceNote: vi.fn() }))
+vi.mock('@/services/exceptions', () => ({ logError: vi.fn() }))
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
+}))
 
-const mockUseWorkspaceNote = jest.requireMock('../../../public/hooks/useWorkspaceNote').useWorkspaceNote as jest.Mock
-const mockLogError = jest.requireMock('@/services/exceptions').logError as jest.Mock
+const mockUseWorkspaceNote = (await import('../../../public/hooks/useWorkspaceNote')).useWorkspaceNote as Mock
+const mockLogError = (await import('@/services/exceptions')).logError as Mock
 
 const noteByProposer = (note: string | null, proposer: string) =>
   transactionDetailsBuilder()
@@ -55,15 +59,15 @@ const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60 * 100
 
 describe('TxNote', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     withWorkspaceNote(undefined)
-    jest.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => feature === FEATURES.WORKSPACE_NOTES)
+    vi.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => feature === FEATURES.WORKSPACE_NOTES)
   })
 
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('shows the public note as it looked before Workspace notes while they are off', () => {
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
     const note = faker.lorem.sentence()
 
     render(<TxNote txDetails={noteByProposer(note, fakerChecksummedAddress())} />)
@@ -142,7 +146,7 @@ describe('TxNote', () => {
     }
 
     it('deletes the note through the Workspace in its first 10 minutes, after confirming', async () => {
-      const onDelete = jest.fn()
+      const onDelete = vi.fn()
       const noteRef = renderOwnNote(2)
       server.use(
         http.delete(deleteUrl(noteRef), () => {

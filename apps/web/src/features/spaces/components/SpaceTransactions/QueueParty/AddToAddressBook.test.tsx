@@ -5,31 +5,30 @@ import { fireEvent, render, screen } from '@/tests/test-utils'
 import { buildSpaceAddressBookTags } from '@/tests/builders/space'
 import { AddToAddressBookProvider, useAddToAddressBook } from './AddToAddressBook'
 
-const mockIsAdmin = jest.fn(() => true)
-jest.mock('../../../public/hooks/useSpaceMembers', () => ({ useIsAdmin: () => mockIsAdmin() }))
+const mockIsAdmin = vi.fn(() => true)
+vi.mock('../../../public/hooks/useSpaceMembers', () => ({ useIsAdmin: () => mockIsAdmin() }))
 
 const settledBook = { tags: [] as unknown[], isLoading: false, isError: false, isUninitialized: false }
-const mockAddressBookState = jest.fn(() => settledBook)
-jest.mock('../../../public/hooks/useGetSpaceAddressBook', () => ({
+const mockAddressBookState = vi.fn(() => settledBook)
+vi.mock('../../../public/hooks/useGetSpaceAddressBook', () => ({
   useSpaceAddressBookState: () => mockAddressBookState(),
 }))
 
-const mockAddressBookItem = jest.fn<{ name: string } | undefined, [string, string]>(() => undefined)
-jest.mock('@/hooks/useAllAddressBooks', () => ({
+const mockAddressBookItem = vi.fn<(...args: [string, string]) => { name: string } | undefined>(() => undefined)
+vi.mock('@/hooks/useAllAddressBooks', () => ({
   useAddressBookItem: (address: string, chainId: string) => mockAddressBookItem(address, chainId),
 }))
 
-const mockHasFeature = jest.fn<boolean, [FEATURES]>(() => false)
-jest.mock('@/hooks/useChains', () => ({ useHasFeature: (feature: FEATURES) => mockHasFeature(feature) }))
+const mockHasFeature = vi.fn<(...args: [FEATURES]) => boolean>(() => false)
+vi.mock('@/hooks/useChains', () => ({ useHasFeature: (feature: FEATURES) => mockHasFeature(feature) }))
 
 type FormProps = {
   prefill?: { address: string; chainIds: string[] }
   workspaceTags?: unknown[]
   onClose?: () => void
 }
-const mockFormProps = jest.fn<void, [FormProps]>()
-jest.mock('../../SpaceAddressBook/AddContact', () => ({
-  __esModule: true,
+const mockFormProps = vi.fn<(...args: [FormProps]) => void>()
+vi.mock('../../SpaceAddressBook/AddContact', () => ({
   default: (props: FormProps) => {
     mockFormProps(props)
     return (
@@ -59,7 +58,7 @@ const action = () => screen.queryByRole('button', { name: 'Add to address book' 
 
 describe('useAddToAddressBook', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockIsAdmin.mockReturnValue(true)
     mockAddressBookState.mockReturnValue(settledBook)
     mockAddressBookItem.mockReturnValue(undefined)

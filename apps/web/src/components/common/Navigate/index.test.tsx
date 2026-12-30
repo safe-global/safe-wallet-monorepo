@@ -1,18 +1,20 @@
 import { render } from '@testing-library/react'
-import type { NextRouter } from 'next/router'
+import { useRouter } from 'next/navigation'
 
 import { Navigate } from '@/components/common/Navigate'
 
 const mockRouter = {
-  replace: jest.fn(),
-  push: jest.fn(),
-} as jest.MockedObjectDeep<NextRouter>
+  replace: vi.fn(),
+  push: vi.fn(),
+} as unknown as ReturnType<typeof useRouter>
+
+vi.mock('next/navigation', { spy: true })
 
 describe('Navigate', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
 
-    jest.spyOn(require('next/navigation'), 'useRouter').mockReturnValue(mockRouter)
+    vi.mocked(useRouter).mockReturnValue(mockRouter)
   })
 
   it('should navigate to the specified route', () => {

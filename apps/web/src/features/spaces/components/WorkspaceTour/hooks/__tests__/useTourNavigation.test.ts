@@ -2,7 +2,7 @@ import { act, renderHook } from '@/tests/test-utils'
 import type { TourStep } from '../../types'
 import { useTourNavigation } from '../useTourNavigation'
 
-jest.mock('../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: () => '1' }))
+vi.mock('../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: () => '1' }))
 
 const stepFixture = (id: string, route = '/spaces'): TourStep => ({
   id,
@@ -16,7 +16,7 @@ const stepFixture = (id: string, route = '/spaces'): TourStep => ({
 const STEPS = [stepFixture('first'), stepFixture('second'), stepFixture('third', '/spaces/address-book')]
 
 const renderNavigation = () => {
-  const push = jest.fn(() => Promise.resolve(true))
+  const push = vi.fn(() => Promise.resolve(true))
   const hook = renderHook(() => useTourNavigation(STEPS), { routerProps: { pathname: '/spaces', push } })
   return { ...hook, push }
 }

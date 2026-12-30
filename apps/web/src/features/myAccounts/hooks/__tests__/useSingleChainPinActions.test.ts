@@ -3,9 +3,9 @@ import { useSingleChainPinActions } from '../useSingleChainPinActions'
 import * as analytics from '@/services/analytics'
 import type { RootState } from '@/store'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
 const mockAddress = '0x1234567890123456789012345678901234567890'
@@ -14,7 +14,7 @@ const mockOwners = [{ value: '0xowner1' }, { value: '0xowner2' }]
 
 describe('useSingleChainPinActions', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should return handlePinClick function', () => {
@@ -50,8 +50,8 @@ describe('useSingleChainPinActions', () => {
     )
 
     const mockEvent = {
-      stopPropagation: jest.fn(),
-      preventDefault: jest.fn(),
+      stopPropagation: vi.fn(),
+      preventDefault: vi.fn(),
     } as unknown as React.MouseEvent
 
     result.current.handlePinClick(mockEvent)
@@ -90,8 +90,8 @@ describe('useSingleChainPinActions', () => {
     )
 
     const mockEvent = {
-      stopPropagation: jest.fn(),
-      preventDefault: jest.fn(),
+      stopPropagation: vi.fn(),
+      preventDefault: vi.fn(),
     } as unknown as React.MouseEvent
 
     result.current.handlePinClick(mockEvent)
@@ -117,8 +117,8 @@ describe('useSingleChainPinActions', () => {
     )
 
     const mockEvent = {
-      stopPropagation: jest.fn(),
-      preventDefault: jest.fn(),
+      stopPropagation: vi.fn(),
+      preventDefault: vi.fn(),
     } as unknown as React.MouseEvent
 
     result.current.handlePinClick(mockEvent)

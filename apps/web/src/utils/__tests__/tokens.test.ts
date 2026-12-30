@@ -7,11 +7,11 @@ import { createMockWeb3Provider } from '@safe-global/utils/tests/web3Provider'
 describe('tokens', () => {
   describe('getERC20TokenInfoOnChain', () => {
     beforeEach(() => {
-      jest.clearAllMocks()
+      vi.clearAllMocks()
     })
 
     it('should return undefined if there is no provider', async () => {
-      jest.spyOn(web3, 'getWeb3ReadOnly').mockReturnValue(undefined)
+      vi.spyOn(web3, 'getWeb3ReadOnly').mockReturnValue(undefined)
 
       const result = await getERC20TokenInfoOnChain(faker.finance.ethereumAddress())
 
@@ -97,7 +97,7 @@ describe('tokens', () => {
     })
 
     it('uses the provider it is given instead of the global one', async () => {
-      const globalSpy = jest.spyOn(web3, 'getWeb3ReadOnly').mockReturnValue(undefined)
+      const globalSpy = vi.spyOn(web3, 'getWeb3ReadOnly').mockReturnValue(undefined)
       const provider = createMockWeb3Provider(
         [
           { signature: 'decimals()', returnType: 'uint256', returnValue: '6' },

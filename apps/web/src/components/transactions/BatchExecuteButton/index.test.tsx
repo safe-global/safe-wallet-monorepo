@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import type { ReactElement } from 'react'
 import { faker } from '@faker-js/faker'
 import { delay, http, HttpResponse } from 'msw'
@@ -13,13 +14,13 @@ import { TxModalContext } from '@/components/tx-flow'
 import { ExecuteBatchFlow } from '@/components/tx-flow/flows/ExecuteBatchFlow'
 import BatchExecuteButton from '.'
 
-jest.mock('@/hooks/useTxQueue')
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/useChainId')
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/services/analytics')
+vi.mock('@/hooks/useTxQueue')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useChainId')
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/services/analytics')
 
-const mockUseTxQueue = jest.requireMock('@/hooks/useTxQueue').default as jest.Mock
+const mockUseTxQueue = (await import('@/hooks/useTxQueue')).default as Mock
 
 const SAFE_NONCE = 5
 const TX_DETAILS_URL = `${GATEWAY_URL}/v1/chains/:chainId/transactions/:txId`
@@ -78,10 +79,10 @@ const rateLimitDetailsOf = (item: TransactionQueuedItem, { once }: { once: boole
   )
 }
 
-const setTxFlow = jest.fn()
+const setTxFlow = vi.fn()
 
 const buttonInModal = () => (
-  <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+  <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
     <BatchExecuteButton />
   </TxModalContext.Provider>
 )
@@ -101,7 +102,7 @@ const unhoverButton = async (user: ReturnType<typeof renderButton>['user']) => {
 
 describe('BatchExecuteButton', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockSafeInfo({ nonce: SAFE_NONCE })
     mockChainId('11155111')
     mockWallet()
@@ -152,7 +153,7 @@ describe('BatchExecuteButton', () => {
     await waitFor(() => expect(bulkButton()).toBeEnabled())
     await user.click(bulkButton())
 
-    const flow: ReactElement<{ txs: TransactionQueuedItem[] }> = setTxFlow.mock.lastCall[0]
+    const flow: ReactElement<{ txs: TransactionQueuedItem[] }> = setTxFlow.mock.lastCall?.[0]
     expect(flow.type).toBe(ExecuteBatchFlow)
     expect(flow.props.txs).toEqual(items)
   })
@@ -267,6 +268,6 @@ describe('BatchExecuteButton', () => {
 
     await user.click(screen.getByRole('button', { name: 'Execute anyway' }))
 
-    expect(setTxFlow.mock.lastCall[0].type).toBe(ExecuteBatchFlow)
+    expect(setTxFlow.mock.lastCall?.[0].type).toBe(ExecuteBatchFlow)
   })
 })

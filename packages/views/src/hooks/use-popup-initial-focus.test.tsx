@@ -9,7 +9,7 @@ const CopyButton = () => <button type="button">Copy to clipboard</button>
 
 describe('popup initial focus', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   describe.each([
@@ -179,7 +179,7 @@ describe('popup initial focus', () => {
 
     it('focuses its first control when opened from the keyboard', async () => {
       const matches = Element.prototype.matches
-      jest.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector: string) {
+      vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector: string) {
         return selector === ':focus-visible' ? this === document.activeElement : matches.call(this, selector)
       })
       const user = userEvent.setup()
@@ -230,8 +230,8 @@ describe('popup initial focus', () => {
       )
 
     it('runs the cleanup that a callback ref returns, instead of calling it with null', async () => {
-      const cleanup = jest.fn()
-      const ref = jest.fn(() => cleanup)
+      const cleanup = vi.fn()
+      const ref = vi.fn(() => cleanup)
       const { unmount } = renderPopover(ref)
       await waitFor(() => expect(ref).toHaveBeenCalledWith(screen.getByRole('dialog')))
 
@@ -242,7 +242,7 @@ describe('popup initial focus', () => {
     })
 
     it('calls a callback ref without a cleanup with null on unmount', async () => {
-      const ref = jest.fn()
+      const ref = vi.fn()
       const { unmount } = renderPopover(ref)
       await waitFor(() => expect(ref).toHaveBeenCalledWith(screen.getByRole('dialog')))
 

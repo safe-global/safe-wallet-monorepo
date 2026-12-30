@@ -9,7 +9,7 @@ describe('SignerSelector', () => {
   const address3 = checksumAddress(faker.finance.ethereumAddress())
 
   it('should render a select with the provided options', () => {
-    const result = render(<SignerSelector options={[address1, address2]} value={address1} onChange={jest.fn()} />)
+    const result = render(<SignerSelector options={[address1, address2]} value={address1} onChange={vi.fn()} />)
 
     // The select should show the selected value
     expect(result.container.querySelector('[role="combobox"]')).toBeInTheDocument()
@@ -17,20 +17,20 @@ describe('SignerSelector', () => {
 
   it('should render with a custom label', () => {
     const result = render(
-      <SignerSelector options={[address1, address2]} value={address1} onChange={jest.fn()} label="Delegator account" />,
+      <SignerSelector options={[address1, address2]} value={address1} onChange={vi.fn()} label="Delegator account" />,
     )
 
     expect(result.getByLabelText('Delegator account')).toBeInTheDocument()
   })
 
   it('should render with default label when not specified', () => {
-    const result = render(<SignerSelector options={[address1, address2]} value={address1} onChange={jest.fn()} />)
+    const result = render(<SignerSelector options={[address1, address2]} value={address1} onChange={vi.fn()} />)
 
     expect(result.getByLabelText('Signer account')).toBeInTheDocument()
   })
 
   it('should call onChange when a different option is selected', async () => {
-    const onChange = jest.fn()
+    const onChange = vi.fn()
     const result = renderWithUserEvent(
       <SignerSelector options={[address1, address2]} value={address1} onChange={onChange} />,
     )
@@ -51,7 +51,7 @@ describe('SignerSelector', () => {
       <SignerSelector
         options={[address1, address2]}
         value={address1}
-        onChange={jest.fn()}
+        onChange={vi.fn()}
         isOptionDisabled={(addr) => addr === address2}
         disabledReason={() => 'Already signed'}
       />,
@@ -68,7 +68,7 @@ describe('SignerSelector', () => {
 
   it('should render all three options', async () => {
     const result = renderWithUserEvent(
-      <SignerSelector options={[address1, address2, address3]} value={address1} onChange={jest.fn()} />,
+      <SignerSelector options={[address1, address2, address3]} value={address1} onChange={vi.fn()} />,
     )
 
     // Open the select

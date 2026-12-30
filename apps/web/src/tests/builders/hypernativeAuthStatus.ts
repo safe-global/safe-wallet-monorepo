@@ -6,6 +6,6 @@ export const hypernativeAuthStatusBuilder = () =>
     isAuthenticated: false,
     isTokenExpired: false,
     isSessionRejected: false,
-    initiateLogin: jest.fn(),
-    logout: jest.fn(),
+    initiateLogin: vi.fn(),
+    logout: vi.fn(),
   })

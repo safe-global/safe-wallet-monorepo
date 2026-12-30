@@ -4,59 +4,58 @@ import { chainBuilder } from '@/tests/builders/chains'
 import { asActivePolicy, MOCK_ADDRESSES, MOCK_SAFES, mockProposerPolicy } from '../../../../../public/utils/policies'
 import { useRemoveProposer } from '../useRemoveProposer'
 
-const mockDeleteV1 = jest.fn()
-const mockUseAddressBookItem = jest.fn()
-const mockDeleteV2 = jest.fn()
-const mockDeleteV3 = jest.fn()
-const mockUseChain = jest.fn()
-const mockDispatch = jest.fn()
-const mockShowNotification = jest.fn()
-const mockAssertWalletChain = jest.fn()
-const mockIsEthSignWallet = jest.fn()
-const mockSignDelegation = jest.fn()
+const mockDeleteV1 = vi.fn()
+const mockUseAddressBookItem = vi.fn()
+const mockDeleteV2 = vi.fn()
+const mockDeleteV3 = vi.fn()
+const mockUseChain = vi.fn()
+const mockDispatch = vi.fn()
+const mockShowNotification = vi.fn()
+const mockAssertWalletChain = vi.fn()
+const mockIsEthSignWallet = vi.fn()
+const mockSignDelegation = vi.fn()
 const SIGNER = { address: 'signer' }
 let mockOnboard: object | null = {}
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/delegates', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/delegates', () => ({
   useDelegatesDeleteDelegateV1Mutation: () => [mockDeleteV1],
   useDelegatesDeleteDelegateV2Mutation: () => [mockDeleteV2],
   useDelegatesDeleteDelegateV3Mutation: () => [mockDeleteV3],
-  useDelegatesPostDelegateV2Mutation: () => [jest.fn()],
-  useDelegatesPostDelegateV3Mutation: () => [jest.fn()],
+  useDelegatesPostDelegateV2Mutation: () => [vi.fn()],
+  useDelegatesPostDelegateV3Mutation: () => [vi.fn()],
 }))
 
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useChain: (...args: unknown[]) => mockUseChain(...args),
 }))
 
-jest.mock('@/hooks/wallets/useOnboard', () => ({
-  __esModule: true,
+vi.mock('@/hooks/wallets/useOnboard', () => ({
   default: () => mockOnboard,
 }))
 
-jest.mock('@/services/tx/tx-sender/sdk', () => ({
+vi.mock('@/services/tx/tx-sender/sdk', () => ({
   assertWalletChain: (...args: unknown[]) => mockAssertWalletChain(...args),
   getAssertedChainSigner: async () => SIGNER,
 }))
 
-jest.mock('@/features/proposers/public/utils/utils', () => ({
-  ...jest.requireActual('@/features/proposers/public/utils/utils'),
+vi.mock('@/features/proposers/public/utils/utils', async () => ({
+  ...(await vi.importActual('@/features/proposers/public/utils/utils')),
   signProposerDelegation: (...args: unknown[]) => mockSignDelegation(...args),
 }))
 
-jest.mock('@/utils/wallets', () => ({
+vi.mock('@/utils/wallets', () => ({
   isEthSignWallet: () => mockIsEthSignWallet(),
 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppDispatch: () => mockDispatch,
 }))
 
-jest.mock('@/hooks/useAllAddressBooks', () => ({
+vi.mock('@/hooks/useAllAddressBooks', () => ({
   useAddressBookItem: (...args: unknown[]) => mockUseAddressBookItem(...args),
 }))
 
-jest.mock('@/store/notificationsSlice', () => ({
+vi.mock('@/store/notificationsSlice', () => ({
   showNotification: (...args: unknown[]) => mockShowNotification(...args),
 }))
 
@@ -76,7 +75,7 @@ describe.each([
   const dtoKey = isQueueService ? 'deleteDelegateV3Dto' : 'deleteDelegateV2Dto'
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseChain.mockReturnValue(chain)
     mockOnboard = {}
     mockAssertWalletChain.mockResolvedValue({ address: MOCK_ADDRESSES.alice, provider: {}, label: 'MetaMask' })
@@ -89,7 +88,7 @@ describe.each([
   })
 
   it(`should, when confirmed, switch to the Safe chain, sign the typed data and delete the delegate through the ${service}`, async () => {
-    const onRemoved = jest.fn()
+    const onRemoved = vi.fn()
     const { result } = renderHook(() => useRemoveProposer(ref, onRemoved))
 
     await act(() => result.current.removeProposer())
@@ -126,7 +125,7 @@ describe.each([
     mockUseAddressBookItem.mockImplementation((address: string) =>
       address === MOCK_ADDRESSES.bob ? { name: 'Bob' } : { name: 'Treasury' },
     )
-    const { result } = renderHook(() => useRemoveProposer(ref, jest.fn()))
+    const { result } = renderHook(() => useRemoveProposer(ref, vi.fn()))
 
     await act(() => result.current.removeProposer())
 
@@ -141,7 +140,7 @@ describe.each([
 
   it(`should, when the wallet only signs with eth_sign, delete through the ${isQueueService ? service : 'v1 endpoint'}`, async () => {
     mockIsEthSignWallet.mockReturnValue(true)
-    const { result } = renderHook(() => useRemoveProposer(ref, jest.fn()))
+    const { result } = renderHook(() => useRemoveProposer(ref, vi.fn()))
 
     await act(() => result.current.removeProposer())
 
@@ -172,7 +171,7 @@ describe.each([
 
   it('should, when the delete fails, surface the error and keep the proposer', async () => {
     mockDelete.mockReturnValue({ unwrap: () => Promise.reject(new Error('Invalid signature')) })
-    const onRemoved = jest.fn()
+    const onRemoved = vi.fn()
     const { result } = renderHook(() => useRemoveProposer(ref, onRemoved))
 
     await act(() => result.current.removeProposer())
@@ -184,7 +183,7 @@ describe.each([
 
   it('should, when the user rejects the signature, delete nothing', async () => {
     mockSignDelegation.mockRejectedValue(new Error('User rejected'))
-    const { result } = renderHook(() => useRemoveProposer(ref, jest.fn()))
+    const { result } = renderHook(() => useRemoveProposer(ref, vi.fn()))
 
     await act(() => result.current.removeProposer())
 
@@ -194,7 +193,7 @@ describe.each([
 
   it('should, when no wallet is connected, ask to connect one', async () => {
     mockOnboard = null
-    const { result } = renderHook(() => useRemoveProposer(ref, jest.fn()))
+    const { result } = renderHook(() => useRemoveProposer(ref, vi.fn()))
 
     await act(() => result.current.removeProposer())
 
@@ -204,7 +203,7 @@ describe.each([
 
   it('should, when the chain config is not loaded, ask to connect a wallet without signing', async () => {
     mockUseChain.mockReturnValue(undefined)
-    const { result } = renderHook(() => useRemoveProposer(ref, jest.fn()))
+    const { result } = renderHook(() => useRemoveProposer(ref, vi.fn()))
 
     await act(() => result.current.removeProposer())
 
@@ -220,7 +219,7 @@ describe.each([
       provider: {},
       label: 'MetaMask',
     })
-    const { result } = renderHook(() => useRemoveProposer(ref, jest.fn()))
+    const { result } = renderHook(() => useRemoveProposer(ref, vi.fn()))
 
     await act(() => result.current.removeProposer())
 
@@ -233,7 +232,7 @@ describe.each([
 
   it('should, when the proposer removes itself, delete the grant on behalf of its delegator', async () => {
     mockAssertWalletChain.mockResolvedValue({ address: MOCK_ADDRESSES.bob, provider: {}, label: 'MetaMask' })
-    const { result } = renderHook(() => useRemoveProposer(ref, jest.fn()))
+    const { result } = renderHook(() => useRemoveProposer(ref, vi.fn()))
 
     await act(() => result.current.removeProposer())
 

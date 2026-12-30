@@ -11,21 +11,21 @@ import * as useNestedTransactionHook from '../useNestedTransaction'
 import type { SafeInfo } from '@safe-global/safe-gateway-typescript-sdk'
 
 // The env-driven Tenderly check is off in tests; the feature flag itself is not under test here.
-jest.mock('@safe-global/utils/components/tx/security/tenderly/utils', () => ({
-  ...jest.requireActual('@safe-global/utils/components/tx/security/tenderly/utils'),
+vi.mock('@safe-global/utils/components/tx/security/tenderly/utils', async () => ({
+  ...(await vi.importActual('@safe-global/utils/components/tx/security/tenderly/utils')),
   isTxSimulationEnabled: () => true,
 }))
 
-jest.mock('@/hooks/wallets/useWallet', () => ({ useSigner: () => undefined }))
-jest.mock('@/hooks/useIsSafeOwner', () => ({ __esModule: true, default: () => true }))
+vi.mock('@/hooks/wallets/useWallet', () => ({ useSigner: () => undefined }))
+vi.mock('@/hooks/useIsSafeOwner', () => ({ default: () => true }))
 
 const simulation = (link = ''): UseSimulationReturn => ({
-  simulateTransaction: jest.fn(),
+  simulateTransaction: vi.fn(),
   simulationData: undefined,
   _simulationRequestStatus: FETCH_STATUS.NOT_ASKED,
   simulationLink: link,
   requestError: undefined,
-  resetSimulation: jest.fn(),
+  resetSimulation: vi.fn(),
 })
 
 const status = (isFinished: boolean): SimulationStatus => ({
@@ -45,7 +45,7 @@ const renderSimulation = ({
   isFinished: boolean
   autoRun?: boolean
 }) => {
-  jest.spyOn(useNestedTransactionHook, 'useNestedTransaction').mockReturnValue({
+  vi.spyOn(useNestedTransactionHook, 'useNestedTransaction').mockReturnValue({
     isNested,
     isNestedLoading: false,
     nestedSafeInfo: isNested ? ({ address: { value: '0x1' } } as unknown as SafeInfo) : undefined,
@@ -67,8 +67,8 @@ const renderSimulation = ({
 
 describe('TenderlySimulation', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(chainBuilder().with({ chainId: '11155111' }).build())
+    vi.clearAllMocks()
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(chainBuilder().with({ chainId: '11155111' }).build())
   })
 
   it('expands and collapses a finished nested simulation from the keyboard', async () => {

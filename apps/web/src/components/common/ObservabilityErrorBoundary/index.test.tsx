@@ -10,12 +10,12 @@ const ThrowError = ({ shouldThrow }: { shouldThrow: boolean }) => {
 
 describe('ObservabilityErrorBoundary', () => {
   beforeEach(() => {
-    jest.spyOn(console, 'error').mockImplementation(() => {})
-    jest.clearAllMocks()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.clearAllMocks()
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('should render children when there is no error', () => {
@@ -39,7 +39,7 @@ describe('ObservabilityErrorBoundary', () => {
   })
 
   it('should call onError callback when an error is caught', () => {
-    const onError = jest.fn()
+    const onError = vi.fn()
 
     render(
       <ObservabilityErrorBoundary onError={onError}>
@@ -68,7 +68,7 @@ describe('ObservabilityErrorBoundary', () => {
   })
 
   it('should not call onError if no error occurs', () => {
-    const onError = jest.fn()
+    const onError = vi.fn()
 
     render(
       <ObservabilityErrorBoundary onError={onError}>

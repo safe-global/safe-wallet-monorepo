@@ -6,7 +6,7 @@ import type { SafeItem } from '@safe-global/views/hooks/safes/types'
 
 // Neutralize the inner batched fetch so the (timer-driven) network call never runs; this test only
 // inspects the OUTER getMultipleSafeOverviews cache key, which is created synchronously on dispatch.
-const mockedInitiate = jest.spyOn(additionalSafesRtkApi.endpoints.safesGetOverviewForMany, 'initiate')
+const mockedInitiate = vi.spyOn(additionalSafesRtkApi.endpoints.safesGetOverviewForMany, 'initiate')
 
 type Store = ReturnType<typeof makeStore>
 
@@ -29,13 +29,13 @@ describe('getMultipleSafeOverviews cache key (serializeQueryArgs)', () => {
   beforeEach(() => {
     // Cache keys are created synchronously on dispatch; fake timers keep the batched fetcher's 300ms
     // timer from firing (and leaking) after the assertions — this test never resolves the fetch.
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.useFakeTimers({ shouldAdvanceTime: false })
     mockedInitiate.mockReset()
-    mockedInitiate.mockImplementation(jest.fn())
+    mockedInitiate.mockImplementation(vi.fn())
   })
 
   afterEach(() => {
-    jest.clearAllTimers()
+    vi.clearAllTimers()
   })
 
   it('shares ONE entry for the same safe set regardless of field values, order, and isReadOnly flips', () => {

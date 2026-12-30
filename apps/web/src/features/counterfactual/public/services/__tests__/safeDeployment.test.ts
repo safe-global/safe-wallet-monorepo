@@ -46,15 +46,15 @@ describe('Counterfactual utils', () => {
     const mockChain = chainBuilder().build()
 
     beforeEach(() => {
-      jest.clearAllMocks()
+      vi.clearAllMocks()
     })
 
     it('should fall back to readonly provider if there is no provider', async () => {
       const mockBalance = 123n
       const mockReadOnlyProvider = {
-        getBalance: jest.fn(() => Promise.resolve(mockBalance)),
+        getBalance: vi.fn(() => Promise.resolve(mockBalance)),
       } as unknown as JsonRpcProvider
-      jest.spyOn(web3ReadOnly, 'getWeb3ReadOnly').mockImplementationOnce(() => mockReadOnlyProvider)
+      vi.spyOn(web3ReadOnly, 'getWeb3ReadOnly').mockImplementationOnce(() => mockReadOnlyProvider)
 
       await getCounterfactualBalance(mockSafeAddress, undefined, mockChain)
 
@@ -62,7 +62,7 @@ describe('Counterfactual utils', () => {
     })
 
     it('should return undefined if there is no chain info', async () => {
-      const mockProvider = { getBalance: jest.fn(() => Promise.resolve(1n)) } as unknown as BrowserProvider
+      const mockProvider = { getBalance: vi.fn(() => Promise.resolve(1n)) } as unknown as BrowserProvider
 
       const result = await getCounterfactualBalance(mockSafeAddress, mockProvider, undefined)
 
@@ -71,7 +71,7 @@ describe('Counterfactual utils', () => {
 
     it('should return the native balance', async () => {
       const mockBalance = 1000000n
-      const mockProvider = { getBalance: jest.fn(() => Promise.resolve(mockBalance)) } as unknown as BrowserProvider
+      const mockProvider = { getBalance: vi.fn(() => Promise.resolve(mockBalance)) } as unknown as BrowserProvider
 
       const result = await getCounterfactualBalance(mockSafeAddress, mockProvider, mockChain)
 

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { getAddress } from 'ethers'
 import { getSafeInfo } from '@safe-global/safe-gateway-typescript-sdk'
@@ -12,18 +13,18 @@ import { transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
 
 import { detectNestedTransaction, useNestedTransaction } from '../useNestedTransaction'
 
-jest.mock('@safe-global/safe-gateway-typescript-sdk', () => ({
-  ...jest.requireActual('@safe-global/safe-gateway-typescript-sdk'),
-  getSafeInfo: jest.fn(),
+vi.mock('@safe-global/safe-gateway-typescript-sdk', async () => ({
+  ...(await vi.importActual('@safe-global/safe-gateway-typescript-sdk')),
+  getSafeInfo: vi.fn(),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/transactions', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/transactions'),
-  useTransactionsGetTransactionByIdV1Query: jest.fn(),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/transactions', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/transactions')),
+  useTransactionsGetTransactionByIdV1Query: vi.fn(),
 }))
 
-const mockGetSafeInfo = getSafeInfo as jest.Mock
-const mockUseTxByIdQuery = useTransactionsGetTransactionByIdV1Query as jest.Mock
+const mockGetSafeInfo = getSafeInfo as Mock
+const mockUseTxByIdQuery = useTransactionsGetTransactionByIdV1Query as Mock
 
 const safeInterface = Safe__factory.createInterface()
 
@@ -78,7 +79,7 @@ describe('useNestedTransaction', () => {
   const chain = chainBuilder().build()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockGetSafeInfo.mockResolvedValue(safeInfoBuilder().build())
     mockUseTxByIdQuery.mockReturnValue({ data: transactionDetailsBuilder().build(), isLoading: false })
   })
@@ -143,9 +144,9 @@ const buildApproveHashTx = (hash: string): SafeTransaction =>
     .build()
 
 const buildSafeTransaction = (data: string): SafeTransaction => ({
-  addSignature: jest.fn(),
-  encodedSignatures: jest.fn(),
-  getSignature: jest.fn(),
+  addSignature: vi.fn(),
+  encodedSignatures: vi.fn(),
+  getSignature: vi.fn(),
   signatures: new Map(),
   data: {
     to: NESTED_SAFE_ADDRESS,

@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./NoFeeCampaignBanner.stories Default 1`] = `
+exports[`./NoFeeCampaignBanner.stories > Default 1`] = `
 <div
   class="banner"
   style="background: linear-gradient(90deg, #b0ffc9, #d7f6ff);"

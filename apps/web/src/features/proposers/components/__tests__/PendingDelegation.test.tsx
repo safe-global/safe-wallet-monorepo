@@ -13,17 +13,17 @@ import { getCurrentTotp } from '../../utils/totp'
 import type { PendingDelegation as PendingDelegationType } from '../../types'
 import PendingDelegation from '../PendingDelegation'
 
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/useChainId')
-jest.mock('@/services/tx/tx-sender/sdk')
-jest.mock('@/hooks/useChains', () => ({
-  ...jest.requireActual('@/hooks/useChains'),
-  useCurrentChain: jest.fn(),
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useChainId')
+vi.mock('@/services/tx/tx-sender/sdk')
+vi.mock('@/hooks/useChains', async () => ({
+  ...(await vi.importActual('@/hooks/useChains')),
+  useCurrentChain: vi.fn(),
 }))
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
-  logError: jest.fn(),
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
 }))
 
 const SIGNATURE = `0x${'a'.repeat(64)}${'b'.repeat(64)}1b`
@@ -79,22 +79,22 @@ describe('PendingDelegation', () => {
   let safeAddress: string
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     safeAddress = mockSafeInfo({ deployed: true }).address.value
     mockChainId(CHAIN_ID)
     mockCurrentChain({ chainId: CHAIN_ID, features: [FEATURES.QUEUE_SERVICE] })
     walletAddress = fakerChecksummedAddress()
     mockWallet({ address: walletAddress, chainId: CHAIN_ID })
 
-    const signer = new JsonRpcSigner(new BrowserProvider({ request: jest.fn() }), walletAddress)
-    jest.spyOn(signer, 'signTypedData').mockResolvedValue(SIGNATURE)
-    jest.mocked(getAssertedChainSigner).mockResolvedValue(signer)
+    const signer = new JsonRpcSigner(new BrowserProvider({ request: vi.fn() }), walletAddress)
+    vi.spyOn(signer, 'signTypedData').mockResolvedValue(SIGNATURE)
+    vi.mocked(getAssertedChainSigner).mockResolvedValue(signer)
   })
 
   it('shows the proposer to add and how many signatures are collected', () => {
     const delegation = pendingDelegationBuilder()
 
-    render(<PendingDelegation delegation={delegation} onRefetch={jest.fn()} />)
+    render(<PendingDelegation delegation={delegation} onRefetch={vi.fn()} />)
 
     expect(screen.getByText('New proposer:')).toBeInTheDocument()
     expect(screen.getByText('1/3')).toBeInTheDocument()
@@ -102,14 +102,14 @@ describe('PendingDelegation', () => {
   })
 
   it('labels a pending removal', () => {
-    render(<PendingDelegation delegation={pendingDelegationBuilder({ action: 'remove' })} onRefetch={jest.fn()} />)
+    render(<PendingDelegation delegation={pendingDelegationBuilder({ action: 'remove' })} onRefetch={vi.fn()} />)
 
     expect(screen.getByText('Remove proposer:')).toBeInTheDocument()
   })
 
   it('adds the signature of the connected owner to the delegation message', async () => {
     const signatures = recordSignatures()
-    const onRefetch = jest.fn()
+    const onRefetch = vi.fn()
     const delegation = pendingDelegationBuilder()
 
     render(<PendingDelegation delegation={delegation} onRefetch={onRefetch} />)
@@ -122,7 +122,7 @@ describe('PendingDelegation', () => {
 
   it('tells the owner the delegation can be submitted when their signature meets the threshold', async () => {
     recordSignatures()
-    const onRefetch = jest.fn()
+    const onRefetch = vi.fn()
 
     render(
       <PendingDelegation
@@ -142,7 +142,7 @@ describe('PendingDelegation', () => {
         HttpResponse.json({ message: 'Failed' }, { status: 500 }),
       ),
     )
-    const onRefetch = jest.fn()
+    const onRefetch = vi.fn()
 
     render(<PendingDelegation delegation={pendingDelegationBuilder()} onRefetch={onRefetch} />)
     fireEvent.click(screen.getByRole('button', { name: 'Sign' }))
@@ -156,7 +156,7 @@ describe('PendingDelegation', () => {
       confirmations: [{ owner: { value: walletAddress }, signature: SIGNATURE }],
     })
 
-    render(<PendingDelegation delegation={delegation} onRefetch={jest.fn()} />)
+    render(<PendingDelegation delegation={delegation} onRefetch={vi.fn()} />)
 
     expect(screen.getByRole('button', { name: 'Copy link' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Sign' })).not.toBeInTheDocument()
@@ -164,7 +164,7 @@ describe('PendingDelegation', () => {
 
   it('submits a delegation that reached the threshold to the delegate API as the parent Safe', async () => {
     const delegates = recordAddedDelegates()
-    const onRefetch = jest.fn()
+    const onRefetch = vi.fn()
     const delegation = pendingDelegationBuilder({
       status: 'ready',
       confirmationsSubmitted: 2,
@@ -190,7 +190,7 @@ describe('PendingDelegation', () => {
   it('shows an error when the ready delegation cannot be submitted', async () => {
     const delegation = pendingDelegationBuilder({ status: 'ready', preparedSignature: null })
 
-    render(<PendingDelegation delegation={delegation} onRefetch={jest.fn()} />)
+    render(<PendingDelegation delegation={delegation} onRefetch={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Submit delegation' }))
 
     expect(await screen.findByText('Error submitting delegation')).toBeInTheDocument()

@@ -6,16 +6,16 @@ import { PORTFOLIO_CACHE_TIME_MS } from '@/config/constants'
 import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
 import usePortfolioRefetchOnTxHistory from '../usePortfolioRefetchOnTxHistory'
 
-jest.mock('@/hooks/useRefetchBalances', () => ({ useRefetchBalances: jest.fn() }))
-jest.mock('@/hooks/useSafeInfo', () => ({ __esModule: true, default: jest.fn() }))
+vi.mock('@/hooks/useRefetchBalances', () => ({ useRefetchBalances: vi.fn() }))
+vi.mock('@/hooks/useSafeInfo', () => ({ default: vi.fn() }))
 
-const refetch = jest.fn()
-const refetchSummary = jest.fn()
+const refetch = vi.fn()
+const refetchSummary = vi.fn()
 
 const mockRefetchBalances = (shouldUsePortfolioEndpoint: boolean) =>
-  jest.mocked(useRefetchBalances).mockReturnValue({
+  vi.mocked(useRefetchBalances).mockReturnValue({
     refetch,
-    refetchPositions: jest.fn(),
+    refetchPositions: vi.fn(),
     refetchSummary,
     shouldUsePortfolioEndpoint,
     fulfilledTimeStamp: Date.now() - PORTFOLIO_CACHE_TIME_MS,
@@ -31,17 +31,17 @@ const renderWithTxHistoryTag = () => {
     safeLoading: false,
     safeError: undefined,
   })
-  jest.mocked(useSafeInfo).mockReturnValue(safeInfoWith(faker.string.numeric(10)))
+  vi.mocked(useSafeInfo).mockReturnValue(safeInfoWith(faker.string.numeric(10)))
   const { rerender } = renderHook(() => usePortfolioRefetchOnTxHistory())
   return () => {
-    jest.mocked(useSafeInfo).mockReturnValue(safeInfoWith(faker.string.numeric(10)))
+    vi.mocked(useSafeInfo).mockReturnValue(safeInfoWith(faker.string.numeric(10)))
     rerender()
   }
 }
 
 describe('usePortfolioRefetchOnTxHistory', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('refetches nothing on mount', () => {

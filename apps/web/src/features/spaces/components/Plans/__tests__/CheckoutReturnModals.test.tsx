@@ -4,17 +4,16 @@ import { useOverlay } from '@/services/overlay-queue/useOverlay'
 import { fireEvent, render, screen } from '@/tests/test-utils'
 import CheckoutReturnModals from '../CheckoutReturnModals'
 
-const mockPush = jest.fn()
-jest.mock('next/router', () => ({ useRouter: () => ({ push: mockPush }) }))
+const mockPush = vi.fn()
+vi.mock('next/router', () => ({ useRouter: () => ({ push: mockPush }) }))
 
-const mockUseSpacePlan = jest.fn()
-const mockUseCheckoutReturn = jest.fn()
-jest.mock('../../../hooks/useSpacePlan', () => ({ useSpacePlan: (spaceId?: string) => mockUseSpacePlan(spaceId) }))
-jest.mock('../../../hooks/billing/useCheckoutReturn', () => ({
+const mockUseSpacePlan = vi.fn()
+const mockUseCheckoutReturn = vi.fn()
+vi.mock('../../../hooks/useSpacePlan', () => ({ useSpacePlan: (spaceId?: string) => mockUseSpacePlan(spaceId) }))
+vi.mock('../../../hooks/billing/useCheckoutReturn', () => ({
   useCheckoutReturn: (spaceId?: string) => mockUseCheckoutReturn(spaceId),
 }))
-jest.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProTrialActivatedModal', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProTrialActivatedModal', () => ({
   default: ({
     open,
     onOpenChange,
@@ -39,17 +38,14 @@ jest.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProTr
       </button>
     ) : null,
 }))
-jest.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProSubscriptionActivatedModal', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProSubscriptionActivatedModal', () => ({
   default: ({ open, planName }: { open: boolean; planName: string }) =>
     open ? <div data-testid="subscription-activated-modal">{planName}</div> : null,
 }))
-jest.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProPendingModal', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProPendingModal', () => ({
   default: ({ title }: { title: string }) => <div data-testid="checkout-pending">{title}</div>,
 }))
-jest.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProNoticeModal', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProNoticeModal', () => ({
   default: ({
     title,
     actionLabel,
@@ -72,9 +68,9 @@ jest.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProNo
 }))
 
 const SPACE_ID = '11111111-1111-1111-1111-111111111111'
-const dismiss = jest.fn()
-const retry = jest.fn()
-const refetch = jest.fn()
+const dismiss = vi.fn()
+const retry = vi.fn()
+const refetch = vi.fn()
 const subscription = (status: string) => ({
   status,
   plan: { id: 'price_1', currentPrice: 499, currency: 'eur' },
@@ -89,7 +85,7 @@ const OverlayOnScreen = () => {
 
 describe('CheckoutReturnModals', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     _resetOverlayQueue()
     mockUseSpacePlan.mockReturnValue({ plan: null, refetch })
     mockUseCheckoutReturn.mockReturnValue({

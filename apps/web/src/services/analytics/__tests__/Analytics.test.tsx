@@ -9,7 +9,7 @@ import Analytics from '../Analytics'
 describe('Analytics', () => {
   beforeAll(() => {
     // jsdom has no performance.mark, which GoogleAnalytics calls on mount
-    Object.defineProperty(window.performance, 'mark', { value: jest.fn(), configurable: true })
+    Object.defineProperty(window.performance, 'mark', { value: vi.fn(), configurable: true })
   })
 
   it('should, when the user has not given analytics consent, not load Google Analytics', () => {
@@ -53,7 +53,7 @@ describe('Analytics', () => {
   })
 
   it('should, when the user has not given analytics consent, keep Datadog tracking consent not granted', () => {
-    jest.mocked(datadogRum.setTrackingConsent).mockClear()
+    vi.mocked(datadogRum.setTrackingConsent).mockClear()
 
     render(<Analytics />, {
       initialReduxState: {
@@ -66,7 +66,7 @@ describe('Analytics', () => {
   })
 
   it('should, when the user has given analytics consent, grant Datadog tracking consent', () => {
-    jest.mocked(datadogRum.setTrackingConsent).mockClear()
+    vi.mocked(datadogRum.setTrackingConsent).mockClear()
 
     render(<Analytics />, {
       initialReduxState: {

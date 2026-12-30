@@ -18,9 +18,8 @@ import {
   txAtNonce,
 } from '../utils/test-helpers'
 
-jest.mock('@/components/tx/confirmation-views/useTxPreview', () => ({
-  __esModule: true,
-  default: jest.fn(() => [undefined, undefined, false]),
+vi.mock('@/components/tx/confirmation-views/useTxPreview', () => ({
+  default: vi.fn(() => [undefined, undefined, false]),
 }))
 
 const SCOPE_CHAIN_ID = '137'
@@ -99,7 +98,7 @@ describe('useNestedTxSlot', () => {
   })
 
   it('previews the transaction an execTransaction runs, on the child Safe', () => {
-    jest.mocked(useTxPreview).mockReturnValue([{ txInfo: childTxInfo(), txData: childTxData() }, undefined, false])
+    vi.mocked(useTxPreview).mockReturnValue([{ txInfo: childTxInfo(), txData: childTxData() }, undefined, false])
     const details = detailsWithHexData(execTransactionHexData())
 
     const { result } = renderSlot({
@@ -108,7 +107,7 @@ describe('useNestedTxSlot', () => {
       detailsFailed: false,
     })
 
-    expect(jest.mocked(useTxPreview)).toHaveBeenCalledWith(
+    expect(vi.mocked(useTxPreview)).toHaveBeenCalledWith(
       expect.objectContaining({ data: '0x', value: '0' }),
       details.txData?.to.value,
     )

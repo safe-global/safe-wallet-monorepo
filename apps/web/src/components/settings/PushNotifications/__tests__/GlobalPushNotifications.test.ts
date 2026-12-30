@@ -1,3 +1,4 @@
+import type { Mock, MockedFunction } from 'vitest'
 import { createElement } from 'react'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 
@@ -30,25 +31,23 @@ import { useNotificationPreferences } from '../hooks/useNotificationPreferences'
 import { useNotificationRegistrations } from '../hooks/useNotificationRegistrations'
 import { useNotificationsRenewal } from '../hooks/useNotificationsRenewal'
 
-jest.mock('@/hooks/useChains')
+vi.mock('@/hooks/useChains')
 
-jest.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/wallets/useWallet')
 
-jest.mock('@/hooks/safes/useAllOwnedSafes')
+vi.mock('@/hooks/safes/useAllOwnedSafes')
 
-jest.mock('../hooks/useNotificationPreferences')
+vi.mock('../hooks/useNotificationPreferences')
 
-jest.mock('../hooks/useNotificationRegistrations')
+vi.mock('../hooks/useNotificationRegistrations')
 
-jest.mock('../hooks/useNotificationsRenewal')
+vi.mock('../hooks/useNotificationsRenewal')
 
-jest.mock('@/components/common/CheckWalletWithPermission', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWalletWithPermission', () => ({
   default: ({ children }: { children: (isOk: boolean) => unknown }) => children(true),
 }))
 
-jest.mock('@/components/common/EthHashInfo', () => ({
-  __esModule: true,
+vi.mock('@/components/common/EthHashInfo', () => ({
   default: ({ address }: { address: string }) => address,
 }))
 
@@ -57,36 +56,36 @@ describe('GlobalPushNotifications', () => {
   const safeAddress = '0x2222222222222222222222222222222222222222'
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(useChains as jest.MockedFunction<typeof useChains>).mockReturnValue({
+    vi.clearAllMocks()
+    ;(useChains as MockedFunction<typeof useChains>).mockReturnValue({
       configs: [{ chainId: '1', chainName: 'Ethereum', shortName: 'eth' }] as Chain[],
     })
-    ;(useWallet as jest.MockedFunction<typeof useWallet>).mockReturnValue({
+    ;(useWallet as MockedFunction<typeof useWallet>).mockReturnValue({
       address: ownerAddress,
     } as ReturnType<typeof useWallet>)
-    ;(useAllOwnedSafes as jest.MockedFunction<typeof useAllOwnedSafes>).mockReturnValue([
+    ;(useAllOwnedSafes as MockedFunction<typeof useAllOwnedSafes>).mockReturnValue([
       { '1': [safeAddress] },
       undefined,
       false,
     ] as ReturnType<typeof useAllOwnedSafes>)
-    ;(useNotificationPreferences as jest.MockedFunction<typeof useNotificationPreferences>).mockReturnValue({
+    ;(useNotificationPreferences as MockedFunction<typeof useNotificationPreferences>).mockReturnValue({
       uuid: 'uuid',
-      getAllPreferences: jest.fn(() => undefined),
-      getPreferences: jest.fn(() => undefined),
-      updatePreferences: jest.fn(),
-      createPreferences: jest.fn(),
-      deletePreferences: jest.fn(),
-      deleteAllChainPreferences: jest.fn(),
-      _getAllPreferenceEntries: jest.fn(() => Promise.resolve([])),
-      _deleteManyPreferenceKeys: jest.fn(),
-      getChainPreferences: jest.fn(() => []),
+      getAllPreferences: vi.fn(() => undefined),
+      getPreferences: vi.fn(() => undefined),
+      updatePreferences: vi.fn(),
+      createPreferences: vi.fn(),
+      deletePreferences: vi.fn(),
+      deleteAllChainPreferences: vi.fn(),
+      _getAllPreferenceEntries: vi.fn(() => Promise.resolve([])),
+      _deleteManyPreferenceKeys: vi.fn(),
+      getChainPreferences: vi.fn(() => []),
     })
-    ;(useNotificationRegistrations as jest.MockedFunction<typeof useNotificationRegistrations>).mockReturnValue({
-      registerNotifications: jest.fn(),
-      unregisterSafeNotifications: jest.fn(),
-      unregisterDeviceNotifications: jest.fn(),
+    ;(useNotificationRegistrations as MockedFunction<typeof useNotificationRegistrations>).mockReturnValue({
+      registerNotifications: vi.fn(),
+      unregisterSafeNotifications: vi.fn(),
+      unregisterDeviceNotifications: vi.fn(),
     } as ReturnType<typeof useNotificationRegistrations>)
-    ;(useNotificationsRenewal as jest.MockedFunction<typeof useNotificationsRenewal>).mockReturnValue({
+    ;(useNotificationsRenewal as MockedFunction<typeof useNotificationsRenewal>).mockReturnValue({
       safesForRenewal: undefined,
     } as ReturnType<typeof useNotificationsRenewal>)
   })
@@ -110,33 +109,33 @@ describe('GlobalPushNotifications', () => {
       },
     }
 
-    let registerNotificationsMock: jest.Mock
-    let unregisterSafeNotificationsMock: jest.Mock
-    let unregisterDeviceNotificationsMock: jest.Mock
+    let registerNotificationsMock: Mock
+    let unregisterSafeNotificationsMock: Mock
+    let unregisterDeviceNotificationsMock: Mock
 
     beforeEach(() => {
-      ;(useAllOwnedSafes as jest.MockedFunction<typeof useAllOwnedSafes>).mockReturnValue([
+      ;(useAllOwnedSafes as MockedFunction<typeof useAllOwnedSafes>).mockReturnValue([
         { '1': [safeAddress, otherSafeAddress] },
         undefined,
         false,
       ] as ReturnType<typeof useAllOwnedSafes>)
-      ;(useNotificationPreferences as jest.MockedFunction<typeof useNotificationPreferences>).mockReturnValue({
+      ;(useNotificationPreferences as MockedFunction<typeof useNotificationPreferences>).mockReturnValue({
         uuid: 'uuid',
-        getAllPreferences: jest.fn(() => subscribedPreferences),
-        getPreferences: jest.fn(() => undefined),
-        updatePreferences: jest.fn(),
-        createPreferences: jest.fn(),
-        deletePreferences: jest.fn(),
-        deleteAllChainPreferences: jest.fn(),
-        _getAllPreferenceEntries: jest.fn(() => Promise.resolve([])),
-        _deleteManyPreferenceKeys: jest.fn(),
-        getChainPreferences: jest.fn(() => []),
+        getAllPreferences: vi.fn(() => subscribedPreferences),
+        getPreferences: vi.fn(() => undefined),
+        updatePreferences: vi.fn(),
+        createPreferences: vi.fn(),
+        deletePreferences: vi.fn(),
+        deleteAllChainPreferences: vi.fn(),
+        _getAllPreferenceEntries: vi.fn(() => Promise.resolve([])),
+        _deleteManyPreferenceKeys: vi.fn(),
+        getChainPreferences: vi.fn(() => []),
       })
 
-      registerNotificationsMock = jest.fn()
-      unregisterSafeNotificationsMock = jest.fn().mockResolvedValue(true)
-      unregisterDeviceNotificationsMock = jest.fn().mockResolvedValue(true)
-      ;(useNotificationRegistrations as jest.MockedFunction<typeof useNotificationRegistrations>).mockReturnValue({
+      registerNotificationsMock = vi.fn()
+      unregisterSafeNotificationsMock = vi.fn().mockResolvedValue(true)
+      unregisterDeviceNotificationsMock = vi.fn().mockResolvedValue(true)
+      ;(useNotificationRegistrations as MockedFunction<typeof useNotificationRegistrations>).mockReturnValue({
         registerNotifications: registerNotificationsMock,
         unregisterSafeNotifications: unregisterSafeNotificationsMock,
         unregisterDeviceNotifications: unregisterDeviceNotificationsMock,
@@ -195,11 +194,11 @@ describe('GlobalPushNotifications', () => {
     })
 
     it('does not renew a deselected Safe before unregistering the device', async () => {
-      ;(useNotificationsRenewal as jest.MockedFunction<typeof useNotificationsRenewal>).mockReturnValue({
+      ;(useNotificationsRenewal as MockedFunction<typeof useNotificationsRenewal>).mockReturnValue({
         safesForRenewal: { '1': [safeAddress] },
         numberChainsForRenewal: 1,
         numberSafesForRenewal: 1,
-        renewNotifications: jest.fn(),
+        renewNotifications: vi.fn(),
         needsRenewal: true,
       })
       render(createElement(GlobalPushNotifications))

@@ -17,6 +17,7 @@
     "storybook:android": "STORYBOOK_ENABLED='true' expo start --android",
     "reset-project": "node ./scripts/reset-project.js",
     "test": "jest",
+    "test:related": "jest --findRelatedTests",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "test:snapshots": "jest -u",

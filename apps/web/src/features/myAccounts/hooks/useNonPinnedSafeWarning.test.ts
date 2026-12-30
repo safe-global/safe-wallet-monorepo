@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import useNonPinnedSafeWarning from './useNonPinnedSafeWarning'
 import * as store from '@/store'
@@ -6,64 +7,58 @@ import * as useIsSafeOwner from '@/hooks/useIsSafeOwner'
 import * as useIsTrustedSafe from '@/hooks/useIsTrustedSafe'
 import * as useProposers from '@/hooks/useProposers'
 
-jest.mock('@/store', () => ({
-  useAppDispatch: jest.fn(),
-  useAppSelector: jest.fn(() => ({})),
+vi.mock('@/store', () => ({
+  useAppDispatch: vi.fn(),
+  useAppSelector: vi.fn(() => ({})),
 }))
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useSafeInfo', () => ({
+  default: vi.fn(),
 }))
 
-jest.mock('@/hooks/useIsSafeOwner', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useIsSafeOwner', () => ({
+  default: vi.fn(),
 }))
 
-jest.mock('@/hooks/useIsTrustedSafe', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useIsTrustedSafe', () => ({
+  default: vi.fn(),
 }))
 
-jest.mock('@/hooks/useProposers', () => ({
-  __esModule: true,
-  default: jest.fn(),
-  useIsWalletProposer: jest.fn(),
+vi.mock('@/hooks/useProposers', () => ({
+  default: vi.fn(),
+  useIsWalletProposer: vi.fn(),
 }))
 
-jest.mock('@/hooks/safes/useAllSafes', () => ({
-  __esModule: true,
-  default: jest.fn(() => []),
+vi.mock('@/hooks/safes/useAllSafes', () => ({
+  default: vi.fn(() => []),
 }))
 
 // Similarity detection has its own dedicated test; isolate it here.
-jest.mock('../public/hooks/useSimilarAddressDetection', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ hasSimilarAddress: false, similarAddresses: [] })),
+vi.mock('../public/hooks/useSimilarAddressDetection', () => ({
+  default: vi.fn(() => ({ hasSimilarAddress: false, similarAddresses: [] })),
 }))
 
 describe('useNonPinnedSafeWarning', () => {
-  const mockDispatch = jest.fn()
+  const mockDispatch = vi.fn()
   const mockSafeAddress = '0x1234567890abcdef1234567890abcdef12345678'
   const mockChainId = '1'
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(store.useAppDispatch as jest.Mock).mockReturnValue(mockDispatch)
-    ;(useSafeInfo.default as jest.Mock).mockReturnValue({
+    vi.clearAllMocks()
+    ;(store.useAppDispatch as Mock).mockReturnValue(mockDispatch)
+    ;(useSafeInfo.default as Mock).mockReturnValue({
       safe: { chainId: mockChainId, owners: [], threshold: 1 },
       safeAddress: mockSafeAddress,
       safeLoaded: true,
       safeLoading: false,
     })
     // Default: user is not a proposer
-    ;(useProposers.useIsWalletProposer as jest.Mock).mockReturnValue(false)
+    ;(useProposers.useIsWalletProposer as Mock).mockReturnValue(false)
   })
 
   it('should show warning for owner of non-pinned safe', () => {
-    ;(useIsSafeOwner.default as jest.Mock).mockReturnValue(true)
-    ;(useIsTrustedSafe.default as jest.Mock).mockReturnValue(false)
+    ;(useIsSafeOwner.default as Mock).mockReturnValue(true)
+    ;(useIsTrustedSafe.default as Mock).mockReturnValue(false)
 
     const { result } = renderHook(() => useNonPinnedSafeWarning())
 
@@ -72,8 +67,8 @@ describe('useNonPinnedSafeWarning', () => {
   })
 
   it('should not show warning for non-owner', () => {
-    ;(useIsSafeOwner.default as jest.Mock).mockReturnValue(false)
-    ;(useIsTrustedSafe.default as jest.Mock).mockReturnValue(false)
+    ;(useIsSafeOwner.default as Mock).mockReturnValue(false)
+    ;(useIsTrustedSafe.default as Mock).mockReturnValue(false)
 
     const { result } = renderHook(() => useNonPinnedSafeWarning())
 
@@ -82,8 +77,8 @@ describe('useNonPinnedSafeWarning', () => {
   })
 
   it('should not show warning for pinned safe', () => {
-    ;(useIsSafeOwner.default as jest.Mock).mockReturnValue(true)
-    ;(useIsTrustedSafe.default as jest.Mock).mockReturnValue(true)
+    ;(useIsSafeOwner.default as Mock).mockReturnValue(true)
+    ;(useIsTrustedSafe.default as Mock).mockReturnValue(true)
 
     const { result } = renderHook(() => useNonPinnedSafeWarning())
 
@@ -91,8 +86,8 @@ describe('useNonPinnedSafeWarning', () => {
   })
 
   it('should dispatch actions when adding to pinned list', () => {
-    ;(useIsSafeOwner.default as jest.Mock).mockReturnValue(true)
-    ;(useIsTrustedSafe.default as jest.Mock).mockReturnValue(false)
+    ;(useIsSafeOwner.default as Mock).mockReturnValue(true)
+    ;(useIsTrustedSafe.default as Mock).mockReturnValue(false)
 
     const { result } = renderHook(() => useNonPinnedSafeWarning())
 
@@ -104,8 +99,8 @@ describe('useNonPinnedSafeWarning', () => {
   })
 
   it('should return correct safe info', () => {
-    ;(useIsSafeOwner.default as jest.Mock).mockReturnValue(true)
-    ;(useIsTrustedSafe.default as jest.Mock).mockReturnValue(false)
+    ;(useIsSafeOwner.default as Mock).mockReturnValue(true)
+    ;(useIsTrustedSafe.default as Mock).mockReturnValue(false)
 
     const { result } = renderHook(() => useNonPinnedSafeWarning())
 
@@ -115,9 +110,9 @@ describe('useNonPinnedSafeWarning', () => {
 
   describe('proposer detection', () => {
     const setupProposerMocks = (isTrusted = false) => {
-      ;(useIsSafeOwner.default as jest.Mock).mockReturnValue(false)
-      ;(useIsTrustedSafe.default as jest.Mock).mockReturnValue(isTrusted)
-      ;(useProposers.useIsWalletProposer as jest.Mock).mockReturnValue(true)
+      ;(useIsSafeOwner.default as Mock).mockReturnValue(false)
+      ;(useIsTrustedSafe.default as Mock).mockReturnValue(isTrusted)
+      ;(useProposers.useIsWalletProposer as Mock).mockReturnValue(true)
     }
 
     it('should show warning for proposer of non-pinned safe and allow adding', () => {
@@ -145,9 +140,9 @@ describe('useNonPinnedSafeWarning', () => {
     })
 
     it('should prioritize owner role over proposer role', () => {
-      ;(useIsSafeOwner.default as jest.Mock).mockReturnValue(true)
-      ;(useIsTrustedSafe.default as jest.Mock).mockReturnValue(false)
-      ;(useProposers.useIsWalletProposer as jest.Mock).mockReturnValue(true)
+      ;(useIsSafeOwner.default as Mock).mockReturnValue(true)
+      ;(useIsTrustedSafe.default as Mock).mockReturnValue(false)
+      ;(useProposers.useIsWalletProposer as Mock).mockReturnValue(true)
 
       const { result } = renderHook(() => useNonPinnedSafeWarning())
 
@@ -156,9 +151,9 @@ describe('useNonPinnedSafeWarning', () => {
     })
 
     it('should return viewer role when not owner and not proposer', () => {
-      ;(useIsSafeOwner.default as jest.Mock).mockReturnValue(false)
-      ;(useIsTrustedSafe.default as jest.Mock).mockReturnValue(false)
-      ;(useProposers.useIsWalletProposer as jest.Mock).mockReturnValue(false)
+      ;(useIsSafeOwner.default as Mock).mockReturnValue(false)
+      ;(useIsTrustedSafe.default as Mock).mockReturnValue(false)
+      ;(useProposers.useIsWalletProposer as Mock).mockReturnValue(false)
 
       const { result } = renderHook(() => useNonPinnedSafeWarning())
 

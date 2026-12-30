@@ -191,7 +191,7 @@ describe('PlanCard', () => {
     })
 
     it('shows another plan with a custom price and only sales until a size is picked, then the price and a switch', async () => {
-      const onCta = jest.fn()
+      const onCta = vi.fn()
       const starterTrial = businessPlan({
         name: 'Starter',
         isTrialing: true,
@@ -241,7 +241,7 @@ describe('PlanCard', () => {
           location={PlanLocation.LOCKED_MODAL}
           tier={BUSINESS}
           counterpartTier={yearly}
-          onSwitchToYearly={jest.fn()}
+          onSwitchToYearly={vi.fn()}
         />,
       )
 

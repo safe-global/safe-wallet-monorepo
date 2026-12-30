@@ -10,8 +10,10 @@ import { useIsRecoverySupported } from '../useIsRecoverySupported'
 import useRecovery from '../useRecovery'
 import { useRecoveryQueue } from '../useRecoveryQueue'
 
-jest.mock('@/hooks/useChains')
-jest.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/useChains')
+vi.mock('@/hooks/wallets/useWallet')
+
+const mockedUseChains = await import('@/hooks/useChains')
 
 const recoverer = faker.finance.ethereumAddress()
 const queueItem = seedRecoveryScenario('waiting')
@@ -26,14 +28,14 @@ const delayModifier: RecoveryStateItem = {
 }
 
 const setRecoveryFlag = (isEnabled: boolean | undefined) => {
-  jest
-    .requireMock('@/hooks/useChains')
-    .useHasFeature.mockImplementation((feature: FEATURES) => (feature === FEATURES.RECOVERY ? isEnabled : false))
+  vi.mocked(mockedUseChains.useHasFeature).mockImplementation((feature: FEATURES) =>
+    feature === FEATURES.RECOVERY ? isEnabled : false,
+  )
 }
 
 describe('recovery public hooks', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     recoveryStore.setStore({ state: [[delayModifier], undefined, false], pending: {} })
     mockWallet({ address: recoverer })
   })

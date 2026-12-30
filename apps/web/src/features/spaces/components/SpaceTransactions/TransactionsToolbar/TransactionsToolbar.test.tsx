@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen, within } from '@/tests/test-utils'
 import { NO_SPACE_QUEUE_FILTERS, type SpaceQueueFilters } from '../../../hooks/useSpaceQueue'
 import TransactionsToolbar from './TransactionsToolbar'
 
-jest.mock('../NewTransactionButton', () => ({ __esModule: true, default: () => null }))
+vi.mock('../NewTransactionButton', () => ({ default: () => null }))
 
 const safeA = checksumAddress(faker.finance.ethereumAddress())
 const safeB = checksumAddress(faker.finance.ethereumAddress())
@@ -35,16 +35,16 @@ const counts: SpaceQueueCounts = {
 }
 
 const renderToolbar = (filters: SpaceQueueFilters = NO_SPACE_QUEUE_FILTERS) => {
-  const onFiltersChange = jest.fn()
+  const onFiltersChange = vi.fn()
   render(
     <TransactionsToolbar
       spaceId={faker.string.uuid()}
       counts={counts}
       filters={filters}
       onFiltersChange={onFiltersChange}
-      onSearchChange={jest.fn()}
+      onSearchChange={vi.fn()}
       groupBy="status"
-      onGroupByChange={jest.fn()}
+      onGroupByChange={vi.fn()}
     />,
   )
   return onFiltersChange
@@ -56,7 +56,7 @@ const openFilterSection = (section: string) => {
 }
 
 describe('TransactionsToolbar', () => {
-  beforeEach(() => jest.useFakeTimers({ advanceTimers: false }))
+  beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: false }))
 
   it('has no Urgency or Safe button beside the Filter menu', () => {
     renderToolbar()
@@ -281,14 +281,14 @@ describe('TransactionsToolbar', () => {
   })
 
   it('passes the grouping picked in Group by on to the queue', () => {
-    const onGroupByChange = jest.fn()
+    const onGroupByChange = vi.fn()
     render(
       <TransactionsToolbar
         spaceId={faker.string.uuid()}
         counts={counts}
         filters={NO_SPACE_QUEUE_FILTERS}
-        onFiltersChange={jest.fn()}
-        onSearchChange={jest.fn()}
+        onFiltersChange={vi.fn()}
+        onSearchChange={vi.fn()}
         groupBy="status"
         onGroupByChange={onGroupByChange}
       />,
@@ -302,22 +302,22 @@ describe('TransactionsToolbar', () => {
 
   describe('search', () => {
     it('passes the search on to the queue once typing pauses', () => {
-      const onSearchChange = jest.fn()
+      const onSearchChange = vi.fn()
       render(
         <TransactionsToolbar
           spaceId={faker.string.uuid()}
           counts={counts}
           filters={NO_SPACE_QUEUE_FILTERS}
-          onFiltersChange={jest.fn()}
+          onFiltersChange={vi.fn()}
           onSearchChange={onSearchChange}
           groupBy="status"
-          onGroupByChange={jest.fn()}
+          onGroupByChange={vi.fn()}
         />,
       )
 
       fireEvent.change(screen.getByRole('searchbox', { name: 'Search transactions' }), { target: { value: 'polygon' } })
       act(() => {
-        jest.advanceTimersByTime(300)
+        vi.advanceTimersByTime(300)
       })
 
       expect(onSearchChange).toHaveBeenLastCalledWith('polygon')

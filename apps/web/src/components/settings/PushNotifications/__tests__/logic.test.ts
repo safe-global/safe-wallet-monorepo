@@ -1,6 +1,7 @@
 /**
- * @jest-environment-options {"url": "https://app.safe.global/"}
+ * @vitest-environment-options {"url": "https://app.safe.global/"}
  */
+import type { Mocked } from 'vitest'
 import * as firebase from 'firebase/messaging'
 import { BrowserProvider, type JsonRpcSigner, toBeHex } from 'ethers'
 
@@ -10,7 +11,7 @@ import { APP_VERSION } from '@/config/version'
 import type { ConnectedWallet } from '@/hooks/wallets/useOnboard'
 import { MockEip1193Provider } from '@/tests/mocks/providers'
 
-jest.mock('firebase/messaging')
+vi.mock('firebase/messaging')
 
 Object.defineProperty(globalThis, 'crypto', {
   value: {
@@ -30,10 +31,10 @@ const SIGNATURE =
   '0x844ba559793a122c5742e9d922ed1f4650d4efd8ea35191105ddaee6a604000165c14f56278bda8d52c9400cdaeaf5cdc38d3596264cc5ccd8f03e5619d5d9d41b'
 
 describe('Notifications', () => {
-  const alertMock = jest.fn()
+  const alertMock = vi.fn()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
     window.alert = alertMock
   })
@@ -44,17 +45,17 @@ describe('Notifications', () => {
 
   describe('isPermissionBlocked', () => {
     it('should return true if the permission is denied', () => {
-      globalThis.Notification = { permission: 'denied' } as unknown as jest.Mocked<typeof Notification>
+      globalThis.Notification = { permission: 'denied' } as unknown as Mocked<typeof Notification>
 
       expect(logic.isPermissionBlocked()).toBe(true)
     })
 
     it('should return false if the permission is not denied', () => {
-      globalThis.Notification = { permission: 'default' } as unknown as jest.Mocked<typeof Notification>
+      globalThis.Notification = { permission: 'default' } as unknown as Mocked<typeof Notification>
 
       expect(logic.isPermissionBlocked()).toBe(false)
 
-      globalThis.Notification = { permission: 'granted' } as unknown as jest.Mocked<typeof Notification>
+      globalThis.Notification = { permission: 'granted' } as unknown as Mocked<typeof Notification>
 
       expect(logic.isPermissionBlocked()).toBe(false)
     })
@@ -66,20 +67,20 @@ describe('Notifications', () => {
     })
 
     describe('when the Notification API is available', () => {
-      const requestPermissionMock = jest.fn()
+      const requestPermissionMock = vi.fn()
 
       beforeEach(() => {
         globalThis.Notification = {
           requestPermission: requestPermissionMock,
           permission: 'default',
-        } as unknown as jest.Mocked<typeof Notification>
+        } as unknown as Mocked<typeof Notification>
       })
 
       it('should return true and not request permission again if already granted', async () => {
         globalThis.Notification = {
           requestPermission: requestPermissionMock,
           permission: 'granted',
-        } as unknown as jest.Mocked<typeof Notification>
+        } as unknown as Mocked<typeof Notification>
 
         const result = await logic.requestNotificationPermission()
 
@@ -119,16 +120,16 @@ describe('Notifications', () => {
   describe('getRegisterDevicePayload', () => {
     it('should return the payload with signature', async () => {
       const token = crypto.randomUUID()
-      jest.spyOn(firebase, 'getToken').mockImplementation(() => Promise.resolve(token))
+      vi.spyOn(firebase, 'getToken').mockImplementation(() => Promise.resolve(token))
 
       const mockProvider = new BrowserProvider(MockEip1193Provider)
 
-      jest.spyOn(mockProvider, 'getSigner').mockImplementation(() =>
+      vi.spyOn(mockProvider, 'getSigner').mockImplementation(() =>
         Promise.resolve({
-          signMessage: jest.fn().mockResolvedValueOnce(SIGNATURE),
+          signMessage: vi.fn().mockResolvedValueOnce(SIGNATURE),
         } as unknown as JsonRpcSigner),
       )
-      jest.spyOn(web3, 'createWeb3').mockImplementation(() => mockProvider)
+      vi.spyOn(web3, 'createWeb3').mockImplementation(() => mockProvider)
 
       const uuid = crypto.randomUUID()
 

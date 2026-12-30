@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { getModuleInstance, KnownContracts, deployAndSetUpModule } from '@gnosis.pm/zodiac'
 import { faker } from '@faker-js/faker'
 import { OperationType } from '@safe-global/types-kit'
@@ -6,18 +7,18 @@ import { SENTINEL_ADDRESS } from '@safe-global/utils/utils/constants'
 import { _getEditRecoveryTransactions, _getRecoverySetupTransactions } from '../setup'
 import type { JsonRpcProvider } from 'ethers'
 
-jest.mock('@gnosis.pm/zodiac', () => ({
-  ...jest.requireActual('@gnosis.pm/zodiac'),
-  getModuleInstance: jest.fn(),
-  deployAndSetUpModule: jest.fn(),
+vi.mock('@gnosis.pm/zodiac', async () => ({
+  ...(await vi.importActual('@gnosis.pm/zodiac')),
+  getModuleInstance: vi.fn(),
+  deployAndSetUpModule: vi.fn(),
 }))
 
-const mockGetModuleInstance = getModuleInstance as jest.MockedFunction<typeof getModuleInstance>
-const mockDeployAndSetUpModule = deployAndSetUpModule as jest.MockedFunction<typeof deployAndSetUpModule>
+const mockGetModuleInstance = getModuleInstance as MockedFunction<typeof getModuleInstance>
+const mockDeployAndSetUpModule = deployAndSetUpModule as MockedFunction<typeof deployAndSetUpModule>
 
 describe('getRecoverySetupTransactions', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should return deploy Delay Modifier, enable Safe recoverer and add a Recoverer transactions', async () => {
@@ -36,7 +37,7 @@ describe('getRecoverySetupTransactions', () => {
     }
     mockGetModuleInstance.mockReturnValue({
       interface: {
-        encodeFunctionData: jest.fn().mockReturnValue(deployDelayModifierTx.data),
+        encodeFunctionData: vi.fn().mockReturnValue(deployDelayModifierTx.data),
       },
     } as any)
     mockDeployAndSetUpModule.mockResolvedValue({
@@ -104,7 +105,7 @@ describe('getEditRecoveryTransactions', () => {
 
     const newExpiry = faker.string.numeric({ exclude: expiry })
 
-    const mockEncodeFunctionData = jest.fn()
+    const mockEncodeFunctionData = vi.fn()
     mockGetModuleInstance.mockReturnValue({
       txCooldown: () => Promise.resolve(BigInt(delay)),
       txExpiration: () => Promise.resolve(BigInt(expiry)),
@@ -144,7 +145,7 @@ describe('getEditRecoveryTransactions', () => {
 
     const newDelay = faker.string.numeric({ exclude: delay })
 
-    const mockEncodeFunctionData = jest.fn()
+    const mockEncodeFunctionData = vi.fn()
     mockGetModuleInstance.mockReturnValue({
       txCooldown: () => Promise.resolve(BigInt(delay)),
       txExpiration: () => Promise.resolve(BigInt(expiry)),
@@ -184,7 +185,7 @@ describe('getEditRecoveryTransactions', () => {
 
     const newRecoverers = [recoverers[0], faker.finance.ethereumAddress(), faker.finance.ethereumAddress()]
 
-    const mockEncodeFunctionData = jest.fn()
+    const mockEncodeFunctionData = vi.fn()
     mockGetModuleInstance.mockReturnValue({
       txCooldown: () => Promise.resolve(BigInt(delay)),
       txExpiration: () => Promise.resolve(BigInt(expiry)),
@@ -230,7 +231,7 @@ describe('getEditRecoveryTransactions', () => {
     const expiry = faker.string.numeric()
     const recoverers = [faker.finance.ethereumAddress()]
 
-    const mockEncodeFunctionData = jest.fn()
+    const mockEncodeFunctionData = vi.fn()
     mockGetModuleInstance.mockReturnValue({
       txCooldown: () => Promise.resolve(BigInt(delay)),
       txExpiration: () => Promise.resolve(BigInt(expiry)),
@@ -274,7 +275,7 @@ describe('getEditRecoveryTransactions', () => {
       const newExpiry = faker.string.numeric({ exclude: expiry })
       const newRecoverers = [recoverers[0], faker.finance.ethereumAddress()]
 
-      const mockEncodeFunctionData = jest.fn()
+      const mockEncodeFunctionData = vi.fn()
       mockGetModuleInstance.mockReturnValue({
         txCooldown: () => Promise.resolve(BigInt(delay)),
         txExpiration: () => Promise.resolve(BigInt(expiry)),
@@ -333,7 +334,7 @@ describe('getEditRecoveryTransactions', () => {
 
       const newRecoverers = [recoverers[0], faker.finance.ethereumAddress(), recoverers[1]]
 
-      const mockEncodeFunctionData = jest.fn()
+      const mockEncodeFunctionData = vi.fn()
       mockGetModuleInstance.mockReturnValue({
         txCooldown: () => Promise.resolve(BigInt(delay)),
         txExpiration: () => Promise.resolve(BigInt(expiry)),

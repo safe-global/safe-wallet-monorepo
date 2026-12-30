@@ -30,7 +30,7 @@ describe('trialReminder', () => {
   it('forgets every dismissal when the user signs out', () => {
     const listenerMiddleware = createListenerMiddleware<RootState>()
     trialReminderListener(listenerMiddleware)
-    const run = listenerMiddleware.middleware({ getState: jest.fn(), dispatch: jest.fn() })(jest.fn())
+    const run = listenerMiddleware.middleware({ getState: vi.fn(), dispatch: vi.fn() })(vi.fn())
     markTrialReminderSeen('s1')
 
     run(setAuthenticated(Date.now() + 60_000))

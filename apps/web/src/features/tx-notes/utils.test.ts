@@ -25,7 +25,7 @@ describe('tx-notes utils', () => {
       expect(getNoteCreatedAt(workspaceNoteBuilder().with({ createdAt }).build())).toBe(Date.parse(createdAt))
     })
 
-    it.each([null, 'not a date'])('returns undefined for the date %p', (createdAt) => {
+    it.each([null, 'not a date'])('returns undefined for the date %o', (createdAt) => {
       expect(getNoteCreatedAt(workspaceNoteBuilder().with({ createdAt }).build())).toBeUndefined()
     })
   })

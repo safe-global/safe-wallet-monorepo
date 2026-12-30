@@ -25,16 +25,15 @@ import {
 } from '../../mocks/allowlistWorkspace'
 import RecipientAllowlistFlow from '..'
 
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/wallets/useWallet', () => ({
+  default: vi.fn(),
   useSigner: () => null,
   useWalletContext: () => null,
 }))
 
 const FLOW_TEST_TIMEOUT_MS = 30_000
 
-jest.setTimeout(FLOW_TEST_TIMEOUT_MS)
+vi.setConfig({ testTimeout: FLOW_TEST_TIMEOUT_MS })
 
 const heldBalances = (token: Erc20Token): Balances => ({
   fiatTotal: '0',
@@ -146,7 +145,7 @@ describe('RecipientAllowlistFlow steps', () => {
   beforeEach(() => {
     workspace = buildAllowlistWorkspace()
     token = erc20TokenBuilder().with({ decimals: 6, symbol: 'USDC' }).build()
-    jest.mocked(useWallet).mockReturnValue(workspace.wallet)
+    vi.mocked(useWallet).mockReturnValue(workspace.wallet)
     serveAllowlistRpc(workspace)
   })
 

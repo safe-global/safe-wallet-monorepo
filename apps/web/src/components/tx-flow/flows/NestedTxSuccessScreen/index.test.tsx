@@ -6,7 +6,7 @@ import { PendingStatus, type PendingTxsState } from '@/store/pendingTxsSlice'
 import * as useChainsHook from '@/hooks/useChains'
 import { chainBuilder } from '@/tests/builders/chains'
 
-jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
+vi.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
   SafeScopeProvider: ({
     initial,
     children,
@@ -58,7 +58,7 @@ const renderScreen = (
 
 describe('NestedTxSuccessScreen', () => {
   beforeEach(() => {
-    jest.spyOn(useChainsHook, 'useCurrentChain').mockReturnValue(chain)
+    vi.spyOn(useChainsHook, 'useCurrentChain').mockReturnValue(chain)
   })
 
   it('links to the block explorer when the parent executed immediately', () => {

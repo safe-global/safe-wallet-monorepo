@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import useTrustedSafesModal from './useTrustedSafesModal'
 import * as store from '@/store'
@@ -5,30 +6,28 @@ import * as useAllSafes from '@/hooks/safes/useAllSafes'
 import { OrderByOption, selectOrderByPreference } from '@/store/orderByPreferenceSlice'
 import { selectAllAddedSafes } from '@/store/addedSafesSlice'
 
-const mockSimilarityClusters = jest.fn(() => ({
+const mockSimilarityClusters = vi.fn(() => ({
   flagged: new Set<string>(),
   groupIdByAddress: new Map<string, string>(),
 }))
-jest.mock('@/features/address-poisoning/public/hooks/useSimilarityClusters', () => ({
-  __esModule: true,
+vi.mock('@/features/address-poisoning/public/hooks/useSimilarityClusters', () => ({
   default: () => {
     const result = mockSimilarityClusters()
     return { ...result, isAddressFlagged: (address: string) => result.flagged.has(address.toLowerCase()) }
   },
 }))
 
-jest.mock('@/store', () => ({
-  useAppDispatch: jest.fn(),
-  useAppSelector: jest.fn(),
+vi.mock('@/store', () => ({
+  useAppDispatch: vi.fn(),
+  useAppSelector: vi.fn(),
 }))
 
-jest.mock('@/hooks/safes/useAllSafes', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/safes/useAllSafes', () => ({
+  default: vi.fn(),
 }))
 
 // Stub the Fuse search (covered by its own suite) with a deterministic substring filter.
-jest.mock('@/hooks/safes/useSafesSearch', () => ({
+vi.mock('@/hooks/safes/useSafesSearch', () => ({
   useSafesSearch: (items: Array<{ address: string; name?: string }>, query: string) =>
     query
       ? items.filter(
@@ -40,17 +39,17 @@ jest.mock('@/hooks/safes/useSafesSearch', () => ({
 }))
 
 describe('useTrustedSafesModal', () => {
-  const mockDispatch = jest.fn()
+  const mockDispatch = vi.fn()
   const mockSafes = [
     { chainId: '1', address: '0x1234567890abcdef1234567890abcdef12345678', name: 'Safe 1', isPinned: false },
     { chainId: '1', address: '0xabcdef1234567890abcdef1234567890abcdef12', name: 'Safe 2', isPinned: false },
   ]
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(store.useAppDispatch as jest.Mock).mockReturnValue(mockDispatch)
-    ;(store.useAppSelector as jest.Mock).mockReturnValue({})
-    ;(useAllSafes.default as jest.Mock).mockReturnValue(mockSafes)
+    vi.clearAllMocks()
+    ;(store.useAppDispatch as Mock).mockReturnValue(mockDispatch)
+    ;(store.useAppSelector as Mock).mockReturnValue({})
+    ;(useAllSafes.default as Mock).mockReturnValue(mockSafes)
     mockSimilarityClusters.mockReturnValue({ flagged: new Set<string>(), groupIdByAddress: new Map<string, string>() })
   })
 
@@ -177,7 +176,7 @@ describe('useTrustedSafesModal', () => {
 
   it('should pre-select pinned safes when opening modal', () => {
     const pinnedAddress = '0x1234567890abcdef1234567890abcdef12345678'
-    ;(store.useAppSelector as jest.Mock).mockReturnValue({
+    ;(store.useAppSelector as Mock).mockReturnValue({
       '1': { [pinnedAddress]: { owners: [], threshold: 1 } },
     })
 
@@ -192,7 +191,7 @@ describe('useTrustedSafesModal', () => {
 
   it('should detect changes when deselecting pinned safe', () => {
     const pinnedAddress = '0x1234567890abcdef1234567890abcdef12345678'
-    ;(store.useAppSelector as jest.Mock).mockReturnValue({
+    ;(store.useAppSelector as Mock).mockReturnValue({
       '1': { [pinnedAddress]: { owners: [], threshold: 1 } },
     })
 
@@ -217,7 +216,7 @@ describe('useTrustedSafesModal', () => {
 
   it('should dispatch unpinSafe action when deselecting pinned safe and submitting', () => {
     const pinnedAddress = '0x1234567890abcdef1234567890abcdef12345678'
-    ;(store.useAppSelector as jest.Mock).mockReturnValue({
+    ;(store.useAppSelector as Mock).mockReturnValue({
       '1': { [pinnedAddress]: { owners: [], threshold: 1 } },
     })
 
@@ -248,7 +247,7 @@ describe('useTrustedSafesModal', () => {
   it('unpins a deselected safe pinned on a chain absent from the current list', () => {
     // Pinned on chain 137, which is NOT among the safes returned by useAllSafes (config-scoped list).
     const pinnedAddress = '0xfeed000000000000000000000000000000001234'
-    ;(store.useAppSelector as jest.Mock).mockReturnValue({
+    ;(store.useAppSelector as Mock).mockReturnValue({
       '137': { [pinnedAddress]: { owners: [], threshold: 1 } },
     })
 
@@ -472,7 +471,7 @@ describe('useTrustedSafesModal', () => {
 
     it('is false when an already-pinned, still-selected safe is hidden by the search', () => {
       const pinnedAddress = mockSafes[0].address
-      ;(store.useAppSelector as jest.Mock).mockReturnValue({
+      ;(store.useAppSelector as Mock).mockReturnValue({
         '1': { [pinnedAddress]: { owners: [], threshold: 1 } },
       })
 
@@ -500,7 +499,7 @@ describe('useTrustedSafesModal', () => {
 
     // Selector-aware mock so the global order preference can be varied per test.
     const mockOrderBy = (orderBy: OrderByOption) => {
-      ;(store.useAppSelector as jest.Mock).mockImplementation((selector: unknown) => {
+      ;(store.useAppSelector as Mock).mockImplementation((selector: unknown) => {
         if (selector === selectOrderByPreference) {
           return { orderBy }
         }
@@ -512,7 +511,7 @@ describe('useTrustedSafesModal', () => {
     }
 
     beforeEach(() => {
-      ;(useAllSafes.default as jest.Mock).mockReturnValue(orderedSafes)
+      ;(useAllSafes.default as Mock).mockReturnValue(orderedSafes)
     })
 
     it('sorts by name (A→Z) when the preference is Name', () => {
@@ -538,7 +537,7 @@ describe('useTrustedSafesModal', () => {
     ]
 
     beforeEach(() => {
-      ;(useAllSafes.default as jest.Mock).mockReturnValue(multiChainSafes)
+      ;(useAllSafes.default as Mock).mockReturnValue(multiChainSafes)
     })
 
     it('groups same-address chains into a single selectable item', () => {

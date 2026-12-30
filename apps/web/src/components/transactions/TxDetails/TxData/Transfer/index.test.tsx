@@ -1,3 +1,5 @@
+import type * as EthHashInfoModule from '@/components/common/EthHashInfo'
+import type * as NamedAddressInfoModule from '@/components/common/NamedAddressInfo'
 import {
   TransactionInfoType,
   TransactionStatus,
@@ -11,8 +13,7 @@ import { parseUnits } from 'ethers'
 import { chainBuilder } from '@/tests/builders/chains'
 import * as useTransferFiatValueModule from './useTransferFiatValue'
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   useChainId: () => '1',
   useChain: () => chainBuilder().with({ chainId: '1' }).build(),
   useCurrentChain: () => chainBuilder().with({ chainId: '1' }).build(),
@@ -25,18 +26,20 @@ jest.mock('@/hooks/useChains', () => ({
   }),
 }))
 
-jest.mock('@/components/common/NamedAddressInfo', () => ({
-  __esModule: true,
-  get useAddressName() {
-    return jest.requireActual('@/components/common/NamedAddressInfo').useAddressName
-  },
-  get default() {
-    return jest.requireActual('@/components/common/EthHashInfo').default
-  },
-}))
+vi.mock('@/components/common/NamedAddressInfo', async () => {
+  const actualEthHashInfo = await vi.importActual<typeof EthHashInfoModule>('@/components/common/EthHashInfo')
+
+  const actualNamedAddressInfo = await vi.importActual<typeof NamedAddressInfoModule>(
+    '@/components/common/NamedAddressInfo',
+  )
+  return {
+    ...actualNamedAddressInfo,
+    ...actualEthHashInfo,
+  }
+})
 
 const addr = (): `0x${string}` => faker.finance.ethereumAddress() as `0x${string}`
-const useTransferFiatValueSpy = jest.spyOn(useTransferFiatValueModule, 'default')
+const useTransferFiatValueSpy = vi.spyOn(useTransferFiatValueModule, 'default')
 
 const renderTransferTxInfo = ({
   direction = TransferDirection.OUTGOING,
@@ -90,7 +93,7 @@ const renderTransferTxInfo = ({
 
 describe('TransferTxInfo', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     useTransferFiatValueSpy.mockReturnValue(null)
   })
 

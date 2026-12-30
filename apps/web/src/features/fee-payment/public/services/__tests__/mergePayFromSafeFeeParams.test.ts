@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import type { SafeTransaction } from '@safe-global/types-kit'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 
@@ -6,9 +7,9 @@ import { resolveFeeParams } from '../../../services/resolveFeeParams'
 import { createSafeTx } from '@/tests/builders/safeTx'
 import type { AppDispatch } from '@/store'
 
-jest.mock('../../../services/resolveFeeParams', () => ({ resolveFeeParams: jest.fn() }))
+vi.mock('../../../services/resolveFeeParams', () => ({ resolveFeeParams: vi.fn() }))
 
-const mockResolveFeeParams = resolveFeeParams as jest.MockedFunction<typeof resolveFeeParams>
+const mockResolveFeeParams = resolveFeeParams as MockedFunction<typeof resolveFeeParams>
 
 const RELAY_FEE_RELAYER = {
   type: 'RELAY_FEE',
@@ -21,7 +22,7 @@ const RELAY_FEE_RELAYER = {
 const buildChain = (features: string[], relayer: typeof RELAY_FEE_RELAYER | null = RELAY_FEE_RELAYER): Chain =>
   ({ chainId: '1', features, relayer }) as unknown as Chain
 
-const dispatch = jest.fn() as unknown as ReturnType<typeof jest.fn> & AppDispatch
+const dispatch = vi.fn() as unknown as ReturnType<typeof vi.fn> & AppDispatch
 
 const baseArgs = (safeTx: SafeTransaction) => ({
   safeTx,

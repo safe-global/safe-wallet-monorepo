@@ -9,7 +9,7 @@ let spaceId: string
 describe('useSetupWidgetDismissal', () => {
   beforeEach(() => {
     window.localStorage.clear()
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.useFakeTimers({ shouldAdvanceTime: false })
     spaceId = faker.string.uuid()
   })
 
@@ -25,7 +25,7 @@ describe('useSetupWidgetDismissal', () => {
     act(() => result.current.dismiss())
     expect(result.current.isHidden).toBe(true)
 
-    act(() => jest.advanceTimersByTime(3 * DAY_MS + 1))
+    act(() => vi.advanceTimersByTime(3 * DAY_MS + 1))
     rerender()
 
     expect(result.current.isHidden).toBe(false)
@@ -38,7 +38,7 @@ describe('useSetupWidgetDismissal', () => {
     act(() => result.current.dismiss())
     act(() => result.current.dismiss())
 
-    act(() => jest.advanceTimersByTime(365 * DAY_MS))
+    act(() => vi.advanceTimersByTime(365 * DAY_MS))
     rerender()
 
     expect(result.current.isHidden).toBe(true)

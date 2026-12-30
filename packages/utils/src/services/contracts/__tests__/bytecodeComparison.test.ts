@@ -2,13 +2,13 @@ import { compareWithOfficialSingletons, isSupportedMigrationVersion } from '../b
 import * as safeDeployments from '@safe-global/safe-deployments'
 import { keccak256 } from 'ethers'
 
-jest.mock('@safe-global/safe-deployments', () => ({
-  getSafeSingletonDeployments: jest.fn(),
-  getSafeL2SingletonDeployments: jest.fn(),
+vi.mock('@safe-global/safe-deployments', () => ({
+  getSafeSingletonDeployments: vi.fn(),
+  getSafeL2SingletonDeployments: vi.fn(),
 }))
 
-const mockGetL1 = jest.mocked(safeDeployments.getSafeSingletonDeployments)
-const mockGetL2 = jest.mocked(safeDeployments.getSafeL2SingletonDeployments)
+const mockGetL1 = vi.mocked(safeDeployments.getSafeSingletonDeployments)
+const mockGetL2 = vi.mocked(safeDeployments.getSafeL2SingletonDeployments)
 
 type Deployment = ReturnType<typeof safeDeployments.getSafeSingletonDeployments>
 
@@ -34,7 +34,7 @@ const singleton = (version: string, variants: Record<string, { address: string; 
 
 describe('bytecodeComparison', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockGetL1.mockReturnValue(undefined)
     mockGetL2.mockReturnValue(undefined)
   })

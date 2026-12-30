@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import type { ReactElement, ReactNode } from 'react'
 import { faker } from '@faker-js/faker'
 import { delay, http, HttpResponse } from 'msw'
@@ -27,9 +28,9 @@ import {
   TOKEN_SELECTOR_PLACEHOLDER,
 } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/TokenSelector/constants'
 
-jest.mock('@/hooks/useSpendingLimitTokenOptions', () => ({ __esModule: true, default: jest.fn() }))
+vi.mock('@/hooks/useSpendingLimitTokenOptions', () => ({ default: vi.fn() }))
 // Render the tooltip parts inline so a disabled row's reason is assertable without hovering a portal.
-jest.mock('@safe-global/views/components/ui/tooltip', () => ({
+vi.mock('@safe-global/views/components/ui/tooltip', () => ({
   Tooltip: ({ children }: { children: ReactNode }) => <>{children}</>,
   TooltipTrigger: ({
     render: { type: Element, props },
@@ -40,7 +41,7 @@ jest.mock('@safe-global/views/components/ui/tooltip', () => ({
   }) => <Element {...props}>{children}</Element>,
   TooltipContent: ({ children }: { children: ReactNode }) => <span data-testid="tooltip-content">{children}</span>,
 }))
-const mockUseOptions = useSpendingLimitTokenOptions as jest.MockedFunction<typeof useSpendingLimitTokenOptions>
+const mockUseOptions = useSpendingLimitTokenOptions as MockedFunction<typeof useSpendingLimitTokenOptions>
 
 const option = (overrides: Partial<TokenOption> = {}): TokenOption => tokenOptionBuilder().with(overrides).build()
 
@@ -69,10 +70,10 @@ const setOptions = (overrides: Partial<TokenOptionsResult> = {}) => {
     options: [heldEth, heldUsdc, popularDai, popularWbtc],
     isLoading: false,
     isError: false,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
     isPopularLoading: false,
     isPopularError: false,
-    refetchPopular: jest.fn(),
+    refetchPopular: vi.fn(),
     identityKey: IDENTITY,
     ...overrides,
   }
@@ -86,7 +87,7 @@ const CustomTokensProbe = () => {
 }
 
 const renderSelector = (props: Partial<Parameters<typeof TokenSelector>[0]> = {}) =>
-  renderWithUserEvent(<TokenSelector onChange={jest.fn()} {...props} />)
+  renderWithUserEvent(<TokenSelector onChange={vi.fn()} {...props} />)
 
 // Base UI pre-mounts the popup; wait for the expanded state before querying options.
 const openSelector = async (user: ReturnType<typeof renderSelector>['user']) => {
@@ -97,13 +98,13 @@ const openSelector = async (user: ReturnType<typeof renderSelector>['user']) => 
 }
 
 beforeEach(() => {
-  jest.clearAllMocks()
+  vi.clearAllMocks()
   setOptions()
 })
 
 describe('TokenSelector — rendering', () => {
   it('renders the default label and placeholder', () => {
-    render(<TokenSelector onChange={jest.fn()} />)
+    render(<TokenSelector onChange={vi.fn()} />)
 
     expect(screen.getByLabelText(TOKEN_SELECTOR_LABEL)).toBeInTheDocument()
     expect(screen.getByPlaceholderText(TOKEN_SELECTOR_PLACEHOLDER)).toBeInTheDocument()
@@ -127,7 +128,7 @@ describe('TokenSelector — rendering', () => {
   })
 
   it('lets a zero-balance held token be selected', async () => {
-    const onChange = jest.fn()
+    const onChange = vi.fn()
     const { user } = renderSelector({ onChange })
     await openSelector(user)
 
@@ -152,7 +153,7 @@ describe('TokenSelector — rendering', () => {
   })
 
   it('shows the selected token symbol in the input', () => {
-    render(<TokenSelector value={popularDai.address} onChange={jest.fn()} />)
+    render(<TokenSelector value={popularDai.address} onChange={vi.fn()} />)
 
     expect(screen.getByRole('combobox')).toHaveValue('DAI')
   })
@@ -160,7 +161,7 @@ describe('TokenSelector — rendering', () => {
   it('shows the shortened address for a value that is not in the list', () => {
     const unknown = checksumAddress(faker.finance.ethereumAddress())
 
-    render(<TokenSelector value={unknown} onChange={jest.fn()} />)
+    render(<TokenSelector value={unknown} onChange={vi.fn()} />)
 
     expect(screen.getByRole('combobox')).toHaveValue(shortenAddress(unknown))
   })
@@ -201,7 +202,7 @@ describe('TokenSelector — search', () => {
   })
 
   it('selects the first match on Enter, without arrowing to it first', async () => {
-    const onChange = jest.fn()
+    const onChange = vi.fn()
     const { user } = renderSelector({ onChange })
     const input = await openSelector(user)
 
@@ -257,7 +258,7 @@ describe('TokenSelector — address lookup', () => {
   it('offers an ERC-20 the Transaction Service knows and keeps it once selected', async () => {
     const token = erc20TokenMetadataBuilder().with({ address: pasted, symbol: 'SAFE', trusted: true }).build()
     respondWith(() => HttpResponse.json(token))
-    const onChange = jest.fn()
+    const onChange = vi.fn()
     const { user } = renderWithUserEvent(
       <CustomTokensProvider>
         <TokenSelector onChange={onChange} />
@@ -291,7 +292,7 @@ describe('TokenSelector — address lookup', () => {
 
   it('does not accept an address the Transaction Service does not know', async () => {
     respondWith(() => new HttpResponse(null, { status: 404 }))
-    const onChange = jest.fn()
+    const onChange = vi.fn()
     const { user } = renderSelector({ onChange })
     const input = await openSelector(user)
 
@@ -334,7 +335,7 @@ describe('TokenSelector — address lookup', () => {
   })
 
   it('does not look up an address already in the list', async () => {
-    const lookups = jest.fn()
+    const lookups = vi.fn()
     respondWith(() => {
       lookups()
       return new HttpResponse(null, { status: 404 })
@@ -352,7 +353,7 @@ describe('TokenSelector — address lookup', () => {
 
 describe('TokenSelector — Safe/chain changes', () => {
   it('clears the selection when the Safe identity changes after mount', () => {
-    const onChange = jest.fn()
+    const onChange = vi.fn()
     const { rerender } = render(<TokenSelector value={heldUsdc.address} onChange={onChange} />)
     expect(onChange).not.toHaveBeenCalled()
 
@@ -364,7 +365,7 @@ describe('TokenSelector — Safe/chain changes', () => {
   })
 
   it('does not clear when the identity goes empty and comes back as the same Safe', () => {
-    const onChange = jest.fn()
+    const onChange = vi.fn()
     const { rerender } = render(<TokenSelector value={heldUsdc.address} onChange={onChange} />)
 
     // Mid-navigation useChainId and useSafeInfo disagree for a render, so the identity is unknown.
@@ -377,7 +378,7 @@ describe('TokenSelector — Safe/chain changes', () => {
   })
 
   it('clears once the identity comes back as a different Safe', () => {
-    const onChange = jest.fn()
+    const onChange = vi.fn()
     const { rerender } = render(<TokenSelector value={heldUsdc.address} onChange={onChange} />)
 
     setOptions({ identityKey: '', options: [] })
@@ -392,7 +393,7 @@ describe('TokenSelector — Safe/chain changes', () => {
   })
 
   it('does not clear on first mount, nor when the identity is unchanged', () => {
-    const onChange = jest.fn()
+    const onChange = vi.fn()
     const { rerender } = render(<TokenSelector value={heldUsdc.address} onChange={onChange} />)
 
     rerender(<TokenSelector value={heldUsdc.address} onChange={onChange} />)
@@ -401,7 +402,7 @@ describe('TokenSelector — Safe/chain changes', () => {
   })
 
   it('does not clear when a Safe is selected for the first time (identity goes from empty to set)', () => {
-    const onChange = jest.fn()
+    const onChange = vi.fn()
     setOptions({ identityKey: '', options: [] })
     const { rerender } = render(<TokenSelector onChange={onChange} />)
 
@@ -412,7 +413,7 @@ describe('TokenSelector — Safe/chain changes', () => {
   })
 
   it('does not clear a prefilled value when a Safe is selected for the first time', () => {
-    const onChange = jest.fn()
+    const onChange = vi.fn()
     setOptions({ identityKey: '', options: [] })
     const { rerender } = render(<TokenSelector value={heldUsdc.address} onChange={onChange} />)
 
@@ -423,7 +424,7 @@ describe('TokenSelector — Safe/chain changes', () => {
   })
 
   it('does not call onChange on identity change when nothing is selected', () => {
-    const onChange = jest.fn()
+    const onChange = vi.fn()
     const { rerender } = render(<TokenSelector onChange={onChange} />)
 
     setOptions({ identityKey: `137:${checksumAddress(faker.finance.ethereumAddress())}` })
@@ -450,7 +451,7 @@ describe('TokenSelector — disabledAddresses', () => {
   const reason = faker.lorem.sentence()
 
   it('lists a disabled token with its reason and does not select it on click', async () => {
-    const onChange = jest.fn()
+    const onChange = vi.fn()
     const { user } = renderSelector({
       onChange,
       disabledAddresses: [heldUsdc.address.toLowerCase()],
@@ -479,7 +480,7 @@ describe('TokenSelector — disabledAddresses', () => {
   })
 
   it('does not commit a disabled first match on Enter', async () => {
-    const onChange = jest.fn()
+    const onChange = vi.fn()
     const { user } = renderSelector({ onChange, disabledAddresses: [heldUsdc.address], disabledAddressReason: reason })
     const input = await openSelector(user)
 
@@ -490,7 +491,7 @@ describe('TokenSelector — disabledAddresses', () => {
   })
 
   it('leaves the other tokens selectable', async () => {
-    const onChange = jest.fn()
+    const onChange = vi.fn()
     const { user } = renderSelector({ onChange, disabledAddresses: [heldUsdc.address], disabledAddressReason: reason })
     await openSelector(user)
 
@@ -504,19 +505,19 @@ describe('TokenSelector — states', () => {
   it('is disabled when no Safe is selected', () => {
     setOptions({ identityKey: '', options: [] })
 
-    render(<TokenSelector onChange={jest.fn()} />)
+    render(<TokenSelector onChange={vi.fn()} />)
 
     expect(screen.getByRole('combobox')).toBeDisabled()
   })
 
   it('respects the disabled prop', () => {
-    render(<TokenSelector onChange={jest.fn()} disabled />)
+    render(<TokenSelector onChange={vi.fn()} disabled />)
 
     expect(screen.getByRole('combobox')).toBeDisabled()
   })
 
   it('shows skeletons for held tokens while loading and keeps popular tokens selectable', async () => {
-    const onChange = jest.fn()
+    const onChange = vi.fn()
     setOptions({ isLoading: true, options: [popularDai, popularWbtc] })
     const { user } = renderSelector({ onChange })
     await openSelector(user)
@@ -539,7 +540,7 @@ describe('TokenSelector — states', () => {
   })
 
   it('shows skeletons for popular tokens while their metadata loads and keeps held tokens selectable', async () => {
-    const onChange = jest.fn()
+    const onChange = vi.fn()
     setOptions({ isPopularLoading: true, options: [heldEth, heldUsdc] })
     const { user } = renderSelector({ onChange })
     await openSelector(user)

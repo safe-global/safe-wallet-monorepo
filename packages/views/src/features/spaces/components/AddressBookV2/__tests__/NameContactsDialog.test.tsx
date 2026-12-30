@@ -14,13 +14,13 @@ const buildSuggestion = (): SuggestedContact => ({
 })
 
 const renderDialog = (suggestions: ContactToName[], props: Partial<Parameters<typeof NameContactsDialog>[0]> = {}) => {
-  const onAdd = jest.fn()
+  const onAdd = vi.fn()
   render(
     <NameContactsDialog
       contacts={suggestions}
       validateName={validateContactName}
       onConfirm={onAdd}
-      onClose={jest.fn()}
+      onClose={vi.fn()}
       {...props}
     />,
   )

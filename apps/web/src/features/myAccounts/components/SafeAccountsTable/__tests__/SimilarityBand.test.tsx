@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { render, screen, fakerChecksummedAddress, fakerLookalikeAddress } from '@/tests/test-utils'
 import userEvent from '@testing-library/user-event'
 import { chainBuilder } from '@/tests/builders/chains'
@@ -6,8 +7,8 @@ import { getCommonAffixLengths } from '@safe-global/utils/utils/addressSimilarit
 import { bandHeaderAt, SimilarityWarningIcon } from '../SimilarityBand'
 import type { SimilarWarning } from '@/features/address-poisoning/public/utils/crossListClusters'
 
-jest.mock('@/hooks/useChains')
-const mockUseChains = jest.requireMock('@/hooks/useChains').default as jest.Mock
+vi.mock('@/hooks/useChains')
+const mockUseChains = (await import('@/hooks/useChains')).default as Mock
 
 describe('bandHeaderAt', () => {
   const clusters =
@@ -89,7 +90,7 @@ describe('SimilarityWarningIcon', () => {
   })
 
   it('swallows clicks so the selectable/navigable row underneath does not react', async () => {
-    const onRowClick = jest.fn()
+    const onRowClick = vi.fn()
     render(
       <div onClick={onRowClick}>
         <SimilarityWarningIcon address={rowAddress} warning={warning({ owned: [peerOf('0xdead')] })} />

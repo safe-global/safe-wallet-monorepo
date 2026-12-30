@@ -41,17 +41,17 @@ const LATEST_BLOCK = {
 
 export const fakeSdk = {
   safe: {
-    getChainInfo: jest.fn(async () => CHAIN_INFO),
-    requestAddressBook: jest.fn(async () => []),
+    getChainInfo: vi.fn(async () => CHAIN_INFO),
+    requestAddressBook: vi.fn(async () => []),
   },
   txs: {
-    send: jest.fn(async () => ({ safeTxHash: ZERO_WORD })),
+    send: vi.fn(async () => ({ safeTxHash: ZERO_WORD })),
   },
   eth: {
-    call: jest.fn(async () => '0x'),
-    getCode: jest.fn(async () => '0x'),
-    getStorageAt: jest.fn(async () => ZERO_WORD),
-    getBlockByNumber: jest.fn(async () => LATEST_BLOCK),
+    call: vi.fn(async () => '0x'),
+    getCode: vi.fn(async () => '0x'),
+    getStorageAt: vi.fn(async () => ZERO_WORD),
+    getBlockByNumber: vi.fn(async () => LATEST_BLOCK),
   },
 }
 

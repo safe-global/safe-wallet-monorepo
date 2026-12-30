@@ -28,11 +28,11 @@ describe('SetAddressStep look-alike check', () => {
     addressBook: { '1': { [safe]: safeName } },
     addedSafes: { '1': { [safe]: { owners: [], threshold: 1 } } },
   } as Partial<RootState>
-  const onSubmit = jest.fn()
+  const onSubmit = vi.fn()
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.clearAllMocks()
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
     server.use(
       http.get(`${GATEWAY_URL}/v1/chains/:chainId/safes/:safeAddress`, () =>
         HttpResponse.json(extendedSafeInfoBuilder().build()),
@@ -45,8 +45,8 @@ describe('SetAddressStep look-alike check', () => {
       <SetAddressStep
         data={{ ...loadSafeDefaultData, address, name: faker.company.name() }}
         onSubmit={onSubmit}
-        onBack={jest.fn()}
-        setStep={jest.fn()}
+        onBack={vi.fn()}
+        setStep={vi.fn()}
       />,
       { initialReduxState },
     )
@@ -102,7 +102,7 @@ describe('SetAddressStep look-alike check', () => {
   })
 
   it('goes straight to the next step when the ADDRESS_POISONING_PROTECTION flag is off', async () => {
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
     renderStep(lookalike)
 
     await clickNext()
@@ -112,7 +112,7 @@ describe('SetAddressStep look-alike check', () => {
   })
 
   it('tracks the warning and the decision to continue', async () => {
-    const trackEvent = jest.spyOn(analytics, 'trackEvent')
+    const trackEvent = vi.spyOn(analytics, 'trackEvent')
     const params = { [MixpanelEventParams.LOCATION]: 'add_safe' }
     renderStep(lookalike)
 
@@ -126,7 +126,7 @@ describe('SetAddressStep look-alike check', () => {
   })
 
   it('tracks the decision to cancel the confirmation', async () => {
-    const trackEvent = jest.spyOn(analytics, 'trackEvent')
+    const trackEvent = vi.spyOn(analytics, 'trackEvent')
     renderStep(lookalike)
 
     await clickNext()

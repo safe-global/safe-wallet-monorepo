@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import userEvent from '@testing-library/user-event'
 import { faker } from '@faker-js/faker'
 import { render, screen, fakerChecksummedAddress, fakerLookalikeAddress } from '@/tests/test-utils'
@@ -6,9 +7,9 @@ import { getBlockExplorerLink } from '@safe-global/utils/utils/chains'
 import { getCommonAffixLengths } from '@safe-global/utils/utils/addressSimilarity'
 import { SimilarAddressTooltip } from '@/components/common/SimilarAddressNotice/SimilarAddressTooltip'
 
-jest.mock('@/hooks/useChains')
-const mockUseCurrentChain = jest.requireMock('@/hooks/useChains').useCurrentChain as jest.Mock
-const mockUseChain = jest.requireMock('@/hooks/useChains').useChain as jest.Mock
+vi.mock('@/hooks/useChains')
+const mockUseCurrentChain = (await import('@/hooks/useChains')).useCurrentChain as Mock
+const mockUseChain = (await import('@/hooks/useChains')).useChain as Mock
 
 describe('SimilarAddressTooltip', () => {
   const name = faker.company.name()
@@ -17,7 +18,7 @@ describe('SimilarAddressTooltip', () => {
   const chain = chainBuilder().build()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseCurrentChain.mockReturnValue(chain)
   })
 

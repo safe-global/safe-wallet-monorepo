@@ -1,20 +1,20 @@
 import { render, screen } from '@/tests/test-utils'
 import WalletTwoFactorSection from '../WalletTwoFactorSection'
 
-const mockUseHasFeature = jest.fn(() => true)
-const mockUseAuthGetMe = jest.fn()
+const mockUseHasFeature = vi.fn(() => true)
+const mockUseAuthGetMe = vi.fn()
 
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useHasFeature: () => mockUseHasFeature(),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/auth', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/auth', () => ({
   useAuthGetMeV1Query: () => mockUseAuthGetMe(),
 }))
 
 describe('WalletTwoFactorSection', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseHasFeature.mockReturnValue(true)
     mockUseAuthGetMe.mockReturnValue({ data: { authMethod: 'siwe', signerAddress: '0xabc' } })
   })

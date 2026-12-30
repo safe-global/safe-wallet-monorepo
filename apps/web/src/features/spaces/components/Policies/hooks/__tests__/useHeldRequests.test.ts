@@ -8,8 +8,8 @@ import { useSpacePoliciesGetPendingPoliciesV1Query } from '@/store/api/gateway/s
 import { useCurrentSpaceId } from '../../../../public/hooks/useCurrentSpaceId'
 import { useHeldRequests } from '../useHeldRequests'
 
-jest.mock('@/store/api/gateway/spacePolicies', () => ({ useSpacePoliciesGetPendingPoliciesV1Query: jest.fn() }))
-jest.mock('../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: jest.fn() }))
+vi.mock('@/store/api/gateway/spacePolicies', () => ({ useSpacePoliciesGetPendingPoliciesV1Query: vi.fn() }))
+vi.mock('../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: vi.fn() }))
 
 const CHAIN_ID = '11155111'
 const SAFE = faker.finance.ethereumAddress()
@@ -31,12 +31,12 @@ const delayedChange = (change: Partial<PendingDelayedGuardPoliciesDto>): Pending
 })
 
 const mockPendingChanges = (result: { currentData?: SpacePoliciesGetPendingPoliciesV1ApiResponse; error?: unknown }) =>
-  jest.mocked(useSpacePoliciesGetPendingPoliciesV1Query).mockReturnValue(result as never)
+  vi.mocked(useSpacePoliciesGetPendingPoliciesV1Query).mockReturnValue(result as never)
 
 describe('useHeldRequests', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.mocked(useCurrentSpaceId).mockReturnValue(faker.string.uuid())
+    vi.clearAllMocks()
+    vi.mocked(useCurrentSpaceId).mockReturnValue(faker.string.uuid())
   })
 
   it('should, when the guard holds a requested change for the Safe, return its root', () => {

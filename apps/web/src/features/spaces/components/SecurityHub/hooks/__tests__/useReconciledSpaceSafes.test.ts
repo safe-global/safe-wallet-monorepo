@@ -1,30 +1,30 @@
 import { renderHook } from '@testing-library/react'
 import useReconciledSpaceSafes from '../useReconciledSpaceSafes'
 
-jest.mock('@/hooks/useCurrency')
+vi.mock('@/hooks/useCurrency')
 
-const useSpaceSafesMock = jest.fn()
-const useGetMultipleSafeOverviewsQueryMock = jest.fn()
-const useAppSelectorMock = jest.fn()
+const useSpaceSafesMock = vi.fn()
+const useGetMultipleSafeOverviewsQueryMock = vi.fn()
+const useAppSelectorMock = vi.fn()
 
-jest.mock('../../../../public/hooks/useSpaceSafes', () => ({
+vi.mock('../../../../public/hooks/useSpaceSafes', () => ({
   useSpaceSafes: () => useSpaceSafesMock(),
 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppSelector: (selector: unknown) => useAppSelectorMock(selector),
 }))
 
-jest.mock('@/features/counterfactual/public/store/undeployedSafesSlice', () => ({
-  ...jest.requireActual('@/features/counterfactual/public/store/undeployedSafesSlice'),
+vi.mock('@/features/counterfactual/public/store/undeployedSafesSlice', async () => ({
+  ...(await vi.importActual('@/features/counterfactual/public/store/undeployedSafesSlice')),
   selectUndeployedSafes: 'selectUndeployedSafes',
 }))
-jest.mock('@/store/settingsSlice', () => ({
-  ...jest.requireActual('@/store/settingsSlice'),
+vi.mock('@/store/settingsSlice', async () => ({
+  ...(await vi.importActual('@/store/settingsSlice')),
   selectCurrency: 'selectCurrency',
 }))
 
-jest.mock('@/store/api/gateway', () => ({
+vi.mock('@/store/api/gateway', () => ({
   useGetMultipleSafeOverviewsQuery: (...args: unknown[]) => useGetMultipleSafeOverviewsQueryMock(...args),
 }))
 

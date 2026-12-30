@@ -3,20 +3,20 @@ import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { ContactSource, type ExtendedContact } from '@/hooks/useAllAddressBooks'
 import RecipientOption from './RecipientOption'
 
-const mockUseMediaQuery = jest.fn()
+const mockUseMediaQuery = vi.fn()
 
-jest.mock('@/hooks/useMediaQuery', () => ({
+vi.mock('@/hooks/useMediaQuery', () => ({
   useMediaQuery: (query: string) => mockUseMediaQuery(query),
 }))
 
-jest.mock('@safe-global/views/components/common/Identicon', () => {
+vi.mock('@safe-global/views/components/common/Identicon', () => {
   const Identicon = ({ address }: { address: string }) => <span data-testid="identicon">{address}</span>
-  return Identicon
+  return { default: Identicon }
 })
 
-jest.mock('@/components/common/InitialsAvatar', () => {
+vi.mock('@/components/common/InitialsAvatar', () => {
   const InitialsAvatar = ({ name }: { name: string }) => <span data-testid="initials-avatar">{name}</span>
-  return InitialsAvatar
+  return { default: InitialsAvatar }
 })
 
 const contact = (overrides: Partial<ExtendedContact> = {}): ExtendedContact => ({

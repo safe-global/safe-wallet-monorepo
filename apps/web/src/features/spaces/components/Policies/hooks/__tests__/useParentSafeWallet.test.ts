@@ -2,30 +2,29 @@ import { renderHook, waitFor } from '@testing-library/react'
 import type { SafeItem } from '@safe-global/views/hooks/safes/types'
 import { useParentSafeWallet } from '../useParentSafeWallet'
 
-const mockIsSmartContractWallet = jest.fn()
-const mockUseChain = jest.fn()
-const mockUseWallet = jest.fn()
-const mockUseSpaceSafes = jest.fn()
+const mockIsSmartContractWallet = vi.fn()
+const mockUseChain = vi.fn()
+const mockUseWallet = vi.fn()
+const mockUseSpaceSafes = vi.fn()
 const mockProvider = {}
 
-jest.mock('@/utils/wallets', () => ({
+vi.mock('@/utils/wallets', () => ({
   isSmartContractWallet: (...args: unknown[]) => mockIsSmartContractWallet(...args),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useChain: (chainId: string) => mockUseChain(chainId),
 }))
 
-jest.mock('@/hooks/wallets/web3', () => ({
+vi.mock('@/hooks/wallets/web3', () => ({
   createWeb3ReadOnly: () => mockProvider,
 }))
 
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
+vi.mock('@/hooks/wallets/useWallet', () => ({
   default: () => mockUseWallet(),
 }))
 
-jest.mock('../../../../public/hooks/useSpaceSafes', () => ({
+vi.mock('../../../../public/hooks/useSpaceSafes', () => ({
   useSpaceSafes: () => mockUseSpaceSafes(),
 }))
 
@@ -44,7 +43,7 @@ const safeItem = (chainId: string, address: string): SafeItem => ({
 
 describe('useParentSafeWallet', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseWallet.mockReturnValue({ address: WALLET, chainId: CHAIN_ID })
     mockUseChain.mockReturnValue({ chainId: CHAIN_ID })
     mockUseSpaceSafes.mockReturnValue({ allSafes: [safeItem(CHAIN_ID, OTHER_SAFE)] })

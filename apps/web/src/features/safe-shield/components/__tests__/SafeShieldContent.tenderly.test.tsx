@@ -1,3 +1,4 @@
+import type * as FakerModule from '@faker-js/faker'
 import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
 import { renderWithUserEvent, screen, within } from '@/tests/test-utils'
@@ -13,23 +14,23 @@ import {
 } from '@safe-global/utils/config/constants'
 import { SafeShieldContent } from '../SafeShieldContent'
 
-jest.mock('@safe-global/utils/config/constants', () => {
-  const { faker } = jest.requireActual('@faker-js/faker')
+vi.mock('@safe-global/utils/config/constants', async () => {
+  const { faker } = await vi.importActual<typeof FakerModule>('@faker-js/faker')
   return {
-    ...jest.requireActual('@safe-global/utils/config/constants'),
+    ...(await vi.importActual('@safe-global/utils/config/constants')),
     TENDERLY_SIMULATE_ENDPOINT_URL: faker.internet.url(),
     TENDERLY_ORG_NAME: faker.lorem.slug(),
     TENDERLY_PROJECT_NAME: faker.lorem.slug(),
   }
 })
 // Explicit stubs: spreading the real module here pulls a circular import chain into the mock factory.
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useCurrentChain: () => ({ chainId: '137', features: ['TX_SIMULATION'] }),
   useHasFeature: () => true,
   useChain: () => undefined,
 }))
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('../useNestedTransaction', () => ({
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('../useNestedTransaction', () => ({
   useNestedTransaction: () => ({ isNested: false, isNestedLoading: false }),
 }))
 
@@ -73,9 +74,9 @@ const renderShield = () =>
 
 describe('SafeShieldContent Tenderly simulation without Safe Pro', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     const safe = mockSafeInfo({ chainId: '137' })
-    jest.spyOn(tenderlyUtils, 'getSimulationPayload').mockResolvedValue({
+    vi.spyOn(tenderlyUtils, 'getSimulationPayload').mockResolvedValue({
       to: safe.address.value,
       input: '0x',
       network_id: safe.chainId,

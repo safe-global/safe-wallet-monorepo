@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import type { ReactNode } from 'react'
 import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
@@ -9,17 +10,16 @@ import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import { setBaseUrl } from '@safe-global/store/gateway/cgwClient'
 import SpaceTransactionsPage from './Page'
 
-jest.mock('../AuthState', () => ({
-  __esModule: true,
+vi.mock('../AuthState', () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
-jest.mock('./NewTransactionButton', () => ({ __esModule: true, default: () => null }))
-jest.mock('@/services/analytics', () =>
+vi.mock('./NewTransactionButton', () => ({ default: () => null }))
+vi.mock('@/services/analytics', async () =>
   (
-    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+    (await vi.importActual('@safe-global/test/mocks/analytics')) as { createAnalyticsMock: () => object }
   ).createAnalyticsMock(),
 )
-const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
+const mockTrackEvent = trackEvent as MockedFunction<typeof trackEvent>
 
 const EMPTY_QUEUE = {
   count: 0,

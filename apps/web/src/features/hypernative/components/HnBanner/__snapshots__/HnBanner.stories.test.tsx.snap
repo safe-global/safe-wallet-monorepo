@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./HnBanner.stories Default 1`] = `
+exports[`./HnBanner.stories > Default 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -111,7 +111,7 @@ exports[`./HnBanner.stories Default 1`] = `
 </div>
 `;
 
-exports[`./HnBanner.stories NonDismissable 1`] = `
+exports[`./HnBanner.stories > NonDismissable 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

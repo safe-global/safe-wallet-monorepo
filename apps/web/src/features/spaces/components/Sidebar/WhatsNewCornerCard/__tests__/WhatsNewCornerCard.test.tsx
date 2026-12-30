@@ -5,8 +5,8 @@ import { clearLocalStorageKey } from '@/tests/test-utils'
 import { WhatsNewCornerCard } from '../WhatsNewCornerCard'
 
 let mockCornerCard: WhatsNewCornerCardPost | undefined
-jest.mock('@/hooks/useWhatsNewUpdates', () => ({
-  useWhatsNewUpdates: () => ({ unreadCount: 0, cornerCard: mockCornerCard, markAsSeen: jest.fn() }),
+vi.mock('@/hooks/useWhatsNewUpdates', () => ({
+  useWhatsNewUpdates: () => ({ unreadCount: 0, cornerCard: mockCornerCard, markAsSeen: vi.fn() }),
 }))
 
 describe('WhatsNewCornerCard', () => {
@@ -22,7 +22,7 @@ describe('WhatsNewCornerCard', () => {
       imageUrl: 'https://app.getbeamer.com/pictures?id=1',
     }
 
-    const { container } = render(<WhatsNewCornerCard onOpen={jest.fn()} />)
+    const { container } = render(<WhatsNewCornerCard onOpen={vi.fn()} />)
 
     expect(screen.getByTestId('whats-new-corner-card')).toHaveTextContent('Safenet checks now available in Safe Pro')
     expect(screen.getByTestId('whats-new-corner-card')).toHaveTextContent(
@@ -34,14 +34,14 @@ describe('WhatsNewCornerCard', () => {
   it('should, when Beamer sends no corner card post, show nothing', () => {
     mockCornerCard = undefined
 
-    render(<WhatsNewCornerCard onOpen={jest.fn()} />)
+    render(<WhatsNewCornerCard onOpen={vi.fn()} />)
 
     expect(screen.queryByTestId('whats-new-corner-card')).not.toBeInTheDocument()
   })
 
   it("should, when the user clicks the card, open What's new and hide the card", () => {
     mockCornerCard = { postId: 2, title: 'Safenet checks now available in Safe Pro' }
-    const onOpen = jest.fn()
+    const onOpen = vi.fn()
 
     render(<WhatsNewCornerCard onOpen={onOpen} />)
     fireEvent.click(screen.getByText('Safenet checks now available in Safe Pro'))
@@ -52,7 +52,7 @@ describe('WhatsNewCornerCard', () => {
 
   it('should, when the user closes the card, keep that post hidden after the page loads again', () => {
     mockCornerCard = { postId: 3, title: 'Safenet checks now available in Safe Pro' }
-    const onOpen = jest.fn()
+    const onOpen = vi.fn()
 
     const { unmount } = render(<WhatsNewCornerCard onOpen={onOpen} />)
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))

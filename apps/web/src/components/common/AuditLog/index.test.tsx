@@ -6,7 +6,7 @@ const COPIED_FEEDBACK_MS = 750
 
 const renderSignedRow = () => {
   const rendered = renderOnFakeClock(<AuditRow label="Signed (1/3)" actionType="signed" address={ADDRESS} />)
-  const writeText = jest.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+  const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
   return { ...rendered, writeText }
 }
 
@@ -14,11 +14,11 @@ const copyControl = () => screen.getByRole('button', { name: `Copy address ${ADD
 
 describe('AuditRow', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.useFakeTimers({ shouldAdvanceTime: false })
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('names the copy control by the full address but shows the address shortened', () => {

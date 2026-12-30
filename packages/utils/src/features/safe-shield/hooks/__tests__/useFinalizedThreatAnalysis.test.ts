@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
 import { useFinalizedThreatAnalysis } from '../useFinalizedThreatAnalysis'
@@ -5,11 +6,11 @@ import { useGuardCheck, type InvalidGuardResult } from '../useGuardCheck'
 import { Severity, ThreatStatus, type ThreatAnalysisResults } from '../../types'
 import { ThreatAnalysisResultBuilder } from '../../builders/threat-analysis-result.builder'
 
-jest.mock('../useGuardCheck', () => ({
-  useGuardCheck: jest.fn(),
+vi.mock('../useGuardCheck', () => ({
+  useGuardCheck: vi.fn(),
 }))
 
-const mockedUseGuardCheck = useGuardCheck as jest.Mock
+const mockedUseGuardCheck = useGuardCheck as Mock
 
 const invalidGuard: InvalidGuardResult = {
   severity: Severity.CRITICAL,
@@ -30,7 +31,7 @@ const renderWrapper = (threat: AsyncResult<ThreatAnalysisResults> | undefined) =
   renderHook(() => useFinalizedThreatAnalysis(threat, { safeTx: undefined, safeAddress: '0x1', safeVersion: '1.3.0' }))
 
 describe('useFinalizedThreatAnalysis', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('returns the same content when there is no invalid-guard finding and nothing to clean', () => {
     mockedUseGuardCheck.mockReturnValue([[], undefined, false])

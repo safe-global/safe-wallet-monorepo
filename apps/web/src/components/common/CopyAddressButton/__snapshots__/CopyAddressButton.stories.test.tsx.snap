@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./CopyAddressButton.stories Default 1`] = `
+exports[`./CopyAddressButton.stories > Default 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -34,7 +34,7 @@ exports[`./CopyAddressButton.stories Default 1`] = `
 </div>
 `;
 
-exports[`./CopyAddressButton.stories Untrusted 1`] = `
+exports[`./CopyAddressButton.stories > Untrusted 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -48,7 +48,7 @@ exports[`./CopyAddressButton.stories Untrusted 1`] = `
         aria-label="Copy to clipboard"
         class="inline-flex cursor-pointer"
         data-slot="tooltip-trigger"
-        id="base-ui-_r_3_"
+        id="base-ui-_r_5_"
       >
         <p
           class="m-0 text-base leading-6 font-normal"
@@ -63,7 +63,7 @@ exports[`./CopyAddressButton.stories Untrusted 1`] = `
 </div>
 `;
 
-exports[`./CopyAddressButton.stories WithChildren 1`] = `
+exports[`./CopyAddressButton.stories > WithChildren 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -77,7 +77,7 @@ exports[`./CopyAddressButton.stories WithChildren 1`] = `
         aria-label="Copy to clipboard"
         class="inline-flex cursor-pointer"
         data-slot="tooltip-trigger"
-        id="base-ui-_r_7_"
+        id="base-ui-_r_3_"
       >
         <span
           class="m-0 text-sm leading-5 font-normal"

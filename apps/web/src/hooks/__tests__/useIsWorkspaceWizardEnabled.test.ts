@@ -6,8 +6,7 @@ import { chainBuilder } from '@/tests/builders/chains'
 import { useIsWorkspaceWizardEnabled } from '@/hooks/useIsWorkspaceWizardEnabled'
 
 let mockChains: Record<string, Chain> = {}
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   useChain: (chainId: string) => mockChains[chainId],
 }))
 

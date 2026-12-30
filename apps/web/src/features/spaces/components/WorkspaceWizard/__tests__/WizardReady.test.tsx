@@ -10,11 +10,11 @@ import { useWorkspaceDraft } from '../hooks/useWorkspaceDraft'
 import WizardReady from '../WizardReady'
 
 let mockSafeProFlag: boolean | undefined
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({
   useIsSafeProEnabled: () => mockSafeProFlag === true,
   useSafeProFlag: () => mockSafeProFlag,
 }))
-jest.mock('@/hooks/useIsSurveyEnabled', () => ({ __esModule: true, default: () => false }))
+vi.mock('@/hooks/useIsSurveyEnabled', () => ({ default: () => false }))
 
 const UserProbe = () => (useWorkspaceDraft().isReady ? <p>The user is known</p> : null)
 

@@ -1,12 +1,13 @@
-// jest-expo's babel transform must handle everything, not the shared preset's ts-jest
-const { transform: _tsJestTransform, ...preset } = require('../../config/test/presets/jest-preset')
-
 // Set timezone to UTC for consistent date formatting across environments
 process.env.TZ = 'UTC'
 
 module.exports = {
-  ...preset,
   preset: 'jest-expo',
+  clearMocks: true,
+  moduleDirectories: ['node_modules', 'src'],
+  moduleFileExtensions: ['ts', 'tsx', 'js', 'mjs', 'cjs', 'jsx', 'json', 'node', 'mp4'],
+  modulePathIgnorePatterns: ['<rootDir>/node_modules'],
+  testMatch: ['<rootDir>/**/*.(spec|test).[jt]s?(x)'],
   // Resolves the web implementation of Reanimated and Worklets, which run without native modules
   resolver: 'react-native-reanimated/jest/resolver',
   collectCoverage: true,

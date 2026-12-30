@@ -8,28 +8,25 @@ const chainConfigs = [
   chainBuilder().with({ chainId: '137', chainName: 'Polygon' }).build(),
 ]
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: chainConfigs }),
   useHasFeature: () => false,
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/safes', () => ({
-  useLazySafesGetSafeV1Query: () => [jest.fn()],
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/safes', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/safes')),
+  useLazySafesGetSafeV1Query: () => [vi.fn()],
 }))
 
-jest.mock('@/components/common/AddressInput', () => ({
-  __esModule: true,
+vi.mock('@/components/common/AddressInput', () => ({
   default: () => <div data-testid="address-input" />,
 }))
 
-jest.mock('@/components/common/ChainIndicator', () => ({
-  __esModule: true,
+vi.mock('@/components/common/ChainIndicator', () => ({
   default: ({ chainId }: { chainId: string }) => <span>Chain {chainId}</span>,
 }))
 
-jest.mock('@/components/common/ModalDialog', () => ({
-  __esModule: true,
+vi.mock('@/components/common/ModalDialog', () => ({
   default: ({
     open,
     children,
@@ -48,19 +45,19 @@ jest.mock('@/components/common/ModalDialog', () => ({
 
 describe('AddManually', () => {
   it('enables the trigger button by default', () => {
-    render(<AddManually handleAddSafe={jest.fn()} />)
+    render(<AddManually handleAddSafe={vi.fn()} />)
 
     expect(screen.getByTestId('add-manually-button')).not.toBeDisabled()
   })
 
   it('disables the trigger button when disabled is true', () => {
-    render(<AddManually handleAddSafe={jest.fn()} disabled />)
+    render(<AddManually handleAddSafe={vi.fn()} disabled />)
 
     expect(screen.getByTestId('add-manually-button')).toBeDisabled()
   })
 
   it('does not open the dialog when disabled and clicked', () => {
-    render(<AddManually handleAddSafe={jest.fn()} disabled />)
+    render(<AddManually handleAddSafe={vi.fn()} disabled />)
 
     fireEvent.click(screen.getByTestId('add-manually-button'))
 
@@ -70,7 +67,7 @@ describe('AddManually', () => {
   // The dialog is nested inside the "My accounts" picker dialog, and Base UI drops the backdrop of a
   // nested dialog. Without forceBackdrop the two surfaces render with nothing between them.
   it('forces its own backdrop so it does not merge into the dialog behind it', () => {
-    render(<AddManually handleAddSafe={jest.fn()} />)
+    render(<AddManually handleAddSafe={vi.fn()} />)
 
     fireEvent.click(screen.getByTestId('add-manually-button'))
 
@@ -78,7 +75,7 @@ describe('AddManually', () => {
   })
 
   it('shows the network label on the closed network trigger for the default chain', async () => {
-    render(<AddManually handleAddSafe={jest.fn()} />)
+    render(<AddManually handleAddSafe={vi.fn()} />)
 
     fireEvent.click(screen.getByTestId('add-manually-button'))
 

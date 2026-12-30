@@ -12,10 +12,10 @@ import { ReplaceTxFlow } from '@/components/tx-flow/flows/ReplaceTxFlow'
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
 import { useOpenRejectTransaction, type RejectableTransaction } from '../useOpenRejectTransaction'
 
-const setTxFlow = jest.fn()
+const setTxFlow = vi.fn()
 
 const wrapper = ({ children }: { children: ReactNode }) => (
-  <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+  <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
     {children}
   </TxModalContext.Provider>
 )
@@ -66,7 +66,9 @@ const serveQueueOf = ({ chainId, address }: ReturnType<typeof safe>, queue: Queu
 type OpenedFlow = ReactElement<{ initial: unknown; children: ReactElement }>
 
 describe('useOpenRejectTransaction', () => {
-  beforeEach(() => setTxFlow.mockClear())
+  beforeEach(() => {
+    setTxFlow.mockClear()
+  })
 
   it('should offer nothing to open, when there is no transaction to reject', () => {
     const { result } = renderHook(() => useOpenRejectTransaction(safe(), undefined), { wrapper })
@@ -102,8 +104,7 @@ describe('useOpenRejectTransaction', () => {
 
     render(setTxFlow.mock.calls[0][0])
 
-    const rejectOnChain = await screen.findByRole('button', { name: /Reject transaction/ })
-    await waitFor(() => expect(rejectOnChain).toBeDisabled())
+    await waitFor(() => expect(screen.getByRole('button', { name: /Reject transaction/ })).toBeDisabled())
   })
 
   it('should open the reject flow of a transaction at nonce 0', () => {

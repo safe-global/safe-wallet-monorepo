@@ -5,32 +5,29 @@ import { AppRoutes } from '@/config/routes'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { chainBuilder } from '@/tests/builders/chains'
 
-const mockReplace = jest.fn()
-jest.mock('next/router', () => ({
+const mockReplace = vi.fn()
+vi.mock('next/router', () => ({
   useRouter: () => ({ replace: mockReplace }),
 }))
 
-const mockUseCurrentChain = jest.fn()
-jest.mock('@/hooks/useChains', () => ({
+const mockUseCurrentChain = vi.fn()
+vi.mock('@/hooks/useChains', () => ({
   useCurrentChain: () => mockUseCurrentChain(),
 }))
 
-jest.mock('@/components/safe-messages/PaginatedMsgs', () => ({
-  __esModule: true,
+vi.mock('@/components/safe-messages/PaginatedMsgs', () => ({
   default: () => <div data-testid="paginated-msgs" />,
 }))
-jest.mock('@/components/transactions/TxHeader', () => ({
-  __esModule: true,
+vi.mock('@/components/transactions/TxHeader', () => ({
   default: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
 }))
-jest.mock('@/components/transactions/SignedMessagesHelpLink', () => ({
-  __esModule: true,
+vi.mock('@/components/transactions/SignedMessagesHelpLink', () => ({
   default: () => <div />,
 }))
 
 describe('MessagesPage', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('does not redirect while the chains config is still loading (chain === undefined)', () => {

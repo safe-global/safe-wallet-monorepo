@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { renderHook, waitFor } from '@testing-library/react'
 import { useFetchRecipientAnalysis } from '../useFetchRecipientAnalysis'
@@ -16,12 +17,12 @@ describe('useFetchRecipientAnalysis', () => {
     ],
   }
 
-  let useFetchMultiRecipientAnalysisSpy: jest.SpyInstance
+  let useFetchMultiRecipientAnalysisSpy: MockInstance
 
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
 
-    useFetchMultiRecipientAnalysisSpy = jest
+    useFetchMultiRecipientAnalysisSpy = vi
       .spyOn(useFetchMultiRecipientAnalysisModule, 'useFetchMultiRecipientAnalysis')
       .mockReturnValue([{}, undefined, false])
   })

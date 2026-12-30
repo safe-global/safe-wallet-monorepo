@@ -1,87 +1,56 @@
+import type * as UseSpaceMembersModule from '../../../../public/hooks/useSpaceMembers'
 import { render, screen } from '@/tests/test-utils'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import GeneralPage from '../GeneralPage'
 
-const mockUseSpaceMembersByStatus = jest.fn()
-const mockUseIsAdmin = jest.fn()
-const mockUseHasFeature = jest.fn()
+const mockUseSpaceMembersByStatus = vi.fn()
+const mockUseIsAdmin = vi.fn()
+const mockUseHasFeature = vi.fn()
 
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useHasFeature: (feature: FEATURES) => mockUseHasFeature(feature),
 }))
 
-jest.mock('../../sections/CurrencySection/CurrencySection', () => ({
-  __esModule: true,
+vi.mock('../../sections/CurrencySection/CurrencySection', () => ({
   default: () => <div data-testid="currency-section" />,
 }))
 
-jest.mock('../../../../public/hooks/useCurrentSpaceId', () => ({
+vi.mock('../../../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => 'space-uuid',
 }))
-jest.mock('../../../../public/hooks/useSpaceMembers', () => ({
-  get MemberStatus() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').MemberStatus
-  },
-  get MEMBER_ALIAS_MAX_LENGTH() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').MEMBER_ALIAS_MAX_LENGTH
-  },
-  get getMemberDisplayName() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').getMemberDisplayName
-  },
-  get sanitizeMemberAlias() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').sanitizeMemberAlias
-  },
-  get isAdmin() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').isAdmin
-  },
-  get isActiveAdmin() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').isActiveAdmin
-  },
-  get isInviteExpired() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').isInviteExpired
-  },
-  get useCurrentMembership() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').useCurrentMembership
-  },
-  get useCurrentMemberProfile() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').useCurrentMemberProfile
-  },
-  get useIsActiveMember() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').useIsActiveMember
-  },
-  get useIsInvited() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').useIsInvited
-  },
-  useSpaceMembersByStatus: () => mockUseSpaceMembersByStatus(),
-  useIsAdmin: () => mockUseIsAdmin(),
-}))
+vi.mock('../../../../public/hooks/useSpaceMembers', async () => {
+  const actualUseSpaceMembers = await vi.importActual<typeof UseSpaceMembersModule>(
+    '../../../../public/hooks/useSpaceMembers',
+  )
+  return {
+    ...actualUseSpaceMembers,
+    useSpaceMembersByStatus: () => mockUseSpaceMembersByStatus(),
+    useIsAdmin: () => mockUseIsAdmin(),
+  }
+})
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useSpacesGetOneV1Query: () => ({ currentData: undefined }),
 }))
 
-jest.mock('../../sections/IdentitySection', () => ({
-  __esModule: true,
+vi.mock('../../sections/IdentitySection', () => ({
   default: () => <div data-testid="identity-section" />,
 }))
 
-jest.mock('../../sections/AppearanceSection', () => ({
-  __esModule: true,
+vi.mock('../../sections/AppearanceSection', () => ({
   default: () => <div data-testid="appearance-section" />,
 }))
 
-jest.mock('../../sections/DangerZoneSection', () => ({
-  __esModule: true,
+vi.mock('../../sections/DangerZoneSection', () => ({
   default: () => <div data-testid="danger-zone-section" />,
 }))
 
-jest.mock('../../../WorkspaceTour/WorkspaceTourSection', () => ({
-  __esModule: true,
+vi.mock('../../../WorkspaceTour/WorkspaceTourSection', () => ({
   default: () => <div data-testid="workspace-tour-section" />,
 }))
 
-jest.mock('@/features/oidc-auth/public/components/WorkspaceTwoFactorSection', () => ({
-  __esModule: true,
+vi.mock('@/features/oidc-auth/public/components/WorkspaceTwoFactorSection', () => ({
   default: ({ members, spaceId, isAdmin }: { members: { id: number }[]; spaceId?: string; isAdmin?: boolean }) => (
     <div data-testid="workspace-2fa-section">{`${members.length}:${spaceId}:${isAdmin}`}</div>
   ),
@@ -89,7 +58,7 @@ jest.mock('@/features/oidc-auth/public/components/WorkspaceTwoFactorSection', ()
 
 describe('GeneralPage', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseSpaceMembersByStatus.mockReturnValue({ activeMembers: [{ id: 1 }, { id: 2 }], invitedMembers: [] })
     mockUseIsAdmin.mockReturnValue(true)
     mockUseHasFeature.mockReturnValue(false)

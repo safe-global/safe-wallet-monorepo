@@ -36,14 +36,14 @@ import { ErrorType, getErrorInfo } from '@safe-global/utils/features/safe-shield
 import { BASE_DELAY, STAGGER_STEP } from '../../utils/revealDelays'
 
 // Mock hooks
-jest.mock('../../hooks/useCheckSimulation')
-jest.mock('@/features/safenet-checks/public/hooks/useSafenetShieldState', () => ({
-  ...jest.requireActual('@/features/safenet-checks/public/hooks/useSafenetShieldState'),
-  useSafenetShieldState: jest.fn(),
+vi.mock('../../hooks/useCheckSimulation')
+vi.mock('@/features/safenet-checks/public/hooks/useSafenetShieldState', async () => ({
+  ...(await vi.importActual('@/features/safenet-checks/public/hooks/useSafenetShieldState')),
+  useSafenetShieldState: vi.fn(),
 }))
 
 const mockSafenetState = (state: Partial<SafenetShieldState> = {}) =>
-  jest
+  vi
     .mocked(useSafenetShieldState)
     .mockReturnValue({ check: { shown: false, passed: false }, risk: undefined, ...state })
 
@@ -121,11 +121,11 @@ describe('SafeShieldDisplay', () => {
   let mockWarningRecipient: AsyncResult<RecipientAnalysisResults>
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockSafenetState()
 
     // Mock useCheckSimulation to return no simulation error by default
-    jest.spyOn(useCheckSimulation, 'useCheckSimulation').mockReturnValue({
+    vi.spyOn(useCheckSimulation, 'useCheckSimulation').mockReturnValue({
       hasSimulationError: false,
       isSimulationSuccess: false,
     })

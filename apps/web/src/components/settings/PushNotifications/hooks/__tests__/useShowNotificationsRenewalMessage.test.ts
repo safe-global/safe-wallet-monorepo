@@ -24,25 +24,22 @@ describe('useShowNotificationsRenewalMessage', () => {
   const safeAddress2 = toBeHex('0x2', 20)
   const safeAddress3 = toBeHex('0x3', 20)
 
-  const useSafeInfoSpy = jest.spyOn(useSafeInfoHook, 'default')
-  const useWalletSpy = jest.spyOn(useWalletHook, 'default')
-  const useAppDispatchSpy = jest.spyOn(store, 'useAppDispatch')
-  const useAppSelectorSpy = jest.spyOn(store, 'useAppSelector')
-  const useNotificationsTokenVersionSpy = jest.spyOn(useNotificationsTokenVersion, 'useNotificationsTokenVersion')
-  const useNotificationPreferencesSpy = jest.spyOn(useNotificationPreferences, 'useNotificationPreferences')
-  const useNotificationsRenewalSpy = jest.spyOn(useNotificationsRenewal, 'useNotificationsRenewal')
-  const useIsNotificationsRenewalEnabledSpy = jest.spyOn(
-    useNotificationsTokenVersion,
-    'useIsNotificationsRenewalEnabled',
-  )
-  const useIsWrongChainSpy = jest.spyOn(useIsWrongChain, 'default')
-  const showNotificationSpy = jest.spyOn(notificationsSlice, 'showNotification')
-  const selectNotificationsSpy = jest.spyOn(notificationsSlice, 'selectNotifications')
+  const useSafeInfoSpy = vi.spyOn(useSafeInfoHook, 'default')
+  const useWalletSpy = vi.spyOn(useWalletHook, 'default')
+  const useAppDispatchSpy = vi.spyOn(store, 'useAppDispatch')
+  const useAppSelectorSpy = vi.spyOn(store, 'useAppSelector')
+  const useNotificationsTokenVersionSpy = vi.spyOn(useNotificationsTokenVersion, 'useNotificationsTokenVersion')
+  const useNotificationPreferencesSpy = vi.spyOn(useNotificationPreferences, 'useNotificationPreferences')
+  const useNotificationsRenewalSpy = vi.spyOn(useNotificationsRenewal, 'useNotificationsRenewal')
+  const useIsNotificationsRenewalEnabledSpy = vi.spyOn(useNotificationsTokenVersion, 'useIsNotificationsRenewalEnabled')
+  const useIsWrongChainSpy = vi.spyOn(useIsWrongChain, 'default')
+  const showNotificationSpy = vi.spyOn(notificationsSlice, 'showNotification')
+  const selectNotificationsSpy = vi.spyOn(notificationsSlice, 'selectNotifications')
 
-  const dispatchMock = jest.fn()
-  const renewNotificationsMock = jest.fn()
+  const dispatchMock = vi.fn()
+  const renewNotificationsMock = vi.fn()
   const safePreferencesMock = useNotificationPreferences.DEFAULT_NOTIFICATION_PREFERENCES
-  const getPreferencesMock = jest.fn().mockReturnValue(safePreferencesMock)
+  const getPreferencesMock = vi.fn().mockReturnValue(safePreferencesMock)
 
   const notificationMock = {
     message: 'Sign this message to renew your notifications',
@@ -52,11 +49,11 @@ describe('useShowNotificationsRenewalMessage', () => {
   const notificationsTokenVersionMock = {
     safeTokenVersion: undefined,
     allTokenVersions: { [chainId]: { [safeAddress2]: V2, [safeAddress3]: V1 } },
-    setTokenVersion: jest.fn(),
+    setTokenVersion: vi.fn(),
   }
 
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   beforeEach(() => {

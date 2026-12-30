@@ -4,42 +4,39 @@ import userEvent from '@testing-library/user-event'
 import { buildSpaceAddressBookTags, spaceAddressBookTagBuilder } from '@/tests/builders/space'
 import AddContactDialog from '../AddContactDialog'
 
-const mockDispatch = jest.fn()
+const mockDispatch = vi.fn()
 const mockChains = [
   { chainId: '1', chainName: 'Ethereum' },
   { chainId: '137', chainName: 'Polygon' },
 ]
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppDispatch: () => mockDispatch,
-  useAppSelector: jest.fn(() => true),
+  useAppSelector: vi.fn(() => true),
 }))
 
-jest.mock('@/store/notificationsSlice', () => ({
+vi.mock('@/store/notificationsSlice', () => ({
   showNotification: (payload: unknown) => ({ type: 'notifications/show', payload }),
 }))
 
-jest.mock('@/hooks/useDarkMode', () => ({ useDarkMode: () => false }))
+vi.mock('@/hooks/useDarkMode', () => ({ useDarkMode: () => false }))
 
-jest.mock('../../../public/hooks/useCurrentSpaceId', () => ({
+vi.mock('../../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => '42',
 }))
 
-const mockCreateTag = jest.fn()
-jest.mock('../../SpaceAddressBookV2/useTagActions', () => ({
-  __esModule: true,
+const mockCreateTag = vi.fn()
+vi.mock('../../SpaceAddressBookV2/useTagActions', () => ({
   default: () => ({
-    tagActions: { onCreate: mockCreateTag, onRename: jest.fn(), onDelete: jest.fn() },
+    tagActions: { onCreate: mockCreateTag, onRename: vi.fn(), onDelete: vi.fn() },
   }),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: mockChains }),
 }))
 
-jest.mock('@/components/common/ModalDialog', () => ({
-  __esModule: true,
+vi.mock('@/components/common/ModalDialog', () => ({
   default: ({ children, open, dialogTitle }: { children: React.ReactNode; open: boolean; dialogTitle: string }) =>
     open ? (
       <div role="dialog" aria-label={dialogTitle}>
@@ -48,24 +45,27 @@ jest.mock('@/components/common/ModalDialog', () => ({
     ) : null,
 }))
 
-jest.mock('@/components/common/NameInput', () => ({
-  __esModule: true,
-  default: ({ name, label }: { name: string; label: string }) => {
-    const { register } = (jest.requireActual('react-hook-form') as typeof ReactHookForm).useFormContext()
-    return <input aria-label={label} {...register(name, { required: true })} />
-  },
-}))
+vi.mock('@/components/common/NameInput', async () => {
+  const actualReactHookForm = await vi.importActual('react-hook-form')
+  return {
+    default: ({ name, label }: { name: string; label: string }) => {
+      const { register } = (actualReactHookForm as typeof ReactHookForm).useFormContext()
+      return <input aria-label={label} {...register(name, { required: true })} />
+    },
+  }
+})
 
-jest.mock('@/components/common/AddressInput', () => ({
-  __esModule: true,
-  default: ({ name, label, chain }: { name: string; label: string; chain?: { chainId: string } }) => {
-    const { register } = (jest.requireActual('react-hook-form') as typeof ReactHookForm).useFormContext()
-    return <input aria-label={label} data-ens-chain={chain?.chainId ?? ''} {...register(name, { required: true })} />
-  },
-}))
+vi.mock('@/components/common/AddressInput', async () => {
+  const actualReactHookForm = await vi.importActual('react-hook-form')
+  return {
+    default: ({ name, label, chain }: { name: string; label: string; chain?: { chainId: string } }) => {
+      const { register } = (actualReactHookForm as typeof ReactHookForm).useFormContext()
+      return <input aria-label={label} data-ens-chain={chain?.chainId ?? ''} {...register(name, { required: true })} />
+    },
+  }
+})
 
-jest.mock('@/components/common/ChainIndicator', () => ({
-  __esModule: true,
+vi.mock('@/components/common/ChainIndicator', () => ({
   default: ({ chainId }: { chainId: string }) => (
     <span>{mockChains.find((chain) => chain.chainId === chainId)?.chainName}</span>
   ),
@@ -87,11 +87,11 @@ const fillRequiredFields = () => {
 
 describe('AddContactDialog', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('renders the trigger label and opens the dialog with the given title', () => {
-    render(<AddContactDialog {...baseProps} submit={jest.fn()} />)
+    render(<AddContactDialog {...baseProps} submit={vi.fn()} />)
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
@@ -101,21 +101,21 @@ describe('AddContactDialog', () => {
   })
 
   it('renders intro text when provided', () => {
-    render(<AddContactDialog {...baseProps} intro="Private to you" submit={jest.fn()} />)
+    render(<AddContactDialog {...baseProps} intro="Private to you" submit={vi.fn()} />)
     openDialog()
 
     expect(screen.getByText('Private to you')).toBeInTheDocument()
   })
 
   it('omits intro text when not provided', () => {
-    render(<AddContactDialog {...baseProps} submit={jest.fn()} />)
+    render(<AddContactDialog {...baseProps} submit={vi.fn()} />)
     openDialog()
 
     expect(screen.queryByText('Private to you')).not.toBeInTheDocument()
   })
 
   it('submits the item with name, address, all chainIds, and the space id', async () => {
-    const submit = jest.fn().mockResolvedValue({})
+    const submit = vi.fn().mockResolvedValue({})
     render(<AddContactDialog {...baseProps} submit={submit} />)
     openDialog()
     fillRequiredFields()
@@ -130,8 +130,8 @@ describe('AddContactDialog', () => {
   })
 
   it('on success dispatches the notification, fires onSuccess, and closes the dialog', async () => {
-    const onSuccess = jest.fn()
-    const submit = jest.fn().mockResolvedValue({})
+    const onSuccess = vi.fn()
+    const submit = vi.fn().mockResolvedValue({})
     render(<AddContactDialog {...baseProps} submit={submit} onSuccess={onSuccess} />)
     openDialog()
     fillRequiredFields()
@@ -156,10 +156,10 @@ describe('AddContactDialog', () => {
 
   it('fires onSubmitStart before the submit call', async () => {
     const order: string[] = []
-    const onSubmitStart = jest.fn(() => {
+    const onSubmitStart = vi.fn(() => {
       order.push('start')
     })
-    const submit = jest.fn(() => {
+    const submit = vi.fn(() => {
       order.push('submit')
       return Promise.resolve({})
     })
@@ -176,8 +176,8 @@ describe('AddContactDialog', () => {
   })
 
   it('on result.error shows an alert, dispatches an error toast, keeps the dialog open, and does not fire onSuccess', async () => {
-    const onSuccess = jest.fn()
-    const submit = jest.fn().mockResolvedValue({ error: { status: 500 } })
+    const onSuccess = vi.fn()
+    const submit = vi.fn().mockResolvedValue({ error: { status: 500 } })
     render(<AddContactDialog {...baseProps} submit={submit} onSuccess={onSuccess} />)
     openDialog()
     fillRequiredFields()
@@ -198,7 +198,7 @@ describe('AddContactDialog', () => {
   })
 
   it('bubbles the backend message into both the alert and the error toast', async () => {
-    const submit = jest.fn().mockResolvedValue({
+    const submit = vi.fn().mockResolvedValue({
       error: { status: 422, data: { message: 'name must contain only valid characters' } },
     })
     render(<AddContactDialog {...baseProps} submit={submit} />)
@@ -223,8 +223,8 @@ describe('AddContactDialog', () => {
   })
 
   it('on a thrown error bubbles the message into the alert and the error toast, keeping the dialog open', async () => {
-    const onSuccess = jest.fn()
-    const submit = jest.fn().mockRejectedValue({ status: 422, data: { message: 'invalid characters in name' } })
+    const onSuccess = vi.fn()
+    const submit = vi.fn().mockRejectedValue({ status: 422, data: { message: 'invalid characters in name' } })
     render(<AddContactDialog {...baseProps} submit={submit} onSuccess={onSuccess} />)
     openDialog()
     fillRequiredFields()
@@ -245,14 +245,14 @@ describe('AddContactDialog', () => {
   })
 
   it('uses a custom submitLabel when provided', async () => {
-    render(<AddContactDialog {...baseProps} submitLabel="Save" submit={jest.fn()} />)
+    render(<AddContactDialog {...baseProps} submitLabel="Save" submit={vi.fn()} />)
     openDialog()
 
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
   })
 
   it('resolves ENS on mainnet by passing the mainnet chain to the address input', () => {
-    render(<AddContactDialog {...baseProps} submit={jest.fn()} />)
+    render(<AddContactDialog {...baseProps} submit={vi.fn()} />)
     openDialog()
 
     expect(screen.getByLabelText('Address or ENS')).toHaveAttribute('data-ens-chain', '1')
@@ -262,21 +262,21 @@ describe('AddContactDialog', () => {
     const prefill = { address: '0xdef', chainIds: ['137'] }
 
     it('opens on mount and renders no trigger button', () => {
-      render(<AddContactDialog {...baseProps} submit={jest.fn()} onClose={jest.fn()} />)
+      render(<AddContactDialog {...baseProps} submit={vi.fn()} onClose={vi.fn()} />)
 
       expect(screen.getByRole('dialog', { name: 'Add contact' })).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /add shared contact/i })).not.toBeInTheDocument()
     })
 
     it('prefills the address', () => {
-      render(<AddContactDialog {...baseProps} submit={jest.fn()} prefill={prefill} onClose={jest.fn()} />)
+      render(<AddContactDialog {...baseProps} submit={vi.fn()} prefill={prefill} onClose={vi.fn()} />)
 
       expect(screen.getByLabelText('Address or ENS')).toHaveValue('0xdef')
     })
 
     it('submits the prefilled address on the prefilled networks only', async () => {
-      const submit = jest.fn().mockResolvedValue({})
-      render(<AddContactDialog {...baseProps} submit={submit} prefill={prefill} onClose={jest.fn()} />)
+      const submit = vi.fn().mockResolvedValue({})
+      render(<AddContactDialog {...baseProps} submit={submit} prefill={prefill} onClose={vi.fn()} />)
       fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Alice' } })
 
       const submitButton = screen.getByRole('button', { name: 'Add contact' })
@@ -289,14 +289,9 @@ describe('AddContactDialog', () => {
     })
 
     it('reports its close after a successful save', async () => {
-      const onClose = jest.fn()
+      const onClose = vi.fn()
       render(
-        <AddContactDialog
-          {...baseProps}
-          submit={jest.fn().mockResolvedValue({})}
-          prefill={prefill}
-          onClose={onClose}
-        />,
+        <AddContactDialog {...baseProps} submit={vi.fn().mockResolvedValue({})} prefill={prefill} onClose={onClose} />,
       )
       fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Alice' } })
 
@@ -308,8 +303,8 @@ describe('AddContactDialog', () => {
     })
 
     it('reports its close when cancelled', () => {
-      const onClose = jest.fn()
-      render(<AddContactDialog {...baseProps} submit={jest.fn()} onClose={onClose} />)
+      const onClose = vi.fn()
+      render(<AddContactDialog {...baseProps} submit={vi.fn()} onClose={onClose} />)
 
       fireEvent.click(screen.getByTestId('cancel-btn'))
 
@@ -320,7 +315,7 @@ describe('AddContactDialog', () => {
   describe('tags', () => {
     it('creates a new tag at once from the Tags field', async () => {
       mockCreateTag.mockResolvedValue({})
-      render(<AddContactDialog {...baseProps} submit={jest.fn()} workspaceTags={[]} />)
+      render(<AddContactDialog {...baseProps} submit={vi.fn()} workspaceTags={[]} />)
       openDialog()
 
       await userEvent.click(screen.getByTestId('tag-picker'))
@@ -332,7 +327,7 @@ describe('AddContactDialog', () => {
     })
 
     it('has no Tags field without workspace tags, as for a local contact', () => {
-      render(<AddContactDialog {...baseProps} submit={jest.fn()} />)
+      render(<AddContactDialog {...baseProps} submit={vi.fn()} />)
       openDialog()
 
       expect(screen.queryByTestId('tag-picker')).not.toBeInTheDocument()
@@ -340,7 +335,7 @@ describe('AddContactDialog', () => {
 
     it('sends no tags when none is picked', async () => {
       const vendor = spaceAddressBookTagBuilder().with({ name: 'Vendor' }).build()
-      const submit = jest.fn().mockResolvedValue({})
+      const submit = vi.fn().mockResolvedValue({})
       render(<AddContactDialog {...baseProps} submit={submit} workspaceTags={[vendor]} />)
       openDialog()
       fillRequiredFields()
@@ -355,11 +350,11 @@ describe('AddContactDialog', () => {
     })
 
     it('reports the workspace tag limit from the Tags field', async () => {
-      const onTagLimitReached = jest.fn()
+      const onTagLimitReached = vi.fn()
       render(
         <AddContactDialog
           {...baseProps}
-          submit={jest.fn()}
+          submit={vi.fn()}
           workspaceTags={buildSpaceAddressBookTags(8)}
           onTagLimitReached={onTagLimitReached}
         />,
@@ -377,7 +372,7 @@ describe('AddContactDialog', () => {
 
     it('submits the picked tags with the new contact', async () => {
       const vendor = spaceAddressBookTagBuilder().with({ name: 'Vendor' }).build()
-      const submit = jest.fn().mockResolvedValue({})
+      const submit = vi.fn().mockResolvedValue({})
       render(<AddContactDialog {...baseProps} submit={submit} workspaceTags={[vendor]} />)
       openDialog()
       fillRequiredFields()
@@ -408,7 +403,7 @@ describe('AddContactDialog', () => {
     }
 
     it('submits only the network picked instead of all networks', async () => {
-      const submit = jest.fn().mockResolvedValue({})
+      const submit = vi.fn().mockResolvedValue({})
       render(<AddContactDialog {...baseProps} submit={submit} />)
       openDialog()
       fillRequiredFields()
@@ -424,7 +419,7 @@ describe('AddContactDialog', () => {
     })
 
     it('keeps Add contact disabled and asks for a network when none is selected', async () => {
-      render(<AddContactDialog {...baseProps} submit={jest.fn()} />)
+      render(<AddContactDialog {...baseProps} submit={vi.fn()} />)
       openDialog()
       fillRequiredFields()
 
@@ -438,14 +433,14 @@ describe('AddContactDialog', () => {
 
   describe('Add contact button', () => {
     it('is disabled on an empty form', () => {
-      render(<AddContactDialog {...baseProps} submit={jest.fn()} />)
+      render(<AddContactDialog {...baseProps} submit={vi.fn()} />)
       openDialog()
 
       expect(screen.getByRole('button', { name: 'Add contact' })).toBeDisabled()
     })
 
     it('is disabled once the form is checked while the address is missing', async () => {
-      render(<AddContactDialog {...baseProps} submit={jest.fn()} />)
+      render(<AddContactDialog {...baseProps} submit={vi.fn()} />)
       openDialog()
 
       fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Alice' } })
@@ -454,7 +449,7 @@ describe('AddContactDialog', () => {
     })
 
     it('stays disabled while the name is missing', async () => {
-      render(<AddContactDialog {...baseProps} submit={jest.fn()} />)
+      render(<AddContactDialog {...baseProps} submit={vi.fn()} />)
       openDialog()
 
       fireEvent.change(screen.getByLabelText('Address or ENS'), { target: { value: '0xabc' } })

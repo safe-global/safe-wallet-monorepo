@@ -8,9 +8,9 @@ import type { useSpaceSubscription } from '../useSpaceSubscription'
 
 type SubscriptionState = ReturnType<typeof useSpaceSubscription>
 
-const mockUseSpaceSubscription = jest.fn<Partial<SubscriptionState>, [string | null | undefined]>()
+const mockUseSpaceSubscription = vi.fn<(...args: [string | null | undefined]) => Partial<SubscriptionState>>()
 
-jest.mock('../useSpaceSubscription', () => ({
+vi.mock('../useSpaceSubscription', () => ({
   useSpaceSubscription: (spaceId: string | null | undefined) => mockUseSpaceSubscription(spaceId),
 }))
 
@@ -27,7 +27,7 @@ const state = (overrides: Partial<SubscriptionState>): Partial<SubscriptionState
 
 describe('useSpaceDeletionGuard', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('checks the subscription of the given space', () => {

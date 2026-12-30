@@ -4,7 +4,7 @@ import { isFiatCode, isGatewayTxId, isMessageHash, isSafeTxHash } from '../gatew
 const hash = () => faker.string.hexadecimal({ length: 64 })
 const address = () => faker.finance.ethereumAddress()
 
-const INVALID = ['', 'a', 'a b', undefined, null, 1, ['a']]
+const INVALID = ['', 'a', 'a b', undefined, null, 1, [['a']]]
 
 describe.each([
   ['isSafeTxHash', isSafeTxHash],

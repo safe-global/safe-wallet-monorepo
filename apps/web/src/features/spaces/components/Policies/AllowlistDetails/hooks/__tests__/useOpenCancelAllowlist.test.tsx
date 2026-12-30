@@ -21,10 +21,10 @@ type OpenedCancel = ReactElement<
   CancelAllowlistRequest & { chainId: string; safeAddress: string; guardAddress: string; onSubmit?: SubmitCallback }
 >
 
-const setTxFlow = jest.fn()
+const setTxFlow = vi.fn()
 
 const wrapper = ({ children }: { children: ReactNode }) => (
-  <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+  <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
     {children}
   </TxModalContext.Provider>
 )
@@ -38,7 +38,7 @@ const guardOf = ({ enforcement }: AllowlistRow) => (enforcement.via === 'guard' 
 
 describe('useOpenCancelAllowlist', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should, for an edit in delay, open the cancel of that edit on the Safe and guard of the row', () => {
@@ -82,7 +82,7 @@ describe('useOpenCancelAllowlist', () => {
   })
 
   it('should, when the opened cancel is submitted, pass the submit on to the given callback', () => {
-    const onSubmit = jest.fn()
+    const onSubmit = vi.fn()
     const submitted = {
       txId: `multisig_${faker.finance.ethereumAddress()}_${faker.string.hexadecimal({ length: 64 })}`,
     }

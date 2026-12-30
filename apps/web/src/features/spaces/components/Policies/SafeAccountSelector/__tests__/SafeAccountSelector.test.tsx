@@ -21,10 +21,10 @@ import type {
   SafeAccountOption,
 } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/types'
 
-jest.mock('@/components/common/ChainIndicator', () => {
+vi.mock('@/components/common/ChainIndicator', () => {
   const Mock = ({ chainId }: { chainId: string }) => <img data-testid="chain-logo-img" alt={`chain-${chainId}`} />
   Mock.displayName = 'ChainIndicator'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
 
 const SAFE_A = '0xAAAAaaaaAAaaaaAAAaAAaaaAaAaaaaaAAAaaAAaA'
@@ -56,7 +56,7 @@ const multiChainGroup: SafeAccountGroup = {
 
 const renderSelector = (props: Partial<Parameters<typeof SafeAccountSelector>[0]> = {}) =>
   renderWithUserEvent(
-    <SafeAccountSelector accounts={[singleChainAccount, multiChainGroup]} onChange={jest.fn()} {...props} />,
+    <SafeAccountSelector accounts={[singleChainAccount, multiChainGroup]} onChange={vi.fn()} {...props} />,
   )
 
 // Base UI pre-mounts the popup before opening it, so its content is in the DOM — but hidden from the
@@ -81,7 +81,7 @@ describe('SafeAccountSelector', () => {
   })
 
   it('renders the default label and the eligibility helper text', () => {
-    render(<SafeAccountSelector accounts={[singleChainAccount]} onChange={jest.fn()} />)
+    render(<SafeAccountSelector accounts={[singleChainAccount]} onChange={vi.fn()} />)
 
     expect(screen.getByLabelText(SAFE_ACCOUNT_SELECTOR_LABEL)).toBeInTheDocument()
     expect(screen.getByText(ELIGIBILITY_HELPER_TEXT)).toBeInTheDocument()
@@ -107,7 +107,7 @@ describe('SafeAccountSelector', () => {
   })
 
   it('lets a custom helper text override the rule copy', () => {
-    render(<SafeAccountSelector accounts={[]} onChange={jest.fn()} signersOnly helperText="Custom hint" />)
+    render(<SafeAccountSelector accounts={[]} onChange={vi.fn()} signersOnly helperText="Custom hint" />)
 
     expect(screen.getByText('Custom hint')).toBeInTheDocument()
     expect(screen.queryByText(SIGNERS_ONLY_COPY.helperText)).not.toBeInTheDocument()
@@ -117,7 +117,7 @@ describe('SafeAccountSelector', () => {
     render(
       <SafeAccountSelector
         accounts={[singleChainAccount]}
-        onChange={jest.fn()}
+        onChange={vi.fn()}
         label="Apply to"
         helperText="Custom hint"
       />,
@@ -150,7 +150,7 @@ describe('SafeAccountSelector', () => {
   })
 
   it('shows the name, the shortened address, the threshold and the chain on a single-chain row', async () => {
-    const { user } = renderWithUserEvent(<SafeAccountSelector accounts={[singleChainAccount]} onChange={jest.fn()} />)
+    const { user } = renderWithUserEvent(<SafeAccountSelector accounts={[singleChainAccount]} onChange={vi.fn()} />)
 
     await openSelector(user)
 
@@ -162,7 +162,7 @@ describe('SafeAccountSelector', () => {
   })
 
   it('labels each chain row of a group with its chain', async () => {
-    const { user } = renderWithUserEvent(<SafeAccountSelector accounts={[multiChainGroup]} onChange={jest.fn()} />)
+    const { user } = renderWithUserEvent(<SafeAccountSelector accounts={[multiChainGroup]} onChange={vi.fn()} />)
 
     await openSelector(user)
 
@@ -175,7 +175,7 @@ describe('SafeAccountSelector', () => {
   })
 
   it('reports the picked `chainId:address` to onChange', async () => {
-    const onChange = jest.fn()
+    const onChange = vi.fn()
     const { user } = renderWithUserEvent(<SafeAccountSelector accounts={[multiChainGroup]} onChange={onChange} />)
 
     await openSelector(user)
@@ -190,7 +190,7 @@ describe('SafeAccountSelector', () => {
       <SafeAccountSelector
         accounts={[singleChainAccount, multiChainGroup]}
         value={singleChainAccount.id}
-        onChange={jest.fn()}
+        onChange={vi.fn()}
       />,
     )
 
@@ -198,13 +198,13 @@ describe('SafeAccountSelector', () => {
   })
 
   it('falls back to the placeholder when the value matches no known account', () => {
-    render(<SafeAccountSelector accounts={[singleChainAccount]} value={`1:${SAFE_B}`} onChange={jest.fn()} />)
+    render(<SafeAccountSelector accounts={[singleChainAccount]} value={`1:${SAFE_B}`} onChange={vi.fn()} />)
 
     expect(screen.getByRole('combobox')).toHaveTextContent(SAFE_ACCOUNT_SELECTOR_PLACEHOLDER)
   })
 
   it('shows skeleton rows while loading instead of an empty state', async () => {
-    const { user } = renderWithUserEvent(<SafeAccountSelector accounts={[]} onChange={jest.fn()} isLoading />)
+    const { user } = renderWithUserEvent(<SafeAccountSelector accounts={[]} onChange={vi.fn()} isLoading />)
 
     await openSelector(user)
 
@@ -213,7 +213,7 @@ describe('SafeAccountSelector', () => {
   })
 
   it('shows an avatar skeleton on the trigger while loading', () => {
-    render(<SafeAccountSelector accounts={[]} onChange={jest.fn()} isLoading />)
+    render(<SafeAccountSelector accounts={[]} onChange={vi.fn()} isLoading />)
 
     expect(
       screen.getByRole('combobox').querySelector('[data-testid="safe-account-avatar-skeleton"]'),
@@ -221,7 +221,7 @@ describe('SafeAccountSelector', () => {
   })
 
   it('shapes every loading row like a real row, avatar circle included', async () => {
-    const { user } = renderWithUserEvent(<SafeAccountSelector accounts={[]} onChange={jest.fn()} isLoading />)
+    const { user } = renderWithUserEvent(<SafeAccountSelector accounts={[]} onChange={vi.fn()} isLoading />)
 
     await openSelector(user)
 
@@ -232,9 +232,9 @@ describe('SafeAccountSelector', () => {
   })
 
   it('shows a retryable error instead of the list when loading failed', async () => {
-    const onRetry = jest.fn()
+    const onRetry = vi.fn()
     const { user } = renderWithUserEvent(
-      <SafeAccountSelector accounts={[]} onChange={jest.fn()} isError onRetry={onRetry} />,
+      <SafeAccountSelector accounts={[]} onChange={vi.fn()} isError onRetry={onRetry} />,
     )
 
     await openSelector(user)
@@ -247,7 +247,7 @@ describe('SafeAccountSelector', () => {
 
   it('tones the load error as an error rather than neutral copy', async () => {
     const { user } = renderWithUserEvent(
-      <SafeAccountSelector accounts={[]} onChange={jest.fn()} isError onRetry={jest.fn()} />,
+      <SafeAccountSelector accounts={[]} onChange={vi.fn()} isError onRetry={vi.fn()} />,
     )
 
     await openSelector(user)
@@ -259,7 +259,7 @@ describe('SafeAccountSelector', () => {
   // The popup is already a card; an alert inside it reads as a card in a card.
   it('renders the error as popup content, not as a nested alert card', async () => {
     const { user } = renderWithUserEvent(
-      <SafeAccountSelector accounts={[]} onChange={jest.fn()} isError onRetry={jest.fn()} />,
+      <SafeAccountSelector accounts={[]} onChange={vi.fn()} isError onRetry={vi.fn()} />,
     )
 
     await openSelector(user)
@@ -270,7 +270,7 @@ describe('SafeAccountSelector', () => {
 
   it('explains the empty list rather than showing "no results"', async () => {
     const { user } = renderWithUserEvent(
-      <SafeAccountSelector accounts={[]} onChange={jest.fn()} onSwitchWallet={jest.fn()} />,
+      <SafeAccountSelector accounts={[]} onChange={vi.fn()} onSwitchWallet={vi.fn()} />,
     )
 
     await openSelector(user)
@@ -280,13 +280,13 @@ describe('SafeAccountSelector', () => {
   })
 
   it('shows an avatar placeholder next to the placeholder text while nothing is picked', () => {
-    render(<SafeAccountSelector accounts={[singleChainAccount]} onChange={jest.fn()} />)
+    render(<SafeAccountSelector accounts={[singleChainAccount]} onChange={vi.fn()} />)
 
     expect(screen.getByTestId('safe-account-avatar-placeholder')).toBeInTheDocument()
   })
 
   it('drops the avatar placeholder once an account is picked', () => {
-    render(<SafeAccountSelector accounts={[singleChainAccount]} value={singleChainAccount.id} onChange={jest.fn()} />)
+    render(<SafeAccountSelector accounts={[singleChainAccount]} value={singleChainAccount.id} onChange={vi.fn()} />)
 
     expect(screen.queryByTestId('safe-account-avatar-placeholder')).not.toBeInTheDocument()
   })
@@ -295,7 +295,7 @@ describe('SafeAccountSelector', () => {
     const { user } = renderWithUserEvent(
       <SafeAccountSelector
         accounts={[option('1', SAFE_A, { name: 'Treasury', fiatTotal: '1234.56' })]}
-        onChange={jest.fn()}
+        onChange={vi.fn()}
       />,
     )
 
@@ -306,7 +306,7 @@ describe('SafeAccountSelector', () => {
   })
 
   it('shows the group’s total balance and every one of its chains on the header', async () => {
-    const { user } = renderWithUserEvent(<SafeAccountSelector accounts={[multiChainGroup]} onChange={jest.fn()} />)
+    const { user } = renderWithUserEvent(<SafeAccountSelector accounts={[multiChainGroup]} onChange={vi.fn()} />)
 
     await openSelector(user)
 
@@ -324,7 +324,7 @@ describe('SafeAccountSelector', () => {
   ]
 
   it.each(triggerStates)('reserves the same trigger content height when %s', (_state, props) => {
-    render(<SafeAccountSelector onChange={jest.fn()} {...props} />)
+    render(<SafeAccountSelector onChange={vi.fn()} {...props} />)
 
     expect(screen.getByRole('combobox').querySelector('.min-h-9')).toBeInTheDocument()
   })
@@ -332,14 +332,14 @@ describe('SafeAccountSelector', () => {
   // The trigger's value wrapper computes to `flow-root`, so its `items-center` never reaches children:
   // the placeholder row has to fill the reserved height itself or its avatar rides 2px high.
   it('centres the placeholder avatar by filling the reserved trigger height', () => {
-    render(<SafeAccountSelector accounts={[singleChainAccount]} onChange={jest.fn()} />)
+    render(<SafeAccountSelector accounts={[singleChainAccount]} onChange={vi.fn()} />)
 
     expect(screen.getByTestId('safe-account-avatar-placeholder').parentElement).toHaveClass('min-h-9')
   })
 
   it('submits under the given name', () => {
     const { container } = render(
-      <SafeAccountSelector accounts={[singleChainAccount]} name="safeAccount" onChange={jest.fn()} />,
+      <SafeAccountSelector accounts={[singleChainAccount]} name="safeAccount" onChange={vi.fn()} />,
     )
 
     expect(container.querySelector('input[name="safeAccount"]')).toBeInTheDocument()
@@ -347,7 +347,7 @@ describe('SafeAccountSelector', () => {
 
   it('asks a disconnected visitor to connect rather than blaming their wallet', async () => {
     const { user } = renderWithUserEvent(
-      <SafeAccountSelector accounts={[]} hasWallet={false} onChange={jest.fn()} onSwitchWallet={jest.fn()} />,
+      <SafeAccountSelector accounts={[]} hasWallet={false} onChange={vi.fn()} onSwitchWallet={vi.fn()} />,
     )
 
     await openSelector(user)
@@ -371,7 +371,7 @@ describe('SafeAccountSelector', () => {
 
     it('lists a not-activated account alongside the pickable ones', async () => {
       const { user } = renderWithUserEvent(
-        <SafeAccountSelector accounts={[singleChainAccount, notActivated]} onChange={jest.fn()} />,
+        <SafeAccountSelector accounts={[singleChainAccount, notActivated]} onChange={vi.fn()} />,
       )
 
       await openSelector(user)
@@ -383,7 +383,7 @@ describe('SafeAccountSelector', () => {
 
     it('marks the row disabled while leaving it in the accessibility tree', async () => {
       const { user } = renderWithUserEvent(
-        <SafeAccountSelector accounts={[singleChainAccount, notActivated]} onChange={jest.fn()} />,
+        <SafeAccountSelector accounts={[singleChainAccount, notActivated]} onChange={vi.fn()} />,
       )
 
       await openSelector(user)
@@ -394,7 +394,7 @@ describe('SafeAccountSelector', () => {
 
     it('keeps the popup open after a not-activated row is clicked', async () => {
       const { user } = renderWithUserEvent(
-        <SafeAccountSelector accounts={[singleChainAccount, notActivated]} onChange={jest.fn()} />,
+        <SafeAccountSelector accounts={[singleChainAccount, notActivated]} onChange={vi.fn()} />,
       )
 
       await openSelector(user)
@@ -406,7 +406,7 @@ describe('SafeAccountSelector', () => {
     })
 
     it('does not select a not-activated row with the keyboard', async () => {
-      const onChange = jest.fn()
+      const onChange = vi.fn()
       const { user } = renderWithUserEvent(
         <SafeAccountSelector accounts={[notActivated, singleChainAccount]} onChange={onChange} />,
       )
@@ -426,7 +426,7 @@ describe('SafeAccountSelector', () => {
         <SafeAccountSelector
           accounts={[singleChainAccount, notActivated]}
           value={notActivated.id}
-          onChange={jest.fn()}
+          onChange={vi.fn()}
         />,
       )
 
@@ -440,7 +440,7 @@ describe('SafeAccountSelector', () => {
         <SafeAccountSelector
           accounts={[singleChainAccount, notActivated]}
           value={notActivated.id}
-          onChange={jest.fn()}
+          onChange={vi.fn()}
           errorMessage="Required"
         />,
       )
@@ -449,7 +449,7 @@ describe('SafeAccountSelector', () => {
     })
 
     it('does not call onChange when a not-activated row is clicked', async () => {
-      const onChange = jest.fn()
+      const onChange = vi.fn()
       const { user } = renderWithUserEvent(
         <SafeAccountSelector accounts={[singleChainAccount, notActivated]} onChange={onChange} />,
       )
@@ -463,7 +463,7 @@ describe('SafeAccountSelector', () => {
     })
 
     it('still selects a pickable row when the list also holds not-activated ones', async () => {
-      const onChange = jest.fn()
+      const onChange = vi.fn()
       const { user } = renderWithUserEvent(
         <SafeAccountSelector accounts={[singleChainAccount, notActivated]} onChange={onChange} />,
       )
@@ -478,7 +478,7 @@ describe('SafeAccountSelector', () => {
 
     it('shows the not-activated icon in place of the balance', async () => {
       const { user } = renderWithUserEvent(
-        <SafeAccountSelector accounts={[singleChainAccount, notActivated]} onChange={jest.fn()} />,
+        <SafeAccountSelector accounts={[singleChainAccount, notActivated]} onChange={vi.fn()} />,
       )
 
       await openSelector(user)
@@ -490,7 +490,7 @@ describe('SafeAccountSelector', () => {
 
     it('keeps the row message as the only tooltip on the icon', async () => {
       const { user } = renderWithUserEvent(
-        <SafeAccountSelector accounts={[singleChainAccount, notActivated]} onChange={jest.fn()} />,
+        <SafeAccountSelector accounts={[singleChainAccount, notActivated]} onChange={vi.fn()} />,
       )
 
       await openSelector(user)
@@ -504,7 +504,7 @@ describe('SafeAccountSelector', () => {
 
     it('explains why the row cannot be picked on hover', async () => {
       const { user } = renderWithUserEvent(
-        <SafeAccountSelector accounts={[singleChainAccount, notActivated]} onChange={jest.fn()} />,
+        <SafeAccountSelector accounts={[singleChainAccount, notActivated]} onChange={vi.fn()} />,
       )
 
       await openSelector(user)
@@ -525,7 +525,7 @@ describe('SafeAccountSelector', () => {
     }
 
     it('rejects a not-activated chain row inside a multi-chain group', async () => {
-      const onChange = jest.fn()
+      const onChange = vi.fn()
       const { user } = renderWithUserEvent(
         <SafeAccountSelector accounts={[groupWithNotActivatedChain]} onChange={onChange} />,
       )
@@ -539,7 +539,7 @@ describe('SafeAccountSelector', () => {
     })
 
     it('still selects an activated chain row of a group that holds a not-activated one', async () => {
-      const onChange = jest.fn()
+      const onChange = vi.fn()
       const { user } = renderWithUserEvent(
         <SafeAccountSelector accounts={[groupWithNotActivatedChain]} onChange={onChange} />,
       )
@@ -558,7 +558,7 @@ describe('SafeAccountSelector', () => {
 
     it('lists the account as a disabled row and explains the network on hover', async () => {
       const { user } = renderWithUserEvent(
-        <SafeAccountSelector accounts={[singleChainAccount, unavailable]} onChange={jest.fn()} />,
+        <SafeAccountSelector accounts={[singleChainAccount, unavailable]} onChange={vi.fn()} />,
       )
 
       await openSelector(user)
@@ -576,7 +576,7 @@ describe('SafeAccountSelector', () => {
 
     it('should, when a listed Safe is older than 1.5.0, say on hover that it has to be updated to 1.5.0', async () => {
       const { user } = renderWithUserEvent(
-        <SafeAccountSelector accounts={[singleChainAccount, outdated]} onChange={jest.fn()} />,
+        <SafeAccountSelector accounts={[singleChainAccount, outdated]} onChange={vi.fn()} />,
       )
 
       await openSelector(user)
@@ -590,7 +590,7 @@ describe('SafeAccountSelector', () => {
     })
 
     it('should, when the preselected Safe is older than 1.5.0, say that it has to be updated to 1.5.0', () => {
-      render(<SafeAccountSelector accounts={[singleChainAccount, outdated]} value={outdated.id} onChange={jest.fn()} />)
+      render(<SafeAccountSelector accounts={[singleChainAccount, outdated]} value={outdated.id} onChange={vi.fn()} />)
 
       expect(screen.getByRole('alert')).toHaveTextContent(
         'Update this Safe account to version 1.5.0 in its settings first',
@@ -603,7 +603,7 @@ describe('SafeAccountSelector', () => {
 
     it('lists an unsupported-network account as a disabled row', async () => {
       const { user } = renderWithUserEvent(
-        <SafeAccountSelector accounts={[singleChainAccount, unsupported]} onChange={jest.fn()} />,
+        <SafeAccountSelector accounts={[singleChainAccount, unsupported]} onChange={vi.fn()} />,
       )
 
       await openSelector(user)
@@ -616,7 +616,7 @@ describe('SafeAccountSelector', () => {
 
     it('explains the unsupported network on hover', async () => {
       const { user } = renderWithUserEvent(
-        <SafeAccountSelector accounts={[singleChainAccount, unsupported]} onChange={jest.fn()} />,
+        <SafeAccountSelector accounts={[singleChainAccount, unsupported]} onChange={vi.fn()} />,
       )
 
       await openSelector(user)
@@ -632,7 +632,7 @@ describe('SafeAccountSelector', () => {
         ...multiChainGroup,
         accounts: [option('1', SAFE_B), option('137', SAFE_B, { ineligibleReason: 'unsupported-chain' })],
       }
-      const { user } = renderWithUserEvent(<SafeAccountSelector accounts={[group]} onChange={jest.fn()} />)
+      const { user } = renderWithUserEvent(<SafeAccountSelector accounts={[group]} onChange={vi.fn()} />)
 
       await openSelector(user)
 
@@ -649,7 +649,7 @@ describe('SafeAccountSelector', () => {
       const { user } = renderWithUserEvent(
         <SafeAccountSelector
           accounts={[option('137', SAFE_B, { ineligibleReason: 'unsupported-chain', fiatTotal: '12' })]}
-          onChange={jest.fn()}
+          onChange={vi.fn()}
         />,
       )
 
@@ -662,11 +662,7 @@ describe('SafeAccountSelector', () => {
 
     it('flags a preselected unsupported-network value as invalid and explains why', () => {
       render(
-        <SafeAccountSelector
-          accounts={[singleChainAccount, unsupported]}
-          value={unsupported.id}
-          onChange={jest.fn()}
-        />,
+        <SafeAccountSelector accounts={[singleChainAccount, unsupported]} value={unsupported.id} onChange={vi.fn()} />,
       )
 
       expect(screen.getByRole('combobox')).toHaveAttribute('aria-invalid', 'true')
@@ -678,7 +674,7 @@ describe('SafeAccountSelector', () => {
         <SafeAccountSelector
           accounts={[singleChainAccount, unsupported]}
           value={unsupported.id}
-          onChange={jest.fn()}
+          onChange={vi.fn()}
           readOnly
         />,
       )
@@ -693,7 +689,7 @@ describe('SafeAccountSelector', () => {
     render(
       <SafeAccountSelector
         accounts={[singleChainAccount]}
-        onChange={jest.fn()}
+        onChange={vi.fn()}
         errorMessage="Pick an account to continue"
       />,
     )
@@ -750,13 +746,13 @@ describe('SafeAccountSelector', () => {
     })
 
     it('stays out of the trigger while the popup is closed', () => {
-      render(<SafeAccountSelector accounts={[singleChainAccount]} onChange={jest.fn()} notice={notice} />)
+      render(<SafeAccountSelector accounts={[singleChainAccount]} onChange={vi.fn()} notice={notice} />)
 
       expect(screen.getByRole('combobox')).not.toHaveTextContent(NESTED_SAFES_NOTICE_TITLE)
     })
 
     it('shows alongside the empty state when no accounts are eligible', async () => {
-      const { user } = renderSelector({ accounts: [], notice, onSwitchWallet: jest.fn() })
+      const { user } = renderSelector({ accounts: [], notice, onSwitchWallet: vi.fn() })
 
       await openSelector(user)
 
@@ -767,7 +763,7 @@ describe('SafeAccountSelector', () => {
 
   it('accepts a plain option list with no groups', async () => {
     const accounts: SafeAccountEntry[] = [option('1', SAFE_A), option('137', SAFE_B)]
-    const { user } = renderWithUserEvent(<SafeAccountSelector accounts={accounts} onChange={jest.fn()} />)
+    const { user } = renderWithUserEvent(<SafeAccountSelector accounts={accounts} onChange={vi.fn()} />)
 
     await openSelector(user)
 

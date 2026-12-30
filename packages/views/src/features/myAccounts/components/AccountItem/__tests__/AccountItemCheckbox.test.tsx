@@ -6,8 +6,8 @@ const ADDRESS = '0x0000000000000000000000000000000000000001'
 
 describe('AccountItemCheckbox', () => {
   it('toggles exactly once per checkbox click without triggering the surrounding row', async () => {
-    const onCheckedChange = jest.fn()
-    const onRowClick = jest.fn()
+    const onCheckedChange = vi.fn()
+    const onRowClick = vi.fn()
 
     render(
       <div role="button" onClick={onRowClick}>
@@ -25,8 +25,8 @@ describe('AccountItemCheckbox', () => {
   })
 
   it('leaves clicks outside the checkbox to the surrounding row', async () => {
-    const onCheckedChange = jest.fn()
-    const onRowClick = jest.fn()
+    const onCheckedChange = vi.fn()
+    const onRowClick = vi.fn()
 
     render(
       <div role="button" onClick={onRowClick}>

@@ -9,7 +9,7 @@
     "./*": "./src/*"
   },
   "scripts": {
-    "test": "jest",
+    "test": "vitest run",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "type-check": "yarn run -T -B tsc --noEmit",
@@ -32,20 +32,17 @@
     "@eslint/js": "^9.18.0",
     "@mui/material": "^6.5.0",
     "@safe-global/test": "workspace:^",
-    "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
     "eslint": "^9.39.4",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "jest": "^30.5.2",
-    "jest-environment-jsdom": "^30.5.2",
+    "jsdom": "^26.1.0",
     "prettier": "^3.9.10",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-eslint": "^8.72.1"
-  },
-  "dependencies": {
-    "jest-fixed-jsdom": "^0.0.11"
+    "typescript-eslint": "^8.72.1",
+    "vite": "8.3.7",
+    "vitest": "5.1.2"
   }
 }

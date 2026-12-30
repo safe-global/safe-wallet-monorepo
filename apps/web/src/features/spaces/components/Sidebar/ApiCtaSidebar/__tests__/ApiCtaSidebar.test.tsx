@@ -2,7 +2,7 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { ApiCtaSidebar } from '../ApiCtaSidebar'
 
-jest.mock('@safe-global/views/components/ui/tooltip', () => ({
+vi.mock('@safe-global/views/components/ui/tooltip', () => ({
   Tooltip: ({ children }: { children: ReactNode }) => <>{children}</>,
   TooltipTrigger: ({ children, className }: { children: ReactNode; className?: string }) => (
     <div className={className}>{children}</div>
@@ -10,13 +10,15 @@ jest.mock('@safe-global/views/components/ui/tooltip', () => ({
   TooltipContent: () => null,
 }))
 
-const mockSetIsCollapsed = jest.fn()
+const mockSetIsCollapsed = vi.fn()
 let mockIsCollapsed: boolean | undefined = undefined
 let mockSidebarState: 'expanded' | 'collapsed' = 'expanded'
 
-jest.mock('@/services/local-storage/useLocalStorage', () => jest.fn(() => [mockIsCollapsed, mockSetIsCollapsed]))
+vi.mock('@/services/local-storage/useLocalStorage', () => ({
+  default: vi.fn(() => [mockIsCollapsed, mockSetIsCollapsed]),
+}))
 
-jest.mock('@safe-global/views/components/ui/sidebar', () => ({
+vi.mock('@safe-global/views/components/ui/sidebar', () => ({
   SidebarMenu: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   SidebarMenuItem: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   SidebarMenuButton: ({
@@ -43,11 +45,9 @@ jest.mock('@safe-global/views/components/ui/sidebar', () => ({
   useSidebar: () => ({ state: mockSidebarState, isMobile: false }),
 }))
 
-jest.mock('../../styles.module.css', () => ({}))
-
 describe('ApiCtaSidebar', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockIsCollapsed = undefined
     mockSidebarState = 'expanded'
   })

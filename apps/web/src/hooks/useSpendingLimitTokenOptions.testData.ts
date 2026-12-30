@@ -13,9 +13,9 @@ export const tokenOptionsResult = (
   options,
   isLoading: false,
   isError: false,
-  refetch: jest.fn(),
+  refetch: vi.fn(),
   isPopularLoading: false,
   isPopularError: false,
-  refetchPopular: jest.fn(),
+  refetchPopular: vi.fn(),
   identityKey: buildIdentityKey(chainId, safeAddress),
 })

@@ -3,9 +3,9 @@ import { renderToString } from 'react-dom/server'
 import { Errors, logError } from '@/services/exceptions'
 import dynamic from '../dynamic'
 
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
-  logError: jest.fn(),
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
 }))
 
 const Greeting = ({ name }: { name: string }) => <p>Hello {name}</p>
@@ -36,7 +36,7 @@ describe('dynamic', () => {
   })
 
   it('should render nothing on the server without calling the loader', () => {
-    const loader = jest.fn(() => Promise.resolve({ default: Greeting }))
+    const loader = vi.fn(() => Promise.resolve({ default: Greeting }))
     const LazyGreeting = dynamic(loader)
 
     const html = renderToString(<LazyGreeting name="Safe" />)

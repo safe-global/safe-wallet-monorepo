@@ -2,14 +2,14 @@ import type { MasterCopy as MasterCopyType } from '@safe-global/store/gateway/AU
 import { Errors, logError } from '@/services/exceptions'
 import { MasterCopyDeployer, transformMasterCopies } from '../masterCopies'
 
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
-  logError: jest.fn(),
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
 }))
 
 describe('transformMasterCopies', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('tags Gnosis and Circles deployments', () => {

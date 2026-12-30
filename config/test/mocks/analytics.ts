@@ -5,17 +5,10 @@
  * that can be used across test files.
  *
  * Usage (from @safe-global/web tests):
- * jest.mock('@/services/analytics', () =>
- *   (jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }).createAnalyticsMock(),
- * )
- *
- * Or with additional test-specific overrides:
- * jest.mock('@/services/analytics', () => ({
- *   ...(jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }).createAnalyticsMock(),
+ * vi.mock('@/services/analytics', async () => ({
+ *   ...(await import('@safe-global/test/mocks/analytics')).createAnalyticsMock(),
  *   ASSETS_EVENTS: { ... },
  * }))
- *
- * Note: Use jest.requireActual() inside jest.mock() to avoid hoisting issues with ES6 imports.
  */
 
 export const EventType = {
@@ -34,13 +27,12 @@ export const EventType = {
 
 /**
  * Factory function that creates a fresh analytics mock.
- * Use this in jest.mock() calls to avoid hoisting issues.
  */
 export function createAnalyticsMock() {
   return {
-    trackEvent: jest.fn(),
-    trackSafeAppEvent: jest.fn(),
-    trackMixpanelEvent: jest.fn(),
+    trackEvent: vi.fn(),
+    trackSafeAppEvent: vi.fn(),
+    trackMixpanelEvent: vi.fn(),
     EventType,
   }
 }

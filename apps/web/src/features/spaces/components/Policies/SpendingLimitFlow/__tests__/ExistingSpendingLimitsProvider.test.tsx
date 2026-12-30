@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import type { ReactNode } from 'react'
 import { Provider } from 'react-redux'
 import type { JsonRpcProvider } from 'ethers'
@@ -18,26 +19,26 @@ import { tokenOptionBuilder } from '@/utils/tokenOptions.testData'
 import useSpendingLimitTokenOptions from '@/hooks/useSpendingLimitTokenOptions'
 import { ExistingSpendingLimitsProvider, useExistingSpendingLimits } from '../ExistingSpendingLimitsProvider'
 
-jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
-  useSafeScope: jest.fn(),
+vi.mock('@safe-global/views/components/tx-flow/safe-scope/context', async () => ({
+  ...(await vi.importActual('@safe-global/views/components/tx-flow/safe-scope/context')),
+  useSafeScope: vi.fn(),
 }))
-jest.mock('@/features/spending-limits/services/spendingLimitLoader', () => ({
+vi.mock('@/features/spending-limits/services/spendingLimitLoader', () => ({
   loadSpendingLimits: (...args: unknown[]) => mockLoad(...args),
 }))
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
-  logError: jest.fn(),
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
 }))
-jest.mock('@/hooks/useSpendingLimitTokenOptions', () => ({ __esModule: true, default: jest.fn() }))
-jest.mock('@/hooks/useChains', () => ({ __esModule: true, useHasFeature: jest.fn() }))
-jest.mock('@/hooks/wallets/getReadOnlyProvider', () => ({ getReadOnlyProvider: jest.fn() }))
+vi.mock('@/hooks/useSpendingLimitTokenOptions', () => ({ default: vi.fn() }))
+vi.mock('@/hooks/useChains', () => ({ useHasFeature: vi.fn() }))
+vi.mock('@/hooks/wallets/getReadOnlyProvider', () => ({ getReadOnlyProvider: vi.fn() }))
 
-const mockUseSafeScope = useSafeScope as jest.MockedFunction<typeof useSafeScope>
-const mockUseOptions = useSpendingLimitTokenOptions as jest.MockedFunction<typeof useSpendingLimitTokenOptions>
-const mockLoad = jest.fn()
+const mockUseSafeScope = useSafeScope as MockedFunction<typeof useSafeScope>
+const mockUseOptions = useSpendingLimitTokenOptions as MockedFunction<typeof useSpendingLimitTokenOptions>
+const mockLoad = vi.fn()
 
-const provider = { send: jest.fn() } as unknown as JsonRpcProvider
+const provider = { send: vi.fn() } as unknown as JsonRpcProvider
 const usdc = tokenOptionBuilder().with({ symbol: 'USDC', decimals: 6 }).build()
 
 const scopeFor = (safeAddress: string, modules = [addressExBuilder().build()]): SafeScope => ({
@@ -75,18 +76,18 @@ const renderLimits = (inProvider = true, store = storeWithChain()) => {
 
 describe('ExistingSpendingLimitsProvider', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     listenerMiddlewareInstance.clearListeners()
-    jest.mocked(useHasFeature).mockReturnValue(true)
-    jest.mocked(getReadOnlyProvider).mockResolvedValue(provider)
+    vi.mocked(useHasFeature).mockReturnValue(true)
+    vi.mocked(getReadOnlyProvider).mockResolvedValue(provider)
     mockUseOptions.mockReturnValue({
       options: [usdc],
       isLoading: false,
       isError: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
       isPopularLoading: false,
       isPopularError: false,
-      refetchPopular: jest.fn(),
+      refetchPopular: vi.fn(),
       identityKey: '',
     })
   })
@@ -108,7 +109,7 @@ describe('ExistingSpendingLimitsProvider', () => {
   })
 
   it('loads nothing while spending limits are disabled on the chain', async () => {
-    jest.mocked(useHasFeature).mockReturnValue(false)
+    vi.mocked(useHasFeature).mockReturnValue(false)
     mockUseSafeScope.mockReturnValue(scopeFor(faker.finance.ethereumAddress()))
 
     const { result } = renderLimits()

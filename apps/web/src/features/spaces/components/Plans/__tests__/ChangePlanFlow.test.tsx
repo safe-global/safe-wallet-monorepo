@@ -3,15 +3,14 @@ import ChangePlanFlow, { _continueLabelFor, _pickedPrice } from '../ChangePlanFl
 import type { CurrentPlan, PlanPick } from '@safe-global/views/features/spaces/components/Plans/types'
 
 let mockSafeCount = 3
-jest.mock('../../../hooks/billing/useSeatTrim', () => ({
+vi.mock('../../../hooks/billing/useSeatTrim', () => ({
   useSeatTrim: () => ({
     seatCount: mockSafeCount,
     needsTrim: (seats: number | null | undefined) => seats != null && mockSafeCount > seats,
   }),
 }))
 
-jest.mock('../SelectAccountsStep', () => ({
-  __esModule: true,
+vi.mock('../SelectAccountsStep', () => ({
   default: ({
     limit,
     planName,
@@ -32,8 +31,7 @@ jest.mock('../SelectAccountsStep', () => ({
   ),
 }))
 
-jest.mock('../ChangePlanDialog', () => ({
-  __esModule: true,
+vi.mock('../ChangePlanDialog', () => ({
   default: ({
     removed,
     entry,
@@ -55,8 +53,7 @@ jest.mock('../ChangePlanDialog', () => ({
 
 const ENTRY = { 'Entry Point': 'sidebar' }
 
-jest.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProPlanSwitchedModal', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProPlanSwitchedModal', () => ({
   default: ({
     planName,
     trialEndsAt,
@@ -81,8 +78,7 @@ jest.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProPl
     </div>
   ),
 }))
-jest.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProSubscriptionActivatedModal', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProSubscriptionActivatedModal', () => ({
   default: ({ planName, onOpenChange }: { planName: string; onOpenChange: (open: boolean) => void }) => (
     <div data-testid="activated-modal" data-plan={planName}>
       <button onClick={() => onOpenChange(false)}>Get started</button>
@@ -122,7 +118,7 @@ describe('ChangePlanFlow', () => {
         entry={ENTRY}
         pick={pick(2, 189)}
         currentPlan={currentPlan}
-        onClose={jest.fn()}
+        onClose={vi.fn()}
       />,
     )
 
@@ -140,7 +136,7 @@ describe('ChangePlanFlow', () => {
   })
 
   it('goes back to the chooser from the accounts step', () => {
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     render(
       <ChangePlanFlow
         spaceId="space-1"
@@ -163,7 +159,7 @@ describe('ChangePlanFlow', () => {
         entry={ENTRY}
         pick={pick(20, 1669)}
         currentPlan={currentPlan}
-        onClose={jest.fn()}
+        onClose={vi.fn()}
       />,
     )
 
@@ -173,8 +169,8 @@ describe('ChangePlanFlow', () => {
   })
 
   it('confirms a switch made during the trial with when billing starts, then closes', () => {
-    const onClose = jest.fn()
-    const onChanged = jest.fn()
+    const onClose = vi.fn()
+    const onChanged = vi.fn()
     render(
       <ChangePlanFlow
         spaceId="space-1"
@@ -201,7 +197,7 @@ describe('ChangePlanFlow', () => {
   })
 
   it('celebrates a paid plan change with the activated modal', () => {
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     render(
       <ChangePlanFlow
         spaceId="space-1"

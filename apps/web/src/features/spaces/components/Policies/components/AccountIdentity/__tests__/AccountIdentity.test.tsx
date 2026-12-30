@@ -26,7 +26,7 @@ describe('AccountIdentity', () => {
   })
 
   it('copies the checksummed address when the copy button is enabled', async () => {
-    const writeText = jest.fn().mockResolvedValue(undefined)
+    const writeText = vi.fn().mockResolvedValue(undefined)
     Object.assign(navigator, { clipboard: { writeText } })
 
     render(<AccountIdentity address={ADDRESS.toLowerCase()} name="Ops" showCopyButton />)

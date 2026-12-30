@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { GATEWAY_URL } from '@/config/gateway'
 import { server } from '@/tests/server'
@@ -40,70 +41,65 @@ const mockHn = {
   show: false,
   authenticated: false,
   assessment: undefined as AsyncResult<ThreatAnalysisResults> | undefined,
-  setTx: jest.fn(),
+  setTx: vi.fn(),
 }
 const CHAIN_ID = '1'
 
-jest.mock('@/services/analytics', () =>
+vi.mock('@/services/analytics', async () =>
   (
-    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+    (await vi.importActual('@safe-global/test/mocks/analytics')) as { createAnalyticsMock: () => object }
   ).createAnalyticsMock(),
 )
-const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
+const mockTrackEvent = trackEvent as MockedFunction<typeof trackEvent>
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useSafeInfo', () => ({
   default: () => ({
     safe: { chainId: '1', nonce: 4, version: '1.4.1', owners: [], address: { value: '0x1' } },
     safeLoaded: true,
   }),
 }))
-jest.mock('@/components/tx/confirmation-views/useTxPreview', () => ({
-  __esModule: true,
-  default: jest.fn(() => [undefined, undefined, false]),
+vi.mock('@/components/tx/confirmation-views/useTxPreview', () => ({
+  default: vi.fn(() => [undefined, undefined, false]),
 }))
-jest.mock('@/hooks/useIsNestedSafeOwner', () => ({ useIsNestedSafeOwner: () => false }))
-jest.mock('@/hooks/useSafeDisplayName', () => ({ useSafeDisplayName: () => 'Treasury' }))
-jest.mock('@/features/hypernative/public/hooks/useShowHypernativeAssessment', () => ({
+vi.mock('@/hooks/useIsNestedSafeOwner', () => ({ useIsNestedSafeOwner: () => false }))
+vi.mock('@/hooks/useSafeDisplayName', () => ({ useSafeDisplayName: () => 'Treasury' }))
+vi.mock('@/features/hypernative/public/hooks/useShowHypernativeAssessment', () => ({
   useShowHypernativeAssessment: () => mockHn.show,
 }))
-jest.mock('@/features/hypernative/public/hooks/useHnQueueAssessmentResult', () => ({
+vi.mock('@/features/hypernative/public/hooks/useHnQueueAssessmentResult', () => ({
   useHnQueueAssessmentResult: () => mockHn.assessment,
 }))
-jest.mock('@/features/hypernative/public/hooks/useHypernativeOAuth', () => ({
+vi.mock('@/features/hypernative/public/hooks/useHypernativeOAuth', () => ({
   useHypernativeOAuth: () => ({ isAuthenticated: mockHn.authenticated }),
 }))
-jest.mock('@/features/hypernative/public/hooks/useHnQueueAssessment', () => ({
+vi.mock('@/features/hypernative/public/hooks/useHnQueueAssessment', () => ({
   useHnQueueAssessment: () => ({ setTx: mockHn.setTx }),
 }))
-jest.mock('@/features/hypernative/public/components/HnQueueAssessment', () => ({
-  __esModule: true,
+vi.mock('@/features/hypernative/public/components/HnQueueAssessment', () => ({
   default: ({ safeTxHash, isAuthenticated }: { safeTxHash: string; isAuthenticated: boolean }) => (
     <span>
       Hypernative scan of {safeTxHash} {isAuthenticated ? 'signed in' : 'signed out'}
     </span>
   ),
 }))
-jest.mock('../hooks/useDrawerSimulation', () => ({
-  ...jest.requireActual('../hooks/useDrawerSimulation'),
+vi.mock('../hooks/useDrawerSimulation', async () => ({
+  ...(await vi.importActual('../hooks/useDrawerSimulation')),
   useDrawerSimulation: () => ({ kind: 'unavailable', reason: 'Only signers can simulate' }),
 }))
-jest.mock('../../../../public/hooks/useSpaceMembers', () => ({
-  ...jest.requireActual('../../../../public/hooks/useSpaceMembers'),
+vi.mock('../../../../public/hooks/useSpaceMembers', async () => ({
+  ...(await vi.importActual('../../../../public/hooks/useSpaceMembers')),
   useSpaceMembersByStatus: () => ({ activeMembers: mockMembers.active, invitedMembers: [] }),
 }))
-jest.mock('../../PendingRowAction', () => ({ useIsNonceExecutingElsewhere: () => false }))
-jest.mock('../../RowActionsMenu', () => ({ __esModule: true, default: () => <button>More actions</button> }))
-jest.mock('../../QueueTxDetails', () => ({
-  __esModule: true,
+vi.mock('../../PendingRowAction', () => ({ useIsNonceExecutingElsewhere: () => false }))
+vi.mock('../../RowActionsMenu', () => ({ default: () => <button>More actions</button> }))
+vi.mock('../../QueueTxDetails', () => ({
   default: {
     Type: () => <span>Contract call</span>,
     TypeIcon: () => <svg data-testid="type-icon" />,
     Summary: () => <span>approve</span>,
   },
 }))
-jest.mock('../components/DrawerPrimaryAction', () => ({
-  __esModule: true,
+vi.mock('../components/DrawerPrimaryAction', () => ({
   default: ({ action, onGoTo }: { action: { kind: string }; onGoTo?: () => void }) => (
     <button onClick={onGoTo}>Primary {action.kind}</button>
   ),
@@ -117,17 +113,17 @@ const entryAt = (nonce: number, overrides: Partial<QueueTxEntry> = {}) =>
   })
 
 const content = (entry: QueueTxEntry, all: QueueTxEntry[], mode: SectionsMode = 'default') => (
-  <QueueTxDrawer open onClose={jest.fn()} ariaLabel="Transaction">
+  <QueueTxDrawer open onClose={vi.fn()} ariaLabel="Transaction">
     <ScopedQueueTxDrawerContent
       entry={entry}
       all={all}
       signers={new Set()}
-      onOpen={jest.fn()}
-      navigation={{ onPrevious: jest.fn(), onNext: jest.fn(), hasPrevious: false, hasNext: false }}
+      onOpen={vi.fn()}
+      navigation={{ onPrevious: vi.fn(), onNext: vi.fn(), hasPrevious: false, hasNext: false }}
       sections={{ mode, version: 0 }}
-      onToggleSections={jest.fn()}
+      onToggleSections={vi.fn()}
       linkCopied={false}
-      onCopyLink={jest.fn()}
+      onCopyLink={vi.fn()}
     />
   </QueueTxDrawer>
 )
@@ -376,13 +372,11 @@ describe('ScopedQueueTxDrawerContent', () => {
     })
 
     it('shows the original transaction an execTransaction runs once the details load', async () => {
-      jest
-        .mocked(useTxPreview)
-        .mockReturnValue([
-          { txInfo: customTxInfo({ methodName: 'addOwnerWithThreshold' }), txData: transactionDataBuilder().build() },
-          undefined,
-          false,
-        ])
+      vi.mocked(useTxPreview).mockReturnValue([
+        { txInfo: customTxInfo({ methodName: 'addOwnerWithThreshold' }), txData: transactionDataBuilder().build() },
+        undefined,
+        false,
+      ])
       const entry = nestedEntry(execTransactionTxInfo())
       serveDetails(entry, execTransactionHexData())
       renderContent(entry, [entry])

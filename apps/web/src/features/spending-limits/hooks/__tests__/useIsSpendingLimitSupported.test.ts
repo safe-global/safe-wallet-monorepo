@@ -26,7 +26,7 @@ const mockSafeInfo = ({
   moduleAddresses?: string[] | null
   deployed?: boolean
 }) => {
-  jest.spyOn(useChainId, 'default').mockReturnValue(chainId)
+  vi.spyOn(useChainId, 'default').mockReturnValue(chainId)
 
   const modules = moduleAddresses?.map((value) => addressExBuilder().with({ value }).build()) ?? null
   const safe = extendedSafeInfoBuilder().with({ chainId, modules, deployed }).build()
@@ -39,12 +39,12 @@ const mockSafeInfo = ({
     safeError: undefined,
   }
 
-  jest.spyOn(useSafeInfo, 'default').mockReturnValue(safeInfo)
+  vi.spyOn(useSafeInfo, 'default').mockReturnValue(safeInfo)
 }
 
 describe('useIsSpendingLimitSupported', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('returns true on a chain with a registered deployment', () => {

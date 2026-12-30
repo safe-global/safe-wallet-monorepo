@@ -6,23 +6,24 @@ import {
 } from '@/components/common/Captcha/captchaHeadersInit'
 import { useCaptchaToken } from '@/components/common/Captcha/useCaptchaToken'
 
-// jest.mock is hoisted before imports, so the imports above receive the mocked versions
-jest.mock('@/components/common/Captcha/captchaHeadersInit', () => ({
+// vi.mock is hoisted before imports, so the imports above receive the mocked versions
+vi.mock('@/components/common/Captcha/captchaHeadersInit', () => ({
   sharedTokenRef: { current: null },
-  resolveCaptchaReady: jest.fn(),
-  registerWidgetRefreshCallback: jest.fn(),
+  resolveCaptchaReady: vi.fn(),
+  registerWidgetRefreshCallback: vi.fn(),
 }))
 
-jest.mock('@safe-global/utils/config/constants', () => ({
+vi.mock('@safe-global/utils/config/constants', async () => ({
+  ...(await vi.importActual('@safe-global/utils/config/constants')),
   TURNSTILE_SITE_KEY: 'test-site-key',
 }))
 
 type TurnstileOptions = Parameters<NonNullable<typeof window.turnstile>['render']>[1]
 
 const mockTurnstile = {
-  render: jest.fn(),
-  reset: jest.fn(),
-  remove: jest.fn(),
+  render: vi.fn(),
+  reset: vi.fn(),
+  remove: vi.fn(),
 }
 
 function getCallbacks(): TurnstileOptions {
@@ -37,8 +38,8 @@ function mountContainer(result: ReturnType<typeof renderHook<ReturnType<typeof u
 
 describe('useCaptchaToken', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false })
-    jest.clearAllMocks()
+    vi.useFakeTimers({ shouldAdvanceTime: false })
+    vi.clearAllMocks()
     ;(sharedTokenRef as { current: string | null }).current = null
     Object.defineProperty(window, 'turnstile', { value: mockTurnstile, writable: true, configurable: true })
     mockTurnstile.render.mockReturnValue('widget-id-1')
@@ -117,7 +118,7 @@ describe('useCaptchaToken', () => {
       expect((sharedTokenRef as { current: string | null }).current).toBe('my-token')
       expect(result.current.isModalOpen).toBe(true) // still open before delay
 
-      act(() => jest.advanceTimersByTime(500))
+      act(() => vi.advanceTimersByTime(500))
       expect(result.current.isModalOpen).toBe(false)
     })
   })

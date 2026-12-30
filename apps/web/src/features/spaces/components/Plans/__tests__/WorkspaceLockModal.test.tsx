@@ -3,47 +3,46 @@ import WorkspaceLockModal, { _memberCopy, _PLAN_ERROR_COPY } from '../WorkspaceL
 import { trackEvent } from '@/services/analytics'
 import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
-const mockUseWorkspaceLock = jest.fn()
-const mockUseCheckoutReturn = jest.fn()
-jest.mock('../../../hooks/billing/useCheckoutReturn', () => ({
+const mockUseWorkspaceLock = vi.fn()
+const mockUseCheckoutReturn = vi.fn()
+vi.mock('../../../hooks/billing/useCheckoutReturn', () => ({
   useCheckoutReturn: (spaceId?: string) => mockUseCheckoutReturn(spaceId),
 }))
-const mockUseCurrentMembership = jest.fn()
-const mockUseIsAdmin = jest.fn()
-const mockPush = jest.fn()
-const mockReplace = jest.fn()
+const mockUseCurrentMembership = vi.fn()
+const mockUseIsAdmin = vi.fn()
+const mockPush = vi.fn()
+const mockReplace = vi.fn()
 let mockPathname = '/spaces'
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace, pathname: mockPathname }),
 }))
 let mockSafeProFlag: boolean | undefined = true
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({
   useIsSafeProEnabled: () => mockSafeProFlag === true,
   useSafeProFlag: () => mockSafeProFlag,
 }))
-jest.mock('@/hooks/useIsSurveyEnabled', () => ({ __esModule: true, default: () => true }))
-jest.mock('../../../hooks/useWorkspaceLock', () => ({
+vi.mock('@/hooks/useIsSurveyEnabled', () => ({ default: () => true }))
+vi.mock('../../../hooks/useWorkspaceLock', () => ({
   useWorkspaceLock: (spaceId?: string) => mockUseWorkspaceLock(spaceId),
 }))
-jest.mock('../../../public/hooks/useSpaceMembers', () => ({
+vi.mock('../../../public/hooks/useSpaceMembers', () => ({
   useCurrentMembership: (spaceId?: string) => mockUseCurrentMembership(spaceId),
   useIsAdmin: (spaceId?: string) => mockUseIsAdmin(spaceId),
 }))
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useSpacesGetOneV1Query: () => ({ currentData: { name: 'Acme Inc' } }),
 }))
-jest.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProPendingModal', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProPendingModal', () => ({
   default: ({ title }: { title: string }) => <div data-testid="lock-pending-modal">{title}</div>,
 }))
-jest.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProNoticeModal', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProNoticeModal', () => ({
   default: ({
     title,
     body,
@@ -68,16 +67,14 @@ jest.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProNo
     </div>
   ),
 }))
-jest.mock('../ClaimTrialModal', () => ({
-  __esModule: true,
-  ...jest.requireActual('../ClaimTrialModal'),
+vi.mock('../ClaimTrialModal', async () => ({
+  ...(await vi.importActual('../ClaimTrialModal')),
   default: ({ spaceId, onBack }: { spaceId: string; onBack: () => void }) => (
     <button data-testid="claim-trial-modal" data-space={spaceId} onClick={onBack} />
   ),
 }))
-jest.mock('../PlanChooserModal', () => ({
-  __esModule: true,
-  ...jest.requireActual('../PlanChooserModal'),
+vi.mock('../PlanChooserModal', async () => ({
+  ...(await vi.importActual('../PlanChooserModal')),
   default: ({ reason, endedAt }: { reason: string; endedAt: number | null }) => (
     <div data-testid="plan-chooser-modal" data-reason={reason} data-ended={endedAt ?? ''} />
   ),
@@ -89,7 +86,7 @@ const lock = (overrides: Record<string, unknown>) => ({
   isLocked: true,
   isResolving: false,
   isError: false,
-  retry: jest.fn(),
+  retry: vi.fn(),
   trialPeriodDays: 60,
   reason: 'trial-offered',
   endedAt: null,
@@ -98,7 +95,7 @@ const lock = (overrides: Record<string, unknown>) => ({
 
 describe('WorkspaceLockModal', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockPathname = '/spaces'
     mockSafeProFlag = true
     mockUseWorkspaceLock.mockReturnValue(lock({}))
@@ -152,7 +149,7 @@ describe('WorkspaceLockModal', () => {
   })
 
   it('asks to try again instead of locking when the plan could not be checked, admin or not', () => {
-    const retry = jest.fn()
+    const retry = vi.fn()
     mockUseWorkspaceLock.mockReturnValue(lock({ isLocked: false, isError: true, retry }))
     mockUseIsAdmin.mockReturnValue(false)
 

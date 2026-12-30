@@ -1,3 +1,4 @@
+import type { MockInstance, MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { act, renderHook } from '@/tests/test-utils'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
@@ -19,21 +20,21 @@ import useSpendingLimitTokenOptions, { buildIdentityKey } from '../useSpendingLi
 import { CustomTokensProvider, useAddCustomToken } from '@/components/common/CustomTokensProvider'
 import { tokenOptionBuilder } from '@/utils/tokenOptions.testData'
 
-jest.mock('@/hooks/useSafeInfo', () => ({ __esModule: true, default: jest.fn() }))
-jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: jest.fn() }))
-jest.mock('@/hooks/useChains', () => ({
-  ...jest.requireActual('@/hooks/useChains'),
-  useChain: jest.fn(),
+vi.mock('@/hooks/useSafeInfo', () => ({ default: vi.fn() }))
+vi.mock('@/hooks/useChainId', () => ({ default: vi.fn() }))
+vi.mock('@/hooks/useChains', async () => ({
+  ...(await vi.importActual('@/hooks/useChains')),
+  useChain: vi.fn(),
 }))
-jest.mock('@/hooks/loadables/useLoadBalances', () => ({
-  ...jest.requireActual('@/hooks/loadables/useLoadBalances'),
-  useTokenListSetting: jest.fn(),
+vi.mock('@/hooks/loadables/useLoadBalances', async () => ({
+  ...(await vi.importActual('@/hooks/loadables/useLoadBalances')),
+  useTokenListSetting: vi.fn(),
 }))
 
-const mockUseSafeInfo = useSafeInfo as jest.MockedFunction<typeof useSafeInfo>
-const mockUseChainId = useChainId as jest.MockedFunction<typeof useChainId>
-const mockUseChain = useChain as jest.MockedFunction<typeof useChain>
-const mockUseTokenListSetting = useTokenListSetting as jest.MockedFunction<typeof useTokenListSetting>
+const mockUseSafeInfo = useSafeInfo as MockedFunction<typeof useSafeInfo>
+const mockUseChainId = useChainId as MockedFunction<typeof useChainId>
+const mockUseChain = useChain as MockedFunction<typeof useChain>
+const mockUseTokenListSetting = useTokenListSetting as MockedFunction<typeof useTokenListSetting>
 
 type QueryResult = ReturnType<typeof balancesQueries.useBalancesGetBalancesV1Query>
 type TokensQueryResult = ReturnType<typeof tokensQueries.useTokensGetTokensV1Query>
@@ -48,7 +49,7 @@ const queryResult = (overrides: Partial<QueryResult> = {}): QueryResult =>
     isSuccess: false,
     isUninitialized: false,
     error: undefined,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
     ...overrides,
   }) as unknown as QueryResult
 
@@ -62,7 +63,7 @@ const tokensQueryResult = (overrides: Partial<TokensQueryResult> = {}): TokensQu
     isSuccess: false,
     isUninitialized: false,
     error: undefined,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
     ...overrides,
   }) as unknown as TokensQueryResult
 
@@ -97,17 +98,17 @@ describe('buildIdentityKey', () => {
 })
 
 describe('useSpendingLimitTokenOptions', () => {
-  let querySpy: jest.SpyInstance
-  let tokensSpy: jest.SpyInstance
+  let querySpy: MockInstance
+  let tokensSpy: MockInstance
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseChainId.mockReturnValue(CHAIN_ID)
     mockUseChain.mockReturnValue(chainBuilder().with({ chainId: CHAIN_ID, features: [] }).build())
     mockUseTokenListSetting.mockReturnValue(true)
     setSafe()
-    querySpy = jest.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue(queryResult())
-    tokensSpy = jest.spyOn(tokensQueries, 'useTokensGetTokensV1Query').mockReturnValue(tokensQueryResult())
+    querySpy = vi.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue(queryResult())
+    tokensSpy = vi.spyOn(tokensQueries, 'useTokensGetTokensV1Query').mockReturnValue(tokensQueryResult())
   })
 
   it('queries the Transaction Service balances for the current Safe with the trusted setting', () => {
@@ -281,7 +282,7 @@ describe('useSpendingLimitTokenOptions', () => {
   })
 
   it('passes through the error flag and refetch', () => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     querySpy.mockReturnValue(queryResult({ isError: true, refetch }))
 
     const { result } = renderHook(() => useSpendingLimitTokenOptions())
@@ -329,7 +330,7 @@ describe('useSpendingLimitTokenOptions', () => {
   })
 
   it('does not call refetch for a chain without a popular list (RTK throws on a skipped query)', () => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     mockUseChainId.mockReturnValue('999')
     mockUseChain.mockReturnValue(chainBuilder().with({ chainId: '999', features: [] }).build())
     tokensSpy.mockReturnValue(tokensQueryResult({ refetch }))
@@ -341,7 +342,7 @@ describe('useSpendingLimitTokenOptions', () => {
   })
 
   it('passes through the popular error flag and refetch', () => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     tokensSpy.mockReturnValue(tokensQueryResult({ isError: true, refetch }))
 
     const { result } = renderHook(() => useSpendingLimitTokenOptions())

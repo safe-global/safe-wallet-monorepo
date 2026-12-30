@@ -1,3 +1,4 @@
+import type { Mock, MockedFunction } from 'vitest'
 import type { JsonRpcProvider } from 'ethers'
 import { delay, http, HttpResponse } from 'msw'
 import { apiSliceWithChainsConfig, chainsAdapter, chainsInitialState } from '@safe-global/store/gateway'
@@ -10,10 +11,10 @@ import { getReadOnlyProvider } from '@/hooks/wallets/getReadOnlyProvider'
 import { GUARD_STORAGE_SLOT, MODULE_GUARD_STORAGE_SLOT } from '../../public/constants'
 import { guardSlotsApi } from '../guardSlotsApi'
 
-jest.mock('@/hooks/wallets/getReadOnlyProvider', () => ({ getReadOnlyProvider: jest.fn() }))
-jest.mock('@/services/exceptions', () => ({ logError: jest.fn() }))
+vi.mock('@/hooks/wallets/getReadOnlyProvider', () => ({ getReadOnlyProvider: vi.fn() }))
+vi.mock('@/services/exceptions', () => ({ logError: vi.fn() }))
 
-const mockGetProvider = getReadOnlyProvider as jest.MockedFunction<typeof getReadOnlyProvider>
+const mockGetProvider = getReadOnlyProvider as MockedFunction<typeof getReadOnlyProvider>
 const GUARD = '0x5202B1ebE100812437d47eae769e155945fbba6a'
 const SAFE = '0x3333333333333333333333333333333333333333'
 const slotOf = (address: string) => `0x${'0'.repeat(24)}${address.slice(2).toLowerCase()}`
@@ -32,12 +33,12 @@ const setupStore = async (chains = [sepolia]) => {
 }
 
 const mockChainList = (answer: () => Promise<unknown[]>) => {
-  const onRequest = jest.fn(answer)
+  const onRequest = vi.fn(answer)
   server.use(http.get(`${GATEWAY_URL}/v2/chains`, async () => HttpResponse.json({ results: await onRequest() })))
   return onRequest
 }
 
-const mockStorage = (getStorage: jest.Mock) =>
+const mockStorage = (getStorage: Mock) =>
   mockGetProvider.mockResolvedValue({ getStorage } as unknown as JsonRpcProvider)
 
 const read = (store: Awaited<ReturnType<typeof setupStore>>, txHistoryTag = '1') =>
@@ -46,11 +47,13 @@ const read = (store: Awaited<ReturnType<typeof setupStore>>, txHistoryTag = '1')
   )
 
 describe('guardSlotsApi.getGuardSlots', () => {
-  beforeEach(() => mockGetProvider.mockReset())
+  beforeEach(() => {
+    mockGetProvider.mockReset()
+  })
 
   it('reads both guard slots of the Safe', async () => {
     const store = await setupStore()
-    const getStorage = jest.fn().mockResolvedValue(slotOf(GUARD))
+    const getStorage = vi.fn().mockResolvedValue(slotOf(GUARD))
     mockStorage(getStorage)
     await expect(read(store).unwrap()).resolves.toEqual({ txGuard: GUARD, moduleGuard: GUARD })
     expect(getStorage).toHaveBeenCalledWith(SAFE, GUARD_STORAGE_SLOT)
@@ -59,7 +62,7 @@ describe('guardSlotsApi.getGuardSlots', () => {
 
   it('reads through the custom RPC given in the args', async () => {
     const store = await setupStore()
-    mockStorage(jest.fn().mockResolvedValue(slotOf(GUARD)))
+    mockStorage(vi.fn().mockResolvedValue(slotOf(GUARD)))
     await store
       .dispatch(
         guardSlotsApi.endpoints.getGuardSlots.initiate({
@@ -75,7 +78,7 @@ describe('guardSlotsApi.getGuardSlots', () => {
 
   it('reads again when the custom RPC changes', async () => {
     const store = await setupStore()
-    const getStorage = jest.fn().mockResolvedValue(slotOf(GUARD))
+    const getStorage = vi.fn().mockResolvedValue(slotOf(GUARD))
     mockStorage(getStorage)
     const args = { chainId: '11155111', safeAddress: SAFE, txHistoryTag: '1' }
     await store.dispatch(guardSlotsApi.endpoints.getGuardSlots.initiate(args)).unwrap()
@@ -87,7 +90,7 @@ describe('guardSlotsApi.getGuardSlots', () => {
 
   it('reads once for many subscribers of the same Safe', async () => {
     const store = await setupStore()
-    const getStorage = jest.fn().mockResolvedValue(slotOf(GUARD))
+    const getStorage = vi.fn().mockResolvedValue(slotOf(GUARD))
     mockStorage(getStorage)
     await Promise.all([read(store).unwrap(), read(store).unwrap(), read(store).unwrap()])
     expect(getStorage).toHaveBeenCalledTimes(2)
@@ -95,7 +98,7 @@ describe('guardSlotsApi.getGuardSlots', () => {
 
   it('reads again after the Safe executes a transaction', async () => {
     const store = await setupStore()
-    const getStorage = jest.fn().mockResolvedValue(slotOf(GUARD))
+    const getStorage = vi.fn().mockResolvedValue(slotOf(GUARD))
     mockStorage(getStorage)
     await read(store, '1').unwrap()
     await read(store, '2').unwrap()
@@ -113,7 +116,7 @@ describe('guardSlotsApi.getGuardSlots', () => {
       await delay(100)
       return [sepolia]
     })
-    mockStorage(jest.fn().mockResolvedValue(slotOf(GUARD)))
+    mockStorage(vi.fn().mockResolvedValue(slotOf(GUARD)))
     const store = makeStore()
     store.dispatch(apiSliceWithChainsConfig.endpoints.getChainsConfigV2.initiate(CONFIG_SERVICE_KEY))
 
@@ -125,7 +128,7 @@ describe('guardSlotsApi.getGuardSlots', () => {
 
   it('loads the chain list again on a refetch after it failed to load', async () => {
     const onChainListRequest = mockChainList(async () => [sepolia]).mockResolvedValueOnce([])
-    mockStorage(jest.fn().mockResolvedValue(slotOf(GUARD)))
+    mockStorage(vi.fn().mockResolvedValue(slotOf(GUARD)))
     const subscription = read(makeStore())
     await expect(subscription.unwrap()).rejects.toThrow('Chain config not found')
 
@@ -144,7 +147,7 @@ describe('guardSlotsApi.getGuardSlots', () => {
   it('returns the read error', async () => {
     const store = await setupStore()
     const rpcError = new Error('rpc down')
-    mockStorage(jest.fn().mockRejectedValue(rpcError))
+    mockStorage(vi.fn().mockRejectedValue(rpcError))
     await expect(read(store).unwrap()).rejects.toBe(rpcError)
   })
 
@@ -153,7 +156,7 @@ describe('guardSlotsApi.getGuardSlots', () => {
     const rpcError = new Error('rpc down')
     let resolveRetry: (value: string) => void = () => {}
     const retried = new Promise<string>((resolve) => (resolveRetry = resolve))
-    mockStorage(jest.fn().mockRejectedValueOnce(rpcError).mockRejectedValueOnce(rpcError).mockReturnValue(retried))
+    mockStorage(vi.fn().mockRejectedValueOnce(rpcError).mockRejectedValueOnce(rpcError).mockReturnValue(retried))
     const args = { chainId: '11155111', safeAddress: SAFE, txHistoryTag: '1' }
     const subscription = store.dispatch(guardSlotsApi.endpoints.getGuardSlots.initiate(args))
     await subscription.unwrap().catch(() => {})

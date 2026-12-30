@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import type { ReactElement } from 'react'
 import { faker } from '@faker-js/faker'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
@@ -13,39 +14,35 @@ import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import RowActionsMenu, { getTxLink } from '.'
 import { DeleteTxDialogProvider } from './DeleteTxDialog'
 
-jest.mock('@/services/analytics', () =>
+vi.mock('@/services/analytics', async () =>
   (
-    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+    (await vi.importActual('@safe-global/test/mocks/analytics')) as { createAnalyticsMock: () => object }
   ).createAnalyticsMock(),
 )
-const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
+const mockTrackEvent = trackEvent as MockedFunction<typeof trackEvent>
 
-const mockSetTxFlow = jest.fn()
-jest.mock('@/components/tx-flow/safe-scope/useSetScopedTxFlow', () => ({
-  __esModule: true,
+const mockSetTxFlow = vi.fn()
+vi.mock('@/components/tx-flow/safe-scope/useSetScopedTxFlow', () => ({
   default: () => mockSetTxFlow,
 }))
 
 const mockIsOk = { current: true }
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWallet', () => ({
   default: ({ children }: { children: (ok: boolean) => ReactElement }) => children(mockIsOk.current),
 }))
 
-jest.mock('@/components/tx-flow/flows/TokenTransferFlow', () => ({
+vi.mock('@/components/tx-flow/flows/TokenTransferFlow', () => ({
   TokenTransferFlow: (props: { txNonce: number }) => <div>transfer flow {props.txNonce}</div>,
 }))
-jest.mock('@/components/tx-flow/flows/RejectTx', () => ({
-  __esModule: true,
+vi.mock('@/components/tx-flow/flows/RejectTx', () => ({
   default: (props: { txNonce: number }) => <div>reject flow {props.txNonce}</div>,
 }))
 
-const mockIsNonceDeletable = jest.fn<boolean, [number]>(() => true)
-jest.mock('@/components/tx-flow/flows/ReplaceTx', () => ({
+const mockIsNonceDeletable = vi.fn<(...args: [number]) => boolean>(() => true)
+vi.mock('@/components/tx-flow/flows/ReplaceTx', () => ({
   useIsNonceDeletable: (nonce: number) => mockIsNonceDeletable(nonce),
 }))
-jest.mock('@/components/tx-flow/flows/ReplaceTx/DeleteTxModal', () => ({
-  __esModule: true,
+vi.mock('@/components/tx-flow/flows/ReplaceTx/DeleteTxModal', () => ({
   default: (props: { safeTxHash: string; onClose: () => void }) => (
     <div>
       delete modal {props.safeTxHash}
@@ -54,7 +51,7 @@ jest.mock('@/components/tx-flow/flows/ReplaceTx/DeleteTxModal', () => ({
   ),
 }))
 
-jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
+vi.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
   SafeScopeProvider: ({
     initial,
     children,
@@ -69,17 +66,16 @@ jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
 }))
 
 const mockWallet: { current: { address: string } | null } = { current: null }
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
+vi.mock('@/hooks/wallets/useWallet', () => ({
   default: () => mockWallet.current,
 }))
 
 const mockIsSafeOwner = { current: true }
-jest.mock('@/hooks/useIsSafeOwner', () => ({ __esModule: true, default: () => mockIsSafeOwner.current }))
+vi.mock('@/hooks/useIsSafeOwner', () => ({ default: () => mockIsSafeOwner.current }))
 
-const mockGetTxDetails = jest.fn()
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/transactions', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/transactions'),
+const mockGetTxDetails = vi.fn()
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/transactions', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/transactions')),
   useTransactionsGetTransactionByIdV1Query: (args: unknown) => mockGetTxDetails(args),
 }))
 
@@ -88,11 +84,10 @@ const safeAddress = mockSafeAddress
 const mockChain = chainBuilder()
   .with({ chainId: '137', shortName: 'pol', features: [FEATURES.DELETE_TX] as Chain['features'] })
   .build()
-jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
+vi.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
   useSafeScope: () => ({ chainId: '137', safeAddress: mockSafeAddress }),
 }))
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: [mockChain] }),
   useChain: (chainId: string) => (chainId === '137' ? mockChain : undefined),
   useCurrentChain: () => mockChain,
@@ -312,7 +307,7 @@ describe('RowActionsMenu', () => {
   })
 
   it('copies the link to the transaction in the Safe of the row', async () => {
-    const writeText = jest.fn().mockResolvedValue(undefined)
+    const writeText = vi.fn().mockResolvedValue(undefined)
     Object.assign(navigator, { clipboard: { writeText } })
     const transaction = tx(7)
 

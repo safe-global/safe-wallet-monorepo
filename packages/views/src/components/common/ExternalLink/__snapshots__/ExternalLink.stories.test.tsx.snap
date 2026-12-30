@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./ExternalLink.stories ButtonMode 1`] = `
+exports[`./ExternalLink.stories > ButtonMode 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -47,7 +47,7 @@ exports[`./ExternalLink.stories ButtonMode 1`] = `
 </div>
 `;
 
-exports[`./ExternalLink.stories Default 1`] = `
+exports[`./ExternalLink.stories > Default 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -95,7 +95,7 @@ exports[`./ExternalLink.stories Default 1`] = `
 </div>
 `;
 
-exports[`./ExternalLink.stories EmptyHref 1`] = `
+exports[`./ExternalLink.stories > EmptyHref 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -107,7 +107,7 @@ exports[`./ExternalLink.stories EmptyHref 1`] = `
 </div>
 `;
 
-exports[`./ExternalLink.stories InsideTransactionFlow 1`] = `
+exports[`./ExternalLink.stories > InsideTransactionFlow 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -152,7 +152,7 @@ exports[`./ExternalLink.stories InsideTransactionFlow 1`] = `
 </div>
 `;
 
-exports[`./ExternalLink.stories NoChildren 1`] = `
+exports[`./ExternalLink.stories > NoChildren 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -200,7 +200,7 @@ exports[`./ExternalLink.stories NoChildren 1`] = `
 </div>
 `;
 
-exports[`./ExternalLink.stories WithCustomStyling 1`] = `
+exports[`./ExternalLink.stories > WithCustomStyling 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -248,7 +248,7 @@ exports[`./ExternalLink.stories WithCustomStyling 1`] = `
 </div>
 `;
 
-exports[`./ExternalLink.stories WithoutIcon 1`] = `
+exports[`./ExternalLink.stories > WithoutIcon 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

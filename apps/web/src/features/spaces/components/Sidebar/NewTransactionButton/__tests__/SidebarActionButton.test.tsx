@@ -5,50 +5,47 @@ import { mockSafeInfo } from '@/tests/mocks/hooks'
 import { mockRole, type TestRole } from '@/tests/mocks/roles'
 import { SidebarActionButton } from '../SidebarActionButton'
 
-const mockSetTxFlow = jest.fn()
-const mockTrackEvent = jest.fn()
-const mockUseIsCounterfactualSafe = jest.fn()
+const mockSetTxFlow = vi.fn()
+const mockTrackEvent = vi.fn()
+const mockUseIsCounterfactualSafe = vi.fn()
 
-jest.mock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe', () => ({
-  __esModule: true,
+vi.mock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe', () => ({
   default: () => mockUseIsCounterfactualSafe(),
 }))
-jest.mock('@/features/counterfactual/public/components/ActivateAccountButton', () => ({
-  __esModule: true,
+vi.mock('@/features/counterfactual/public/components/ActivateAccountButton', () => ({
   default: () => <button>Activate account</button>,
 }))
 
-jest.mock('@/services/analytics', () => ({
+vi.mock('@/services/analytics', () => ({
   trackEvent: (...args: unknown[]) => mockTrackEvent(...args),
 }))
-jest.mock('@/services/analytics/events/overview', () => ({
-  ...jest.requireActual('@/services/analytics/events/overview'),
+vi.mock('@/services/analytics/events/overview', async () => ({
+  ...(await vi.importActual('@/services/analytics/events/overview')),
   OVERVIEW_EVENTS: { NEW_TRANSACTION: { action: 'New transaction' } },
 }))
-jest.mock('@/services/analytics/mixpanel-events', () => ({
-  ...jest.requireActual('@/services/analytics/mixpanel-events'),
+vi.mock('@/services/analytics/mixpanel-events', async () => ({
+  ...(await vi.importActual('@/services/analytics/mixpanel-events')),
   MixpanelEventParams: { SIDEBAR_ELEMENT: 'sidebarElement' },
 }))
 
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/hooks/useIsSafeOwner')
-jest.mock('@/hooks/useIsWrongChain')
-jest.mock('@/hooks/useProposers')
-jest.mock('@/hooks/useIsNestedSafeOwner')
-jest.mock('@/hooks/coreSDK/safeCoreSDK')
-jest.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/useIsSafeOwner')
+vi.mock('@/hooks/useIsWrongChain')
+vi.mock('@/hooks/useProposers')
+vi.mock('@/hooks/useIsNestedSafeOwner')
+vi.mock('@/hooks/coreSDK/safeCoreSDK')
+vi.mock('@/hooks/useSafeInfo')
 
-jest.mock('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary', () => ({
-  ...jest.requireActual('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary'),
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary', async () => ({
+  ...(await vi.importActual('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary')),
+  default: vi.fn(),
 }))
 
-jest.mock('@/components/tx-flow/flows/NewTxFlow', () => ({
+vi.mock('@/components/tx-flow/flows/NewTxFlow', () => ({
   NewTxFlow: () => <div>NewTxFlow</div>,
 }))
 
-jest.mock('@safe-global/views/components/ui/button', () => ({
+vi.mock('@safe-global/views/components/ui/button', () => ({
   Button: ({
     children,
     onClick,
@@ -69,7 +66,7 @@ jest.mock('@safe-global/views/components/ui/button', () => ({
 const renderWithContext = (ui: ReactElement) =>
   render(
     <TxModalContext.Provider
-      value={{ txFlow: undefined, setTxFlow: mockSetTxFlow, setFullWidth: jest.fn() } as TxModalContextType}
+      value={{ txFlow: undefined, setTxFlow: mockSetTxFlow, setFullWidth: vi.fn() } as TxModalContextType}
     >
       {ui}
     </TxModalContext.Provider>,
@@ -77,7 +74,7 @@ const renderWithContext = (ui: ReactElement) =>
 
 describe('SidebarActionButton', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockRole('owner')
     mockSafeInfo({ deployed: true })
     mockUseIsCounterfactualSafe.mockReturnValue(false)

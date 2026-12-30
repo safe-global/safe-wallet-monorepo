@@ -4,18 +4,17 @@ import { mockRole, type TestRole } from '@/tests/mocks/roles'
 import type { RecoveryStateItem } from '../../../public/types'
 import { DelayModifierRow } from '../DelayModifierRow'
 
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/hooks/useIsSafeOwner')
-jest.mock('@/hooks/useIsWrongChain')
-jest.mock('@/hooks/useProposers')
-jest.mock('@/hooks/useIsNestedSafeOwner')
-jest.mock('@/hooks/coreSDK/safeCoreSDK')
-jest.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/useIsSafeOwner')
+vi.mock('@/hooks/useIsWrongChain')
+vi.mock('@/hooks/useProposers')
+vi.mock('@/hooks/useIsNestedSafeOwner')
+vi.mock('@/hooks/coreSDK/safeCoreSDK')
+vi.mock('@/hooks/useSafeInfo')
 
-jest.mock('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary', () => ({
-  ...jest.requireActual('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary'),
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary', async () => ({
+  ...(await vi.importActual('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary')),
+  default: vi.fn(),
 }))
 
 const delayModifierBuilder = (recoverers: string[]): RecoveryStateItem => ({
@@ -41,7 +40,7 @@ const REMOVE_BUTTON = 'remove-recoverer-btn'
 
 describe('DelayModifierRow', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockSafeInfo({ deployed: true })
   })
 

@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest'
 import { render, screen, waitFor } from '../test-utils'
 import ShareSafeApp from '@/pages/share/safe-app'
 import * as useWalletHook from '@/hooks/wallets/useWallet'
@@ -16,7 +17,7 @@ import { chainBuilder } from '@/tests/builders/chains'
 const TX_BUILDER = 'https://apps-portal.safe.global/tx-builder'
 
 describe('Share Safe App Page', () => {
-  let fetchSafeAppFromManifestSpy: jest.SpyInstance<Promise<unknown>>
+  let fetchSafeAppFromManifestSpy: MockInstance
 
   const mockChains = [
     chainBuilder().with({ chainId: '1', shortName: 'eth', chainName: 'Ethereum' }).build(),
@@ -24,18 +25,18 @@ describe('Share Safe App Page', () => {
   ]
 
   beforeEach(() => {
-    jest.restoreAllMocks()
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.restoreAllMocks()
+    vi.useFakeTimers({ shouldAdvanceTime: false })
     window.localStorage.clear()
 
-    jest.spyOn(useChains, 'default').mockImplementation(() => ({
+    vi.spyOn(useChains, 'default').mockImplementation(() => ({
       configs: mockChains,
       error: undefined,
       loading: false,
     }))
-    jest.spyOn(useChains, 'useChain').mockImplementation((chainId) => mockChains.find((c) => c.chainId === chainId))
+    vi.spyOn(useChains, 'useChain').mockImplementation((chainId) => mockChains.find((c) => c.chainId === chainId))
 
-    fetchSafeAppFromManifestSpy = jest.spyOn(manifest, 'fetchSafeAppFromManifest').mockResolvedValue({
+    fetchSafeAppFromManifestSpy = vi.spyOn(manifest, 'fetchSafeAppFromManifest').mockResolvedValue({
       id: Math.random(),
       url: TX_BUILDER,
       name: 'Transaction Builder',
@@ -132,15 +133,15 @@ describe('Share Safe App Page', () => {
     window.history.replaceState(null, '', '/share/safe-app?appUrl=https://apps-portal.safe.global/tx-builder&chain=gor')
 
     const address = `0x${crypto.randomBytes(20).toString('hex')}`
-    jest.spyOn(useWalletHook, 'default').mockImplementation(() => ({
+    vi.spyOn(useWalletHook, 'default').mockImplementation(() => ({
       ens: 'craicis90.eth',
       address,
-      provider: jest.fn() as unknown as EIP1193Provider,
+      provider: vi.fn() as unknown as EIP1193Provider,
       label: 'Metamask',
       chainId: '5',
     }))
 
-    jest.spyOn(useChains, 'useCurrentChain').mockImplementation(() => mockChains[1])
+    vi.spyOn(useChains, 'useCurrentChain').mockImplementation(() => mockChains[1])
 
     render(<ShareSafeApp />, {
       routerProps: {
@@ -164,15 +165,15 @@ describe('Share Safe App Page', () => {
 
     const address = `0x${crypto.randomBytes(20).toString('hex')}`
     const safeAddress = `0x${crypto.randomBytes(20).toString('hex')}`
-    jest.spyOn(useWalletHook, 'default').mockImplementation(() => ({
+    vi.spyOn(useWalletHook, 'default').mockImplementation(() => ({
       ens: 'craicis90.eth',
       address,
-      provider: jest.fn() as unknown as EIP1193Provider,
+      provider: vi.fn() as unknown as EIP1193Provider,
       label: 'Metamask',
       chainId: '1',
     }))
     const mockOwnedSafes = { '1': [safeAddress] }
-    jest.spyOn(useOwnedSafesHook, 'default').mockImplementation(() => mockOwnedSafes)
+    vi.spyOn(useOwnedSafesHook, 'default').mockImplementation(() => mockOwnedSafes)
 
     render(<ShareSafeApp />, {
       routerProps: {

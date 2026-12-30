@@ -8,22 +8,21 @@ import { PayMethod } from '@safe-global/utils/features/counterfactual/types'
 import { AppRoutes } from '@/config/routes'
 import SafeListRemoveDialog from './index'
 
-const mockPush = jest.fn()
+const mockPush = vi.fn()
 
-jest.mock('next/router', () => ({
-  ...jest.requireActual('next/router'),
-  __esModule: true,
+vi.mock('next/router', async () => ({
+  ...(await vi.importActual('next/router')),
   default: {
     pathname: '/home',
     push: (...args: unknown[]) => mockPush(...args),
   },
 }))
 
-jest.mock('@/hooks/useChainId')
+vi.mock('@/hooks/useChainId')
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
 const undeployedSafe = (owner: string): UndeployedSafe => ({
@@ -36,7 +35,7 @@ describe('SafeListRemoveDialog', () => {
   let address: string
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     localStorage.clear()
     mockPush.mockResolvedValue(true)
     mockChainId('1')
@@ -44,7 +43,7 @@ describe('SafeListRemoveDialog', () => {
   })
 
   const renderDialog = (safeInfoAddress = fakerChecksummedAddress()) => {
-    const handleClose = jest.fn()
+    const handleClose = vi.fn()
     render(<SafeListRemoveDialog handleClose={handleClose} address={address} chainId="1" />, {
       initialReduxState: {
         safeInfo: {

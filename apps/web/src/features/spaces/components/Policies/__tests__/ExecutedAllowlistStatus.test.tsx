@@ -23,9 +23,8 @@ import {
 } from '../mocks/allowlistWorkspace'
 import SpacePoliciesPage from '../Page'
 
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/wallets/useWallet', () => ({
+  default: vi.fn(),
   useSigner: () => null,
   useWalletContext: () => null,
 }))
@@ -83,7 +82,7 @@ describe('Policies page with an executed allowlist setup', () => {
 
   beforeEach(() => {
     workspace = buildAllowlistWorkspace()
-    jest.mocked(useWallet).mockReturnValue(workspace.wallet)
+    vi.mocked(useWallet).mockReturnValue(workspace.wallet)
     serveAllowlistRpc(workspace)
   })
 

@@ -11,13 +11,11 @@ import {
 import { render, screen, fireEvent } from '@/tests/test-utils'
 import TransactionQueueBar from '.'
 
-jest.mock('@/components/common/PaginatedTxns', () => ({
-  __esModule: true,
+vi.mock('@/components/common/PaginatedTxns', () => ({
   default: () => <div data-testid="paginated-txns" />,
 }))
 
-jest.mock('@/components/transactions/BatchExecuteButton', () => ({
-  __esModule: true,
+vi.mock('@/components/transactions/BatchExecuteButton', () => ({
   default: () => <button>Batch execute</button>,
 }))
 
@@ -50,13 +48,13 @@ const transactions: QueuedItemPage = {
   ],
 }
 
-const renderBar = (expanded: boolean, setExpanded = jest.fn()) => {
+const renderBar = (expanded: boolean, setExpanded = vi.fn()) => {
   render(
     <TransactionQueueBar
       expanded={expanded}
       visible
       setExpanded={setExpanded}
-      onDismiss={jest.fn()}
+      onDismiss={vi.fn()}
       transactions={transactions}
     />,
   )

@@ -11,42 +11,38 @@ let mockExistingSpace: {
   existingSpace: { name: string } | undefined
 } = { spaceId: undefined, isEditMode: false, isSpaceLoading: false, existingSpace: undefined }
 
-jest.mock('@/hooks/useRouterGuard', () => ({
+vi.mock('@/hooks/useRouterGuard', () => ({
   useIsCheckingAccess: () => mockIsCheckingAccess,
 }))
 
-jest.mock('./hooks/useExistingSpace', () => ({
-  __esModule: true,
+vi.mock('./hooks/useExistingSpace', () => ({
   default: () => mockExistingSpace,
 }))
 
-jest.mock('./hooks/useOnboardingExit', () => ({
-  __esModule: true,
-  default: () => ({ onExit: jest.fn(), hasNoSpaces: false }),
+vi.mock('./hooks/useOnboardingExit', () => ({
+  default: () => ({ onExit: vi.fn(), hasNoSpaces: false }),
 }))
 
-const mockGoToSelectSafes = jest.fn()
+const mockGoToSelectSafes = vi.fn()
 let mockCreatedSpaceId: string | undefined
-jest.mock('./hooks/useSpaceSubmit', () => ({
-  __esModule: true,
+vi.mock('./hooks/useSpaceSubmit', () => ({
   default: () => ({
     error: undefined,
     isSubmitting: false,
-    onSubmit: jest.fn(),
+    onSubmit: vi.fn(),
     createdSpaceId: mockCreatedSpaceId,
     goToSelectSafes: mockGoToSelectSafes,
   }),
 }))
 
-const mockPush = jest.fn()
-jest.mock('next/router', () => ({ useRouter: () => ({ push: mockPush, query: {} }) }))
+const mockPush = vi.fn()
+vi.mock('next/router', () => ({ useRouter: () => ({ push: mockPush, query: {} }) }))
 
-const mockUseWorkspaceLock = jest.fn()
-jest.mock('../../hooks/useWorkspaceLock', () => ({
+const mockUseWorkspaceLock = vi.fn()
+vi.mock('../../hooks/useWorkspaceLock', () => ({
   useWorkspaceLock: (spaceId?: string | null) => mockUseWorkspaceLock(spaceId),
 }))
-jest.mock('../Plans/ClaimTrialModal', () => ({
-  __esModule: true,
+vi.mock('../Plans/ClaimTrialModal', () => ({
   default: ({
     spaceId,
     variant,
@@ -64,16 +60,15 @@ jest.mock('../Plans/ClaimTrialModal', () => ({
   ),
 }))
 
-jest.mock('../../public/hooks/useSpaceSafes', () => ({
+vi.mock('../../public/hooks/useSpaceSafes', () => ({
   useSpaceSafes: () => ({ allSafes: [] }),
 }))
 
-jest.mock('../../hooks/useOnboardingStepCount', () => ({
+vi.mock('../../hooks/useOnboardingStepCount', () => ({
   useOnboardingStepCount: () => 2,
 }))
 
-jest.mock('../OnboardingLayout/OnboardingLayout', () => ({
-  __esModule: true,
+vi.mock('../OnboardingLayout/OnboardingLayout', () => ({
   default: ({ main, footer }: { main: React.ReactNode; footer: React.ReactNode }) => (
     <div>
       {main}
@@ -81,29 +76,27 @@ jest.mock('../OnboardingLayout/OnboardingLayout', () => ({
     </div>
   ),
 }))
-jest.mock('../OnboardingLayout/StepCounter', () => ({
-  __esModule: true,
+vi.mock('../OnboardingLayout/StepCounter', () => ({
   default: () => null,
 }))
-jest.mock('../OnboardingLayout/mockup/SafeAppMockup', () => ({
-  __esModule: true,
+vi.mock('../OnboardingLayout/mockup/SafeAppMockup', () => ({
   default: () => null,
 }))
-jest.mock('../OnboardingLayout/mockup/deriveSidePanelAccountsFromSpace', () => ({
+vi.mock('../OnboardingLayout/mockup/deriveSidePanelAccountsFromSpace', () => ({
   deriveSidePanelAccountsFromSpace: () => [],
 }))
-jest.mock('../OnboardingLayout/mockup/useSafeNameLookup', () => ({
+vi.mock('../OnboardingLayout/mockup/useSafeNameLookup', () => ({
   useSafeNameLookup: () => ({}),
 }))
 
-jest.mock('@/hooks/safes/useAllSafesGrouped', () => ({
-  ...jest.requireActual('@/hooks/safes/useAllSafesGrouped'),
+vi.mock('@/hooks/safes/useAllSafesGrouped', async () => ({
+  ...(await vi.importActual('@/hooks/safes/useAllSafesGrouped')),
   flattenSafeItems: () => [],
 }))
 
 describe('CreateSpaceOnboarding', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockIsCheckingAccess = false
     mockExistingSpace = { spaceId: undefined, isEditMode: false, isSpaceLoading: false, existingSpace: undefined }
     mockCreatedSpaceId = undefined
@@ -145,7 +138,7 @@ describe('CreateSpaceOnboarding', () => {
 
   it('stays on the step and offers a retry when the trial offer cannot be read', () => {
     mockCreatedSpaceId = 'space-new'
-    const retry = jest.fn()
+    const retry = vi.fn()
     mockUseWorkspaceLock.mockReturnValue({
       isLocked: false,
       isResolving: false,

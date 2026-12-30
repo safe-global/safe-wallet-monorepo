@@ -8,8 +8,8 @@ import ConfirmationView from '.'
 
 const CHAIN_ID = '11155111'
 
-jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: () => '11155111' }))
-jest.mock('@/components/transactions/TxDetails/Summary', () => ({ __esModule: true, default: jest.fn(() => null) }))
+vi.mock('@/hooks/useChainId', () => ({ default: () => '11155111' }))
+vi.mock('@/components/transactions/TxDetails/Summary', () => ({ default: vi.fn(() => null) }))
 
 const moduleAddress = getLatestSpendingLimitAddress(CHAIN_ID)!
 const spender = faker.finance.ethereumAddress()

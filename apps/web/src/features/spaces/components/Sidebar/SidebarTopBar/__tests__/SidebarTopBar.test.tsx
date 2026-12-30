@@ -1,42 +1,43 @@
+import type { Mock } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { SidebarTopBar } from '../SidebarTopBar'
 import { AppRoutes } from '@/config/routes'
 
-const mockUseRouter = jest.fn()
-const mockUseSafeAddressFromUrl = jest.fn()
-const mockUseIsSpaceRoute = jest.fn()
+const mockUseRouter = vi.fn()
+const mockUseSafeAddressFromUrl = vi.fn()
+const mockUseIsSpaceRoute = vi.fn()
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => mockUseRouter(),
 }))
 
-jest.mock('@/hooks/useSafeAddressFromUrl', () => ({
+vi.mock('@/hooks/useSafeAddressFromUrl', () => ({
   useSafeAddressFromUrl: () => mockUseSafeAddressFromUrl(),
 }))
 
-const mockUseIsSafeProEnabled = jest.fn()
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
+const mockUseIsSafeProEnabled = vi.fn()
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
 const mockPlans: { plan: { status: string } | null } = { plan: null }
-jest.mock('../../../../hooks/useSpacePlan', () => ({ useSpacePlan: () => mockPlans }))
+vi.mock('../../../../hooks/useSpacePlan', () => ({ useSpacePlan: () => mockPlans }))
 const mockSponsored = { isPro: false }
-jest.mock('../../../../public/hooks/useSafeSponsoredTxs', () => ({ useSafeSponsoredTxs: () => mockSponsored }))
+vi.mock('../../../../public/hooks/useSafeSponsoredTxs', () => ({ useSafeSponsoredTxs: () => mockSponsored }))
 
-jest.mock('@/hooks/useIsSpaceRoute', () => ({
+vi.mock('@/hooks/useIsSpaceRoute', () => ({
   useIsSpaceRoute: () => mockUseIsSpaceRoute(),
 }))
 
-jest.mock('@safe-global/views/components/ui/sidebar', () => ({
+vi.mock('@safe-global/views/components/ui/sidebar', () => ({
   SidebarTrigger: ({ className, 'data-testid': testId }: { className?: string; 'data-testid'?: string }) => (
     <button data-testid={testId} className={className}>
       Toggle
     </button>
   ),
-  useSidebar: jest.fn(() => ({
+  useSidebar: vi.fn(() => ({
     state: 'expanded',
   })),
 }))
 
-jest.mock('@/components/common/SafeLogo', () => {
+vi.mock('@/components/common/SafeLogo', () => {
   const MockSafeLogo = ({
     href,
     showHomeLabel,
@@ -56,20 +57,20 @@ jest.mock('@/components/common/SafeLogo', () => {
     />
   )
   MockSafeLogo.displayName = 'SafeLogo'
-  return { __esModule: true, default: MockSafeLogo }
+  return { default: MockSafeLogo }
 })
 
 describe('SidebarTopBar', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     mockPlans.plan = null
     mockSponsored.isPro = false
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseRouter.mockReturnValue({ pathname: AppRoutes.welcome.accounts })
     mockUseSafeAddressFromUrl.mockReturnValue('')
     mockUseIsSpaceRoute.mockReturnValue(false)
     mockUseIsSafeProEnabled.mockReturnValue(true)
-    const { useSidebar } = require('@safe-global/views/components/ui/sidebar')
-    useSidebar.mockReturnValue({ state: 'expanded' })
+    const { useSidebar } = await import('@safe-global/views/components/ui/sidebar')
+    ;(useSidebar as Mock).mockReturnValue({ state: 'expanded' })
   })
 
   it('renders all required elements', () => {
@@ -80,18 +81,18 @@ describe('SidebarTopBar', () => {
     expect(screen.getByTestId('sidebar-trigger')).toBeInTheDocument()
   })
 
-  it('exposes the expanded sidebar state on the top bar', () => {
-    const { useSidebar } = require('@safe-global/views/components/ui/sidebar')
-    useSidebar.mockReturnValue({ state: 'expanded' })
+  it('exposes the expanded sidebar state on the top bar', async () => {
+    const { useSidebar } = await import('@safe-global/views/components/ui/sidebar')
+    ;(useSidebar as Mock).mockReturnValue({ state: 'expanded' })
 
     render(<SidebarTopBar />)
 
     expect(screen.getByTestId('sidebar-top-bar')).toHaveAttribute('data-sidebar-state', 'expanded')
   })
 
-  it('exposes the collapsed sidebar state on the top bar', () => {
-    const { useSidebar } = require('@safe-global/views/components/ui/sidebar')
-    useSidebar.mockReturnValue({ state: 'collapsed' })
+  it('exposes the collapsed sidebar state on the top bar', async () => {
+    const { useSidebar } = await import('@safe-global/views/components/ui/sidebar')
+    ;(useSidebar as Mock).mockReturnValue({ state: 'collapsed' })
 
     render(<SidebarTopBar />)
 
@@ -181,9 +182,9 @@ describe('SidebarTopBar', () => {
     expect(logo).toHaveAttribute('href', AppRoutes.welcome.accounts)
   })
 
-  it('does not show the Home label pill when the sidebar is collapsed', () => {
-    const { useSidebar } = require('@safe-global/views/components/ui/sidebar')
-    useSidebar.mockReturnValue({ state: 'collapsed' })
+  it('does not show the Home label pill when the sidebar is collapsed', async () => {
+    const { useSidebar } = await import('@safe-global/views/components/ui/sidebar')
+    ;(useSidebar as Mock).mockReturnValue({ state: 'collapsed' })
     mockUseSafeAddressFromUrl.mockReturnValue('0x1234567890abcdef1234567890abcdef12345678')
 
     render(<SidebarTopBar />)
@@ -195,9 +196,9 @@ describe('SidebarTopBar', () => {
     expect(screen.queryByTestId('collapsed-pro-chip')).not.toBeInTheDocument()
   })
 
-  it('stacks the PRO chip under the logo when collapsed on a Workspace with a plan', () => {
-    const { useSidebar } = require('@safe-global/views/components/ui/sidebar')
-    useSidebar.mockReturnValue({ state: 'collapsed' })
+  it('stacks the PRO chip under the logo when collapsed on a Workspace with a plan', async () => {
+    const { useSidebar } = await import('@safe-global/views/components/ui/sidebar')
+    ;(useSidebar as Mock).mockReturnValue({ state: 'collapsed' })
     mockUseRouter.mockReturnValue({ pathname: AppRoutes.spaces.index })
     mockUseIsSpaceRoute.mockReturnValue(true)
     mockPlans.plan = { status: 'active' }

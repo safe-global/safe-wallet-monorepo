@@ -1,3 +1,5 @@
+import type * as ReactModule from 'react'
+import type { Mock } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { useGetMultipleSafeOverviewsQuery } from '@/store/api/gateway'
 import usePortfolioSummaries from '@/features/portfolio/public/hooks/usePortfolioSummaries'
@@ -5,30 +7,29 @@ import { safeItemBuilder } from '@/tests/builders/safeItem'
 import { formatCurrencyPrecise } from '@safe-global/utils/utils/formatNumber'
 import AggregatedBalance from '../AggregatedBalances'
 
-jest.mock('@/hooks/useCurrency')
+vi.mock('@/hooks/useCurrency')
 
-jest.mock('next/router', () => ({
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), pathname: '/spaces', query: {} }),
+vi.mock('next/router', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), pathname: '/spaces', query: {} }),
 }))
-jest.mock('@/store', () => ({ useAppSelector: () => 'USD' }))
-jest.mock('@/store/api/gateway', () => ({ useGetMultipleSafeOverviewsQuery: jest.fn() }))
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/store', () => ({ useAppSelector: () => 'USD' }))
+vi.mock('@/store/api/gateway', () => ({ useGetMultipleSafeOverviewsQuery: vi.fn() }))
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: [] }),
   useChain: () => undefined,
 }))
-jest.mock('@/features/portfolio/public/hooks/usePortfolioSummaries', () => ({ __esModule: true, default: jest.fn() }))
-jest.mock('@/hooks/safe-apps/useTxBuilderApp', () => ({ useTxBuilderApp: () => ({ link: {} }) }))
-jest.mock('@/hooks/useUrlSpaceId', () => ({ useUrlSpaceId: () => undefined, withSpaceId: (query: object) => query }))
-jest.mock('@/components/tx-flow', () => ({
-  TxModalContext: jest.requireActual('react').createContext({ setTxFlow: jest.fn() }),
+vi.mock('@/features/portfolio/public/hooks/usePortfolioSummaries', () => ({ default: vi.fn() }))
+vi.mock('@/hooks/safe-apps/useTxBuilderApp', () => ({ useTxBuilderApp: () => ({ link: {} }) }))
+vi.mock('@/hooks/useUrlSpaceId', () => ({ useUrlSpaceId: () => undefined, withSpaceId: (query: object) => query }))
+vi.mock('@/components/tx-flow', async () => ({
+  TxModalContext: (await vi.importActual<typeof ReactModule>('react')).createContext({ setTxFlow: vi.fn() }),
 }))
-jest.mock('@/components/tx-flow/flows/TokenTransferFlow', () => ({ TokenTransferFlow: () => null }))
-jest.mock('@/components/common/QrCodeButton/QrModal', () => () => null)
-jest.mock('@/features/actions-tray/public/components/ActionsTray', () => () => null)
+vi.mock('@/components/tx-flow/flows/TokenTransferFlow', () => ({ TokenTransferFlow: () => null }))
+vi.mock('@/components/common/QrCodeButton/QrModal', () => ({ default: () => null }))
+vi.mock('@/features/actions-tray/public/components/ActionsTray', () => ({ default: () => null }))
 
-const mockOverviewsQuery = useGetMultipleSafeOverviewsQuery as jest.Mock
-const mockSummaries = usePortfolioSummaries as jest.Mock
+const mockOverviewsQuery = useGetMultipleSafeOverviewsQuery as Mock
+const mockSummaries = usePortfolioSummaries as Mock
 
 const overviewOf = (safe: { chainId: string; address: string }, fiatTotal: string) => ({
   chainId: safe.chainId,
@@ -45,7 +46,7 @@ describe('AggregatedBalance', () => {
   const safes = [safeItemBuilder().build(), safeItemBuilder().build()]
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockSummaries.mockReturnValue({ isEnabled: () => false, getSummary: () => undefined, isLoading: false })
   })
 

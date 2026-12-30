@@ -13,24 +13,23 @@ import * as useSpendingLimitTokenOptionsHook from '@/hooks/useSpendingLimitToken
 import { tokenOptionsResult } from '@/hooks/useSpendingLimitTokenOptions.testData'
 import * as useIsSpendingLimitSupportedHook from '../../hooks/useIsSpendingLimitSupported'
 
-jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
-  ...jest.requireActual('@/features/safe-shield/public/hooks/useSafeShield'),
-  useSafeShieldForAddressPoisoning: jest.fn(),
+vi.mock('@/features/safe-shield/public/hooks/useSafeShield', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/public/hooks/useSafeShield')),
+  useSafeShieldForAddressPoisoning: vi.fn(),
 }))
 
-jest.mock('@/hooks/useChainId', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChainId', () => ({
   default: () => '1',
 }))
 
 // The beneficiary field is not under test; a plain required input keeps the form's validity
 // dependent only on the amount/token logic exercised here.
-jest.mock('@/components/common/AddressBookInput', () => {
+vi.mock('@/components/common/AddressBookInput', () => {
   const MockAddressBookInput = ({ name }: { name: string }) => {
     const { register } = useFormContext()
     return <input data-testid="beneficiary-input" {...register(name, { required: true })} />
   }
-  return { __esModule: true, default: MockAddressBookInput }
+  return { default: MockAddressBookInput }
 })
 
 const BENEFICIARY = '0x1234567890123456789012345678901234567890'
@@ -47,11 +46,11 @@ const nativeOption = tokenOptionBuilder()
   .build()
 
 const mockOptions = (options: TokenOption[]) => {
-  jest.spyOn(useSpendingLimitTokenOptionsHook, 'default').mockReturnValue(tokenOptionsResult(options))
+  vi.spyOn(useSpendingLimitTokenOptionsHook, 'default').mockReturnValue(tokenOptionsResult(options))
 }
 
 const buildForm = (data?: Partial<NewSpendingLimitFlowProps>) => {
-  const onNext = jest.fn()
+  const onNext = vi.fn()
   const context: TxFlowContextType<NewSpendingLimitFlowProps> = {
     ...initialContext,
     data: {
@@ -86,10 +85,10 @@ const fillForm = async (amount: string) => {
 
 describe('CreateSpendingLimit', () => {
   beforeEach(() => {
-    jest.spyOn(useIsSpendingLimitSupportedHook, 'default').mockReturnValue(true)
+    vi.spyOn(useIsSpendingLimitSupportedHook, 'default').mockReturnValue(true)
   })
 
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('shows the selected token and its balance in the token picker', () => {
     mockOptions([nativeOption])

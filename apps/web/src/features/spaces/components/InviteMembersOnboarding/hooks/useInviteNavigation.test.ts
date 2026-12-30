@@ -1,12 +1,12 @@
 import { renderHook, act } from '@testing-library/react'
 import useInviteNavigation from './useInviteNavigation'
 
-const mockPush = jest.fn()
-const mockReplace = jest.fn()
+const mockPush = vi.fn()
+const mockReplace = vi.fn()
 let mockRouterQuery: Record<string, string> = {}
 let mockIsReady = true
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({
     push: mockPush,
     replace: mockReplace,
@@ -15,7 +15,7 @@ jest.mock('next/router', () => ({
   }),
 }))
 
-jest.mock('@/config/routes', () => ({
+vi.mock('@/config/routes', () => ({
   AppRoutes: {
     welcome: {
       createSpace: '/welcome/create-space',
@@ -28,7 +28,7 @@ jest.mock('@/config/routes', () => ({
 
 describe('useInviteNavigation', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockRouterQuery = { spaceId: '7' }
     mockIsReady = true
   })

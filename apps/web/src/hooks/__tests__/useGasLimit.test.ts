@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { mockWeb3Provider, renderHook, waitFor } from '@/tests/test-utils'
 import useGasLimit from '../useGasLimit'
 import * as safeCoreSDK from '../coreSDK/safeCoreSDK'
@@ -17,9 +18,9 @@ import { generatePreValidatedSignature } from '@safe-global/protocol-kit'
 import { Errors } from '@/services/exceptions'
 import { BaseError } from 'viem'
 
-const mockLogError = jest.fn()
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
+const mockLogError = vi.fn()
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
   logError: (...args: unknown[]) => mockLogError(...args),
 }))
 
@@ -31,28 +32,26 @@ const prevSignerAddress = faker.finance.ethereumAddress()
 const safeInfo = safeInfoBuilder().with({ threshold: 1 }).build()
 let mockWeb3: JsonRpcProvider
 const rejectEstimate = (error: unknown) => {
-  ;(mockWeb3.estimateGas as jest.Mock).mockRejectedValue(error)
+  ;(mockWeb3.estimateGas as Mock).mockRejectedValue(error)
 }
 
 describe('useGasLimit', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
 
-    jest.spyOn(safeCoreSDK, 'useSafeSDK').mockReturnValue({
+    vi.spyOn(safeCoreSDK, 'useSafeSDK').mockReturnValue({
       getContractManager: () => contractManager,
     } as unknown as Safe)
 
-    jest
-      .spyOn(useWallet, 'useSigner')
-      .mockReturnValue(connectedWalletBuilder().with({ address: walletAddress }).build())
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useWallet, 'useSigner').mockReturnValue(connectedWalletBuilder().with({ address: walletAddress }).build())
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe: { ...safeInfo, deployed: true },
       safeAddress: safeInfo.address.value,
       safeLoaded: true,
       safeLoading: false,
       safeError: undefined,
     })
-    jest.spyOn(useIsSafeOwner, 'default').mockReturnValue(true)
+    vi.spyOn(useIsSafeOwner, 'default').mockReturnValue(true)
     mockWeb3 = mockWeb3Provider([])
   })
   it('should return undefined for undefined safeTx', async () => {
@@ -63,7 +62,7 @@ describe('useGasLimit', () => {
   })
 
   it('should return undefined if no owner is connected', async () => {
-    jest.spyOn(useWallet, 'useSigner').mockReturnValue(
+    vi.spyOn(useWallet, 'useSigner').mockReturnValue(
       connectedWalletBuilder()
         .with({
           address: undefined,

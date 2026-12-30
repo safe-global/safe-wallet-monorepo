@@ -1,13 +1,14 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { renderHook } from '@/tests/test-utils'
 import type { PolicyConfigurationRequest } from '@/features/policy-guard/public/types'
 import { useSaveAllowlistConfiguration } from '../useSaveAllowlistConfiguration'
 import { useSaveRequestsAfterSigning } from '../useSaveRequestsAfterSigning'
 
-jest.mock('../useSaveAllowlistConfiguration', () => ({ useSaveAllowlistConfiguration: jest.fn() }))
+vi.mock('../useSaveAllowlistConfiguration', () => ({ useSaveAllowlistConfiguration: vi.fn() }))
 
-const save = jest.fn()
-const fail = jest.fn()
+const save = vi.fn()
+const fail = vi.fn()
 const hash = () => faker.string.hexadecimal({ length: 64, casing: 'lower' })
 const txIdOf = (safeTxHash: string) => `multisig_${faker.finance.ethereumAddress()}_${safeTxHash}`
 const request = (): PolicyConfigurationRequest => ({
@@ -25,8 +26,8 @@ const request = (): PolicyConfigurationRequest => ({
 
 describe('useSaveRequestsAfterSigning', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(useSaveAllowlistConfiguration as jest.Mock).mockReturnValue({ save, fail })
+    vi.clearAllMocks()
+    ;(useSaveAllowlistConfiguration as Mock).mockReturnValue({ save, fail })
   })
 
   it('stores each request with the hash of the signed transaction', () => {
@@ -75,13 +76,13 @@ describe('useSaveRequestsAfterSigning', () => {
 
 describe('useSaveRequestsAfterSigning with a callback for the submit', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(useSaveAllowlistConfiguration as jest.Mock).mockReturnValue({ save, fail })
+    vi.clearAllMocks()
+    ;(useSaveAllowlistConfiguration as Mock).mockReturnValue({ save, fail })
   })
 
   it('passes the transaction id and whether it executed on, without the data of the flow', () => {
     const txId = txIdOf(hash())
-    const onSubmitted = jest.fn()
+    const onSubmitted = vi.fn()
     const { result } = renderHook(() => useSaveRequestsAfterSigning(onSubmitted))
 
     result.current({ txId, isExecuted: true, data: { configurationRequests: [request()] } })
@@ -91,7 +92,7 @@ describe('useSaveRequestsAfterSigning with a callback for the submit', () => {
   })
 
   it('passes the submit on after it has started the save', () => {
-    const onSubmitted = jest.fn()
+    const onSubmitted = vi.fn()
     const { result } = renderHook(() => useSaveRequestsAfterSigning(onSubmitted))
 
     result.current({ txId: txIdOf(hash()), isExecuted: false, data: { configurationRequests: [request()] } })
@@ -101,7 +102,7 @@ describe('useSaveRequestsAfterSigning with a callback for the submit', () => {
 
   it('passes the submit on when the flow requested no configurations', () => {
     const txId = txIdOf(hash())
-    const onSubmitted = jest.fn()
+    const onSubmitted = vi.fn()
     const { result } = renderHook(() => useSaveRequestsAfterSigning(onSubmitted))
 
     result.current({ txId, isExecuted: false, data: { configurationRequests: [] } })
@@ -114,7 +115,7 @@ describe('useSaveRequestsAfterSigning with a callback for the submit', () => {
     ['a module transaction id', `module_${faker.finance.ethereumAddress()}_i${hash()}`],
     ['no transaction id', undefined],
   ])('passes the submit on when the save cannot run for %s', (_, txId) => {
-    const onSubmitted = jest.fn()
+    const onSubmitted = vi.fn()
     const { result } = renderHook(() => useSaveRequestsAfterSigning(onSubmitted))
 
     result.current({ txId, isExecuted: true, data: { configurationRequests: [request()] } })

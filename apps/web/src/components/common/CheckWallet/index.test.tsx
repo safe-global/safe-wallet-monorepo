@@ -6,23 +6,21 @@ import useSafeInfo from '@/hooks/useSafeInfo'
 import { mockSafeInfo } from '@/tests/mocks/hooks'
 import { mockRole } from '@/tests/mocks/roles'
 
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/hooks/useIsSafeOwner')
-jest.mock('@/hooks/useIsWrongChain')
-jest.mock('@/hooks/useProposers')
-jest.mock('@/hooks/useIsNestedSafeOwner')
-jest.mock('@/hooks/coreSDK/safeCoreSDK')
-jest.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/useIsSafeOwner')
+vi.mock('@/hooks/useIsWrongChain')
+vi.mock('@/hooks/useProposers')
+vi.mock('@/hooks/useIsNestedSafeOwner')
+vi.mock('@/hooks/coreSDK/safeCoreSDK')
+vi.mock('@/hooks/useSafeInfo')
 
-jest.mock('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary', () => ({
-  ...jest.requireActual('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary'),
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary', async () => ({
+  ...(await vi.importActual('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary')),
+  default: vi.fn(),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  useCurrentChain: jest.fn(() => chainBuilder().build()),
+vi.mock('@/hooks/useChains', () => ({
+  useCurrentChain: vi.fn(() => chainBuilder().build()),
 }))
 
 const NOT_CONNECTED = 'Please connect your wallet'
@@ -37,7 +35,7 @@ const renderButton = (props: GateProps = {}) =>
 
 describe('CheckWallet', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockRole('owner')
     mockSafeInfo({ deployed: true })
   })
@@ -140,7 +138,7 @@ describe('CheckWallet', () => {
   })
 
   it('should disable the button if SDK is not initialized and safe is loaded', () => {
-    jest.mocked(useSafeSDK).mockReturnValue(undefined)
+    vi.mocked(useSafeSDK).mockReturnValue(undefined)
 
     const { getByText, getByLabelText } = renderButton()
 
@@ -149,9 +147,9 @@ describe('CheckWallet', () => {
   })
 
   it('should not disable the button if SDK is not initialized and safe is not loaded', () => {
-    jest.mocked(useSafeSDK).mockReturnValue(undefined)
+    vi.mocked(useSafeSDK).mockReturnValue(undefined)
     const safe = mockSafeInfo({ deployed: true })
-    jest.mocked(useSafeInfo).mockReturnValue({
+    vi.mocked(useSafeInfo).mockReturnValue({
       safe,
       safeAddress: safe.address.value,
       safeLoaded: false,

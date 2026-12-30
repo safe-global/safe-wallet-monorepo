@@ -62,13 +62,13 @@ describe('delegationMessages', () => {
     const origin = buildDelegationOrigin('add', delegateAddress, nestedSafeAddress)
 
     afterEach(() => {
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     it('should successfully create message by dispatching correct action', async () => {
-      const initiate = jest.spyOn(cgwApi.endpoints.messagesCreateMessageV1, 'initiate')
-      const mockUnwrap = jest.fn().mockResolvedValue({})
-      const mockDispatch = jest.fn().mockReturnValue({ unwrap: mockUnwrap })
+      const initiate = vi.spyOn(cgwApi.endpoints.messagesCreateMessageV1, 'initiate')
+      const mockUnwrap = vi.fn().mockResolvedValue({})
+      const mockDispatch = vi.fn().mockReturnValue({ unwrap: mockUnwrap })
 
       await createDelegationMessage(
         mockDispatch as unknown as AppDispatch,
@@ -96,8 +96,8 @@ describe('delegationMessages', () => {
     })
 
     it('should declare the delegation message as created in our own UI', async () => {
-      const initiate = jest.spyOn(cgwApi.endpoints.messagesCreateMessageV1, 'initiate')
-      const mockDispatch = jest.fn().mockReturnValue({ unwrap: jest.fn().mockResolvedValue({}) })
+      const initiate = vi.spyOn(cgwApi.endpoints.messagesCreateMessageV1, 'initiate')
+      const mockDispatch = vi.fn().mockReturnValue({ unwrap: vi.fn().mockResolvedValue({}) })
 
       await createDelegationMessage(
         mockDispatch as unknown as AppDispatch,
@@ -147,12 +147,12 @@ describe('delegationMessages', () => {
       }
 
       let callCount = 0
-      const mockDispatch = jest.fn().mockImplementation(() => {
+      const mockDispatch = vi.fn().mockImplementation(() => {
         callCount++
         if (callCount === 1) {
           // First call: messagesCreateMessageV1 - fails with 400
           return {
-            unwrap: jest.fn().mockRejectedValue({
+            unwrap: vi.fn().mockRejectedValue({
               status: 400,
               data: { message: 'Message already exists for that Safe' },
             }),
@@ -160,14 +160,14 @@ describe('delegationMessages', () => {
         } else if (callCount === 2) {
           // Second call: messagesGetMessagesBySafeV1 - returns existing message
           return {
-            unwrap: jest.fn().mockResolvedValue({
+            unwrap: vi.fn().mockResolvedValue({
               results: [existingMessage],
             }),
           }
         } else {
           // Third call: messagesUpdateMessageSignatureV1 - succeeds
           return {
-            unwrap: jest.fn().mockResolvedValue({}),
+            unwrap: vi.fn().mockResolvedValue({}),
           }
         }
       })
@@ -217,18 +217,18 @@ describe('delegationMessages', () => {
       }
 
       let callCount = 0
-      const mockDispatch = jest.fn().mockImplementation(() => {
+      const mockDispatch = vi.fn().mockImplementation(() => {
         callCount++
         if (callCount === 1) {
           return {
-            unwrap: jest.fn().mockRejectedValue({
+            unwrap: vi.fn().mockRejectedValue({
               status: 400,
               data: { message: 'Message already exists for that Safe' },
             }),
           }
         } else {
           return {
-            unwrap: jest.fn().mockResolvedValue({
+            unwrap: vi.fn().mockResolvedValue({
               results: [existingMessage],
             }),
           }
@@ -251,8 +251,8 @@ describe('delegationMessages', () => {
 
     it('should re-throw other errors', async () => {
       const networkError = new Error('Network error')
-      const mockDispatch = jest.fn().mockReturnValue({
-        unwrap: jest.fn().mockRejectedValue(networkError),
+      const mockDispatch = vi.fn().mockReturnValue({
+        unwrap: vi.fn().mockRejectedValue(networkError),
       })
 
       await expect(
@@ -272,8 +272,8 @@ describe('delegationMessages', () => {
         status: 400,
         data: { message: 'Invalid signature' },
       }
-      const mockDispatch = jest.fn().mockReturnValue({
-        unwrap: jest.fn().mockRejectedValue(validationError),
+      const mockDispatch = vi.fn().mockReturnValue({
+        unwrap: vi.fn().mockRejectedValue(validationError),
       })
 
       await expect(
@@ -291,8 +291,8 @@ describe('delegationMessages', () => {
 
   describe('confirmDelegationMessage', () => {
     it('should dispatch messagesUpdateMessageSignatureV1 action', async () => {
-      const mockUnwrap = jest.fn().mockResolvedValue({})
-      const mockDispatch = jest.fn().mockReturnValue({ unwrap: mockUnwrap })
+      const mockUnwrap = vi.fn().mockResolvedValue({})
+      const mockDispatch = vi.fn().mockReturnValue({ unwrap: mockUnwrap })
 
       await confirmDelegationMessage(mockDispatch as unknown as AppDispatch, chainId, messageHash, signature)
 
@@ -302,8 +302,8 @@ describe('delegationMessages', () => {
 
     it('should throw error when confirmation fails', async () => {
       const error = new Error('Confirmation failed')
-      const mockDispatch = jest.fn().mockReturnValue({
-        unwrap: jest.fn().mockRejectedValue(error),
+      const mockDispatch = vi.fn().mockReturnValue({
+        unwrap: vi.fn().mockRejectedValue(error),
       })
 
       await expect(

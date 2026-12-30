@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { render, screen } from '@/tests/test-utils'
 import { userEvent } from '@testing-library/user-event'
 import HnSignupFlow from '../HnSignupFlow'
@@ -9,15 +10,14 @@ import * as useChainsHook from '@/hooks/useChains'
 import { trackEvent } from '@/services/analytics'
 import { HYPERNATIVE_EVENTS } from '@/services/analytics/events/hypernative'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
-const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
+const mockTrackEvent = trackEvent as MockedFunction<typeof trackEvent>
 
-jest.mock('@safe-global/views/features/hypernative/components/HnSignupFlow/HnModal', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/features/hypernative/components/HnSignupFlow/HnModal', () => ({
   default: ({ children, open, onClose }: { children: React.ReactNode; open: boolean; onClose: () => void }) =>
     open ? (
       <div data-testid="hn-modal">
@@ -29,8 +29,7 @@ jest.mock('@safe-global/views/features/hypernative/components/HnSignupFlow/HnMod
     ) : null,
 }))
 
-jest.mock('../../../components/HnSignupFlow/HnSignupIntro', () => ({
-  __esModule: true,
+vi.mock('../../../components/HnSignupFlow/HnSignupIntro', () => ({
   default: ({ onGetStarted, onClose }: { onGetStarted: () => void; onClose: () => void }) => (
     <div data-testid="hn-signup-intro">
       <button onClick={onGetStarted}>Get Started</button>
@@ -39,8 +38,7 @@ jest.mock('../../../components/HnSignupFlow/HnSignupIntro', () => ({
   ),
 }))
 
-jest.mock('../../../components/HnSignupFlow/HnSignupForm', () => ({
-  __esModule: true,
+vi.mock('../../../components/HnSignupFlow/HnSignupForm', () => ({
   default: ({
     onCancel,
     onSubmit,
@@ -58,8 +56,7 @@ jest.mock('../../../components/HnSignupFlow/HnSignupForm', () => ({
   ),
 }))
 
-jest.mock('../../../components/HnSignupFlow/HnCalendlyStep', () => ({
-  __esModule: true,
+vi.mock('../../../components/HnSignupFlow/HnCalendlyStep', () => ({
   default: ({ calendlyUrl }: { calendlyUrl: string }) => (
     <div data-testid="hn-calendly-step">
       <div>Calendly: {calendlyUrl}</div>
@@ -68,22 +65,22 @@ jest.mock('../../../components/HnSignupFlow/HnCalendlyStep', () => ({
 }))
 
 describe('HnSignupFlow', () => {
-  const mockDispatch = jest.fn()
-  const mockOnClose = jest.fn()
+  const mockDispatch = vi.fn()
+  const mockOnClose = vi.fn()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
-    jest.spyOn(storeHooks, 'useAppDispatch').mockReturnValue(mockDispatch)
-    jest.spyOn(useChainIdHook, 'default').mockReturnValue('1')
-    jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+    vi.spyOn(storeHooks, 'useAppDispatch').mockReturnValue(mockDispatch)
+    vi.spyOn(useChainIdHook, 'default').mockReturnValue('1')
+    vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
       safeAddress: '0x123',
       safe: {} as any,
       safeLoaded: true,
       safeLoading: false,
       safeError: undefined,
     })
-    jest.spyOn(useChainsHook, 'useCurrentChain').mockReturnValue(undefined)
+    vi.spyOn(useChainsHook, 'useCurrentChain').mockReturnValue(undefined)
 
     process.env.NEXT_PUBLIC_HUBSPOT_CONFIG = JSON.stringify({
       portalId: 'test-portal',
@@ -192,8 +189,8 @@ describe('HnSignupFlow', () => {
 
       it('should dispatch with correct chainId and safeAddress', async () => {
         const user = userEvent.setup()
-        jest.spyOn(useChainIdHook, 'default').mockReturnValue('137')
-        jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+        vi.spyOn(useChainIdHook, 'default').mockReturnValue('137')
+        vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
           safeAddress: '0xABC',
           safe: {} as any,
           safeLoaded: true,

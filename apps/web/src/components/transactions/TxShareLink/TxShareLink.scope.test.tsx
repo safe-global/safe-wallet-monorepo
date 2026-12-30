@@ -10,20 +10,18 @@ import { AppRoutes } from '@/config/routes'
 import { CopyDeeplinkLabels } from '@/services/analytics/events/txList'
 import TxShareLink from './TxShareLink'
 
-jest.mock('@/components/common/CopyTooltip', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CopyTooltip', () => ({
   default: ({ text, children }: { text: string; children: ReactNode }) => <div data-testid={text}>{children}</div>,
 }))
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ configs: [] })),
-  useChain: jest.fn(),
-  useCurrentChain: jest.fn(),
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(() => ({ configs: [] })),
+  useChain: vi.fn(),
+  useCurrentChain: vi.fn(),
 }))
-jest.mock('@/hooks/useSafeAddress')
+vi.mock('@/hooks/useSafeAddress')
 
-const mockUseCurrentChain = jest.mocked(useCurrentChain)
-const mockUseSafeAddress = jest.mocked(useSafeAddress)
+const mockUseCurrentChain = vi.mocked(useCurrentChain)
+const mockUseSafeAddress = vi.mocked(useSafeAddress)
 
 describe('TxShareLink', () => {
   const txId = faker.string.alphanumeric(20)
@@ -47,7 +45,7 @@ describe('TxShareLink', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseCurrentChain.mockReturnValue(scopedChain)
     mockUseSafeAddress.mockReturnValue(scopedSafeAddress)
   })

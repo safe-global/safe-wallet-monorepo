@@ -1,10 +1,11 @@
 import { act, renderHook } from '@testing-library/react'
 import { useSeatTrim } from '../useSeatTrim'
 
-const mockRemoveSafes = jest.fn()
+const mockRemoveSafes = vi.fn()
 let mockRemoveState: Record<string, unknown> = {}
 let mockSafes: { safes: Record<string, string[]> } = { safes: {} }
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useSpaceSafesGetV1Query: () => ({ currentData: mockSafes }),
   useSpaceSafesDeleteV1Mutation: () => [mockRemoveSafes, { isLoading: false, error: undefined, ...mockRemoveState }],
 }))
@@ -13,7 +14,7 @@ const SPACE_ID = '11111111-1111-1111-1111-111111111111'
 
 describe('useSeatTrim', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockRemoveState = {}
     mockRemoveSafes.mockResolvedValue({ data: undefined })
     mockSafes = { safes: { '1': ['0xA', '0xB'], '10': ['0xC'] } }

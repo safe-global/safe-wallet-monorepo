@@ -1,5 +1,6 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
-import type { NextRouter } from 'next/router'
+import { useRouter } from 'next/navigation'
 
 import { render } from '@/tests/test-utils'
 import { _FeatureWrapper } from '@/components/wrappers/FeatureWrapper'
@@ -7,16 +8,17 @@ import type * as useChains from '@/hooks/useChains'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 
 const mockRouter = {
-  replace: jest.fn(),
-} as jest.MockedObjectDeep<NextRouter>
-const mockUseHasFeature: jest.MockedFn<(typeof useChains)['useHasFeature']> = jest.fn()
+  replace: vi.fn(),
+} as unknown as ReturnType<typeof useRouter>
+const mockUseHasFeature: MockedFunction<(typeof useChains)['useHasFeature']> = vi.fn()
+
+vi.mock('next/navigation', { spy: true })
 
 describe('FeatureWrapper', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
 
-    jest.spyOn(require('next/navigation'), 'useRouter').mockReturnValue(mockRouter)
-    jest.spyOn(require('@/hooks/useChains'), 'default').mockReturnValue(mockUseHasFeature)
+    vi.mocked(useRouter).mockReturnValue(mockRouter)
   })
 
   it('should render the children if the feature is enabled', () => {

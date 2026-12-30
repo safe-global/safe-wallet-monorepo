@@ -17,23 +17,20 @@ import ReviewSpendingLimitTx, { type TokenTransferParams } from '.'
 
 const MAINNET = '1'
 
-jest.mock('../../public/services/spendingLimitExecution', () => ({ dispatchSpendingLimitTxExecution: jest.fn() }))
-jest.mock('../../public/hooks/useSpendingLimits')
-jest.mock('../../hooks/useSpendingLimitGas', () => ({
-  __esModule: true,
+vi.mock('../../public/services/spendingLimitExecution', () => ({ dispatchSpendingLimitTxExecution: vi.fn() }))
+vi.mock('../../public/hooks/useSpendingLimits')
+vi.mock('../../hooks/useSpendingLimitGas', () => ({
   default: () => ({ gasLimit: BigInt(100_000), gasLimitLoading: false }),
 }))
-jest.mock('@/hooks/useGasPrice', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useGasPrice', () => ({
   default: () => [{ maxFeePerGas: BigInt(1e9), maxPriorityFeePerGas: BigInt(1e8) }, undefined, false],
 }))
-jest.mock('@/hooks/wallets/useOnboard', () => ({ __esModule: true, default: () => ({}) }))
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/hooks/wallets/useOnboard', () => ({ default: () => ({}) }))
+vi.mock('@/components/common/CheckWallet', () => ({
   default: ({ children }: { children: (isOk: boolean) => ReactElement }) => children(true),
 }))
 
-const mockDispatchExecution = jest.mocked(dispatchSpendingLimitTxExecution)
+const mockDispatchExecution = vi.mocked(dispatchSpendingLimitTxExecution)
 const usdc = erc20TokenBuilder().with({ symbol: 'USDC', decimals: 6 }).build()
 const beneficiary = connectedWalletBuilder().build()
 
@@ -44,10 +41,10 @@ const transfer: TokenTransferParams = {
 }
 
 const renderReview = () => {
-  const onSubmit = jest.fn()
-  const txModal: TxModalContextType = { txFlow: undefined, setTxFlow: jest.fn(), setFullWidth: jest.fn() }
+  const onSubmit = vi.fn()
+  const txModal: TxModalContextType = { txFlow: undefined, setTxFlow: vi.fn(), setFullWidth: vi.fn() }
   const limit = spendingLimitStateBuilder().with({ beneficiary: beneficiary.address, token: usdc }).build()
-  jest.mocked(useSpendingLimits).mockReturnValue({ spendingLimits: [limit], loading: false })
+  vi.mocked(useSpendingLimits).mockReturnValue({ spendingLimits: [limit], loading: false })
   render(
     <TxModalContext.Provider value={txModal}>
       <ReviewSpendingLimitTx params={transfer} onSubmit={onSubmit} />
@@ -60,9 +57,9 @@ const clickExecute = () => fireEvent.click(screen.getByRole('button', { name: 'E
 
 describe('ReviewSpendingLimitTx', () => {
   beforeEach(() => {
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(chainBuilder().with({ chainId: MAINNET }).build())
-    jest.spyOn(useWallet, 'default').mockReturnValue(beneficiary)
-    jest.spyOn(useBalances, 'default').mockReturnValue({
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(chainBuilder().with({ chainId: MAINNET }).build())
+    vi.spyOn(useWallet, 'default').mockReturnValue(beneficiary)
+    vi.spyOn(useBalances, 'default').mockReturnValue({
       balances: { items: [balanceBuilder().with({ tokenInfo: usdc }).build()], fiatTotal: '0' },
       loaded: true,
       loading: false,
@@ -71,7 +68,7 @@ describe('ReviewSpendingLimitTx', () => {
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     mockDispatchExecution.mockReset()
   })
 

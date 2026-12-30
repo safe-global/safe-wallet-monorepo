@@ -15,11 +15,11 @@ import WizardReady from '../WizardReady'
 
 let mockIsSafePro = false
 let mockIsSurveyEnabled = false
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({
   useIsSafeProEnabled: () => mockIsSafePro,
   useSafeProFlag: () => mockIsSafePro,
 }))
-jest.mock('@/hooks/useIsSurveyEnabled', () => ({ __esModule: true, default: () => mockIsSurveyEnabled }))
+vi.mock('@/hooks/useIsSurveyEnabled', () => ({ default: () => mockIsSurveyEnabled }))
 
 const renderInviteStep = (changes: Partial<WorkspaceDraft> = {}, ownWallets: string[] = []) => {
   const ownerId = fakeUserId()
@@ -27,7 +27,7 @@ const renderInviteStep = (changes: Partial<WorkspaceDraft> = {}, ownWallets: str
   const draft = workspaceDraftBuilder()
     .with({ ownerId, name: fakeWorkspaceName(), ...changes })
     .build()
-  const push = jest.fn(() => Promise.resolve(true))
+  const push = vi.fn(() => Promise.resolve(true))
   const view = renderWithUserEvent(
     <WizardReady>
       <InviteStep />

@@ -6,24 +6,24 @@ import type { RecoveryQueueItem } from '@/features/recovery/public/types'
 
 describe('useQueuedTxsLength', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should return an empty string if there are no queued transactions', () => {
-    jest.spyOn(store, 'useAppSelector').mockReturnValue({
+    vi.spyOn(store, 'useAppSelector').mockReturnValue({
       data: {
         results: [],
         next: undefined,
       },
     })
-    jest.spyOn(recoveryHooks, 'useRecoveryQueue').mockReturnValue([])
+    vi.spyOn(recoveryHooks, 'useRecoveryQueue').mockReturnValue([])
 
     const result = useQueuedTxsLength()
     expect(result).toEqual('')
   })
 
   it('should return the length of the queue as a string', () => {
-    jest.spyOn(store, 'useAppSelector').mockReturnValue({
+    vi.spyOn(store, 'useAppSelector').mockReturnValue({
       data: {
         results: [
           { type: TransactionListItemType.TRANSACTION },
@@ -33,14 +33,14 @@ describe('useQueuedTxsLength', () => {
         next: undefined,
       },
     })
-    jest.spyOn(recoveryHooks, 'useRecoveryQueue').mockReturnValue([])
+    vi.spyOn(recoveryHooks, 'useRecoveryQueue').mockReturnValue([])
 
     const result = useQueuedTxsLength()
     expect(result).toEqual('3')
   })
 
   it('should return the length of the queue as a string with a "+" if there are more pages', () => {
-    jest.spyOn(store, 'useAppSelector').mockReturnValue({
+    vi.spyOn(store, 'useAppSelector').mockReturnValue({
       data: {
         results: [
           { type: TransactionListItemType.TRANSACTION },
@@ -50,14 +50,14 @@ describe('useQueuedTxsLength', () => {
         next: 'next',
       },
     })
-    jest.spyOn(recoveryHooks, 'useRecoveryQueue').mockReturnValue([])
+    vi.spyOn(recoveryHooks, 'useRecoveryQueue').mockReturnValue([])
 
     const result = useQueuedTxsLength()
     expect(result).toEqual('3+')
   })
 
   it('should return the length of the queue and recovery queue as a string', () => {
-    jest.spyOn(store, 'useAppSelector').mockReturnValue({
+    vi.spyOn(store, 'useAppSelector').mockReturnValue({
       data: {
         results: [
           { type: TransactionListItemType.TRANSACTION },
@@ -67,7 +67,7 @@ describe('useQueuedTxsLength', () => {
         next: undefined,
       },
     })
-    jest.spyOn(recoveryHooks, 'useRecoveryQueue').mockReturnValue([{}, {}] as RecoveryQueueItem[])
+    vi.spyOn(recoveryHooks, 'useRecoveryQueue').mockReturnValue([{}, {}] as RecoveryQueueItem[])
 
     const result = useQueuedTxsLength()
     expect(result).toEqual('5')

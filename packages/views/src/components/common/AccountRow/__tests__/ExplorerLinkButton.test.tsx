@@ -3,8 +3,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ExplorerLinkButton from '../ExplorerLinkButton'
 
-jest.mock('@safe-global/views/components/ui/tooltip', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/components/ui/tooltip', () => ({
   Tooltip: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
   TooltipTrigger: ({
     children,
@@ -17,7 +16,7 @@ jest.mock('@safe-global/views/components/ui/tooltip', () => ({
 }))
 
 describe('ExplorerLinkButton', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('renders an external link opening the explorer in a new tab', () => {
     render(<ExplorerLinkButton href="https://etherscan.io/address/0x123" title="View on Etherscan" />)
@@ -30,8 +29,8 @@ describe('ExplorerLinkButton', () => {
   })
 
   it('invokes onOpen and stops propagation on click', async () => {
-    const onParentClick = jest.fn()
-    const onOpen = jest.fn()
+    const onParentClick = vi.fn()
+    const onOpen = vi.fn()
     render(
       <div onClick={onParentClick}>
         <ExplorerLinkButton href="https://etherscan.io/address/0x123" onOpen={onOpen} />

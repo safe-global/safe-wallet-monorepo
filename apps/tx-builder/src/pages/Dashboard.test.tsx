@@ -1,10 +1,14 @@
+import type * as SdkModule from '../test/sdk'
 import type { UserEvent } from '@testing-library/user-event'
 import { screen, within } from '../test-utils'
 import { SET_ADDRESS_METHOD, TEST_CONTRACT, renderApp } from '../test/app'
 import { SAFE_INFO } from '../test/sdk'
 import { serveAbi } from '../test/server'
 
-jest.mock('@safe-global/safe-apps-react-sdk', () => jest.requireActual('../test/sdk').safeAppsReactSdkFake)
+vi.mock(
+  '@safe-global/safe-apps-react-sdk',
+  async () => (await vi.importActual<typeof SdkModule>('../test/sdk')).safeAppsReactSdkFake,
+)
 
 const SET_BOOLEAN_METHOD = {
   inputs: [{ internalType: 'bool', name: 'newValue', type: 'bool' }],

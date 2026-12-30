@@ -1,6 +1,7 @@
+import type { Mock, MockInstance } from 'vitest'
 import { createMockSafeTransaction } from '@/tests/transactions'
 import { OperationType } from '@safe-global/types-kit'
-import * as zodiacRoles from 'zodiac-roles-deployments'
+import { Clearance, ExecutionOptions, fetchRolesMod, Status } from 'zodiac-roles-deployments'
 import { waitFor, renderHook, mockWeb3Provider } from '@/tests/test-utils'
 
 import { type ConnectedWallet } from '@/hooks/wallets/useOnboard'
@@ -27,31 +28,32 @@ const mockChain = chainBuilder()
   .with({ transactionService: 'https://tx.service.mock' })
   .build()
 
+vi.mock('zodiac-roles-deployments', { spy: true })
+
 // mock useCurrentChain
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  ...jest.requireActual('@/hooks/useChains'),
-  useCurrentChain: jest.fn(() => mockChain),
-  useHasFeature: jest.fn(),
+vi.mock('@/hooks/useChains', async () => ({
+  ...(await vi.importActual('@/hooks/useChains')),
+  useCurrentChain: vi.fn(() => mockChain),
+  useHasFeature: vi.fn(),
 }))
 
-jest.mock('@/hooks/useChainId', () => ({
-  useChainId: jest.fn().mockReturnValue(() => '1'),
+vi.mock('@/hooks/useChainId', () => ({
+  useChainId: vi.fn().mockReturnValue(() => '1'),
 }))
 
-const mockLogError = jest.fn()
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
+const mockLogError = vi.fn()
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
   logError: (...args: unknown[]) => mockLogError(...args),
 }))
 
 describe('useRoles', () => {
-  let fetchRolesModMock: jest.SpyInstance
+  let fetchRolesModMock: MockInstance
 
   const mockConnectedWalletAddress = (address: string) => {
     // Onboard
-    jest.spyOn(onboardHooks, 'default').mockReturnValue({
-      setChain: jest.fn(),
+    vi.spyOn(onboardHooks, 'default').mockReturnValue({
+      setChain: vi.fn(),
       state: {
         get: () => ({
           wallets: [
@@ -67,7 +69,7 @@ describe('useRoles', () => {
     } as unknown as OnboardAPI)
 
     // Wallet
-    jest.spyOn(wallet, 'default').mockReturnValue({
+    vi.spyOn(wallet, 'default').mockReturnValue({
       chainId: '1',
       label: 'MetaMask',
       address,
@@ -75,11 +77,11 @@ describe('useRoles', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(useHasFeature as jest.Mock).mockImplementation((feature) => mockChain.features.includes(feature))
+    vi.clearAllMocks()
+    ;(useHasFeature as Mock).mockImplementation((feature) => mockChain.features.includes(feature))
 
     // Safe info
-    jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+    vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
       safe: SAFE_INFO,
       safeAddress: SAFE_INFO.address.value,
       safeError: undefined,
@@ -90,11 +92,11 @@ describe('useRoles', () => {
     mockWeb3Provider([])
 
     // Mock the Roles mod fetching function to return the test roles mod
-    fetchRolesModMock = jest.spyOn(zodiacRoles, 'fetchRolesMod').mockReturnValue(Promise.resolve(TEST_ROLES_MOD as any))
+    fetchRolesModMock = vi.mocked(fetchRolesMod).mockReturnValue(Promise.resolve(TEST_ROLES_MOD as any))
   })
 
   it('only fetches and offers roles if the feature is enabled', async () => {
-    ;(useHasFeature as jest.Mock).mockImplementation((feature) => feature !== FEATURES.ZODIAC_ROLES)
+    ;(useHasFeature as Mock).mockImplementation((feature) => feature !== FEATURES.ZODIAC_ROLES)
     mockConnectedWalletAddress(SAFE_INFO.owners[0].value) // connect as safe owner (not a role member)
 
     const safeTx = createMockSafeTransaction({
@@ -152,7 +154,7 @@ describe('useRoles', () => {
     })
     await waitFor(() => expect(result.current).toHaveLength(1))
 
-    expect(result.current[0].status).toBe(zodiacRoles.Status.Ok)
+    expect(result.current[0].status).toBe(Status.Ok)
   })
 
   it('reports the role status correctly for calls that are not allowed', async () => {
@@ -173,7 +175,7 @@ describe('useRoles', () => {
     })
     await waitFor(() => expect(result.current).toHaveLength(1))
 
-    expect(result.current[0].status).toBe(zodiacRoles.Status.TargetAddressNotAllowed)
+    expect(result.current[0].status).toBe(Status.TargetAddressNotAllowed)
   })
 })
 
@@ -188,8 +190,6 @@ SAFE_INFO.chainId = '1'
 const lowercaseSafeAddress = SAFE_INFO.address.value.toLowerCase()
 
 const WETH_ADDRESS = '0xfff9976782d46cc05630d1f6ebab18b2324d6b14'
-
-const { Clearance, ExecutionOptions } = zodiacRoles
 
 const TEST_ROLES_MOD = {
   address: ROLES_MOD_ADDRESS,
@@ -241,12 +241,12 @@ describe('useGasLimit', () => {
 
   const renderWithRejectedEstimate = (error: unknown) => {
     const provider = mockWeb3Provider([])
-    ;(provider.estimateGas as jest.Mock).mockRejectedValue(error)
+    ;(provider.estimateGas as Mock).mockRejectedValue(error)
     return renderHook(() => useGasLimit(tx))
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('returns the estimate', async () => {

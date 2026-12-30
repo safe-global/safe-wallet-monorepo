@@ -1,3 +1,5 @@
+import type * as NotificationsSliceModule from '@/store/notificationsSlice'
+import type { Mock } from 'vitest'
 import { act } from 'react'
 import type { DmkError } from '@ledgerhq/device-management-kit'
 import { BaseError } from 'viem'
@@ -18,49 +20,45 @@ import useTxNotifications from '../useTxNotifications'
 
 let mockIsTxFlowOpen = false
 
-jest.mock('@/components/tx-flow/useIsTxFlowOpen', () => ({
+vi.mock('@/components/tx-flow/useIsTxFlowOpen', () => ({
   useIsTxFlowOpenRef: () => ({ current: mockIsTxFlowOpen }),
 }))
 
-jest.mock('@/store/notificationsSlice', () => {
-  const original = jest.requireActual('@/store/notificationsSlice')
+vi.mock('@/store/notificationsSlice', async () => {
+  const original = await vi.importActual<typeof NotificationsSliceModule>('@/store/notificationsSlice')
   return {
     ...original,
-    showNotification: jest.fn(original.showNotification),
+    showNotification: vi.fn(original.showNotification),
   }
 })
 
 const MOCK_CHAIN = chainBuilder().with({ chainId: '1', chainName: 'Ethereum', shortName: 'eth' }).build()
 const MOCK_SEPOLIA = chainBuilder().with({ chainId: '11155111', chainName: 'Sepolia', shortName: 'sep' }).build()
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  useCurrentChain: jest.fn(() => MOCK_CHAIN),
-  default: jest.fn(() => ({ configs: [MOCK_CHAIN, MOCK_SEPOLIA] })),
+vi.mock('@/hooks/useChains', () => ({
+  useCurrentChain: vi.fn(() => MOCK_CHAIN),
+  default: vi.fn(() => ({ configs: [MOCK_CHAIN, MOCK_SEPOLIA] })),
 }))
 
 const PAGE_SAFE = '0x1111111111111111111111111111111111111111'
-jest.mock('@/hooks/useSafeAddress', () => ({ __esModule: true, default: jest.fn(() => PAGE_SAFE) }))
+vi.mock('@/hooks/useSafeAddress', () => ({ default: vi.fn(() => PAGE_SAFE) }))
 
-jest.mock('@/hooks/useTxQueue', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ page: undefined })),
+vi.mock('@/hooks/useTxQueue', () => ({
+  default: vi.fn(() => ({ page: undefined })),
 }))
 
-jest.mock('@/hooks/useIsSafeOwner', () => ({
-  __esModule: true,
-  default: jest.fn(() => false),
+vi.mock('@/hooks/useIsSafeOwner', () => ({
+  default: vi.fn(() => false),
 }))
 
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
-  default: jest.fn(() => null),
+vi.mock('@/hooks/wallets/useWallet', () => ({
+  default: vi.fn(() => null),
 }))
 
-const mockGetTxDetails = jest.fn(() => Promise.resolve({ data: undefined }))
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/transactions', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/transactions'),
-  useLazyTransactionsGetTransactionByIdV1Query: jest.fn(() => [mockGetTxDetails]),
+const mockGetTxDetails = vi.fn(() => Promise.resolve({ data: undefined }))
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/transactions', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/transactions')),
+  useLazyTransactionsGetTransactionByIdV1Query: vi.fn(() => [mockGetTxDetails]),
 }))
 
 /** The ethers error the Ledger module rejects with, as viem re-wraps it. */
@@ -76,13 +74,13 @@ const HTML_502 =
   '<html><head><title>502 Bad Gateway</title></head><body><center><h1>502 Bad Gateway</h1></center><hr><center>nginx</center></body></html>'
 
 const lastNotification = () => {
-  const calls = (showNotification as unknown as jest.Mock).mock.calls
+  const calls = (showNotification as unknown as Mock).mock.calls
   return calls[calls.length - 1]?.[0]
 }
 
 describe('useTxNotifications', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('shows the generic failure message, with raw details, for an ordinary error', () => {
@@ -192,7 +190,7 @@ describe('useTxNotifications', () => {
 
 describe('useTxNotifications — CGW response states (WA-3252)', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   const dispatchProposeFailure = async (error: Error) => {
@@ -272,7 +270,7 @@ describe('useTxNotifications — CGW response states (WA-3252)', () => {
 
 describe('useTxNotifications — a gas limit below the intrinsic minimum (WA-3523)', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockIsTxFlowOpen = false
   })
 
@@ -305,7 +303,7 @@ describe('useTxNotifications — a gas limit below the intrinsic minimum (WA-352
 
 describe('useTxNotifications — errors the tx flow already shows inline', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockIsTxFlowOpen = false
   })
 
@@ -346,7 +344,7 @@ describe('the Safe a toast links to', () => {
   const OTHER_SAFE = '0x2222222222222222222222222222222222222222'
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockIsTxFlowOpen = false
   })
 

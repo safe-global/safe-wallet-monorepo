@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import type { ReactElement, ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import { useRouter } from 'next/router'
@@ -8,36 +9,34 @@ import { useSafeAppUrl } from '@/hooks/safe-apps/useSafeAppUrl'
 import { TxModalContext, type TxModalContextType } from '@/components/tx-flow'
 import type { ChainSelectorBlockProps } from '@/features/spaces/public/components/ChainSelectorBlock'
 
-jest.mock('next/router', () => ({
-  useRouter: jest.fn(),
+vi.mock('next/router', () => ({
+  useRouter: vi.fn(),
 }))
-jest.mock('@/hooks/safe-apps/useSafeAppUrl', () => ({
-  useSafeAppUrl: jest.fn(),
+vi.mock('@/hooks/safe-apps/useSafeAppUrl', () => ({
+  useSafeAppUrl: vi.fn(),
 }))
-jest.mock('./hooks/useSpaceChainSelector')
-jest.mock(
-  '@/features/spaces/public/components/ChainSelectorBlock',
-  () =>
-    function ChainSelectorBlock({
-      deployedChains,
-      selectedChainId,
-      safeAddress,
-      deployedChainIds,
-      disabled,
-    }: ChainSelectorBlockProps) {
-      return (
-        <div
-          data-testid="chain-selector-block"
-          data-deployed-count={String(deployedChains.length)}
-          data-selected-chain-id={selectedChainId}
-          data-safe-address={safeAddress}
-          data-deployed-chain-ids={deployedChainIds.join(',')}
-          data-disabled={String(Boolean(disabled))}
-        />
-      )
-    },
-)
-jest.mock('@safe-global/views/components/ui/tooltip', () => ({
+vi.mock('./hooks/useSpaceChainSelector')
+vi.mock('@/features/spaces/public/components/ChainSelectorBlock', () => ({
+  default: function ChainSelectorBlock({
+    deployedChains,
+    selectedChainId,
+    safeAddress,
+    deployedChainIds,
+    disabled,
+  }: ChainSelectorBlockProps) {
+    return (
+      <div
+        data-testid="chain-selector-block"
+        data-deployed-count={String(deployedChains.length)}
+        data-selected-chain-id={selectedChainId}
+        data-safe-address={safeAddress}
+        data-deployed-chain-ids={deployedChainIds.join(',')}
+        data-disabled={String(Boolean(disabled))}
+      />
+    )
+  },
+}))
+vi.mock('@safe-global/views/components/ui/tooltip', () => ({
   Tooltip: ({ children }: { children: ReactNode }) => <div data-testid="tooltip">{children}</div>,
   TooltipTrigger: ({ render: renderProp, children }: { render?: ReactElement; children: ReactNode }) => (
     <div data-testid="tooltip-trigger" data-has-render-prop={String(Boolean(renderProp))}>
@@ -46,16 +45,15 @@ jest.mock('@safe-global/views/components/ui/tooltip', () => ({
   ),
   TooltipContent: ({ children }: { children: ReactNode }) => <div data-testid="tooltip-content">{children}</div>,
 }))
-jest.mock('@/features/multichain/public/components/CreateSafeOnNewChain', () => ({
-  __esModule: true,
+vi.mock('@/features/multichain/public/components/CreateSafeOnNewChain', () => ({
   default: () => <div data-testid="create-safe-on-new-chain" />,
 }))
 
 const renderWithTxFlow = (txFlow: TxModalContextType['txFlow']) => {
   const value: TxModalContextType = {
     txFlow,
-    setTxFlow: jest.fn(),
-    setFullWidth: jest.fn(),
+    setTxFlow: vi.fn(),
+    setFullWidth: vi.fn(),
   }
 
   return render(
@@ -65,7 +63,7 @@ const renderWithTxFlow = (txFlow: TxModalContextType['txFlow']) => {
   )
 }
 
-const mockUseSpaceChainSelector = useSpaceChainSelector as jest.Mock
+const mockUseSpaceChainSelector = useSpaceChainSelector as Mock
 
 const singleChain = [{ chainId: '1', chainName: 'Ethereum', chainLogoUri: null, shortName: 'eth' }]
 const multiChain = [
@@ -75,15 +73,15 @@ const multiChain = [
 
 describe('SpaceChainSelector', () => {
   beforeEach(() => {
-    jest.mocked(useRouter).mockReturnValue({ pathname: '/', query: {} } as unknown as ReturnType<typeof useRouter>)
-    jest.mocked(useSafeAppUrl).mockReturnValue(undefined)
+    vi.mocked(useRouter).mockReturnValue({ pathname: '/', query: {} } as unknown as ReturnType<typeof useRouter>)
+    vi.mocked(useSafeAppUrl).mockReturnValue(undefined)
     mockUseSpaceChainSelector.mockReturnValue({
       deployedChains: singleChain,
       selectedChainId: '1',
       deployedChainIds: ['1'],
       safeAddress: '0xSafe1',
       safeName: 'My Safe',
-      handleChainChange: jest.fn(),
+      handleChainChange: vi.fn(),
     })
   })
 
@@ -94,7 +92,7 @@ describe('SpaceChainSelector', () => {
       deployedChainIds: [],
       safeAddress: '0xSafe1',
       safeName: undefined,
-      handleChainChange: jest.fn(),
+      handleChainChange: vi.fn(),
     })
 
     const { container } = render(<SpaceChainSelector />)
@@ -121,7 +119,7 @@ describe('SpaceChainSelector', () => {
       deployedChainIds: ['1', '137'],
       safeAddress: '0xSafe2',
       safeName: 'Multi Safe',
-      handleChainChange: jest.fn(),
+      handleChainChange: vi.fn(),
     })
 
     render(<SpaceChainSelector />)
@@ -136,7 +134,7 @@ describe('SpaceChainSelector', () => {
       deployedChainIds: ['1', '137'],
       safeAddress: '0xSafe2',
       safeName: 'Multi Safe',
-      handleChainChange: jest.fn(),
+      handleChainChange: vi.fn(),
     })
 
     render(<SpaceChainSelector />)
@@ -151,7 +149,7 @@ describe('SpaceChainSelector', () => {
       deployedChainIds: ['1', '137'],
       safeAddress: '0xSafe2',
       safeName: 'Multi Safe',
-      handleChainChange: jest.fn(),
+      handleChainChange: vi.fn(),
     })
 
     render(<SpaceChainSelector />)
@@ -189,11 +187,11 @@ describe('SpaceChainSelector', () => {
 
   describe('when inside an opened Safe App', () => {
     it('disables ChainSelectorBlock on /apps/open with an appUrl', () => {
-      jest.mocked(useRouter).mockReturnValue({
+      vi.mocked(useRouter).mockReturnValue({
         pathname: AppRoutes.apps.open,
         query: { appUrl: 'https://example-safe-app.test' },
       } as unknown as ReturnType<typeof useRouter>)
-      jest.mocked(useSafeAppUrl).mockReturnValue('https://example-safe-app.test')
+      vi.mocked(useSafeAppUrl).mockReturnValue('https://example-safe-app.test')
 
       render(<SpaceChainSelector />)
 
@@ -204,9 +202,9 @@ describe('SpaceChainSelector', () => {
     })
 
     it('does not disable ChainSelectorBlock on /apps/open without an appUrl', () => {
-      jest
-        .mocked(useRouter)
-        .mockReturnValue({ pathname: AppRoutes.apps.open, query: {} } as unknown as ReturnType<typeof useRouter>)
+      vi.mocked(useRouter).mockReturnValue({ pathname: AppRoutes.apps.open, query: {} } as unknown as ReturnType<
+        typeof useRouter
+      >)
 
       render(<SpaceChainSelector />)
 
@@ -215,7 +213,7 @@ describe('SpaceChainSelector', () => {
     })
 
     it('does not disable ChainSelectorBlock on /apps/custom', () => {
-      jest.mocked(useRouter).mockReturnValue({
+      vi.mocked(useRouter).mockReturnValue({
         pathname: AppRoutes.apps.custom,
         query: { safe: 'eth:0xSafe1' },
       } as unknown as ReturnType<typeof useRouter>)

@@ -17,13 +17,13 @@ import { faker } from '@faker-js/faker'
 describe('txQueueSlice', () => {
   const listenerMiddlewareInstance = createListenerMiddleware<RootState>()
 
-  const txDispatchSpy = jest.spyOn(txEvents, 'txDispatch')
+  const txDispatchSpy = vi.spyOn(txEvents, 'txDispatch')
 
   beforeEach(() => {
     listenerMiddlewareInstance.clearListeners()
     txQueueListener(listenerMiddlewareInstance)
 
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should dispatch SIGNATURE_INDEXED event for added signatures', () => {
@@ -40,8 +40,8 @@ describe('txQueueSlice', () => {
     } as RootState
 
     const listenerApi = {
-      getState: jest.fn(() => state),
-      dispatch: jest.fn(),
+      getState: vi.fn(() => state),
+      dispatch: vi.fn(),
     }
 
     const transaction = {
@@ -63,7 +63,7 @@ describe('txQueueSlice', () => {
       },
     })
 
-    listenerMiddlewareInstance.middleware(listenerApi)(jest.fn())(action)
+    listenerMiddlewareInstance.middleware(listenerApi)(vi.fn())(action)
 
     expect(txDispatchSpy).toHaveBeenCalledWith(txEvents.TxEvent.SIGNATURE_INDEXED, { txId: '0x123' })
   })
@@ -85,8 +85,8 @@ describe('txQueueSlice', () => {
     } as RootState
 
     const listenerApi = {
-      getState: jest.fn(() => state),
-      dispatch: jest.fn(),
+      getState: vi.fn(() => state),
+      dispatch: vi.fn(),
     }
 
     const transaction = {
@@ -108,7 +108,7 @@ describe('txQueueSlice', () => {
       },
     })
 
-    listenerMiddlewareInstance.middleware(listenerApi)(jest.fn())(action)
+    listenerMiddlewareInstance.middleware(listenerApi)(vi.fn())(action)
 
     expect(txDispatchSpy).toHaveBeenCalledWith(txEvents.TxEvent.SIGNATURE_INDEXED, { txId: '0x123' })
   })
@@ -127,8 +127,8 @@ describe('txQueueSlice', () => {
     } as RootState
 
     const listenerApi = {
-      getState: jest.fn(() => state),
-      dispatch: jest.fn(),
+      getState: vi.fn(() => state),
+      dispatch: vi.fn(),
     }
 
     const action = txQueueSlice.actions.set({
@@ -137,7 +137,7 @@ describe('txQueueSlice', () => {
       data: undefined, // Cleared
     })
 
-    listenerMiddlewareInstance.middleware(listenerApi)(jest.fn())(action)
+    listenerMiddlewareInstance.middleware(listenerApi)(vi.fn())(action)
 
     expect(txDispatchSpy).not.toHaveBeenCalled()
   })
@@ -156,8 +156,8 @@ describe('txQueueSlice', () => {
     } as RootState
 
     const listenerApi = {
-      getState: jest.fn(() => state),
-      dispatch: jest.fn(),
+      getState: vi.fn(() => state),
+      dispatch: vi.fn(),
     }
 
     const label: LabelQueuedItem = {
@@ -178,7 +178,7 @@ describe('txQueueSlice', () => {
       },
     })
 
-    listenerMiddlewareInstance.middleware(listenerApi)(jest.fn())(action)
+    listenerMiddlewareInstance.middleware(listenerApi)(vi.fn())(action)
 
     expect(txDispatchSpy).not.toHaveBeenCalled()
   })
@@ -197,8 +197,8 @@ describe('txQueueSlice', () => {
     } as RootState
 
     const listenerApi = {
-      getState: jest.fn(() => state),
-      dispatch: jest.fn(),
+      getState: vi.fn(() => state),
+      dispatch: vi.fn(),
     }
 
     const transaction = {
@@ -216,18 +216,18 @@ describe('txQueueSlice', () => {
       },
     })
 
-    listenerMiddlewareInstance.middleware(listenerApi)(jest.fn())(action)
+    listenerMiddlewareInstance.middleware(listenerApi)(vi.fn())(action)
 
     expect(txDispatchSpy).not.toHaveBeenCalled()
   })
 
   it('should not dispatch event if signature is still missing', () => {
     const listenerApi = {
-      getState: jest.fn(() => ({}) as RootState),
-      dispatch: jest.fn(),
+      getState: vi.fn(() => ({}) as RootState),
+      dispatch: vi.fn(),
     }
 
-    const next = jest.fn()
+    const next = vi.fn()
 
     const transaction = {
       type: TransactionListItemType.TRANSACTION,

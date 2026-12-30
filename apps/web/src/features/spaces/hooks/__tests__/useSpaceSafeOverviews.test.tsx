@@ -3,17 +3,17 @@ import { skipToken } from '@reduxjs/toolkit/query'
 import type { AddressInfo, SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import { useSpaceSafeOverviews } from '../useSpaceSafeOverviews'
 
-jest.mock('@/hooks/useCurrency')
+vi.mock('@/hooks/useCurrency')
 
-const mockUseGetMultipleSafeOverviewsQuery = jest.fn()
-const mockUseWallet = jest.fn()
+const mockUseGetMultipleSafeOverviewsQuery = vi.fn()
+const mockUseWallet = vi.fn()
 let mockCurrency = 'usd'
 
 // The hook only reads `props.safeAccountConfig.owners`; keep the fixture minimal but typed.
 type TestUndeployed = Record<string, Record<string, { props: { safeAccountConfig: { owners: string[] } } }>>
 let mockUndeployedSafes: TestUndeployed = {}
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppSelector: (selector: string) => {
     if (selector === 'selectCurrency') {
       return mockCurrency
@@ -25,18 +25,17 @@ jest.mock('@/store', () => ({
   },
 }))
 
-jest.mock('@/store/settingsSlice', () => ({ selectCurrency: 'selectCurrency' }))
-jest.mock('@/features/counterfactual/public/store/undeployedSafesSlice', () => ({
-  ...jest.requireActual('@/features/counterfactual/public/store/undeployedSafesSlice'),
+vi.mock('@/store/settingsSlice', () => ({ selectCurrency: 'selectCurrency' }))
+vi.mock('@/features/counterfactual/public/store/undeployedSafesSlice', async () => ({
+  ...(await vi.importActual('@/features/counterfactual/public/store/undeployedSafesSlice')),
   selectUndeployedSafes: 'selectUndeployedSafes',
 }))
 
-jest.mock('@/store/api/gateway', () => ({
+vi.mock('@/store/api/gateway', () => ({
   useGetMultipleSafeOverviewsQuery: (...args: unknown[]) => mockUseGetMultipleSafeOverviewsQuery(...args),
 }))
 
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
+vi.mock('@/hooks/wallets/useWallet', () => ({
   default: () => mockUseWallet(),
 }))
 
@@ -61,7 +60,7 @@ const mockOverviews = (data: SafeOverview[] | undefined) =>
 
 describe('useSpaceSafeOverviews', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockCurrency = 'usd'
     mockUndeployedSafes = {}
     mockUseWallet.mockReturnValue({ address: WALLET })

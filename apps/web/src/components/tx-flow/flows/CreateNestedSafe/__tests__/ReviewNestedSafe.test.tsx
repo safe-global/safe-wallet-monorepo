@@ -12,24 +12,24 @@ const mockOwnedSafes = { currentData: { safes: [] } }
 const mockBalances = { balances: { items: [] } }
 const mockProvider = {}
 
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/useChains')
-jest.mock('@/hooks/useBalances', () => ({ __esModule: true, default: () => mockBalances }))
-jest.mock('@/hooks/wallets/web3ReadOnly', () => ({ useWeb3ReadOnly: () => mockProvider }))
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/owners', () => ({
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useChains')
+vi.mock('@/hooks/useBalances', () => ({ default: () => mockBalances }))
+vi.mock('@/hooks/wallets/web3ReadOnly', () => ({ useWeb3ReadOnly: () => mockProvider }))
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/owners', () => ({
   useOwnersGetSafesByOwnerV1Query: () => mockOwnedSafes,
 }))
-jest.mock('@/features/multichain/public/utils/utils', () => ({
-  ...jest.requireActual('@/features/multichain/public/utils/utils'),
+vi.mock('@/features/multichain/public/utils/utils', async () => ({
+  ...(await vi.importActual('@/features/multichain/public/utils/utils')),
   predictAddressBasedOnReplayData: () => Promise.resolve(faker.finance.ethereumAddress()),
 }))
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({ __esModule: true, default: () => null }))
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({ default: () => null }))
 
 const buildContext = () => safeTxContextBuilder().build()
 
 describe('ReviewNestedSafe', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockSafeInfo()
     mockCurrentChain()
   })
@@ -43,7 +43,7 @@ describe('ReviewNestedSafe', () => {
     await act(async () => {
       render(
         <SafeTxContext.Provider value={context}>
-          <ReviewNestedSafe params={{ name: faker.word.noun(), assets: [] }} onSubmit={jest.fn()} />
+          <ReviewNestedSafe params={{ name: faker.word.noun(), assets: [] }} onSubmit={vi.fn()} />
         </SafeTxContext.Provider>,
       )
     })

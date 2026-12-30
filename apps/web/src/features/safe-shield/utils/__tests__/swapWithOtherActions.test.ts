@@ -8,9 +8,9 @@ import { ERC20__factory, Multi_send__factory } from '@safe-global/utils/types/co
 import { Severity, ThreatStatus } from '@safe-global/utils/features/safe-shield/types'
 import { COW_DEPLOYMENTS, getSwapWithOtherActionsResult, WRAPPED_NATIVE_TOKENS } from '../swapWithOtherActions'
 
-jest.mock('@safe-global/protocol-kit', () => {
-  const actual = jest.requireActual<typeof ProtocolKit>('@safe-global/protocol-kit')
-  return { ...actual, decodeMultiSendData: jest.fn(actual.decodeMultiSendData) }
+vi.mock('@safe-global/protocol-kit', async () => {
+  const actual = await vi.importActual<typeof ProtocolKit>('@safe-global/protocol-kit')
+  return { ...actual, decodeMultiSendData: vi.fn(actual.decodeMultiSendData) }
 })
 
 const ERC20_INTERFACE = ERC20__factory.createInterface()
@@ -113,7 +113,7 @@ describe('getSwapWithOtherActionsResult', () => {
 
   it('warns that swap actions could not be verified if the batch decoder fails', () => {
     const safeTx = batch([presign()])
-    jest.mocked(decodeMultiSendData).mockImplementationOnce(() => {
+    vi.mocked(decodeMultiSendData).mockImplementationOnce(() => {
       throw new Error('Batch decoding failed')
     })
 
@@ -130,7 +130,7 @@ describe('getSwapWithOtherActionsResult', () => {
     const order = presign()
     const safeTx = batch([order], OperationType.DelegateCall, MULTI_SEND)
     const innerBatch = batch([], OperationType.DelegateCall, MULTI_SEND_CALL_ONLY).data
-    jest.mocked(decodeMultiSendData).mockReturnValueOnce([nativeTransfer(), innerBatch]).mockReturnValueOnce([order])
+    vi.mocked(decodeMultiSendData).mockReturnValueOnce([nativeTransfer(), innerBatch]).mockReturnValueOnce([order])
 
     const result = check(safeTx)
 
@@ -141,7 +141,7 @@ describe('getSwapWithOtherActionsResult', () => {
     const order = presign()
     const safeTx = batch([order])
     const innerBatch = batch([], OperationType.DelegateCall, MULTI_SEND).data
-    jest.mocked(decodeMultiSendData).mockReturnValueOnce([innerBatch])
+    vi.mocked(decodeMultiSendData).mockReturnValueOnce([innerBatch])
 
     const result = check(safeTx)
 
@@ -152,7 +152,7 @@ describe('getSwapWithOtherActionsResult', () => {
     const safeTx = batch([presign()], OperationType.DelegateCall, MULTI_SEND)
     const innerBatch = batch([], OperationType.DelegateCall, MULTI_SEND).data
 
-    jest.mocked(decodeMultiSendData).withImplementation(
+    vi.mocked(decodeMultiSendData).withImplementation(
       () => [innerBatch],
       () => {
         expect(check(safeTx)?.title).toBe('Swap actions could not be verified')

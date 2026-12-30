@@ -7,7 +7,7 @@ import {
 } from '@/components/common/CustomTokensProvider'
 import NewSpendingLimitFlow from '..'
 
-jest.mock('../../../TxFlow', () => ({
+vi.mock('../../../TxFlow', () => ({
   TxFlow: ({ children }: { children: React.ReactNode }) => {
     const [isOnCreateStep, setIsOnCreateStep] = mockUseState(true)
     return (
@@ -21,12 +21,10 @@ jest.mock('../../../TxFlow', () => ({
   },
 }))
 
-jest.mock('@/features/spending-limits/public/components/CreateSpendingLimit', () => ({
-  __esModule: true,
+vi.mock('@/features/spending-limits/public/components/CreateSpendingLimit', () => ({
   default: () => <MockCreateStep />,
 }))
-jest.mock('@/features/spending-limits/public/components/ReviewSpendingLimit', () => ({
-  __esModule: true,
+vi.mock('@/features/spending-limits/public/components/ReviewSpendingLimit', () => ({
   default: () => <MockReviewStep />,
 }))
 

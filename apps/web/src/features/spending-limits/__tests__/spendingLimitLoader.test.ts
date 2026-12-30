@@ -10,9 +10,9 @@ import { faker } from '@faker-js/faker'
 import { getAddress } from 'ethers'
 import * as tokens from '@/utils/tokens'
 
-jest.mock('@/utils/tokens', () => ({
-  ...jest.requireActual('@/utils/tokens'),
-  getERC20TokenInfoOnChain: jest.fn(),
+vi.mock('@/utils/tokens', async () => ({
+  ...(await vi.importActual('@/utils/tokens')),
+  getERC20TokenInfoOnChain: vi.fn(),
 }))
 
 const spendingLimitInterface = AllowanceModule__factory.createInterface()
@@ -23,19 +23,19 @@ const mockModule = {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks()
-  jest.mocked(tokens.getERC20TokenInfoOnChain).mockResolvedValue([])
+  vi.clearAllMocks()
+  vi.mocked(tokens.getERC20TokenInfoOnChain).mockResolvedValue([])
 })
 
 describe('loadSpendingLimits', () => {
   beforeEach(() => {
-    jest.resetModules()
-    jest.resetAllMocks()
-    jest.mocked(tokens.getERC20TokenInfoOnChain).mockResolvedValue([])
+    vi.resetModules()
+    vi.resetAllMocks()
+    vi.mocked(tokens.getERC20TokenInfoOnChain).mockResolvedValue([])
   })
 
   it('should return undefined if no spending limit module address was found', async () => {
-    jest.spyOn(spendingLimit, 'getDeployedSpendingLimitModuleAddress').mockReturnValue(undefined)
+    vi.spyOn(spendingLimit, 'getDeployedSpendingLimitModuleAddress').mockReturnValue(undefined)
 
     const result = await loadSpendingLimits(mockProvider, [], ZERO_ADDRESS, '4', nativeToken)
 
@@ -43,7 +43,7 @@ describe('loadSpendingLimits', () => {
   })
 
   it('should return undefined if the safe has no spending limit module', async () => {
-    jest.spyOn(spendingLimit, 'getDeployedSpendingLimitModuleAddress').mockReturnValue('0x1')
+    vi.spyOn(spendingLimit, 'getDeployedSpendingLimitModuleAddress').mockReturnValue('0x1')
 
     const result = await loadSpendingLimits(mockProvider, [], ZERO_ADDRESS, '4', nativeToken)
 
@@ -51,13 +51,13 @@ describe('loadSpendingLimits', () => {
   })
 
   it('should fetch a list of delegates', async () => {
-    const getDelegatesMock = jest.fn(() => ({ results: [] }))
-    jest.spyOn(spendingLimit, 'getDeployedSpendingLimitModuleAddress').mockReturnValue('0x1')
-    jest.spyOn(spendingLimit, 'getSpendingLimitContract').mockImplementation(
-      jest.fn(() => {
+    const getDelegatesMock = vi.fn(() => ({ results: [] }))
+    vi.spyOn(spendingLimit, 'getDeployedSpendingLimitModuleAddress').mockReturnValue('0x1')
+    vi.spyOn(spendingLimit, 'getSpendingLimitContract').mockImplementation(
+      vi.fn(() => {
         return {
           getDelegates: getDelegatesMock,
-          getAddress: jest.fn().mockResolvedValue(faker.finance.ethereumAddress()),
+          getAddress: vi.fn().mockResolvedValue(faker.finance.ethereumAddress()),
         } as unknown as AllowanceModule
       }),
     )
@@ -77,7 +77,7 @@ describe('loadSpendingLimits', () => {
     const delegate2 = faker.finance.ethereumAddress()
     const token1 = faker.finance.ethereumAddress()
     const token2 = faker.finance.ethereumAddress()
-    const getDelegatesMock = jest.fn(() => ({ results: [delegate1, delegate2] }))
+    const getDelegatesMock = vi.fn(() => ({ results: [delegate1, delegate2] }))
 
     const web3Provider = createMockWeb3Provider(
       [
@@ -96,11 +96,11 @@ describe('loadSpendingLimits', () => {
       '4',
     )
 
-    jest.spyOn(spendingLimit, 'getDeployedSpendingLimitModuleAddress').mockReturnValue('0x1')
-    jest.spyOn(spendingLimit, 'getSpendingLimitContract').mockImplementation(
-      jest.fn(() => {
+    vi.spyOn(spendingLimit, 'getDeployedSpendingLimitModuleAddress').mockReturnValue('0x1')
+    vi.spyOn(spendingLimit, 'getSpendingLimitContract').mockImplementation(
+      vi.fn(() => {
         return {
-          getAddress: jest.fn().mockResolvedValue(spendingLimitAddress),
+          getAddress: vi.fn().mockResolvedValue(spendingLimitAddress),
           getDelegates: getDelegatesMock,
           interface: spendingLimitInterface,
         } as unknown as AllowanceModule
@@ -136,12 +136,12 @@ describe('loadSpendingLimits', () => {
       undefined,
       '4',
     )
-    jest.spyOn(spendingLimit, 'getDeployedSpendingLimitModuleAddress').mockReturnValue('0x1')
-    jest.spyOn(spendingLimit, 'getSpendingLimitContract').mockImplementation(
-      jest.fn(() => {
+    vi.spyOn(spendingLimit, 'getDeployedSpendingLimitModuleAddress').mockReturnValue('0x1')
+    vi.spyOn(spendingLimit, 'getSpendingLimitContract').mockImplementation(
+      vi.fn(() => {
         return {
-          getAddress: jest.fn().mockResolvedValue(spendingLimitAddress),
-          getDelegates: jest.fn(() => ({ results: [delegate] })),
+          getAddress: vi.fn().mockResolvedValue(spendingLimitAddress),
+          getDelegates: vi.fn(() => ({ results: [delegate] })),
           interface: spendingLimitInterface,
         } as unknown as AllowanceModule
       }),
@@ -159,7 +159,7 @@ describe('loadSpendingLimits', () => {
     const delegate2 = faker.finance.ethereumAddress()
     const token1 = faker.finance.ethereumAddress()
     const token2 = faker.finance.ethereumAddress()
-    const getDelegatesMock = jest.fn(() => ({ results: [delegate1, delegate2] }))
+    const getDelegatesMock = vi.fn(() => ({ results: [delegate1, delegate2] }))
 
     const web3Provider = createMockWeb3Provider(
       [
@@ -178,11 +178,11 @@ describe('loadSpendingLimits', () => {
       '4',
     )
 
-    jest.spyOn(spendingLimit, 'getDeployedSpendingLimitModuleAddress').mockReturnValue('0x1')
-    jest.spyOn(spendingLimit, 'getSpendingLimitContract').mockImplementation(
-      jest.fn(() => {
+    vi.spyOn(spendingLimit, 'getDeployedSpendingLimitModuleAddress').mockReturnValue('0x1')
+    vi.spyOn(spendingLimit, 'getSpendingLimitContract').mockImplementation(
+      vi.fn(() => {
         return {
-          getAddress: jest.fn().mockResolvedValue(spendingLimitAddress),
+          getAddress: vi.fn().mockResolvedValue(spendingLimitAddress),
           getDelegates: getDelegatesMock,
           interface: spendingLimitInterface,
         } as unknown as AllowanceModule
@@ -202,7 +202,7 @@ describe('getTokensForDelegates', () => {
     const token2 = faker.finance.ethereumAddress()
     const mockContract = {
       interface: spendingLimitInterface,
-      getAddress: jest.fn().mockResolvedValue(faker.finance.ethereumAddress()),
+      getAddress: vi.fn().mockResolvedValue(faker.finance.ethereumAddress()),
     } as unknown as AllowanceModule
 
     const mockProvider = createMockWeb3Provider(
@@ -235,7 +235,7 @@ describe('getTokensForDelegates', () => {
   it('returns no limits for an empty decoded delegate list', async () => {
     const mockContract = {
       interface: spendingLimitInterface,
-      getAddress: jest.fn().mockResolvedValue(faker.finance.ethereumAddress()),
+      getAddress: vi.fn().mockResolvedValue(faker.finance.ethereumAddress()),
     } as unknown as AllowanceModule
     const emptyDelegates = spendingLimitInterface.decodeFunctionResult(
       'getDelegates',
@@ -257,7 +257,7 @@ describe('getTokensForDelegates', () => {
 describe('getTokenAllowanceForDelegate', () => {
   it('should return contract values as strings', async () => {
     const mockContract = {
-      getAddress: jest.fn().mockResolvedValue(faker.finance.ethereumAddress()),
+      getAddress: vi.fn().mockResolvedValue(faker.finance.ethereumAddress()),
       interface: spendingLimitInterface,
     } as unknown as AllowanceModule
     const delegate = faker.finance.ethereumAddress()
@@ -287,13 +287,13 @@ describe('getTokenAllowanceForDelegate', () => {
 
   it('should read the info of an ERC-20 token on-chain', async () => {
     // This test exercises the real on-chain fallback, so restore it for this one call:
-    // the top-level `jest.mock('@/utils/tokens', ...)` stubs it for the `loadSpendingLimits` tests.
+    // the top-level `vi.mock('@/utils/tokens', ...)` stubs it for the `loadSpendingLimits` tests.
     const { getERC20TokenInfoOnChain: realGetERC20TokenInfoOnChain } =
-      jest.requireActual<typeof tokens>('@/utils/tokens')
-    jest.mocked(tokens.getERC20TokenInfoOnChain).mockImplementationOnce(realGetERC20TokenInfoOnChain)
+      await vi.importActual<typeof tokens>('@/utils/tokens')
+    vi.mocked(tokens.getERC20TokenInfoOnChain).mockImplementationOnce(realGetERC20TokenInfoOnChain)
 
     const mockContract = {
-      getAddress: jest.fn().mockResolvedValue(faker.finance.ethereumAddress()),
+      getAddress: vi.fn().mockResolvedValue(faker.finance.ethereumAddress()),
       interface: spendingLimitInterface,
     } as unknown as AllowanceModule
     const delegate = faker.finance.ethereumAddress()
@@ -332,7 +332,7 @@ describe('getTokenAllowanceForDelegate', () => {
 
   it('should name the native token with the given info, without an on-chain lookup', async () => {
     const mockContract = {
-      getAddress: jest.fn().mockResolvedValue(faker.finance.ethereumAddress()),
+      getAddress: vi.fn().mockResolvedValue(faker.finance.ethereumAddress()),
       interface: spendingLimitInterface,
     } as unknown as AllowanceModule
     const mockProvider = mockWeb3Provider(
@@ -361,11 +361,11 @@ describe('getTokenAllowanceForDelegate', () => {
 
   it('should not fail on a removed allowance whose token is not a contract', async () => {
     const { getERC20TokenInfoOnChain: realGetERC20TokenInfoOnChain } =
-      jest.requireActual<typeof tokens>('@/utils/tokens')
-    jest.mocked(tokens.getERC20TokenInfoOnChain).mockImplementationOnce(realGetERC20TokenInfoOnChain)
+      await vi.importActual<typeof tokens>('@/utils/tokens')
+    vi.mocked(tokens.getERC20TokenInfoOnChain).mockImplementationOnce(realGetERC20TokenInfoOnChain)
 
     const mockContract = {
-      getAddress: jest.fn().mockResolvedValue(faker.finance.ethereumAddress()),
+      getAddress: vi.fn().mockResolvedValue(faker.finance.ethereumAddress()),
       interface: spendingLimitInterface,
     } as unknown as AllowanceModule
     const mockProvider = mockWeb3Provider(
@@ -403,14 +403,13 @@ describe('getTokenAllowanceForDelegate', () => {
 
   it('should not fail other allowances when an active allowance token is not a contract', async () => {
     const { getERC20TokenInfoOnChain: realGetERC20TokenInfoOnChain } =
-      jest.requireActual<typeof tokens>('@/utils/tokens')
-    jest
-      .mocked(tokens.getERC20TokenInfoOnChain)
+      await vi.importActual<typeof tokens>('@/utils/tokens')
+    vi.mocked(tokens.getERC20TokenInfoOnChain)
       .mockImplementationOnce(realGetERC20TokenInfoOnChain)
       .mockImplementationOnce(realGetERC20TokenInfoOnChain)
 
     const mockContract = {
-      getAddress: jest.fn().mockResolvedValue(faker.finance.ethereumAddress()),
+      getAddress: vi.fn().mockResolvedValue(faker.finance.ethereumAddress()),
       interface: spendingLimitInterface,
     } as unknown as AllowanceModule
     const eoaToken = faker.finance.ethereumAddress()

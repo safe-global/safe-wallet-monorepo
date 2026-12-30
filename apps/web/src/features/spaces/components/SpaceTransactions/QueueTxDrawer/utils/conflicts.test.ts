@@ -23,9 +23,11 @@ const moduleEntry = () =>
   queueTxEntry(queuedTx(customTxInfo(), { executionInfo: { type: 'MODULE', address: addressInfo() } }))
 
 describe('getConflicts', () => {
-  const onOpen = jest.fn()
+  const onOpen = vi.fn()
 
-  beforeEach(() => onOpen.mockClear())
+  beforeEach(() => {
+    onOpen.mockClear()
+  })
 
   it('has nothing for a transaction that is next and alone at its nonce', () => {
     const entry = entryAt(4, { nextNonce: 4 })

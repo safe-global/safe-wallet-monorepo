@@ -12,7 +12,7 @@ const makeScanResult = (overrides: Partial<ScanResult> = {}): ScanResult => ({
   ...overrides,
 })
 
-beforeEach(() => jest.useFakeTimers({ advanceTimers: false }))
+beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: false }))
 
 describe('scanKey', () => {
   it('produces address:chainId format with lowercased address', () => {
@@ -197,7 +197,7 @@ describe('withScannerTimeout', () => {
     })
     const wrapped = withScannerTimeout(hanging)
     const assertion = expect(wrapped).rejects.toThrow('Scanner timed out')
-    jest.advanceTimersByTime(SCANNER_TIMEOUT_MS)
+    vi.advanceTimersByTime(SCANNER_TIMEOUT_MS)
     await assertion
   })
 })

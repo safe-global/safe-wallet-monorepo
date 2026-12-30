@@ -11,7 +11,7 @@ import type { RootState } from '@/store'
 import UnavailableSafesAlert, { countSafeAddresses, getUnavailableTitle, SPACE_QUEUE_MAX_SAFES } from '.'
 
 const mockNames = new Map<string, string>()
-jest.mock('@/hooks/useAllAddressBooks', () => ({
+vi.mock('@/hooks/useAllAddressBooks', () => ({
   useSafeNameResolver: () => (address: string) => mockNames.get(address) ?? '',
 }))
 
@@ -19,8 +19,7 @@ const mockChains = [
   chainBuilder().with({ chainId: '1', chainName: 'Ethereum' }).build(),
   chainBuilder().with({ chainId: '137', chainName: 'Polygon' }).build(),
 ]
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: mockChains }),
 }))
 
@@ -51,14 +50,14 @@ describe('UnavailableSafesAlert', () => {
     )
 
   it('shows a chip that counts the unavailable Safe accounts, with the list closed', () => {
-    render(<UnavailableSafesAlert spaceId={spaceId} safes={safes} onRetry={jest.fn()} />)
+    render(<UnavailableSafesAlert spaceId={spaceId} safes={safes} onRetry={vi.fn()} />)
 
     expect(screen.getByTestId('unavailable-safes-alert')).toHaveTextContent('2 Safe accounts not loaded')
     expect(screen.queryByText('Treasury')).not.toBeInTheDocument()
   })
 
   it('names each Safe account and its network once opened', async () => {
-    render(<UnavailableSafesAlert spaceId={spaceId} safes={safes} onRetry={jest.fn()} />)
+    render(<UnavailableSafesAlert spaceId={spaceId} safes={safes} onRetry={vi.fn()} />)
 
     openList()
 
@@ -71,7 +70,7 @@ describe('UnavailableSafesAlert', () => {
   })
 
   it('says the transactions are not shown when the Workspace is within the limit', async () => {
-    render(<UnavailableSafesAlert spaceId={spaceId} safes={safes} onRetry={jest.fn()} />)
+    render(<UnavailableSafesAlert spaceId={spaceId} safes={safes} onRetry={vi.fn()} />)
 
     openList()
 
@@ -85,7 +84,7 @@ describe('UnavailableSafesAlert', () => {
 
   it('adds the limit and still offers a plain Reload when the Workspace holds more Safe accounts than the queue reads', async () => {
     respondWithSpaceSafes({ '1': Array.from({ length: SPACE_QUEUE_MAX_SAFES + 1 }, address) })
-    const onRetry = jest.fn()
+    const onRetry = vi.fn()
 
     render(<UnavailableSafesAlert spaceId={spaceId} safes={safes} onRetry={onRetry} />)
 
@@ -101,7 +100,7 @@ describe('UnavailableSafesAlert', () => {
   })
 
   it('reloads the whole queue', async () => {
-    const onRetry = jest.fn()
+    const onRetry = vi.fn()
     render(<UnavailableSafesAlert spaceId={spaceId} safes={safes} onRetry={onRetry} />)
 
     openList()
@@ -111,7 +110,7 @@ describe('UnavailableSafesAlert', () => {
   })
 
   it('says Reload for a single Safe account', async () => {
-    render(<UnavailableSafesAlert spaceId={spaceId} safes={safes.slice(0, 1)} onRetry={jest.fn()} />)
+    render(<UnavailableSafesAlert spaceId={spaceId} safes={safes.slice(0, 1)} onRetry={vi.fn()} />)
 
     openList(1)
 
@@ -132,17 +131,14 @@ describe('UnavailableSafesAlert', () => {
   })
 
   it('leaves out a counterfactual Safe, which has no queue to load', () => {
-    render(
-      <UnavailableSafesAlert spaceId={spaceId} safes={safes} onRetry={jest.fn()} />,
-      withUndeployed('137', unnamed),
-    )
+    render(<UnavailableSafesAlert spaceId={spaceId} safes={safes} onRetry={vi.fn()} />, withUndeployed('137', unnamed))
 
     expect(screen.getByTestId('unavailable-safes-alert')).toHaveTextContent('1 Safe account not loaded')
   })
 
   it('matches a counterfactual Safe in any address case', () => {
     render(
-      <UnavailableSafesAlert spaceId={spaceId} safes={safes} onRetry={jest.fn()} />,
+      <UnavailableSafesAlert spaceId={spaceId} safes={safes} onRetry={vi.fn()} />,
       withUndeployed('137', unnamed.toLowerCase()),
     )
 
@@ -150,14 +146,14 @@ describe('UnavailableSafesAlert', () => {
   })
 
   it('still counts the same address on a network where it is deployed', () => {
-    render(<UnavailableSafesAlert spaceId={spaceId} safes={safes} onRetry={jest.fn()} />, withUndeployed('1', unnamed))
+    render(<UnavailableSafesAlert spaceId={spaceId} safes={safes} onRetry={vi.fn()} />, withUndeployed('1', unnamed))
 
     expect(screen.getByTestId('unavailable-safes-alert')).toHaveTextContent('2 Safe accounts not loaded')
   })
 
   it('shows nothing when every unavailable Safe is counterfactual', () => {
     render(
-      <UnavailableSafesAlert spaceId={spaceId} safes={safes.slice(1)} onRetry={jest.fn()} />,
+      <UnavailableSafesAlert spaceId={spaceId} safes={safes.slice(1)} onRetry={vi.fn()} />,
       withUndeployed('137', unnamed),
     )
 
@@ -165,7 +161,7 @@ describe('UnavailableSafesAlert', () => {
   })
 
   it('disables reloading while a reload is running', async () => {
-    render(<UnavailableSafesAlert spaceId={spaceId} safes={safes} onRetry={jest.fn()} isRetrying />)
+    render(<UnavailableSafesAlert spaceId={spaceId} safes={safes} onRetry={vi.fn()} isRetrying />)
 
     openList()
 

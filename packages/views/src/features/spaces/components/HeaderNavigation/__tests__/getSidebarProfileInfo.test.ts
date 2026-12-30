@@ -1,7 +1,7 @@
 import { getSidebarProfileInfo } from '../getSidebarProfileInfo'
 import { memberBuilder } from '@/tests/builders/member'
 
-jest.mock('@safe-global/utils/utils/formatters', () => ({
+vi.mock('@safe-global/utils/utils/formatters', () => ({
   shortenAddress: (address: string) => `${address.slice(0, 6)}...${address.slice(-4)}`,
 }))
 

@@ -7,21 +7,21 @@ import { mockSafeInfo } from '@/tests/mocks/hooks'
 import { fakerChecksummedAddress, render, screen } from '@/tests/test-utils'
 import ModuleGuard from '..'
 
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/components/common/CheckWallet')
-jest.mock('@/features/policy-guard/public/hooks/useModuleGuard')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/components/common/CheckWallet')
+vi.mock('@/features/policy-guard/public/hooks/useModuleGuard')
 
 describe('ModuleGuard', () => {
   it('should, when the Safe has a module guard, show the address of the module guard', () => {
     const moduleGuard = fakerChecksummedAddress()
     mockSafeInfo({ chainId: '11155111' })
-    jest.mocked(CheckWallet).mockImplementation(({ children }) => children(true))
-    jest.mocked(useModuleGuard).mockReturnValue({
+    vi.mocked(CheckWallet).mockImplementation(({ children }) => children(true))
+    vi.mocked(useModuleGuard).mockReturnValue({
       isSupported: true,
       moduleGuard,
       isLoading: false,
       error: undefined,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     })
 
     render(<ModuleGuard />)
@@ -33,19 +33,19 @@ describe('ModuleGuard', () => {
 
   it('should, when the user clicks the delete button, open the flow that removes the module guard', async () => {
     const moduleGuard = fakerChecksummedAddress()
-    const setTxFlow = jest.fn()
+    const setTxFlow = vi.fn()
     mockSafeInfo({ chainId: '11155111' })
-    jest.mocked(CheckWallet).mockImplementation(({ children }) => children(true))
-    jest.mocked(useModuleGuard).mockReturnValue({
+    vi.mocked(CheckWallet).mockImplementation(({ children }) => children(true))
+    vi.mocked(useModuleGuard).mockReturnValue({
       isSupported: true,
       moduleGuard,
       isLoading: false,
       error: undefined,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     })
 
     render(
-      <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+      <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
         <ModuleGuard />
       </TxModalContext.Provider>,
     )
@@ -59,13 +59,13 @@ describe('ModuleGuard', () => {
 
   it('should, when the wallet may not create a transaction, disable the delete button', () => {
     mockSafeInfo({ chainId: '11155111' })
-    jest.mocked(CheckWallet).mockImplementation(({ children }) => children(false))
-    jest.mocked(useModuleGuard).mockReturnValue({
+    vi.mocked(CheckWallet).mockImplementation(({ children }) => children(false))
+    vi.mocked(useModuleGuard).mockReturnValue({
       isSupported: true,
       moduleGuard: fakerChecksummedAddress(),
       isLoading: false,
       error: undefined,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     })
 
     render(<ModuleGuard />)
@@ -75,12 +75,12 @@ describe('ModuleGuard', () => {
 
   it('should, when the Safe has no module guard, say that no module guard is set', () => {
     mockSafeInfo({ chainId: '11155111' })
-    jest.mocked(useModuleGuard).mockReturnValue({
+    vi.mocked(useModuleGuard).mockReturnValue({
       isSupported: true,
       moduleGuard: undefined,
       isLoading: false,
       error: undefined,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     })
 
     render(<ModuleGuard />)
@@ -91,12 +91,12 @@ describe('ModuleGuard', () => {
 
   it('should, when the read of the module guard is in progress, show a placeholder', () => {
     mockSafeInfo({ chainId: '11155111' })
-    jest.mocked(useModuleGuard).mockReturnValue({
+    vi.mocked(useModuleGuard).mockReturnValue({
       isSupported: true,
       moduleGuard: undefined,
       isLoading: true,
       error: undefined,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     })
 
     const { container } = render(<ModuleGuard />)
@@ -106,9 +106,9 @@ describe('ModuleGuard', () => {
   })
 
   it('should, when the read of the module guard fails, show the error and read again on retry', async () => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     mockSafeInfo({ chainId: '11155111' })
-    jest.mocked(useModuleGuard).mockReturnValue({
+    vi.mocked(useModuleGuard).mockReturnValue({
       isSupported: true,
       moduleGuard: undefined,
       isLoading: false,
@@ -126,12 +126,12 @@ describe('ModuleGuard', () => {
 
   it('should, when the Safe does not support a module guard, render nothing', () => {
     mockSafeInfo({ chainId: '11155111', version: '1.4.1' })
-    jest.mocked(useModuleGuard).mockReturnValue({
+    vi.mocked(useModuleGuard).mockReturnValue({
       isSupported: false,
       moduleGuard: undefined,
       isLoading: false,
       error: undefined,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     })
 
     const { container } = render(<ModuleGuard />)

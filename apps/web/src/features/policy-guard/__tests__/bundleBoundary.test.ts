@@ -3,11 +3,6 @@ import { join, sep } from 'node:path'
 
 let mockHeavyModulesLoaded: string[] = []
 
-jest.mock('@/utils/transaction-errors', () => {
-  mockHeavyModulesLoaded.push('transaction-errors')
-  return jest.requireActual('@/utils/transaction-errors')
-})
-
 const PUBLIC_DIR = join(__dirname, '../public')
 
 // Every module in public/, so a new public file is checked too.
@@ -22,15 +17,22 @@ const publicModules = (readdirSync(PUBLIC_DIR, { recursive: true }) as string[])
   .sort()
 
 describe('policy-guard bundle boundary', () => {
+  // resetModules does not run a vi.mock factory again, so each case registers its own
+  beforeEach(() => {
+    vi.doMock('@/utils/transaction-errors', async () => {
+      mockHeavyModulesLoaded.push('transaction-errors')
+      return await vi.importActual('@/utils/transaction-errors')
+    })
+  })
+
   it('finds the public modules', () => {
     expect(publicModules).toContain('hooks/usePolicyGuard')
   })
 
-  it.each(publicModules)('keeps the RPC error helpers and their contract ABIs out of public/%s', (file) => {
+  it.each(publicModules)('keeps the RPC error helpers and their contract ABIs out of public/%s', async (file) => {
     mockHeavyModulesLoaded = []
-    jest.isolateModules(() => {
-      require(`../public/${file}`)
-    })
+    vi.resetModules()
+    await import(`../public/${file}`)
     expect(mockHeavyModulesLoaded).toEqual([])
   })
 })

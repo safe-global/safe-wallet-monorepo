@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./EmailInfo.stories AllSizes 1`] = `
+exports[`./EmailInfo.stories > AllSizes 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -75,7 +75,7 @@ exports[`./EmailInfo.stories AllSizes 1`] = `
 </div>
 `;
 
-exports[`./EmailInfo.stories Default 1`] = `
+exports[`./EmailInfo.stories > Default 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -101,7 +101,7 @@ exports[`./EmailInfo.stories Default 1`] = `
 </div>
 `;
 
-exports[`./EmailInfo.stories EmptyEmail 1`] = `
+exports[`./EmailInfo.stories > EmptyEmail 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -115,7 +115,7 @@ exports[`./EmailInfo.stories EmptyEmail 1`] = `
 </div>
 `;
 
-exports[`./EmailInfo.stories LongEmailTruncated 1`] = `
+exports[`./EmailInfo.stories > LongEmailTruncated 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -145,7 +145,7 @@ exports[`./EmailInfo.stories LongEmailTruncated 1`] = `
 </div>
 `;
 
-exports[`./EmailInfo.stories SquareAvatar 1`] = `
+exports[`./EmailInfo.stories > SquareAvatar 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -171,7 +171,7 @@ exports[`./EmailInfo.stories SquareAvatar 1`] = `
 </div>
 `;
 
-exports[`./EmailInfo.stories WhitespaceOnly 1`] = `
+exports[`./EmailInfo.stories > WhitespaceOnly 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -185,7 +185,7 @@ exports[`./EmailInfo.stories WhitespaceOnly 1`] = `
 </div>
 `;
 
-exports[`./EmailInfo.stories WithTooltip 1`] = `
+exports[`./EmailInfo.stories > WithTooltip 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

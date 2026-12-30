@@ -1,32 +1,33 @@
+import type { MockedFunction } from 'vitest'
 import { fireEvent, render, screen } from '@/tests/test-utils'
 import { trackEvent } from '@/services/analytics'
 import { POSITIONS_EVENTS } from '@/services/analytics/events/positions'
 import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import PositionsEmpty from '../index'
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
-jest.mock('@/services/analytics/mixpanel-events', () => ({
-  ...jest.requireActual('@/services/analytics/mixpanel-events'),
+vi.mock('@/services/analytics/mixpanel-events', async () => ({
+  ...(await vi.importActual('@/services/analytics/mixpanel-events')),
   MixpanelEventParams: {
     ENTRY_POINT: 'Entry Point',
   },
 }))
 
-jest.mock('@/features/earn/public/hooks/useIsEarnFeatureEnabled', () => ({
-  ...jest.requireActual('@/features/earn/public/hooks/useIsEarnFeatureEnabled'),
-  useIsEarnPromoEnabled: jest.fn(() => true),
+vi.mock('@/features/earn/public/hooks/useIsEarnFeatureEnabled', async () => ({
+  ...(await vi.importActual('@/features/earn/public/hooks/useIsEarnFeatureEnabled')),
+  useIsEarnPromoEnabled: vi.fn(() => true),
 }))
 
 import { useIsEarnPromoEnabled } from '@/features/earn/public/hooks/useIsEarnFeatureEnabled'
 
-const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
-const mockUseIsEarnFeatureEnabled = useIsEarnPromoEnabled as jest.MockedFunction<typeof useIsEarnPromoEnabled>
+const mockTrackEvent = trackEvent as MockedFunction<typeof trackEvent>
+const mockUseIsEarnFeatureEnabled = useIsEarnPromoEnabled as MockedFunction<typeof useIsEarnPromoEnabled>
 
 describe('PositionsEmpty', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('when earn feature is enabled', () => {

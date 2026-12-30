@@ -37,15 +37,15 @@ import {
 import { SAFENET_EVENTS } from '@/services/analytics/events/safenet'
 import { trackEvent } from '@/services/analytics'
 
-jest.mock('@/hooks/useChains', () => ({ useChain: jest.fn() }))
-jest.mock('@safe-global/utils/features/safenet-checks/hooks', () => ({
-  ...jest.requireActual('@safe-global/utils/features/safenet-checks/hooks'),
-  useSafenetCheck: jest.fn(),
+vi.mock('@/hooks/useChains', () => ({ useChain: vi.fn() }))
+vi.mock('@safe-global/utils/features/safenet-checks/hooks', async () => ({
+  ...(await vi.importActual('@safe-global/utils/features/safenet-checks/hooks')),
+  useSafenetCheck: vi.fn(),
 }))
-jest.mock('@/hooks/wallets/useWallet', () => ({ __esModule: true, default: jest.fn() }))
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/hooks/wallets/useWallet', () => ({ default: vi.fn() }))
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
 const safeTxHash = faker.string.hexadecimal({ length: 64, prefix: '0x', casing: 'lower' }) as Hex
@@ -106,7 +106,7 @@ describe('SafenetDetailsCardView', () => {
       signatureId: attested.signatureId,
       message: null,
     }
-    jest.mocked(useChain).mockReturnValue({
+    vi.mocked(useChain).mockReturnValue({
       blockExplorerUriTemplate: { txHash: 'https://gnosisscan.io/tx/{{txHash}}', address: '', api: '' },
     } as Chain)
 
@@ -188,7 +188,7 @@ describe('SafenetUnavailableCardView', () => {
 
 describe('SafenetDetailsCard', () => {
   it('renders nothing when no check was observed', () => {
-    jest.mocked(useSafenetCheck).mockReturnValue(buildCheckView())
+    vi.mocked(useSafenetCheck).mockReturnValue(buildCheckView())
 
     const { container } = render(<SafenetDetailsCard safeTxHash={safeTxHash} chainId={chainId} />)
 
@@ -200,7 +200,7 @@ describe('SafenetDetailsCard', () => {
     ['WINDOW_UNCERTAIN', 'heuristic'],
   ] as const)('renders nothing when the read found no check: %s', (unavailableReason, windowCoverage) => {
     const snapshot = buildSnapshot({ safeTxHash, status: CheckStatus.UNAVAILABLE, windowCoverage })
-    jest.mocked(useSafenetCheck).mockReturnValue(buildCheckView({ snapshot, unavailableReason }))
+    vi.mocked(useSafenetCheck).mockReturnValue(buildCheckView({ snapshot, unavailableReason }))
 
     const { container } = render(<SafenetDetailsCard safeTxHash={safeTxHash} chainId={chainId} />)
 
@@ -208,7 +208,7 @@ describe('SafenetDetailsCard', () => {
   })
 
   it("shows a neutral card when Safenet's status could not be read", () => {
-    jest.mocked(useSafenetCheck).mockReturnValue(buildCheckView({ unavailableReason: 'READ_FAILED' }))
+    vi.mocked(useSafenetCheck).mockReturnValue(buildCheckView({ unavailableReason: 'READ_FAILED' }))
 
     render(<SafenetDetailsCard safeTxHash={safeTxHash} chainId={chainId} />)
 
@@ -218,9 +218,9 @@ describe('SafenetDetailsCard', () => {
 
   it('shows the card once a check is read', () => {
     const snapshot = buildBenignSnapshot({ safeTxHash })
-    jest
-      .mocked(useSafenetCheck)
-      .mockReturnValue(buildCheckView({ snapshot, status: CheckStatus.BENIGN, publicStatus: CheckStatus.BENIGN }))
+    vi.mocked(useSafenetCheck).mockReturnValue(
+      buildCheckView({ snapshot, status: CheckStatus.BENIGN, publicStatus: CheckStatus.BENIGN }),
+    )
 
     render(<SafenetDetailsCard safeTxHash={safeTxHash} chainId={chainId} />)
 
@@ -244,12 +244,12 @@ describe('SafenetDetailsCard Mixpanel tracking', () => {
     const events = [false, true].map((approved) => sentinelRevealedEvent({ approved, reason: approved ? '' : 'R-4.2' }))
     const snapshot = buildSnapshot({ safeTxHash: hash, status: CheckStatus.MALICIOUS, events })
     const status = CheckStatus.MALICIOUS
-    jest.mocked(useSafenetCheck).mockReturnValue(buildCheckView({ snapshot, status, publicStatus: status }))
+    vi.mocked(useSafenetCheck).mockReturnValue(buildCheckView({ snapshot, status, publicStatus: status }))
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.mocked(useWallet).mockReturnValue({ address: WALLET } as ConnectedWallet)
+    vi.clearAllMocks()
+    vi.mocked(useWallet).mockReturnValue({ address: WALLET } as ConnectedWallet)
   })
 
   const txDetails = { detailedExecutionInfo: { type: 'MULTISIG', submittedAt: 1 } } as unknown as TransactionDetails
@@ -268,7 +268,7 @@ describe('SafenetDetailsCard Mixpanel tracking', () => {
     />
   )
   const rolesTracked = () =>
-    jest.mocked(trackEvent).mock.calls.map(([, params]) => params?.[MixpanelEventParams.SIGNER_ROLE])
+    vi.mocked(trackEvent).mock.calls.map(([, params]) => params?.[MixpanelEventParams.SIGNER_ROLE])
 
   it.each<[string, Partial<MultisigExecutionDetails>, boolean, SafenetSignerRole | undefined]>([
     ['signed first', { confirmations: [confirmation(WALLET, 1)] }, false, SafenetSignerRole.FIRST_SIGNER],
@@ -308,11 +308,11 @@ describe('SafenetDetailsCard Mixpanel tracking', () => {
   it('tracks again when a wallet connects and gets a role, and not on remount', () => {
     const hash = newHash()
     showRisk(hash)
-    jest.mocked(useWallet).mockReturnValue(null)
+    vi.mocked(useWallet).mockReturnValue(null)
     const { rerender, unmount } = render(card(hash))
     expect(rolesTracked()).toEqual([undefined])
 
-    jest.mocked(useWallet).mockReturnValue({ address: WALLET } as ConnectedWallet)
+    vi.mocked(useWallet).mockReturnValue({ address: WALLET } as ConnectedWallet)
     rerender(card(hash))
     expect(rolesTracked()).toEqual([undefined, SafenetSignerRole.CO_SIGNER])
     unmount()
@@ -323,7 +323,7 @@ describe('SafenetDetailsCard Mixpanel tracking', () => {
 
   it('tracks a check that could not be read as unavailable, with its reason', () => {
     const hash = newHash()
-    jest.mocked(useSafenetCheck).mockReturnValue(buildCheckView({ unavailableReason: 'READ_FAILED' }))
+    vi.mocked(useSafenetCheck).mockReturnValue(buildCheckView({ unavailableReason: 'READ_FAILED' }))
 
     render(card(hash))
 
@@ -368,7 +368,7 @@ describe('SafenetDetailsCard Mixpanel tracking', () => {
     const { rerender } = render(card(first))
     rerender(card(second))
 
-    const hashes = jest.mocked(trackEvent).mock.calls.map(([, params]) => params?.[MixpanelEventParams.SAFE_TX_HASH])
+    const hashes = vi.mocked(trackEvent).mock.calls.map(([, params]) => params?.[MixpanelEventParams.SAFE_TX_HASH])
     expect(hashes).toEqual([first])
   })
 })

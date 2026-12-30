@@ -3,45 +3,42 @@ import { trackEvent } from '@/services/analytics'
 import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
 import SpacePlansPage from '../Page'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
-const mockUseSpacePlan = jest.fn()
-const mockUseSpaceOffers = jest.fn()
-const mockUseChangePlan = jest.fn()
+const mockUseSpacePlan = vi.fn()
+const mockUseSpaceOffers = vi.fn()
+const mockUseChangePlan = vi.fn()
 let mockIsAdmin = true
-const mockStartCheckout = jest.fn()
-const mockOpenPortal = jest.fn()
-const mockUseIsSafeProEnabled = jest.fn<boolean, []>()
+const mockStartCheckout = vi.fn()
+const mockOpenPortal = vi.fn()
+const mockUseIsSafeProEnabled = vi.fn<(...args: []) => boolean>()
 
-jest.mock('../../AuthState', () => ({
-  __esModule: true,
+vi.mock('../../AuthState', () => ({
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }))
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
-jest.mock('@/hooks/useDarkMode', () => ({ useDarkMode: () => false }))
-jest.mock('@/features/safe-pro-announcement/public/components/SafeProAnnouncement', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
+vi.mock('@/hooks/useDarkMode', () => ({ useDarkMode: () => false }))
+vi.mock('@/features/safe-pro-announcement/public/components/SafeProAnnouncement', () => ({
   default: () => <div data-testid="safe-pro-announcement" />,
 }))
-jest.mock('../../../hooks/useSpacePlan', () => ({ useSpacePlan: (spaceId?: string) => mockUseSpacePlan(spaceId) }))
-jest.mock('../../../public/hooks/useSpaceMembers', () => ({ useIsAdmin: () => mockIsAdmin }))
-jest.mock('../../../hooks/billing/useSpaceOffers', () => ({
+vi.mock('../../../hooks/useSpacePlan', () => ({ useSpacePlan: (spaceId?: string) => mockUseSpacePlan(spaceId) }))
+vi.mock('../../../public/hooks/useSpaceMembers', () => ({ useIsAdmin: () => mockIsAdmin }))
+vi.mock('../../../hooks/billing/useSpaceOffers', () => ({
   useSpaceOffers: (spaceId?: string) => mockUseSpaceOffers(spaceId),
 }))
-jest.mock('../../../hooks/billing/useChangePlan', () => ({
+vi.mock('../../../hooks/billing/useChangePlan', () => ({
   useChangePlan: (spaceId?: string) => mockUseChangePlan(spaceId),
 }))
-jest.mock('../../../hooks/billing/useStartCheckout', () => ({
+vi.mock('../../../hooks/billing/useStartCheckout', () => ({
   useStartCheckout: () => ({ startCheckout: mockStartCheckout, isRedirecting: false }),
 }))
-jest.mock('../../../hooks/billing/useBillingPortal', () => ({
+vi.mock('../../../hooks/billing/useBillingPortal', () => ({
   useBillingPortal: () => ({ openPortal: mockOpenPortal, isRedirecting: false }),
 }))
-jest.mock('../ChangePlanFlow', () => ({
-  __esModule: true,
+vi.mock('../ChangePlanFlow', () => ({
   default: ({
     pick,
     currentPlan,
@@ -110,7 +107,7 @@ const onPlan = (name: string, price: number, status: 'active' | 'trialing') => {
 
 describe('SpacePlansPage', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockIsAdmin = true
     mockUseIsSafeProEnabled.mockReturnValue(true)
     mockUseSpaceOffers.mockReturnValue({ paidPlans: [STARTER], isLoading: false })

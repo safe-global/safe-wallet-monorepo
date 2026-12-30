@@ -7,8 +7,8 @@ import MemberName from './MemberName'
 const LONG_NAME = '1234567891O1112131415161718192O2122O32425262728293O31'
 const WALLET_ADDRESS = '0x1234567890abcdef1234567890abcdef12345678'
 
-const mockCurrentUserId = jest.fn<number | undefined, []>(() => undefined)
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
+const mockCurrentUserId = vi.fn<(...args: []) => number | undefined>(() => undefined)
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
   useUsersGetWithWalletsV1Query: () => ({ currentData: { id: mockCurrentUserId() } }),
 }))
 

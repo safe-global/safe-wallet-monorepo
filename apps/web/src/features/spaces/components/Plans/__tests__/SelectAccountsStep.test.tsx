@@ -5,9 +5,9 @@ import SelectAccountsStep, { _initialSelection } from '../SelectAccountsStep'
 import { trackEvent } from '@/services/analytics'
 import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
 const safe = (address: string, name: string, chainId = '1') => ({
@@ -31,16 +31,15 @@ const multi = {
 const allSafes = [treasury, payroll, grants]
 
 let mockAllSafes: unknown[] = allSafes
-jest.mock('../../../public/hooks/useSpaceSafes', () => ({
+vi.mock('../../../public/hooks/useSpaceSafes', () => ({
   useSpaceSafes: () => ({ allSafes: mockAllSafes, isLoading: false }),
 }))
-jest.mock('@/hooks/safes/useSafesSearch', () => ({
+vi.mock('@/hooks/safes/useSafesSearch', () => ({
   useSafesSearch: (items: unknown[], query: string) =>
     query ? items.filter((item) => (item as { name: string }).name.toLowerCase().includes(query.toLowerCase())) : items,
 }))
 
-jest.mock('@/features/myAccounts/public/components/SafeAccountsTable', () => ({
-  __esModule: true,
+vi.mock('@/features/myAccounts/public/components/SafeAccountsTable', () => ({
   default: ({
     items,
     selection,
@@ -106,7 +105,7 @@ const renderStep = (props: Partial<React.ComponentProps<typeof SelectAccountsSte
   render(
     <Dialog open>
       <DialogContent>
-        <SelectAccountsStep limit={2} planName="Business" onBack={jest.fn()} onContinue={jest.fn()} {...props} />
+        <SelectAccountsStep limit={2} planName="Business" onBack={vi.fn()} onContinue={vi.fn()} {...props} />
       </DialogContent>
     </Dialog>,
   )
@@ -126,7 +125,7 @@ describe('SelectAccountsStep', () => {
   })
 
   it('starts with everything selected and only lets the user continue once the plan fits', () => {
-    const onContinue = jest.fn()
+    const onContinue = vi.fn()
     renderStep({ onContinue })
 
     expect(screen.getByText('Business covers 2 Safe accounts')).toBeInTheDocument()
@@ -157,7 +156,7 @@ describe('SelectAccountsStep', () => {
 
   it('counts a deselected multi-chain Safe as one account in the removal note', () => {
     mockAllSafes = [treasury, payroll, multi]
-    const onContinue = jest.fn()
+    const onContinue = vi.fn()
     renderStep({ onContinue })
 
     expect(screen.getByTestId('selected-count')).toHaveTextContent('3 of 2 selected')
@@ -177,7 +176,7 @@ describe('SelectAccountsStep', () => {
 
   it('tells a Safe deselected on one network apart from the accounts leaving the Workspace', () => {
     mockAllSafes = [treasury, payroll, multi]
-    const onContinue = jest.fn()
+    const onContinue = vi.fn()
     renderStep({ onContinue })
 
     // Dropping one network of Ops frees no seat: the Safe stays in the Workspace on the other.
@@ -218,7 +217,7 @@ describe('SelectAccountsStep', () => {
   })
 
   it('shows the given error and blocks the buttons while submitting', () => {
-    const onBack = jest.fn()
+    const onBack = vi.fn()
     renderStep({ onBack, isSubmitting: true, error: 'Nope' })
 
     expect(screen.getByText('Nope')).toBeInTheDocument()

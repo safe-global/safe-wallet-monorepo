@@ -12,22 +12,23 @@ const SPACE_ID = '11111111-1111-1111-1111-111111111111'
 const SAFE_ADDRESS = '0x0000000000000000000000000000000000000001'
 const USER_ID = 7
 
-const mockSpace = jest.fn()
-const mockSpaceSafes = jest.fn()
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+const mockSpace = vi.fn()
+const mockSpaceSafes = vi.fn()
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useSpacesGetOneV1Query: () => mockSpace(),
   useSpaceSafesGetV1Query: () => mockSpaceSafes(),
 }))
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
   useUsersGetWithWalletsV1Query: () => ({ currentData: { id: USER_ID } }),
 }))
 let mockChainId = '1'
-jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: () => mockChainId }))
-jest.mock('@/hooks/useSafeAddressFromUrl', () => ({ useSafeAddressFromUrl: () => SAFE_ADDRESS }))
+vi.mock('@/hooks/useChainId', () => ({ default: () => mockChainId }))
+vi.mock('@/hooks/useSafeAddressFromUrl', () => ({ useSafeAddressFromUrl: () => SAFE_ADDRESS }))
 
-const mockShowNotification = jest.fn((payload: unknown) => ({ type: 'notifications/test', payload }))
-jest.mock('@/store/notificationsSlice', () => ({
-  ...jest.requireActual('@/store/notificationsSlice'),
+const mockShowNotification = vi.fn((payload: unknown) => ({ type: 'notifications/test', payload }))
+vi.mock('@/store/notificationsSlice', async () => ({
+  ...(await vi.importActual('@/store/notificationsSlice')),
   showNotification: (payload: unknown) => mockShowNotification(payload),
 }))
 
@@ -76,7 +77,7 @@ describe('getSafeWorkspaceAction', () => {
 
 describe('useSafeWorkspaceCheck', () => {
   const renderCheck = (
-    replace = jest.fn(() => Promise.resolve(true)),
+    replace = vi.fn(() => Promise.resolve(true)),
     pathname = '/home',
     initialReduxState: Partial<RootState> = signedInAuth,
   ) => {
@@ -88,7 +89,7 @@ describe('useSafeWorkspaceCheck', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     window.localStorage.clear()
     mockChainId = '1'
     mockSpace.mockReturnValue({
@@ -136,7 +137,7 @@ describe('useSafeWorkspaceCheck', () => {
 
   it('removes the Workspace once, even when the page renders again before the removal lands', () => {
     mockSpaceSafes.mockReturnValue({ currentData: { safes: { '1': [] } } })
-    const replace = jest.fn(() => Promise.resolve(true))
+    const replace = vi.fn(() => Promise.resolve(true))
     const { rerender } = renderHook(() => useSafeWorkspaceCheck(), {
       initialReduxState: signedInAuth,
       routerProps: { pathname: '/home', query: { safe: `eth:${SAFE_ADDRESS}`, spaceId: SPACE_ID }, replace },
@@ -163,7 +164,7 @@ describe('useSafeWorkspaceCheck', () => {
 
 describe('useAddUrlSpaceId', () => {
   it('opens the current page in the Workspace, keeps the rest of the query, and adds no history entry', () => {
-    const replace = jest.fn(() => Promise.resolve(true))
+    const replace = vi.fn(() => Promise.resolve(true))
     const { result } = renderHook(() => useAddUrlSpaceId(), {
       routerProps: {
         pathname: '/transactions/tx',

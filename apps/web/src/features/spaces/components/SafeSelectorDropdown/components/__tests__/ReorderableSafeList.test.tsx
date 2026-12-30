@@ -2,13 +2,11 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import ReorderableSafeList from '../ReorderableSafeList'
 import type { SafeItemData } from '@safe-global/views/features/spaces/components/SafeSelectorDropdown/types'
 
-jest.mock('../SafeItem', () => ({
-  __esModule: true,
+vi.mock('../SafeItem', () => ({
   default: ({ name }: { name: string }) => <div data-testid="safe-item">{name}</div>,
 }))
 
-jest.mock('../MultiChainSafeItemRow', () => ({
-  __esModule: true,
+vi.mock('../MultiChainSafeItemRow', () => ({
   default: ({ item, leading }: { item: { name: string }; leading?: React.ReactNode }) => (
     <div data-testid="multichain-row">
       {leading}
@@ -31,13 +29,13 @@ const item = (address: string, name: string): SafeItemData => ({
 })
 
 describe('ReorderableSafeList', () => {
-  const renderList = (onSelect = jest.fn()) => {
+  const renderList = (onSelect = vi.fn()) => {
     render(
       <ReorderableSafeList
         items={[item(ADDR_A, 'A'), item(ADDR_B, 'B')]}
         selectedItemId={`1:${ADDR_B}`}
         onSelect={onSelect}
-        onReorder={jest.fn()}
+        onReorder={vi.fn()}
       />,
     )
     return onSelect
@@ -80,13 +78,13 @@ describe('ReorderableSafeList', () => {
   })
 
   it('hides the grips but keeps click-to-navigate rows while dragging is disabled (search)', () => {
-    const onSelect = jest.fn()
+    const onSelect = vi.fn()
     render(
       <ReorderableSafeList
         items={[item(ADDR_A, 'A'), item(ADDR_B, 'B')]}
         selectedItemId={`1:${ADDR_B}`}
         onSelect={onSelect}
-        onReorder={jest.fn()}
+        onReorder={vi.fn()}
         isDragDisabled
       />,
     )
@@ -114,13 +112,13 @@ describe('ReorderableSafeList multi-chain items', () => {
   })
 
   it('renders an expandable multi-chain group with a grip instead of a navigate-on-click row', () => {
-    const onSelect = jest.fn()
+    const onSelect = vi.fn()
     render(
       <ReorderableSafeList
         items={[multiChainItem(ADDR_A, 'Multi')]}
         selectedItemId={`1:${ADDR_A}`}
         onSelect={onSelect}
-        onReorder={jest.fn()}
+        onReorder={vi.fn()}
       />,
     )
 

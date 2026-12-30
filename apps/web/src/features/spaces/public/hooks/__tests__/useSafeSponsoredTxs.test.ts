@@ -1,26 +1,26 @@
 import { renderHook } from '@/tests/test-utils'
 import { useSafeSponsoredTxs } from '../useSafeSponsoredTxs'
 
-const mockUseIsSafeProEnabled = jest.fn()
-const mockUseSafeInfo = jest.fn()
-const mockIsSignedIn = jest.fn()
-const mockUseSpaceSafesGetV1Query = jest.fn()
-const mockUseSpacePlan = jest.fn()
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
-jest.mock('@/hooks/useSafeInfo', () => ({ __esModule: true, default: () => mockUseSafeInfo() }))
-jest.mock('@/store/authSlice', () => ({
-  ...jest.requireActual('@/store/authSlice'),
+const mockUseIsSafeProEnabled = vi.fn()
+const mockUseSafeInfo = vi.fn()
+const mockIsSignedIn = vi.fn()
+const mockUseSpaceSafesGetV1Query = vi.fn()
+const mockUseSpacePlan = vi.fn()
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
+vi.mock('@/hooks/useSafeInfo', () => ({ default: () => mockUseSafeInfo() }))
+vi.mock('@/store/authSlice', async () => ({
+  ...(await vi.importActual('@/store/authSlice')),
   isAuthenticated: () => mockIsSignedIn(),
 }))
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/spaces'),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/spaces')),
   useSpaceSafesGetV1Query: (...args: unknown[]) => mockUseSpaceSafesGetV1Query(...args),
 }))
-jest.mock('../../../hooks/useSpacePlan', () => ({
+vi.mock('../../../hooks/useSpacePlan', () => ({
   useSpacePlan: (spaceId: string | null) => mockUseSpacePlan(spaceId),
 }))
 let mockCurrentSpaceId: string | null = null
-jest.mock('../useCurrentSpaceId', () => ({ useCurrentSpaceId: () => mockCurrentSpaceId }))
+vi.mock('../useCurrentSpaceId', () => ({ useCurrentSpaceId: () => mockCurrentSpaceId }))
 
 const SAFE = { safe: { chainId: '1' }, safeAddress: '0xAbC' }
 const holding = (safes: Record<string, string[]>) => ({ currentData: { safes }, isFetching: false, isError: false })
@@ -28,7 +28,7 @@ const meter = { used: 20, quota: 50, resetsAt: '2026-11-01T00:00:00.000Z' }
 
 describe('useSafeSponsoredTxs', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockCurrentSpaceId = 'space-1'
     mockUseIsSafeProEnabled.mockReturnValue(true)
     mockUseSafeInfo.mockReturnValue(SAFE)

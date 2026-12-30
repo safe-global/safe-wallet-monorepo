@@ -25,7 +25,7 @@ const MULTI_CALL_INTERFACE = new Interface(MULTICALL_ABI)
  * }]
  * ```
  * @param resolveName mock ens resolveName implementation
- * @returns web3provider jest spy
+ * @returns web3provider spy
  */
 export const createMockWeb3Provider = (
   callImplementations: MockCallImplementation[],
@@ -42,10 +42,10 @@ export const createMockWeb3Provider = (
   }
 
   const mockWeb3ReadOnly = {
-    getNetwork: jest.fn(() => {
+    getNetwork: vi.fn(() => {
       return new Network('mock', BigInt(chainId ?? 1))
     }),
-    call: jest.fn((tx: { data: string; to: string }) => {
+    call: vi.fn((tx: { data: string; to: string }) => {
       const multiCallSignature = MULTI_CALL_INTERFACE.getFunction('aggregate3')!.selector
       // Auto handle multicalls
       if (
@@ -94,10 +94,10 @@ export const createMockWeb3Provider = (
 
       return AbiCoder.defaultAbiCoder().encode([matchedImplementation.returnType], [matchedImplementation.returnValue])
     }),
-    estimateGas: jest.fn(() => {
+    estimateGas: vi.fn(() => {
       return Promise.resolve(50_000n)
     }),
-    getTransactionReceipt: jest.fn(),
+    getTransactionReceipt: vi.fn(),
     _isProvider: true,
     resolveName,
   } as unknown as JsonRpcProvider

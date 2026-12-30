@@ -4,10 +4,9 @@ import type { ScanContext } from '@/features/security/public/types'
 import type { OverviewMap, SpaceSafeEntry } from '@safe-global/views/features/spaces/components/SecurityHub/types'
 
 let mockScanContext: ScanContext | null = null
-const safeScanContextMock = jest.fn()
+const safeScanContextMock = vi.fn()
 
-jest.mock('../../../../hooks/useSafeScanContext', () => ({
-  __esModule: true,
+vi.mock('../../../../hooks/useSafeScanContext', () => ({
   default: (...args: unknown[]) => {
     safeScanContextMock(...args)
     return mockScanContext

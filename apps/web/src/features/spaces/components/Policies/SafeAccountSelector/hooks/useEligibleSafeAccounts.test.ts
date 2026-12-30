@@ -7,7 +7,7 @@ import { PendingSafeStatus, type UndeployedSafe } from '@safe-global/utils/featu
 import { PayMethod } from '@safe-global/utils/features/counterfactual/types'
 import type { RootState } from '@/store'
 import { FEATURES } from '@safe-global/utils/utils/chains'
-// Spied, not module-mocked: `@/store` builds the real store from `gatewayApi`, and a `requireActual`
+// Spied, not module-mocked: `@/store` builds the real store from `gatewayApi`, and an `importActual`
 // round-trip through this barrel re-enters the safeOverviews ↔ index cycle.
 import * as gatewayApi from '@/store/api/gateway'
 import { useEligibleSafeAccounts } from './useEligibleSafeAccounts'
@@ -17,28 +17,26 @@ import {
   type SafeAccountOption,
 } from '@safe-global/views/features/spaces/components/Policies/SafeAccountSelector/types'
 
-jest.mock('@/hooks/useCurrency')
+vi.mock('@/hooks/useCurrency')
 
-const mockUseSpaceSafes = jest.fn()
-const mockUseGetMultipleSafeOverviewsQuery = jest.spyOn(gatewayApi, 'useGetMultipleSafeOverviewsQuery')
-const mockUseGetProposerSafesQuery = jest.spyOn(gatewayApi, 'useGetProposerSafesQuery')
-const mockUseWallet = jest.fn()
-const mockUseChains = jest.fn()
+const mockUseSpaceSafes = vi.fn()
+const mockUseGetMultipleSafeOverviewsQuery = vi.spyOn(gatewayApi, 'useGetMultipleSafeOverviewsQuery')
+const mockUseGetProposerSafesQuery = vi.spyOn(gatewayApi, 'useGetProposerSafesQuery')
+const mockUseWallet = vi.fn()
+const mockUseChains = vi.fn()
 
 type OverviewsQueryResult = ReturnType<typeof gatewayApi.useGetMultipleSafeOverviewsQuery>
 type ProposerSafesQueryResult = ReturnType<typeof gatewayApi.useGetProposerSafesQuery>
 
-jest.mock('../../../../public/hooks/useSpaceSafes', () => ({
+vi.mock('../../../../public/hooks/useSpaceSafes', () => ({
   useSpaceSafes: () => mockUseSpaceSafes(),
 }))
 
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
+vi.mock('@/hooks/wallets/useWallet', () => ({
   default: () => mockUseWallet(),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => mockUseChains(),
 }))
 
@@ -79,7 +77,7 @@ const mockSpaceSafes = (allSafes: AllSafeItems, extra: Record<string, unknown> =
     allSafes,
     isLoading: false,
     isError: false,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
     ...extra,
   })
 
@@ -89,7 +87,7 @@ const mockOverviews = (data: SafeOverview[] | undefined, extra: Record<string, u
     currentData: data,
     isError: false,
     isUninitialized: false,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
     ...extra,
   } as unknown as OverviewsQueryResult)
 
@@ -99,13 +97,13 @@ const mockProposerSafes = (data: Record<string, string[]> | undefined, extra: Re
     currentData: data,
     isError: false,
     isUninitialized: false,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
     ...extra,
   } as unknown as ProposerSafesQueryResult)
 
 describe('useEligibleSafeAccounts', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseWallet.mockReturnValue({ address: WALLET })
     mockUseChains.mockReturnValue({ configs: CHAINS, loading: false })
     mockSpaceSafes([])
@@ -538,9 +536,9 @@ describe('useEligibleSafeAccounts', () => {
   })
 
   it('refetches the Space safes and both derived queries', async () => {
-    const refetchSafes = jest.fn()
-    const refetchOverviews = jest.fn()
-    const refetchProposed = jest.fn()
+    const refetchSafes = vi.fn()
+    const refetchOverviews = vi.fn()
+    const refetchProposed = vi.fn()
     mockSpaceSafes([safeItem('1', SAFE_A, false)], { refetch: refetchSafes })
     mockOverviews([overview('1', SAFE_A)], { refetch: refetchOverviews })
     mockProposerSafes({}, { refetch: refetchProposed })
@@ -554,7 +552,7 @@ describe('useEligibleSafeAccounts', () => {
   })
 
   it('does not refetch the Space safes when that query never started', async () => {
-    const refetchSafes = jest.fn()
+    const refetchSafes = vi.fn()
     mockSpaceSafes([safeItem('1', SAFE_A, false)], { refetch: refetchSafes, isUninitialized: true })
     mockOverviews([overview('1', SAFE_A)])
 
@@ -565,7 +563,7 @@ describe('useEligibleSafeAccounts', () => {
   })
 
   it('does not refetch a query that never started', async () => {
-    const refetchProposed = jest.fn()
+    const refetchProposed = vi.fn()
     mockSpaceSafes([safeItem('1', SAFE_A, false)])
     mockOverviews([overview('1', SAFE_A)])
     mockProposerSafes(undefined, { isUninitialized: true, refetch: refetchProposed })

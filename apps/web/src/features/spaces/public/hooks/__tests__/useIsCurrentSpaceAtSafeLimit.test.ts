@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import * as spacesQueries from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import {
@@ -6,17 +7,17 @@ import {
   useSpaceSafeCount,
 } from '../useIsCurrentSpaceAtSafeLimit'
 
-jest.mock('../useCurrentSpaceId', () => ({
-  useCurrentSpaceId: jest.fn(),
+vi.mock('../useCurrentSpaceId', () => ({
+  useCurrentSpaceId: vi.fn(),
 }))
-jest.mock('@/store', () => ({
-  useAppSelector: jest.fn(),
+vi.mock('@/store', () => ({
+  useAppSelector: vi.fn(),
 }))
-jest.mock('@/store/authSlice', () => ({
-  isAuthenticated: jest.fn(),
+vi.mock('@/store/authSlice', () => ({
+  isAuthenticated: vi.fn(),
 }))
-const mockUseSpaceSafeLimit = jest.fn()
-jest.mock('../useSpaceSafeLimit', () => ({ useSpaceSafeLimit: (spaceId?: string) => mockUseSpaceSafeLimit(spaceId) }))
+const mockUseSpaceSafeLimit = vi.fn()
+vi.mock('../useSpaceSafeLimit', () => ({ useSpaceSafeLimit: (spaceId?: string) => mockUseSpaceSafeLimit(spaceId) }))
 
 import { useCurrentSpaceId } from '../useCurrentSpaceId'
 import { useAppSelector } from '@/store'
@@ -25,17 +26,17 @@ const SPACE_A = '11111111-1111-1111-1111-111111111111'
 const SPACE_B = '22222222-2222-2222-2222-222222222222'
 
 const mockSpaces = (spaces: Array<{ uuid: string; safeCount: number }>) => {
-  jest.spyOn(spacesQueries, 'useSpacesGetV1Query').mockReturnValue({
+  vi.spyOn(spacesQueries, 'useSpacesGetV1Query').mockReturnValue({
     data: spaces,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
   } as unknown as ReturnType<typeof spacesQueries.useSpacesGetV1Query>)
 }
 
 describe('useIsCurrentSpaceAtSafeLimit hooks', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
-    ;(useAppSelector as jest.Mock).mockReturnValue(true)
-    ;(useCurrentSpaceId as jest.Mock).mockReturnValue(SPACE_A)
+    vi.resetAllMocks()
+    ;(useAppSelector as Mock).mockReturnValue(true)
+    ;(useCurrentSpaceId as Mock).mockReturnValue(SPACE_A)
     mockUseSpaceSafeLimit.mockReturnValue({ limit: 40, isLoading: false })
   })
 
@@ -67,14 +68,14 @@ describe('useIsCurrentSpaceAtSafeLimit hooks', () => {
     })
 
     it('returns undefined when there is no current space id', () => {
-      ;(useCurrentSpaceId as jest.Mock).mockReturnValue(null)
+      ;(useCurrentSpaceId as Mock).mockReturnValue(null)
       mockSpaces([{ uuid: SPACE_A, safeCount: 12 }])
       const { result } = renderHook(() => useCurrentSpaceSafeCount())
       expect(result.current).toBeUndefined()
     })
 
     it('returns undefined when the current space is not in the list', () => {
-      ;(useCurrentSpaceId as jest.Mock).mockReturnValue(SPACE_B)
+      ;(useCurrentSpaceId as Mock).mockReturnValue(SPACE_B)
       mockSpaces([{ uuid: SPACE_A, safeCount: 12 }])
       const { result } = renderHook(() => useCurrentSpaceSafeCount())
       expect(result.current).toBeUndefined()
@@ -108,7 +109,7 @@ describe('useIsCurrentSpaceAtSafeLimit hooks', () => {
     })
 
     it('is not at the limit when the count is unknown', () => {
-      ;(useCurrentSpaceId as jest.Mock).mockReturnValue(null)
+      ;(useCurrentSpaceId as Mock).mockReturnValue(null)
       mockSpaces([{ uuid: SPACE_A, safeCount: 40 }])
       const { result } = renderHook(() => useIsCurrentSpaceAtSafeLimit())
       expect(result.current).toBe(false)

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { useEffect, useState } from 'react'
 import type { NextRouter } from 'next/router'
 import { RouterContext } from 'next/dist/shared/lib/router-context.shared-runtime'
@@ -31,8 +32,8 @@ type AppProps = {
   startOn: string
   goTo: string
   afterMs: number
-  onClose: jest.Mock
-  onMissingAnchor: jest.Mock
+  onClose: Mock
+  onMissingAnchor: Mock
 }
 
 const AppOnWorkspaceContactsStop = ({ startOn, goTo, afterMs, onClose, onMissingAnchor }: AppProps) => {
@@ -50,8 +51,8 @@ const AppOnWorkspaceContactsStop = ({ startOn, goTo, afterMs, onClose, onMissing
       <TourStop
         step={WORKSPACE_CONTACTS_STEP}
         progress={{ current: 5, total: 7 }}
-        onBack={jest.fn()}
-        onNext={jest.fn()}
+        onBack={vi.fn()}
+        onNext={vi.fn()}
         onClose={onClose}
         onMissingAnchor={onMissingAnchor}
       />
@@ -61,12 +62,12 @@ const AppOnWorkspaceContactsStop = ({ startOn, goTo, afterMs, onClose, onMissing
 
 describe('TourStop across a page change', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.useFakeTimers({ shouldAdvanceTime: false })
   })
 
   it('shows the stop once its page loads, even when loading takes longer than the anchor wait', async () => {
-    const onClose = jest.fn()
-    const onMissingAnchor = jest.fn()
+    const onClose = vi.fn()
+    const onMissingAnchor = vi.fn()
     render(
       <AppOnWorkspaceContactsStop
         startOn={AppRoutes.spaces.safeAccounts}
@@ -77,8 +78,8 @@ describe('TourStop across a page change', () => {
       />,
     )
 
-    await act(async () => jest.advanceTimersByTime(SLOWER_THAN_ANCHOR_WAIT_MS))
-    await act(async () => jest.advanceTimersByTime(100))
+    await act(async () => vi.advanceTimersByTime(SLOWER_THAN_ANCHOR_WAIT_MS))
+    await act(async () => vi.advanceTimersByTime(100))
 
     expect(onMissingAnchor).not.toHaveBeenCalled()
     expect(onClose).not.toHaveBeenCalled()
@@ -86,18 +87,18 @@ describe('TourStop across a page change', () => {
   })
 
   it('closes the tour when the member leaves the stop page on their own', async () => {
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     render(
       <AppOnWorkspaceContactsStop
         startOn={AppRoutes.spaces.addressBook}
         goTo={AppRoutes.spaces.safeAccounts}
         afterMs={1000}
         onClose={onClose}
-        onMissingAnchor={jest.fn()}
+        onMissingAnchor={vi.fn()}
       />,
     )
 
-    await act(async () => jest.advanceTimersByTime(1000))
+    await act(async () => vi.advanceTimersByTime(1000))
 
     expect(onClose).toHaveBeenCalledTimes(1)
   })

@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import type { ComponentType } from 'react'
 import { faker } from '@faker-js/faker'
 import { OperationType } from '@safe-global/types-kit'
@@ -13,18 +14,18 @@ import type { DraftBatchItem } from '@/features/batching/public/store/batchSlice
 import type { ReviewTransactionProps } from '@/components/tx/ReviewTransactionV2'
 import ConfirmBatchFlow from '.'
 
-jest.mock('@/features/batching/public/hooks/useDraftBatch', () => ({
-  ...jest.requireActual('@/features/batching/public/hooks/useDraftBatch'),
-  useDraftBatch: jest.fn(),
+vi.mock('@/features/batching/public/hooks/useDraftBatch', async () => ({
+  ...(await vi.importActual('@/features/batching/public/hooks/useDraftBatch')),
+  useDraftBatch: vi.fn(),
 }))
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({ __esModule: true, default: () => null }))
-jest.mock('../../TxFlow', () => ({
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({ default: () => null }))
+vi.mock('../../TxFlow', () => ({
   TxFlow: ({ ReviewTransactionComponent }: { ReviewTransactionComponent: ComponentType<ReviewTransactionProps> }) => (
     <ReviewTransactionComponent onSubmit={() => {}} />
   ),
 }))
 
-const mockUseDraftBatch = useDraftBatch as jest.MockedFunction<typeof useDraftBatch>
+const mockUseDraftBatch = useDraftBatch as MockedFunction<typeof useDraftBatch>
 
 const draftBatchItem = (): DraftBatchItem => ({
   id: faker.string.uuid(),
@@ -38,19 +39,19 @@ const draftBatchItem = (): DraftBatchItem => ({
 })
 
 describe('ConfirmBatchFlow', () => {
-  const setTxFlow = jest.fn()
+  const setTxFlow = vi.fn()
   const safeTxContext = safeTxContextBuilder().build()
 
   const flow = () => (
-    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
       <SafeTxContext.Provider value={safeTxContext}>
-        <ConfirmBatchFlow onSubmit={jest.fn()} />
+        <ConfirmBatchFlow onSubmit={vi.fn()} />
       </SafeTxContext.Provider>
     </TxModalContext.Provider>
   )
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   afterEach(() => act(() => setSafeSDK(undefined)))

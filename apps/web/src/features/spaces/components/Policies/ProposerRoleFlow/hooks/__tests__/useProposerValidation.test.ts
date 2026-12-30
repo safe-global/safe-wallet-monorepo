@@ -18,21 +18,21 @@ import {
 } from '@safe-global/views/features/spaces/components/Policies/ProposerRoleFlow/constants'
 import { addressIsNotExistingProposer, useProposerValidation } from '../useProposerValidation'
 
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/useChainId')
-jest.mock('@/hooks/useProposers')
-jest.mock('@/hooks/wallets/web3ReadOnly')
-jest.mock('@/features/proposers/public/utils/utils', () => ({
-  ...jest.requireActual('@/features/proposers/public/utils/utils'),
-  addressIsNotSmartContract: jest.fn(),
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useChainId')
+vi.mock('@/hooks/useProposers')
+vi.mock('@/hooks/wallets/web3ReadOnly')
+vi.mock('@/features/proposers/public/utils/utils', async () => ({
+  ...(await vi.importActual('@/features/proposers/public/utils/utils')),
+  addressIsNotSmartContract: vi.fn(),
 }))
 
 const mockProvider = {} as JsonRpcProvider
-const mockUseSafeInfo = jest.mocked(useSafeInfo)
-const mockUseChainId = jest.mocked(useChainId)
-const mockUseProposers = jest.mocked(useProposers)
-const mockUseWeb3ReadOnly = jest.mocked(useWeb3ReadOnly)
-const mockAddressIsNotSmartContract = jest.mocked(addressIsNotSmartContract)
+const mockUseSafeInfo = vi.mocked(useSafeInfo)
+const mockUseChainId = vi.mocked(useChainId)
+const mockUseProposers = vi.mocked(useProposers)
+const mockUseWeb3ReadOnly = vi.mocked(useWeb3ReadOnly)
+const mockAddressIsNotSmartContract = vi.mocked(addressIsNotSmartContract)
 
 const OWNER = '0x1111111111111111111111111111111111111111'
 const EXISTING = '0x2222222222222222222222222222222222222222'

@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { FEATURES } from '@safe-global/utils/utils/chains'
@@ -5,18 +6,17 @@ import { DEFAULT_CHAIN_ID } from '@/config/constants'
 import { useChain } from '@/hooks/useChains'
 import { useIsSurveyEnabled } from '@/hooks/useIsSurveyEnabled'
 
-// Mock the whole `@/hooks/useChains` module rather than using jest.spyOn —
+// Mock the whole `@/hooks/useChains` module rather than using vi.spyOn —
 // spy-based mocks break React's hook-ordering invariants when the consumer
 // also calls useSyncExternalStore (the same reason the sibling
 let mockChainData: Chain | undefined
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  useChain: jest.fn(() => mockChainData),
-  default: jest.fn(() => ({ configs: [], loading: false })),
-  useCurrentChain: jest.fn(() => undefined),
+vi.mock('@/hooks/useChains', () => ({
+  useChain: vi.fn(() => mockChainData),
+  default: vi.fn(() => ({ configs: [], loading: false })),
+  useCurrentChain: vi.fn(() => undefined),
 }))
 
-const mockedUseChain = useChain as jest.MockedFunction<typeof useChain>
+const mockedUseChain = useChain as MockedFunction<typeof useChain>
 
 const setMockChain = (chain: Chain | undefined) => {
   mockChainData = chain

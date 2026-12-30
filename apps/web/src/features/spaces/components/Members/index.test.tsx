@@ -1,49 +1,25 @@
+import type * as UseSpaceMembersModule from '../../public/hooks/useSpaceMembers'
 import { fireEvent, render, screen } from '@testing-library/react'
 import type { MemberDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { memberBuilder } from '@/tests/builders/member'
 
-const mockUseIsAdmin = jest.fn()
-const mockUseIsInvited = jest.fn()
-const mockUseSpaceMembersByStatus = jest.fn()
+const mockUseIsAdmin = vi.fn()
+const mockUseIsInvited = vi.fn()
+const mockUseSpaceMembersByStatus = vi.fn()
 
-jest.mock('../../public/hooks/useSpaceMembers', () => ({
-  get MemberStatus() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').MemberStatus
-  },
-  get MEMBER_ALIAS_MAX_LENGTH() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').MEMBER_ALIAS_MAX_LENGTH
-  },
-  get getMemberDisplayName() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').getMemberDisplayName
-  },
-  get sanitizeMemberAlias() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').sanitizeMemberAlias
-  },
-  get isAdmin() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').isAdmin
-  },
-  get isActiveAdmin() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').isActiveAdmin
-  },
-  get isInviteExpired() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').isInviteExpired
-  },
-  get useCurrentMembership() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').useCurrentMembership
-  },
-  get useCurrentMemberProfile() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').useCurrentMemberProfile
-  },
-  get useIsActiveMember() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').useIsActiveMember
-  },
-  useIsAdmin: () => mockUseIsAdmin(),
-  useIsInvited: () => mockUseIsInvited(),
-  useSpaceMembersByStatus: () => mockUseSpaceMembersByStatus(),
-}))
+vi.mock('../../public/hooks/useSpaceMembers', async () => {
+  const actualUseSpaceMembers = await vi.importActual<typeof UseSpaceMembersModule>(
+    '../../public/hooks/useSpaceMembers',
+  )
+  return {
+    ...actualUseSpaceMembers,
+    useIsAdmin: () => mockUseIsAdmin(),
+    useIsInvited: () => mockUseIsInvited(),
+    useSpaceMembersByStatus: () => mockUseSpaceMembersByStatus(),
+  }
+})
 
-jest.mock('../MembersList', () => ({
-  __esModule: true,
+vi.mock('../MembersList', () => ({
   default: ({ members }: { members: MemberDto[] }) => (
     <ul data-testid="members-list">
       {members.map((member) => (
@@ -53,24 +29,16 @@ jest.mock('../MembersList', () => ({
   ),
 }))
 
-jest.mock('../AddMemberModal', () => ({
-  __esModule: true,
+vi.mock('../AddMemberModal', () => ({
   default: () => null,
 }))
 
-jest.mock('../InviteBanner/PreviewInvite', () => ({
-  __esModule: true,
+vi.mock('../InviteBanner/PreviewInvite', () => ({
   default: () => null,
 }))
 
-jest.mock('@/components/common/Track', () => ({
-  __esModule: true,
+vi.mock('@/components/common/Track', () => ({
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}))
-
-jest.mock('@/services/analytics/events/spaces', () => ({
-  SPACE_LABELS: { members_page: 'members_page' },
-  SPACE_EVENTS: { ADD_MEMBER_MODAL: {} },
 }))
 
 import SpaceMembers from './index'
@@ -80,7 +48,7 @@ describe('SpaceMembers', () => {
   const invitedMember = memberBuilder().with({ id: 2, name: 'Pending Bob', status: 'INVITED' }).build()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseIsInvited.mockReturnValue(false)
     mockUseIsAdmin.mockReturnValue(true)
     mockUseSpaceMembersByStatus.mockReturnValue({

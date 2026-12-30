@@ -17,60 +17,57 @@ import { version } from '@/markdown/terms/version'
 import type { RootState } from '@/store'
 
 // Mock mixpanel-browser
-jest.mock('mixpanel-browser', () => ({
-  init: jest.fn(),
-  register: jest.fn(),
-  opt_in_tracking: jest.fn(),
-  opt_out_tracking: jest.fn(),
-  identify: jest.fn(),
+vi.mock('mixpanel-browser', () => ({
+  init: vi.fn(),
+  register: vi.fn(),
+  opt_in_tracking: vi.fn(),
+  opt_out_tracking: vi.fn(),
+  identify: vi.fn(),
   people: {
-    set: jest.fn(),
+    set: vi.fn(),
   },
-  track: jest.fn(),
+  track: vi.fn(),
 }))
 
 // Mock hooks
-jest.mock('@/hooks/useChains', () => ({
-  useHasFeature: jest.fn(),
-  useChain: jest.fn(),
+vi.mock('@/hooks/useChains', () => ({
+  useHasFeature: vi.fn(),
+  useChain: vi.fn(),
 }))
 
-jest.mock('@/hooks/useSafeAddress', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useSafeAddress', () => ({
+  default: vi.fn(),
 }))
 
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/wallets/useWallet', () => ({
+  default: vi.fn(),
 }))
 
-jest.mock('@/hooks/useIsSpaceRoute', () => ({
-  useIsSpaceRoute: jest.fn(),
+vi.mock('@/hooks/useIsSpaceRoute', () => ({
+  useIsSpaceRoute: vi.fn(),
 }))
 
-jest.mock('../useMixpanelUserProperties', () => ({
-  useMixpanelUserProperties: jest.fn(),
+vi.mock('../useMixpanelUserProperties', () => ({
+  useMixpanelUserProperties: vi.fn(),
 }))
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useSafeInfo', () => ({
+  default: vi.fn(),
 }))
 
-jest.mock('@/features/spaces/public/hooks/useCurrentSpaceId', () => ({
-  useCurrentSpaceId: jest.fn(),
+vi.mock('@/features/spaces/public/hooks/useCurrentSpaceId', () => ({
+  useCurrentSpaceId: vi.fn(),
 }))
 
-const mockUseSpacePlanState = jest.fn<{ status: string; tier: string; role: string } | null, [string | null]>(
-  () => null,
-)
-jest.mock('@/features/spaces/public/hooks/useSpacePlanState', () => ({
+const mockUseSpacePlanState = vi.fn<
+  (...args: [string | null]) => { status: string; tier: string; role: string } | null
+>(() => null)
+vi.mock('@/features/spaces/public/hooks/useSpacePlanState', () => ({
   useSpacePlanState: (id: string | null) => mockUseSpacePlanState(id),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/auth', () => ({
-  useAuthGetMeV1Query: jest.fn(() => ({ data: undefined })),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/auth', () => ({
+  useAuthGetMeV1Query: vi.fn(() => ({ data: undefined })),
 }))
 
 describe('useMixpanel', () => {
@@ -80,41 +77,41 @@ describe('useMixpanel', () => {
   const mockChainId = '1'
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
     // Default mock implementations
-    jest.spyOn(useHasFeatureHook, 'useHasFeature').mockReturnValue(true)
-    jest.spyOn(useSafeAddressHook, 'default').mockReturnValue(mockSafeAddress)
-    jest.spyOn(useWalletHook, 'default').mockReturnValue({
+    vi.spyOn(useHasFeatureHook, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useSafeAddressHook, 'default').mockReturnValue(mockSafeAddress)
+    vi.spyOn(useWalletHook, 'default').mockReturnValue({
       address: mockWalletAddress,
       label: 'Test Wallet',
       chainId: mockChainId,
     } as any)
-    jest.spyOn(useIsSpaceRouteHook, 'useIsSpaceRoute').mockReturnValue(false)
-    jest.spyOn(useMixpanelUserPropertiesHook, 'useMixpanelUserProperties').mockReturnValue({
+    vi.spyOn(useIsSpaceRouteHook, 'useIsSpaceRoute').mockReturnValue(false)
+    vi.spyOn(useMixpanelUserPropertiesHook, 'useMixpanelUserProperties').mockReturnValue({
       properties: {
         [MixpanelUserProperty.SAFE_ADDRESS]: mockSafeAddress,
       },
       networks: [mockChainName],
     })
-    jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
       safe: {
         chainId: mockChainId,
       },
     } as any)
-    jest.spyOn(useChainHook, 'useChain').mockReturnValue({
+    vi.spyOn(useChainHook, 'useChain').mockReturnValue({
       chainName: mockChainName,
       chainId: mockChainId,
     } as any)
-    jest.spyOn(useCurrentSpaceIdHook, 'useCurrentSpaceId').mockReturnValue('42')
+    vi.spyOn(useCurrentSpaceIdHook, 'useCurrentSpaceId').mockReturnValue('42')
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('should initialize mixpanel when feature is enabled', () => {
-    jest.spyOn(mixpanelModule, 'mixpanelInit')
+    vi.spyOn(mixpanelModule, 'mixpanelInit')
     const initialReduxState: Partial<RootState> = {
       [cookiesAndTermsSlice.name]: {
         ...cookiesAndTermsInitialState,
@@ -129,8 +126,8 @@ describe('useMixpanel', () => {
   })
 
   it('should not initialize mixpanel when feature is disabled', () => {
-    jest.spyOn(useHasFeatureHook, 'useHasFeature').mockReturnValue(false)
-    jest.spyOn(mixpanelModule, 'mixpanelInit')
+    vi.spyOn(useHasFeatureHook, 'useHasFeature').mockReturnValue(false)
+    vi.spyOn(mixpanelModule, 'mixpanelInit')
     const initialReduxState: Partial<RootState> = {
       [cookiesAndTermsSlice.name]: {
         ...cookiesAndTermsInitialState,
@@ -145,7 +142,7 @@ describe('useMixpanel', () => {
   })
 
   it('should opt in tracking when analytics is enabled', () => {
-    jest.spyOn(mixpanelModule, 'mixpanelOptInTracking')
+    vi.spyOn(mixpanelModule, 'mixpanelOptInTracking')
     const initialReduxState: Partial<RootState> = {
       [cookiesAndTermsSlice.name]: {
         ...cookiesAndTermsInitialState,
@@ -160,7 +157,7 @@ describe('useMixpanel', () => {
   })
 
   it('should opt out tracking when analytics is disabled', () => {
-    jest.spyOn(mixpanelModule, 'mixpanelOptOutTracking')
+    vi.spyOn(mixpanelModule, 'mixpanelOptOutTracking')
     const initialReduxState: Partial<RootState> = {
       [cookiesAndTermsSlice.name]: {
         ...cookiesAndTermsInitialState,
@@ -183,7 +180,7 @@ describe('useMixpanel', () => {
   })
 
   it('should set blockchain network when chain is available', () => {
-    jest.spyOn(mixpanelModule, 'mixpanelSetBlockchainNetwork')
+    vi.spyOn(mixpanelModule, 'mixpanelSetBlockchainNetwork')
 
     renderHook(() => useMixpanel(), { initialReduxState: getDefaultInitialReduxState() })
 
@@ -191,8 +188,8 @@ describe('useMixpanel', () => {
   })
 
   it('should clear the blockchain network when no chain is active', () => {
-    jest.spyOn(useChainHook, 'useChain').mockReturnValue(undefined)
-    jest.spyOn(mixpanelModule, 'mixpanelSetBlockchainNetwork')
+    vi.spyOn(useChainHook, 'useChain').mockReturnValue(undefined)
+    vi.spyOn(mixpanelModule, 'mixpanelSetBlockchainNetwork')
 
     renderHook(() => useMixpanel(), { initialReduxState: getDefaultInitialReduxState() })
 
@@ -202,7 +199,7 @@ describe('useMixpanel', () => {
   })
 
   it('should set device type', () => {
-    jest.spyOn(mixpanelModule, 'mixpanelSetDeviceType')
+    vi.spyOn(mixpanelModule, 'mixpanelSetDeviceType')
 
     renderHook(() => useMixpanel(), { initialReduxState: getDefaultInitialReduxState() })
 
@@ -210,7 +207,7 @@ describe('useMixpanel', () => {
   })
 
   it('should set safe address', () => {
-    jest.spyOn(mixpanelModule, 'mixpanelSetSafeAddress')
+    vi.spyOn(mixpanelModule, 'mixpanelSetSafeAddress')
 
     renderHook(() => useMixpanel(), { initialReduxState: getDefaultInitialReduxState() })
 
@@ -218,7 +215,7 @@ describe('useMixpanel', () => {
   })
 
   it('should identify user when safe address exists and not on space route', () => {
-    jest.spyOn(mixpanelModule, 'mixpanelIdentify')
+    vi.spyOn(mixpanelModule, 'mixpanelIdentify')
 
     renderHook(() => useMixpanel(), { initialReduxState: getDefaultInitialReduxState() })
 
@@ -226,8 +223,8 @@ describe('useMixpanel', () => {
   })
 
   it('should identify the connected wallet when on space route', () => {
-    jest.spyOn(useIsSpaceRouteHook, 'useIsSpaceRoute').mockReturnValue(true)
-    jest.spyOn(mixpanelModule, 'mixpanelIdentify')
+    vi.spyOn(useIsSpaceRouteHook, 'useIsSpaceRoute').mockReturnValue(true)
+    vi.spyOn(mixpanelModule, 'mixpanelIdentify')
 
     renderHook(() => useMixpanel(), { initialReduxState: getDefaultInitialReduxState() })
 
@@ -235,10 +232,10 @@ describe('useMixpanel', () => {
   })
 
   it('should set wallet properties when wallet is connected', () => {
-    jest.spyOn(mixpanelModule, 'mixpanelSetUserProperties')
-    jest.spyOn(mixpanelModule, 'mixpanelSetEOAWalletLabel')
-    jest.spyOn(mixpanelModule, 'mixpanelSetEOAWalletAddress')
-    jest.spyOn(mixpanelModule, 'mixpanelSetEOAWalletNetwork')
+    vi.spyOn(mixpanelModule, 'mixpanelSetUserProperties')
+    vi.spyOn(mixpanelModule, 'mixpanelSetEOAWalletLabel')
+    vi.spyOn(mixpanelModule, 'mixpanelSetEOAWalletAddress')
+    vi.spyOn(mixpanelModule, 'mixpanelSetEOAWalletNetwork')
 
     renderHook(() => useMixpanel(), { initialReduxState: getDefaultInitialReduxState() })
 
@@ -252,10 +249,10 @@ describe('useMixpanel', () => {
   })
 
   it('should clear wallet properties when wallet is not connected', () => {
-    jest.spyOn(useWalletHook, 'default').mockReturnValue(null)
-    jest.spyOn(mixpanelModule, 'mixpanelSetEOAWalletLabel')
-    jest.spyOn(mixpanelModule, 'mixpanelSetEOAWalletAddress')
-    jest.spyOn(mixpanelModule, 'mixpanelSetEOAWalletNetwork')
+    vi.spyOn(useWalletHook, 'default').mockReturnValue(null)
+    vi.spyOn(mixpanelModule, 'mixpanelSetEOAWalletLabel')
+    vi.spyOn(mixpanelModule, 'mixpanelSetEOAWalletAddress')
+    vi.spyOn(mixpanelModule, 'mixpanelSetEOAWalletNetwork')
 
     renderHook(() => useMixpanel(), { initialReduxState: getDefaultInitialReduxState() })
 
@@ -272,8 +269,8 @@ describe('useMixpanel', () => {
       },
       networks: [mockChainName],
     }
-    jest.spyOn(useMixpanelUserPropertiesHook, 'useMixpanelUserProperties').mockReturnValue(mockUserProperties)
-    jest.spyOn(mixpanelModule, 'mixpanelSetUserProperties')
+    vi.spyOn(useMixpanelUserPropertiesHook, 'useMixpanelUserProperties').mockReturnValue(mockUserProperties)
+    vi.spyOn(mixpanelModule, 'mixpanelSetUserProperties')
 
     renderHook(() => useMixpanel(), { initialReduxState: getDefaultInitialReduxState() })
 
@@ -281,8 +278,8 @@ describe('useMixpanel', () => {
   })
 
   it('should not set user properties when useMixpanelUserProperties returns null', () => {
-    jest.spyOn(useMixpanelUserPropertiesHook, 'useMixpanelUserProperties').mockReturnValue(null)
-    jest.spyOn(mixpanelModule, 'mixpanelSetUserProperties')
+    vi.spyOn(useMixpanelUserPropertiesHook, 'useMixpanelUserProperties').mockReturnValue(null)
+    vi.spyOn(mixpanelModule, 'mixpanelSetUserProperties')
 
     renderHook(() => useMixpanel(), { initialReduxState: getDefaultInitialReduxState() })
 
@@ -291,8 +288,8 @@ describe('useMixpanel', () => {
   })
 
   it('stamps the plan state of the Workspace on every event, and clears it outside one', () => {
-    jest.spyOn(mixpanelModule, 'mixpanelSetPlanState')
-    jest.spyOn(useIsSpaceRouteHook, 'useIsSpaceRoute').mockReturnValue(true)
+    vi.spyOn(mixpanelModule, 'mixpanelSetPlanState')
+    vi.spyOn(useIsSpaceRouteHook, 'useIsSpaceRoute').mockReturnValue(true)
     mockUseSpacePlanState.mockReturnValue({ status: 'free_access', tier: 'business', role: 'admin' })
 
     renderHook(() => useMixpanel(), { initialReduxState: getDefaultInitialReduxState() })

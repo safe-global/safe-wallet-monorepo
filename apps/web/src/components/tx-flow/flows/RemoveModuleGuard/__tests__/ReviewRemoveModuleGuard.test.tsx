@@ -7,8 +7,7 @@ import { safeTxContextBuilder } from '@/tests/builders/safeTxContext'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { ReviewRemoveModuleGuard } from '../ReviewRemoveModuleGuard'
 
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({
-  __esModule: true,
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
@@ -21,7 +20,7 @@ describe('ReviewRemoveModuleGuard', () => {
 
     render(
       <SafeTxContext.Provider value={context}>
-        <ReviewRemoveModuleGuard params={{ address: fakerChecksummedAddress() }} onSubmit={jest.fn()} />
+        <ReviewRemoveModuleGuard params={{ address: fakerChecksummedAddress() }} onSubmit={vi.fn()} />
       </SafeTxContext.Provider>,
     )
     act(() => setSafeSDK(safeSDKResolving('createDisableModuleGuardTx', removal)))

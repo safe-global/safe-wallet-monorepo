@@ -5,9 +5,9 @@ import { useKnownAddresses, _resetKnownAddressesCache } from './useKnownAddresse
 const CONTACT_1 = '0x680cde08860141F9D223cE4E620B10Cd6741037E'
 const CONTACT_2 = '0x9913B9180C20C6b0F21B6480c84422F6ebc4B808'
 
-const mockRequestAddressBook = jest.fn()
+const mockRequestAddressBook = vi.fn()
 
-jest.mock('@safe-global/safe-apps-react-sdk', () => ({
+vi.mock('@safe-global/safe-apps-react-sdk', () => ({
   useSafeAppsSDK: () => ({
     sdk: { safe: { requestAddressBook: () => mockRequestAddressBook() } },
     safe: {

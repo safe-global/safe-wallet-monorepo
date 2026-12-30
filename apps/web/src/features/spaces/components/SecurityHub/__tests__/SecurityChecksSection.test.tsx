@@ -1,3 +1,4 @@
+import type * as SecurityServicesModule from '@/features/security/public/services/securityServices'
 import type { ReactNode } from 'react'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import { AppRoutes } from '@/config/routes'
@@ -6,21 +7,24 @@ import type { ScanResult } from '@/features/security/public/types'
 import SecurityChecksSection from '../components/SecurityChecks/SecurityChecksSection'
 
 // next/link isn't meaningful in a jsdom render; pass through to a plain anchor.
-jest.mock('next/link', () => {
+vi.mock('next/link', () => {
   const MockLink = ({ children, href, ...rest }: { children: ReactNode; href: string } & Record<string, unknown>) => (
     <a href={href} {...rest}>
       {children}
     </a>
   )
   MockLink.displayName = 'MockLink'
-  return { __esModule: true, default: MockLink }
+  return { default: MockLink }
 })
 
-// require() inside the factory since jest.mock is hoisted above ES imports.
-jest.mock('@/features/security/public/hooks/useSecurityServices', () => ({
-  useSecurityServices: () =>
-    jest.requireActual('@/features/security/public/services/securityServices').securityServices,
-}))
+vi.mock('@/features/security/public/hooks/useSecurityServices', async () => {
+  const actualSecurityServices = await vi.importActual<typeof SecurityServicesModule>(
+    '@/features/security/public/services/securityServices',
+  )
+  return {
+    useSecurityServices: () => actualSecurityServices.securityServices,
+  }
+})
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -149,7 +153,7 @@ describe('SecurityChecksSection', () => {
     })
 
     it('opens the Hypernative signup flow for a partner-tagged guard nudge', () => {
-      const onHnSignupClick = jest.fn()
+      const onHnSignupClick = vi.fn()
       renderPanel({
         results: {
           ...allClearResults,

@@ -1,17 +1,18 @@
+import type { Mock } from 'vitest'
 import { positionsFixtures } from '@safe-global/test/msw/fixtures'
 import { render, screen } from '@/tests/test-utils'
 import PositionsWidget from '../index'
 
-jest.mock('../../../hooks/usePositions')
-jest.mock('../../../hooks/usePositionsFiatTotal')
-jest.mock('@/hooks/useChains', () => ({
-  ...jest.requireActual('@/hooks/useChains'),
-  useHasFeature: jest.fn(),
+vi.mock('../../../hooks/usePositions')
+vi.mock('../../../hooks/usePositionsFiatTotal')
+vi.mock('@/hooks/useChains', async () => ({
+  ...(await vi.importActual('@/hooks/useChains')),
+  useHasFeature: vi.fn(),
 }))
 
-const mockUsePositions = jest.requireMock('../../../hooks/usePositions').default as jest.Mock
-const mockUsePositionsFiatTotal = jest.requireMock('../../../hooks/usePositionsFiatTotal').default as jest.Mock
-const mockUseHasFeature = jest.requireMock('@/hooks/useChains').useHasFeature as jest.Mock
+const mockUsePositions = (await import('../../../hooks/usePositions')).default as Mock
+const mockUsePositionsFiatTotal = (await import('../../../hooks/usePositionsFiatTotal')).default as Mock
+const mockUseHasFeature = (await import('@/hooks/useChains')).useHasFeature as Mock
 
 const SAFE = 'eth:0x1111111111111111111111111111111111111111'
 const protocols = positionsFixtures.efSafe
@@ -25,7 +26,7 @@ function renderWidget(positions: { data?: typeof protocols; error?: Error; isLoa
 
 describe('PositionsWidget', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUsePositionsFiatTotal.mockReturnValue(1000)
     mockUseHasFeature.mockReturnValue(true)
   })

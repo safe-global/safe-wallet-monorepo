@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { renderHook, waitFor } from '@/tests/test-utils'
 import { useTrackBannerEligibilityOnConnect, activeTrackingSafes } from '../useTrackBannerEligibilityOnConnect'
 import type { BannerVisibilityResult } from '../../public/hooks/useBannerVisibility'
@@ -11,12 +12,12 @@ import type { RootState } from '@/store'
 import type { HnState } from '../../public/store/hnStateSlice'
 
 // Mock analytics
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
-const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
+const mockTrackEvent = trackEvent as MockedFunction<typeof trackEvent>
 
 describe('useTrackBannerEligibilityOnConnect', () => {
   const chainId = '1'
@@ -40,11 +41,11 @@ describe('useTrackBannerEligibilityOnConnect', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     activeTrackingSafes.clear()
     mockTrackEvent.mockReturnValue(undefined)
-    jest.spyOn(useChainIdHook, 'default').mockReturnValue(chainId)
-    jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+    vi.spyOn(useChainIdHook, 'default').mockReturnValue(chainId)
+    vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
       safe: {} as any,
       safeAddress,
       safeLoaded: true,
@@ -98,7 +99,7 @@ describe('useTrackBannerEligibilityOnConnect', () => {
 
   describe('Event does not fire when conditions are not met', () => {
     it('should not track when Safe is loading', () => {
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safe: {} as any,
         safeAddress,
         safeLoaded: false,
@@ -118,7 +119,7 @@ describe('useTrackBannerEligibilityOnConnect', () => {
     })
 
     it('should not track when Safe is not loaded', () => {
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safe: {} as any,
         safeAddress,
         safeLoaded: false,
@@ -162,7 +163,7 @@ describe('useTrackBannerEligibilityOnConnect', () => {
     })
 
     it('should not track when safeAddress is missing', () => {
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safe: {} as any,
         safeAddress: '',
         safeLoaded: true,
@@ -182,7 +183,7 @@ describe('useTrackBannerEligibilityOnConnect', () => {
     })
 
     it('should not track when chainId is missing', () => {
-      jest.spyOn(useChainIdHook, 'default').mockReturnValue('')
+      vi.spyOn(useChainIdHook, 'default').mockReturnValue('')
 
       const initialReduxState: Partial<RootState> = {
         hnState: {},
@@ -352,7 +353,7 @@ describe('useTrackBannerEligibilityOnConnect', () => {
       }
 
       // Switch to different Safe (non-eligible) - create new hook instance with persisted state
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safe: {} as any,
         safeAddress: otherSafeAddress,
         safeLoaded: true,
@@ -374,7 +375,7 @@ describe('useTrackBannerEligibilityOnConnect', () => {
       })
 
       // Return to original Safe with persisted state
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safe: {} as any,
         safeAddress,
         safeLoaded: true,
@@ -412,7 +413,7 @@ describe('useTrackBannerEligibilityOnConnect', () => {
       })
 
       // Switch to different Safe
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safe: {} as any,
         safeAddress: otherSafeAddress,
         safeLoaded: true,
@@ -451,7 +452,7 @@ describe('useTrackBannerEligibilityOnConnect', () => {
       })
 
       // Switch to different chain
-      jest.spyOn(useChainIdHook, 'default').mockReturnValue(otherChainId)
+      vi.spyOn(useChainIdHook, 'default').mockReturnValue(otherChainId)
 
       rerender({ visibilityResult: eligibleVisibilityResult })
 
@@ -484,7 +485,7 @@ describe('useTrackBannerEligibilityOnConnect', () => {
       })
 
       // Switch to different chain with same address
-      jest.spyOn(useChainIdHook, 'default').mockReturnValue(otherChainId)
+      vi.spyOn(useChainIdHook, 'default').mockReturnValue(otherChainId)
 
       rerender({ visibilityResult: eligibleVisibilityResult })
 
@@ -803,7 +804,7 @@ describe('useTrackBannerEligibilityOnConnect', () => {
       }
 
       // Mock Safe as deployed
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safe: { deployed: true } as any,
         safeAddress,
         safeLoaded: true,
@@ -829,7 +830,7 @@ describe('useTrackBannerEligibilityOnConnect', () => {
       }
 
       // Mock Safe as not deployed
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safe: { deployed: false } as any,
         safeAddress,
         safeLoaded: true,
@@ -874,7 +875,7 @@ describe('useTrackBannerEligibilityOnConnect', () => {
 
       // Clear shared state
       activeTrackingSafes.clear()
-      jest.clearAllMocks()
+      vi.clearAllMocks()
 
       // Mount a fresh hook instance with showBanner: true
       renderHook(() => useTrackBannerEligibilityOnConnect(eligibleVisibilityResult, BannerType.Promo), {
@@ -901,7 +902,7 @@ describe('useTrackBannerEligibilityOnConnect', () => {
       }
 
       // All conditions are met except showBanner
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safe: { deployed: false } as any,
         safeAddress,
         safeLoaded: true,
@@ -945,7 +946,7 @@ describe('useTrackBannerEligibilityOnConnect', () => {
       })
 
       // Switch to different Safe
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safe: {} as any,
         safeAddress: otherSafeAddress,
         safeLoaded: true,
@@ -982,7 +983,7 @@ describe('useTrackBannerEligibilityOnConnect', () => {
       })
 
       // Switch to different chain
-      jest.spyOn(useChainIdHook, 'default').mockReturnValue(otherChainId)
+      vi.spyOn(useChainIdHook, 'default').mockReturnValue(otherChainId)
 
       rerender({ visibilityResult: eligibleVisibilityResult })
 
@@ -1017,7 +1018,7 @@ describe('useTrackBannerEligibilityOnConnect', () => {
       )
 
       // Switch to different Safe
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safe: {} as any,
         safeAddress: otherSafeAddress,
         safeLoaded: true,
@@ -1364,7 +1365,7 @@ describe('useTrackBannerEligibilityOnConnect', () => {
         hnState: {},
       }
 
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safe: { deployed: false } as any,
         safeAddress,
         safeLoaded: true,
@@ -1385,7 +1386,7 @@ describe('useTrackBannerEligibilityOnConnect', () => {
       })
 
       // Change safe object reference but keep deployed property the same
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safe: { deployed: false, threshold: 1 } as any, // New object, same deployed value
         safeAddress,
         safeLoaded: true,
@@ -1479,7 +1480,7 @@ describe('useTrackBannerEligibilityOnConnect', () => {
       })
 
       // Switch to different Safe
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safe: {} as any,
         safeAddress: otherSafeAddress,
         safeLoaded: true,

@@ -1,15 +1,16 @@
+import type { MockedFunction } from 'vitest'
 import { update as updateIndexedDb } from 'idb-keyval'
 import type { MessagePayload } from 'firebase/messaging/sw'
 
 import { WebhookType } from '@/service-workers/firebase-messaging/webhook-types'
 import { cacheServiceWorkerPushNotificationTrackingEvent, type NotificationTracking } from './tracking'
 
-jest.mock('idb-keyval', () => ({
-  createStore: jest.fn(() => ({})),
-  update: jest.fn(() => Promise.resolve()),
+vi.mock('idb-keyval', () => ({
+  createStore: vi.fn(() => ({})),
+  update: vi.fn(() => Promise.resolve()),
 }))
 
-const mockUpdate = updateIndexedDb as jest.MockedFunction<typeof updateIndexedDb>
+const mockUpdate = updateIndexedDb as MockedFunction<typeof updateIndexedDb>
 
 type TrackingValue = NotificationTracking[keyof NotificationTracking]
 
@@ -27,7 +28,7 @@ describe('cacheServiceWorkerPushNotificationTrackingEvent', () => {
   } as unknown as MessagePayload['data']
 
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('increments the first shown event to 1', () => {

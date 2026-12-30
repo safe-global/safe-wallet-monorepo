@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { screen, fireEvent, within } from '@testing-library/react'
 import { act, fakerChecksummedAddress, render } from '@/tests/test-utils'
 import '@testing-library/jest-dom'
@@ -7,17 +8,17 @@ import { useRouter } from 'next/router'
 import * as useChains from '@/hooks/useChains'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 
-jest.mock('next/router', () => ({
-  useRouter: jest.fn(),
+vi.mock('next/router', () => ({
+  useRouter: vi.fn(),
 }))
 
 const mockRouter = {
   query: {},
   pathname: '',
-  push: jest.fn(),
+  push: vi.fn(),
 }
 
-const onClose = jest.fn()
+const onClose = vi.fn()
 
 const fromDate = '20/01/2021'
 const toDate = '20/01/2020'
@@ -26,7 +27,7 @@ const errorMsgFormat = 'Invalid address format'
 
 describe('TxFilterForm Component Tests', () => {
   beforeEach(() => {
-    ;(useRouter as jest.Mock).mockReturnValue(mockRouter)
+    ;(useRouter as Mock).mockReturnValue(mockRouter)
   })
 
   const renderComponent = () => render(<TxFilterForm onClose={onClose} />)
@@ -241,7 +242,7 @@ describe('TxFilterForm Component Tests', () => {
     const selectOutgoing = () => fireEvent.click(screen.getByRole('radio', { name: 'Outgoing' }))
     const paidOption = () => screen.getByRole('radio', { name: 'Who was paid' })
     const calledOption = () => screen.getByRole('radio', { name: 'Address called' })
-    const lastPushedQuery = () => mockRouter.push.mock.calls.at(-1)[0].query
+    const lastPushedQuery = () => mockRouter.push.mock.calls.at(-1)?.[0].query
     const typeRecipient = async (recipient = RECIPIENT) => {
       await act(async () => {
         fireEvent.change(screen.getByLabelText('Recipient'), { target: { value: recipient } })
@@ -260,17 +261,17 @@ describe('TxFilterForm Component Tests', () => {
 
     beforeEach(() => {
       mockRouter.push.mockClear()
-      jest
-        .spyOn(useChains, 'useHasFeature')
-        .mockImplementation((feature) => (feature === FEATURES.OUTGOING_TRANSFERS_FILTER ? true : undefined))
+      vi.spyOn(useChains, 'useHasFeature').mockImplementation((feature) =>
+        feature === FEATURES.OUTGOING_TRANSFERS_FILTER ? true : undefined,
+      )
     })
 
     afterEach(() => {
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     it('is not offered when the who was paid search is off', async () => {
-      jest.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
+      vi.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
       renderComponent()
       selectOutgoing()
 
@@ -364,7 +365,7 @@ describe('TxFilterForm Component Tests', () => {
     })
 
     it('keeps address called from a link when the recipient is typed again', async () => {
-      ;(useRouter as jest.Mock).mockReturnValue({ ...mockRouter, query: { type: 'Outgoing', to: RECIPIENT } })
+      ;(useRouter as Mock).mockReturnValue({ ...mockRouter, query: { type: 'Outgoing', to: RECIPIENT } })
       renderComponent()
 
       await typeRecipient('')
@@ -468,7 +469,7 @@ describe('TxFilterForm Component Tests', () => {
     })
 
     it('starts on who was paid when the URL has the transfers flag', () => {
-      ;(useRouter as jest.Mock).mockReturnValue({
+      ;(useRouter as Mock).mockReturnValue({
         ...mockRouter,
         query: { type: 'Outgoing', to: RECIPIENT, transfers: 'true' },
       })
@@ -479,7 +480,7 @@ describe('TxFilterForm Component Tests', () => {
     })
 
     it('starts on address called for a link without the transfers flag', () => {
-      ;(useRouter as jest.Mock).mockReturnValue({ ...mockRouter, query: { type: 'Outgoing', to: RECIPIENT } })
+      ;(useRouter as Mock).mockReturnValue({ ...mockRouter, query: { type: 'Outgoing', to: RECIPIENT } })
 
       renderComponent()
 

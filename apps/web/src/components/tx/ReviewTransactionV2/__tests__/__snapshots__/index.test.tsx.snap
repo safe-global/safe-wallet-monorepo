@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`ReviewTransaction should display a confirmation screen 1`] = `
+exports[`ReviewTransaction > should display a confirmation screen 1`] = `
 <div>
   <div
     class="bg-card text-card-foreground overflow-hidden text-sm has-[>img:first-child]:pt-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl group/card flex flex-col gap-0 py-0 rounded-xl txCardRoot my-4"
@@ -247,7 +247,7 @@ exports[`ReviewTransaction should display a confirmation screen 1`] = `
 </div>
 `;
 
-exports[`ReviewTransaction should display a loading component 1`] = `
+exports[`ReviewTransaction > should display a loading component 1`] = `
 <div>
   <div
     class="bg-card text-card-foreground overflow-hidden text-sm has-[>img:first-child]:pt-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl group/card flex flex-col gap-0 py-0 rounded-xl txCardRoot my-4"
@@ -317,7 +317,7 @@ exports[`ReviewTransaction should display a loading component 1`] = `
 </div>
 `;
 
-exports[`ReviewTransaction should display an error screen 1`] = `
+exports[`ReviewTransaction > should display an error screen 1`] = `
 <div>
   <div
     class="bg-card text-card-foreground overflow-hidden text-sm has-[>img:first-child]:pt-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl group/card flex flex-col gap-0 py-0 rounded-xl txCardRoot my-4"

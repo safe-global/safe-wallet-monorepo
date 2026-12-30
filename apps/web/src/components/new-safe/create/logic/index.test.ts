@@ -24,10 +24,9 @@ import type { SingletonDeploymentV2 } from '@safe-global/safe-deployments'
 import { http, HttpResponse } from 'msw'
 import { server } from '@/tests/server'
 import { GATEWAY_URL } from '@/config/gateway'
-import { fail } from 'assert'
 import type * as SafeDeploymentsModule from '@safe-global/safe-deployments'
 
-const safeDeploymentHandlers = jest.requireActual('@safe-global/safe-deployments/dist/handler') as Pick<
+const safeDeploymentHandlers = (await vi.importActual('@safe-global/safe-deployments/dist/handler')) as Pick<
   typeof SafeDeploymentsModule,
   'getCompatibilityFallbackHandlerDeployments'
 >
@@ -55,19 +54,19 @@ describe('create/logic', () => {
     const mockFallbackHandlerAddress = faker.finance.ethereumAddress()
     const mockSafeContractAddress = faker.finance.ethereumAddress()
 
-    beforeAll(() => {
-      jest.resetAllMocks()
-      jest.spyOn(web3, 'getWeb3ReadOnly').mockImplementation(() => provider)
+    beforeAll(async () => {
+      vi.resetAllMocks()
+      vi.spyOn(web3, 'getWeb3ReadOnly').mockImplementation(() => provider)
 
       // Initialize store for tests that need it (e.g., relaySafeCreation)
-      const { makeStore, setStoreInstance } = require('@/store')
+      const { makeStore, setStoreInstance } = await import('@/store')
       const testStore = makeStore({})
       setStoreInstance(testStore)
     })
 
     beforeEach(() => {
       // No contract mocking needed - tests use mock addresses directly in undeployedSafeProps
-      jest.clearAllMocks()
+      vi.clearAllMocks()
     })
 
     it('returns taskId if create Safe successfully relayed', async () => {
@@ -130,7 +129,7 @@ describe('create/logic', () => {
       // RTK's fetchBaseQuery returns a rejected promise for network errors
       try {
         await relaySafeCreation(mockChainInfo, undeployedSafeProps)
-        fail('Should have thrown an error')
+        assert.fail('Should have thrown an error')
       } catch (error) {
         console.log('error', error)
         // Error should be thrown
@@ -159,7 +158,7 @@ describe('create/logic', () => {
         },
       }
       const estimatedGas = faker.number.bigInt()
-      const estimateGas = jest.fn().mockResolvedValue(estimatedGas)
+      const estimateGas = vi.fn().mockResolvedValue(estimatedGas)
       const provider = { estimateGas } as unknown as JsonRpcProvider
       const from = faker.finance.ethereumAddress()
 
@@ -499,7 +498,7 @@ describe('create/logic', () => {
         defaultAddress: canonical,
       } as unknown as SingletonDeploymentV2
 
-      const spy = jest
+      const spy = vi
         .spyOn(safeDeploymentHandlers, 'getCompatibilityFallbackHandlerDeployments')
         .mockReturnValueOnce(mockDeployment)
 
@@ -541,10 +540,10 @@ describe('create/logic', () => {
         defaultAddress: canonical,
       } as unknown as SingletonDeploymentV2
 
-      const spy = jest
+      const spy = vi
         .spyOn(safeDeploymentHandlers, 'getCompatibilityFallbackHandlerDeployments')
         .mockReturnValueOnce(mockDeployment)
-      const warnSpy = jest.spyOn(console, 'warn').mockImplementation()
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
       const result = createNewUndeployedSafeWithoutSalt('1.4.1', safeSetup, chain)
 

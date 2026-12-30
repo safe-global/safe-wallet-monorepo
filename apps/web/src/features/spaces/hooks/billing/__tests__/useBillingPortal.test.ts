@@ -2,21 +2,21 @@ import { renderHook, act } from '@testing-library/react'
 import { navigateTo } from '@/utils/navigation'
 import { useBillingPortal } from '../useBillingPortal'
 
-const mockTrigger = jest.fn()
-const mockBillingSpaceId = jest.fn<string | null, []>()
+const mockTrigger = vi.fn()
+const mockBillingSpaceId = vi.fn<(...args: []) => string | null>()
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/billing', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/billing'),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/billing', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/billing')),
   useLazyBillingGetSessionUrlV1Query: () => [mockTrigger, { isFetching: false, isError: false }],
 }))
-jest.mock('@/utils/navigation')
-jest.mock('../useBillingSpaceId', () => ({ useBillingSpaceId: () => mockBillingSpaceId() }))
+vi.mock('@/utils/navigation')
+vi.mock('../useBillingSpaceId', () => ({ useBillingSpaceId: () => mockBillingSpaceId() }))
 
 const SPACE_ID = '11111111-1111-1111-1111-111111111111'
 
 describe('useBillingPortal', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('requests the portal URL with the Plans return URL and redirects to it', async () => {

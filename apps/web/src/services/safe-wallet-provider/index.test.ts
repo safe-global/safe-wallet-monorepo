@@ -25,12 +25,12 @@ const signature = `0x${'33'.repeat(65)}`
 
 describe('SafeWalletProvider', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   describe('wallet_switchEthereumChain', () => {
     it('should call the switchChain method when the method is wallet_switchEthereumChain', async () => {
-      const switchChain = jest.fn()
+      const switchChain = vi.fn()
       const sdk = {
         switchChain,
       }
@@ -47,7 +47,7 @@ describe('SafeWalletProvider', () => {
 
     it('should throw an error when the chain is not supported', async () => {
       const sdk = {
-        switchChain: jest.fn().mockRejectedValue(new Error('Unsupported chain')),
+        switchChain: vi.fn().mockRejectedValue(new Error('Unsupported chain')),
       }
       const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
@@ -69,7 +69,7 @@ describe('SafeWalletProvider', () => {
 
     it('should surface user rejections when the chain switch is cancelled', async () => {
       const sdk = {
-        switchChain: jest
+        switchChain: vi
           .fn()
           .mockRejectedValue({ code: RpcErrorCode.USER_REJECTED, message: 'User rejected chain switch' }),
       }
@@ -126,7 +126,7 @@ describe('SafeWalletProvider', () => {
   describe('personal_sign', () => {
     it('should throw an error when the address is invalid', async () => {
       const sdk = {
-        signMessage: jest.fn().mockResolvedValue({ signature: '0x123' }),
+        signMessage: vi.fn().mockResolvedValue({ signature: '0x123' }),
       }
 
       const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
@@ -145,7 +145,7 @@ describe('SafeWalletProvider', () => {
 
     it('should throw an error when the message hash is invalid', async () => {
       const sdk = {
-        signMessage: jest.fn().mockResolvedValue({ signature: '0x123' }),
+        signMessage: vi.fn().mockResolvedValue({ signature: '0x123' }),
       }
       const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
@@ -163,7 +163,7 @@ describe('SafeWalletProvider', () => {
 
     it('should return an empty string when the signature is undefined', async () => {
       const sdk = {
-        signMessage: jest.fn().mockResolvedValue({}),
+        signMessage: vi.fn().mockResolvedValue({}),
       }
       const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
@@ -184,7 +184,7 @@ describe('SafeWalletProvider', () => {
   describe('eth_sign', () => {
     it('should return the signature when the method is eth_sign', async () => {
       const sdk = {
-        signMessage: jest.fn().mockResolvedValue({ signature: '0x123' }),
+        signMessage: vi.fn().mockResolvedValue({ signature: '0x123' }),
       }
       const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
@@ -203,7 +203,7 @@ describe('SafeWalletProvider', () => {
 
     it('should throw an error when the address is invalid', async () => {
       const sdk = {
-        signMessage: jest.fn().mockResolvedValue({ signature: '0x123' }),
+        signMessage: vi.fn().mockResolvedValue({ signature: '0x123' }),
       }
 
       const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
@@ -222,7 +222,7 @@ describe('SafeWalletProvider', () => {
 
     it('should throw an error when the message hash is invalid', async () => {
       const sdk = {
-        signMessage: jest.fn().mockResolvedValue({ signature: '0x123' }),
+        signMessage: vi.fn().mockResolvedValue({ signature: '0x123' }),
       }
 
       const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
@@ -241,7 +241,7 @@ describe('SafeWalletProvider', () => {
 
     it('should return an empty string when the signature is undefined', async () => {
       const sdk = {
-        signMessage: jest.fn().mockResolvedValue({}),
+        signMessage: vi.fn().mockResolvedValue({}),
       }
       const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
@@ -262,7 +262,7 @@ describe('SafeWalletProvider', () => {
     describe(method, () => {
       it(`should return the signature when the method is ${method}`, async () => {
         const sdk = {
-          signTypedMessage: jest.fn().mockResolvedValue({ signature: '0x123' }),
+          signTypedMessage: vi.fn().mockResolvedValue({ signature: '0x123' }),
         }
         const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
@@ -296,7 +296,7 @@ describe('SafeWalletProvider', () => {
 
       it('should throw an error when the address is invalid', async () => {
         const sdk = {
-          signTypedMessage: jest.fn().mockResolvedValue({ signature: '0x123' }),
+          signTypedMessage: vi.fn().mockResolvedValue({ signature: '0x123' }),
         }
         const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
@@ -314,7 +314,7 @@ describe('SafeWalletProvider', () => {
 
       it('should return an empty string when the signature is undefined', async () => {
         const sdk = {
-          signTypedMessage: jest.fn().mockResolvedValue({}),
+          signTypedMessage: vi.fn().mockResolvedValue({}),
         }
         const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
@@ -351,7 +351,7 @@ describe('SafeWalletProvider', () => {
   describe('eth_sendTransaction', () => {
     it('should return the transaction safeTxHash when the method is eth_sendTransaction', async () => {
       const sdk = {
-        send: jest.fn().mockResolvedValue({ safeTxHash: '0x456' }),
+        send: vi.fn().mockResolvedValue({ safeTxHash: '0x456' }),
       }
       const toAddress = faker.finance.ethereumAddress()
       const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
@@ -382,7 +382,7 @@ describe('SafeWalletProvider', () => {
 
     it('should throw an error when the transaction is not signed by the safe', async () => {
       const sdk = {
-        send: jest.fn().mockRejectedValue(new Error('User rejected the transaction')),
+        send: vi.fn().mockRejectedValue(new Error('User rejected the transaction')),
       }
       const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
@@ -404,7 +404,7 @@ describe('SafeWalletProvider', () => {
 
     it('should format the gas when it is passed as a hex-encoded string', async () => {
       const sdk = {
-        send: jest.fn().mockResolvedValue({ safeTxHash: '0x456' }),
+        send: vi.fn().mockResolvedValue({ safeTxHash: '0x456' }),
       }
       const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
@@ -440,8 +440,8 @@ describe('SafeWalletProvider', () => {
   describe('eth_getTransactionByHash', () => {
     it('should return the transaction when the method is eth_getTransactionByHash', async () => {
       const sdk = {
-        getBySafeTxHash: jest.fn().mockResolvedValue({ txHash: onChainTxHash }),
-        proxy: jest.fn().mockResolvedValue({ hash: '0x999' }),
+        getBySafeTxHash: vi.fn().mockResolvedValue({ txHash: onChainTxHash }),
+        proxy: vi.fn().mockResolvedValue({ hash: '0x999' }),
       }
       const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
@@ -461,8 +461,8 @@ describe('SafeWalletProvider', () => {
 
     it('should proxy the hash as given when it is unknown to the Safe', async () => {
       const sdk = {
-        getBySafeTxHash: jest.fn().mockRejectedValue(new Error('Not found')),
-        proxy: jest.fn().mockResolvedValue({ hash: '0x999' }),
+        getBySafeTxHash: vi.fn().mockRejectedValue(new Error('Not found')),
+        proxy: vi.fn().mockResolvedValue({ hash: '0x999' }),
       }
       const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
@@ -477,8 +477,8 @@ describe('SafeWalletProvider', () => {
 
     it('should reject a hash that is not 32 bytes without calling the RPC', async () => {
       const sdk = {
-        getBySafeTxHash: jest.fn(),
-        proxy: jest.fn(),
+        getBySafeTxHash: vi.fn(),
+        proxy: vi.fn(),
       }
       const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
@@ -498,9 +498,9 @@ describe('SafeWalletProvider', () => {
 
     it('should send a transaction and return the transaction when it is in the submitted transactions', async () => {
       const sdk = {
-        send: jest.fn().mockResolvedValue({ safeTxHash }),
-        getBySafeTxHash: jest.fn().mockResolvedValue({ txHash: null }),
-        proxy: jest.fn().mockResolvedValue({ hash: '0x999' }),
+        send: vi.fn().mockResolvedValue({ safeTxHash }),
+        getBySafeTxHash: vi.fn().mockResolvedValue({ txHash: null }),
+        proxy: vi.fn().mockResolvedValue({ hash: '0x999' }),
       }
       const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
@@ -545,8 +545,8 @@ describe('SafeWalletProvider', () => {
   describe('eth_getTransactionReceipt', () => {
     it('should return the transaction receipt when the method is eth_getTransactionReceipt', async () => {
       const sdk = {
-        getBySafeTxHash: jest.fn().mockResolvedValue({ txHash: onChainTxHash }),
-        proxy: jest.fn().mockResolvedValue({ hash: '0x999' }),
+        getBySafeTxHash: vi.fn().mockResolvedValue({ txHash: onChainTxHash }),
+        proxy: vi.fn().mockResolvedValue({ hash: '0x999' }),
       }
       const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
@@ -566,8 +566,8 @@ describe('SafeWalletProvider', () => {
 
     it('should return null when the Safe transaction is not on-chain yet', async () => {
       const sdk = {
-        getBySafeTxHash: jest.fn().mockResolvedValue({ txHash: null }),
-        proxy: jest.fn(),
+        getBySafeTxHash: vi.fn().mockResolvedValue({ txHash: null }),
+        proxy: vi.fn(),
       }
       const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
@@ -587,8 +587,8 @@ describe('SafeWalletProvider', () => {
 
     it('should proxy the hash as given when it is unknown to the Safe', async () => {
       const sdk = {
-        getBySafeTxHash: jest.fn().mockRejectedValue(new Error('Not found')),
-        proxy: jest.fn().mockResolvedValue({ hash: '0x999' }),
+        getBySafeTxHash: vi.fn().mockRejectedValue(new Error('Not found')),
+        proxy: vi.fn().mockResolvedValue({ hash: '0x999' }),
       }
       const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
@@ -603,8 +603,8 @@ describe('SafeWalletProvider', () => {
 
     it('should reject a signature passed as a hash without calling the RPC', async () => {
       const sdk = {
-        getBySafeTxHash: jest.fn(),
-        proxy: jest.fn(),
+        getBySafeTxHash: vi.fn(),
+        proxy: vi.fn(),
       }
       const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
@@ -625,8 +625,8 @@ describe('SafeWalletProvider', () => {
 
     it('should reject a missing hash without calling the RPC', async () => {
       const sdk = {
-        getBySafeTxHash: jest.fn(),
-        proxy: jest.fn(),
+        getBySafeTxHash: vi.fn(),
+        proxy: vi.fn(),
       }
       const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
@@ -648,7 +648,7 @@ describe('SafeWalletProvider', () => {
   describe('proxy', () => {
     it('should default to using the proxy if the method is not supported by the provider', async () => {
       const sdk = {
-        proxy: jest.fn(),
+        proxy: vi.fn(),
       }
       const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
@@ -662,7 +662,7 @@ describe('SafeWalletProvider', () => {
     describe('wallet_sendCalls', () => {
       it('should send a bundle', async () => {
         const sdk = {
-          send: jest.fn(),
+          send: vi.fn(),
         }
         const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
@@ -698,8 +698,8 @@ describe('SafeWalletProvider', () => {
       it('test contract deployment calls and calls without data / value', async () => {
         const fakeCreateCallLib = faker.finance.ethereumAddress()
         const sdk = {
-          send: jest.fn(),
-          getCreateCallTransaction: jest.fn().mockImplementation((data: string) => {
+          send: vi.fn(),
+          getCreateCallTransaction: vi.fn().mockImplementation((data: string) => {
             return {
               to: fakeCreateCallLib,
               data,
@@ -768,7 +768,7 @@ describe('SafeWalletProvider', () => {
 
     describe('wallet_getCallsStatus', () => {
       it('should throw without a lookup if the id is not a safeTxHash', async () => {
-        const sdk: Partial<WalletSDK> = { getBySafeTxHash: jest.fn() }
+        const sdk: Partial<WalletSDK> = { getBySafeTxHash: vi.fn() }
         const safeWalletProvider = new SafeWalletProvider(safe, sdk as WalletSDK)
 
         const response = await safeWalletProvider.request(
@@ -790,7 +790,7 @@ describe('SafeWalletProvider', () => {
           gasUsed: numberToHex(Number(faker.string.hexadecimal())) as unknown as bigint,
         }
         const sdk = {
-          getBySafeTxHash: jest.fn().mockResolvedValue({
+          getBySafeTxHash: vi.fn().mockResolvedValue({
             txStatus: 'SUCCESS',
             txHash: '0x123',
             txData: {
@@ -799,7 +799,7 @@ describe('SafeWalletProvider', () => {
               },
             },
           }),
-          proxy: jest.fn().mockImplementation((method) => {
+          proxy: vi.fn().mockImplementation((method) => {
             if (method === 'eth_getTransactionReceipt') {
               return Promise.resolve(receipt)
             }
@@ -845,7 +845,7 @@ describe('SafeWalletProvider', () => {
           gasUsed: faker.number.bigInt(),
         }
         const sdk = {
-          getBySafeTxHash: jest.fn().mockResolvedValue({
+          getBySafeTxHash: vi.fn().mockResolvedValue({
             txStatus: 'SUCCESS',
             txHash: '0x123',
             txData: {
@@ -854,7 +854,7 @@ describe('SafeWalletProvider', () => {
               },
             },
           }),
-          proxy: jest.fn().mockImplementation((method) => {
+          proxy: vi.fn().mockImplementation((method) => {
             if (method === 'eth_getTransactionReceipt') {
               return Promise.resolve(receipt)
             }
@@ -894,7 +894,7 @@ describe('SafeWalletProvider', () => {
 
       it('should return a pending status w/o txHash', async () => {
         const sdk = {
-          getBySafeTxHash: jest.fn().mockResolvedValue({
+          getBySafeTxHash: vi.fn().mockResolvedValue({
             txStatus: 'AWAITING_EXECUTION',
             txData: {
               dataDecoded: {
@@ -902,7 +902,7 @@ describe('SafeWalletProvider', () => {
               },
             },
           }),
-          proxy: jest.fn(),
+          proxy: vi.fn(),
         }
         const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
@@ -927,7 +927,7 @@ describe('SafeWalletProvider', () => {
 
       it('should return a pending status w/o receipt', async () => {
         const sdk = {
-          getBySafeTxHash: jest.fn().mockResolvedValue({
+          getBySafeTxHash: vi.fn().mockResolvedValue({
             txStatus: 'AWAITING_EXECUTION',
             txHash: '0x123',
             txData: {
@@ -936,7 +936,7 @@ describe('SafeWalletProvider', () => {
               },
             },
           }),
-          proxy: jest.fn().mockImplementation((method) => {
+          proxy: vi.fn().mockImplementation((method) => {
             if (method === 'eth_getTransactionReceipt') {
               return Promise.resolve(null)
             }
@@ -968,7 +968,7 @@ describe('SafeWalletProvider', () => {
     describe('wallet_showCallsStatus', () => {
       it('should return the bundle status', async () => {
         const sdk = {
-          showTxStatus: jest.fn(),
+          showTxStatus: vi.fn(),
         }
         const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
@@ -983,7 +983,7 @@ describe('SafeWalletProvider', () => {
     describe('wallet_getCapabilities', () => {
       it('should return atomic batch for the current chain', async () => {
         const sdk = {
-          showTxStatus: jest.fn(),
+          showTxStatus: vi.fn(),
         }
         const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 
@@ -1009,7 +1009,7 @@ describe('SafeWalletProvider', () => {
 
       it('should return an empty object if the safe address does not match', async () => {
         const sdk = {
-          showTxStatus: jest.fn(),
+          showTxStatus: vi.fn(),
         }
         const safeWalletProvider = new SafeWalletProvider(safe, sdk as any)
 

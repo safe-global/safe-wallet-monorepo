@@ -23,7 +23,7 @@ describe('formatRecoveryTime', () => {
 
   it('shows a cooldown past the Date range as an offset from creation', () => {
     const validFrom = CREATED_AT_MS + COOLDOWN_SECONDS * BigInt(1000)
-    const formatDate = jest.fn()
+    const formatDate = vi.fn()
 
     expect(formatRecoveryTime(validFrom, CREATED_AT_MS, formatDate)).toBe('1000000000 days after creation')
     expect(formatDate).not.toHaveBeenCalled()

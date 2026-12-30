@@ -303,7 +303,7 @@ describe('TokenAmountInput', () => {
     })
 
     it('stops re-validating the form once the amount is typed while no token is picked', async () => {
-      const validateRecipient = jest.fn(async () => undefined)
+      const validateRecipient = vi.fn(async () => undefined)
       const { user } = renderOnFakeClock(
         <TokenSwitchTestWrapper balances={[]} defaultTokenAddress="" validateRecipient={validateRecipient} />,
       )
@@ -355,7 +355,7 @@ describe('TokenAmountInput', () => {
 
   describe('Submitted values', () => {
     it('keeps the picked token address in the submitted payload', async () => {
-      const onSubmit = jest.fn()
+      const onSubmit = vi.fn()
       render(<SubmitTestWrapper defaultTokenAddress={ZERO_ADDRESS} onSubmit={onSubmit} />)
 
       await userEvent.click(within(screen.getByTestId('token-selector')).getByRole('combobox'))
@@ -369,7 +369,7 @@ describe('TokenAmountInput', () => {
     })
 
     it('offers the native token in the selector and submits it once picked', async () => {
-      const onSubmit = jest.fn()
+      const onSubmit = vi.fn()
       render(<SubmitTestWrapper defaultTokenAddress={USDC_ADDRESS} onSubmit={onSubmit} />)
 
       await userEvent.click(within(screen.getByTestId('token-selector')).getByRole('combobox'))

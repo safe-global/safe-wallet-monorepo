@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { act, renderHook } from '@/tests/test-utils'
 import { faker } from '@faker-js/faker'
 import type { OnboardAPI } from '@web3-onboard/core'
@@ -25,31 +26,24 @@ import { useGrantProposer } from '../useGrantProposer'
 import * as addOrRequestContactModule from '../../../../../hooks/useAddOrRequestWorkspaceContact'
 import { useIsAdmin } from '../../../../../public/hooks/useSpaceMembers'
 
-jest.mock('../../../../../public/hooks/useSpaceMembers', () => ({
-  ...jest.requireActual('../../../../../public/hooks/useSpaceMembers'),
-  useIsAdmin: jest.fn(() => true),
+vi.mock('../../../../../public/hooks/useSpaceMembers', async () => ({
+  ...(await vi.importActual('../../../../../public/hooks/useSpaceMembers')),
+  useIsAdmin: vi.fn(() => true),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/delegates', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/delegates'),
-  useDelegatesPostDelegateV1Mutation: jest.fn(),
-  useDelegatesPostDelegateV2Mutation: jest.fn(),
-  useDelegatesPostDelegateV3Mutation: jest.fn(),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/delegates', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/delegates')),
+  useDelegatesPostDelegateV1Mutation: vi.fn(),
+  useDelegatesPostDelegateV2Mutation: vi.fn(),
+  useDelegatesPostDelegateV3Mutation: vi.fn(),
 }))
 
 const { useDelegatesPostDelegateV1Mutation, useDelegatesPostDelegateV2Mutation, useDelegatesPostDelegateV3Mutation } =
-  jest.requireMock<
-    Record<
-      | 'useDelegatesPostDelegateV1Mutation'
-      | 'useDelegatesPostDelegateV2Mutation'
-      | 'useDelegatesPostDelegateV3Mutation',
-      jest.Mock
-    >
-  >('@safe-global/store/gateway/AUTO_GENERATED/delegates')
+  await import('@safe-global/store/gateway/AUTO_GENERATED/delegates')
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
 const CHAIN_ID = faker.string.numeric()
@@ -59,8 +53,8 @@ const signer = {} as JsonRpcSigner
 const provider = {} as JsonRpcProvider
 
 const mutation = () => {
-  const trigger = jest.fn().mockReturnValue({ unwrap: () => Promise.resolve({}) })
-  return { trigger, tuple: [trigger, { isLoading: false, reset: jest.fn() }] }
+  const trigger = vi.fn().mockReturnValue({ unwrap: () => Promise.resolve({}) })
+  return { trigger, tuple: [trigger, { isLoading: false, reset: vi.fn() }] }
 }
 
 const wallet = (label: string) => connectedWalletBuilder().with({ label, chainId: CHAIN_ID }).build()
@@ -70,8 +64,8 @@ const onboard = {} as OnboardAPI
 // Mirrors `assertWalletChain`: the wallet the flow signs with is the one it returns, post-switch.
 const connect = (label: string) => {
   const connected = wallet(label)
-  jest.spyOn(useWalletModule, 'default').mockReturnValue(connected)
-  jest.spyOn(sdk, 'assertWalletChain').mockResolvedValue(connected)
+  vi.spyOn(useWalletModule, 'default').mockReturnValue(connected)
+  vi.spyOn(sdk, 'assertWalletChain').mockResolvedValue(connected)
   return connected
 }
 
@@ -86,34 +80,34 @@ describe.each([
   let addV1: ReturnType<typeof mutation>
   let addDelegate: ReturnType<typeof mutation>
   let otherAddDelegate: ReturnType<typeof mutation>
-  let addOrRequestContact: jest.Mock
+  let addOrRequestContact: Mock
 
   beforeEach(() => {
     localStorage.clear()
-    jest.mocked(trackEvent).mockClear()
+    vi.mocked(trackEvent).mockClear()
     addV1 = mutation()
     const addV2 = mutation()
     const addV3 = mutation()
     addDelegate = isQueueService ? addV3 : addV2
     otherAddDelegate = isQueueService ? addV2 : addV3
-    addOrRequestContact = jest.fn().mockResolvedValue(undefined)
-    jest.spyOn(addOrRequestContactModule, 'useAddOrRequestWorkspaceContact').mockReturnValue(addOrRequestContact)
-    useDelegatesPostDelegateV1Mutation.mockReturnValue(addV1.tuple)
-    useDelegatesPostDelegateV2Mutation.mockReturnValue(addV2.tuple)
-    useDelegatesPostDelegateV3Mutation.mockReturnValue(addV3.tuple)
-    jest.spyOn(useChainIdModule, 'default').mockReturnValue(CHAIN_ID)
-    jest.spyOn(useChainsModule, 'useChain').mockReturnValue(chain)
-    jest.spyOn(useSafeAddressModule, 'default').mockReturnValue(SAFE)
-    jest.spyOn(useOnboardModule, 'default').mockReturnValue(onboard)
+    addOrRequestContact = vi.fn().mockResolvedValue(undefined)
+    vi.spyOn(addOrRequestContactModule, 'useAddOrRequestWorkspaceContact').mockReturnValue(addOrRequestContact)
+    ;(useDelegatesPostDelegateV1Mutation as Mock).mockReturnValue(addV1.tuple)
+    ;(useDelegatesPostDelegateV2Mutation as Mock).mockReturnValue(addV2.tuple)
+    ;(useDelegatesPostDelegateV3Mutation as Mock).mockReturnValue(addV3.tuple)
+    vi.spyOn(useChainIdModule, 'default').mockReturnValue(CHAIN_ID)
+    vi.spyOn(useChainsModule, 'useChain').mockReturnValue(chain)
+    vi.spyOn(useSafeAddressModule, 'default').mockReturnValue(SAFE)
+    vi.spyOn(useOnboardModule, 'default').mockReturnValue(onboard)
     connect('MetaMask')
-    jest.spyOn(web3ReadOnlyModule, 'useWeb3ReadOnly').mockReturnValue(provider)
-    jest.spyOn(sdk, 'getAssertedChainSigner').mockResolvedValue(signer)
-    jest.spyOn(proposerUtils, 'addressIsNotSmartContract').mockReturnValue(async () => undefined)
-    jest.spyOn(proposerUtils, 'signProposerDelegation').mockResolvedValue('0xsigned')
+    vi.spyOn(web3ReadOnlyModule, 'useWeb3ReadOnly').mockReturnValue(provider)
+    vi.spyOn(sdk, 'getAssertedChainSigner').mockResolvedValue(signer)
+    vi.spyOn(proposerUtils, 'addressIsNotSmartContract').mockReturnValue(async () => undefined)
+    vi.spyOn(proposerUtils, 'signProposerDelegation').mockResolvedValue('0xsigned')
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   const submit = async (values = { proposer: PROPOSER, name: 'Nicole' }, addressBook = {}, safeLabel?: string) => {
@@ -131,7 +125,7 @@ describe.each([
     const { ok } = await submit()
 
     expect(ok).toBe(true)
-    expect(jest.mocked(useChainsModule.useChain)).toHaveBeenCalledWith(CHAIN_ID)
+    expect(vi.mocked(useChainsModule.useChain)).toHaveBeenCalledWith(CHAIN_ID)
     expect(proposerUtils.signProposerDelegation).toHaveBeenCalledWith({
       chain,
       wallet: connected,
@@ -225,8 +219,10 @@ describe.each([
   })
 
   describe('for a member', () => {
-    beforeEach(() => jest.mocked(useIsAdmin).mockReturnValue(false))
-    afterEach(() => jest.mocked(useIsAdmin).mockReturnValue(true))
+    beforeEach(() => {
+      vi.mocked(useIsAdmin).mockReturnValue(false)
+    })
+    afterEach(() => vi.mocked(useIsAdmin).mockReturnValue(true))
 
     it('keeps the sanitised name of a new contact in the local address book and requests it', async () => {
       await submit({ proposer: PROPOSER, name: '  Nicole  ' })
@@ -253,13 +249,13 @@ describe.each([
     await submit()
 
     expect(sdk.assertWalletChain).toHaveBeenCalledWith(onboard, CHAIN_ID)
-    const switchOrder = jest.mocked(sdk.assertWalletChain).mock.invocationCallOrder[0]
-    expect(jest.mocked(proposerUtils.signProposerDelegation).mock.invocationCallOrder[0]).toBeGreaterThan(switchOrder)
+    const switchOrder = vi.mocked(sdk.assertWalletChain).mock.invocationCallOrder[0]
+    expect(vi.mocked(proposerUtils.signProposerDelegation).mock.invocationCallOrder[0]).toBeGreaterThan(switchOrder)
   })
 
   it('signs as the wallet returned by the chain switch, not the pre-switch one', async () => {
     const switched = wallet('MetaMask')
-    jest.spyOn(sdk, 'assertWalletChain').mockResolvedValue(switched)
+    vi.spyOn(sdk, 'assertWalletChain').mockResolvedValue(switched)
 
     await submit()
 
@@ -267,7 +263,7 @@ describe.each([
   })
 
   it('surfaces a refused chain switch without signing or posting', async () => {
-    jest.spyOn(sdk, 'assertWalletChain').mockRejectedValue(new Error('Wallet connected to wrong chain.'))
+    vi.spyOn(sdk, 'assertWalletChain').mockRejectedValue(new Error('Wallet connected to wrong chain.'))
 
     const { ok, result } = await submit()
 
@@ -297,7 +293,7 @@ describe.each([
   })
 
   it('blocks a smart-contract proposer before asking for a signature', async () => {
-    jest.spyOn(proposerUtils, 'addressIsNotSmartContract').mockReturnValue(async () => SMART_CONTRACT_PROPOSER_ERROR)
+    vi.spyOn(proposerUtils, 'addressIsNotSmartContract').mockReturnValue(async () => SMART_CONTRACT_PROPOSER_ERROR)
 
     const { ok, result } = await submit()
 
@@ -309,7 +305,7 @@ describe.each([
   })
 
   it('surfaces a rejected signature as an error without posting or saving the name', async () => {
-    jest.spyOn(proposerUtils, 'signProposerDelegation').mockRejectedValue(new Error('User rejected'))
+    vi.spyOn(proposerUtils, 'signProposerDelegation').mockRejectedValue(new Error('User rejected'))
 
     const { ok, result } = await submit()
 
@@ -331,7 +327,7 @@ describe.each([
   })
 
   it('does nothing without a connected wallet', async () => {
-    jest.spyOn(useWalletModule, 'default').mockReturnValue(null)
+    vi.spyOn(useWalletModule, 'default').mockReturnValue(null)
 
     const { ok } = await submit()
 
@@ -341,7 +337,7 @@ describe.each([
   })
 
   it('does nothing while the chain config is not loaded', async () => {
-    jest.spyOn(useChainsModule, 'useChain').mockReturnValue(undefined)
+    vi.spyOn(useChainsModule, 'useChain').mockReturnValue(undefined)
 
     const { ok } = await submit()
 

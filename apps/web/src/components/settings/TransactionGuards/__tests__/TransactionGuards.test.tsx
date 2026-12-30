@@ -5,8 +5,7 @@ import { zeroPadValue } from 'ethers'
 import TransactionGuards from '..'
 import type { ReactNode } from 'react'
 
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWallet', () => ({
   default: ({ children }: { children: (isOk: boolean) => ReactNode }) => children(true),
 }))
 
@@ -17,7 +16,7 @@ describe('TransactionGuards', () => {
   const extendedSafeInfo = extendedSafeInfoBuilder().build()
 
   it('should render placeholder label without an tx guard', async () => {
-    jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+    vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
       safe: extendedSafeInfo,
       safeAddress: '0x123',
       safeError: undefined,
@@ -30,7 +29,7 @@ describe('TransactionGuards', () => {
   })
 
   it('should render null if safe is loading', async () => {
-    jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+    vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
       safe: extendedSafeInfo,
       safeAddress: '',
       safeError: undefined,
@@ -43,7 +42,7 @@ describe('TransactionGuards', () => {
   })
 
   it('should render null if safe version < 1.3.0', async () => {
-    jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+    vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
       safe: {
         ...extendedSafeInfo,
         guard: null,
@@ -61,7 +60,7 @@ describe('TransactionGuards', () => {
   })
 
   it('should render tx guard address if defined', async () => {
-    jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+    vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
       safe: {
         ...extendedSafeInfo,
         guard: {

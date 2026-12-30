@@ -3,7 +3,7 @@ import SafeProPlanSwitchedModal from '../index'
 
 describe('SafeProPlanSwitchedModal', () => {
   it('names the plan, says when the trial ends and what follows, and closes from the CTA', () => {
-    const onOpenChange = jest.fn()
+    const onOpenChange = vi.fn()
     render(
       <SafeProPlanSwitchedModal
         open
@@ -27,7 +27,7 @@ describe('SafeProPlanSwitchedModal', () => {
 
   it('leaves the date out when the trial end is unknown', () => {
     render(
-      <SafeProPlanSwitchedModal open onOpenChange={jest.fn()} planName="Starter" trialEndsAt={null} price="€189/mo" />,
+      <SafeProPlanSwitchedModal open onOpenChange={vi.fn()} planName="Starter" trialEndsAt={null} price="€189/mo" />,
     )
 
     expect(screen.getByText("Your free access continues. After that, you'll pay €189/mo.")).toBeInTheDocument()

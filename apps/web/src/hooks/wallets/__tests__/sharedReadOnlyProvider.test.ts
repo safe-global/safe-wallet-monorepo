@@ -1,13 +1,14 @@
+import type { MockedFunction } from 'vitest'
 import type { JsonRpcProvider } from 'ethers'
 import { chainBuilder } from '@/tests/builders/chains'
 import { createWeb3ReadOnly } from '@/hooks/wallets/web3'
 import { _clearSharedReadOnlyProviders, getSharedReadOnlyProvider } from '../sharedReadOnlyProvider'
 
-jest.mock('@/hooks/wallets/web3', () => ({
-  createWeb3ReadOnly: jest.fn(),
+vi.mock('@/hooks/wallets/web3', () => ({
+  createWeb3ReadOnly: vi.fn(),
 }))
 
-const mockCreate = createWeb3ReadOnly as jest.MockedFunction<typeof createWeb3ReadOnly>
+const mockCreate = createWeb3ReadOnly as MockedFunction<typeof createWeb3ReadOnly>
 const chain = chainBuilder().with({ chainId: '11155111' }).build()
 const fakeProvider = () => ({}) as JsonRpcProvider
 

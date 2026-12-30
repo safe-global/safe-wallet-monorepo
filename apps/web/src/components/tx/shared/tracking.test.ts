@@ -1,15 +1,16 @@
+import type { Mock } from 'vitest'
 import { getGasPaymentSource, trackTxEvents } from './tracking'
 import { trackEvent } from '@/services/analytics'
 import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import { TX_EVENTS, TX_TYPES } from '@/services/analytics/events/transactions'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
-const mockTrackEvent = trackEvent as jest.Mock
+const mockTrackEvent = trackEvent as Mock
 
 // Note: The "Execute" button in the queue (ExecuteTxButton) only tracks to GA via gtmTrack().
 // Mixpanel events are sent here:

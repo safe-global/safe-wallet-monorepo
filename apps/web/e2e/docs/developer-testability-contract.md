@@ -33,7 +33,7 @@ Feature flags come from the chain config that CGW serves (`useHasFeature`).
 - Every flag declared in [`apps/web/config/remote-config.json`](../../config/remote-config.json) must be under `on` or under `off` in [`test-chain-features.json`](../environment/infra/scripts/cfg_management/test-chain-features.json); `config/remote-config.test.ts` fails otherwise. A flag that a Playwright spec needs goes under `on`.
 - List the flag in `flags` of each spec that covers its feature in [`playwright-specs.mjs`](../environment/playwright-specs.mjs).
 - A flag with `"enabled": true` needs such a spec, or a reason in [`released-without-e2e.json`](../environment/released-without-e2e.json).
-- Test the state with the flag off in Jest, with `useHasFeature` mocked.
+- Test the state with the flag off in Vitest, with `useHasFeature` mocked.
 
 ## 7. Setup Through the SDK and the Local APIs
 

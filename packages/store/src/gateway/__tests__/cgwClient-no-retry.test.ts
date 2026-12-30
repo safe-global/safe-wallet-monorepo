@@ -1,6 +1,13 @@
 import type { BaseQueryApi } from '@reduxjs/toolkit/query/react'
 import * as cgwClient from '../cgwClient'
 
+const mockRawBaseQuery = vi.hoisted(() => vi.fn())
+
+vi.mock('@reduxjs/toolkit/query/react', async () => ({
+  ...(await vi.importActual('@reduxjs/toolkit/query/react')),
+  fetchBaseQuery: () => mockRawBaseQuery,
+}))
+
 /**
  * Pins that `dynamicBaseQuery` itself issues each request exactly once: it does
  * not retry internally unless a platform `setRecoverErrorHook` asks for it
@@ -22,19 +29,17 @@ import * as cgwClient from '../cgwClient'
  */
 describe('cgwClient request attempts', () => {
   const api: BaseQueryApi = {
-    dispatch: jest.fn(),
-    getState: jest.fn(),
-    abort: jest.fn(),
+    dispatch: vi.fn(),
+    getState: vi.fn(),
+    abort: vi.fn(),
     signal: new AbortController().signal,
     extra: {},
     endpoint: 'testEndpoint',
     type: 'query',
   }
 
-  const mockRawBaseQuery = jest.spyOn(cgwClient, 'rawBaseQuery')
-
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     cgwClient.setBaseUrl('http://example.com')
   })
 

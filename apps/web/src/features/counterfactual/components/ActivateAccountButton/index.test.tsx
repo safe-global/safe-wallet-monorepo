@@ -5,21 +5,20 @@ import * as store from '@/store'
 import { PendingSafeStatus } from '@safe-global/utils/features/counterfactual/store/types'
 import type { ReactElement } from 'react'
 
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWallet', () => ({
   default: ({ children }: { children: (ok: boolean) => ReactElement }) => children(true),
 }))
 
 describe('ActivateAccountButton', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest
-      .spyOn(useSafeInfoHook, 'default')
-      .mockReturnValue({ safe: { chainId: '1' }, safeAddress: '0x123' } as ReturnType<typeof useSafeInfoHook.default>)
+    vi.clearAllMocks()
+    vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({ safe: { chainId: '1' }, safeAddress: '0x123' } as ReturnType<
+      typeof useSafeInfoHook.default
+    >)
   })
 
   it('renders the "Activate now" label with a rocket icon when awaiting execution', () => {
-    jest.spyOn(store, 'useAppSelector').mockReturnValue({ status: { status: PendingSafeStatus.AWAITING_EXECUTION } })
+    vi.spyOn(store, 'useAppSelector').mockReturnValue({ status: { status: PendingSafeStatus.AWAITING_EXECUTION } })
 
     render(<ActivateAccountButton />)
 
@@ -30,7 +29,7 @@ describe('ActivateAccountButton', () => {
   })
 
   it('shows the processing state and disables the button while activating', () => {
-    jest.spyOn(store, 'useAppSelector').mockReturnValue({ status: { status: PendingSafeStatus.PROCESSING } })
+    vi.spyOn(store, 'useAppSelector').mockReturnValue({ status: { status: PendingSafeStatus.PROCESSING } })
 
     render(<ActivateAccountButton />)
 

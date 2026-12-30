@@ -5,9 +5,9 @@ import { getPolicyGuardAddress } from '../../services/policyEngineDeployments'
 import { createFirstSetupTxs, createRequestConfigurationTx } from '../../services/policyGuardEncoders'
 import { useIsPolicySetupTransaction } from '../useIsPolicySetupTransaction'
 
-jest.mock('@/hooks/useChainId')
-jest.mock('@/hooks/useChains')
-jest.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useChainId')
+vi.mock('@/hooks/useChains')
+vi.mock('@/hooks/useSafeInfo')
 
 const CHAIN_ID = '11155111'
 const ROOT = `0x${'ab'.repeat(32)}`

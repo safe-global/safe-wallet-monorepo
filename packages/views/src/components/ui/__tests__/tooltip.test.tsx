@@ -18,8 +18,8 @@ const openAt = async (ui: React.ReactElement, before: number, after: number) => 
 }
 
 describe('Tooltip delay', () => {
-  beforeEach(() => jest.useFakeTimers())
-  afterEach(() => jest.useRealTimers())
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
 
   it('opens at once by default', async () => {
     expect(await openAt(<Hint />, 10, 20)).toEqual([true, true])

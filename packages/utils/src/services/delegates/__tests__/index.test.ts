@@ -25,11 +25,11 @@ describe('delegates', () => {
   const now = Date.now()
 
   beforeEach(() => {
-    jest.spyOn(Date, 'now').mockReturnValue(now)
+    vi.spyOn(Date, 'now').mockReturnValue(now)
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   describe('getDelegateTypedData', () => {

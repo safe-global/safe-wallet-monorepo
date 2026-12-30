@@ -17,16 +17,16 @@ import { fakerChecksummedAddress, renderHook } from '@/tests/test-utils'
 import { usePolicyConfigurations } from '../hooks/usePolicyConfigurations'
 
 const mockStored: { configurations?: PolicyConfiguration[]; isLoading: boolean } = { isLoading: false }
-const mockLookup = jest.fn()
+const mockLookup = vi.fn()
 
-jest.mock('@/hooks/useChains')
-jest.mock('../../../Policies/hooks/useStoredConfigurationRequest', () => ({
+vi.mock('@/hooks/useChains')
+vi.mock('../../../Policies/hooks/useStoredConfigurationRequest', () => ({
   useStoredConfigurationRequest: (...args: unknown[]) => {
     mockLookup(...args)
     return mockStored
   },
 }))
-jest.mock('../../../Policies/RecipientAllowlistFlow/hooks/useAllowlistAddressInfo', () => ({
+vi.mock('../../../Policies/RecipientAllowlistFlow/hooks/useAllowlistAddressInfo', () => ({
   useAllowlistAddressInfo: () => () => ({}),
 }))
 

@@ -5,8 +5,8 @@ import PendingRequests from '../PendingRequests'
 import { CHAINS } from '../mocks/fixtures'
 import type { PendingRequest } from '../types'
 
-const mockIsMobile = jest.fn(() => false)
-jest.mock('@safe-global/views/hooks/use-mobile', () => ({ useIsMobile: () => mockIsMobile() }))
+const mockIsMobile = vi.fn(() => false)
+vi.mock('@safe-global/views/hooks/use-mobile', () => ({ useIsMobile: () => mockIsMobile() }))
 
 const buildRequest = (fields: Partial<PendingRequest> = {}): PendingRequest => ({
   id: faker.number.int(),
@@ -21,7 +21,9 @@ const buildRequest = (fields: Partial<PendingRequest> = {}): PendingRequest => (
 const columnHeaders = () => screen.getAllByRole('columnheader').map((header) => header.textContent)
 
 describe('PendingRequests', () => {
-  beforeEach(() => mockIsMobile.mockReturnValue(false))
+  beforeEach(() => {
+    mockIsMobile.mockReturnValue(false)
+  })
 
   it('shows Contact, Chains and Requested by', () => {
     render(<PendingRequests requests={[buildRequest()]} canReview />)
@@ -65,7 +67,7 @@ describe('PendingRequests', () => {
 
   it('accepts the request of the row an admin clicks', async () => {
     const [first, second] = [buildRequest(), buildRequest()]
-    const onApprove = jest.fn()
+    const onApprove = vi.fn()
     render(<PendingRequests requests={[first, second]} canReview onApprove={onApprove} />)
 
     const [, secondRow] = screen.getAllByTestId('table-row')
@@ -76,7 +78,7 @@ describe('PendingRequests', () => {
 
   it('declines the request of the row an admin clicks', async () => {
     const request = buildRequest()
-    const onReject = jest.fn()
+    const onReject = vi.fn()
     render(<PendingRequests requests={[request]} canReview onReject={onReject} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Decline' }))

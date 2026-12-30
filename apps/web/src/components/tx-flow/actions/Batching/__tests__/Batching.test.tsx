@@ -1,3 +1,4 @@
+import type { Mock, MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { fireEvent, waitFor } from '@testing-library/react'
 import { OperationType } from '@safe-global/types-kit'
@@ -23,38 +24,38 @@ import type { TransactionPreview } from '@safe-global/store/gateway/AUTO_GENERAT
 import { useGetWorkspaceNoteProposal } from '@/features/tx-notes/public/hooks/useWorkspaceNoteDraft'
 import { workspaceNoteProposalBuilder } from '@/tests/builders/workspaceNote'
 
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/useIsSafeOwner')
-jest.mock('@/hooks/useChains')
-jest.mock('@/features/tx-notes/public/hooks/useWorkspaceNoteDraft', () => ({
-  ...jest.requireActual('@/features/tx-notes/public/hooks/useWorkspaceNoteDraft'),
-  useGetWorkspaceNoteProposal: jest.fn(),
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useIsSafeOwner')
+vi.mock('@/hooks/useChains')
+vi.mock('@/features/tx-notes/public/hooks/useWorkspaceNoteDraft', async () => ({
+  ...(await vi.importActual('@/features/tx-notes/public/hooks/useWorkspaceNoteDraft')),
+  useGetWorkspaceNoteProposal: vi.fn(),
 }))
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
-const mockUseSafeInfo = useSafeInfo as jest.MockedFunction<typeof useSafeInfo>
-const mockUseChains = jest.requireMock('@/hooks/useChains').default as jest.Mock
+const mockUseSafeInfo = useSafeInfo as MockedFunction<typeof useSafeInfo>
+const mockUseChains = (await import('@/hooks/useChains')).default as Mock
 const safeInfo = extendedSafeInfoBuilder().build()
 
-const setTxFlow = jest.fn()
-const setSubmitError = jest.fn()
-const setIsSubmitLoading = jest.fn()
-const onSubmitSuccess = jest.fn()
+const setTxFlow = vi.fn()
+const setSubmitError = vi.fn()
+const setIsSubmitLoading = vi.fn()
+const onSubmitSuccess = vi.fn()
 
 const safeTxContext: Omit<SafeTxContextParams, 'safeTx'> = {
-  setSafeTx: jest.fn(),
-  setSafeMessage: jest.fn(),
-  setSafeMessageHash: jest.fn(),
-  setSafeTxError: jest.fn(),
-  setNonce: jest.fn(),
-  setNonceNeeded: jest.fn(),
-  setSafeTxGas: jest.fn(),
-  setTxOrigin: jest.fn(),
+  setSafeTx: vi.fn(),
+  setSafeMessage: vi.fn(),
+  setSafeMessageHash: vi.fn(),
+  setSafeTxError: vi.fn(),
+  setNonce: vi.fn(),
+  setNonceNeeded: vi.fn(),
+  setSafeTxGas: vi.fn(),
+  setTxOrigin: vi.fn(),
   isReadOnly: false,
-  setFeeGasToken: jest.fn(),
+  setFeeGasToken: vi.fn(),
 }
 
 const render = (
@@ -63,13 +64,13 @@ const render = (
   txPreview?: TransactionPreview,
 ) =>
   renderTestUtils(
-    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
       <TxFlowContext.Provider value={{ ...initialContext, setSubmitError, setIsSubmitLoading, ...txFlowContext }}>
         <SafeTxContext.Provider value={{ ...safeTxContext, safeTx }}>
           <Batching
-            onSubmit={jest.fn()}
+            onSubmit={vi.fn()}
             onSubmitSuccess={onSubmitSuccess}
-            onChange={jest.fn()}
+            onChange={vi.fn()}
             options={[{ id: 'batching', label: 'Add to batch' }]}
             slotId="batching"
             txPreview={txPreview}
@@ -101,17 +102,17 @@ const renderSlot = (txFlowContext: Partial<TxFlowContextType> = {}) => {
 const selectAllBatchItems = () =>
   Object.values(getStoreInstance().getState().batch).flatMap((bySafe) => Object.values(bySafe).flat())
 
-const getWorkspaceNote = jest.fn()
+const getWorkspaceNote = vi.fn()
 const selectNoteNotBatchedWarnings = () =>
   getStoreInstance()
     .getState()
     .notifications.filter(({ groupKey }) => groupKey === 'workspace-note-not-batched')
 
 beforeEach(() => {
-  jest.clearAllMocks()
+  vi.clearAllMocks()
   localStorage.clear()
   getWorkspaceNote.mockReturnValue(undefined)
-  jest.mocked(useGetWorkspaceNoteProposal).mockReturnValue(getWorkspaceNote)
+  vi.mocked(useGetWorkspaceNoteProposal).mockReturnValue(getWorkspaceNote)
   mockUseChains.mockReturnValue({ configs: [] })
   mockUseSafeInfo.mockReturnValue({
     safe: safeInfo,

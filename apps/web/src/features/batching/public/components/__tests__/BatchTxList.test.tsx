@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { act, fireEvent, render, waitFor } from '@/tests/test-utils'
 import BatchTxList from '../BatchTxList'
 import type { DraftBatchItem } from '../../store/batchSlice'
@@ -9,24 +10,23 @@ import { useSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 import { createTx } from '@/services/tx/tx-sender/create'
 import useTxPreview from '@/components/tx/confirmation-views/useTxPreview'
 
-jest.mock('@/hooks/coreSDK/safeCoreSDK', () => ({
-  useSafeSDK: jest.fn(),
+vi.mock('@/hooks/coreSDK/safeCoreSDK', () => ({
+  useSafeSDK: vi.fn(),
 }))
 
-jest.mock('@/services/tx/tx-sender/create', () => ({
-  ...jest.requireActual('@/services/tx/tx-sender/create'),
-  createTx: jest.fn(),
-  createMultiSendCallOnlyTx: jest.fn(),
+vi.mock('@/services/tx/tx-sender/create', async () => ({
+  ...(await vi.importActual('@/services/tx/tx-sender/create')),
+  createTx: vi.fn(),
+  createMultiSendCallOnlyTx: vi.fn(),
 }))
 
-jest.mock('@/components/tx/confirmation-views/useTxPreview', () => ({
-  __esModule: true,
-  default: jest.fn(() => [undefined, undefined, false]),
+vi.mock('@/components/tx/confirmation-views/useTxPreview', () => ({
+  default: vi.fn(() => [undefined, undefined, false]),
 }))
 
-const mockUseSafeSDK = useSafeSDK as jest.MockedFunction<typeof useSafeSDK>
-const mockCreateTx = createTx as jest.MockedFunction<typeof createTx>
-const mockUseTxPreview = useTxPreview as jest.MockedFunction<typeof useTxPreview>
+const mockUseSafeSDK = useSafeSDK as MockedFunction<typeof useSafeSDK>
+const mockCreateTx = createTx as MockedFunction<typeof createTx>
+const mockUseTxPreview = useTxPreview as MockedFunction<typeof useTxPreview>
 
 // Enough of each shape for the component; the real types are far wider than this test needs.
 const safeSdk = {} as Safe
@@ -47,7 +47,7 @@ const previewOf = (to: string, value: string) =>
 
 describe('BatchTxList', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockCreateTx.mockResolvedValue(safeTx)
   })
 
@@ -83,7 +83,7 @@ describe('BatchTxList', () => {
     mockUseSafeSDK.mockReturnValue(safeSdk)
     mockUseTxPreview.mockReturnValue([previewOf('0xTo', '1'), undefined, false])
 
-    const { getByTitle } = render(<BatchTxList txItems={txItems} onDelete={jest.fn()} />)
+    const { getByTitle } = render(<BatchTxList txItems={txItems} onDelete={vi.fn()} />)
 
     // The delete control only exists on a decoded row, so this rules out the skeleton state.
     await waitFor(() => expect(getByTitle('Delete transaction')).toBeInTheDocument())
@@ -92,8 +92,8 @@ describe('BatchTxList', () => {
   const clickDeleteAndAnswer = async (confirmed: boolean) => {
     mockUseSafeSDK.mockReturnValue(safeSdk)
     mockUseTxPreview.mockReturnValue([previewOf('0xTo', '1'), undefined, false])
-    jest.spyOn(window, 'confirm').mockReturnValue(confirmed)
-    const onDelete = jest.fn()
+    vi.spyOn(window, 'confirm').mockReturnValue(confirmed)
+    const onDelete = vi.fn()
 
     const { findByTitle } = render(<BatchTxList txItems={txItems} onDelete={onDelete} />)
     fireEvent.click(await findByTitle('Delete transaction'))

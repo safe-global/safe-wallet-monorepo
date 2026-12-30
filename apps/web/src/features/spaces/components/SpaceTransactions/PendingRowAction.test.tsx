@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { useEffect } from 'react'
 import { TransactionStatus } from '@safe-global/store/gateway/types'
@@ -10,10 +11,9 @@ import { PendingStatus, PendingTxType, type PendingTx, type PendingTxsState } fr
 import useIsSpeedUpAvailable from '@/features/speedup/public/hooks/useIsSpeedUpAvailable'
 import { isNonceExecutingElsewhere, NonceTakenAction, PendingRowAction } from './PendingRowAction'
 
-jest.mock('@/features/speedup/public/hooks/useIsSpeedUpAvailable', () => ({ __esModule: true, default: jest.fn() }))
-const mockMonitor = { loaded: true, props: jest.fn() }
-jest.mock('@/features/speedup/public/components/SpeedUpMonitor', () => ({
-  __esModule: true,
+vi.mock('@/features/speedup/public/hooks/useIsSpeedUpAvailable', () => ({ default: vi.fn() }))
+const mockMonitor = { loaded: true, props: vi.fn() }
+vi.mock('@/features/speedup/public/components/SpeedUpMonitor', () => ({
   default: function MockSpeedUpMonitor(props: { hint: string; available?: boolean; onShow?: () => void }) {
     mockMonitor.props(props)
     const { onShow } = props
@@ -27,7 +27,7 @@ jest.mock('@/features/speedup/public/components/SpeedUpMonitor', () => ({
   },
 }))
 
-const mockSpeedUp = useIsSpeedUpAvailable as jest.MockedFunction<typeof useIsSpeedUpAvailable>
+const mockSpeedUp = useIsSpeedUpAvailable as MockedFunction<typeof useIsSpeedUpAvailable>
 
 const NOW = new Date('2026-11-23T12:00:00.000Z').getTime()
 const chainId = '1'
@@ -54,7 +54,7 @@ const hover = async (user: ReturnType<typeof renderOnFakeClock>['user'], element
 
 describe('PendingRowAction', () => {
   beforeEach(() => {
-    jest.setSystemTime(NOW)
+    vi.setSystemTime(NOW)
     mockSpeedUp.mockReturnValue(false)
     mockMonitor.loaded = true
   })
@@ -202,7 +202,7 @@ describe('NonceTakenAction', () => {
     [TransactionStatus.AWAITING_EXECUTION, 'Execute'],
     [TransactionStatus.AWAITING_CONFIRMATIONS, 'Sign'],
   ])('disables the %s row action, with "Available if #n fails." in a focusable tooltip', async (txStatus, label) => {
-    jest.setSystemTime(NOW)
+    vi.setSystemTime(NOW)
     const tx = safeTxSummaryBuilder().with({ txStatus }).build()
 
     const { user } = renderOnFakeClock(<NonceTakenAction tx={tx} nonce={42} />)

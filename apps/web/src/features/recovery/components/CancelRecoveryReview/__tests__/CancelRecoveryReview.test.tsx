@@ -11,15 +11,13 @@ import type { RecoveryQueueItem } from '../../../public/types'
 import CancelRecoveryReview from '../index'
 
 const mockProvider = {} as JsonRpcProvider
-jest.mock('@/hooks/wallets/web3ReadOnly', () => ({
-  __esModule: true,
+vi.mock('@/hooks/wallets/web3ReadOnly', () => ({
   useWeb3ReadOnly: () => mockProvider,
 }))
-jest.mock('../../../public/services/transaction', () => ({
+vi.mock('../../../public/services/transaction', () => ({
   getRecoverySkipTransaction: () => Promise.resolve({ to: faker.finance.ethereumAddress(), value: '0', data: '0x' }),
 }))
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({
-  __esModule: true,
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
@@ -34,7 +32,7 @@ describe('CancelRecoveryReview', () => {
 
     render(
       <SafeTxContext.Provider value={context}>
-        <CancelRecoveryReview recovery={recovery} onSubmit={jest.fn()} />
+        <CancelRecoveryReview recovery={recovery} onSubmit={vi.fn()} />
       </SafeTxContext.Provider>,
     )
     await advanceClock(1000)

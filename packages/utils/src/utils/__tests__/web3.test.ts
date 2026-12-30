@@ -63,7 +63,7 @@ describe('web3', () => {
 
     it('should sign typed data', async () => {
       const signer = {
-        signTypedData: jest.fn().mockResolvedValue(mockSignature),
+        signTypedData: vi.fn().mockResolvedValue(mockSignature),
       }
       const typedData = {
         domain: {
@@ -83,7 +83,7 @@ describe('web3', () => {
 
     it('should throw an error if signTypedData fails', async () => {
       const signer = {
-        signTypedData: jest.fn().mockRejectedValue(new Error('error')),
+        signTypedData: vi.fn().mockRejectedValue(new Error('error')),
       }
       const typedData = {
         domain: {
@@ -105,10 +105,10 @@ describe('web3', () => {
       error.code = 'UNSUPPORTED_OPERATION'
 
       const signer = {
-        signTypedData: jest.fn().mockRejectedValue(error),
+        signTypedData: vi.fn().mockRejectedValue(error),
         address: '0x1234567890123456789012345678901234567890',
         provider: {
-          send: jest.fn().mockResolvedValue(mockSignature),
+          send: vi.fn().mockResolvedValue(mockSignature),
         },
       }
       const typedData = {

@@ -3,40 +3,39 @@ import React, { type ReactNode } from 'react'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { SidebarCommonFooter } from '../SidebarCommonFooter'
 
-const mockUseAppDispatch = jest.fn()
-const mockUseDarkMode = jest.fn()
-const mockTrackEvent = jest.fn()
+const mockUseAppDispatch = vi.fn()
+const mockUseDarkMode = vi.fn()
+const mockTrackEvent = vi.fn()
 
-jest.mock('@/services/analytics', () => ({
+vi.mock('@/services/analytics', () => ({
   trackEvent: (...args: unknown[]) => mockTrackEvent(...args),
 }))
-jest.mock('@/services/analytics/events/overview', () => ({
-  ...jest.requireActual('@/services/analytics/events/overview'),
+vi.mock('@/services/analytics/events/overview', async () => ({
+  ...(await vi.importActual('@/services/analytics/events/overview')),
   OVERVIEW_EVENTS: {
     HELP_CENTER: { action: 'Open Help Center' },
   },
 }))
-jest.mock('@/services/analytics/mixpanel-events', () => ({
-  ...jest.requireActual('@/services/analytics/mixpanel-events'),
+vi.mock('@/services/analytics/mixpanel-events', async () => ({
+  ...(await vi.importActual('@/services/analytics/mixpanel-events')),
   MixpanelEventParams: { SIDEBAR_ELEMENT: 'sidebarElement' },
 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppDispatch: () => mockUseAppDispatch(),
 }))
 
-jest.mock('@/hooks/useDarkMode', () => ({
+vi.mock('@/hooks/useDarkMode', () => ({
   useDarkMode: () => mockUseDarkMode(),
 }))
 
-jest.mock('@/components/common/HelpMenu', () => ({
-  __esModule: true,
+vi.mock('@/components/common/HelpMenu', () => ({
   default: ({ anchorEl, onClose }: { anchorEl: HTMLElement | null; onClose: () => void }) =>
     anchorEl ? <div data-testid="help-menu" role="menu" onClick={onClose} /> : null,
 }))
 
 // Mock sidebar UI components
-jest.mock('@safe-global/views/components/ui/sidebar', () => ({
+vi.mock('@safe-global/views/components/ui/sidebar', () => ({
   SidebarFooter: ({ children, 'data-testid': testId }: { children: ReactNode; 'data-testid'?: string }) => (
     <div data-testid={testId}>{children}</div>
   ),
@@ -65,7 +64,7 @@ jest.mock('@safe-global/views/components/ui/sidebar', () => ({
   ),
 }))
 
-jest.mock('@safe-global/views/components/ui/tooltip', () => ({
+vi.mock('@safe-global/views/components/ui/tooltip', () => ({
   Tooltip: ({ children }: { children: ReactNode }) => <>{children}</>,
   TooltipTrigger: ({
     children,
@@ -79,7 +78,7 @@ jest.mock('@safe-global/views/components/ui/tooltip', () => ({
   TooltipContent: ({ children }: { children: ReactNode }) => <div role="tooltip">{children}</div>,
 }))
 
-jest.mock('@safe-global/views/components/ui/switch', () => ({
+vi.mock('@safe-global/views/components/ui/switch', () => ({
   Switch: ({
     id,
     checked,
@@ -99,7 +98,7 @@ jest.mock('@safe-global/views/components/ui/switch', () => ({
   ),
 }))
 
-jest.mock('@safe-global/views/components/ui/field', () => ({
+vi.mock('@safe-global/views/components/ui/field', () => ({
   Field: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   FieldLabel: ({ children, htmlFor }: { children: ReactNode; htmlFor: string }) => (
     <label htmlFor={htmlFor}>{children}</label>
@@ -107,31 +106,31 @@ jest.mock('@safe-global/views/components/ui/field', () => ({
 }))
 
 let isProductionMock = true
-jest.mock('@/config/constants', () => ({
+vi.mock('@/config/constants', () => ({
   get IS_PRODUCTION() {
     return isProductionMock
   },
 }))
 
 // Mock icons
-jest.mock('../../config', () => ({
+vi.mock('../../config', () => ({
   icons: {
     CircleHelp: () => <div data-testid="help-icon">CircleHelp</div>,
   },
 }))
 
-jest.mock('../../ApiCtaSidebar/ApiCtaSidebar', () => ({
+vi.mock('../../ApiCtaSidebar/ApiCtaSidebar', () => ({
   ApiCtaSidebar: () => <div data-testid="api-cta-sidebar" />,
 }))
 
 let mockIsSafeProAnnouncementEnabled = false
 let mockIsSafeProBannerDismissed = false
-const mockDismissSafeProBanner = jest.fn()
-jest.mock('@/features/safe-pro-announcement/public/hooks/useIsSafeProAnnouncementEnabled', () => ({
+const mockDismissSafeProBanner = vi.fn()
+vi.mock('@/features/safe-pro-announcement/public/hooks/useIsSafeProAnnouncementEnabled', () => ({
   useIsSafeProAnnouncementEnabled: () => mockIsSafeProAnnouncementEnabled,
 }))
-jest.mock('@/features/safe-pro-announcement/public/hooks/useSafeProSidebarBannerDismissed', () => ({
-  ...jest.requireActual('@/features/safe-pro-announcement/public/hooks/useSafeProSidebarBannerDismissed'),
+vi.mock('@/features/safe-pro-announcement/public/hooks/useSafeProSidebarBannerDismissed', async () => ({
+  ...(await vi.importActual('@/features/safe-pro-announcement/public/hooks/useSafeProSidebarBannerDismissed')),
   useSafeProSidebarBannerDismissed: () => [mockIsSafeProBannerDismissed, mockDismissSafeProBanner],
 }))
 
@@ -139,39 +138,37 @@ let mockIsTwoFactorBannerEnabled = false
 let mockIsOidcAuthEnabled = true
 const mockTwoFactorBannerFlag = FEATURES.TWO_FACTOR_AWARENESS_BANNER
 const mockOidcAuthFlag = FEATURES.OIDC_AUTH
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useHasFeature: (feature: string) =>
     (feature === mockTwoFactorBannerFlag && mockIsTwoFactorBannerEnabled) ||
     (feature === mockOidcAuthFlag && mockIsOidcAuthEnabled),
 }))
 
 let mockIsSafeProEnabled = false
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({
   useIsSafeProEnabled: () => mockIsSafeProEnabled,
 }))
 
 let mockSpaceId: string | null = 'space-uuid'
-jest.mock('../../../../public/hooks/useCurrentSpaceId', () => ({
+vi.mock('../../../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => mockSpaceId,
 }))
 
 let mockIsTwoFactorCardDismissed = false
-const mockDismissTwoFactorCard = jest.fn()
-jest.mock('@/features/oidc-auth/public/hooks/useTwoFactorAwarenessDismissed', () => ({
-  ...jest.requireActual('@/features/oidc-auth/public/hooks/useTwoFactorAwarenessDismissed'),
+const mockDismissTwoFactorCard = vi.fn()
+vi.mock('@/features/oidc-auth/public/hooks/useTwoFactorAwarenessDismissed', async () => ({
+  ...(await vi.importActual('@/features/oidc-auth/public/hooks/useTwoFactorAwarenessDismissed')),
   useTwoFactorAwarenessDismissed: () => [mockIsTwoFactorCardDismissed, mockDismissTwoFactorCard],
 }))
 
-jest.mock('@/features/oidc-auth/public/components/WorkspaceTwoFactorAwarenessCard', () => ({
-  __esModule: true,
+vi.mock('@/features/oidc-auth/public/components/WorkspaceTwoFactorAwarenessCard', () => ({
   default: ({ className, spaceId, onDismiss }: { className?: string; spaceId?: string; onDismiss: () => void }) => (
     <div data-testid="workspace-2fa-awareness-card" data-space-id={spaceId} className={className}>
       <button onClick={onDismiss}>Dismiss</button>
     </div>
   ),
 }))
-jest.mock('@/features/safe-pro-announcement/public/components/SafeProSidebarBanner', () => ({
-  __esModule: true,
+vi.mock('@/features/safe-pro-announcement/public/components/SafeProSidebarBanner', () => ({
   default: ({ className, onDismiss }: { className?: string; onDismiss?: () => void }) => (
     <div data-testid="safe-pro-sidebar-banner" className={className}>
       <button onClick={onDismiss}>Dismiss Safe Pro</button>
@@ -179,24 +176,24 @@ jest.mock('@/features/safe-pro-announcement/public/components/SafeProSidebarBann
   ),
 }))
 
-jest.mock('../../SidebarIndexingStatus/SidebarIndexingStatus', () => ({
+vi.mock('../../SidebarIndexingStatus/SidebarIndexingStatus', () => ({
   SidebarIndexingStatus: () => <div data-testid="indexing-status" />,
 }))
 
 let mockPathname = '/spaces'
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({ pathname: mockPathname }),
 }))
 
-jest.mock('../../WhatsNewButton/WhatsNewButton', () => ({
+vi.mock('../../WhatsNewButton/WhatsNewButton', () => ({
   WhatsNewButton: () => <button data-testid="list-item-whats-new" />,
 }))
 
 describe('SidebarCommonFooter', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     isProductionMock = true
-    mockUseAppDispatch.mockReturnValue(jest.fn())
+    mockUseAppDispatch.mockReturnValue(vi.fn())
     mockUseDarkMode.mockReturnValue(false)
     mockIsSafeProAnnouncementEnabled = false
     mockIsSafeProEnabled = false

@@ -64,7 +64,7 @@ describe('paymentLinks', () => {
     ['ten', null],
     ['', null],
     [undefined, null],
-  ])('parses FEATURE_SAFE_SEATS=%p as %p', (raw, expected) => {
+  ])('parses FEATURE_SAFE_SEATS=%o as %o', (raw, expected) => {
     const metadata = raw === undefined ? {} : { FEATURE_SAFE_SEATS: raw }
     expect(_getSeats(link({ id: 'x', metadata }))).toBe(expected)
   })

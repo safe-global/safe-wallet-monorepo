@@ -5,11 +5,10 @@ import { render, screen } from '@/tests/test-utils'
 import { faker } from '@faker-js/faker'
 import PolicyGuardRules from '../PolicyGuardRules'
 
-jest.mock('@/hooks/useChainId')
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/useChains')
-jest.mock('@/hooks/useSpendingLimitTokenOptions', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChainId')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useChains')
+vi.mock('@/hooks/useSpendingLimitTokenOptions', () => ({
   default: () => ({ options: [] }),
 }))
 

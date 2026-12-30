@@ -12,17 +12,15 @@ import { getStoreInstance } from '@/store'
 import { TokenTransferFlow } from '@/components/tx-flow/flows/TokenTransferFlow'
 import TransferActions from './TransferActions'
 
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWallet', () => ({
   default: ({ children }: { children: (isOk: boolean) => ReactNode }) => children(true),
 }))
 
-jest.mock('@/hooks/useChainId')
+vi.mock('@/hooks/useChainId')
 
 const mockChain = chainBuilder().with({ chainId: '1' }).build()
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   useChainId: () => '1',
   useChain: () => mockChain,
   useCurrentChain: () => mockChain,
@@ -30,11 +28,11 @@ jest.mock('@/hooks/useChains', () => ({
   default: () => ({ loading: false, loaded: true, error: undefined, configs: [mockChain] }),
 }))
 
-jest.mock('@/features/spaces/public/hooks/useUpsertWorkspaceSafeName', () => ({
-  useUpsertWorkspaceSafeName: jest.fn(),
+vi.mock('@/features/spaces/public/hooks/useUpsertWorkspaceSafeName', () => ({
+  useUpsertWorkspaceSafeName: vi.fn(),
 }))
 
-jest.mock('@/features/spaces/public/hooks/useWorkspaceAddressBookLabel', () => ({
+vi.mock('@/features/spaces/public/hooks/useWorkspaceAddressBookLabel', () => ({
   useWorkspaceAddressBookLabel: () => 'Acme address book',
 }))
 

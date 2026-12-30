@@ -1,3 +1,5 @@
+import type * as UseGasPayerSelectionModule from '@/features/fee-payment/public/hooks/useGasPayerSelection'
+import type { MockedFunction } from 'vitest'
 import type { Relay } from '@safe-global/store/gateway/AUTO_GENERATED/relay'
 import { type AsyncResult } from '@safe-global/utils/hooks/useAsync'
 import { createMockSafeTransaction } from '@/tests/transactions'
@@ -28,34 +30,31 @@ import { SuccessScreenFlow } from '@/components/tx-flow/flows/SuccessScreenFlow'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { TxFlowContext, initialContext } from '@/components/tx-flow/TxFlowProvider'
 
-jest.mock('@/hooks/useGasPrice', () => ({ __esModule: true, default: jest.fn(() => [undefined, undefined, false]) }))
-jest.mock('@/hooks/useGasLimit', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ gasLimit: undefined, gasLimitError: undefined, gasLimitLoading: false })),
+vi.mock('@/hooks/useGasPrice', () => ({ default: vi.fn(() => [undefined, undefined, false]) }))
+vi.mock('@/hooks/useGasLimit', () => ({
+  default: vi.fn(() => ({ gasLimit: undefined, gasLimitError: undefined, gasLimitLoading: false })),
 }))
-jest.mock('@/hooks/useIsValidExecution', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({
+vi.mock('@/hooks/useIsValidExecution', () => ({
+  default: vi.fn(() => ({
     isValidExecution: undefined,
     executionValidationError: undefined,
     isValidExecutionLoading: false,
   })),
 }))
 
-const mockUseGasPaymentOptions = jest.fn<GasPaymentOptions, []>()
+const mockUseGasPaymentOptions = vi.fn<(...args: []) => GasPaymentOptions>()
 // The fee card feeds Safe Shield the payload it simulates; the form is tested without the provider.
-jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
-  ...jest.requireActual('@/features/safe-shield/public/hooks/useSafeShield'),
-  useSafeShieldForTxData: jest.fn(),
+vi.mock('@/features/safe-shield/public/hooks/useSafeShield', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/public/hooks/useSafeShield')),
+  useSafeShieldForTxData: vi.fn(),
 }))
 
-jest.mock('@/hooks/useGasPaymentOptions', () => ({
+vi.mock('@/hooks/useGasPaymentOptions', () => ({
   useGasPaymentOptions: () => mockUseGasPaymentOptions(),
 }))
 
 // The fee card stub exposes the view it was given, so tests can read who the form decided pays.
-jest.mock('@/features/fee-payment/public/components/GasPayerSelector', () => ({
-  __esModule: true,
+vi.mock('@/features/fee-payment/public/components/GasPayerSelector', () => ({
   default: ({
     selection,
     gasFeeDetails,
@@ -71,8 +70,7 @@ jest.mock('@/features/fee-payment/public/components/GasPayerSelector', () => ({
       />
     ),
 }))
-jest.mock('@/features/no-fee-campaign/public/components/GasTooHighBanner', () => ({
-  __esModule: true,
+vi.mock('@/features/no-fee-campaign/public/components/GasTooHighBanner', () => ({
   default: () => <div data-testid="gas-too-high-banner" />,
 }))
 
@@ -80,8 +78,10 @@ jest.mock('@/features/no-fee-campaign/public/components/GasTooHighBanner', () =>
 const mockFeeCardUnavailable = { current: false }
 // Lets a test say the Safe cannot cover the fee it was signed to pay.
 const mockSafeCannotCoverFee = { current: false }
-jest.mock('@/features/fee-payment/public/hooks/useGasPayerSelection', () => {
-  const actual = jest.requireActual('@/features/fee-payment/public/hooks/useGasPayerSelection')
+vi.mock('@/features/fee-payment/public/hooks/useGasPayerSelection', async () => {
+  const actual = await vi.importActual<typeof UseGasPayerSelectionModule>(
+    '@/features/fee-payment/public/hooks/useGasPayerSelection',
+  )
   return {
     ...actual,
     useGasPayerSelection: (...args: Parameters<typeof actual.useGasPayerSelection>) => {
@@ -113,7 +113,7 @@ const exhaustedSubscriptionOffer: SponsoredOffer = {
   meter: { used: 50, quota: 50, resetsAt: '2026-11-01T00:00:00.000Z' },
 }
 
-const mockExclude = jest.fn()
+const mockExclude = vi.fn()
 const gasPaymentOptions = (overrides: Partial<GasPaymentOptions> = {}): GasPaymentOptions => ({
   offer: null,
   showsProUpsell: false,
@@ -122,18 +122,17 @@ const gasPaymentOptions = (overrides: Partial<GasPaymentOptions> = {}): GasPayme
 })
 
 // We assume that CheckWallet always returns true
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWallet', () => ({
   default({ children }: { children: (ok: boolean) => ReactElement }) {
     return children(true)
   },
 }))
 
-jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
-  useSafeScope: jest.fn(),
+vi.mock('@safe-global/views/components/tx-flow/safe-scope/context', async () => ({
+  ...(await vi.importActual('@safe-global/views/components/tx-flow/safe-scope/context')),
+  useSafeScope: vi.fn(),
 }))
-const mockUseSafeScope = useSafeScope as jest.MockedFunction<typeof useSafeScope>
+const mockUseSafeScope = useSafeScope as MockedFunction<typeof useSafeScope>
 
 describe('ExecuteForm', () => {
   const safeTransaction = createMockSafeTransaction({
@@ -143,23 +142,23 @@ describe('ExecuteForm', () => {
   })
 
   const defaultProps = {
-    onSubmit: jest.fn(),
+    onSubmit: vi.fn(),
     isOwner: true,
     txId: '0x123123',
     isExecutionLoop: false,
     relays: [undefined, undefined, false] as AsyncResult<Relay>,
     txActions: {
-      proposeTx: jest.fn(),
-      signTx: jest.fn(),
-      executeTx: jest.fn(),
-      signProposerTx: jest.fn(),
+      proposeTx: vi.fn(),
+      signTx: vi.fn(),
+      executeTx: vi.fn(),
+      signProposerTx: vi.fn(),
     },
     txSecurity: {
-      setRecipientAddresses: jest.fn(),
-      setPoisoningAddresses: jest.fn(),
-      setSafeTx: jest.fn(),
-      setAnalysisOnlyTx: jest.fn(),
-      setDraftTx: jest.fn(),
+      setRecipientAddresses: vi.fn(),
+      setPoisoningAddresses: vi.fn(),
+      setSafeTx: vi.fn(),
+      setAnalysisOnlyTx: vi.fn(),
+      setDraftTx: vi.fn(),
       isBlockedByPolicyGuard: false,
       recipient: [undefined, undefined, false] as AsyncResult<RecipientAnalysisResults>,
       contract: [undefined, undefined, false] as AsyncResult<ContractAnalysisResults>,
@@ -169,9 +168,9 @@ describe('ExecuteForm', () => {
       isNested: false,
       needsRiskConfirmation: false,
       isRiskConfirmed: false,
-      setIsRiskConfirmed: jest.fn(),
+      setIsRiskConfirmed: vi.fn(),
       safeAnalysis: null,
-      addToTrustedList: jest.fn(),
+      addToTrustedList: vi.fn(),
       hasProFeatures: true,
       isSafePro: true,
       isOffchainMessage: false,
@@ -180,17 +179,17 @@ describe('ExecuteForm', () => {
       { id: 'execute', label: 'Execute' },
       { id: 'sign', label: 'Sign' },
     ],
-    onChange: jest.fn(),
+    onChange: vi.fn(),
     slotId: 'execute',
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseGasPaymentOptions.mockReturnValue(gasPaymentOptions())
     mockSafeCannotCoverFee.current = false
-    jest.spyOn(walletCanPay, 'default').mockReturnValue(true)
+    vi.spyOn(walletCanPay, 'default').mockReturnValue(true)
 
-    jest.spyOn(useValidateTxData, 'useValidateTxData').mockReturnValue([undefined, undefined, false])
+    vi.spyOn(useValidateTxData, 'useValidateTxData').mockReturnValue([undefined, undefined, false])
     mockUseSafeScope.mockReturnValue(undefined)
   })
 
@@ -248,7 +247,7 @@ describe('ExecuteForm', () => {
   })
 
   it('shows an error if the connected wallet has insufficient funds and no sponsored option is offered', () => {
-    jest.spyOn(walletCanPay, 'default').mockReturnValue(false)
+    vi.spyOn(walletCanPay, 'default').mockReturnValue(false)
 
     const { getByText } = render(<ExecuteForm {...defaultProps} />)
 
@@ -258,7 +257,7 @@ describe('ExecuteForm', () => {
   })
 
   it('hides the insufficient funds error while a sponsored option is selected', () => {
-    jest.spyOn(walletCanPay, 'default').mockReturnValue(false)
+    vi.spyOn(walletCanPay, 'default').mockReturnValue(false)
     mockUseGasPaymentOptions.mockReturnValue(gasPaymentOptions({ offer: dailyOffer }))
 
     const { queryByText } = render(<ExecuteForm {...defaultProps} />)
@@ -270,7 +269,7 @@ describe('ExecuteForm', () => {
 
   it('renders the selector and relays through the chain route for a daily offer', async () => {
     mockUseGasPaymentOptions.mockReturnValue(gasPaymentOptions({ offer: dailyOffer }))
-    const mockExecuteTx = jest.fn()
+    const mockExecuteTx = vi.fn()
 
     const { getByText, getByTestId } = render(
       <ExecuteForm
@@ -302,7 +301,7 @@ describe('ExecuteForm', () => {
 
   it('relays through the Workspace for a subscription offer', async () => {
     mockUseGasPaymentOptions.mockReturnValue(gasPaymentOptions({ offer: subscriptionOffer }))
-    const mockExecuteTx = jest.fn()
+    const mockExecuteTx = vi.fn()
 
     const { getByText } = render(
       <ExecuteForm
@@ -331,7 +330,7 @@ describe('ExecuteForm', () => {
   it('relays a Safe-pays tx through the public route, never against the Workspace allowance', async () => {
     // The CGW refuses refunding transactions on the Workspace route (REFUNDING_TRANSACTION).
     mockUseGasPaymentOptions.mockReturnValue(gasPaymentOptions({ offer: subscriptionOffer }))
-    const mockExecuteTx = jest.fn()
+    const mockExecuteTx = vi.fn()
     const safePaysTx = createMockSafeTransaction({
       to: safeTransaction.data.to,
       data: safeTransaction.data.data,
@@ -370,7 +369,7 @@ describe('ExecuteForm', () => {
 
   it('locks the wallet and executes through it when the subscription is exhausted', async () => {
     mockUseGasPaymentOptions.mockReturnValue(gasPaymentOptions({ offer: exhaustedSubscriptionOffer }))
-    const mockExecuteTx = jest.fn()
+    const mockExecuteTx = vi.fn()
 
     const { getByText, getByTestId } = render(
       <ExecuteForm
@@ -425,7 +424,7 @@ describe('ExecuteForm', () => {
 
   it('locks the wallet and executes through it while nothing is on offer', async () => {
     mockUseGasPaymentOptions.mockReturnValue(gasPaymentOptions({ offer: null, showsProUpsell: false }))
-    const mockExecuteTx = jest.fn()
+    const mockExecuteTx = vi.fn()
 
     const { getByText, getByTestId } = render(
       <ExecuteForm
@@ -457,7 +456,7 @@ describe('ExecuteForm', () => {
   })
 
   it('publishes the gas payer to the tx flow and clears it on unmount', () => {
-    const setGasPaymentOption = jest.fn()
+    const setGasPaymentOption = vi.fn()
     mockUseGasPaymentOptions.mockReturnValue(gasPaymentOptions({ offer: dailyOffer }))
 
     const { unmount } = render(
@@ -472,18 +471,19 @@ describe('ExecuteForm', () => {
   })
 
   it('shows an execution validation error', () => {
-    jest
-      .spyOn(useIsValidExecution, 'default')
-      .mockReturnValue({ executionValidationError: new Error('Some error'), isValidExecutionLoading: false })
+    vi.spyOn(useIsValidExecution, 'default').mockReturnValue({
+      executionValidationError: new Error('Some error'),
+      isValidExecutionLoading: false,
+    })
 
     const { getByText } = render(
       <ExecuteForm
         {...defaultProps}
         txActions={{
-          proposeTx: jest.fn(),
-          signTx: jest.fn(),
-          executeTx: jest.fn(),
-          signProposerTx: jest.fn(),
+          proposeTx: vi.fn(),
+          signTx: vi.fn(),
+          executeTx: vi.fn(),
+          signProposerTx: vi.fn(),
         }}
       />,
     )
@@ -492,9 +492,10 @@ describe('ExecuteForm', () => {
   })
 
   it('shows a gasLimit error', () => {
-    jest
-      .spyOn(useGasLimit, 'default')
-      .mockReturnValue({ gasLimitError: new Error('Gas limit error'), gasLimitLoading: false })
+    vi.spyOn(useGasLimit, 'default').mockReturnValue({
+      gasLimitError: new Error('Gas limit error'),
+      gasLimitLoading: false,
+    })
 
     const { getByText } = render(<ExecuteForm {...defaultProps} />)
 
@@ -502,17 +503,17 @@ describe('ExecuteForm', () => {
   })
 
   it('execute the tx when the submit button is clicked', async () => {
-    const mockExecuteTx = jest.fn().mockResolvedValue({ txId: '0x123', isExecuted: true })
+    const mockExecuteTx = vi.fn().mockResolvedValue({ txId: '0x123', isExecuted: true })
 
     const { getByText } = render(
       <ExecuteForm
         {...defaultProps}
         safeTx={safeTransaction}
         txActions={{
-          proposeTx: jest.fn(),
-          signTx: jest.fn(),
+          proposeTx: vi.fn(),
+          signTx: vi.fn(),
           executeTx: mockExecuteTx,
-          signProposerTx: jest.fn(),
+          signProposerTx: vi.fn(),
         }}
       />,
     )
@@ -528,10 +529,10 @@ describe('ExecuteForm', () => {
 
   describe('success screen scope', () => {
     const renderWithModal = (result = { txId: '0xexecuted', isExecuted: true }) => {
-      const setTxFlow = jest.fn()
-      const mockExecuteTx = jest.fn().mockResolvedValue(result)
+      const setTxFlow = vi.fn()
+      const mockExecuteTx = vi.fn().mockResolvedValue(result)
       const view = render(
-        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
           <ExecuteForm
             {...defaultProps}
             safeTx={safeTransaction}
@@ -670,7 +671,7 @@ describe('ExecuteForm', () => {
   })
 
   it('blocks execution and shows the simulation-failed banner on SIMULATION_FAILED', async () => {
-    const mockExecuteTx = jest.fn().mockRejectedValue(new RelaySimulationError('SIMULATION_FAILED', 'expected revert'))
+    const mockExecuteTx = vi.fn().mockRejectedValue(new RelaySimulationError('SIMULATION_FAILED', 'expected revert'))
 
     const { getByText } = render(
       <ExecuteForm
@@ -692,7 +693,7 @@ describe('ExecuteForm', () => {
   describe('gas payment refusals', () => {
     it('excludes the refused option and explains the refusal', async () => {
       mockUseGasPaymentOptions.mockReturnValue(gasPaymentOptions({ offer: subscriptionOffer }))
-      const mockExecuteTx = jest
+      const mockExecuteTx = vi
         .fn()
         .mockRejectedValue(
           new QuotaExceededError('sponsored_transactions', 50, 50, '2026-11-01T00:00:00.000Z', 'Quota exceeded'),
@@ -720,10 +721,10 @@ describe('ExecuteForm', () => {
     })
 
     it('reports any other error as a submit error', async () => {
-      const setSubmitError = jest.fn()
+      const setSubmitError = vi.fn()
       mockUseGasPaymentOptions.mockReturnValue(gasPaymentOptions({ offer: dailyOffer }))
       const error = new Error('Something broke')
-      const mockExecuteTx = jest.fn().mockRejectedValue(error)
+      const mockExecuteTx = vi.fn().mockRejectedValue(error)
 
       const { getByText } = render(
         <TxFlowContext.Provider value={{ ...initialContext, setSubmitError }}>
@@ -742,9 +743,9 @@ describe('ExecuteForm', () => {
   })
 
   it('reports a rejection that the wallet throws as a plain EIP-1193 object as a user rejection', async () => {
-    const setSubmitError = jest.fn()
-    const setIsRejectedByUser = jest.fn()
-    const mockExecuteTx = jest.fn().mockRejectedValue({ code: 4001, message: 'User rejected transaction' })
+    const setSubmitError = vi.fn()
+    const setIsRejectedByUser = vi.fn()
+    const mockExecuteTx = vi.fn().mockRejectedValue({ code: 4001, message: 'User rejected transaction' })
 
     const { getByText } = render(
       <TxFlowContext.Provider value={{ ...initialContext, setSubmitError, setIsRejectedByUser }}>
@@ -762,7 +763,7 @@ describe('ExecuteForm', () => {
   })
 
   it('offers an "Execute anyway" retry with acceptUnverifiedSimulation on INDETERMINATE_SIMULATION', async () => {
-    const mockExecuteTx = jest
+    const mockExecuteTx = vi
       .fn()
       .mockRejectedValueOnce(new RelaySimulationError('INDETERMINATE_SIMULATION', 'service down'))
       .mockResolvedValueOnce({ txId: '0xnewtx', isExecuted: true })

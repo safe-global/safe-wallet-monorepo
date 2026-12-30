@@ -5,8 +5,8 @@ import type { ConnectedWallet } from '@/hooks/wallets/useOnboard'
 import { connectedWalletBuilder } from '@/tests/builders/wallet'
 import useIsWrongChain from '../useIsWrongChain'
 
-jest.mock('@/hooks/useChainId')
-jest.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/useChainId')
+vi.mock('@/hooks/wallets/useWallet')
 
 const SAFE_CHAIN_ID = '1'
 const OTHER_CHAIN_ID = '137'
@@ -15,8 +15,8 @@ const UNRESOLVED_CHAIN_ID = ''
 const walletOn = (chainId: string) => connectedWalletBuilder().with({ chainId }).build()
 
 const renderOnChain = (safeChainId: string, wallet: ConnectedWallet | null) => {
-  jest.mocked(useChainId).mockReturnValue(safeChainId)
-  jest.mocked(useWallet).mockReturnValue(wallet)
+  vi.mocked(useChainId).mockReturnValue(safeChainId)
+  vi.mocked(useWallet).mockReturnValue(wallet)
   return renderHook(() => useIsWrongChain())
 }
 

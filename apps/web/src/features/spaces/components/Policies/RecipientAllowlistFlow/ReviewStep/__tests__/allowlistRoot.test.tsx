@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import type { ReactNode } from 'react'
 import { getAddress, Interface } from 'ethers'
 import { faker } from '@faker-js/faker'
@@ -21,21 +22,21 @@ import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import { useSaveAllowlistConfiguration } from '../../../hooks/useSaveAllowlistConfiguration'
 import { useBuildAllowlistTransaction } from '../useBuildAllowlistTransaction'
 
-jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
-  useSafeScope: jest.fn(),
+vi.mock('@safe-global/views/components/tx-flow/safe-scope/context', async () => ({
+  ...(await vi.importActual('@safe-global/views/components/tx-flow/safe-scope/context')),
+  useSafeScope: vi.fn(),
 }))
-jest.mock('@/features/policy-guard/public/hooks/usePolicyGuard', () => ({
-  ...jest.requireActual('@/features/policy-guard/public/hooks/usePolicyGuard'),
-  usePolicyGuard: jest.fn(),
+vi.mock('@/features/policy-guard/public/hooks/usePolicyGuard', async () => ({
+  ...(await vi.importActual('@/features/policy-guard/public/hooks/usePolicyGuard')),
+  usePolicyGuard: vi.fn(),
 }))
-jest.mock('@/services/tx/tx-sender/create', () => ({ createMultiSendCallOnlyTx: jest.fn() }))
+vi.mock('@/services/tx/tx-sender/create', () => ({ createMultiSendCallOnlyTx: vi.fn() }))
 const mockNoPendingChanges = { currentData: [] }
-jest.mock('@/store/api/gateway/spacePolicies', () => ({
-  ...jest.requireActual('@/store/api/gateway/spacePolicies'),
+vi.mock('@/store/api/gateway/spacePolicies', async () => ({
+  ...(await vi.importActual('@/store/api/gateway/spacePolicies')),
   useSpacePoliciesGetPendingPoliciesV1Query: () => mockNoPendingChanges,
 }))
-jest.mock('../../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: jest.fn() }))
+vi.mock('../../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: vi.fn() }))
 
 const CHAIN_ID = '11155111'
 const SAFE = fakerChecksummedAddress()
@@ -44,7 +45,7 @@ const RECIPIENT = fakerChecksummedAddress()
 const rules: AllowlistRule[] = [{ tokenAddress: TOKEN, recipients: [RECIPIENT] }]
 
 const wrapper = ({ children }: { children: ReactNode }) => (
-  <SafeTxContext.Provider value={{ setSafeTx: jest.fn(), setSafeTxError: jest.fn() } as unknown as SafeTxContextParams}>
+  <SafeTxContext.Provider value={{ setSafeTx: vi.fn(), setSafeTxError: vi.fn() } as unknown as SafeTxContextParams}>
     {children}
   </SafeTxContext.Provider>
 )
@@ -62,13 +63,13 @@ const setUp = (status: 'none' | 'known') => {
       },
     ),
   )
-  ;(useSafeScope as jest.Mock).mockReturnValue({ chainId: CHAIN_ID, safeAddress: SAFE, sdk: {} })
-  ;(usePolicyGuard as jest.Mock).mockReturnValue({
+  ;(useSafeScope as Mock).mockReturnValue({ chainId: CHAIN_ID, safeAddress: SAFE, sdk: {} })
+  ;(usePolicyGuard as Mock).mockReturnValue({
     state: status === 'known' ? { status, guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } : { status },
   })
-  ;(createMultiSendCallOnlyTx as jest.Mock).mockResolvedValue({ data: { to: SAFE } })
-  ;(useCurrentSpaceId as jest.Mock).mockReturnValue('42')
-  jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
+  ;(createMultiSendCallOnlyTx as Mock).mockResolvedValue({ data: { to: SAFE } })
+  ;(useCurrentSpaceId as Mock).mockReturnValue('42')
+  vi.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
   return saved
 }
 
@@ -84,12 +85,12 @@ const buildAndSave = async () => {
   await act(async () => {
     await save.result.current.save(configurations!, faker.string.hexadecimal({ length: 64, casing: 'lower' }))
   })
-  const [[txs]] = (createMultiSendCallOnlyTx as jest.Mock).mock.calls
+  const [[txs]] = (createMultiSendCallOnlyTx as Mock).mock.calls
   return { txs, root: root! }
 }
 
 describe('allowlist configuration root', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('saves exactly what a first setup configures immediately, defaults included', async () => {
     const posted = setUp('none')

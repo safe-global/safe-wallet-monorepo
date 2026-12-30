@@ -7,10 +7,10 @@ import { getTransactionQueue } from '@/services/transactions'
 import { TxEvent, txDispatch } from '@/services/tx/txEvents'
 import useLoadTxQueue from '@/hooks/loadables/useLoadTxQueue'
 
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/services/transactions')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/services/transactions')
 
-const mockGetTransactionQueue = jest.mocked(getTransactionQueue)
+const mockGetTransactionQueue = vi.mocked(getTransactionQueue)
 
 const queuePage = (): QueuedItemPage => ({
   results: [{ type: 'TRANSACTION', conflictType: 'None', transaction: safeTxSummaryBuilder().build() }],
@@ -18,7 +18,7 @@ const queuePage = (): QueuedItemPage => ({
 
 describe('useLoadTxQueue', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('loads the queue of the current Safe', async () => {

@@ -5,32 +5,32 @@ import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import { spaceAddressBookTagBuilder } from '@/tests/builders/space'
 const MOCK_SPACE_UUID = '11111111-1111-1111-1111-111111111111'
 
-const mockUpsertAddressBook = jest.fn()
+const mockUpsertAddressBook = vi.fn()
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
 
-jest.mock('@/services/analytics/events/spaces', () => ({
+vi.mock('@/services/analytics/events/spaces', () => ({
   SPACE_EVENTS: {
     ADD_ADDRESS_SUBMIT: { action: 'Add address submit', category: 'spaces' },
     ADDRESS_BOOK_ENTRY_CREATED: { action: 'Address book entry created', category: 'spaces' },
   },
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useAddressBooksUpsertAddressBookItemsV1Mutation: () => [mockUpsertAddressBook],
 }))
 
-jest.mock('../../../public/hooks/useCurrentSpaceId', () => ({
+vi.mock('../../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => '11111111-1111-1111-1111-111111111111',
 }))
-jest.mock('../../../public/hooks/useGetSpaceAddressBook', () => ({
-  ...jest.requireActual('../../../public/hooks/useGetSpaceAddressBook'),
-  __esModule: true,
+vi.mock('../../../public/hooks/useGetSpaceAddressBook', async () => ({
+  ...(await vi.importActual('../../../public/hooks/useGetSpaceAddressBook')),
   default: () => [{ id: 1 }, { id: 2 }],
 }))
-jest.mock('../../../public/hooks/useWorkspaceAddressBookLabel', () => ({
+vi.mock('../../../public/hooks/useWorkspaceAddressBookLabel', () => ({
   useWorkspaceAddressBookLabel: () => 'Acme address book',
 }))
 
@@ -50,8 +50,7 @@ type CapturedProps = {
 
 let lastProps: CapturedProps | undefined
 
-jest.mock('../AddContactDialog', () => ({
-  __esModule: true,
+vi.mock('../AddContactDialog', () => ({
   default: (props: CapturedProps) => {
     lastProps = props
     return <div data-testid="dialog-stub">{props.triggerLabel}</div>
@@ -60,7 +59,7 @@ jest.mock('../AddContactDialog', () => ({
 
 describe('AddContact', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     lastProps = undefined
   })
 
@@ -76,7 +75,7 @@ describe('AddContact', () => {
 
   it('hands the workspace tags to the dialog, so it shows the Tags field', () => {
     const workspaceTags = [spaceAddressBookTagBuilder().build()]
-    const onTagLimitReached = jest.fn()
+    const onTagLimitReached = vi.fn()
     render(<AddContact workspaceTags={workspaceTags} onTagLimitReached={onTagLimitReached} />)
 
     expect(lastProps?.workspaceTags).toBe(workspaceTags)
@@ -85,7 +84,7 @@ describe('AddContact', () => {
 
   it('hands the prefilled contact and the close callback to the dialog', () => {
     const prefill = { address: '0xabc', chainIds: ['137'] }
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     render(<AddContact prefill={prefill} onClose={onClose} />)
 
     expect(lastProps?.prefill).toBe(prefill)

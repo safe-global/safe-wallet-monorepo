@@ -14,12 +14,12 @@ import { chainBuilder } from '@/tests/builders/chains'
 import * as web3Utils from '@safe-global/utils/utils/web3'
 import * as delegateUtils from '@safe-global/utils/services/delegates'
 
-jest.mock('@/utils/wallets', () => ({
-  isSmartContractWallet: jest.fn(),
-  isEthSignWallet: jest.fn(),
+vi.mock('@/utils/wallets', () => ({
+  isSmartContractWallet: vi.fn(),
+  isEthSignWallet: vi.fn(),
 }))
 
-const { isSmartContractWallet, isEthSignWallet } = jest.requireMock('@/utils/wallets')
+const { isSmartContractWallet, isEthSignWallet } = await import('@/utils/wallets')
 
 describe('encodeEIP1271Signature', () => {
   const parentSafeAddress = getAddress(faker.finance.ethereumAddress())
@@ -150,8 +150,7 @@ const queueServiceChain = () =>
     .build()
 const transactionServiceChain = () => chainBuilder().with({ features: [] }).build()
 
-const createSigner = () =>
-  new JsonRpcSigner(new BrowserProvider({ request: jest.fn() }), faker.finance.ethereumAddress())
+const createSigner = () => new JsonRpcSigner(new BrowserProvider({ request: vi.fn() }), faker.finance.ethereumAddress())
 
 describe('signProposerDelegation', () => {
   const wallet = connectedWalletBuilder().build()
@@ -163,20 +162,20 @@ describe('signProposerDelegation', () => {
     signProposerDelegation({ chain, wallet, proposerAddress, safeAddress, action, signer })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   describe('with a typed-data wallet', () => {
     beforeEach(() => {
-      isEthSignWallet.mockReturnValue(false)
+      vi.mocked(isEthSignWallet).mockReturnValue(false)
     })
 
     it('signs the transaction service typed data through ethers on a chain without QUEUE_SERVICE', async () => {
       const chain = transactionServiceChain()
       const signer = createSigner()
       const signature = `${signatureRs}1b`
-      jest.spyOn(web3Utils, 'signTypedData').mockResolvedValue(signature)
-      const send = jest.spyOn(signer.provider, 'send')
+      vi.spyOn(web3Utils, 'signTypedData').mockResolvedValue(signature)
+      const send = vi.spyOn(signer.provider, 'send')
 
       const result = await sign(chain, signer)
 
@@ -195,8 +194,8 @@ describe('signProposerDelegation', () => {
     it('signs the queue service typed data with raw eth_signTypedData_v4 on a chain with QUEUE_SERVICE', async () => {
       const chain = queueServiceChain()
       const signer = createSigner()
-      jest.spyOn(web3Utils, 'signTypedData')
-      const send = jest.spyOn(signer.provider, 'send').mockResolvedValue(`${signatureRs}00`)
+      vi.spyOn(web3Utils, 'signTypedData')
+      const send = vi.spyOn(signer.provider, 'send').mockResolvedValue(`${signatureRs}00`)
 
       const result = await sign(chain, signer, 'delete')
 
@@ -213,7 +212,7 @@ describe('signProposerDelegation', () => {
     it('falls back to eth_signTypedData when the wallet does not support eth_signTypedData_v4', async () => {
       const chain = queueServiceChain()
       const signer = createSigner()
-      const send = jest
+      const send = vi
         .spyOn(signer.provider, 'send')
         .mockRejectedValueOnce(makeError('unsupported operation', 'UNSUPPORTED_OPERATION'))
         .mockResolvedValueOnce(`${signatureRs}01`)
@@ -229,7 +228,7 @@ describe('signProposerDelegation', () => {
       const chain = queueServiceChain()
       const signer = createSigner()
       const rejection = makeError('user rejected action', 'ACTION_REJECTED')
-      const send = jest.spyOn(signer.provider, 'send').mockRejectedValue(rejection)
+      const send = vi.spyOn(signer.provider, 'send').mockRejectedValue(rejection)
 
       await expect(sign(chain, signer)).rejects.toBe(rejection)
       expect(send).toHaveBeenCalledTimes(1)
@@ -240,12 +239,12 @@ describe('signProposerDelegation', () => {
     const ownerSignatures = `0x${faker.string.hexadecimal({ length: 128, casing: 'lower', prefix: '' })}1c${faker.string.hexadecimal({ length: 128, casing: 'lower', prefix: '' })}1f`
 
     beforeEach(() => {
-      isEthSignWallet.mockReturnValue(false)
-      isSmartContractWallet.mockResolvedValue(true)
+      vi.mocked(isEthSignWallet).mockReturnValue(false)
+      vi.mocked(isSmartContractWallet).mockResolvedValue(true)
     })
 
     afterEach(() => {
-      isSmartContractWallet.mockReset()
+      vi.mocked(isSmartContractWallet).mockReset()
     })
 
     it.each([
@@ -256,7 +255,7 @@ describe('signProposerDelegation', () => {
       async (_, buildChain) => {
         const chain = buildChain()
         const signer = createSigner()
-        const send = jest.spyOn(signer.provider, 'send').mockResolvedValue(ownerSignatures)
+        const send = vi.spyOn(signer.provider, 'send').mockResolvedValue(ownerSignatures)
 
         const result = (await sign(chain, signer)).toLowerCase()
 
@@ -281,12 +280,12 @@ describe('signProposerDelegation', () => {
     const ownerSigner = () => {
       const signer = createSigner()
       Object.defineProperty(signer, 'address', { value: owner.address })
-      jest.spyOn(signer, 'signMessage').mockImplementation((message) => owner.signMessage(message))
+      vi.spyOn(signer, 'signMessage').mockImplementation((message) => owner.signMessage(message))
       return signer
     }
 
     beforeEach(() => {
-      isEthSignWallet.mockReturnValue(true)
+      vi.mocked(isEthSignWallet).mockReturnValue(true)
     })
 
     it('eth_signs the queue service delegate hash so it recovers to the signer, with v shifted by 4', async () => {
@@ -316,11 +315,11 @@ describe('usesV1DelegateEndpoint', () => {
   const wallet = connectedWalletBuilder().build()
 
   it('keeps eth_sign wallets on the v1 endpoints only where there is no queue service', () => {
-    isEthSignWallet.mockReturnValue(true)
+    vi.mocked(isEthSignWallet).mockReturnValue(true)
     expect(usesV1DelegateEndpoint(transactionServiceChain(), wallet)).toBe(true)
     expect(usesV1DelegateEndpoint(queueServiceChain(), wallet)).toBe(false)
 
-    isEthSignWallet.mockReturnValue(false)
+    vi.mocked(isEthSignWallet).mockReturnValue(false)
     expect(usesV1DelegateEndpoint(transactionServiceChain(), wallet)).toBe(false)
   })
 })
@@ -334,11 +333,11 @@ describe('signProposerTypedDataForSafe', () => {
   const mockSigner = {} as JsonRpcSigner
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   describe.each([
@@ -347,8 +346,8 @@ describe('signProposerTypedDataForSafe', () => {
   ])('on a $service chain', ({ createChain }) => {
     it('should hash the delegate typed data and sign the SafeMessage-wrapped hash', async () => {
       const chain = createChain()
-      jest.spyOn(delegateUtils, 'hashDelegateTypedData').mockReturnValue(mockDelegateHash)
-      jest.spyOn(web3Utils, 'signTypedData').mockResolvedValue(mockSignature)
+      vi.spyOn(delegateUtils, 'hashDelegateTypedData').mockReturnValue(mockDelegateHash)
+      vi.spyOn(web3Utils, 'signTypedData').mockResolvedValue(mockSignature)
 
       const result = await signProposerTypedDataForSafe(
         chain,
@@ -387,7 +386,7 @@ describe('signProposerTypedDataForSafe', () => {
 
     it('wraps the hash of the delegate typed data for the chain', async () => {
       const chain = createChain()
-      jest.spyOn(web3Utils, 'signTypedData').mockResolvedValue(mockSignature)
+      vi.spyOn(web3Utils, 'signTypedData').mockResolvedValue(mockSignature)
 
       await signProposerTypedDataForSafe(
         chain,
@@ -410,8 +409,8 @@ describe('signProposerTypedDataForSafe', () => {
 
   it('should use the correct parent Safe address in the domain', async () => {
     const specificParentSafe = getAddress(faker.finance.ethereumAddress())
-    jest.spyOn(delegateUtils, 'hashDelegateTypedData').mockReturnValue(mockDelegateHash)
-    jest.spyOn(web3Utils, 'signTypedData').mockResolvedValue(mockSignature)
+    vi.spyOn(delegateUtils, 'hashDelegateTypedData').mockReturnValue(mockDelegateHash)
+    vi.spyOn(web3Utils, 'signTypedData').mockResolvedValue(mockSignature)
 
     await signProposerTypedDataForSafe(
       queueServiceChain(),
@@ -434,8 +433,8 @@ describe('signProposerTypedDataForSafe', () => {
 
   it('should use the correct chainId in the domain', async () => {
     const chain = transactionServiceChain()
-    jest.spyOn(delegateUtils, 'hashDelegateTypedData').mockReturnValue(mockDelegateHash)
-    jest.spyOn(web3Utils, 'signTypedData').mockResolvedValue(mockSignature)
+    vi.spyOn(delegateUtils, 'hashDelegateTypedData').mockReturnValue(mockDelegateHash)
+    vi.spyOn(web3Utils, 'signTypedData').mockResolvedValue(mockSignature)
 
     await signProposerTypedDataForSafe(
       chain,
@@ -462,11 +461,11 @@ describe('addressIsNotSmartContract', () => {
   const chainId = '1'
 
   beforeEach(() => {
-    isSmartContractWallet.mockReset()
+    vi.mocked(isSmartContractWallet).mockReset()
   })
 
   it('returns the message for a smart contract address', async () => {
-    isSmartContractWallet.mockResolvedValue(true)
+    vi.mocked(isSmartContractWallet).mockResolvedValue(true)
     const address = getAddress(faker.finance.ethereumAddress())
 
     await expect(addressIsNotSmartContract(chainId, message)(address)).resolves.toBe(message)
@@ -474,7 +473,7 @@ describe('addressIsNotSmartContract', () => {
   })
 
   it('checks the code through the given provider', async () => {
-    isSmartContractWallet.mockResolvedValue(false)
+    vi.mocked(isSmartContractWallet).mockResolvedValue(false)
     const provider = {} as JsonRpcProvider
     const address = getAddress(faker.finance.ethereumAddress())
 
@@ -484,14 +483,14 @@ describe('addressIsNotSmartContract', () => {
   })
 
   it('returns undefined for an EOA', async () => {
-    isSmartContractWallet.mockResolvedValue(false)
+    vi.mocked(isSmartContractWallet).mockResolvedValue(false)
     const address = getAddress(faker.finance.ethereumAddress())
 
     await expect(addressIsNotSmartContract(chainId, message)(address)).resolves.toBeUndefined()
   })
 
   it('returns undefined when the contract check fails', async () => {
-    isSmartContractWallet.mockRejectedValue(new Error('Provider not found'))
+    vi.mocked(isSmartContractWallet).mockRejectedValue(new Error('Provider not found'))
     const address = getAddress(faker.finance.ethereumAddress())
 
     await expect(addressIsNotSmartContract(chainId, message)(address)).resolves.toBeUndefined()

@@ -1,25 +1,27 @@
+import { useRouter, useSearchParams } from 'next/navigation'
 import { act } from '@testing-library/react'
 import { renderHook } from '@/tests/test-utils'
 import { useOpenSafenetStakingApp } from './useOpenSafenetStakingApp'
 import { AppRoutes } from '@/config/routes'
 import { SafeAppsTag } from '@/config/constants'
 
-const mockPush = jest.fn()
+const mockPush = vi.fn()
 const SAFE = 'eth:0x0000000000000000000000000000000000000001'
 const SAFENET_APP_URL = 'https://safenet.staking.example/app'
 
-jest.mock('@/hooks/useChainId', () => ({
-  __esModule: true,
+vi.mock('next/navigation', { spy: true })
+
+vi.mock('@/hooks/useChainId', () => ({
   default: () => '1',
 }))
 
-const mockLogError = jest.fn()
-jest.mock('@/services/exceptions', () => ({
+const mockLogError = vi.fn()
+vi.mock('@/services/exceptions', () => ({
   logError: (...args: unknown[]) => mockLogError(...args),
 }))
 
-const mockTriggerSafeApps = jest.fn()
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/safe-apps', () => ({
+const mockTriggerSafeApps = vi.fn()
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/safe-apps', () => ({
   useLazySafeAppsGetSafeAppsV1Query: () => [mockTriggerSafeApps],
 }))
 
@@ -33,10 +35,12 @@ const mockSafeAppsReject = (error: Error) =>
 
 describe('useOpenSafenetStakingApp', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
-    jest.spyOn(require('next/navigation'), 'useRouter').mockReturnValue({ push: mockPush })
-    jest.spyOn(require('next/navigation'), 'useSearchParams').mockReturnValue(new URLSearchParams({ safe: SAFE }))
+    vi.mocked(useRouter).mockReturnValue({ push: mockPush } as unknown as ReturnType<typeof useRouter>)
+    vi.mocked(useSearchParams).mockReturnValue(
+      new URLSearchParams({ safe: SAFE }) as unknown as ReturnType<typeof useSearchParams>,
+    )
   })
 
   it('opens the Safenet-tagged app in the app frame', async () => {

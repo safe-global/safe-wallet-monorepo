@@ -2,18 +2,18 @@ import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { SpacesEnhancedSidebar } from '../SpacesEnhancedSidebar'
 
-const mockUseSidebarHydrated = jest.fn()
-const mockUseAppSelector = jest.fn()
-const mockUseCurrentSpaceId = jest.fn()
-const mockUseRouter = jest.fn()
-const mockUseIsSpaceRoute = jest.fn()
-const mockUseUsersGetWithWalletsV1Query = jest.fn()
-const mockUseSpacesGetV1Query = jest.fn()
-const mockGetNonDeclinedSpaces = jest.fn()
-const mockUseSidebar = jest.fn()
-const mockUseIsQualifiedSafe = jest.fn()
+const mockUseSidebarHydrated = vi.fn()
+const mockUseAppSelector = vi.fn()
+const mockUseCurrentSpaceId = vi.fn()
+const mockUseRouter = vi.fn()
+const mockUseIsSpaceRoute = vi.fn()
+const mockUseUsersGetWithWalletsV1Query = vi.fn()
+const mockUseSpacesGetV1Query = vi.fn()
+const mockGetNonDeclinedSpaces = vi.fn()
+const mockUseSidebar = vi.fn()
+const mockUseIsQualifiedSafe = vi.fn()
 
-jest.mock('@safe-global/views/components/ui/sidebar', () => ({
+vi.mock('@safe-global/views/components/ui/sidebar', () => ({
   SidebarProvider: ({ children }: { children: ReactNode }) => <div data-testid="sidebar-provider">{children}</div>,
   useSidebar: () => mockUseSidebar(),
   Sidebar: ({ children, 'data-testid': testId }: { children: ReactNode; 'data-testid'?: string }) => (
@@ -28,52 +28,52 @@ jest.mock('@safe-global/views/components/ui/sidebar', () => ({
   SidebarMenuItem: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }))
 
-jest.mock('../../../components/Sidebar/SidebarTopBar/SidebarTopBar', () => ({
+vi.mock('../../../components/Sidebar/SidebarTopBar/SidebarTopBar', () => ({
   SidebarTopBar: () => <div data-testid="sidebar-top-bar" />,
 }))
 
-jest.mock('@/hooks/useIsHydrated', () => ({
+vi.mock('@/hooks/useIsHydrated', () => ({
   useIsHydrated: () => mockUseSidebarHydrated(),
 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppSelector: (...args: unknown[]) => mockUseAppSelector(...args),
 }))
 
-jest.mock('../../hooks/useCurrentSpaceId', () => ({
+vi.mock('../../hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => mockUseCurrentSpaceId(),
 }))
 
-jest.mock('../../hooks/useIsQualifiedSafe', () => ({
-  __esModule: true,
+vi.mock('../../hooks/useIsQualifiedSafe', () => ({
   default: () => mockUseIsQualifiedSafe(),
 }))
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => mockUseRouter(),
 }))
 
-jest.mock('@/hooks/useIsSpaceRoute', () => ({
+vi.mock('@/hooks/useIsSpaceRoute', () => ({
   useIsSpaceRoute: () => mockUseIsSpaceRoute(),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
   useUsersGetWithWalletsV1Query: (...args: unknown[]) => mockUseUsersGetWithWalletsV1Query(...args),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useSpacesGetV1Query: (...args: unknown[]) => mockUseSpacesGetV1Query(...args),
 }))
 
-jest.mock('../../../utils', () => ({
+vi.mock('../../../utils', () => ({
   getNonDeclinedSpaces: (...args: unknown[]) => mockGetNonDeclinedSpaces(...args),
 }))
 
-jest.mock('@/hooks/useDarkMode', () => ({
+vi.mock('@/hooks/useDarkMode', () => ({
   useDarkMode: () => false,
 }))
 
-jest.mock('../../../components/Sidebar', () => ({
+vi.mock('../../../components/Sidebar', () => ({
   EnhancedSidebar: ({ type, selectedSpace }: { type: string; selectedSpace?: { name: string } }) => (
     <div data-testid="enhanced-sidebar">{`${type}:${selectedSpace?.name ?? ''}`}</div>
   ),
@@ -81,7 +81,7 @@ jest.mock('../../../components/Sidebar', () => ({
 
 describe('SpacesEnhancedSidebar', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
     mockUseSidebar.mockReturnValue({ open: true })
     mockUseAppSelector.mockReturnValue(true)
@@ -146,7 +146,7 @@ describe('SpacesEnhancedSidebar', () => {
 
 describe('SidebarStateReporter', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseSidebarHydrated.mockReturnValue(false)
     mockUseAppSelector.mockReturnValue(false)
     mockUseCurrentSpaceId.mockReturnValue(undefined)
@@ -160,7 +160,7 @@ describe('SidebarStateReporter', () => {
 
   it('calls onOpenChange with true when sidebar is open', () => {
     mockUseSidebar.mockReturnValue({ open: true })
-    const onOpenChange = jest.fn()
+    const onOpenChange = vi.fn()
 
     render(<SpacesEnhancedSidebar onOpenChange={onOpenChange} />)
 
@@ -169,7 +169,7 @@ describe('SidebarStateReporter', () => {
 
   it('calls onOpenChange with false when sidebar is collapsed', () => {
     mockUseSidebar.mockReturnValue({ open: false })
-    const onOpenChange = jest.fn()
+    const onOpenChange = vi.fn()
 
     render(<SpacesEnhancedSidebar onOpenChange={onOpenChange} />)
 

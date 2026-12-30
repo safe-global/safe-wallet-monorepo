@@ -25,7 +25,7 @@ const technical = (args: Partial<Parameters<typeof getTechnical>[0]> = {}) =>
   getTechnical({
     isLoading: false,
     isError: false,
-    onRetry: jest.fn(),
+    onRetry: vi.fn(),
     chainId: CHAIN_ID,
     safeAddress: SAFE_ADDRESS,
     safeVersion: '1.4.1',
@@ -48,7 +48,7 @@ describe('getTechnical', () => {
   })
 
   it('offers a retry when the details failed to load', () => {
-    const onRetry = jest.fn()
+    const onRetry = vi.fn()
 
     expect(technical({ details: undefined, isError: true, onRetry })).toEqual({ state: 'error', onRetry })
   })

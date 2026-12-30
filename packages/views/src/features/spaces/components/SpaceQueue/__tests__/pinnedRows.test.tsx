@@ -21,10 +21,10 @@ describe('queue rows while the table scrolls sideways', () => {
   it.each([
     [
       'Safe band',
-      <SafeBandRow key="safe" safeAddress="0x1" title="Treasury" collapsed={false} summary="" onToggle={jest.fn()} />,
+      <SafeBandRow key="safe" safeAddress="0x1" title="Treasury" collapsed={false} summary="" onToggle={vi.fn()} />,
     ],
-    ['group band', <QueueGroupRow key="group" label="Next in line" count={2} collapsed={false} onToggle={jest.fn()} />],
-    ['chain header', <ChainHeaderRow key="chain" chain={chain} collapsed={false} onToggle={jest.fn()} />],
+    ['group band', <QueueGroupRow key="group" label="Next in line" count={2} collapsed={false} onToggle={vi.fn()} />],
+    ['chain header', <ChainHeaderRow key="chain" chain={chain} collapsed={false} onToggle={vi.fn()} />],
     ['conflict header', <ConflictHeaderRow key="conflict" nonce={57} size={2} />],
   ])('pins the %s first cell and keeps its label beside it', (_, row) => {
     renderRow(row)
@@ -50,13 +50,13 @@ describe('queue rows while the table scrolls sideways', () => {
 
 describe('CollapseAllButton', () => {
   it('shows its label on hover by default', () => {
-    render(<CollapseAllButton allCollapsed={false} count={2} onToggle={jest.fn()} />)
+    render(<CollapseAllButton allCollapsed={false} count={2} onToggle={vi.fn()} />)
 
     expect(screen.getByRole('button', { name: 'Collapse all' })).toHaveTextContent('Collapse 2 Safes')
   })
 
   it('takes the label out when icon only, keeping the accessible name', () => {
-    render(<CollapseAllButton allCollapsed count={2} unit={['network', 'networks']} onToggle={jest.fn()} iconOnly />)
+    render(<CollapseAllButton allCollapsed count={2} unit={['network', 'networks']} onToggle={vi.fn()} iconOnly />)
 
     const button = screen.getByRole('button', { name: 'Expand all' })
     expect(button).toHaveTextContent('')

@@ -23,16 +23,18 @@ const chainId = '1'
 const safeAddress = faker.finance.ethereumAddress()
 const txId = `multisig_${safeAddress}_${faker.string.hexadecimal({ length: 64 })}`
 
-jest.mock('../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: () => spaceId }))
-jest.mock('../../public/hooks/useSpaceMembers', () => ({
-  ...jest.requireActual('../../public/hooks/useSpaceMembers'),
+vi.mock('../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: () => spaceId }))
+vi.mock('../../public/hooks/useSpaceMembers', async () => ({
+  ...(await vi.importActual('../../public/hooks/useSpaceMembers')),
   useIsActiveMember: () => true,
 }))
-jest.mock('@/hooks/wallets/useWallet', () => ({ __esModule: true, default: () => null }))
-jest.mock('@/store/authSlice', () => ({ ...jest.requireActual('@/store/authSlice'), isAuthenticated: () => true }))
-jest.mock('./TransactionsToolbar/TransactionsToolbar', () => ({ __esModule: true, default: () => null }))
-jest.mock('./SpaceQueueTable', () => ({
-  __esModule: true,
+vi.mock('@/hooks/wallets/useWallet', () => ({ default: () => null }))
+vi.mock('@/store/authSlice', async () => ({
+  ...(await vi.importActual('@/store/authSlice')),
+  isAuthenticated: () => true,
+}))
+vi.mock('./TransactionsToolbar/TransactionsToolbar', () => ({ default: () => null }))
+vi.mock('./SpaceQueueTable', () => ({
   default: ({ sections }: { sections: SpaceQueueSection[] }) => (
     <>
       {sections.flatMap(({ chains }) =>
@@ -95,12 +97,12 @@ const Poller = () => {
 describe('SpaceTransactionQueue live updates', () => {
   beforeEach(() => {
     setBaseUrl(GATEWAY_URL)
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
-    jest.useFakeTimers({ advanceTimers: false, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.useFakeTimers({ shouldAdvanceTime: false, toNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('shows another owner signature at the next poll, with one request per poll', async () => {
@@ -124,7 +126,7 @@ describe('SpaceTransactionQueue live updates', () => {
     expect(requests).toHaveLength(1)
 
     confirmations = 2
-    await act(() => jest.advanceTimersByTimeAsync(POLLING_INTERVAL))
+    await act(() => vi.advanceTimersByTimeAsync(POLLING_INTERVAL))
 
     expect(await screen.findByText('2 of 3 signatures')).toBeInTheDocument()
     expect(requests).toHaveLength(2)
@@ -149,7 +151,7 @@ describe('SpaceTransactionQueue live updates', () => {
 
     await act(async () => txDispatch(TxEvent.DELETED, { safeTxHash: faker.string.hexadecimal({ length: 64 }) }))
     await waitFor(() => expect(requests).toHaveLength(2))
-    await act(() => jest.advanceTimersByTimeAsync(POLLING_INTERVAL - 1))
+    await act(() => vi.advanceTimersByTimeAsync(POLLING_INTERVAL - 1))
 
     expect(requests).toHaveLength(2)
   })
@@ -173,14 +175,14 @@ describe('SpaceTransactionQueue live updates', () => {
     act(() => {
       getStoreInstance().dispatch(cgwClient.internalActions.onFocusLost())
     })
-    await act(() => jest.advanceTimersByTimeAsync(POLLING_INTERVAL * 4))
+    await act(() => vi.advanceTimersByTimeAsync(POLLING_INTERVAL * 4))
 
     expect(requests).toHaveLength(1)
 
     act(() => {
       getStoreInstance().dispatch(cgwClient.internalActions.onFocus())
     })
-    await act(() => jest.advanceTimersByTimeAsync(POLLING_INTERVAL))
+    await act(() => vi.advanceTimersByTimeAsync(POLLING_INTERVAL))
 
     await waitFor(() => expect(requests).toHaveLength(2))
   })
@@ -221,9 +223,9 @@ describe('SpaceTransactionQueue live updates', () => {
     const runPolls = async (count: number) => {
       const target = requestTimes.length + count
       while (requestTimes.length < target) {
-        await act(() => jest.advanceTimersByTimeAsync(SECOND))
+        await act(() => vi.advanceTimersByTimeAsync(SECOND))
       }
-      await act(() => jest.advanceTimersByTimeAsync(0))
+      await act(() => vi.advanceTimersByTimeAsync(0))
     }
 
     const gapsInSeconds = (times: number[]) => times.slice(1).map((time, i) => Math.round((time - times[i]) / SECOND))

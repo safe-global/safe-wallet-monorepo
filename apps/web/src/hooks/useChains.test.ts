@@ -24,7 +24,7 @@ describe('useChains override wiring', () => {
 
   const mockChains = (chains: Chain[]) => {
     const ids = chains.map((chain) => (chain as unknown as { chainId: string }).chainId)
-    jest.spyOn(gateway, 'useGetChainsConfigV2Query').mockReturnValue({
+    vi.spyOn(gateway, 'useGetChainsConfigV2Query').mockReturnValue({
       data: { ids, entities: Object.fromEntries(ids.map((id, i) => [id, chains[i]])) },
     } as unknown as ReturnType<typeof gateway.useGetChainsConfigV2Query>)
   }
@@ -36,16 +36,16 @@ describe('useChains override wiring', () => {
   const pickFeature = (): FEATURES => faker.helpers.arrayElement(Object.values(FEATURES))
 
   beforeEach(() => {
-    jest.spyOn(useChainIdModule, 'default').mockReturnValue(CHAIN_ID)
+    vi.spyOn(useChainIdModule, 'default').mockReturnValue(CHAIN_ID)
     mockChains([chainWith(CHAIN_ID, [])])
   })
 
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('applies overrides to the configs array', () => {
     const overridden = pickFeature()
     mockChains([chainWith(CHAIN_ID, []), chainWith(OTHER_CHAIN_ID, [])])
-    jest.spyOn(store, 'useAppSelector').mockReturnValue({ [overridden]: true })
+    vi.spyOn(store, 'useAppSelector').mockReturnValue({ [overridden]: true })
 
     const { result } = renderHook(() => useChains())
 
@@ -55,7 +55,7 @@ describe('useChains override wiring', () => {
 
   it('reflects a forced-on override', () => {
     const overridden = pickFeature()
-    jest.spyOn(store, 'useAppSelector').mockReturnValue({ [overridden]: true })
+    vi.spyOn(store, 'useAppSelector').mockReturnValue({ [overridden]: true })
     const { result } = renderHook(() => useHasFeature(overridden))
     expect(result.current).toBe(true)
   })
@@ -63,7 +63,7 @@ describe('useChains override wiring', () => {
   it('reflects a forced-off override', () => {
     const overridden = pickFeature()
     mockChains([chainWith(CHAIN_ID, [overridden])])
-    jest.spyOn(store, 'useAppSelector').mockReturnValue({ [overridden]: false })
+    vi.spyOn(store, 'useAppSelector').mockReturnValue({ [overridden]: false })
     const { result } = renderHook(() => useHasFeature(overridden))
     expect(result.current).toBe(false)
   })
@@ -72,7 +72,7 @@ describe('useChains override wiring', () => {
   // the two things that wrapping could get wrong: a missing chain must not become a truthy element,
   // and the array must not be rebuilt per render or every downstream memo would be invalidated.
   it('returns undefined for a chain the config service does not know', () => {
-    jest.spyOn(store, 'useAppSelector').mockReturnValue({ [pickFeature()]: true })
+    vi.spyOn(store, 'useAppSelector').mockReturnValue({ [pickFeature()]: true })
 
     const { result } = renderHook(() => useChain(OTHER_CHAIN_ID))
 
@@ -80,7 +80,7 @@ describe('useChains override wiring', () => {
   })
 
   it('keeps the same chain reference across re-renders', () => {
-    jest.spyOn(store, 'useAppSelector').mockReturnValue({ [pickFeature()]: true })
+    vi.spyOn(store, 'useAppSelector').mockReturnValue({ [pickFeature()]: true })
 
     const { result, rerender } = renderHook(() => useChain(CHAIN_ID))
     const first = result.current

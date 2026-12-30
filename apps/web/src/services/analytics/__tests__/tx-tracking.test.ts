@@ -6,7 +6,7 @@ import { TX_TYPES } from '../events/transactions'
 
 describe('getTransactionTrackingType', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
   it('should return transfer_token for native token transfers', async () => {
     const details = {

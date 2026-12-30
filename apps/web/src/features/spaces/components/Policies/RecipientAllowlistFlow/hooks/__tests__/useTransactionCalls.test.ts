@@ -4,7 +4,7 @@ import { mockChainId } from '@/tests/mocks/hooks'
 import { fakerChecksummedAddress, renderHook } from '@/tests/test-utils'
 import { useTransactionCalls } from '../useTransactionCalls'
 
-jest.mock('@/hooks/useChainId')
+vi.mock('@/hooks/useChainId')
 
 const CHAIN_ID = '11155111'
 

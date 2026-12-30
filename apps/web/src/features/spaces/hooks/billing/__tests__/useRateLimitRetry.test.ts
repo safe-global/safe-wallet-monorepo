@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { isRateLimited, useRateLimitRetry } from '../useRateLimitRetry'
 
 describe('useRateLimitRetry', () => {
-  beforeEach(() => jest.useFakeTimers({ advanceTimers: false }))
+  beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: false }))
   it('recognises a 429 and nothing else', () => {
     expect(isRateLimited({ status: 429, data: {} })).toBe(true)
     expect(isRateLimited({ status: 500, data: {} })).toBe(false)
@@ -10,33 +10,33 @@ describe('useRateLimitRetry', () => {
   })
 
   it('refetches with growing delays while rate-limited, then gives up after three attempts', () => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     const { result, rerender } = renderHook(({ error }) => useRateLimitRetry({ error, refetch }), {
       initialProps: { error: { status: 429 } as unknown },
     })
 
     expect(result.current).toBe(true)
-    act(() => jest.advanceTimersByTime(999))
+    act(() => vi.advanceTimersByTime(999))
     expect(refetch).not.toHaveBeenCalled()
-    act(() => jest.advanceTimersByTime(1))
+    act(() => vi.advanceTimersByTime(1))
     expect(refetch).toHaveBeenCalledTimes(1)
 
     rerender({ error: { status: 429 } })
-    act(() => jest.advanceTimersByTime(2_000))
+    act(() => vi.advanceTimersByTime(2_000))
     expect(refetch).toHaveBeenCalledTimes(2)
 
     rerender({ error: { status: 429 } })
-    act(() => jest.advanceTimersByTime(4_000))
+    act(() => vi.advanceTimersByTime(4_000))
     expect(refetch).toHaveBeenCalledTimes(3)
 
     rerender({ error: { status: 429 } })
     expect(result.current).toBe(false)
-    act(() => jest.advanceTimersByTime(60_000))
+    act(() => vi.advanceTimersByTime(60_000))
     expect(refetch).toHaveBeenCalledTimes(3)
   })
 
   it('reads the first 429 as retrying in the same render, before its effect runs', () => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     const seen: boolean[] = []
     renderHook(() => {
       const isRetrying = useRateLimitRetry({ error: { status: 429 }, refetch })
@@ -48,7 +48,7 @@ describe('useRateLimitRetry', () => {
   })
 
   it('stops and resets once the query recovers or fails for another reason', () => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     const { result, rerender } = renderHook(({ error }) => useRateLimitRetry({ error, refetch }), {
       initialProps: { error: { status: 429 } as unknown },
     })
@@ -56,7 +56,7 @@ describe('useRateLimitRetry', () => {
 
     rerender({ error: undefined })
     expect(result.current).toBe(false)
-    act(() => jest.advanceTimersByTime(10_000))
+    act(() => vi.advanceTimersByTime(10_000))
     expect(refetch).not.toHaveBeenCalled()
 
     rerender({ error: { status: 500 } })

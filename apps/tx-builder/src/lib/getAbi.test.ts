@@ -1,10 +1,11 @@
+import type { Mocked } from 'vitest'
 import axios from 'axios'
 import getAbi from './getAbi'
 import type { ChainInfo } from '@safe-global/safe-apps-sdk'
 import * as env from '../utils/env'
 
-jest.mock('axios')
-const mockedAxios = axios as jest.Mocked<typeof axios>
+vi.mock('axios')
+const mockedAxios = axios as Mocked<typeof axios>
 
 const mockChainInfo: ChainInfo = {
   chainName: 'Ethereum',
@@ -33,13 +34,13 @@ const mockAbi = [
 
 describe('getAbi', () => {
   beforeEach(() => {
-    jest.restoreAllMocks()
-    jest.clearAllMocks()
+    vi.restoreAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('configured gateway', () => {
     it('uses the configured gateway as the only ABI provider', async () => {
-      jest.spyOn(env, 'getGatewayUrl').mockReturnValue('http://localhost:8000/cgw/')
+      vi.spyOn(env, 'getGatewayUrl').mockReturnValue('http://localhost:8000/cgw/')
       mockedAxios.get.mockResolvedValueOnce({ data: { contractAbi: { abi: mockAbi } } })
 
       expect(await getAbi('0x123', mockChainInfo)).toEqual(mockAbi)
@@ -50,7 +51,7 @@ describe('getAbi', () => {
     })
 
     it('returns null without falling back to hosted providers when the gateway fails', async () => {
-      jest.spyOn(env, 'getGatewayUrl').mockReturnValue('http://localhost:8000/cgw')
+      vi.spyOn(env, 'getGatewayUrl').mockReturnValue('http://localhost:8000/cgw')
       mockedAxios.get.mockRejectedValueOnce(new Error('Unavailable'))
 
       expect(await getAbi('0x123', mockChainInfo)).toBeNull()

@@ -2,8 +2,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import WcHints from '.'
 import { trackEvent } from '@/services/analytics'
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
 
 describe('WcHints component tests', () => {
@@ -15,7 +15,7 @@ describe('WcHints component tests', () => {
   const ENSURE_CHAIN = 'Ensure the dApp is connected to the same chain as your Safe account'
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('Verify both help accordions are rendered collapsed by default', () => {

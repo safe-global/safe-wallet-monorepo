@@ -7,15 +7,15 @@ import { TxEvent, txDispatch } from '@/services/tx/txEvents'
 import { additionalSafesRtkApi } from '@safe-global/store/gateway/safes'
 import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 
-const mockedInitiate = jest.spyOn(additionalSafesRtkApi.endpoints.safesGetOverviewForMany, 'initiate')
+const mockedInitiate = vi.spyOn(additionalSafesRtkApi.endpoints.safesGetOverviewForMany, 'initiate')
 
 type InitiateThunk = ReturnType<typeof additionalSafesRtkApi.endpoints.safesGetOverviewForMany.initiate>
 type QueryActionResult = ReturnType<InitiateThunk>
 
 const mockQueryAction = (data: SafeOverview[]) => {
   const queryResult = {
-    unwrap: jest.fn().mockResolvedValue(data),
-    unsubscribe: jest.fn(),
+    unwrap: vi.fn().mockResolvedValue(data),
+    unsubscribe: vi.fn(),
   } as unknown as QueryActionResult
 
   mockedInitiate.mockImplementationOnce(() => (() => queryResult) as InitiateThunk)
@@ -108,8 +108,8 @@ describe('useInvalidateOverviewsOnTx', () => {
   })
 
   it('subscribes to tx success and unsubscribes on unmount', () => {
-    const unsubscribe = jest.fn()
-    const subscribeSpy = jest.spyOn(txEvents, 'txSubscribe').mockReturnValue(unsubscribe)
+    const unsubscribe = vi.fn()
+    const subscribeSpy = vi.spyOn(txEvents, 'txSubscribe').mockReturnValue(unsubscribe)
 
     const { unmount } = renderHook(() => useInvalidateOverviewsOnTx())
 

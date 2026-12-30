@@ -8,9 +8,8 @@ import { faker } from '@faker-js/faker'
 const safeAddress = faker.finance.ethereumAddress()
 const walletAddress = faker.finance.ethereumAddress()
 
-jest.mock('./config', () => ({
-  ...jest.requireActual('./config'),
-  __esModule: true,
+vi.mock('./config', async () => ({
+  ...(await vi.importActual('./config')),
   default: {
     Owner: () => ({
       CreateTransaction: true,

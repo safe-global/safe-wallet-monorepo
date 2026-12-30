@@ -7,7 +7,7 @@ import { server } from '@/tests/server'
 import { getStoreInstance } from '@/store'
 import EditProposerDialog from '../EditProposerDialog'
 
-jest.mock('@/hooks/useChainId')
+vi.mock('@/hooks/useChainId')
 
 const CHAIN_ID = '1'
 
@@ -33,7 +33,7 @@ const getNameInput = () => screen.getByLabelText(/^Name/)
 
 describe('EditProposerDialog', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     localStorage.clear()
     mockChainId(CHAIN_ID)
   })

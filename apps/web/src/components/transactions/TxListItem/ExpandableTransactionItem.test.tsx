@@ -15,15 +15,14 @@ import {
 import ExpandableTransactionItem from './ExpandableTransactionItem'
 import { render } from '@/tests/test-utils'
 
-const mockMountSpy = jest.fn()
+const mockMountSpy = vi.fn()
 
 const MockTxDetails = () => {
   useEffect(() => mockMountSpy(), [])
   return <div>Transaction details</div>
 }
 
-jest.mock('@/components/transactions/TxDetails', () => ({
-  __esModule: true,
+vi.mock('@/components/transactions/TxDetails', () => ({
   default: () => <MockTxDetails />,
 }))
 

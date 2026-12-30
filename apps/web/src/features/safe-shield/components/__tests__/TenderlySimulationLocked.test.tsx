@@ -1,11 +1,13 @@
 import { render, screen } from '@/tests/test-utils'
 import { TenderlySimulationLocked } from '../TenderlySimulationLocked'
 
-const mockUseHasFeature = jest.fn()
-jest.mock('@/hooks/useChains', () => ({ useHasFeature: () => mockUseHasFeature() }))
+const mockUseHasFeature = vi.fn()
+vi.mock('@/hooks/useChains', () => ({ useHasFeature: () => mockUseHasFeature() }))
 
 describe('TenderlySimulationLocked', () => {
-  beforeEach(() => mockUseHasFeature.mockReturnValue(true))
+  beforeEach(() => {
+    mockUseHasFeature.mockReturnValue(true)
+  })
 
   it('shows the locked row with a Set link to the environment variables of this Safe instead of a Run button', () => {
     render(<TenderlySimulationLocked />, { routerProps: { query: { safe: 'eth:0x1234' } } })

@@ -4,8 +4,8 @@ import type { RootState } from '@/store/index'
 import { cgwApi as billingApi } from '@safe-global/store/gateway/AUTO_GENERATED/billing'
 import { planChangeSyncListener } from '../planChangeSyncListener'
 
-const mockSyncPlanChange = jest.fn().mockResolvedValue(true)
-jest.mock('../../../hooks/billing/syncPlanChange', () => ({
+const mockSyncPlanChange = vi.fn().mockResolvedValue(true)
+vi.mock('../../../hooks/billing/syncPlanChange', () => ({
   syncPlanChange: (...args: unknown[]) => mockSyncPlanChange(...args),
 }))
 
@@ -25,14 +25,14 @@ const mutation = (endpointName: string, requestStatus: 'fulfilled' | 'rejected',
 
 describe('planChangeSyncListener', () => {
   const listenerMiddleware = createListenerMiddleware<RootState>()
-  const dispatch = jest.fn()
+  const dispatch = vi.fn()
   const run = (action: ReturnType<typeof mutation>) =>
-    listenerMiddleware.middleware({ getState: jest.fn(), dispatch })(jest.fn())(action)
+    listenerMiddleware.middleware({ getState: vi.fn(), dispatch })(vi.fn())(action)
 
   beforeEach(() => {
     listenerMiddleware.clearListeners()
     planChangeSyncListener(listenerMiddleware)
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('syncs the new plan once the change succeeds, replayed or not', () => {

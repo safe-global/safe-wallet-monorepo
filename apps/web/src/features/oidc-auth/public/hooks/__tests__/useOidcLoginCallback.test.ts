@@ -2,29 +2,28 @@ import { renderHook, waitFor } from '@testing-library/react'
 import { useOidcLoginCallback } from '../useOidcLoginCallback'
 import { OIDC_AUTH_PENDING_KEY } from '../../../constants'
 
-const mockReplace = jest.fn()
-const mockReconcileAuth = jest.fn()
+const mockReplace = vi.fn()
+const mockReconcileAuth = vi.fn()
 
-jest.mock('@/store/reconcileAuth', () => ({
-  __esModule: true,
+vi.mock('@/store/reconcileAuth', () => ({
   default: (...args: unknown[]) => mockReconcileAuth(...args),
 }))
 
-const mockDispatch = jest.fn((action) => action)
+const mockDispatch = vi.fn((action) => action)
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppDispatch: () => mockDispatch,
 }))
 
-jest.mock('@/store/authSlice', () => ({
+vi.mock('@/store/authSlice', () => ({
   setIsOidcLoginPending: (pending: boolean) => ({ type: 'auth/setIsOidcLoginPending', payload: pending }),
 }))
 
-jest.mock('@/store/notificationsSlice', () => ({
+vi.mock('@/store/notificationsSlice', () => ({
   showNotification: (payload: Record<string, string>) => ({ type: 'notifications/showNotification', payload }),
 }))
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({
     query: {},
     pathname: '/welcome/spaces',
@@ -32,8 +31,8 @@ jest.mock('next/router', () => ({
   }),
 }))
 
-const mockUseHasFeature = jest.fn()
-jest.mock('@/hooks/useChains', () => ({
+const mockUseHasFeature = vi.fn()
+vi.mock('@/hooks/useChains', () => ({
   useHasFeature: (...args: unknown[]) => mockUseHasFeature(...args),
 }))
 
@@ -41,7 +40,7 @@ describe('useOidcLoginCallback', () => {
   const originalLocation = { href: window.location.href }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     sessionStorage.clear()
 
     mockUseHasFeature.mockReturnValue(true)
@@ -51,7 +50,7 @@ describe('useOidcLoginCallback', () => {
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     window.history.replaceState(null, '', originalLocation.href)
   })
 

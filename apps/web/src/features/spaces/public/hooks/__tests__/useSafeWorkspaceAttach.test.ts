@@ -9,15 +9,16 @@ const SAFE_ADDRESS = '0x0000000000000000000000000000000000000001'
 
 type AllSpaceSafes = Array<{ spaceUuid: string; safes: Record<string, string[]> }>
 
-const mockAllSpaceSafes = jest.fn<{ currentData?: AllSpaceSafes; isLoading: boolean; isFetching: boolean }, []>()
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/spaces'),
-  useSpaceSafesGetAllV1Query: () => ({ ...mockAllSpaceSafes(), error: undefined, refetch: jest.fn() }),
+const mockAllSpaceSafes =
+  vi.fn<(...args: []) => { currentData?: AllSpaceSafes; isLoading: boolean; isFetching: boolean }>()
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/spaces')),
+  useSpaceSafesGetAllV1Query: () => ({ ...mockAllSpaceSafes(), error: undefined, refetch: vi.fn() }),
 }))
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => false }))
-jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: () => '1' }))
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => false }))
+vi.mock('@/hooks/useChainId', () => ({ default: () => '1' }))
 let mockSafeAddress = SAFE_ADDRESS
-jest.mock('@/hooks/useSafeAddressFromUrl', () => ({ useSafeAddressFromUrl: () => mockSafeAddress }))
+vi.mock('@/hooks/useSafeAddressFromUrl', () => ({ useSafeAddressFromUrl: () => mockSafeAddress }))
 
 const auth = (overrides: Partial<RootState['auth']> = {}): Partial<RootState> =>
   ({
@@ -38,7 +39,7 @@ const inSpaces = (...spaceIds: string[]): AllSpaceSafes =>
 const renderAttach = (
   options: { query?: NextRouter['query']; pathname?: string; initialReduxState?: Partial<RootState> } = {},
 ) => {
-  const replace = jest.fn(() => Promise.resolve(true))
+  const replace = vi.fn(() => Promise.resolve(true))
   const { rerender } = renderHook(() => useSafeWorkspaceAttach(), {
     initialReduxState: options.initialReduxState ?? auth(),
     routerProps: {
@@ -52,7 +53,7 @@ const renderAttach = (
 
 describe('useSafeWorkspaceAttach', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockSafeAddress = SAFE_ADDRESS
     mockAllSpaceSafes.mockReturnValue({ currentData: inSpaces(SPACE_A), isLoading: false, isFetching: false })
   })

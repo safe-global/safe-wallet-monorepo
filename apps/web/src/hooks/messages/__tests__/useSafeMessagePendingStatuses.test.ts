@@ -1,20 +1,21 @@
+import type * as PendingSafeMessagesSliceModule from '@/store/pendingSafeMessagesSlice'
 import { renderHook } from '@/tests/test-utils'
 import { safeMsgDispatch, SafeMsgEvent } from '@/services/safe-messages/safeMsgEvents'
 import { setPendingSafeMessage, clearPendingSafeMessage } from '@/store/pendingSafeMessagesSlice'
 import useSafeMessagePendingStatuses from '../useSafeMessagePendingStatuses'
 
-jest.mock('@/store/pendingSafeMessagesSlice', () => {
-  const original = jest.requireActual('@/store/pendingSafeMessagesSlice')
+vi.mock('@/store/pendingSafeMessagesSlice', async () => {
+  const original = await vi.importActual<typeof PendingSafeMessagesSliceModule>('@/store/pendingSafeMessagesSlice')
   return {
     ...original,
-    setPendingSafeMessage: jest.fn(original.setPendingSafeMessage),
-    clearPendingSafeMessage: jest.fn(original.clearPendingSafeMessage),
+    setPendingSafeMessage: vi.fn(original.setPendingSafeMessage),
+    clearPendingSafeMessage: vi.fn(original.clearPendingSafeMessage),
   }
 })
 
 describe('useSafeMessagePendingStatuses', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   it('should set a message as pending when it is created', () => {

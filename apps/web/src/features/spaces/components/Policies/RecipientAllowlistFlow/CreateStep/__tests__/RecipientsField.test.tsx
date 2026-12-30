@@ -19,22 +19,20 @@ import {
 import type { AllowlistFormRecipient } from '../../types'
 import RecipientsField from '../RecipientsField'
 
-jest.mock('@/hooks/useAllAddressBooks', () => ({
+vi.mock('@/hooks/useAllAddressBooks', () => ({
   ContactSource: { space: 'space', local: 'local' },
-  useMergedAddressBooks: jest.fn(),
+  useMergedAddressBooks: vi.fn(),
 }))
 
-jest.mock('@/components/common/AddressInput/useNameResolver', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/components/common/AddressInput/useNameResolver', () => ({
+  default: vi.fn(),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ configs: [], loading: false, loaded: true, error: undefined })),
-  useChain: jest.fn(),
-  useCurrentChain: jest.fn(),
-  useHasFeature: jest.fn(() => false),
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(() => ({ configs: [], loading: false, loaded: true, error: undefined })),
+  useChain: vi.fn(),
+  useCurrentChain: vi.fn(),
+  useHasFeature: vi.fn(() => false),
 }))
 
 const CHAIN_ID = '11155111'
@@ -58,7 +56,7 @@ const CHAIN = chainBuilder().with({ chainId: CHAIN_ID, shortName: 'sep', chainNa
 type NameResolution = ReturnType<typeof useNameResolver>
 
 const resolveEnsName = (resolution: Partial<NameResolution>) =>
-  jest
+  vi
     .mocked(useNameResolver)
     .mockImplementation((value) =>
       value === ENS_NAME
@@ -67,7 +65,7 @@ const resolveEnsName = (resolution: Partial<NameResolution>) =>
     )
 
 const mockBooks = (list: ExtendedContact[]) =>
-  jest.mocked(useMergedAddressBooks).mockReturnValue({
+  vi.mocked(useMergedAddressBooks).mockReturnValue({
     list,
     get: (target: string) => list.find((entry) => sameAddress(entry.address, target)),
     has: (target: string) => list.some((entry) => sameAddress(entry.address, target)),
@@ -81,7 +79,7 @@ const renderField = ({
   isEditMode = false,
   disabled = false,
 }: { recipients?: AllowlistFormRecipient[]; hasAccount?: boolean; isEditMode?: boolean; disabled?: boolean } = {}) => {
-  const onChange = jest.fn()
+  const onChange = vi.fn()
   const field = (
     <RecipientsField
       recipients={recipients}
@@ -100,7 +98,7 @@ const search = () => screen.getByRole('combobox', { name: RECIPIENTS_SEARCH_PLAC
 describe('RecipientsField', () => {
   beforeEach(() => {
     mockBooks([ALICE, BOB, OTHER_CHAIN, SAFE_CONTACT])
-    jest.mocked(useChain).mockReturnValue(CHAIN)
+    vi.mocked(useChain).mockReturnValue(CHAIN)
     resolveEnsName({})
   })
 

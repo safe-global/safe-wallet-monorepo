@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { getAddress } from 'ethers'
 import { useAppSelector } from '@/store'
@@ -6,10 +7,10 @@ import { buildSimilarityIndex } from '@safe-global/utils/utils/addressSimilarity
 import { Severity } from '@safe-global/utils/features/safe-shield/types'
 import useAnchorListMatches from '../useAnchorListMatches'
 
-jest.mock('@/store', () => ({ useAppSelector: jest.fn() }))
-jest.mock('@/hooks/useChains', () => ({ useHasFeature: jest.fn() }))
-const mockUseAppSelector = useAppSelector as jest.Mock
-const mockUseHasFeature = useHasFeature as jest.Mock
+vi.mock('@/store', () => ({ useAppSelector: vi.fn() }))
+vi.mock('@/hooks/useChains', () => ({ useHasFeature: vi.fn() }))
+const mockUseAppSelector = useAppSelector as Mock
+const mockUseHasFeature = useHasFeature as Mock
 
 const ANCHOR = getAddress('0xa1b2c3d4e5f60718293a4b5c6d7e8f9012345678')
 const CRITICAL = getAddress('0xa1b2000000000000000000000000000000005678') // shares a1b2 + 5678

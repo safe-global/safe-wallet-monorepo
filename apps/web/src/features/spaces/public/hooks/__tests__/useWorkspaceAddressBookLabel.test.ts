@@ -2,15 +2,15 @@ import { renderHook } from '@testing-library/react'
 import * as spacesRTK from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { useWorkspaceAddressBookLabel } from '../useWorkspaceAddressBookLabel'
 
-jest.mock('../useCurrentSpaceId', () => ({
+vi.mock('../useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => 'space-1',
 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppSelector: () => true,
 }))
 
-const spaceQuerySpy = jest.spyOn(spacesRTK, 'useSpacesGetOneV1Query')
+const spaceQuerySpy = vi.spyOn(spacesRTK, 'useSpacesGetOneV1Query')
 
 describe('useWorkspaceAddressBookLabel', () => {
   afterAll(() => {

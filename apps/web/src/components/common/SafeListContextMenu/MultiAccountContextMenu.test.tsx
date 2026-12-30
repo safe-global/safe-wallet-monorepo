@@ -1,17 +1,18 @@
+import type { Mock } from 'vitest'
 import { fireEvent, render, screen } from '@/tests/test-utils'
 import MultiAccountContextMenu from './MultiAccountContextMenu'
 
-const mockWriteScope: jest.Mock = jest.fn(() => ({ scope: 'local', canRename: true }))
-jest.mock('@/features/spaces/public/hooks/useAddressBookWriteScope', () => ({
+const mockWriteScope: Mock = vi.fn(() => ({ scope: 'local', canRename: true }))
+vi.mock('@/features/spaces/public/hooks/useAddressBookWriteScope', () => ({
   useAddressBookWriteScope: (...args: unknown[]) => mockWriteScope(...args),
 }))
 
-jest.mock('next/router', () => ({ __esModule: true, default: { pathname: '/welcome/accounts' } }))
+vi.mock('next/router', () => ({ default: { pathname: '/welcome/accounts' } }))
 
-jest.mock('@/components/address-book/EntryDialog', () => {
+vi.mock('@/components/address-book/EntryDialog', () => {
   const Mock = ({ scope }: { scope?: string }) => <div data-testid="entry-dialog" data-scope={scope} />
   Mock.displayName = 'EntryDialog'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
 
 const ADDRESS = '0x1111111111111111111111111111111111111111'
@@ -24,7 +25,7 @@ const openMenu = () => fireEvent.click(screen.getByTestId('safe-options-btn'))
 
 describe('MultiAccountContextMenu', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockWriteScope.mockReturnValue({ scope: 'local', canRename: true })
   })
 

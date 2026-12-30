@@ -42,9 +42,9 @@ describe('useThreatAnalysisHypernative', () => {
       ...overrides,
     },
     signatures: new Map(),
-    addSignature: jest.fn(),
-    encodedSignatures: jest.fn(),
-    getSignature: jest.fn(),
+    addSignature: vi.fn(),
+    encodedSignatures: vi.fn(),
+    getSignature: vi.fn(),
   })
 
   const withData = (safeTx: SafeTransaction, data: Partial<SafeTransaction['data']>): SafeTransaction => ({
@@ -107,7 +107,7 @@ describe('useThreatAnalysisHypernative', () => {
     )
   }
 
-  const passTime = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms))
+  const passTime = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 
   describe('requests', () => {
     it('sends the transaction with its EIP-712 safeTxHash for the Safe, chain and Safe version', async () => {
@@ -214,8 +214,8 @@ describe('useThreatAnalysisHypernative', () => {
   })
 
   describe('transaction edits', () => {
-    beforeEach(() => jest.useFakeTimers())
-    afterEach(() => jest.useRealTimers())
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
 
     it('assesses the edited transaction once the edits settle', async () => {
       const requests = answerWithAssessment()
@@ -280,8 +280,8 @@ describe('useThreatAnalysisHypernative', () => {
   })
 
   describe('review lifetime', () => {
-    beforeEach(() => jest.useFakeTimers())
-    afterEach(() => jest.useRealTimers())
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
 
     it('assesses the transaction again when its review opens again', async () => {
       const requests = answerWithAssessment()

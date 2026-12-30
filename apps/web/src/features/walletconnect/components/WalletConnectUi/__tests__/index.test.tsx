@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { useContext } from 'react'
 import type { WalletKitTypes } from '@reown/walletkit'
 import { faker } from '@faker-js/faker'
@@ -15,20 +16,19 @@ import { safeAppBuilder } from '@/tests/builders/walletConnect'
 import * as useSafeAppSuggestionHook from '../../../hooks/useSafeAppSuggestion'
 import { safeAppSuggestionBuilder } from '../../../hooks/safeAppSuggestion.testData'
 
-jest.mock('@reown/walletkit', () => jest.fn())
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@reown/walletkit', () => ({ default: vi.fn() }))
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
-jest.mock('@/services/safe-wallet-provider/useSafeWalletProvider')
+vi.mock('@/services/safe-wallet-provider/useSafeWalletProvider')
 
-jest.mock('../../../public/store/wcPopupStore', () => ({
-  wcPopupStore: { useStore: jest.fn(), setStore: jest.fn() },
-  openWalletConnect: jest.fn(),
+vi.mock('../../../public/store/wcPopupStore', () => ({
+  wcPopupStore: { useStore: vi.fn(), setStore: vi.fn() },
+  openWalletConnect: vi.fn(),
 }))
 
-jest.mock('../../WcSessionManager', () => ({
-  __esModule: true,
+vi.mock('../../WcSessionManager', () => ({
   default: function SessionManagerStub() {
     const { sessionProposal, approveSession, error } = useContext(WalletConnectContext)
     return (
@@ -55,16 +55,16 @@ describe('WalletConnectUi', () => {
   let propose: (proposal: WalletKitTypes.SessionProposal) => void
 
   beforeEach(() => {
-    jest.restoreAllMocks()
-    ;(wcPopupStore.useStore as jest.Mock).mockReturnValue(true)
-    jest.spyOn(useLocalStorageHook, 'default').mockReturnValue([{}, jest.fn()])
-    jest.spyOn(WalletConnectWallet.prototype, 'init').mockResolvedValue(undefined)
-    jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockResolvedValue(undefined)
-    jest.spyOn(WalletConnectWallet.prototype, 'getActiveSessions').mockReturnValue([])
-    jest.spyOn(WalletConnectWallet.prototype, 'rejectSession').mockResolvedValue(undefined)
-    jest.spyOn(WalletConnectWallet.prototype, 'onSessionPropose').mockImplementation((callback) => {
+    vi.restoreAllMocks()
+    ;(wcPopupStore.useStore as Mock).mockReturnValue(true)
+    vi.spyOn(useLocalStorageHook, 'default').mockReturnValue([{}, vi.fn()])
+    vi.spyOn(WalletConnectWallet.prototype, 'init').mockResolvedValue(undefined)
+    vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockResolvedValue(undefined)
+    vi.spyOn(WalletConnectWallet.prototype, 'getActiveSessions').mockReturnValue([])
+    vi.spyOn(WalletConnectWallet.prototype, 'rejectSession').mockResolvedValue(undefined)
+    vi.spyOn(WalletConnectWallet.prototype, 'onSessionPropose').mockImplementation((callback) => {
       propose = callback
-      return jest.fn()
+      return vi.fn()
     })
   })
 
@@ -86,7 +86,7 @@ describe('WalletConnectUi', () => {
   })
 
   it('shows the error when rejecting on close fails', async () => {
-    jest.spyOn(WalletConnectWallet.prototype, 'rejectSession').mockRejectedValue(new Error('Relay unavailable'))
+    vi.spyOn(WalletConnectWallet.prototype, 'rejectSession').mockRejectedValue(new Error('Relay unavailable'))
     await renderUi()
     act(() => propose(proposal))
 
@@ -96,7 +96,7 @@ describe('WalletConnectUi', () => {
   })
 
   it('does not reject a proposal that is being approved', async () => {
-    jest.spyOn(WalletConnectWallet.prototype, 'approveSession').mockReturnValue(new Promise(() => {}))
+    vi.spyOn(WalletConnectWallet.prototype, 'approveSession').mockReturnValue(new Promise(() => {}))
     await renderUi()
     act(() => propose(proposal))
 
@@ -117,12 +117,12 @@ describe('WalletConnectUi', () => {
 
   describe('with a Safe App suggestion', () => {
     const safeApp = safeAppBuilder().build()
-    const mockRememberChoice = jest.fn()
+    const mockRememberChoice = vi.fn()
 
-    beforeEach(() => jest.clearAllMocks())
+    beforeEach(() => vi.clearAllMocks())
 
     const mockSuggestion = (isShown: boolean) =>
-      jest
+      vi
         .spyOn(useSafeAppSuggestionHook, 'useSafeAppSuggestion')
         .mockReturnValue(
           safeAppSuggestionBuilder()

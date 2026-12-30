@@ -1,17 +1,18 @@
+import type { MockedFunction } from 'vitest'
 import { trackErrorSurfaced, __resetErrorSurfacedDedupeForTests } from '../error-tracking'
 import { MixpanelEvent, MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import { mixpanelTrack } from '@/services/analytics/mixpanel'
 import { ErrorDomain, ErrorLayer, ErrorType } from '@safe-global/utils/services/exceptions/errorTaxonomy'
 
-jest.mock('@/services/analytics/mixpanel', () => ({
-  mixpanelTrack: jest.fn(),
+vi.mock('@/services/analytics/mixpanel', () => ({
+  mixpanelTrack: vi.fn(),
 }))
 
-const mockedTrack = mixpanelTrack as jest.MockedFunction<typeof mixpanelTrack>
+const mockedTrack = mixpanelTrack as MockedFunction<typeof mixpanelTrack>
 
 describe('trackErrorSurfaced', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.useFakeTimers({ shouldAdvanceTime: false })
     mockedTrack.mockClear()
     __resetErrorSurfacedDedupeForTests()
   })
@@ -114,7 +115,7 @@ describe('trackErrorSurfaced', () => {
       'Code 804: Error executing a transaction (Rejected)',
       'Request expired. Please try again.',
       'Proposal expired',
-    ])('does not emit Error Surfaced for %p', (message) => {
+    ])('does not emit Error Surfaced for %o', (message) => {
       trackErrorSurfaced({ code: 804, message, isUserFacing: true })
 
       expect(mockedTrack).not.toHaveBeenCalled()
@@ -219,11 +220,11 @@ describe('trackErrorSurfaced', () => {
 
     beforeEach(() => {
       now = START
-      jest.spyOn(Date, 'now').mockImplementation(() => now)
+      vi.spyOn(Date, 'now').mockImplementation(() => now)
     })
 
     afterEach(() => {
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     const trackPollFailure = (context?: Parameters<typeof trackErrorSurfaced>[0]['context']) =>
@@ -270,7 +271,7 @@ describe('trackErrorSurfaced', () => {
       // user who retried a failing action twice inside the window and then gave
       // up had those two retries dropped when the entry expired.
       afterEach(() => {
-        jest.runOnlyPendingTimers()
+        vi.runOnlyPendingTimers()
       })
 
       it('flushes what it collapsed when the failure stops recurring', () => {
@@ -283,7 +284,7 @@ describe('trackErrorSurfaced', () => {
         expect(mockedTrack).toHaveBeenCalledTimes(1)
 
         now = START + DEDUPE_WINDOW_MS
-        jest.advanceTimersByTime(DEDUPE_WINDOW_MS)
+        vi.advanceTimersByTime(DEDUPE_WINDOW_MS)
 
         expect(mockedTrack).toHaveBeenCalledTimes(2)
         // 1 emitted + 2 flushed = the three occurrences that really happened.
@@ -295,7 +296,7 @@ describe('trackErrorSurfaced', () => {
       it('emits nothing extra when nothing was collapsed', () => {
         trackPollFailure()
 
-        jest.advanceTimersByTime(DEDUPE_WINDOW_MS)
+        vi.advanceTimersByTime(DEDUPE_WINDOW_MS)
 
         expect(mockedTrack).toHaveBeenCalledTimes(1)
       })
@@ -306,7 +307,7 @@ describe('trackErrorSurfaced', () => {
         trackPollFailure()
 
         now = START + DEDUPE_WINDOW_MS
-        jest.advanceTimersByTime(DEDUPE_WINDOW_MS)
+        vi.advanceTimersByTime(DEDUPE_WINDOW_MS)
 
         const [, flushed] = mockedTrack.mock.calls[1]
         expect(flushed).toMatchObject(

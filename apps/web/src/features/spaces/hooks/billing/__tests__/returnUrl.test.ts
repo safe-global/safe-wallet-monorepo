@@ -10,8 +10,8 @@ const SPACE_ID = faker.string.uuid()
 const PUBLIC_ORIGIN = 'https://safe-wallet-web.dev.5afe.dev'
 
 let mockCheckoutReturnOrigin = ''
-jest.mock('@/config/constants', () => ({
-  ...jest.requireActual('@/config/constants'),
+vi.mock('@/config/constants', async () => ({
+  ...(await vi.importActual('@/config/constants')),
   get CHECKOUT_RETURN_ORIGIN() {
     return mockCheckoutReturnOrigin
   },

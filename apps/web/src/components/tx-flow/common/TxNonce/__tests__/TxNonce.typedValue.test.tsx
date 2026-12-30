@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { render, screen, waitFor } from '@/tests/test-utils'
 import { userEvent } from '@testing-library/user-event'
 import TxNonce from '../index'
@@ -6,11 +7,10 @@ import type { SafeTxContextParams } from '@safe-global/views/components/tx-flow/
 import { TxFlowContext, initialContext as initialTxFlowContext } from '@/components/tx-flow/TxFlowProvider'
 import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
 
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/usePreviousNonces')
-jest.mock('@/hooks/useTxQueue')
-jest.mock('@/hooks/useAddressBook', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/usePreviousNonces')
+vi.mock('@/hooks/useTxQueue')
+vi.mock('@/hooks/useAddressBook', () => ({
   default: () => ({}),
 }))
 
@@ -20,33 +20,33 @@ jest.mock('@/hooks/useAddressBook', () => ({
  * `value`/`onValueChange`) that reset discarded whatever the user had typed.
  */
 
-const mockUseSafeInfo = jest.requireMock('@/hooks/useSafeInfo').default as jest.Mock
-const mockUsePreviousNonces = jest.requireMock('@/hooks/usePreviousNonces').default as jest.Mock
-const mockUseQueuedTxByNonce = jest.requireMock('@/hooks/useTxQueue').useQueuedTxByNonce as jest.Mock
+const mockUseSafeInfo = (await import('@/hooks/useSafeInfo')).default as Mock
+const mockUsePreviousNonces = (await import('@/hooks/usePreviousNonces')).default as Mock
+const mockUseQueuedTxByNonce = (await import('@/hooks/useTxQueue')).useQueuedTxByNonce as Mock
 
 const SAFE_NONCE = 5
 
 const defaultSafeTxContext: SafeTxContextParams = {
   safeTx: undefined,
-  setSafeTx: jest.fn(),
+  setSafeTx: vi.fn(),
   safeMessage: undefined,
-  setSafeMessage: jest.fn(),
+  setSafeMessage: vi.fn(),
   safeMessageHash: undefined,
-  setSafeMessageHash: jest.fn(),
+  setSafeMessageHash: vi.fn(),
   safeTxError: undefined,
-  setSafeTxError: jest.fn(),
+  setSafeTxError: vi.fn(),
   nonce: SAFE_NONCE,
-  setNonce: jest.fn(),
+  setNonce: vi.fn(),
   nonceNeeded: true,
-  setNonceNeeded: jest.fn(),
+  setNonceNeeded: vi.fn(),
   safeTxGas: undefined,
-  setSafeTxGas: jest.fn(),
+  setSafeTxGas: vi.fn(),
   recommendedNonce: SAFE_NONCE,
   txOrigin: undefined,
-  setTxOrigin: jest.fn(),
+  setTxOrigin: vi.fn(),
   isReadOnly: false,
   feeGasToken: undefined,
-  setFeeGasToken: jest.fn(),
+  setFeeGasToken: vi.fn(),
 }
 
 const renderTxNonce = (contextOverrides: Partial<SafeTxContextParams> = {}) =>
@@ -62,7 +62,7 @@ const getNonceInput = () => screen.getByRole('combobox') as HTMLInputElement
 
 describe('TxNonce typed value', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     const safe = extendedSafeInfoBuilder().with({ nonce: SAFE_NONCE }).build()
     mockUseSafeInfo.mockReturnValue({
       safe,

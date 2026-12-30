@@ -1,26 +1,28 @@
+import type { Mock } from 'vitest'
 import { showNotification } from './notifications'
 
 describe('showNotification', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
 
     Object.defineProperty(global, 'Notification', {
-      value: jest.fn(),
+      value: vi.fn(),
+      configurable: true,
     })
 
     Object.assign(global.Notification, {
       permission: 'default',
     })
 
-    jest.spyOn(window, 'focus')
-    jest.spyOn(document, 'hasFocus')
+    vi.spyOn(window, 'focus')
+    vi.spyOn(document, 'hasFocus')
   })
 
   it('should create a notification with the given title and options', () => {
     Object.assign(global.Notification, {
       permission: 'granted',
     })
-    ;(document.hasFocus as jest.Mock).mockReturnValue(false)
+    ;(document.hasFocus as Mock).mockReturnValue(false)
 
     const title = 'Test Notification'
     const options = { body: 'Test Body' }
@@ -37,7 +39,7 @@ describe('showNotification', () => {
     Object.assign(global.Notification, {
       permission: 'denied',
     })
-    ;(document.hasFocus as jest.Mock).mockReturnValue(false)
+    ;(document.hasFocus as Mock).mockReturnValue(false)
 
     showNotification('Test Notification')
 
@@ -48,7 +50,7 @@ describe('showNotification', () => {
     Object.assign(global.Notification, {
       permission: 'granted',
     })
-    ;(document.hasFocus as jest.Mock).mockReturnValue(true)
+    ;(document.hasFocus as Mock).mockReturnValue(true)
 
     showNotification('Test Notification')
 
@@ -58,15 +60,18 @@ describe('showNotification', () => {
   it('should focus the window and close the notification when clicked', () => {
     Object.assign(global.Notification, {
       permission: 'granted',
-      close: jest.fn(),
+      close: vi.fn(),
     })
-    ;(document.hasFocus as jest.Mock).mockReturnValue(false)
+    ;(document.hasFocus as Mock).mockReturnValue(false)
 
     showNotification('Test Notification')
 
-    const notification = (global.Notification as unknown as jest.Mock).mock.instances[0]
+    const notification = (global.Notification as unknown as Mock).mock.instances[0] as {
+      close: Mock
+      onclick: () => void
+    }
 
-    notification.close = jest.fn()
+    notification.close = vi.fn()
 
     notification.onclick()
 
@@ -75,22 +80,25 @@ describe('showNotification', () => {
   })
 
   it('should close the notification after 5 seconds', () => {
-    jest.useFakeTimers({ advanceTimers: false })
-    jest.spyOn(global, 'setTimeout')
+    vi.useFakeTimers({ shouldAdvanceTime: false })
+    vi.spyOn(global, 'setTimeout')
 
     Object.assign(global.Notification, {
       permission: 'granted',
     })
-    ;(document.hasFocus as jest.Mock).mockReturnValue(false)
+    ;(document.hasFocus as Mock).mockReturnValue(false)
 
     showNotification('Test Notification')
 
-    const notification = (global.Notification as unknown as jest.Mock).mock.instances[0]
-    notification.close = jest.fn()
+    const notification = (global.Notification as unknown as Mock).mock.instances[0] as {
+      close: Mock
+      onclick: () => void
+    }
+    notification.close = vi.fn()
 
     expect(setTimeout).toHaveBeenCalledWith(expect.any(Function), 5000)
 
-    jest.runAllTimers()
+    vi.runAllTimers()
 
     expect(window.focus).not.toHaveBeenCalled()
     expect(notification.close).toHaveBeenCalledTimes(1)

@@ -12,12 +12,15 @@ import { Errors, logError } from '@/services/exceptions'
 import { loadSpendingLimits } from '../../services/spendingLimitLoader'
 import { spendingLimitsApi, type SpendingLimitsArgs } from '../spendingLimitsApi'
 
-jest.mock('@/hooks/wallets/getReadOnlyProvider', () => ({ getReadOnlyProvider: jest.fn() }))
-jest.mock('@/services/exceptions', () => ({ ...jest.requireActual('@/services/exceptions'), logError: jest.fn() }))
-jest.mock('../../services/spendingLimitLoader', () => ({ loadSpendingLimits: jest.fn() }))
+vi.mock('@/hooks/wallets/getReadOnlyProvider', () => ({ getReadOnlyProvider: vi.fn() }))
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
+}))
+vi.mock('../../services/spendingLimitLoader', () => ({ loadSpendingLimits: vi.fn() }))
 
-const mockGetProvider = jest.mocked(getReadOnlyProvider)
-const mockLoad = jest.mocked(loadSpendingLimits)
+const mockGetProvider = vi.mocked(getReadOnlyProvider)
+const mockLoad = vi.mocked(loadSpendingLimits)
 const provider = {} as JsonRpcProvider
 const chain = chainBuilder().build()
 
@@ -45,7 +48,7 @@ const read = (store: Awaited<ReturnType<typeof setupStore>>, args: SpendingLimit
 
 describe('spendingLimitsApi.getSpendingLimits', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     listenerMiddlewareInstance.clearListeners()
     mockGetProvider.mockResolvedValue(provider)
   })

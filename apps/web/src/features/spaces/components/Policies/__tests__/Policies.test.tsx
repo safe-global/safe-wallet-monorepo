@@ -1,3 +1,4 @@
+import type { Mock, MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import type { ComponentProps, ReactElement } from 'react'
 import { HelpCenterArticle } from '@safe-global/utils/config/constants'
@@ -60,25 +61,23 @@ import SpendingLimitFlow from '../SpendingLimitFlow'
 import RecipientAllowlistFlow from '../RecipientAllowlistFlow'
 import { RECIPIENT_ALLOWLIST_INTRO_SEEN_KEY } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistIntroDialog/constants'
 
-jest.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/wallets/useWallet')
 
-jest.mock('../ProposerRoleFlow', () => ({
-  __esModule: true,
+vi.mock('../ProposerRoleFlow', () => ({
   default: () => <div data-testid="proposer-role-flow" />,
 }))
 
-const mockUseWallet = useWallet as jest.MockedFunction<typeof useWallet>
+const mockUseWallet = useWallet as MockedFunction<typeof useWallet>
 
 let mockHasSeenSpendingLimitIntro: boolean | undefined = false
 let mockHasSeenProposerIntro: boolean | undefined = false
 let mockHasSeenAllowlistIntro: boolean | undefined = false
-const mockSetHasSeenSpendingLimitIntro = jest.fn()
-const mockSetHasSeenProposerIntro = jest.fn()
-const mockSetHasSeenAllowlistIntro = jest.fn()
+const mockSetHasSeenSpendingLimitIntro = vi.fn()
+const mockSetHasSeenProposerIntro = vi.fn()
+const mockSetHasSeenAllowlistIntro = vi.fn()
 
-jest.mock('@/services/local-storage/useLocalStorage', () => ({
-  __esModule: true,
-  default: jest.fn((key: string) => {
+vi.mock('@/services/local-storage/useLocalStorage', () => ({
+  default: vi.fn((key: string) => {
     if (key === 'proposerIntroSeen') {
       return [mockHasSeenProposerIntro, mockSetHasSeenProposerIntro]
     }
@@ -91,41 +90,38 @@ jest.mock('@/services/local-storage/useLocalStorage', () => ({
 
 let mockIsAllowlistAvailable = false
 
-jest.mock('@/features/policy-guard/public/hooks/useAllowlistAvailability', () => ({
-  ...jest.requireActual('@/features/policy-guard/public/hooks/useAllowlistAvailability'),
+vi.mock('@/features/policy-guard/public/hooks/useAllowlistAvailability', async () => ({
+  ...(await vi.importActual('@/features/policy-guard/public/hooks/useAllowlistAvailability')),
   useIsAllowlistAvailableInSpace: () => mockIsAllowlistAvailable,
 }))
 
-jest.mock('../RecipientAllowlistFlow', () => ({
-  __esModule: true,
+vi.mock('../RecipientAllowlistFlow', () => ({
   default: () => <div data-testid="recipient-allowlist-flow" />,
 }))
 
-jest.mock('@/features/policy-guard/public/hooks/usePolicyGuard', () => ({
-  usePolicyGuard: () => ({ state: { status: 'none' }, isLoading: false, isRetrying: false, refetch: jest.fn() }),
+vi.mock('@/features/policy-guard/public/hooks/usePolicyGuard', () => ({
+  usePolicyGuard: () => ({ state: { status: 'none' }, isLoading: false, isRetrying: false, refetch: vi.fn() }),
 }))
 
 // The flow pulls in the protocol-kit initialiser; the page test only needs the flow's identity.
-jest.mock('../../../hooks/useSpaceSafeOverviews', () => ({
+vi.mock('../../../hooks/useSpaceSafeOverviews', () => ({
   useSpaceSafeOverviews: () => ({ ownedByChain: {}, isOwnershipResolved: true }),
 }))
 
-jest.mock('../SpendingLimitDetails/hooks/usePendingPolicyTransaction')
+vi.mock('../SpendingLimitDetails/hooks/usePendingPolicyTransaction')
 
-jest.mock('../SpendingLimitFlow', () => ({
-  __esModule: true,
+vi.mock('../SpendingLimitFlow', () => ({
   default: () => <div data-testid="spending-limit-flow" />,
 }))
 
-jest.mock('../SpendingLimitFlow/EditFlow', () => ({
-  __esModule: true,
+vi.mock('../SpendingLimitFlow/EditFlow', () => ({
   default: () => <div data-testid="edit-spending-limit-flow" />,
 }))
 
-jest.mock('../../../public/hooks/useSpaceSafes', () => ({ useSpaceSafes: jest.fn() }))
+vi.mock('../../../public/hooks/useSpaceSafes', () => ({ useSpaceSafes: vi.fn() }))
 
-const mockUseLocalStorage = jest.mocked(useLocalStorage)
-const mockUseSpaceSafes = useSpaceSafes as jest.MockedFunction<typeof useSpaceSafes>
+const mockUseLocalStorage = vi.mocked(useLocalStorage)
+const mockUseSpaceSafes = useSpaceSafes as MockedFunction<typeof useSpaceSafes>
 
 const mockSignerOf = ({ safe }: Pick<Policy, 'safe'>) =>
   mockUseSpaceSafes.mockReturnValue({
@@ -133,16 +129,16 @@ const mockSignerOf = ({ safe }: Pick<Policy, 'safe'>) =>
     isLoading: false,
     isError: false,
     error: undefined,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
     isUninitialized: false,
   })
 
-const mockUsePendingPolicyTransaction = jest.mocked(usePendingPolicyTransaction)
+const mockUsePendingPolicyTransaction = vi.mocked(usePendingPolicyTransaction)
 
 const renderWithTxModal = () => {
-  const setTxFlow = jest.fn()
+  const setTxFlow = vi.fn()
   const utils = renderWithUserEvent(
-    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
       <Policies />
     </TxModalContext.Provider>,
   )
@@ -154,14 +150,14 @@ const resetPageMocks = () => {
   mockHasSeenProposerIntro = false
   mockHasSeenAllowlistIntro = false
   mockIsAllowlistAvailable = false
-  jest.clearAllMocks()
+  vi.clearAllMocks()
   mockUseWallet.mockReturnValue(null)
   mockUseSpaceSafes.mockReturnValue({
     allSafes: [],
     isLoading: false,
     isError: false,
     error: undefined,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
     isUninitialized: false,
   })
 }
@@ -347,9 +343,9 @@ describe('Policies', () => {
 
   describe('the recipient allowlist', () => {
     const openAddPolicyDialog = async () => {
-      const setTxFlow = jest.fn()
+      const setTxFlow = vi.fn()
       const utils = renderWithUserEvent(
-        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
           <Policies policies={mockPolicies()} />
         </TxModalContext.Provider>,
       )
@@ -473,7 +469,7 @@ describe('Policies', () => {
 
   describe('the Something missing? tile', () => {
     const originalOpen = window.open
-    const mockOpen = jest.fn()
+    const mockOpen = vi.fn()
 
     beforeEach(() => {
       window.open = mockOpen
@@ -578,7 +574,7 @@ describe('Policies', () => {
     })
 
     it('should, when Reload is clicked in the error state, ask the caller to reload', () => {
-      const onRetry = jest.fn()
+      const onRetry = vi.fn()
 
       render(<Policies policies={[]} isError onRetry={onRetry} />)
       fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
@@ -602,7 +598,7 @@ describe('Policies', () => {
     })
 
     it('should, when Add policy is clicked and a handler is given, call it instead of opening the dialog', async () => {
-      const onAddPolicy = jest.fn()
+      const onAddPolicy = vi.fn()
       const { user } = renderWithUserEvent(<Policies policies={mockPolicies()} onAddPolicy={onAddPolicy} />)
 
       await user.click(screen.getByTestId('add-policy-button'))
@@ -613,9 +609,9 @@ describe('Policies', () => {
 
     it('should, when the proposer is picked in the add policy dialog, close it and start the proposer flow', async () => {
       mockHasSeenProposerIntro = true
-      const setTxFlow = jest.fn()
+      const setTxFlow = vi.fn()
       const { user } = renderWithUserEvent(
-        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
           <Policies policies={mockPolicies()} />
         </TxModalContext.Provider>,
       )
@@ -640,9 +636,9 @@ describe('Policies', () => {
 
     it('should, when a spending limit is picked in the add policy dialog, start the spending limit flow', async () => {
       mockHasSeenSpendingLimitIntro = true
-      const setTxFlow = jest.fn()
+      const setTxFlow = vi.fn()
       const { user } = renderWithUserEvent(
-        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
           <Policies policies={mockPolicies()} />
         </TxModalContext.Provider>,
       )
@@ -679,7 +675,7 @@ describe('Policies', () => {
 
     it('should, when the request for the proposers of the Safe fails, disable Edit in the panel of an active allowlist without saying why', async () => {
       mockWallet()
-      const requestedProposers = jest.fn()
+      const requestedProposers = vi.fn()
       server.use(
         http.get(`${GATEWAY_URL}/v2/chains/1/delegates`, () => {
           requestedProposers()
@@ -860,7 +856,7 @@ describe('Policies', () => {
     })
 
     it('should, when a table row is clicked, report the policy it belongs to', () => {
-      const onSelectPolicy = jest.fn()
+      const onSelectPolicy = vi.fn()
       const proposerPolicy = asActivePolicy(mockProposerPolicy())
 
       render(<Policies policies={[proposerPolicy]} onSelectPolicy={onSelectPolicy} />)
@@ -872,8 +868,8 @@ describe('Policies', () => {
 
   describe('starting the spending limit flow', () => {
     const renderWithTxModal = () => {
-      const setTxFlow = jest.fn()
-      const value: TxModalContextType = { txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }
+      const setTxFlow = vi.fn()
+      const value: TxModalContextType = { txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }
       const utils = renderWithUserEvent(
         <TxModalContext.Provider value={value}>
           <Policies />
@@ -905,7 +901,7 @@ describe('Policies', () => {
 
   describe('a plan that does not include policies', () => {
     it('should, when the plan is given, render the upsell banner naming the workspace and the plan', () => {
-      render(<Policies locked={{ ...mockStarterPlan, onUpgrade: jest.fn() }} />)
+      render(<Policies locked={{ ...mockStarterPlan, onUpgrade: vi.fn() }} />)
 
       expect(screen.getByTestId('policy-upsell-banner')).toHaveTextContent('Acme Inc is on Starter')
       expect(screen.getByRole('button', { name: /Upgrade to Business/ })).toBeInTheDocument()
@@ -918,7 +914,7 @@ describe('Policies', () => {
     })
 
     it('should, when the banner button is clicked, call onUpgrade', async () => {
-      const onUpgrade = jest.fn()
+      const onUpgrade = vi.fn()
       const { user } = renderWithUserEvent(<Policies locked={{ ...mockStarterPlan, onUpgrade }} />)
 
       await user.click(screen.getByRole('button', { name: /Upgrade to Business/ }))
@@ -927,7 +923,7 @@ describe('Policies', () => {
     })
 
     it('should, when a locked tile is clicked, call onUpgrade and open no intro dialog', async () => {
-      const onUpgrade = jest.fn()
+      const onUpgrade = vi.fn()
       const { user } = renderWithUserEvent(<Policies locked={{ ...mockStarterPlan, onUpgrade }} />)
 
       await user.click(within(screen.getByTestId('policy-catalogue-tile-proposer')).getByRole('button'))
@@ -937,7 +933,7 @@ describe('Policies', () => {
     })
 
     it('should, when the workspace has policies, keep listing them under the banner', () => {
-      render(<Policies policies={mockPolicies()} locked={{ ...mockStarterPlan, onUpgrade: jest.fn() }} />)
+      render(<Policies policies={mockPolicies()} locked={{ ...mockStarterPlan, onUpgrade: vi.fn() }} />)
 
       expect(screen.getByTestId('policy-upsell-banner')).toBeInTheDocument()
       expect(screen.getByTestId('policies-list')).toBeInTheDocument()
@@ -945,7 +941,7 @@ describe('Policies', () => {
     })
 
     it('should, when the plan does not include a policy, disable it in the add policy dialog', async () => {
-      const onUpgrade = jest.fn()
+      const onUpgrade = vi.fn()
       const { user } = renderWithUserEvent(
         <Policies policies={mockPolicies()} locked={{ ...mockStarterPlan, onUpgrade }} />,
       )
@@ -963,7 +959,7 @@ describe('Policies', () => {
 
     it('should, when the plan does not include the recipient allowlist, disable it in the add policy dialog', async () => {
       mockIsAllowlistAvailable = true
-      const onUpgrade = jest.fn()
+      const onUpgrade = vi.fn()
       const { user } = renderWithUserEvent(
         <Policies policies={mockPolicies()} locked={{ ...mockStarterPlan, onUpgrade }} />,
       )
@@ -977,7 +973,7 @@ describe('Policies', () => {
 
     it('should, when the plan does not include the recipient allowlist, lead its catalogue tile to the upgrade', async () => {
       mockIsAllowlistAvailable = true
-      const onUpgrade = jest.fn()
+      const onUpgrade = vi.fn()
       const { user } = renderWithUserEvent(<Policies locked={{ ...mockStarterPlan, onUpgrade }} />)
 
       await user.click(within(screen.getByTestId('policy-catalogue-tile-recipient-allowlist')).getByRole('button'))
@@ -998,11 +994,11 @@ describe('Policies', () => {
         isLoading: false,
         isError: false,
         error: undefined,
-        refetch: jest.fn(),
+        refetch: vi.fn(),
         isUninitialized: false,
       })
       const { user } = renderWithUserEvent(
-        <Policies policies={[policy]} locked={{ ...mockStarterPlan, onUpgrade: jest.fn() }} />,
+        <Policies policies={[policy]} locked={{ ...mockStarterPlan, onUpgrade: vi.fn() }} />,
       )
 
       await user.click(screen.getByTestId('policy-open-button'))
@@ -1024,13 +1020,13 @@ describe('Policies', () => {
         isLoading: false,
         isError: false,
         error: undefined,
-        refetch: jest.fn(),
+        refetch: vi.fn(),
         isUninitialized: false,
       })
       const { user } = renderWithUserEvent(
         <Policies
           policies={[policy]}
-          locked={{ ...mockStarterPlan, lockedPolicies: ['spending-limit'], onUpgrade: jest.fn() }}
+          locked={{ ...mockStarterPlan, lockedPolicies: ['spending-limit'], onUpgrade: vi.fn() }}
         />,
       )
 
@@ -1041,7 +1037,7 @@ describe('Policies', () => {
     })
 
     it('should, when a policy the plan includes is picked in the add policy dialog, open its intro dialog', async () => {
-      const onUpgrade = jest.fn()
+      const onUpgrade = vi.fn()
       const { user } = renderWithUserEvent(
         <Policies
           policies={mockPolicies()}
@@ -1062,9 +1058,9 @@ describe('Policies', () => {
       const policy = mockActiveSpendingLimit()
       mockWallet()
       mockSignerOf(policy)
-      const setTxFlow = jest.fn()
+      const setTxFlow = vi.fn()
       const { user } = renderWithUserEvent(
-        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
           <Policies policies={[policy]} />
         </TxModalContext.Provider>,
       )
@@ -1083,10 +1079,10 @@ describe('Policies', () => {
       const policy = mockActiveSpendingLimit()
       mockWallet()
       mockSignerOf(policy)
-      const setTxFlow = jest.fn()
+      const setTxFlow = vi.fn()
       const { user } = renderWithUserEvent(
-        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
-          <Policies policies={[policy]} locked={{ ...mockStarterPlan, onUpgrade: jest.fn() }} />
+        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
+          <Policies policies={[policy]} locked={{ ...mockStarterPlan, onUpgrade: vi.fn() }} />
         </TxModalContext.Provider>,
       )
 
@@ -1101,10 +1097,10 @@ describe('Policies', () => {
       const policy = asActivePolicy(mockUnenforcedPolicy())
       mockWallet()
       mockSignerOf(policy)
-      const setTxFlow = jest.fn()
+      const setTxFlow = vi.fn()
       const { user } = renderWithUserEvent(
-        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
-          <Policies policies={[policy]} locked={{ ...mockStarterPlan, onUpgrade: jest.fn() }} />
+        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
+          <Policies policies={[policy]} locked={{ ...mockStarterPlan, onUpgrade: vi.fn() }} />
         </TxModalContext.Provider>,
       )
 
@@ -1120,10 +1116,10 @@ describe('Policies', () => {
       mockWallet()
       mockSignerOf(policy)
       const { user } = renderWithUserEvent(
-        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow: jest.fn(), setFullWidth: jest.fn() }}>
+        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow: vi.fn(), setFullWidth: vi.fn() }}>
           <Policies
             policies={[policy]}
-            locked={{ ...mockStarterPlan, lockedPolicies: ['proposer'], onUpgrade: jest.fn() }}
+            locked={{ ...mockStarterPlan, lockedPolicies: ['proposer'], onUpgrade: vi.fn() }}
           />
         </TxModalContext.Provider>,
       )
@@ -1138,7 +1134,7 @@ describe('Policies', () => {
       mockWallet()
       mockSignerOf(policy)
       const { user } = renderWithUserEvent(
-        <TxModalContext.Provider value={{ txFlow: <div />, setTxFlow: jest.fn(), setFullWidth: jest.fn() }}>
+        <TxModalContext.Provider value={{ txFlow: <div />, setTxFlow: vi.fn(), setFullWidth: vi.fn() }}>
           <Policies policies={[policy]} />
         </TxModalContext.Provider>,
       )
@@ -1150,7 +1146,7 @@ describe('Policies', () => {
 
     it('hides the allowlist panel while a flow is open', () => {
       render(
-        <TxModalContext.Provider value={{ txFlow: <div />, setTxFlow: jest.fn(), setFullWidth: jest.fn() }}>
+        <TxModalContext.Provider value={{ txFlow: <div />, setTxFlow: vi.fn(), setFullWidth: vi.fn() }}>
           <Policies policies={[mockActiveAllowlist()]} />
         </TxModalContext.Provider>,
       )
@@ -1166,9 +1162,9 @@ type Allowlist = ReturnType<typeof mockActiveAllowlist>
 type AllowlistRow = Extract<Policy, { type: 'allowlist' }>
 
 const renderPolicies = (props: PageProps) => {
-  const setTxFlow = jest.fn()
+  const setTxFlow = vi.fn()
   const page = (pageProps: PageProps) => (
-    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
       <Policies {...pageProps} />
     </TxModalContext.Provider>
   )
@@ -1221,9 +1217,9 @@ const allowlistPanel = () => screen.getByRole('dialog', { name: 'Allowlist' })
 
 const panelTags = () => within(allowlistPanel()).getByTestId('allowlist-status-tags')
 
-const openedFlow = <Props,>(setTxFlow: jest.Mock): ReactElement<Props> => setTxFlow.mock.lastCall?.[0]
+const openedFlow = <Props,>(setTxFlow: Mock): ReactElement<Props> => setTxFlow.mock.lastCall?.[0]
 
-const submitOpenedFlow = (setTxFlow: jest.Mock, submitted: SubmitCallbackProps) =>
+const submitOpenedFlow = (setTxFlow: Mock, submitted: SubmitCallbackProps) =>
   act(() => openedFlow<{ onSubmit: SubmitCallback }>(setTxFlow).props.onSubmit(submitted))
 
 const connectSignerOf = (policy: Pick<Policy, 'safe'>) => {
@@ -1524,7 +1520,7 @@ describe('Policies, when a signer of the Safe starts the apply of an allowlist e
   beforeEach(() => connectSignerOf(liveAllowlist()))
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   const startApply = async (cancelOf: (edit: AllowlistRow) => Policy[]) => {
@@ -1564,7 +1560,7 @@ describe('Policies, when a signer of the Safe starts the apply of an allowlist e
   })
 
   it('should, when the cancel of the edit is executed and not served yet, give the panel an apply without a nonce', () => {
-    const details = jest.spyOn(allowlistDetailsModule, 'default')
+    const details = vi.spyOn(allowlistDetailsModule, 'default')
     const live = liveAllowlist()
     const edit = editReadyToApply(live)
     const executedCancel = {

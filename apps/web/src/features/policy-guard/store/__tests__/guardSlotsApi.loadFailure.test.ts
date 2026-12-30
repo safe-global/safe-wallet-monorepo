@@ -1,5 +1,6 @@
 import type { JsonRpcProvider } from 'ethers'
 import { apiSliceWithChainsConfig, chainsAdapter, chainsInitialState } from '@safe-global/store/gateway'
+import { asError } from '@safe-global/utils/services/exceptions/utils'
 import ErrorCodes from '@safe-global/utils/services/exceptions/ErrorCodes'
 import { CONFIG_SERVICE_KEY } from '@/config/constants'
 import { logError } from '@/services/exceptions'
@@ -9,13 +10,13 @@ import { guardSlotsApi } from '../guardSlotsApi'
 
 const mockLoadError = new Error('chunk failed')
 
-jest.mock('../../services/readGuardSlots', () => {
+vi.mock('../../services/readGuardSlots', () => {
   throw mockLoadError
 })
-jest.mock('@/hooks/wallets/getReadOnlyProvider', () => ({
-  getReadOnlyProvider: jest.fn().mockResolvedValue({ getStorage: jest.fn() } as unknown as JsonRpcProvider),
+vi.mock('@/hooks/wallets/getReadOnlyProvider', () => ({
+  getReadOnlyProvider: vi.fn().mockResolvedValue({ getStorage: vi.fn() } as unknown as JsonRpcProvider),
 }))
-jest.mock('@/services/exceptions', () => ({ logError: jest.fn() }))
+vi.mock('@/services/exceptions', () => ({ logError: vi.fn() }))
 
 describe('guardSlotsApi.getGuardSlots when the reader cannot be loaded', () => {
   it('logs the load failure and returns it as the error', async () => {
@@ -34,7 +35,9 @@ describe('guardSlotsApi.getGuardSlots when the reader cannot be loaded', () => {
         txHistoryTag: '1',
       }),
     )
-    await expect(result.unwrap()).rejects.toBe(mockLoadError)
-    expect(logError).toHaveBeenCalledWith(ErrorCodes._654, mockLoadError)
+    const returnedError: unknown = await result.unwrap().catch((error: unknown) => error)
+
+    expect(logError).toHaveBeenCalledWith(ErrorCodes._654, expect.objectContaining({ cause: mockLoadError }))
+    expect(returnedError).toEqual(asError(vi.mocked(logError).mock.calls[0][1]))
   })
 })

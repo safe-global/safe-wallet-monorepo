@@ -1,26 +1,26 @@
+import type { Mock } from 'vitest'
 import { useState } from 'react'
 import { render, screen } from '@testing-library/react'
 import * as router from 'next/router'
 import SpaceReportsPage from '../../pages/spaces/reports'
 
-const mockUseHasFeature = jest.fn<boolean | undefined, []>()
-const mockReportsMounted = jest.fn()
+const mockUseHasFeature = vi.fn<(...args: []) => boolean | undefined>()
+const mockReportsMounted = vi.fn()
 
-jest.mock('next/router', () => ({
-  useRouter: jest.fn(),
+vi.mock('next/router', () => ({
+  useRouter: vi.fn(),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useHasFeature: () => mockUseHasFeature(),
 }))
 
-jest.mock('@/features/spaces/public/hooks/useFeatureRedirect', () => ({
-  useRedirectWhenOff: jest.fn(),
+vi.mock('@/features/spaces/public/hooks/useFeatureRedirect', () => ({
+  useRedirectWhenOff: vi.fn(),
 }))
 
 // The reports component fetches on mount, so not mounting it means no request goes out
-jest.mock('@/features/spaces/public/components/WorkspaceReportsPage', () => ({
-  __esModule: true,
+vi.mock('@/features/spaces/public/components/WorkspaceReportsPage', () => ({
   default: function MockReports({ spaceId }: { spaceId: string }) {
     // Runs once per mount, so a remount shows up as a second call
     useState(() => mockReportsMounted(spaceId))
@@ -32,8 +32,8 @@ const SPACE_ID = 'space-uuid-1'
 
 describe('SpaceReportsPage', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(router.useRouter as jest.Mock).mockReturnValue({ isReady: true, query: { spaceId: SPACE_ID } })
+    vi.clearAllMocks()
+    ;(router.useRouter as Mock).mockReturnValue({ isReady: true, query: { spaceId: SPACE_ID } })
   })
 
   it('shows the reports when the flag is on', () => {
@@ -47,7 +47,7 @@ describe('SpaceReportsPage', () => {
   it('mounts the reports afresh for each Workspace, so no state carries over', () => {
     mockUseHasFeature.mockReturnValue(true)
     const showWorkspace = (spaceId: string) =>
-      (router.useRouter as jest.Mock).mockReturnValue({ isReady: true, query: { spaceId } })
+      (router.useRouter as Mock).mockReturnValue({ isReady: true, query: { spaceId } })
 
     const { rerender } = render(<SpaceReportsPage />)
     showWorkspace('space-uuid-2')

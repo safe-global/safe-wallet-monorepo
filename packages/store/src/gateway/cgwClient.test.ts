@@ -2,21 +2,26 @@ import type { FetchArgs, BaseQueryApi } from '@reduxjs/toolkit/query/react'
 import * as cgwClient from './cgwClient'
 import { faker } from '@faker-js/faker'
 
+const mockRawBaseQuery = vi.hoisted(() => vi.fn())
+
+vi.mock('@reduxjs/toolkit/query/react', async () => ({
+  ...(await vi.importActual('@reduxjs/toolkit/query/react')),
+  fetchBaseQuery: () => mockRawBaseQuery,
+}))
+
 describe('dynamicBaseQuery', () => {
   const api: BaseQueryApi = {
-    dispatch: jest.fn(),
-    getState: jest.fn(),
-    abort: jest.fn(),
+    dispatch: vi.fn(),
+    getState: vi.fn(),
+    abort: vi.fn(),
     signal: new AbortController().signal,
     extra: {},
     endpoint: 'testEndpoint',
     type: 'query',
   }
 
-  const mockRawBaseQuery = jest.spyOn(cgwClient, 'rawBaseQuery')
-
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   it('throws an error if baseUrl is not set', async () => {
@@ -126,7 +131,6 @@ describe('dynamicBaseQuery', () => {
     `/v2/chains/1/notifications/devices/${faker.string.uuid()}/safes/0x0000000000000000000000000000000000000000`,
     '/v2/chains/1/notifications/devices/0x0000000000000000000000000000000000000000',
   ])('calls rawBaseQuery with credentials for %s', async (url) => {
-    const mockRawBaseQuery = jest.spyOn(cgwClient, 'rawBaseQuery')
     mockRawBaseQuery.mockResolvedValue({ data: 'objectResult' })
     cgwClient.setBaseUrl('http://example.com')
 

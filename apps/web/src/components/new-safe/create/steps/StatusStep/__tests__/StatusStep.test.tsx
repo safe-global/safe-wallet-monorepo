@@ -4,49 +4,48 @@ import { CreateSafeStatus } from '../index'
 import type { StepRenderProps } from '@/components/new-safe/CardStepper/useCardStepper'
 import type { NewSafeFormData } from '@/components/new-safe/create'
 
-const mockPush = jest.fn()
-const mockAddNewSafeToUrlSpace = jest.fn()
+const mockPush = vi.fn()
+const mockAddNewSafeToUrlSpace = vi.fn()
 const listeners = new Map<string, () => void>()
 
 const safeAddress = faker.finance.ethereumAddress()
 const spaceId = faker.string.uuid()
 
-jest.mock('next/router', () => ({ useRouter: () => ({ push: mockPush, query: {} }) }))
+vi.mock('next/router', () => ({ useRouter: () => ({ push: mockPush, query: {} }) }))
 
-jest.mock('@/features/spaces/public/hooks/useAddNewSafeToUrlSpace', () => ({
+vi.mock('@/features/spaces/public/hooks/useAddNewSafeToUrlSpace', () => ({
   useAddNewSafeToUrlSpace: () => mockAddNewSafeToUrlSpace,
 }))
 
-jest.mock('@/features/counterfactual/public/utils/safeCreationPendingStatuses', () => ({
+vi.mock('@/features/counterfactual/public/utils/safeCreationPendingStatuses', () => ({
   safeCreationPendingStatuses: { SUCCESS: null },
 }))
 
-jest.mock('@/features/counterfactual/public/utils/typeGuards', () => ({
-  ...jest.requireActual('@/features/counterfactual/public/utils/typeGuards'),
+vi.mock('@/features/counterfactual/public/utils/typeGuards', async () => ({
+  ...(await vi.importActual('@/features/counterfactual/public/utils/typeGuards')),
   isPredictedSafeProps: () => false,
 }))
-jest.mock('@/features/counterfactual/public/services/safeCreationEvents', () => ({
-  ...jest.requireActual('@/features/counterfactual/public/services/safeCreationEvents'),
+vi.mock('@/features/counterfactual/public/services/safeCreationEvents', async () => ({
+  ...(await vi.importActual('@/features/counterfactual/public/services/safeCreationEvents')),
   safeCreationSubscribe: (event: string, listener: () => void) => {
     listeners.set(event, listener)
     return () => listeners.delete(event)
   },
 }))
 
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useCurrentChain: () => ({ chainId: '137', shortName: 'matic' }),
 }))
 
-jest.mock('../useUndeployedSafe', () => ({
-  __esModule: true,
+vi.mock('../useUndeployedSafe', () => ({
   default: () => [safeAddress, undefined],
 }))
 
-jest.mock('../StatusMessage', () => ({ __esModule: true, default: () => null }))
+vi.mock('../StatusMessage', () => ({ default: () => null }))
 
-jest.mock('@/components/common/Notifications/useCounter', () => ({ useCounter: () => undefined }))
+vi.mock('@/components/common/Notifications/useCounter', () => ({ useCounter: () => undefined }))
 
-const props = { setStep: jest.fn() } as unknown as StepRenderProps<NewSafeFormData>
+const props = { setStep: vi.fn() } as unknown as StepRenderProps<NewSafeFormData>
 
 const deploy = async () => {
   render(<CreateSafeStatus {...props} />)
@@ -57,7 +56,7 @@ const deploy = async () => {
 
 describe('CreateSafeStatus', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     listeners.clear()
   })
 

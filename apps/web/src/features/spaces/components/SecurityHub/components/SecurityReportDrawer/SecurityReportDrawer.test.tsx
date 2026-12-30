@@ -5,16 +5,15 @@ import { render, screen } from '@testing-library/react'
 import * as stories from './SecurityReportDrawer.stories'
 import type useSecurityScan from '@/features/security/public/hooks/useSecurityScan'
 
-jest.mock('@/features/security/public/hooks/useSecurityScan', () => ({
-  __esModule: true,
-  default: jest.fn((): ReturnType<typeof useSecurityScan> => ({
+vi.mock('@/features/security/public/hooks/useSecurityScan', () => ({
+  default: vi.fn((): ReturnType<typeof useSecurityScan> => ({
     results: {},
     loading: {},
     errors: {},
     isComplete: false,
     lastScannedAt: null,
     progress: 0,
-    rescan: jest.fn(),
+    rescan: vi.fn(),
   })),
 }))
 

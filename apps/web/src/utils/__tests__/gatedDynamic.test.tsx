@@ -3,9 +3,9 @@ import { FEATURES } from '@safe-global/utils/utils/chains'
 import { useHasFeature } from '@/hooks/useChains'
 import { gatedDynamic } from '../gatedDynamic'
 
-jest.mock('@/hooks/useChains')
+vi.mock('@/hooks/useChains')
 
-const mockUseHasFeature = jest.mocked(useHasFeature)
+const mockUseHasFeature = vi.mocked(useHasFeature)
 
 const Greeting = ({ name }: { name: string }) => <p>Hello {name}</p>
 
@@ -16,7 +16,7 @@ describe('gatedDynamic', () => {
 
   it('should, when the flag is off, render nothing and not load the component', () => {
     mockUseHasFeature.mockReturnValue(false)
-    const loader = jest.fn(() => Promise.resolve({ default: Greeting }))
+    const loader = vi.fn(() => Promise.resolve({ default: Greeting }))
     const GatedGreeting = gatedDynamic(FEATURES.RECOVERY, loader)
 
     const { container } = render(<GatedGreeting name="Safe" />)
@@ -27,7 +27,7 @@ describe('gatedDynamic', () => {
 
   it('should, while the chain config is loading, render nothing and not load the component', () => {
     mockUseHasFeature.mockReturnValue(undefined)
-    const loader = jest.fn(() => Promise.resolve({ default: Greeting }))
+    const loader = vi.fn(() => Promise.resolve({ default: Greeting }))
     const GatedGreeting = gatedDynamic(FEATURES.RECOVERY, loader)
 
     const { container } = render(<GatedGreeting name="Safe" />)

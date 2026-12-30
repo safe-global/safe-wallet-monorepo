@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { render } from '@/tests/test-utils'
 import { TxFlow } from '@/components/tx-flow/TxFlow'
@@ -6,16 +7,16 @@ import { POLICY_EVENTS } from '@/services/analytics/events/policies'
 import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import ApplyAllowlistFlow, { type ApplyAllowlistFlowData } from '..'
 
-jest.mock('@/components/tx-flow/TxFlow', () => ({ TxFlow: jest.fn(() => null) }))
-jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
+vi.mock('@/components/tx-flow/TxFlow', () => ({ TxFlow: vi.fn(() => null) }))
+vi.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
   SafeScopeProvider: ({ children }: { children: React.ReactNode }) => children,
 }))
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
-const mockTxFlow = TxFlow as jest.MockedFunction<typeof TxFlow>
+const mockTxFlow = TxFlow as MockedFunction<typeof TxFlow>
 
 const flowData = (operation: ApplyAllowlistFlowData['operation']): ApplyAllowlistFlowData => ({
   chainId: faker.string.numeric(5),
@@ -27,7 +28,7 @@ const flowData = (operation: ApplyAllowlistFlowData['operation']): ApplyAllowlis
 
 describe('ApplyAllowlistFlow tracking', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it.each([

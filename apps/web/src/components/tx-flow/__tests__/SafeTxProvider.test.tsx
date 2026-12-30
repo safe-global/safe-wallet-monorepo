@@ -1,3 +1,5 @@
+import type * as CreateModule from '@/services/tx/tx-sender/create'
+import type { MockedFunction } from 'vitest'
 import { useContext, useEffect, type ReactNode } from 'react'
 import type Safe from '@safe-global/protocol-kit'
 import type { SafeTransaction } from '@safe-global/types-kit'
@@ -20,30 +22,29 @@ import {
 import { safeSDKCreating } from '@/tests/mocks/safeSDK'
 import { safeTxBuilder, safeTxDataBuilder } from '@/tests/builders/safeTx'
 
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
-  logError: jest.fn(),
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
 }))
 
-const mockedLogError = logError as jest.MockedFunction<typeof logError>
+const mockedLogError = logError as MockedFunction<typeof logError>
 
-jest.mock('@/services/tx/tx-sender/create', () => {
-  const actual = jest.requireActual('@/services/tx/tx-sender/create')
-  return { ...actual, createTx: jest.fn(actual.createTx) }
+vi.mock('@/services/tx/tx-sender/create', async () => {
+  const actual = await vi.importActual<typeof CreateModule>('@/services/tx/tx-sender/create')
+  return { ...actual, createTx: vi.fn(actual.createTx) }
 })
 
-const mockedCreateTx = createTx as jest.MockedFunction<typeof createTx>
+const mockedCreateTx = createTx as MockedFunction<typeof createTx>
 
-const mockUseRecommendedNonce = jest.fn<number | undefined, []>(() => undefined)
-const mockUseSafeTxGas = jest.fn<string | undefined, []>(() => undefined)
-jest.mock('@/components/tx/shared/hooks', () => ({
+const mockUseRecommendedNonce = vi.fn<(...args: []) => number | undefined>(() => undefined)
+const mockUseSafeTxGas = vi.fn<(...args: []) => string | undefined>(() => undefined)
+vi.mock('@/components/tx/shared/hooks', () => ({
   useRecommendedNonce: () => mockUseRecommendedNonce(),
   useSafeTxGas: () => mockUseSafeTxGas(),
 }))
 
-const mockUseWallet = jest.fn<ConnectedWallet | null, []>(() => null)
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
+const mockUseWallet = vi.fn<(...args: []) => ConnectedWallet | null>(() => null)
+vi.mock('@/hooks/wallets/useWallet', () => ({
   default: () => mockUseWallet(),
   useSigner: () => null,
   useWalletContext: () => null,
@@ -75,7 +76,7 @@ const buildScope = (sdk?: Safe): SafeScope => ({
 })
 
 const ScopeWrapper = ({ scope, children }: { scope: SafeScope; children: ReactNode }) => (
-  <SafeScopeContext.Provider value={{ scope, setScope: jest.fn(), clearScope: jest.fn() }}>
+  <SafeScopeContext.Provider value={{ scope, setScope: vi.fn(), clearScope: vi.fn() }}>
     {children}
   </SafeScopeContext.Provider>
 )
@@ -225,7 +226,7 @@ describe('SafeTxProvider', () => {
       const tx = createMockSafeTransaction({ to: SCOPED_SAFE, data: '0x' })
       const rebuilt = createMockSafeTransaction({ to: SCOPED_SAFE, data: '0x' })
       rebuilt.data.nonce = 5
-      const createTransaction = jest.fn().mockResolvedValue(rebuilt)
+      const createTransaction = vi.fn().mockResolvedValue(rebuilt)
       const sdk = { createTransaction } as unknown as Safe
       const renderWithScope = (scope: SafeScope) => (
         <ScopeWrapper scope={scope}>

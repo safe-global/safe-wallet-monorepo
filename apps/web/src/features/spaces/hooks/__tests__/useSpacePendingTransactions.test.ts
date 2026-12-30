@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
 import type { SpaceQueuedItemPage } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
@@ -8,15 +9,15 @@ import { act, renderHook, waitFor } from '@/tests/test-utils'
 import { multisigTransactionBuilder, spaceQueuedTransactionItem } from '@/tests/builders/queuedTransaction'
 import { useSpacePendingTransactions } from '../useSpacePendingTransactions'
 
-jest.mock('@/hooks/useChains', () => ({
-  useHasFeature: jest.fn(),
+vi.mock('@/hooks/useChains', () => ({
+  useHasFeature: vi.fn(),
 }))
-jest.mock('../useSpaceSafesWithQueue', () => ({
-  useSpaceSafesWithQueue: jest.fn(),
+vi.mock('../useSpaceSafesWithQueue', () => ({
+  useSpaceSafesWithQueue: vi.fn(),
 }))
 
-const mockUseHasFeature = jest.requireMock('@/hooks/useChains').useHasFeature as jest.Mock
-const mockUseSpaceSafesWithQueue = jest.requireMock('../useSpaceSafesWithQueue').useSpaceSafesWithQueue as jest.Mock
+const mockUseHasFeature = (await import('@/hooks/useChains')).useHasFeature as Mock
+const mockUseSpaceSafesWithQueue = (await import('../useSpaceSafesWithQueue')).useSpaceSafesWithQueue as Mock
 
 const spaceId = faker.string.uuid()
 const SAFE_1 = faker.finance.ethereumAddress()
@@ -88,7 +89,7 @@ const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50))
 
 describe('useSpacePendingTransactions', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseHasFeature.mockReturnValue(true)
     mockUseSpaceSafesWithQueue.mockReturnValue({
       safesWithQueue: [{ chainId: CHAIN_1, address: SAFE_1 }],

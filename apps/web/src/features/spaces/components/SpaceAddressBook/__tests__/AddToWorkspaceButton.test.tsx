@@ -9,26 +9,26 @@ import { faker } from '@faker-js/faker'
 
 const MOCK_SPACE_UUID = '11111111-1111-1111-1111-111111111111'
 const IS_ADMIN = true
-const mockUpsert = jest.fn()
+const mockUpsert = vi.fn()
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useAddressBooksUpsertAddressBookItemsV1Mutation: () => [mockUpsert],
-  useAddressBookRequestsCreateRequestV1Mutation: () => [jest.fn()],
+  useAddressBookRequestsCreateRequestV1Mutation: () => [vi.fn()],
 }))
 
-jest.mock('../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: () => MOCK_SPACE_UUID }))
+vi.mock('../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: () => MOCK_SPACE_UUID }))
 
-jest.mock('../../../public/hooks/useGetSpaceAddressBook', () => ({
-  __esModule: true,
+vi.mock('../../../public/hooks/useGetSpaceAddressBook', () => ({
   default: () => [],
   useSpaceAddressBookState: () => ({ items: [], isLoading: false, isError: false }),
 }))
 
-jest.mock('../../../public/hooks/useSpaceMembers', () => ({ useIsAdmin: () => IS_ADMIN, useIsInvited: () => false }))
+vi.mock('../../../public/hooks/useSpaceMembers', () => ({ useIsAdmin: () => IS_ADMIN, useIsInvited: () => false }))
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
 const addThroughDialog = async () => {
@@ -40,7 +40,7 @@ describe('AddToWorkspaceButton', () => {
   const address = checksumAddress(faker.finance.ethereumAddress())
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('adds the contact to the workspace address book', async () => {

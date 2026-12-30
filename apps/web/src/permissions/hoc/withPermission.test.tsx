@@ -4,7 +4,7 @@ import * as useHasPermission from '../hooks/useHasPermission'
 import { Permission } from '../config'
 
 describe('withPermission', () => {
-  const useHasPermissionSpy = jest.spyOn(useHasPermission, 'useHasPermission')
+  const useHasPermissionSpy = vi.spyOn(useHasPermission, 'useHasPermission')
 
   const MockComponent = ({ hasPermission, foo }: { hasPermission?: boolean; foo?: string }) => (
     <div>
@@ -16,7 +16,7 @@ describe('withPermission', () => {
   const WrappedComponent = withPermission(MockComponent, Permission.ProposeTransaction)
 
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should render WrappedComponent if user has permission', () => {

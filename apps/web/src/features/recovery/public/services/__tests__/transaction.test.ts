@@ -8,10 +8,10 @@ import { getRecoveryProposalTransactions } from '../transaction'
 describe('transaction', () => {
   describe('getRecoveryTransactions', () => {
     beforeEach(() => {
-      jest.clearAllMocks()
+      vi.clearAllMocks()
     })
 
-    const encodeFunctionDataSpy = jest.spyOn(Interface.prototype, 'encodeFunctionData')
+    const encodeFunctionDataSpy = vi.spyOn(Interface.prototype, 'encodeFunctionData')
 
     describe('when recovering with the same number of owner(s) as the current Safe owner(s)', () => {
       describe('with unique owners', () => {

@@ -1,17 +1,17 @@
+import type { Mock } from 'vitest'
 import { positionsFixtures } from '@safe-global/test/msw/fixtures'
 import { render, screen } from '@/tests/test-utils'
 import * as useChains from '@/hooks/useChains'
 import Positions from '../components/Positions'
 
-jest.mock('../hooks/usePositions')
-jest.mock('../hooks/usePositionsFiatTotal')
-jest.mock('@/features/portfolio/public/components/PortfolioRefreshHint', () => ({
-  __esModule: true,
+vi.mock('../hooks/usePositions')
+vi.mock('../hooks/usePositionsFiatTotal')
+vi.mock('@/features/portfolio/public/components/PortfolioRefreshHint', () => ({
   default: () => null,
 }))
 
-const mockUsePositions = jest.requireMock('../hooks/usePositions').default as jest.Mock
-const mockUsePositionsFiatTotal = jest.requireMock('../hooks/usePositionsFiatTotal').default as jest.Mock
+const mockUsePositions = (await import('../hooks/usePositions')).default as Mock
+const mockUsePositionsFiatTotal = (await import('../hooks/usePositionsFiatTotal')).default as Mock
 
 const protocols = positionsFixtures.efSafe
 const NOT_IN_TOTAL = 'Position balances are not included in the total asset value.'
@@ -23,9 +23,9 @@ function renderPage(positions: { data?: typeof protocols; error?: Error; isLoadi
 
 describe('Positions page', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUsePositionsFiatTotal.mockReturnValue(1000)
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
   })
 
   it('shows placeholders while the positions load', () => {
@@ -64,7 +64,7 @@ describe('Positions page', () => {
     renderPage({ data: protocols })
     expect(screen.queryByText(NOT_IN_TOTAL)).not.toBeInTheDocument()
 
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
     renderPage({ data: protocols })
     expect(screen.getByText(NOT_IN_TOTAL)).toBeInTheDocument()
   })

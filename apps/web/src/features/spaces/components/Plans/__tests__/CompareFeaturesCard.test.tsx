@@ -3,17 +3,16 @@ import { trackEvent } from '@/services/analytics'
 import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
 import CompareFeaturesCard from '../CompareFeaturesCard'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
-jest.mock('@/features/hypernative/public/components/HnSignupFlow', () => ({
-  __esModule: true,
+vi.mock('@/features/hypernative/public/components/HnSignupFlow', () => ({
   default: ({ open }: { open: boolean }) => (open ? <div data-testid="hn-signup-flow" /> : null),
 }))
 
 const renderCard = (isExpanded: boolean) => {
-  const onExpandedChange = jest.fn()
+  const onExpandedChange = vi.fn()
   render(<CompareFeaturesCard currentPlanName="Business" isExpanded={isExpanded} onExpandedChange={onExpandedChange} />)
   return onExpandedChange
 }

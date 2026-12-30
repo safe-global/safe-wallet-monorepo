@@ -7,7 +7,7 @@ import { requestStepUp, settleStepUp } from '../../../services/stepUpSession'
 import { STEP_UP_CHANNEL } from '../../../utils/stepUp'
 import StepUpDialog from '../StepUpDialog'
 
-jest.mock('@/utils/navigation')
+vi.mock('@/utils/navigation')
 
 /** The store opens its own channel too, so a message goes to the step-up channel by name. */
 class FakeChannel {
@@ -43,15 +43,15 @@ describe('StepUpDialog', () => {
   const originalChannel = globalThis.BroadcastChannel
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     FakeChannel.instances = []
     globalThis.BroadcastChannel = FakeChannel as unknown as typeof BroadcastChannel
-    jest.spyOn(window, 'open').mockReturnValue({} as Window)
+    vi.spyOn(window, 'open').mockReturnValue({} as Window)
   })
 
   afterEach(() => {
     act(() => settleStepUp(getStoreInstance().dispatch, false))
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   afterAll(() => {
@@ -108,7 +108,7 @@ describe('StepUpDialog', () => {
   })
 
   it('offers verification in this tab when the browser blocks the popup', () => {
-    jest.spyOn(window, 'open').mockReturnValue(null)
+    vi.spyOn(window, 'open').mockReturnValue(null)
     openDialog()
 
     fireEvent.click(screen.getByTestId('step-up-verify-button'))

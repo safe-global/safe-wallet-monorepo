@@ -1,3 +1,5 @@
+import type * as AnalyticsModule from '@/services/analytics'
+import type { MockedFunction } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@/tests/test-utils'
 import WcSessionManager from '../index'
 import { WalletConnectContext } from '../../WalletConnectContext'
@@ -11,8 +13,8 @@ import type { SafeAppSuggestion } from '../../../hooks/useSafeAppSuggestion'
 import { safeAppSuggestionBuilder } from '../../../hooks/safeAppSuggestion.testData'
 import type { WalletKitTypes } from '@reown/walletkit'
 
-const mockRouterPush = jest.fn<Promise<boolean>, unknown[]>(() => Promise.resolve(true))
-jest.mock('next/router', () => ({
+const mockRouterPush = vi.fn<(...args: unknown[]) => Promise<boolean>>(() => Promise.resolve(true))
+vi.mock('next/router', () => ({
   useRouter: () => ({
     push: mockRouterPush,
     query: { safe: 'eth:0x1234567890123456789012345678901234567890' },
@@ -23,19 +25,18 @@ jest.mock('next/router', () => ({
 }))
 
 // Mock analytics
-jest.mock('@/services/analytics', () => {
-  const actual = jest.requireActual('@/services/analytics')
+vi.mock('@/services/analytics', async () => {
+  const actual = await vi.importActual<typeof AnalyticsModule>('@/services/analytics')
 
   return {
     ...actual,
-    trackEvent: jest.fn(),
-    trackSafeAppEvent: jest.fn(),
+    trackEvent: vi.fn(),
+    trackSafeAppEvent: vi.fn(),
   }
 })
 
 // Mock hooks
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({
     configs: [
       {
@@ -47,24 +48,23 @@ jest.mock('@/hooks/useChains', () => ({
   }),
 }))
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useSafeInfo', () => ({
   default: () => ({
     safe: { chainId: '1' },
     safeLoaded: true,
   }),
 }))
 
-jest.mock('@/hooks/useSanctionedAddress', () => ({
+vi.mock('@/hooks/useSanctionedAddress', () => ({
   useSanctionedAddress: () => null,
 }))
 
-const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
+const mockTrackEvent = trackEvent as MockedFunction<typeof trackEvent>
 
 // Mock the context and other dependencies
-const mockApproveSession = jest.fn()
-const mockRejectSession = jest.fn()
-const mockSetError = jest.fn()
+const mockApproveSession = vi.fn()
+const mockRejectSession = vi.fn()
+const mockSetError = vi.fn()
 
 const mockSessionProposal: WalletKitTypes.SessionProposal = {
   id: 123,
@@ -109,9 +109,9 @@ const mockContextValue = {
   error: null,
   setError: mockSetError,
   open: true,
-  setOpen: jest.fn(),
+  setOpen: vi.fn(),
   loading: null,
-  setLoading: jest.fn(),
+  setLoading: vi.fn(),
   approveSession: mockApproveSession,
   rejectSession: mockRejectSession,
   safeAppSuggestion: safeAppSuggestionBuilder().build(),
@@ -125,7 +125,7 @@ const WcSessionManagerWithContext = ({ uri = 'test-uri' }) => (
 
 describe('WcSessionManager tracking', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockApproveSession.mockResolvedValue(undefined)
   })
 
@@ -254,8 +254,8 @@ describe('WcSessionManager tracking', () => {
 describe('WcSessionManager Safe App suggestion', () => {
   const safeApp = safeAppBuilder().with({ url: 'https://test-dapp.com' }).build()
   const origin = mockSessionProposal.verifyContext.verified.origin
-  const mockRememberChoice = jest.fn()
-  const mockSetOpen = jest.fn()
+  const mockRememberChoice = vi.fn()
+  const mockSetOpen = vi.fn()
 
   const WithSuggestion = (overrides: Partial<SafeAppSuggestion>) => (
     <WalletConnectContext.Provider
@@ -274,7 +274,7 @@ describe('WcSessionManager Safe App suggestion', () => {
   const shown = { status: 'shown', isShown: true, blocksAutoApprove: true } as const
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockApproveSession.mockResolvedValue(undefined)
     mockRejectSession.mockResolvedValue(undefined)
     mockRouterPush.mockResolvedValue(true)

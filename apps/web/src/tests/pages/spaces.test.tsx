@@ -1,20 +1,20 @@
+import type { Mock } from 'vitest'
 import { render, waitFor } from '@testing-library/react'
 import SpacePage from '../../pages/spaces/index'
 import { AppRoutes } from '@/config/routes'
 import * as router from 'next/router'
 
-const mockReplace = jest.fn()
+const mockReplace = vi.fn()
 
-jest.mock('next/router', () => ({
-  useRouter: jest.fn(),
+vi.mock('next/router', () => ({
+  useRouter: vi.fn(),
 }))
 
 let mockLanding: { spaceId: string | null; isLoading: boolean } = { spaceId: null, isLoading: false }
-jest.mock('@/features/spaces/public/components/SpaceDashboardPage', () => ({
-  __esModule: true,
+vi.mock('@/features/spaces/public/components/SpaceDashboardPage', () => ({
   default: ({ spaceId }: { spaceId: string }) => <div data-testid="dash">space {spaceId}</div>,
 }))
-jest.mock('@/features/spaces/public/hooks/useLandingSpaceId', () => ({
+vi.mock('@/features/spaces/public/hooks/useLandingSpaceId', () => ({
   useLandingSpaceId: () => mockLanding,
 }))
 
@@ -27,7 +27,7 @@ const setup = ({
   spaceId?: string | string[]
   query?: Record<string, string | string[]>
 }) => {
-  ;(router.useRouter as jest.Mock).mockReturnValue({
+  ;(router.useRouter as Mock).mockReturnValue({
     isReady,
     query: query ?? (spaceId !== undefined ? { spaceId } : {}),
     replace: mockReplace,
@@ -36,7 +36,7 @@ const setup = ({
 
 describe('SpacePage (/spaces)', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockLanding = { spaceId: null, isLoading: false }
   })
 

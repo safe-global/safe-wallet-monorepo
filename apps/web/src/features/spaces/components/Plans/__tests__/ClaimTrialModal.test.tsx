@@ -4,21 +4,21 @@ import { trackEvent } from '@/services/analytics'
 import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
 import ClaimTrialModal, { claimTitle } from '../ClaimTrialModal'
 
-const mockUseSpaceOffers = jest.fn()
-const mockStartCheckout = jest.fn()
-const mockRemoveSafes = jest.fn()
-const mockSpaceSafes = jest.fn()
+const mockUseSpaceOffers = vi.fn()
+const mockStartCheckout = vi.fn()
+const mockRemoveSafes = vi.fn()
+const mockSpaceSafes = vi.fn()
 let mockCheckoutState: Record<string, unknown> = {}
 let mockRemoveState: Record<string, unknown> = {}
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
-jest.mock('../../../hooks/billing/useSpaceOffers', () => ({
+vi.mock('../../../hooks/billing/useSpaceOffers', () => ({
   useSpaceOffers: (spaceId?: string) => mockUseSpaceOffers(spaceId),
 }))
-jest.mock('../../../hooks/billing/useStartCheckout', () => ({
+vi.mock('../../../hooks/billing/useStartCheckout', () => ({
   useStartCheckout: (spaceId?: string, returnPathname?: string) => ({
     startCheckout: (paymentLinkId: string) => mockStartCheckout(spaceId, returnPathname, paymentLinkId),
     isRedirecting: false,
@@ -26,12 +26,12 @@ jest.mock('../../../hooks/billing/useStartCheckout', () => ({
     ...mockCheckoutState,
   }),
 }))
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useSpaceSafesGetV1Query: () => ({ currentData: mockSpaceSafes() }),
   useSpaceSafesDeleteV1Mutation: () => [mockRemoveSafes, { isLoading: false, error: undefined, ...mockRemoveState }],
 }))
-jest.mock('../SelectAccountsStep', () => ({
-  __esModule: true,
+vi.mock('../SelectAccountsStep', () => ({
   default: ({
     limit,
     planName,
@@ -82,7 +82,7 @@ describe('claimTitle', () => {
 
 describe('ClaimTrialModal', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockCheckoutState = {}
     mockRemoveState = {}
     mockUseSpaceOffers.mockReturnValue({ trialPlans: [BUSINESS, STARTER], trialPeriodDays: 30, isLoading: false })
@@ -91,13 +91,13 @@ describe('ClaimTrialModal', () => {
   })
 
   it('links to the plan comparison under the header', () => {
-    render(<ClaimTrialModal spaceId={SPACE_ID} onBack={jest.fn()} />)
+    render(<ClaimTrialModal spaceId={SPACE_ID} onBack={vi.fn()} />)
 
     expect(screen.getByRole('link', { name: /Compare plans/ })).toHaveAttribute('href', SAFE_PRO_PRICING_URL)
   })
 
   it('opens on Starter, the smallest size, with its price struck through and the free period', () => {
-    render(<ClaimTrialModal spaceId={SPACE_ID} onBack={jest.fn()} />)
+    render(<ClaimTrialModal spaceId={SPACE_ID} onBack={vi.fn()} />)
 
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['2 Safes', '5 Safes', '20 Safes'])
     expect(screen.getByRole('tab', { name: '2 Safes' })).toHaveAttribute('aria-selected', 'true')
@@ -109,7 +109,7 @@ describe('ClaimTrialModal', () => {
   })
 
   it('switches title, features and price with the picked size and keeps one feature list', () => {
-    render(<ClaimTrialModal spaceId={SPACE_ID} onBack={jest.fn()} />)
+    render(<ClaimTrialModal spaceId={SPACE_ID} onBack={vi.fn()} />)
     const rowCount = screen.getAllByRole('listitem').length
     expect(screen.getAllByTestId('feature-excluded')).toHaveLength(4)
     expect(screen.getByText('10 sponsored txs/month once paid')).toBeInTheDocument()
@@ -125,7 +125,7 @@ describe('ClaimTrialModal', () => {
   })
 
   it('goes straight to Stripe with the picked size when the Workspace fits it', () => {
-    const onBack = jest.fn()
+    const onBack = vi.fn()
     render(<ClaimTrialModal spaceId={SPACE_ID} onBack={onBack} />)
 
     fireEvent.click(screen.getByRole('tab', { name: '5 Safes' }))
@@ -140,7 +140,7 @@ describe('ClaimTrialModal', () => {
   })
 
   it('tracks the offer, the claim and the dismissal with the entry point', () => {
-    render(<ClaimTrialModal spaceId={SPACE_ID} onBack={jest.fn()} />)
+    render(<ClaimTrialModal spaceId={SPACE_ID} onBack={vi.fn()} />)
     expect(trackEvent).toHaveBeenCalledWith(SAFE_PRO_EVENTS.FREE_ACCESS_OFFER_VIEWED, {
       ...LOGIN_ENTRY,
       'Free Access Length': 30,
@@ -158,9 +158,7 @@ describe('ClaimTrialModal', () => {
 
   it('sends a brand-new Workspace back to the wizard step it came from', () => {
     mockSpaceSafes.mockReturnValue({ safes: {} })
-    render(
-      <ClaimTrialModal spaceId={SPACE_ID} onBack={jest.fn()} returnPathname="/welcome/select-safes" variant="new" />,
-    )
+    render(<ClaimTrialModal spaceId={SPACE_ID} onBack={vi.fn()} returnPathname="/welcome/select-safes" variant="new" />)
 
     fireEvent.click(screen.getByRole('button', { name: /Start free trial/ }))
 
@@ -172,7 +170,7 @@ describe('ClaimTrialModal', () => {
 
   it('removes the Safes left out of the picked size and then checks out', async () => {
     mockSpaceSafes.mockReturnValue({ safes: { '1': ['0xA', '0xB', '0xC'] } })
-    render(<ClaimTrialModal spaceId={SPACE_ID} onBack={jest.fn()} returnPathname="/welcome/select-safes" />)
+    render(<ClaimTrialModal spaceId={SPACE_ID} onBack={vi.fn()} returnPathname="/welcome/select-safes" />)
 
     fireEvent.click(screen.getByRole('button', { name: /Start free trial/ }))
     expect(mockStartCheckout).not.toHaveBeenCalled()
@@ -194,7 +192,7 @@ describe('ClaimTrialModal', () => {
 
   it('carries the picked size into the accounts step', () => {
     mockSpaceSafes.mockReturnValue({ safes: { '1': ['0xA', '0xB', '0xC', '0xD', '0xE', '0xF'] } })
-    render(<ClaimTrialModal spaceId={SPACE_ID} onBack={jest.fn()} />)
+    render(<ClaimTrialModal spaceId={SPACE_ID} onBack={vi.fn()} />)
 
     fireEvent.click(screen.getByRole('tab', { name: '5 Safes' }))
     fireEvent.click(screen.getByRole('button', { name: /Start free trial/ }))
@@ -207,7 +205,7 @@ describe('ClaimTrialModal', () => {
     mockSpaceSafes.mockReturnValue({ safes: { '1': ['0xA', '0xB', '0xC'] } })
     mockRemoveSafes.mockResolvedValue({ error: { status: 500, data: { message: 'Boom' } } })
     mockRemoveState = { error: { status: 500, data: { message: 'Boom' } } }
-    render(<ClaimTrialModal spaceId={SPACE_ID} onBack={jest.fn()} />)
+    render(<ClaimTrialModal spaceId={SPACE_ID} onBack={vi.fn()} />)
 
     fireEvent.click(screen.getByRole('button', { name: /Start free trial/ }))
     fireEvent.click(screen.getByText('step-continue'))
@@ -219,18 +217,18 @@ describe('ClaimTrialModal', () => {
 
   it('shows a skeleton while the offers load and an empty state without a trial', () => {
     mockUseSpaceOffers.mockReturnValue({ trialPlans: [], trialPeriodDays: null, isLoading: true })
-    const { rerender } = render(<ClaimTrialModal spaceId={SPACE_ID} onBack={jest.fn()} />)
+    const { rerender } = render(<ClaimTrialModal spaceId={SPACE_ID} onBack={vi.fn()} />)
     expect(screen.getByTestId('claim-trial-skeleton')).toBeInTheDocument()
 
     mockUseSpaceOffers.mockReturnValue({ trialPlans: [], trialPeriodDays: null, isLoading: false })
-    rerender(<ClaimTrialModal spaceId={SPACE_ID} onBack={jest.fn()} />)
+    rerender(<ClaimTrialModal spaceId={SPACE_ID} onBack={vi.fn()} />)
     expect(screen.getByText('There is no free access available for this Workspace.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Start free trial/ })).toBeDisabled()
   })
 
   it('surfaces a checkout failure', () => {
     mockCheckoutState = { isError: true }
-    render(<ClaimTrialModal spaceId={SPACE_ID} onBack={jest.fn()} />)
+    render(<ClaimTrialModal spaceId={SPACE_ID} onBack={vi.fn()} />)
 
     expect(screen.getByText('We couldn’t start the checkout. Please try again.')).toBeInTheDocument()
   })

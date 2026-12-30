@@ -12,21 +12,21 @@ type GuardSlotsQuery = ReturnType<typeof guardSlotsApi.useGetGuardSlotsQuery>
 
 describe('useModuleGuard', () => {
   beforeEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('should, when the storage of the Safe holds a module guard, return its address', () => {
     const moduleGuard = fakerChecksummedAddress()
     const safe = extendedSafeInfoBuilder().with({ version: '1.5.0', txHistoryTag: '7' }).build()
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe,
       safeAddress: safe.address.value,
       safeLoaded: true,
       safeLoading: false,
       safeError: undefined,
     })
-    const refetch = jest.fn()
-    const query = jest.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
+    const refetch = vi.fn()
+    const query = vi.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
       currentData: { txGuard: ZERO_ADDRESS, moduleGuard },
       isFetching: false,
       refetch,
@@ -45,17 +45,17 @@ describe('useModuleGuard', () => {
 
   it('should, when the module guard slot holds the zero address, return no module guard', () => {
     const safe = extendedSafeInfoBuilder().with({ version: '1.5.0' }).build()
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe,
       safeAddress: safe.address.value,
       safeLoaded: true,
       safeLoading: false,
       safeError: undefined,
     })
-    jest.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
+    vi.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
       currentData: { txGuard: fakerChecksummedAddress(), moduleGuard: ZERO_ADDRESS },
       isFetching: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     } as unknown as GuardSlotsQuery)
 
     const { result } = renderHook(() => useModuleGuard())
@@ -68,17 +68,17 @@ describe('useModuleGuard', () => {
 
   it('should, when the read is in progress, report that it is loading', () => {
     const safe = extendedSafeInfoBuilder().with({ version: '1.5.0' }).build()
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe,
       safeAddress: safe.address.value,
       safeLoaded: true,
       safeLoading: false,
       safeError: undefined,
     })
-    jest.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
+    vi.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
       currentData: undefined,
       isFetching: true,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     } as unknown as GuardSlotsQuery)
 
     const { result } = renderHook(() => useModuleGuard())
@@ -91,18 +91,18 @@ describe('useModuleGuard', () => {
   it('should, when the read fails, return the error', () => {
     const readError = new Error('The RPC did not answer')
     const safe = extendedSafeInfoBuilder().with({ version: '1.5.0' }).build()
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe,
       safeAddress: safe.address.value,
       safeLoaded: true,
       safeLoading: false,
       safeError: undefined,
     })
-    jest.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
+    vi.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
       currentData: undefined,
       error: readError,
       isFetching: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     } as unknown as GuardSlotsQuery)
 
     const { result } = renderHook(() => useModuleGuard())
@@ -115,18 +115,18 @@ describe('useModuleGuard', () => {
   it('should, when a new read fails after a successful read, keep the module guard and return no error', () => {
     const moduleGuard = fakerChecksummedAddress()
     const safe = extendedSafeInfoBuilder().with({ version: '1.5.0' }).build()
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe,
       safeAddress: safe.address.value,
       safeLoaded: true,
       safeLoading: false,
       safeError: undefined,
     })
-    jest.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
+    vi.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
       currentData: { txGuard: ZERO_ADDRESS, moduleGuard },
       error: new Error('The RPC did not answer'),
       isFetching: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     } as unknown as GuardSlotsQuery)
 
     const { result } = renderHook(() => useModuleGuard())
@@ -136,18 +136,18 @@ describe('useModuleGuard', () => {
   })
 
   it('should, when the first read after a transaction returns a removed module guard, read again and return none', () => {
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.useFakeTimers({ shouldAdvanceTime: false })
     const now = String(Math.floor(Date.now() / 1000))
     const safe = extendedSafeInfoBuilder().with({ version: '1.5.0', txHistoryTag: now }).build()
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe,
       safeAddress: safe.address.value,
       safeLoaded: true,
       safeLoading: false,
       safeError: undefined,
     })
-    const query = jest.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery')
-    const refetch = jest.fn()
+    const query = vi.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery')
+    const refetch = vi.fn()
     const readResult = (moduleGuard: string) =>
       ({
         currentData: { txGuard: ZERO_ADDRESS, moduleGuard },
@@ -158,7 +158,7 @@ describe('useModuleGuard', () => {
     refetch.mockImplementation(() => query.mockReturnValue(readResult(ZERO_ADDRESS)))
     const { result } = renderHook(() => useModuleGuard())
 
-    act(() => jest.advanceTimersByTime(POLLING_INTERVAL))
+    act(() => vi.advanceTimersByTime(POLLING_INTERVAL))
 
     expect(refetch).toHaveBeenCalledTimes(1)
     expect(result.current.moduleGuard).toBeUndefined()
@@ -166,17 +166,17 @@ describe('useModuleGuard', () => {
 
   it('should, when the user set a custom RPC for the chain of the Safe, read with that RPC', () => {
     const safe = extendedSafeInfoBuilder().with({ chainId: '11155111', version: '1.5.0', txHistoryTag: '7' }).build()
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe,
       safeAddress: safe.address.value,
       safeLoaded: true,
       safeLoading: false,
       safeError: undefined,
     })
-    const query = jest.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
+    const query = vi.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
       currentData: undefined,
       isFetching: true,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     } as unknown as GuardSlotsQuery)
 
     renderHook(() => useModuleGuard(), {
@@ -198,17 +198,17 @@ describe('useModuleGuard', () => {
 
   it('should, when the Safe has a version below 1.5.0, skip the read and report no support', () => {
     const safe = extendedSafeInfoBuilder().with({ version: '1.4.1' }).build()
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe,
       safeAddress: safe.address.value,
       safeLoaded: true,
       safeLoading: false,
       safeError: undefined,
     })
-    const query = jest.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
+    const query = vi.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
       currentData: undefined,
       isFetching: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     } as unknown as GuardSlotsQuery)
 
     const { result } = renderHook(() => useModuleGuard())
@@ -219,42 +219,42 @@ describe('useModuleGuard', () => {
   })
 
   it('should, when the Safe has a version below 1.5.0 and a recent transaction, not read again', () => {
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.useFakeTimers({ shouldAdvanceTime: false })
     const now = String(Math.floor(Date.now() / 1000))
     const safe = extendedSafeInfoBuilder().with({ version: '1.4.1', txHistoryTag: now }).build()
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe,
       safeAddress: safe.address.value,
       safeLoaded: true,
       safeLoading: false,
       safeError: undefined,
     })
-    const refetch = jest.fn()
-    jest.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
+    const refetch = vi.fn()
+    vi.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
       currentData: undefined,
       isFetching: false,
       refetch,
     } as unknown as GuardSlotsQuery)
     renderHook(() => useModuleGuard())
 
-    act(() => jest.advanceTimersByTime(POLLING_INTERVAL))
+    act(() => vi.advanceTimersByTime(POLLING_INTERVAL))
 
     expect(refetch).not.toHaveBeenCalled()
   })
 
   it('should, when the Safe is not loaded, skip the read and report no support', () => {
     const safe = extendedSafeInfoBuilder().with({ version: '1.5.0' }).build()
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe,
       safeAddress: '',
       safeLoaded: false,
       safeLoading: true,
       safeError: undefined,
     })
-    const query = jest.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
+    const query = vi.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
       currentData: undefined,
       isFetching: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     } as unknown as GuardSlotsQuery)
 
     const { result } = renderHook(() => useModuleGuard())
@@ -265,17 +265,17 @@ describe('useModuleGuard', () => {
 
   it('should, when the caller skips the read, not read the guard slots', () => {
     const safe = extendedSafeInfoBuilder().with({ version: '1.5.0' }).build()
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe,
       safeAddress: safe.address.value,
       safeLoaded: true,
       safeLoading: false,
       safeError: undefined,
     })
-    const query = jest.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
+    const query = vi.spyOn(guardSlotsApi, 'useGetGuardSlotsQuery').mockReturnValue({
       currentData: undefined,
       isFetching: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     } as unknown as GuardSlotsQuery)
 
     renderHook(() => useModuleGuard({ skip: true }))

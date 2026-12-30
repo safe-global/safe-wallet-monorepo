@@ -8,9 +8,9 @@ import { MOCK_SPACE_ID } from '@/stories/mocks/ids'
 import { PAID_LINKS } from '../../../components/Plans/plans.storyData'
 import { checkoutTrackingListener } from '../checkoutTrackingListener'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
 const checkout = (requestStatus: 'fulfilled' | 'rejected', paymentLinkId: string) => ({
@@ -27,17 +27,17 @@ const checkout = (requestStatus: 'fulfilled' | 'rejected', paymentLinkId: string
 
 describe('checkoutTrackingListener', () => {
   const listenerMiddleware = createListenerMiddleware<RootState>()
-  const getState = jest.fn(() => ({}) as RootState)
+  const getState = vi.fn(() => ({}) as RootState)
   const run = (action: ReturnType<typeof checkout>) =>
-    listenerMiddleware.middleware({ getState, dispatch: jest.fn() })(jest.fn())(action)
+    listenerMiddleware.middleware({ getState, dispatch: vi.fn() })(vi.fn())(action)
 
   beforeEach(() => {
     listenerMiddleware.clearListeners()
     checkoutTrackingListener(listenerMiddleware)
-    jest.clearAllMocks()
-    jest
-      .spyOn(billingApi.endpoints.billingGetSpacePaymentLinksV1, 'select')
-      .mockReturnValue(() => ({ data: PAID_LINKS }) as never)
+    vi.clearAllMocks()
+    vi.spyOn(billingApi.endpoints.billingGetSpacePaymentLinksV1, 'select').mockReturnValue(
+      () => ({ data: PAID_LINKS }) as never,
+    )
   })
 
   it('tracks a started checkout with the plan behind the link', () => {

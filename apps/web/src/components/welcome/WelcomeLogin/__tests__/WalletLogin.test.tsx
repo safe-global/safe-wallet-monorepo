@@ -8,26 +8,24 @@ import { shortenAddress } from '@safe-global/utils/utils/formatters'
 
 describe('WalletLogin', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   it('should render continue with connected wallet', async () => {
-    const mockOnLogin = jest.fn()
-    const mockOnContinue = jest.fn()
+    const mockOnLogin = vi.fn()
+    const mockOnContinue = vi.fn()
     const walletAddress = toBeHex('0x1', 20)
-    jest.spyOn(useWallet, 'default').mockReturnValue({
+    vi.spyOn(useWallet, 'default').mockReturnValue({
       address: walletAddress,
       chainId: '5',
       label: 'MetaMask',
       provider: {} as unknown as EIP1193Provider,
     })
-    jest.spyOn(useConnectWallet, 'default').mockReturnValue(jest.fn())
+    vi.spyOn(useConnectWallet, 'default').mockReturnValue(vi.fn())
 
     const result = render(<WalletLogin onLogin={mockOnLogin} onContinue={mockOnContinue} />)
 
-    await waitFor(() => {
-      expect(result.findByText(shortenAddress(walletAddress))).resolves.toBeDefined()
-    })
+    expect(await result.findByText(shortenAddress(walletAddress))).toBeInTheDocument()
 
     // We do not automatically invoke the callback as the user did not actively connect
     expect(mockOnLogin).not.toHaveBeenCalled()
@@ -39,17 +37,15 @@ describe('WalletLogin', () => {
   })
 
   it('should render connect wallet if no wallet is connected', async () => {
-    const mockOnLogin = jest.fn()
-    const mockOnContinue = jest.fn()
+    const mockOnLogin = vi.fn()
+    const mockOnContinue = vi.fn()
     const walletAddress = toBeHex('0x1', 20)
-    const mockUseWallet = jest.spyOn(useWallet, 'default').mockReturnValue(null)
-    jest.spyOn(useConnectWallet, 'default').mockReturnValue(jest.fn().mockReturnValue([{}]))
+    const mockUseWallet = vi.spyOn(useWallet, 'default').mockReturnValue(null)
+    vi.spyOn(useConnectWallet, 'default').mockReturnValue(vi.fn().mockReturnValue([{}]))
 
     const result = render(<WalletLogin onLogin={mockOnLogin} onContinue={mockOnContinue} />)
 
-    await waitFor(() => {
-      expect(result.findByText('Connect wallet')).resolves.toBeDefined()
-    })
+    expect(await result.findByText('Connect wallet')).toBeInTheDocument()
 
     // We do not automatically invoke the callback
     expect(mockOnLogin).not.toHaveBeenCalled()
@@ -66,39 +62,33 @@ describe('WalletLogin', () => {
       })
     })
 
-    await waitFor(() => {
-      expect(result.findByText(shortenAddress(walletAddress))).resolves.toBeDefined()
-    })
+    expect(await result.findByText(shortenAddress(walletAddress))).toBeInTheDocument()
   })
 
   it('shows the wallet icon in the brand green on the secondary style only', () => {
-    jest.spyOn(useWallet, 'default').mockReturnValue(null)
-    jest.spyOn(useConnectWallet, 'default').mockReturnValue(jest.fn())
+    vi.spyOn(useWallet, 'default').mockReturnValue(null)
+    vi.spyOn(useConnectWallet, 'default').mockReturnValue(vi.fn())
 
-    const secondary = render(
-      <WalletLogin onLogin={jest.fn()} onContinue={jest.fn()} buttonStyle="walletBtnSecondary" />,
-    )
+    const secondary = render(<WalletLogin onLogin={vi.fn()} onContinue={vi.fn()} buttonStyle="walletBtnSecondary" />)
     const button = secondary.getByTestId('connect-wallet-btn')
     expect(button.querySelector('svg')).toBeInTheDocument()
     expect(button).toHaveClass('[&_svg]:text-icon-brand')
     secondary.unmount()
 
-    const primary = render(<WalletLogin onLogin={jest.fn()} onContinue={jest.fn()} />)
+    const primary = render(<WalletLogin onLogin={vi.fn()} onContinue={vi.fn()} />)
     expect(primary.getByTestId('connect-wallet-btn')).not.toHaveClass('[&_svg]:text-icon-brand')
   })
 
   it('should invoke the callback if user actively connects', async () => {
-    const mockOnLogin = jest.fn()
-    const mockOnContinue = jest.fn()
-    jest.spyOn(useWallet, 'default').mockReturnValue(null)
+    const mockOnLogin = vi.fn()
+    const mockOnContinue = vi.fn()
+    vi.spyOn(useWallet, 'default').mockReturnValue(null)
 
-    jest.spyOn(useConnectWallet, 'default').mockReturnValue(jest.fn().mockReturnValue([{}]))
+    vi.spyOn(useConnectWallet, 'default').mockReturnValue(vi.fn().mockReturnValue([{}]))
 
     const result = render(<WalletLogin onLogin={mockOnLogin} onContinue={mockOnContinue} />)
 
-    await waitFor(() => {
-      expect(result.findByText('Connect wallet')).resolves.toBeDefined()
-    })
+    expect(await result.findByText('Connect wallet')).toBeInTheDocument()
 
     // We do not automatically invoke the callback as the user has not actively connected yet
     expect(mockOnLogin).not.toHaveBeenCalled()

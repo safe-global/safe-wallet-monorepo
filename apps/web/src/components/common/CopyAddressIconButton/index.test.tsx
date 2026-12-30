@@ -1,13 +1,14 @@
+import type { Mock } from 'vitest'
 import { fireEvent, render, screen, mockClipboard } from '@/tests/test-utils'
 import CopyAddressIconButton from '.'
 
 const ADDRESS = '0xA98ABC1234567890123456789012345678932F8'
 
 describe('CopyAddressIconButton', () => {
-  let writeText: jest.Mock
+  let writeText: Mock
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     writeText = mockClipboard()
   })
 
@@ -33,7 +34,7 @@ describe('CopyAddressIconButton', () => {
   })
 
   it('does not trigger the surrounding link/click handler', () => {
-    const onParentClick = jest.fn()
+    const onParentClick = vi.fn()
 
     render(
       <a href="/somewhere" onClick={onParentClick}>

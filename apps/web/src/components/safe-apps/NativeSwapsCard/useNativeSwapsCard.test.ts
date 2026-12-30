@@ -1,26 +1,25 @@
+import type { MockedFunction } from 'vitest'
 import { renderHook } from '@/tests/test-utils'
 import { useNativeSwapsCard, SWAPS_APP_CARD_STORAGE_KEY } from './useNativeSwapsCard'
 import useLocalStorage from '@/services/local-storage/useLocalStorage'
 import useIsSwapFeatureEnabled from '@/features/swap/public/hooks/useIsSwapFeatureEnabled'
 
-jest.mock('@/features/swap/public/hooks/useIsSwapFeatureEnabled', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/features/swap/public/hooks/useIsSwapFeatureEnabled', () => ({
+  default: vi.fn(),
 }))
 
-jest.mock('@/services/local-storage/useLocalStorage', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/services/local-storage/useLocalStorage', () => ({
+  default: vi.fn(),
 }))
 
-const mockUseIsSwapFeatureEnabled = useIsSwapFeatureEnabled as jest.MockedFunction<typeof useIsSwapFeatureEnabled>
-const mockUseLocalStorage = useLocalStorage as jest.MockedFunction<typeof useLocalStorage<boolean>>
+const mockUseIsSwapFeatureEnabled = useIsSwapFeatureEnabled as MockedFunction<typeof useIsSwapFeatureEnabled>
+const mockUseLocalStorage = useLocalStorage as MockedFunction<typeof useLocalStorage<boolean>>
 
 describe('useNativeSwapsCard', () => {
-  const setIsCardVisible = jest.fn()
+  const setIsCardVisible = vi.fn()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseIsSwapFeatureEnabled.mockReturnValue(true)
     mockUseLocalStorage.mockReturnValue([undefined, setIsCardVisible])
   })

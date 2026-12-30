@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import useTotalBalances, { type UseTotalBalancesParams } from '@safe-global/utils/hooks/useTotalBalances'
 import * as balancesQueries from '@safe-global/store/gateway/AUTO_GENERATED/balances'
@@ -10,13 +11,13 @@ type MockQueryResult = {
   isLoading: boolean
   isFetching: boolean
   error: unknown
-  refetch: jest.Mock
+  refetch: Mock
 }
 
 const SAFE_ADDRESS = '0x0000000000000000000000000000000000001234'
 const CHAIN_ID = '5'
 
-const mockRefetch = jest.fn()
+const mockRefetch = vi.fn()
 
 const createMockTxServiceBalances = (): Balances => ({
   fiatTotal: '1000',
@@ -95,19 +96,19 @@ describe('useTotalBalances', () => {
     mocks: { txService?: Partial<MockQueryResult>; portfolio?: Partial<MockQueryResult> } = {},
   ) => {
     if (mocks.txService) {
-      jest.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue(mockQueryResult(mocks.txService))
+      vi.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue(mockQueryResult(mocks.txService))
     }
     if (mocks.portfolio) {
-      jest.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(mockQueryResult(mocks.portfolio))
+      vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(mockQueryResult(mocks.portfolio))
     }
     return renderHook(() => useTotalBalances({ ...defaultParams, ...params }))
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
-    jest.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue(mockQueryResult())
-    jest.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(mockQueryResult())
+    vi.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue(mockQueryResult())
+    vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(mockQueryResult())
   })
 
   describe('no portfolio feature', () => {
@@ -141,9 +142,7 @@ describe('useTotalBalances', () => {
     it('should handle tx service errors', () => {
       const mockError = new Error('TX service error')
 
-      jest
-        .spyOn(balancesQueries, 'useBalancesGetBalancesV1Query')
-        .mockReturnValue(mockQueryResult({ error: mockError }))
+      vi.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue(mockQueryResult({ error: mockError }))
 
       const { result } = renderHook(() => useTotalBalances(defaultParams))
 
@@ -182,9 +181,9 @@ describe('useTotalBalances', () => {
     it('should transform portfolio token data correctly', () => {
       const mockPortfolio = createMockPortfolio()
 
-      jest
-        .spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query')
-        .mockReturnValue(mockQueryResult({ currentData: mockPortfolio }))
+      vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(
+        mockQueryResult({ currentData: mockPortfolio }),
+      )
 
       const { result } = renderHook(() => useTotalBalances(portfolioParams))
 
@@ -246,9 +245,9 @@ describe('useTotalBalances', () => {
       const mockEmptyPortfolio = createMockEmptyPortfolio()
       const mockCfBalances: Balances = { fiatTotal: '500', items: [] }
 
-      jest
-        .spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query')
-        .mockReturnValue(mockQueryResult({ currentData: mockEmptyPortfolio }))
+      vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(
+        mockQueryResult({ currentData: mockEmptyPortfolio }),
+      )
 
       const { result } = renderHook(() =>
         useTotalBalances({
@@ -264,9 +263,9 @@ describe('useTotalBalances', () => {
     })
 
     it('should handle loading state', () => {
-      jest
-        .spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query')
-        .mockReturnValue(mockQueryResult({ isLoading: true }))
+      vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(
+        mockQueryResult({ isLoading: true }),
+      )
 
       const { result } = renderHook(() => useTotalBalances(portfolioParams))
 
@@ -286,13 +285,13 @@ describe('useTotalBalances', () => {
       const mockPortfolio = createMockPortfolio()
       const mockBalances = createMockTxServiceBalances()
 
-      jest
-        .spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query')
-        .mockReturnValue(mockQueryResult({ currentData: mockPortfolio }))
+      vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(
+        mockQueryResult({ currentData: mockPortfolio }),
+      )
 
-      jest
-        .spyOn(balancesQueries, 'useBalancesGetBalancesV1Query')
-        .mockReturnValue(mockQueryResult({ currentData: mockBalances }))
+      vi.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue(
+        mockQueryResult({ currentData: mockBalances }),
+      )
 
       const { result } = renderHook(() => useTotalBalances(allTokensParams))
 
@@ -311,9 +310,9 @@ describe('useTotalBalances', () => {
     })
 
     it('should show loading when either source is loading', () => {
-      jest
-        .spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query')
-        .mockReturnValue(mockQueryResult({ isLoading: true }))
+      vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(
+        mockQueryResult({ isLoading: true }),
+      )
 
       const { result } = renderHook(() => useTotalBalances(allTokensParams))
 
@@ -334,13 +333,13 @@ describe('useTotalBalances', () => {
     it('should show error when tx service errors', () => {
       const mockPortfolio = createMockPortfolio()
 
-      jest
-        .spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query')
-        .mockReturnValue(mockQueryResult({ currentData: mockPortfolio }))
+      vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(
+        mockQueryResult({ currentData: mockPortfolio }),
+      )
 
-      jest
-        .spyOn(balancesQueries, 'useBalancesGetBalancesV1Query')
-        .mockReturnValue(mockQueryResult({ error: new Error('TX error') }))
+      vi.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue(
+        mockQueryResult({ error: new Error('TX error') }),
+      )
 
       const { result } = renderHook(() => useTotalBalances(allTokensParams))
 
@@ -351,13 +350,13 @@ describe('useTotalBalances', () => {
     it('should render tx service balances when portfolio errors', () => {
       const mockBalances = createMockTxServiceBalances()
 
-      jest
-        .spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query')
-        .mockReturnValue(mockQueryResult({ error: new Error('Portfolio error') }))
+      vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(
+        mockQueryResult({ error: new Error('Portfolio error') }),
+      )
 
-      jest
-        .spyOn(balancesQueries, 'useBalancesGetBalancesV1Query')
-        .mockReturnValue(mockQueryResult({ currentData: mockBalances }))
+      vi.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue(
+        mockQueryResult({ currentData: mockBalances }),
+      )
 
       const { result } = renderHook(() => useTotalBalances(allTokensParams))
 
@@ -376,12 +375,12 @@ describe('useTotalBalances', () => {
     })
 
     it('reports the portfolio failure while the tokens come from the tx service', () => {
-      jest
-        .spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query')
-        .mockReturnValue(mockQueryResult({ error: { status: 500 } }))
-      jest
-        .spyOn(balancesQueries, 'useBalancesGetBalancesV1Query')
-        .mockReturnValue(mockQueryResult({ currentData: createMockTxServiceBalances() }))
+      vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(
+        mockQueryResult({ error: { status: 500 } }),
+      )
+      vi.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue(
+        mockQueryResult({ currentData: createMockTxServiceBalances() }),
+      )
 
       const { result } = renderHook(() => useTotalBalances(allTokensParams))
 
@@ -389,13 +388,13 @@ describe('useTotalBalances', () => {
     })
 
     it('should keep loading when portfolio errors but tx service has no data yet', () => {
-      jest
-        .spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query')
-        .mockReturnValue(mockQueryResult({ error: new Error('Portfolio error') }))
+      vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(
+        mockQueryResult({ error: new Error('Portfolio error') }),
+      )
 
-      jest
-        .spyOn(balancesQueries, 'useBalancesGetBalancesV1Query')
-        .mockReturnValue(mockQueryResult({ currentData: undefined }))
+      vi.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue(
+        mockQueryResult({ currentData: undefined }),
+      )
 
       const { result } = renderHook(() => useTotalBalances(allTokensParams))
 
@@ -415,7 +414,7 @@ describe('useTotalBalances', () => {
     })
 
     it('should skip queries when trusted is undefined', () => {
-      const balancesSpy = jest.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query')
+      const balancesSpy = vi.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query')
 
       renderHook(() => useTotalBalances({ ...defaultParams, trusted: undefined }))
 
@@ -424,7 +423,7 @@ describe('useTotalBalances', () => {
     })
 
     it('should pass currency through as-is for consistent cache keys', () => {
-      const portfolioSpy = jest.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query')
+      const portfolioSpy = vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query')
 
       renderHook(() => useTotalBalances({ ...defaultParams, hasPortfolioFeature: true, currency: 'usd' }))
 
@@ -434,10 +433,10 @@ describe('useTotalBalances', () => {
 
   describe('refetch', () => {
     it('should call portfolio refetch when portfolio feature is enabled', () => {
-      const portfolioRefetch = jest.fn()
-      jest
-        .spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query')
-        .mockReturnValue(mockQueryResult({ refetch: portfolioRefetch }))
+      const portfolioRefetch = vi.fn()
+      vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(
+        mockQueryResult({ refetch: portfolioRefetch }),
+      )
 
       const { result } = renderHook(() =>
         useTotalBalances({ ...defaultParams, hasPortfolioFeature: true, isAllTokensSelected: false }),
@@ -449,16 +448,16 @@ describe('useTotalBalances', () => {
     })
 
     it('should call both refetches in all tokens mode', () => {
-      const portfolioRefetch = jest.fn()
-      const txServiceRefetch = jest.fn()
+      const portfolioRefetch = vi.fn()
+      const txServiceRefetch = vi.fn()
 
-      jest
-        .spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query')
-        .mockReturnValue(mockQueryResult({ refetch: portfolioRefetch }))
+      vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(
+        mockQueryResult({ refetch: portfolioRefetch }),
+      )
 
-      jest
-        .spyOn(balancesQueries, 'useBalancesGetBalancesV1Query')
-        .mockReturnValue(mockQueryResult({ refetch: txServiceRefetch }))
+      vi.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue(
+        mockQueryResult({ refetch: txServiceRefetch }),
+      )
 
       const { result } = renderHook(() =>
         useTotalBalances({ ...defaultParams, hasPortfolioFeature: true, isAllTokensSelected: true }),

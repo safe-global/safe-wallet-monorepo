@@ -5,7 +5,7 @@ import { Button } from './button'
 
 describe('Button', () => {
   it('renders anchor buttons without requesting native button semantics', () => {
-    const consoleError = jest.spyOn(console, 'error').mockImplementation()
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     try {
       render(<Button render={<a href="/docs" />}>Docs</Button>)
@@ -18,7 +18,7 @@ describe('Button', () => {
   })
 
   it('renders Next.js link buttons without requesting native button semantics', () => {
-    const consoleError = jest.spyOn(console, 'error').mockImplementation()
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     try {
       render(<Button render={<NextLink href="/welcome" />}>Welcome</Button>)
@@ -31,7 +31,7 @@ describe('Button', () => {
   })
 
   it('keeps a disabled anchor button inert', async () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
 
     render(
       <Button disabled onClick={onClick} render={<NextLink href="/nested-safe" />}>
@@ -50,7 +50,7 @@ describe('Button', () => {
   })
 
   it('leaves an enabled anchor button clickable', async () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
 
     render(
       <Button onClick={onClick} render={<NextLink href="/nested-safe" />}>
@@ -68,7 +68,7 @@ describe('Button', () => {
   })
 
   it("keeps the render element's own onClick when Button has none", async () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
 
     render(<Button render={<NextLink href="/nested-safe" onClick={onClick} />}>Go to Nested Safe</Button>)
 

@@ -3,11 +3,11 @@ import { Provider } from 'react-redux'
 import { makeStore } from '@/store'
 import AppearanceSection from '../sections/AppearanceSection'
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
-jest.mock('@/services/analytics/events/settings', () => ({
-  ...jest.requireActual('@/services/analytics/events/settings'),
+vi.mock('@/services/analytics/events/settings', async () => ({
+  ...(await vi.importActual('@/services/analytics/events/settings')),
   SETTINGS_EVENTS: {
     APPEARANCE: {
       DARK_MODE: { action: 'Dark mode', category: 'settings' },

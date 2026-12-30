@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import type { ReactElement, ReactNode } from 'react'
 import { fireEvent, screen } from '@testing-library/react'
 import { render } from '@/tests/test-utils'
@@ -9,22 +10,21 @@ import type { MastercopyMigration } from '../../public/hooks/useMastercopyMigrat
 
 const CHANGELOG = 'https://github.com/gnosis/safe-contracts/releases'
 
-jest.mock('../../public/hooks/useMastercopyMigration')
-jest.mock('@/hooks/useIsSafeOwner')
-jest.mock('@/components/tx-flow/flows/MigrateSafeL2Flow', () => ({
+vi.mock('../../public/hooks/useMastercopyMigration')
+vi.mock('@/hooks/useIsSafeOwner')
+vi.mock('@/components/tx-flow/flows/MigrateSafeL2Flow', () => ({
   MigrateSafeL2Flow: () => null,
 }))
-jest.mock('@/components/tx-flow/flows/UpdateSafeFlow', () => ({
+vi.mock('@/components/tx-flow/flows/UpdateSafeFlow', () => ({
   UpdateSafeFlow: () => null,
 }))
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWallet', () => ({
   default: ({ children }: { children: (ok: boolean) => ReactNode }) => <>{children(true)}</>,
 }))
 
-const mockUseMastercopyMigration = jest.requireMock('../../public/hooks/useMastercopyMigration')
-  .useMastercopyMigration as jest.Mock
-const mockUseIsSafeOwner = jest.requireMock('@/hooks/useIsSafeOwner').default as jest.Mock
+const mockUseMastercopyMigration = (await import('../../public/hooks/useMastercopyMigration'))
+  .useMastercopyMigration as Mock
+const mockUseIsSafeOwner = (await import('@/hooks/useIsSafeOwner')).default as Mock
 
 const migration = (overrides: Partial<MastercopyMigration> = {}): MastercopyMigration => ({
   state: ImplementationVersionState.UP_TO_DATE,
@@ -40,7 +40,7 @@ const migration = (overrides: Partial<MastercopyMigration> = {}): MastercopyMigr
 
 describe('MastercopyWarning', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseIsSafeOwner.mockReturnValue(true)
   })
 
@@ -60,19 +60,19 @@ describe('MastercopyWarning', () => {
     })
 
     it('opens the migration flow when Migrate is clicked', () => {
-      const setTxFlow = jest.fn()
+      const setTxFlow = vi.fn()
       mockUseMastercopyMigration.mockReturnValue(
         migration({ state: ImplementationVersionState.UNKNOWN, action: 'migrate' }),
       )
 
       render(
-        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
           <MastercopyWarning />
         </TxModalContext.Provider>,
       )
       fireEvent.click(screen.getByTestId('migrate-mastercopy-btn'))
 
-      const openedFlow: ReactElement = setTxFlow.mock.lastCall[0]
+      const openedFlow: ReactElement = setTxFlow.mock.lastCall?.[0]
       expect(openedFlow.type).toBe(MigrateSafeL2Flow)
     })
 

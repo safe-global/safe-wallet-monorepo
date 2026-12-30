@@ -9,13 +9,13 @@ import useOnboardingSafes from '../useOnboardingSafes'
 
 describe('useOnboardingSafes', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
-    jest.spyOn(allOwnedSafes, 'default').mockReturnValue([{}, undefined, false])
-    jest.spyOn(useChains, 'default').mockImplementation(() => ({
+    vi.spyOn(allOwnedSafes, 'default').mockReturnValue([{}, undefined, false])
+    vi.spyOn(useChains, 'default').mockImplementation(() => ({
       configs: [{ chainId: '1' } as Chain],
     }))
-    jest.spyOn(useWallet, 'default').mockReturnValue({
+    vi.spyOn(useWallet, 'default').mockReturnValue({
       address: '0xWallet',
     } as ReturnType<typeof useWallet.default>)
   })
@@ -47,13 +47,11 @@ describe('useOnboardingSafes', () => {
   })
 
   it('names a trusted Safe after its workspace address book entry', () => {
-    jest
-      .spyOn(useGetSpaceAddressBook, 'default')
-      .mockReturnValue([
-        { address: '0xTrusted1', name: 'Named Safe', chainIds: ['1'] } as ReturnType<
-          typeof useGetSpaceAddressBook.default
-        >[number],
-      ])
+    vi.spyOn(useGetSpaceAddressBook, 'default').mockReturnValue([
+      { address: '0xTrusted1', name: 'Named Safe', chainIds: ['1'] } as ReturnType<
+        typeof useGetSpaceAddressBook.default
+      >[number],
+    ])
 
     const { result } = renderHook(() => useOnboardingSafes(), {
       initialReduxState: { addedSafes: { '1': { '0xTrusted1': { owners: [], threshold: 1 } } } },
@@ -64,7 +62,7 @@ describe('useOnboardingSafes', () => {
 
   it('returns owned safes from API', () => {
     const mockOwned = { '1': ['0xOwned1', '0xOwned2'] }
-    jest.spyOn(allOwnedSafes, 'default').mockReturnValue([mockOwned, undefined, false])
+    vi.spyOn(allOwnedSafes, 'default').mockReturnValue([mockOwned, undefined, false])
 
     const { result } = renderHook(() => useOnboardingSafes())
 
@@ -94,7 +92,7 @@ describe('useOnboardingSafes', () => {
 
   it('excludes trusted safes from owned list', () => {
     const mockOwned = { '1': ['0xShared', '0xOnlyOwned'] }
-    jest.spyOn(allOwnedSafes, 'default').mockReturnValue([mockOwned, undefined, false])
+    vi.spyOn(allOwnedSafes, 'default').mockReturnValue([mockOwned, undefined, false])
 
     const { result } = renderHook(() => useOnboardingSafes(), {
       initialReduxState: {
@@ -114,12 +112,12 @@ describe('useOnboardingSafes', () => {
   })
 
   it('handles multiple chains', () => {
-    jest.spyOn(useChains, 'default').mockImplementation(() => ({
+    vi.spyOn(useChains, 'default').mockImplementation(() => ({
       configs: [{ chainId: '1' } as Chain, { chainId: '137' } as Chain],
     }))
 
     const mockOwned = { '1': ['0xSafe1'], '137': ['0xSafe2'] }
-    jest.spyOn(allOwnedSafes, 'default').mockReturnValue([mockOwned, undefined, false])
+    vi.spyOn(allOwnedSafes, 'default').mockReturnValue([mockOwned, undefined, false])
 
     const { result } = renderHook(() => useOnboardingSafes())
 
@@ -127,12 +125,12 @@ describe('useOnboardingSafes', () => {
   })
 
   it('groups multi-chain safes with same address', () => {
-    jest.spyOn(useChains, 'default').mockImplementation(() => ({
+    vi.spyOn(useChains, 'default').mockImplementation(() => ({
       configs: [{ chainId: '1' } as Chain, { chainId: '137' } as Chain],
     }))
 
     const mockOwned = { '1': ['0xMulti'], '137': ['0xMulti'] }
-    jest.spyOn(allOwnedSafes, 'default').mockReturnValue([mockOwned, undefined, false])
+    vi.spyOn(allOwnedSafes, 'default').mockReturnValue([mockOwned, undefined, false])
 
     const { result } = renderHook(() => useOnboardingSafes())
 
@@ -145,7 +143,7 @@ describe('useOnboardingSafes', () => {
   describe('similar address detection', () => {
     it('returns empty set when fewer than 2 unique addresses', () => {
       const mockOwned = { '1': ['0xSingle'] }
-      jest.spyOn(allOwnedSafes, 'default').mockReturnValue([mockOwned, undefined, false])
+      vi.spyOn(allOwnedSafes, 'default').mockReturnValue([mockOwned, undefined, false])
 
       const { result } = renderHook(() => useOnboardingSafes())
 
@@ -156,7 +154,7 @@ describe('useOnboardingSafes', () => {
       const mockOwned = {
         '1': ['0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'],
       }
-      jest.spyOn(allOwnedSafes, 'default').mockReturnValue([mockOwned, undefined, false])
+      vi.spyOn(allOwnedSafes, 'default').mockReturnValue([mockOwned, undefined, false])
 
       const { result } = renderHook(() => useOnboardingSafes())
 
@@ -169,7 +167,7 @@ describe('useOnboardingSafes', () => {
       const addr2 = '0x123456eeeeeeeeee1234567890abcdef12345678' // owned look-alike
 
       const mockOwned = { '1': [addr2] }
-      jest.spyOn(allOwnedSafes, 'default').mockReturnValue([mockOwned, undefined, false])
+      vi.spyOn(allOwnedSafes, 'default').mockReturnValue([mockOwned, undefined, false])
 
       const { result } = renderHook(() => useOnboardingSafes(), {
         initialReduxState: {
@@ -226,7 +224,7 @@ describe('useOnboardingSafes', () => {
     it('bands a same-list cluster within the owned list (≥2 owned look-alikes)', () => {
       const owned1 = '0x1234567890abcdef1234567890abcdef12345678'
       const owned2 = '0x123456eeeeeeeeee1234567890abcdef12345678'
-      jest.spyOn(allOwnedSafes, 'default').mockReturnValue([{ '1': [owned1, owned2] }, undefined, false])
+      vi.spyOn(allOwnedSafes, 'default').mockReturnValue([{ '1': [owned1, owned2] }, undefined, false])
 
       const { result } = renderHook(() => useOnboardingSafes())
 
@@ -239,7 +237,7 @@ describe('useOnboardingSafes', () => {
     it('bands each side of a cross-list pair as a lone card and warns them about each other', () => {
       const trusted = '0x1234567890abcdef1234567890abcdef12345678'
       const owned = '0x123456eeeeeeeeee1234567890abcdef12345678'
-      jest.spyOn(allOwnedSafes, 'default').mockReturnValue([{ '1': [owned] }, undefined, false])
+      vi.spyOn(allOwnedSafes, 'default').mockReturnValue([{ '1': [owned] }, undefined, false])
 
       const { result } = renderHook(() => useOnboardingSafes(), {
         initialReduxState: { addedSafes: { '1': { [trusted]: { owners: [], threshold: 1 } } } },
@@ -263,7 +261,7 @@ describe('useOnboardingSafes', () => {
     it('leaves same-list clusters out of similarWarnings (no cross-list ⚠️)', () => {
       const owned1 = '0x1234567890abcdef1234567890abcdef12345678'
       const owned2 = '0x123456eeeeeeeeee1234567890abcdef12345678'
-      jest.spyOn(allOwnedSafes, 'default').mockReturnValue([{ '1': [owned1, owned2] }, undefined, false])
+      vi.spyOn(allOwnedSafes, 'default').mockReturnValue([{ '1': [owned1, owned2] }, undefined, false])
 
       const { result } = renderHook(() => useOnboardingSafes())
 

@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { Children, useState, type ReactNode } from 'react'
 import { checksumAddress, sameAddress } from '@safe-global/utils/utils/addresses'
@@ -29,10 +30,10 @@ import EditRecipientAllowlistFlow from '..'
 const DAI = '0x6B175474E89094C44Da98b954EedeAC495271d0F'
 
 const mockScope: { safeLoaded: boolean; safeError?: string } = { safeLoaded: true }
-const mockRefetchSafe = jest.fn()
-const mockFlowProps = jest.fn()
+const mockRefetchSafe = vi.fn()
+const mockFlowProps = vi.fn()
 
-jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
+vi.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
   SafeScopeProvider: ({
     initial,
     children,
@@ -49,8 +50,8 @@ jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
           safeLoading: !mockScope.safeLoaded,
           safeError: mockScope.safeError,
         },
-        setScope: jest.fn(),
-        clearScope: jest.fn(),
+        setScope: vi.fn(),
+        clearScope: vi.fn(),
       }}
     >
       {children}
@@ -58,7 +59,7 @@ jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
   ),
 }))
 
-jest.mock('@/components/tx-flow/TxFlow', () => ({
+vi.mock('@/components/tx-flow/TxFlow', () => ({
   TxFlow: (props: { initialData: RecipientAllowlistFlowData; children: ReactNode; eventCategory: string }) => {
     mockFlowProps(props)
     const [step, setStep] = useState(0)
@@ -87,29 +88,32 @@ jest.mock('@/components/tx-flow/TxFlow', () => ({
   },
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/safes', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/safes'),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/safes', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/safes')),
   useSafesGetSafeV1Query: () => ({ refetch: mockRefetchSafe }),
 }))
-jest.mock('../../hooks/useRecipientAllowlistSafeAccounts', () => ({ useRecipientAllowlistSafeAccounts: jest.fn() }))
-jest.mock('../../hooks/useGuardStatus', () => ({ useGuardStatus: jest.fn() }))
-jest.mock('../../../hooks/useSaveAllowlistConfiguration', () => ({ useSaveAllowlistConfiguration: jest.fn() }))
-jest.mock('../../hooks/useHeldTokenAddresses')
-jest.mock('../../hooks/useSpendingLimitTokens', () => ({ useSpendingLimitTokens: jest.fn() }))
-jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({ useSafeShieldForAddressPoisoning: jest.fn() }))
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('../../hooks/useRecipientAllowlistSafeAccounts', () => ({ useRecipientAllowlistSafeAccounts: vi.fn() }))
+vi.mock('../../hooks/useGuardStatus', () => ({ useGuardStatus: vi.fn() }))
+vi.mock('../../../hooks/useSaveAllowlistConfiguration', () => ({ useSaveAllowlistConfiguration: vi.fn() }))
+vi.mock('../../hooks/useHeldTokenAddresses')
+vi.mock('../../hooks/useSpendingLimitTokens', () => ({ useSpendingLimitTokens: vi.fn() }))
+vi.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
+  useSafeShield: vi.fn(),
+  useSafeShieldForAddressPoisoning: vi.fn(),
 }))
-jest.mock('@/hooks/useAllAddressBooks', () => ({
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
+}))
+vi.mock('@/hooks/useAllAddressBooks', () => ({
   ContactSource: { space: 'space', local: 'local' },
   useAddressBookItem: () => undefined,
   useMergedAddressBooks: () => ({ has: () => false, get: () => undefined, list: [] }),
   useSafeNameResolver: () => () => '',
 }))
 
-const mockHeld = useHeldTokenAddresses as jest.MockedFunction<typeof useHeldTokenAddresses>
-const mockSpendingLimits = useSpendingLimitTokens as jest.MockedFunction<typeof useSpendingLimitTokens>
+const mockHeld = useHeldTokenAddresses as MockedFunction<typeof useHeldTokenAddresses>
+const mockSpendingLimits = useSpendingLimitTokens as MockedFunction<typeof useSpendingLimitTokens>
 
 const policy = mockActiveAllowlist()
 const { chainId, address: safeAddress } = policy.safe
@@ -145,30 +149,30 @@ const recipientChip = (index: number, address: string) =>
   card(index).getByRole('button', { name: `Allow ${shortenAddress(checksumAddress(address))}` })
 
 const renderFlow = () => render(<EditRecipientAllowlistFlow policy={policy} />)
-const save = jest.fn()
+const save = vi.fn()
 
 describe('EditRecipientAllowlistFlow', () => {
   beforeEach(() => {
-    jest.mocked(useSaveAllowlistConfiguration).mockReturnValue({ save, fail: jest.fn() })
-    jest.clearAllMocks()
+    vi.mocked(useSaveAllowlistConfiguration).mockReturnValue({ save, fail: vi.fn() })
+    vi.clearAllMocks()
     mockScope.safeLoaded = true
     mockScope.safeError = undefined
     holdTokens()
     mockSpendingLimits.mockReturnValue(spendingLimitTokensResult())
-    jest.mocked(useGuardStatus).mockReturnValue({
+    vi.mocked(useGuardStatus).mockReturnValue({
       guard: {
         status: 'known',
         guardAddress: POLICY_GUARD,
       },
-      retry: jest.fn(),
+      retry: vi.fn(),
     } as ReturnType<typeof useGuardStatus>)
-    jest.mocked(useRecipientAllowlistSafeAccounts).mockReturnValue({
+    vi.mocked(useRecipientAllowlistSafeAccounts).mockReturnValue({
       accounts: groupSafeAccounts([treasury]),
       isLoading: false,
       isError: false,
       hasWallet: true,
       signersOnly: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
       hasSelectableAccount: true,
     })
   })
@@ -197,7 +201,7 @@ describe('EditRecipientAllowlistFlow', () => {
   })
 
   it("should, when the Safe's tokens cannot be read, load the tokens again on Retry", () => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     holdTokens({ isError: true, addresses: [], refetch })
     renderFlow()
 
@@ -291,7 +295,7 @@ describe('EditRecipientAllowlistFlow', () => {
 
   it('should, once its transaction is signed, tell the caller which transaction was submitted', () => {
     const txId = `multisig_${safeAddress}_${faker.string.hexadecimal({ length: 64, casing: 'lower' })}`
-    const onSubmit = jest.fn()
+    const onSubmit = vi.fn()
     render(<EditRecipientAllowlistFlow policy={policy} onSubmit={onSubmit} />)
     const { onSubmit: submitFlow, initialData } = mockFlowProps.mock.calls[0][0] as {
       onSubmit: SubmitCallbackWithData<RecipientAllowlistFlowData>
@@ -328,13 +332,13 @@ describe('EditRecipientAllowlistFlow', () => {
 
   it('should, when the connected wallet no longer lists the Safe, keep the Safe selector disabled', async () => {
     const otherSafe = fakerChecksummedAddress()
-    jest.mocked(useRecipientAllowlistSafeAccounts).mockReturnValue({
+    vi.mocked(useRecipientAllowlistSafeAccounts).mockReturnValue({
       accounts: groupSafeAccounts([{ ...treasury, id: buildSafeAccountId(chainId, otherSafe), address: otherSafe }]),
       isLoading: false,
       isError: false,
       hasWallet: true,
       signersOnly: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
       hasSelectableAccount: true,
     })
     const { user } = renderWithUserEvent(<EditRecipientAllowlistFlow policy={policy} />)

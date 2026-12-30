@@ -1,3 +1,5 @@
+import type * as SpaceSelectorDropdownModule from '../../SpaceSelectorDropdown/SpaceSelectorDropdown'
+import type { Mock } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import type { CSSProperties, ReactNode } from 'react'
 import { SafeSidebarVariant } from '../SafeSidebarVariant'
@@ -11,17 +13,17 @@ import type {
 import { AppRoutes } from '@/config/routes'
 import { ImplementationVersionState } from '@safe-global/store/gateway/types'
 
-const mockUseSafeInfo = jest.fn()
-const mockUseIsCounterfactualSafe = jest.fn()
-const mockUseSidebarHydrated = jest.fn()
-const mockUseAppSelector = jest.fn()
+const mockUseSafeInfo = vi.fn()
+const mockUseIsCounterfactualSafe = vi.fn()
+const mockUseSidebarHydrated = vi.fn()
+const mockUseAppSelector = vi.fn()
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppSelector: (...args: unknown[]) => mockUseAppSelector(...args),
 }))
 
-const mockUseUsersGetWithWalletsV1Query = jest.fn()
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
+const mockUseUsersGetWithWalletsV1Query = vi.fn()
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
   useUsersGetWithWalletsV1Query: (...args: unknown[]) => mockUseUsersGetWithWalletsV1Query(...args),
 }))
 
@@ -37,29 +39,27 @@ const adminMembersForCurrentUser = [
   },
 ]
 
-jest.mock('next/router', () => ({
-  useRouter: jest.fn(() => ({
-    push: jest.fn(),
+vi.mock('next/router', () => ({
+  useRouter: vi.fn(() => ({
+    push: vi.fn(),
     query: {},
     pathname: '',
   })),
 }))
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useSafeInfo', () => ({
   default: () => mockUseSafeInfo(),
 }))
 
-jest.mock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe', () => ({
-  __esModule: true,
+vi.mock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe', () => ({
   default: () => mockUseIsCounterfactualSafe(),
 }))
 
-jest.mock('@/hooks/useIsHydrated', () => ({
+vi.mock('@/hooks/useIsHydrated', () => ({
   useIsHydrated: () => mockUseSidebarHydrated(),
 }))
 
-jest.mock('../../../NewTransactionButton/SidebarActionButton', () => ({
+vi.mock('../../../NewTransactionButton/SidebarActionButton', () => ({
   SidebarActionButton: () => (
     <button type="button" data-testid="new-tx-btn">
       New transaction
@@ -67,23 +67,24 @@ jest.mock('../../../NewTransactionButton/SidebarActionButton', () => ({
   ),
 }))
 
-jest.mock('@safe-global/utils/utils/chains', () => ({
+vi.mock('@safe-global/utils/utils/chains', async () => ({
+  ...(await vi.importActual('@safe-global/utils/utils/chains')),
   isNonCriticalUpdate: () => false,
 }))
 
-jest.mock('../../../../../public/hooks/useCurrentSpaceId', () => ({
+vi.mock('../../../../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => '42',
 }))
 
-jest.mock('@/components/common/SpaceSafeBar/hooks/useSpaceBackLink', () => ({
-  useSpaceBackLink: () => ({ handleBackToSpace: jest.fn() }),
+vi.mock('@/components/common/SpaceSafeBar/hooks/useSpaceBackLink', () => ({
+  useSpaceBackLink: () => ({ handleBackToSpace: vi.fn() }),
 }))
 
-jest.mock('@/utils/colors', () => ({
+vi.mock('@/utils/colors', () => ({
   getDeterministicColor: (name: string) => `color-${name}`,
 }))
 
-jest.mock('../../NavItem/NavItem', () => ({
+vi.mock('../../NavItem/NavItem', () => ({
   NavItem: ({ item }: { item: ResolvedSidebarItem | null }) =>
     item ? (
       <div data-testid={item.testId ?? `sidebar-item-${item.label.toLowerCase()}`} data-active={item.isActive}>
@@ -94,7 +95,7 @@ jest.mock('../../NavItem/NavItem', () => ({
     ) : null,
 }))
 
-jest.mock('@safe-global/views/components/ui/sidebar', () => ({
+vi.mock('@safe-global/views/components/ui/sidebar', () => ({
   SidebarContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   SidebarGroup: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   SidebarGroupLabel: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -132,13 +133,13 @@ jest.mock('@safe-global/views/components/ui/sidebar', () => ({
   ),
 }))
 
-jest.mock('@safe-global/views/components/ui/tooltip', () => ({
+vi.mock('@safe-global/views/components/ui/tooltip', () => ({
   Tooltip: ({ children }: { children: ReactNode }) => <>{children}</>,
   TooltipTrigger: ({ children }: { children: ReactNode }) => <span>{children}</span>,
   TooltipContent: () => null,
 }))
 
-jest.mock('@safe-global/views/components/ui/avatar', () => ({
+vi.mock('@safe-global/views/components/ui/avatar', () => ({
   Avatar: ({ children, className }: { children: ReactNode; className?: string }) => (
     <div className={className}>{children}</div>
   ),
@@ -157,13 +158,13 @@ jest.mock('@safe-global/views/components/ui/avatar', () => ({
   ),
 }))
 
-jest.mock('../../../config', () => ({
+vi.mock('../../../config', () => ({
   icons: {
     ChevronLeft: () => <div>ChevronLeft</div>,
   },
 }))
 
-jest.mock('../../SidebarDeveloperGroup/SidebarDeveloperGroup', () => ({
+vi.mock('../../SidebarDeveloperGroup/SidebarDeveloperGroup', () => ({
   SidebarDeveloperGroup: ({ isLoading }: { isLoading?: boolean }) => (
     <div data-testid="developer-group" data-loading={isLoading}>
       Developer group
@@ -171,22 +172,22 @@ jest.mock('../../SidebarDeveloperGroup/SidebarDeveloperGroup', () => ({
   ),
 }))
 
-jest.mock('../../SpaceSelectorDropdown/SpaceSelectorDropdown', () => ({
-  get SAFE_ALREADY_IN_WORKSPACE_TOOLTIP() {
-    return jest.requireActual('../../SpaceSelectorDropdown/SpaceSelectorDropdown').SAFE_ALREADY_IN_WORKSPACE_TOOLTIP
-  },
-  get NO_PLAN_TOOLTIP() {
-    return jest.requireActual('../../SpaceSelectorDropdown/SpaceSelectorDropdown').NO_PLAN_TOOLTIP
-  },
-  SpaceSelectorDropdown: ({ triggerVariant }: { triggerVariant?: 'default' | 'addToWorkspace' }) =>
-    triggerVariant === 'addToWorkspace' ? (
-      <button type="button" data-testid="add-safe-to-workspace-button">
-        Add Safe to Workspace
-      </button>
-    ) : (
-      <div data-testid="space-selector-default">Space selector</div>
-    ),
-}))
+vi.mock('../../SpaceSelectorDropdown/SpaceSelectorDropdown', async () => {
+  const actualSpaceSelectorDropdown = await vi.importActual<typeof SpaceSelectorDropdownModule>(
+    '../../SpaceSelectorDropdown/SpaceSelectorDropdown',
+  )
+  return {
+    ...actualSpaceSelectorDropdown,
+    SpaceSelectorDropdown: ({ triggerVariant }: { triggerVariant?: 'default' | 'addToWorkspace' }) =>
+      triggerVariant === 'addToWorkspace' ? (
+        <button type="button" data-testid="add-safe-to-workspace-button">
+          Add Safe to Workspace
+        </button>
+      ) : (
+        <div data-testid="space-selector-default">Space selector</div>
+      ),
+  }
+})
 
 const createBackHeader = (overrides: Partial<SafeWorkspaceHeaderBackToSpace> = {}): SafeWorkspaceHeaderBackToSpace => ({
   variant: 'backToSpace',
@@ -231,11 +232,11 @@ describe('SafeSidebarVariant', () => {
     items: [createMockNavItem({ label: 'Swap', href: '/swap', link: { pathname: '/swap', query: {} } })],
   }
 
-  beforeEach(() => {
-    jest.clearAllMocks()
-    const mockUseRouter = jest.requireMock('next/router').useRouter as jest.Mock
+  beforeEach(async () => {
+    vi.clearAllMocks()
+    const mockUseRouter = (await import('next/router')).useRouter as Mock
     mockUseRouter.mockReturnValue({
-      push: jest.fn(),
+      push: vi.fn(),
       query: {},
       pathname: '',
     })
@@ -587,10 +588,10 @@ describe('SafeSidebarVariant', () => {
       expect(screen.getByText('Settings')).toBeInTheDocument()
     })
 
-    it('marks Settings as active when on settings page', () => {
-      const mockRouter = jest.requireMock('next/router').useRouter as jest.Mock
+    it('marks Settings as active when on settings page', async () => {
+      const mockRouter = (await import('next/router')).useRouter as Mock
       mockRouter.mockReturnValue({
-        push: jest.fn(),
+        push: vi.fn(),
         query: { safe: '0x123' },
         pathname: AppRoutes.settings.setup,
       })
@@ -607,10 +608,10 @@ describe('SafeSidebarVariant', () => {
       expect(settingsButton).toHaveAttribute('data-active', 'true')
     })
 
-    it('marks Settings as active when on settings sub-tab page', () => {
-      const mockRouter = jest.requireMock('next/router').useRouter as jest.Mock
+    it('marks Settings as active when on settings sub-tab page', async () => {
+      const mockRouter = (await import('next/router')).useRouter as Mock
       mockRouter.mockReturnValue({
-        push: jest.fn(),
+        push: vi.fn(),
         query: { safe: '0x123' },
         pathname: AppRoutes.settings.security,
       })
@@ -673,10 +674,10 @@ describe('SafeSidebarVariant', () => {
       expect(screen.queryByText('Defi')).not.toBeInTheDocument()
     })
 
-    it('handles backToSpace variant when isHydrated is true', () => {
-      const mockRouter = jest.requireMock('next/router').useRouter as jest.Mock
+    it('handles backToSpace variant when isHydrated is true', async () => {
+      const mockRouter = (await import('next/router')).useRouter as Mock
       mockRouter.mockReturnValue({
-        push: jest.fn(),
+        push: vi.fn(),
         query: { safe: '0xDeadBeef' },
         pathname: '/home',
       })

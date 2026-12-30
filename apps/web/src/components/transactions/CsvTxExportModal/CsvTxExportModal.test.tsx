@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { act } from 'react'
 import { renderWithUserEvent, screen, fireEvent, waitFor } from '@/tests/test-utils'
 import { trackEvent } from '@/services/analytics'
@@ -6,26 +7,26 @@ import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import CsvTxExportModal from './index'
 import * as csvExportQueries from '@safe-global/store/gateway/AUTO_GENERATED/csv-export'
 
-jest.mock('@/services/analytics/mixpanel-events', () => ({
-  ...jest.requireActual('@/services/analytics/mixpanel-events'),
+vi.mock('@/services/analytics/mixpanel-events', async () => ({
+  ...(await vi.importActual('@/services/analytics/mixpanel-events')),
   MixpanelEventParams: {
     DATE_RANGE: 'Date Range',
   },
 }))
-jest.mock('@/services/analytics', () => ({
+vi.mock('@/services/analytics', async () => ({
   ...(
-    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+    (await vi.importActual('@safe-global/test/mocks/analytics')) as { createAnalyticsMock: () => object }
   ).createAnalyticsMock(),
 }))
 
-jest.mock('@/hooks/useDarkMode', () => ({ useDarkMode: () => false }))
+vi.mock('@/hooks/useDarkMode', () => ({ useDarkMode: () => false }))
 
-const mockLaunchFunction = jest.fn().mockImplementation(() => ({
-  unwrap: jest.fn().mockResolvedValue({ id: 'test-job-id', status: 'SUBMITTED' }),
+const mockLaunchFunction = vi.fn().mockImplementation(() => ({
+  unwrap: vi.fn().mockResolvedValue({ id: 'test-job-id', status: 'SUBMITTED' }),
 }))
-const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
-const onClose = jest.fn()
-const onExport = jest.fn()
+const mockTrackEvent = trackEvent as MockedFunction<typeof trackEvent>
+const onClose = vi.fn()
+const onExport = vi.fn()
 
 describe('CsvTxExportModal', () => {
   const renderComponent = (hasActiveFilter: boolean = false) =>
@@ -37,13 +38,13 @@ describe('CsvTxExportModal', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
-    jest.spyOn(csvExportQueries, 'useCsvExportLaunchExportV1Mutation').mockReturnValue([
+    vi.spyOn(csvExportQueries, 'useCsvExportLaunchExportV1Mutation').mockReturnValue([
       mockLaunchFunction,
       {
         isLoading: false,
-        reset: jest.fn(),
+        reset: vi.fn(),
       },
     ])
   })

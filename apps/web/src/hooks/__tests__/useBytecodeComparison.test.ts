@@ -1,16 +1,17 @@
+import type { Mock } from 'vitest'
 import { renderHook, waitFor } from '@/tests/test-utils'
 import { useBytecodeComparison, _resetBytecodeComparisonCache } from '../useBytecodeComparison'
 import { ImplementationVersionState } from '@safe-global/store/gateway/types'
 
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/wallets/web3ReadOnly', () => ({
-  ...jest.requireActual('@/hooks/wallets/web3ReadOnly'),
-  useWeb3ReadOnly: jest.fn(),
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/wallets/web3ReadOnly', async () => ({
+  ...(await vi.importActual('@/hooks/wallets/web3ReadOnly')),
+  useWeb3ReadOnly: vi.fn(),
 }))
-jest.mock('@/hooks/useChains', () => ({ useCurrentChain: jest.fn(() => undefined) }))
+vi.mock('@/hooks/useChains', () => ({ useCurrentChain: vi.fn(() => undefined) }))
 
-const mockUseSafeInfo = jest.requireMock('@/hooks/useSafeInfo').default as jest.Mock
-const mockUseWeb3ReadOnly = jest.requireMock('@/hooks/wallets/web3ReadOnly').useWeb3ReadOnly as jest.Mock
+const mockUseSafeInfo = (await import('@/hooks/useSafeInfo')).default as Mock
+const mockUseWeb3ReadOnly = (await import('@/hooks/wallets/web3ReadOnly')).useWeb3ReadOnly as Mock
 
 const IMPLEMENTATION = '0x0000000000000000000000000000000000000abc'
 
@@ -23,12 +24,12 @@ const unknownSafe = {
 }
 
 describe('useBytecodeComparison caching', () => {
-  let getCode: jest.Mock
+  let getCode: Mock
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     _resetBytecodeComparisonCache()
-    getCode = jest.fn().mockResolvedValue('0x1234')
+    getCode = vi.fn().mockResolvedValue('0x1234')
     mockUseSafeInfo.mockReturnValue({ safe: unknownSafe })
     mockUseWeb3ReadOnly.mockReturnValue({ getCode })
   })

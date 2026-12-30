@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { renderHook, waitFor } from '@testing-library/react'
 import { useFetchMultiRecipientAnalysis } from '../useFetchMultiRecipientAnalysis'
@@ -10,12 +11,12 @@ describe('useFetchMultiRecipientAnalysis', () => {
   const mockRecipient1 = faker.finance.ethereumAddress()
   const mockRecipient2 = faker.finance.ethereumAddress()
 
-  let fetchRecipientAnalysisMock: jest.Mock
+  let fetchRecipientAnalysisMock: Mock
 
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
 
-    fetchRecipientAnalysisMock = jest.fn().mockResolvedValue({
+    fetchRecipientAnalysisMock = vi.fn().mockResolvedValue({
       data: {
         RECIPIENT_INTERACTION: [
           { type: 'NEW_RECIPIENT', severity: 'INFO', title: 'New Recipient', description: 'First interaction' },
@@ -24,7 +25,7 @@ describe('useFetchMultiRecipientAnalysis', () => {
       isError: false,
     })
 
-    jest.spyOn(safeShieldModule, 'useLazySafeShieldAnalyzeRecipientV1Query').mockReturnValue([
+    vi.spyOn(safeShieldModule, 'useLazySafeShieldAnalyzeRecipientV1Query').mockReturnValue([
       fetchRecipientAnalysisMock,
       {
         data: undefined,
@@ -40,8 +41,8 @@ describe('useFetchMultiRecipientAnalysis', () => {
         originalArgs: undefined,
         fulfilledTimeStamp: undefined,
         startedTimeStamp: undefined,
-        refetch: jest.fn(),
-        reset: jest.fn(),
+        refetch: vi.fn(),
+        reset: vi.fn(),
       },
       { lastArg: { chainId: mockChainId, safeAddress: mockSafeAddress, recipientAddress: mockRecipient1 } },
     ])

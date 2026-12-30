@@ -16,10 +16,10 @@ const undeployedFlagged = chainBuilder()
 const sepoliaOff = chainBuilder().with({ chainId: '11155111', features: [] }).build()
 const undeployed = chainBuilder().with({ chainId: '999999', features: [] }).build()
 
-const mockChains = (configs: Chain[]) => jest.spyOn(useChains, 'default').mockReturnValue({ configs, loading: false })
+const mockChains = (configs: Chain[]) => vi.spyOn(useChains, 'default').mockReturnValue({ configs, loading: false })
 
 describe('useIsAllowlistAvailableInSpace', () => {
-  beforeEach(() => jest.restoreAllMocks())
+  beforeEach(() => vi.restoreAllMocks())
 
   it('is true when at least one chain is enabled', () => {
     mockChains([undeployedFlagged, sepolia])
@@ -38,11 +38,11 @@ describe('useIsAllowlistAvailableInSpace', () => {
 })
 
 describe('useIsAllowlistEnabled', () => {
-  beforeEach(() => jest.restoreAllMocks())
+  beforeEach(() => vi.restoreAllMocks())
 
   it("reads the given chain, not the open Safe's chain", () => {
-    jest.spyOn(useChainId, 'default').mockReturnValue(sepolia.chainId)
-    jest.spyOn(gateway, 'useGetChainsConfigV2Query').mockReturnValue({
+    vi.spyOn(useChainId, 'default').mockReturnValue(sepolia.chainId)
+    vi.spyOn(gateway, 'useGetChainsConfigV2Query').mockReturnValue({
       data: {
         ids: [sepolia.chainId, undeployed.chainId],
         entities: { [sepolia.chainId]: sepolia, [undeployed.chainId]: undeployed },
@@ -53,7 +53,7 @@ describe('useIsAllowlistEnabled', () => {
   })
 
   it('is false when the flag is off for that chain', () => {
-    jest.spyOn(useChains, 'useChain').mockReturnValue(sepoliaOff)
+    vi.spyOn(useChains, 'useChain').mockReturnValue(sepoliaOff)
     expect(renderHook(() => useIsAllowlistEnabled('11155111')).result.current).toBe(false)
   })
 })

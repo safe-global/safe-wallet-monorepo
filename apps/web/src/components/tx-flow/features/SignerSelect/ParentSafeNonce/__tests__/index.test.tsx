@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { userEvent } from '@testing-library/user-event'
 import type { QueuedItemPage } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
@@ -16,9 +17,9 @@ import { walletContextBuilder } from '@/tests/builders/wallet'
 import { WalletContext } from '@/components/common/WalletProvider/WalletContext'
 import ParentSafeNonce from '..'
 
-jest.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useSafeInfo')
 
-const mockUseSafeInfo = jest.requireMock('@/hooks/useSafeInfo').default as jest.Mock
+const mockUseSafeInfo = (await import('@/hooks/useSafeInfo')).default as Mock
 
 const CHAIN_ID = '1'
 const CURRENT_NONCE = 10
@@ -93,7 +94,7 @@ describe('ParentSafeNonce', () => {
   const parentSafeAddress = fakerChecksummedAddress()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseSafeInfo.mockReturnValue({ safe: extendedSafeInfoBuilder().with({ chainId: CHAIN_ID }).build() })
   })
 

@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { renderHook } from '@/tests/test-utils'
 import { buildSafeAccountId, findSafeAccount, groupSafeAccounts } from '../../../SafeAccountSelector/utils'
@@ -6,21 +7,20 @@ import { useEligibleSafeAccounts } from '../../../SafeAccountSelector/hooks/useE
 import { useSafeVersions } from '../useSafeVersions'
 import { useRecipientAllowlistSafeAccounts } from '../useRecipientAllowlistSafeAccounts'
 
-jest.mock('../../../SafeAccountSelector/hooks/useEligibleSafeAccounts', () => ({
-  useEligibleSafeAccounts: jest.fn(),
+vi.mock('../../../SafeAccountSelector/hooks/useEligibleSafeAccounts', () => ({
+  useEligibleSafeAccounts: vi.fn(),
 }))
 
-jest.mock('../useSafeVersions', () => ({
-  useSafeVersions: jest.fn(),
+vi.mock('../useSafeVersions', () => ({
+  useSafeVersions: vi.fn(),
 }))
 
-const mockChainsLoading = jest.fn<boolean, []>()
+const mockChainsLoading = vi.fn<(...args: []) => boolean>()
 
 const SEPOLIA = '11155111'
 const MAINNET = '1'
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({
     configs: [
       { chainId: '11155111', features: ['POLICY_RECIPIENT_ALLOWLIST'] },
@@ -30,8 +30,8 @@ jest.mock('@/hooks/useChains', () => ({
   }),
 }))
 
-const mockUseEligibleSafeAccounts = useEligibleSafeAccounts as jest.MockedFunction<typeof useEligibleSafeAccounts>
-const mockUseSafeVersions = useSafeVersions as jest.MockedFunction<typeof useSafeVersions>
+const mockUseEligibleSafeAccounts = useEligibleSafeAccounts as MockedFunction<typeof useEligibleSafeAccounts>
+const mockUseSafeVersions = useSafeVersions as MockedFunction<typeof useSafeVersions>
 
 const SAFE_A = faker.finance.ethereumAddress()
 const SAFE_B = faker.finance.ethereumAddress()
@@ -51,12 +51,12 @@ const eligible = (accounts: SafeAccountOption[], isLoading = false) =>
     isError: false,
     hasWallet: true,
     signersOnly: false,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
   })
 
 describe('useRecipientAllowlistSafeAccounts', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockChainsLoading.mockReturnValue(false)
     mockUseSafeVersions.mockReturnValue({ versions: new Map(), isLoading: false })
   })

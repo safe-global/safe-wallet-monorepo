@@ -1,3 +1,4 @@
+import type * as PendingTxsSliceModule from '@/store/pendingTxsSlice'
 import * as useChainIdHook from '@/hooks/useChainId'
 import * as useSafeInfoHook from '@/hooks/useSafeInfo'
 import useTxPendingStatuses, { useTxMonitor } from '@/hooks/useTxPendingStatuses'
@@ -24,20 +25,20 @@ const TEST_SAFE_ADDRESS = '0x0000000000000000000000000000000000000001'
 describe('useTxMonitor', () => {
   let mockProvider
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     // The pending txs slice is persisted, so leftovers would be rehydrated into the next test
     localStorage.clear()
 
-    jest.spyOn(useChainIdHook, 'default').mockReturnValue(TEST_CHAIN_ID)
+    vi.spyOn(useChainIdHook, 'default').mockReturnValue(TEST_CHAIN_ID)
 
-    mockProvider = jest.fn() as unknown as JsonRpcProvider
-    jest.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(mockProvider)
+    mockProvider = vi.fn() as unknown as JsonRpcProvider
+    vi.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(mockProvider)
   })
 
   it('should not monitor transactions if provider is not available', () => {
-    jest.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(undefined)
-    const mockWaitForTx = jest.spyOn(txMonitor, 'waitForTx')
-    const mockWaitForRelayedTx = jest.spyOn(txMonitor, 'waitForRelayedTx')
+    vi.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(undefined)
+    const mockWaitForTx = vi.spyOn(txMonitor, 'waitForTx')
+    const mockWaitForRelayedTx = vi.spyOn(txMonitor, 'waitForRelayedTx')
 
     renderHook(() => useTxMonitor())
 
@@ -46,8 +47,8 @@ describe('useTxMonitor', () => {
   })
 
   it('should not monitor transactions if there are no pending transactions', () => {
-    const mockWaitForTx = jest.spyOn(txMonitor, 'waitForTx')
-    const mockWaitForRelayedTx = jest.spyOn(txMonitor, 'waitForRelayedTx')
+    const mockWaitForTx = vi.spyOn(txMonitor, 'waitForTx')
+    const mockWaitForRelayedTx = vi.spyOn(txMonitor, 'waitForRelayedTx')
 
     renderHook(() => useTxMonitor, { initialReduxState: { pendingTxs: {} } })
 
@@ -56,8 +57,8 @@ describe('useTxMonitor', () => {
   })
 
   it('should monitor processing transactions', () => {
-    const mockWaitForTx = jest.spyOn(txMonitor, 'waitForTx')
-    const mockWaitForRelayedTx = jest.spyOn(txMonitor, 'waitForRelayedTx')
+    const mockWaitForTx = vi.spyOn(txMonitor, 'waitForTx')
+    const mockWaitForRelayedTx = vi.spyOn(txMonitor, 'waitForRelayedTx')
 
     const pendingTx: PendingTxsState = {
       '123': pendingTxBuilder().with({ chainId: '11155111', status: PendingStatus.PROCESSING }).build(),
@@ -70,8 +71,8 @@ describe('useTxMonitor', () => {
   })
 
   it('should monitor relaying transactions', () => {
-    const mockWaitForTx = jest.spyOn(txMonitor, 'waitForTx')
-    const mockWaitForRelayedTx = jest.spyOn(txMonitor, 'waitForRelayedTx')
+    const mockWaitForTx = vi.spyOn(txMonitor, 'waitForTx')
+    const mockWaitForRelayedTx = vi.spyOn(txMonitor, 'waitForRelayedTx')
 
     const pendingTx: PendingTxsState = {
       '123': pendingTxBuilder().with({ chainId: '11155111', status: PendingStatus.RELAYING }).build(),
@@ -84,7 +85,7 @@ describe('useTxMonitor', () => {
   })
 
   it('should not monitor already monitored transactions', () => {
-    const mockWaitForTx = jest.spyOn(txMonitor, 'waitForTx')
+    const mockWaitForTx = vi.spyOn(txMonitor, 'waitForTx')
 
     const pendingTxs: PendingTxsState = {
       '123': pendingTxBuilder().with({ chainId: '11155111', status: PendingStatus.PROCESSING }).build(),
@@ -98,12 +99,12 @@ describe('useTxMonitor', () => {
   })
 })
 
-jest.mock('@/store/pendingTxsSlice', () => {
-  const original = jest.requireActual('@/store/pendingTxsSlice')
+vi.mock('@/store/pendingTxsSlice', async () => {
+  const original = await vi.importActual<typeof PendingTxsSliceModule>('@/store/pendingTxsSlice')
   return {
     ...original,
-    setPendingTx: jest.fn(original.setPendingTx),
-    clearPendingTx: jest.fn(original.clearPendingTx),
+    setPendingTx: vi.fn(original.setPendingTx),
+    clearPendingTx: vi.fn(original.clearPendingTx),
   }
 })
 
@@ -111,10 +112,10 @@ const extendedSafeInfo = extendedSafeInfoBuilder().build()
 
 describe('useTxPendingStatuses', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
-    jest.spyOn(useChainIdHook, 'default').mockReturnValue('11155111')
-    jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+    vi.spyOn(useChainIdHook, 'default').mockReturnValue('11155111')
+    vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
       safe: extendedSafeInfo,
       safeAddress: faker.finance.ethereumAddress(),
       safeError: undefined,
@@ -359,13 +360,13 @@ describe('useTxMonitor with live transaction events', () => {
   const signerAddress = faker.finance.ethereumAddress()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     // The pending txs slice is persisted, so leftovers would be rehydrated into the next test
     localStorage.clear()
 
-    jest.spyOn(useChainIdHook, 'default').mockReturnValue(TEST_CHAIN_ID)
-    jest.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(jest.fn() as unknown as JsonRpcProvider)
-    jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+    vi.spyOn(useChainIdHook, 'default').mockReturnValue(TEST_CHAIN_ID)
+    vi.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(vi.fn() as unknown as JsonRpcProvider)
+    vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
       safe: { ...extendedSafeInfoBuilder().build(), chainId: TEST_CHAIN_ID },
       safeAddress: TEST_SAFE_ADDRESS,
       safeError: undefined,
@@ -403,7 +404,7 @@ describe('useTxMonitor with live transaction events', () => {
     // The production repro: `SIGNATURE_PROPOSED` (sign-then-execute) or a rehydrated persisted entry
     // already holds this txId, so executing it replaces that entry instead of adding one. Both
     // dispatches land in the same tick, exactly like `dispatchTxExecution` does.
-    const mockWaitForTx = jest.spyOn(txMonitor, 'waitForTx').mockResolvedValue(undefined)
+    const mockWaitForTx = vi.spyOn(txMonitor, 'waitForTx').mockResolvedValue(undefined)
 
     const pendingTxs: PendingTxsState = {
       [TX_ID]: {
@@ -455,7 +456,7 @@ describe('useTxMonitor with live transaction events', () => {
     // same tick, and React batches them into one render, so from an empty store the entry is
     // already PROCESSING by the time the effect runs. This covers callers that let a render happen
     // in between, leaving the entry at SUBMITTING for one render.
-    const mockWaitForTx = jest.spyOn(txMonitor, 'waitForTx').mockResolvedValue(undefined)
+    const mockWaitForTx = vi.spyOn(txMonitor, 'waitForTx').mockResolvedValue(undefined)
 
     renderHook(() => useTxPendingStatuses())
 
@@ -478,7 +479,7 @@ describe('useTxMonitor with live transaction events', () => {
   })
 
   it('does not watch the same attempt twice', () => {
-    const mockWaitForTx = jest.spyOn(txMonitor, 'waitForTx').mockResolvedValue(undefined)
+    const mockWaitForTx = vi.spyOn(txMonitor, 'waitForTx').mockResolvedValue(undefined)
 
     renderHook(() => useTxPendingStatuses())
 
@@ -491,7 +492,7 @@ describe('useTxMonitor with live transaction events', () => {
   it('watches a tx again after its pending entry was cleared and it re-enters processing', () => {
     // What a txId is watched by is only remembered while it is pending: a final event clears the
     // entry, so the same txId re-entering PROCESSING must be watched again even on the same hash.
-    const mockWaitForTx = jest.spyOn(txMonitor, 'waitForTx').mockResolvedValue(undefined)
+    const mockWaitForTx = vi.spyOn(txMonitor, 'waitForTx').mockResolvedValue(undefined)
 
     renderHook(() => useTxPendingStatuses())
 
@@ -514,8 +515,8 @@ describe('useTxMonitor with live transaction events', () => {
   })
 
   it('watches the new hash and stops the replaced one when the tx is sped up', () => {
-    const mockWaitForTx = jest.spyOn(txMonitor, 'waitForTx').mockResolvedValue(undefined)
-    const mockStopWatching = jest.spyOn(SimpleTxWatcher.getInstance(), 'stopWatchingTxHash').mockResolvedValue()
+    const mockWaitForTx = vi.spyOn(txMonitor, 'waitForTx').mockResolvedValue(undefined)
+    const mockStopWatching = vi.spyOn(SimpleTxWatcher.getInstance(), 'stopWatchingTxHash').mockResolvedValue()
 
     renderHook(() => useTxPendingStatuses())
 

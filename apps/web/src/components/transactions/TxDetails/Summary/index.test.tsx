@@ -15,7 +15,7 @@ import DecodedTx from '.'
 import { waitFor } from '@testing-library/react'
 import { createMockTransactionDetails } from '@/tests/transactions'
 
-jest.mock('@next/third-parties/google')
+vi.mock('@next/third-parties/google')
 
 const txDetails = createMockTransactionDetails({
   txInfo: {

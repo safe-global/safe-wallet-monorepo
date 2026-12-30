@@ -57,15 +57,18 @@ jobs:
       - uses: $/.github/actions/yarn
 
       # Run tests with coverage
-      - name: Run Jest tests with coverage
+      - name: Run Vitest with coverage
         run: |
           yarn workspace @safe-global/utils test:coverage \
-            --coverageReporters=text \
-            --coverageReporters=json-summary \
-            --coverageReporters=lcov \
+            --coverage.reporter=text \
+            --coverage.reporter=json-summary \
+            --coverage.reporter=lcov \
             | tee ./coverage.txt && exit ${PIPESTATUS[0]}
+        env:
+          # The comment action cannot parse a coloured table
+          NO_COLOR: 1
 
-      - name: Jest Coverage Comment
+      - name: Coverage comment
         uses: MishaKav/jest-coverage-comment@v1.0.38
         with:
           title: Package @safe-global/utils coverage

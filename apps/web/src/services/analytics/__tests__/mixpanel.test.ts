@@ -1,6 +1,6 @@
 // Mock constants before any imports
-jest.mock('@/config/constants', () => ({
-  ...jest.requireActual('@/config/constants'),
+vi.mock('@/config/constants', async () => ({
+  ...(await vi.importActual('@/config/constants')),
   PROD_MIXPANEL_TOKEN: 'prod-token',
   STAGING_MIXPANEL_TOKEN: 'staging-token',
   MIXPANEL_TOKEN: 'staging-token',
@@ -13,36 +13,38 @@ import { mixpanelInit, mixpanelTrack, mixpanelSetSafeAddress } from '../mixpanel
 import { APP_VERSION } from '@/config/version'
 
 // Mock GTM
-jest.mock('../gtm', () => ({
-  gtmTrack: jest.fn(),
-  gtmTrackSafeApp: jest.fn(),
+vi.mock('../gtm', () => ({
+  gtmTrack: vi.fn(),
+  gtmTrackSafeApp: vi.fn(),
 }))
 
 // Mock mixpanel-browser
-jest.mock('mixpanel-browser', () => ({
-  init: jest.fn(),
-  track: jest.fn(),
-  identify: jest.fn(),
-  register: jest.fn(),
-  reset: jest.fn(),
-  opt_in_tracking: jest.fn(),
-  opt_out_tracking: jest.fn(),
-  has_opted_in_tracking: jest.fn().mockReturnValue(true),
-  people: {
-    set: jest.fn(),
-    set_once: jest.fn(),
-    increment: jest.fn(),
-    append: jest.fn(),
-    union: jest.fn(),
+vi.mock('mixpanel-browser', () => ({
+  default: {
+    init: vi.fn(),
+    track: vi.fn(),
+    identify: vi.fn(),
+    register: vi.fn(),
+    reset: vi.fn(),
+    opt_in_tracking: vi.fn(),
+    opt_out_tracking: vi.fn(),
+    has_opted_in_tracking: vi.fn().mockReturnValue(true),
+    people: {
+      set: vi.fn(),
+      set_once: vi.fn(),
+      increment: vi.fn(),
+      append: vi.fn(),
+      union: vi.fn(),
+    },
   },
 }))
 
-const mockMixpanel = jest.requireMock('mixpanel-browser')
-const mockGtm = jest.requireMock('../gtm')
+const { default: mockMixpanel } = await import('mixpanel-browser')
+const mockGtm = await import('../gtm')
 
 describe('Mixpanel Integration', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('Mixpanel initialization', () => {

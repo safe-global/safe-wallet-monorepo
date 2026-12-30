@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import type { Protocol } from '@safe-global/store/gateway/AUTO_GENERATED/positions'
 import { FEATURES } from '@safe-global/utils/utils/chains'
@@ -7,19 +8,19 @@ import { renderHook } from '@/tests/test-utils'
 import { initialState as initialSettings, TOKEN_LISTS } from '@/store/settingsSlice'
 import useSafeAssets from '../useSafeAssets'
 
-jest.mock('@safe-global/utils/hooks/useTotalBalances')
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/positions', () => ({
-  usePositionsGetPositionsV1Query: jest.fn(),
+vi.mock('@safe-global/utils/hooks/useTotalBalances')
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/positions', () => ({
+  usePositionsGetPositionsV1Query: vi.fn(),
 }))
-jest.mock('@/hooks/useChains', () => ({ __esModule: true, default: jest.fn(), useChain: jest.fn() }))
-const mockUseCurrency = jest.fn()
-jest.mock('@/hooks/useCurrency', () => ({ __esModule: true, default: () => mockUseCurrency() }))
+vi.mock('@/hooks/useChains', () => ({ default: vi.fn(), useChain: vi.fn() }))
+const mockUseCurrency = vi.fn()
+vi.mock('@/hooks/useCurrency', () => ({ default: () => mockUseCurrency() }))
 
-const mockUseTotalBalances = jest.requireMock('@safe-global/utils/hooks/useTotalBalances').default as jest.Mock
-const mockUsePositionsQuery = jest.requireMock('@safe-global/store/gateway/AUTO_GENERATED/positions')
-  .usePositionsGetPositionsV1Query as jest.Mock
-const mockUseChain = jest.requireMock('@/hooks/useChains').useChain as jest.Mock
-const mockUseChains = jest.requireMock('@/hooks/useChains').default as jest.Mock
+const mockUseTotalBalances = (await import('@safe-global/utils/hooks/useTotalBalances')).default as Mock
+const mockUsePositionsQuery = (await import('@safe-global/store/gateway/AUTO_GENERATED/positions'))
+  .usePositionsGetPositionsV1Query as Mock
+const mockUseChain = (await import('@/hooks/useChains')).useChain as Mock
+const mockUseChains = (await import('@/hooks/useChains')).default as Mock
 
 const CHAIN_ID = '1'
 
@@ -52,8 +53,8 @@ describe('useSafeAssets', () => {
   const address = faker.finance.ethereumAddress()
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    mockUseTotalBalances.mockReturnValue({ data: undefined, loading: true, isFetching: true, refetch: jest.fn() })
+    vi.clearAllMocks()
+    mockUseTotalBalances.mockReturnValue({ data: undefined, loading: true, isFetching: true, refetch: vi.fn() })
     mockUsePositionsQuery.mockReturnValue({ currentData: undefined, isLoading: false, isFetching: false })
     mockUseChains.mockReturnValue({ configs: [], loading: false })
     mockUseCurrency.mockReturnValue('usd')
@@ -87,7 +88,7 @@ describe('useSafeAssets', () => {
       data: { items: [shown, hidden], fiatTotal: '0' },
       loading: false,
       isFetching: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     })
 
     const { result } = renderUseSafeAssets(address, { hiddenTokens: [hidden.tokenInfo.address] })
@@ -103,7 +104,7 @@ describe('useSafeAssets', () => {
       data: { items: [worthy, spam], fiatTotal: '0.01' },
       loading: false,
       isFetching: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     })
 
     const { result } = renderUseSafeAssets(address)
@@ -118,7 +119,7 @@ describe('useSafeAssets', () => {
       data: { items: [spam], fiatTotal: '0' },
       loading: false,
       isFetching: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     })
 
     const { result } = renderUseSafeAssets(address, { hideDust: false })
@@ -151,7 +152,7 @@ describe('useSafeAssets', () => {
   it('reads nothing and stays loading until the currency is known', () => {
     mockUseChain.mockReturnValue(chainWith(FEATURES.POSITIONS))
     mockUseCurrency.mockReturnValue(undefined)
-    mockUseTotalBalances.mockReturnValue({ data: undefined, loading: false, isFetching: false, refetch: jest.fn() })
+    mockUseTotalBalances.mockReturnValue({ data: undefined, loading: false, isFetching: false, refetch: vi.fn() })
 
     const { result } = renderUseSafeAssets(address)
 
@@ -175,7 +176,7 @@ describe('useSafeAssets', () => {
       data: { items: [], fiatTotal: '5' },
       loading: false,
       isFetching: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     })
     mockUsePositionsQuery.mockReturnValue({ isLoading: false, isFetching: false, error: { status: 500 } })
 
@@ -193,7 +194,7 @@ describe('useSafeAssets', () => {
       portfolioError,
       loading: false,
       isFetching: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     })
 
     const { result } = renderUseSafeAssets(address)
@@ -219,7 +220,7 @@ describe('useSafeAssets', () => {
       data: { items: [], fiatTotal: '0', positions: [] },
       loading: false,
       isFetching: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     })
 
     const { result } = renderUseSafeAssets(address)

@@ -9,10 +9,10 @@ import { useMemo } from 'react'
 
 describe('useAddressActivity', () => {
   const mockProvider = (txCount: number) =>
-    ({ getTransactionCount: jest.fn().mockResolvedValue(txCount) }) as unknown as JsonRpcProvider
+    ({ getTransactionCount: vi.fn().mockResolvedValue(txCount) }) as unknown as JsonRpcProvider
 
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   it('should return empty results when no addresses are provided', async () => {
@@ -115,10 +115,10 @@ describe('useAddressActivity', () => {
   it('should not return an error when every lookup fails', async () => {
     const [a, b] = [faker.finance.ethereumAddress(), faker.finance.ethereumAddress()]
     const provider = {
-      getTransactionCount: jest.fn().mockRejectedValue(new Error('RPC error')),
+      getTransactionCount: vi.fn().mockRejectedValue(new Error('RPC error')),
     } as unknown as JsonRpcProvider
 
-    const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation()
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     const { result } = renderHook(() => {
       const addresses = useMemo(() => [a, b], [])
@@ -147,14 +147,14 @@ describe('useAddressActivity', () => {
     const addresses = Array.from({ length: 7 }, () => faker.finance.ethereumAddress())
     const failing = new Set([addresses[1], addresses[5]])
     const provider = {
-      getTransactionCount: jest
+      getTransactionCount: vi
         .fn()
         .mockImplementation((address: string) =>
           failing.has(address) ? Promise.reject(new Error('RPC error')) : Promise.resolve(0),
         ),
     } as unknown as JsonRpcProvider
 
-    const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation()
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     const { result } = renderHook(() => useAddressActivity(addresses, provider))
 
@@ -184,13 +184,13 @@ describe('useAddressActivity', () => {
   it('should not return an error when a newly added address is the only one that fails', async () => {
     const [a, b] = [faker.finance.ethereumAddress(), faker.finance.ethereumAddress()]
     const provider = {
-      getTransactionCount: jest
+      getTransactionCount: vi
         .fn()
         .mockImplementation((address: string) =>
           address === b ? Promise.reject(new Error('RPC error')) : Promise.resolve(0),
         ),
     } as unknown as JsonRpcProvider
-    const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation()
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     const { result, rerender } = renderHook(({ addrs }) => useAddressActivity(addrs, provider), {
       initialProps: { addrs: [a] },
@@ -223,13 +223,13 @@ describe('useAddressActivity', () => {
       faker.finance.ethereumAddress(),
     ]
     const provider = {
-      getTransactionCount: jest
+      getTransactionCount: vi
         .fn()
         .mockImplementation((address: string) =>
           address === c ? Promise.resolve(0) : Promise.reject(new Error('RPC error')),
         ),
     } as unknown as JsonRpcProvider
-    const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation()
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     const { result, rerender } = renderHook(({ addrs }) => useAddressActivity(addrs, provider), {
       initialProps: { addrs: [a, b] },
@@ -260,7 +260,7 @@ describe('useAddressActivity', () => {
   it('should handle multiple addresses, only returning results for low activity', async () => {
     const address1 = faker.finance.ethereumAddress()
     const address2 = faker.finance.ethereumAddress()
-    const mockGetTransactionCount = jest.fn().mockImplementation((addr) => {
+    const mockGetTransactionCount = vi.fn().mockImplementation((addr) => {
       if (addr === address1) {
         return Promise.resolve(3)
       }
@@ -298,7 +298,7 @@ describe('useAddressActivity', () => {
   it('should re-fetch when addresses change', async () => {
     const address1 = faker.finance.ethereumAddress()
     const address2 = faker.finance.ethereumAddress()
-    const mockGetTransactionCount = jest.fn().mockImplementation((addr) => {
+    const mockGetTransactionCount = vi.fn().mockImplementation((addr) => {
       if (addr === address1) {
         return Promise.resolve(3)
       }
@@ -350,7 +350,7 @@ describe('useAddressActivity', () => {
 
     it('should not look up any address and report the check as skipped when there are more than 50', async () => {
       const addresses = createAddresses(51)
-      const getTransactionCount = jest.fn().mockResolvedValue(0)
+      const getTransactionCount = vi.fn().mockResolvedValue(0)
       const provider = { getTransactionCount } as unknown as JsonRpcProvider
 
       const { result } = renderHook(() => useAddressActivity(addresses, provider))
@@ -372,7 +372,7 @@ describe('useAddressActivity', () => {
       const addresses = createAddresses(50)
       let inFlight = 0
       let maxInFlight = 0
-      const getTransactionCount = jest.fn().mockImplementation(async () => {
+      const getTransactionCount = vi.fn().mockImplementation(async () => {
         inFlight++
         maxInFlight = Math.max(maxInFlight, inFlight)
         await Promise.resolve()
@@ -397,9 +397,9 @@ describe('useAddressActivity', () => {
 
     it('should replace a failed result with the skipped check when the recipient set grows beyond the cap', async () => {
       const address = faker.finance.ethereumAddress()
-      const getTransactionCount = jest.fn().mockRejectedValue(new Error('RPC error'))
+      const getTransactionCount = vi.fn().mockRejectedValue(new Error('RPC error'))
       const provider = { getTransactionCount } as unknown as JsonRpcProvider
-      const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation()
+      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
       const oversized = [address, ...createAddresses(50)]
 
       const { result, rerender } = renderHook(({ addrs }) => useAddressActivity(addrs, provider), {
@@ -430,9 +430,9 @@ describe('useAddressActivity', () => {
     it('should not resurrect a failed result when the set is emptied and then exceeds the cap', async () => {
       const address = faker.finance.ethereumAddress()
       const provider = {
-        getTransactionCount: jest.fn().mockRejectedValue(new Error('RPC error')),
+        getTransactionCount: vi.fn().mockRejectedValue(new Error('RPC error')),
       } as unknown as JsonRpcProvider
-      const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation()
+      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
       const oversized = [address, ...createAddresses(50)]
 
       const { result, rerender } = renderHook(({ addrs }) => useAddressActivity(addrs, provider), {

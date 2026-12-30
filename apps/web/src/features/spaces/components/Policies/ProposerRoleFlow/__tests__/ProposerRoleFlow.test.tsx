@@ -12,32 +12,29 @@ import { useGrantProposer, type GrantProposer } from '../hooks/useGrantProposer'
 import { useParentSafeWallet } from '../../hooks/useParentSafeWallet'
 import ProposerRoleFlow from '../index'
 
-jest.mock('../../SafeAccountSelector/hooks/useEligibleSafeAccounts')
-jest.mock('../hooks/useProposerValidation', () => ({ useProposerValidation: () => async () => undefined }))
-jest.mock('../hooks/useGrantProposer', () => ({ useGrantProposer: jest.fn() }))
-jest.mock('../../hooks/useParentSafeWallet', () => ({ useParentSafeWallet: jest.fn() }))
-jest.mock('@/features/safe-shield/public/components/SafeShieldWidget', () => ({
-  __esModule: true,
+vi.mock('../../SafeAccountSelector/hooks/useEligibleSafeAccounts')
+vi.mock('../hooks/useProposerValidation', () => ({ useProposerValidation: () => async () => undefined }))
+vi.mock('../hooks/useGrantProposer', () => ({ useGrantProposer: vi.fn() }))
+vi.mock('../../hooks/useParentSafeWallet', () => ({ useParentSafeWallet: vi.fn() }))
+vi.mock('@/features/safe-shield/public/components/SafeShieldWidget', () => ({
   default: () => <div data-testid="safe-shield-widget" />,
 }))
-jest.mock('@/components/tx-flow/common/TxStatusWidget', () => ({
-  __esModule: true,
+vi.mock('@/components/tx-flow/common/TxStatusWidget', () => ({
   default: () => <div data-testid="tx-status-widget" />,
 }))
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWallet', () => ({
   default: ({ children }: { children: (ok: boolean) => ReactNode }) => <>{children(true)}</>,
 }))
-jest.mock('@/components/common/ChainIndicator', () => {
+vi.mock('@/components/common/ChainIndicator', () => {
   const Mock = ({ chainId }: { chainId: string }) => <img data-testid="chain-logo-img" alt={`chain-${chainId}`} />
   Mock.displayName = 'ChainIndicator'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
 
 // The real provider fetches the Safe, builds a provider and an SDK; the flow only needs the scope contract.
-jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => {
-  const React = jest.requireActual<typeof ReactModule>('react')
-  const { SafeScopeContext } = jest.requireActual<typeof SafeScopeModule>(
+vi.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', async () => {
+  const React = await vi.importActual<typeof ReactModule>('react')
+  const { SafeScopeContext } = await vi.importActual<typeof SafeScopeModule>(
     '@safe-global/views/components/tx-flow/safe-scope/context',
   )
   const Provider = ({ children }: { children: ReactNode }) => {
@@ -59,28 +56,28 @@ jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => {
     )
     return <SafeScopeContext.Provider value={value}>{children}</SafeScopeContext.Provider>
   }
-  return { __esModule: true, SafeScopeProvider: Provider, default: Provider }
+  return { SafeScopeProvider: Provider, default: Provider }
 })
 
-const mockUseEligibleSafeAccounts = jest.mocked(useEligibleSafeAccounts)
-const mockUseGrantProposer = jest.mocked(useGrantProposer)
-const mockUseParentSafeWallet = jest.mocked(useParentSafeWallet)
+const mockUseEligibleSafeAccounts = vi.mocked(useEligibleSafeAccounts)
+const mockUseGrantProposer = vi.mocked(useGrantProposer)
+const mockUseParentSafeWallet = vi.mocked(useParentSafeWallet)
 
 const PROPOSER = '0x8675B754342754A30A2AeF474D114d8460bca19b'
 
 const grantState = (overrides: Partial<GrantProposer> = {}): GrantProposer => ({
-  grantProposerRole: jest.fn().mockResolvedValue(false),
+  grantProposerRole: vi.fn().mockResolvedValue(false),
   isSubmitting: false,
   error: undefined,
   blockedReason: undefined,
-  reset: jest.fn(),
+  reset: vi.fn(),
   ...overrides,
 })
 
 const renderFlow = () => {
-  const setTxFlow = jest.fn()
+  const setTxFlow = vi.fn()
   const rendered = renderWithUserEvent(
-    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
       <ProposerRoleFlow />
     </TxModalContext.Provider>,
   )
@@ -125,7 +122,7 @@ describe('ProposerRoleFlow', () => {
       isError: false,
       hasWallet: true,
       signersOnly: true,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     })
     mockUseGrantProposer.mockReturnValue(grantState())
     mockUseParentSafeWallet.mockReturnValue(undefined)
@@ -175,7 +172,7 @@ describe('ProposerRoleFlow', () => {
       isError: false,
       hasWallet: true,
       signersOnly: true,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     })
     const { user } = renderWithUserEvent(<ProposerRoleFlow />)
 
@@ -188,7 +185,7 @@ describe('ProposerRoleFlow', () => {
   })
 
   it('passes the account loading and error states through to the selector', async () => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     mockUseEligibleSafeAccounts.mockReturnValue({
       accounts: [],
       isLoading: false,
@@ -210,10 +207,10 @@ describe('ProposerRoleFlow', () => {
 
     it('checks the wallet against the picked chain and names the parent from the address book', async () => {
       mockUseParentSafeWallet.mockReturnValue(PARENT)
-      const setTxFlow = jest.fn()
-      const push = jest.fn().mockResolvedValue(true)
+      const setTxFlow = vi.fn()
+      const push = vi.fn().mockResolvedValue(true)
       const { user } = renderWithUserEvent(
-        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
           <ProposerRoleFlow />
         </TxModalContext.Provider>,
         { initialReduxState: { addressBook: { '137': { [PARENT]: 'Ops' } } }, routerProps: { push } },
@@ -246,7 +243,7 @@ describe('ProposerRoleFlow', () => {
 
   describe('submitting', () => {
     it('grants the proposer, labelled with the picked Safe, and closes the flow on success', async () => {
-      const grantProposerRole = jest.fn().mockResolvedValue(true)
+      const grantProposerRole = vi.fn().mockResolvedValue(true)
       mockUseGrantProposer.mockReturnValue(grantState({ grantProposerRole }))
       const { user, setTxFlow } = renderFlow()
 
@@ -257,7 +254,7 @@ describe('ProposerRoleFlow', () => {
     })
 
     it('labels the Safe by address alone when it has no name', async () => {
-      const grantProposerRole = jest.fn().mockResolvedValue(true)
+      const grantProposerRole = vi.fn().mockResolvedValue(true)
       mockUseGrantProposer.mockReturnValue(grantState({ grantProposerRole }))
       mockUseEligibleSafeAccounts.mockReturnValue({
         accounts: [{ ...treasury, name: undefined }],
@@ -265,7 +262,7 @@ describe('ProposerRoleFlow', () => {
         isError: false,
         hasWallet: true,
         signersOnly: true,
-        refetch: jest.fn(),
+        refetch: vi.fn(),
       })
       const { user } = renderFlow()
 
@@ -275,7 +272,7 @@ describe('ProposerRoleFlow', () => {
     })
 
     it('clears a previous error when another Safe account is picked', async () => {
-      const reset = jest.fn()
+      const reset = vi.fn()
       mockUseGrantProposer.mockReturnValue(grantState({ error: new Error('boom'), reset }))
       mockUseEligibleSafeAccounts.mockReturnValue({
         accounts: [treasury, payroll],
@@ -283,7 +280,7 @@ describe('ProposerRoleFlow', () => {
         isError: false,
         hasWallet: true,
         signersOnly: true,
-        refetch: jest.fn(),
+        refetch: vi.fn(),
       })
       const { user } = renderFlow()
 

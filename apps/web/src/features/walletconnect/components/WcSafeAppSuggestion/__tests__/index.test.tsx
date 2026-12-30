@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { useContext } from 'react'
 import { fireEvent, render, screen } from '@/tests/test-utils'
 import { safeAppBuilder } from '@/tests/builders/walletConnect'
@@ -8,19 +9,19 @@ import { WalletConnectContext } from '../../WalletConnectContext'
 import { WCLoadingState } from '../../../types'
 import WcSafeAppSuggestion, { type WcSafeAppSuggestionProps } from '../index'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
 const safeApp = safeAppBuilder().build()
 const origin = 'https://app.example.org'
 
 const handlers = {
-  onRememberChange: jest.fn(),
-  onOpenSafeApp: jest.fn(),
-  onContinueWithWalletConnect: jest.fn(),
-  onBrowseSafeApps: jest.fn(),
+  onRememberChange: vi.fn(),
+  onOpenSafeApp: vi.fn(),
+  onContinueWithWalletConnect: vi.fn(),
+  onBrowseSafeApps: vi.fn(),
 }
 
 const WithContext = ({
@@ -46,7 +47,7 @@ const resultEvent = (result: WcSafeAppSuggestionResult, remember = false) => [
 ]
 
 describe('WcSafeAppSuggestion', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('names the Safe App and the verified origin', () => {
     render(<WithContext />)
@@ -59,7 +60,7 @@ describe('WcSafeAppSuggestion', () => {
     const { rerender } = render(<WithContext />)
     rerender(<WithContext />)
 
-    const impressions = (trackEvent as jest.Mock).mock.calls.filter(
+    const impressions = (trackEvent as Mock).mock.calls.filter(
       ([event]) => event.action === WALLETCONNECT_EVENTS.SAFE_APP_SUGGESTED.action,
     )
     expect(impressions).toEqual([

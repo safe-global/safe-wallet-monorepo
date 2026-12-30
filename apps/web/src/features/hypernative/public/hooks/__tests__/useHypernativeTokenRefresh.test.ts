@@ -4,15 +4,17 @@ import { useHypernativeTokenRefresh } from '../useHypernativeTokenRefresh'
 
 const mockCookieJar = new Map<string, string>()
 
-jest.mock('js-cookie', () => ({
-  get: (key: string) => mockCookieJar.get(key),
-  set: (key: string, value: string) => mockCookieJar.set(key, value),
-  remove: (key: string) => mockCookieJar.delete(key),
+vi.mock('js-cookie', () => ({
+  default: {
+    get: (key: string) => mockCookieJar.get(key),
+    set: (key: string, value: string) => mockCookieJar.set(key, value),
+    remove: (key: string) => mockCookieJar.delete(key),
+  },
 }))
 
-const mockExchange = jest.fn()
+const mockExchange = vi.fn()
 
-jest.mock('@safe-global/store/hypernative/hypernativeApi', () => {
+vi.mock('@safe-global/store/hypernative/hypernativeApi', () => {
   const trigger = (request: unknown) => ({ unwrap: () => mockExchange(request) })
   return { hypernativeApi: { useExchangeTokenMutation: () => [trigger] } }
 })
@@ -33,14 +35,14 @@ const refreshRequest = (refreshToken: string) => ({
   refresh_token: refreshToken,
 })
 
-const advance = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms))
+const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 
 const setOnline = (isOnline: boolean) =>
   Object.defineProperty(navigator, 'onLine', { configurable: true, value: isOnline })
 
 describe('useHypernativeTokenRefresh', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.useFakeTimers({ shouldAdvanceTime: false })
     mockCookieJar.clear()
     mockExchange.mockReset()
     mockExchange.mockResolvedValue(tokensFor(2))
@@ -202,7 +204,7 @@ describe('useHypernativeTokenRefresh', () => {
     renderHook(() => useHypernativeTokenRefresh())
 
     // A sleeping device moves the clock forward without firing the pending timer
-    jest.setSystemTime(Date.now() + 250_000)
+    vi.setSystemTime(Date.now() + 250_000)
     act(wake)
     await advance(0)
 

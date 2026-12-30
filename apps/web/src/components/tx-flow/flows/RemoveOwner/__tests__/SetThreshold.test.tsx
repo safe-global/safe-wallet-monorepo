@@ -8,7 +8,7 @@ import type { RemoveOwnerFlowProps } from '..'
 
 const mockSafeInfo = (ownerCount: number) => {
   const owners = Array.from({ length: ownerCount }, (_, i) => ({ value: zeroPadValue(`0x0${i + 1}`, 20) }))
-  jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+  vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
     safe: { ...extendedSafeInfoBuilder().build(), owners, threshold: 2, chainId: '1' },
     safeAddress: zeroPadValue('0x0aaa', 20),
     safeError: undefined,
@@ -23,13 +23,13 @@ const params: RemoveOwnerFlowProps = {
 }
 
 describe('SetThreshold (WA-3005 Bucket A / GS201-GS202)', () => {
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('blocks submission when the threshold exceeds the remaining signer count', () => {
     // 2 owners, removing 1 -> only 1 remains, but the captured threshold is 2
     mockSafeInfo(2)
 
-    const onSubmit = jest.fn()
+    const onSubmit = vi.fn()
     const { getByTestId, getByText } = render(<SetThreshold params={params} onSubmit={onSubmit} />)
 
     expect(getByText('Threshold cannot be higher than the number of signers')).toBeInTheDocument()
@@ -42,7 +42,7 @@ describe('SetThreshold (WA-3005 Bucket A / GS201-GS202)', () => {
     // 3 owners, removing 1 -> 2 remain, threshold 2 is fine
     mockSafeInfo(3)
 
-    const onSubmit = jest.fn()
+    const onSubmit = vi.fn()
     const { getByTestId, queryByText } = render(<SetThreshold params={params} onSubmit={onSubmit} />)
 
     expect(queryByText('Threshold cannot be higher than the number of signers')).not.toBeInTheDocument()
@@ -52,7 +52,7 @@ describe('SetThreshold (WA-3005 Bucket A / GS201-GS202)', () => {
   it('offers thresholds up to the signer count after the removal', async () => {
     mockSafeInfo(3)
 
-    const { getByTestId, getByText, findAllByRole } = render(<SetThreshold params={params} onSubmit={jest.fn()} />)
+    const { getByTestId, getByText, findAllByRole } = render(<SetThreshold params={params} onSubmit={vi.fn()} />)
     await userEvent.click(getByTestId('threshold-selector'))
 
     expect(getByText('out of 2 signers')).toBeInTheDocument()

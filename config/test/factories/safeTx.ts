@@ -34,11 +34,11 @@ export const createMockSafeTx = (options: MockSafeTxOptions = {}): SafeTransacti
   return {
     data: txData,
     signatures,
-    addSignature: jest.fn((sig: SafeSignature) => {
+    addSignature: vi.fn((sig: SafeSignature) => {
       signatures.set(sig.signer, sig)
     }),
-    getSignature: jest.fn((signer: string) => signatures.get(signer)),
-    encodedSignatures: jest.fn(() => '0x'),
+    getSignature: vi.fn((signer: string) => signatures.get(signer)),
+    encodedSignatures: vi.fn(() => '0x'),
   } as unknown as SafeTransaction
 }
 

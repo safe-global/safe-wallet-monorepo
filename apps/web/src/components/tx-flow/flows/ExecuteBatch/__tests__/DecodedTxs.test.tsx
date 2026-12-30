@@ -18,9 +18,9 @@ import {
 import { fireEvent, render, screen, waitFor } from '@/tests/test-utils'
 import DecodedTxs from '../DecodedTxs'
 
-jest.mock('@safe-global/store/safenet/safenetCheckApi', () => ({
-  ...jest.requireActual('@safe-global/store/safenet/safenetCheckApi'),
-  useGetSafenetCheckQuery: jest.fn(),
+vi.mock('@safe-global/store/safenet/safenetCheckApi', async () => ({
+  ...(await vi.importActual('@safe-global/store/safenet/safenetCheckApi')),
+  useGetSafenetCheckQuery: vi.fn(),
 }))
 
 const ONE_ETH = '1000000000000000000'
@@ -144,16 +144,16 @@ const pinnedRisk = (hashes: Hex[]) =>
   )
 
 const renderBatch = (flagged: Hex[], safenetEnabled = true) => {
-  jest
-    .spyOn(useChainsModule, 'useHasFeature')
-    .mockImplementation((feature) => safenetEnabled && feature === FEATURES.SAFENET_CHECKS)
-  jest.mocked(useGetSafenetCheckQuery).mockImplementation(((identity: { safeTxHash: Hex }) => {
+  vi.spyOn(useChainsModule, 'useHasFeature').mockImplementation(
+    (feature) => safenetEnabled && feature === FEATURES.SAFENET_CHECKS,
+  )
+  vi.mocked(useGetSafenetCheckQuery).mockImplementation(((identity: { safeTxHash: Hex }) => {
     const status = flagged.includes(identity.safeTxHash) ? CheckStatus.MALICIOUS : CheckStatus.BENIGN
     const data =
       status === CheckStatus.MALICIOUS
         ? buildSnapshot({ safeTxHash: identity.safeTxHash, status })
         : buildBenignSnapshot({ safeTxHash: identity.safeTxHash })
-    return { currentData: data, error: undefined, isLoading: false, isFetching: false, refetch: jest.fn() }
+    return { currentData: data, error: undefined, isLoading: false, isFetching: false, refetch: vi.fn() }
   }) as unknown as typeof useGetSafenetCheckQuery)
 
   return render(<DecodedTxs txs={batch} />, {
@@ -166,8 +166,8 @@ const renderBatch = (flagged: Hex[], safenetEnabled = true) => {
 
 describe('DecodedTxs Safenet flags', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
-    jest.mocked(useGetSafenetCheckQuery).mockReset()
+    vi.restoreAllMocks()
+    vi.mocked(useGetSafenetCheckQuery).mockReset()
   })
 
   it('warns once with the count and marks each flagged transaction', async () => {

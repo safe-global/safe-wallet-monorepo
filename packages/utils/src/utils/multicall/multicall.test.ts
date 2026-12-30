@@ -6,7 +6,7 @@ import { createMockWeb3Provider } from '@safe-global/utils/tests/web3Provider'
 const MULTICALL_INTERFACE = new ethers.Interface(MULTICALL_ABI)
 describe('multicall', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should return empty array for empty calls', async () => {

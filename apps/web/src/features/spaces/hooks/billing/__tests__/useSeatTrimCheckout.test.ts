@@ -1,17 +1,18 @@
 import { act, renderHook } from '@testing-library/react'
 import { useSeatTrimCheckout } from '../useSeatTrimCheckout'
 
-const mockStartCheckout = jest.fn()
-const mockRemoveSafes = jest.fn()
+const mockStartCheckout = vi.fn()
+const mockRemoveSafes = vi.fn()
 let mockRemoveState: Record<string, unknown> = {}
 let mockCheckoutState: Record<string, unknown> = {}
 
 let mockSafes: { safes: Record<string, string[]> } = { safes: {} }
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useSpaceSafesGetV1Query: () => ({ currentData: mockSafes }),
   useSpaceSafesDeleteV1Mutation: () => [mockRemoveSafes, { isLoading: false, error: undefined, ...mockRemoveState }],
 }))
-jest.mock('../useStartCheckout', () => ({
+vi.mock('../useStartCheckout', () => ({
   useStartCheckout: (spaceId: string, returnPathname?: string) => ({
     startCheckout: (paymentLinkId: string) => mockStartCheckout(spaceId, returnPathname, paymentLinkId),
     isRedirecting: false,
@@ -24,7 +25,7 @@ const SPACE_ID = '11111111-1111-1111-1111-111111111111'
 
 describe('useSeatTrimCheckout', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockRemoveState = {}
     mockCheckoutState = {}
     mockRemoveSafes.mockResolvedValue({ data: undefined })

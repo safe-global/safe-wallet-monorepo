@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import HeaderAccountInfo from '../HeaderAccountInfo'
 import { useIsSignedIn } from '@/hooks/useIsSignedIn'
@@ -6,18 +7,18 @@ import useWallet from '@/hooks/wallets/useWallet'
 const SIGNER = '0x1234567890abcdef1234567890abcdef12345678'
 const OTHER_WALLET = '0x481a000000000000000000000000000000000bFb'
 
-jest.mock('@/hooks/useIsSignedIn', () => ({ useIsSignedIn: jest.fn() }))
+vi.mock('@/hooks/useIsSignedIn', () => ({ useIsSignedIn: vi.fn() }))
 
-jest.mock('@/hooks/wallets/useWallet', () => ({ __esModule: true, default: jest.fn() }))
+vi.mock('@/hooks/wallets/useWallet', () => ({ default: vi.fn() }))
 
-const mockProfile = jest.fn()
+const mockProfile = vi.fn()
 // Keep the real MemberRole/MemberStatus enums; the component compares against them.
-jest.mock('../../hooks/useSpaceMembers', () => ({
-  ...jest.requireActual('../../hooks/useSpaceMembers'),
+vi.mock('../../hooks/useSpaceMembers', async () => ({
+  ...(await vi.importActual('../../hooks/useSpaceMembers')),
   useCurrentMemberProfile: () => mockProfile(),
 }))
 
-jest.mock('../../../components/SpacesList/AccountInfo', () => ({
+vi.mock('../../../components/SpacesList/AccountInfo', () => ({
   AccountInfo: ({
     profileName,
     displayName,
@@ -42,12 +43,12 @@ jest.mock('../../../components/SpacesList/AccountInfo', () => ({
   ),
 }))
 
-const mockUseIsSignedIn = useIsSignedIn as jest.Mock
-const mockUseWallet = useWallet as jest.Mock
+const mockUseIsSignedIn = useIsSignedIn as Mock
+const mockUseWallet = useWallet as Mock
 
 describe('HeaderAccountInfo', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseIsSignedIn.mockReturnValue(true)
     mockUseWallet.mockReturnValue(null)
     mockProfile.mockReturnValue({

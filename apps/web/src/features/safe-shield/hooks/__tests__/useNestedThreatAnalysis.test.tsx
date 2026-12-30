@@ -1,35 +1,35 @@
+import type { Mock } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
 import { useNestedThreatAnalysis } from '../useNestedThreatAnalysis'
 import { Severity, StatusGroup, ThreatStatus } from '@safe-global/utils/features/safe-shield/types'
 import type { SafeTransaction } from '@safe-global/types-kit'
 import type { HypernativeEligibility } from '@/features/hypernative/public/hooks/useIsHypernativeEligible'
 
-jest.mock('@safe-global/utils/features/safe-shield/hooks', () => ({
-  useThreatAnalysis: jest.fn(),
-  useThreatAnalysisHypernative: jest.fn(),
+vi.mock('@safe-global/utils/features/safe-shield/hooks', () => ({
+  useThreatAnalysis: vi.fn(),
+  useThreatAnalysisHypernative: vi.fn(),
 }))
 
-jest.mock('../../components/useNestedTransaction', () => ({
-  useNestedTransaction: jest.fn(),
+vi.mock('../../components/useNestedTransaction', () => ({
+  useNestedTransaction: vi.fn(),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  useCurrentChain: jest.fn(() => ({ chainId: '1' })),
+vi.mock('@/hooks/useChains', () => ({
+  useCurrentChain: vi.fn(() => ({ chainId: '1' })),
 }))
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({
+vi.mock('@/hooks/useSafeInfo', () => ({
+  default: vi.fn(() => ({
     safe: { chainId: '1', version: '1.3.0' },
     safeAddress: '0x123',
   })),
 }))
 
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  useSigner: jest.fn(() => ({ address: '0xWallet' })),
+vi.mock('@/hooks/wallets/useWallet', () => ({
+  useSigner: vi.fn(() => ({ address: '0xWallet' })),
 }))
 
-jest.mock('@safe-global/views/components/tx-flow/SafeTxContext', () => ({
+vi.mock('@safe-global/views/components/tx-flow/SafeTxContext', () => ({
   SafeTxContext: {
     _currentValue: {
       safeTx: undefined,
@@ -47,21 +47,21 @@ const buildEligibility = (overrides: Partial<HypernativeEligibility> = {}): Hype
   ...overrides,
 })
 
-const mockUseIsHypernativeEligible = jest.fn(() => buildEligibility())
-const mockUseIsHypernativeFeatureEnabled = jest.fn(() => true)
+const mockUseIsHypernativeEligible = vi.fn(() => buildEligibility())
+const mockUseIsHypernativeFeatureEnabled = vi.fn(() => true)
 
-jest.mock('@/features/hypernative/public/hooks/useIsHypernativeEligible', () => ({
+vi.mock('@/features/hypernative/public/hooks/useIsHypernativeEligible', () => ({
   useIsHypernativeEligible: () => mockUseIsHypernativeEligible(),
 }))
-jest.mock('@/features/hypernative/public/hooks/useIsHypernativeFeature', () => ({
+vi.mock('@/features/hypernative/public/hooks/useIsHypernativeFeature', () => ({
   useIsHypernativeFeature: () => mockUseIsHypernativeFeatureEnabled(),
 }))
 
-const mockUseThreatAnalysisUtils = jest.requireMock('@safe-global/utils/features/safe-shield/hooks').useThreatAnalysis
-const mockUseThreatAnalysisHypernative = jest.requireMock(
-  '@safe-global/utils/features/safe-shield/hooks',
-).useThreatAnalysisHypernative
-const mockUseNestedTransaction = jest.requireMock('../../components/useNestedTransaction').useNestedTransaction
+const mockUseThreatAnalysisUtils = (await import('@safe-global/utils/features/safe-shield/hooks'))
+  .useThreatAnalysis as Mock
+const mockUseThreatAnalysisHypernative = (await import('@safe-global/utils/features/safe-shield/hooks'))
+  .useThreatAnalysisHypernative
+const mockUseNestedTransaction = (await import('../../components/useNestedTransaction')).useNestedTransaction as Mock
 
 const NESTED_SAFE_ADDRESS = '0x00000000000000000000000000000000000000aa'
 const MAIN_SAFE_ADDRESS = '0x123'
@@ -73,9 +73,9 @@ const buildNestedSafeInfo = () => ({
 })
 
 const buildSafeTransaction = (data: string): SafeTransaction => ({
-  addSignature: jest.fn(),
-  encodedSignatures: jest.fn(),
-  getSignature: jest.fn(),
+  addSignature: vi.fn(),
+  encodedSignatures: vi.fn(),
+  getSignature: vi.fn(),
   signatures: new Map(),
   data: {
     to: NESTED_SAFE_ADDRESS,
@@ -108,9 +108,9 @@ const buildThreatResult = (severity: Severity) => [
 
 describe('useNestedThreatAnalysis', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseIsHypernativeEligible.mockReturnValue(buildEligibility({ isHypernativeEligible: false }))
-    mockUseThreatAnalysisHypernative.mockReturnValue([undefined, undefined, false])
+    ;(mockUseThreatAnalysisHypernative as Mock).mockReturnValue([undefined, undefined, false])
   })
 
   describe('Non-nested transactions', () => {
@@ -231,7 +231,7 @@ describe('useNestedThreatAnalysis', () => {
         nestedSafeTx: nestedTx,
         isNested: true,
       })
-      mockUseThreatAnalysisHypernative.mockReturnValue([undefined, undefined, true])
+      ;(mockUseThreatAnalysisHypernative as Mock).mockReturnValue([undefined, undefined, true])
 
       const { result } = renderHook(() => useNestedThreatAnalysis(nestedTx, authToken))
 
@@ -283,7 +283,7 @@ describe('useNestedThreatAnalysis', () => {
         nestedSafeTx: nestedTx,
         isNested: true,
       })
-      mockUseThreatAnalysisHypernative.mockReturnValue(buildThreatResult(Severity.WARN))
+      ;(mockUseThreatAnalysisHypernative as Mock).mockReturnValue(buildThreatResult(Severity.WARN))
 
       renderHook(() => useNestedThreatAnalysis(nestedTx, authToken))
 
@@ -331,7 +331,7 @@ describe('useNestedThreatAnalysis', () => {
         nestedSafeTx: nestedTx,
         isNested: true,
       })
-      mockUseThreatAnalysisHypernative.mockReturnValue(buildThreatResult(Severity.CRITICAL))
+      ;(mockUseThreatAnalysisHypernative as Mock).mockReturnValue(buildThreatResult(Severity.CRITICAL))
 
       const { result } = renderHook(() => useNestedThreatAnalysis(nestedTx, authToken))
 
@@ -358,7 +358,7 @@ describe('useNestedThreatAnalysis', () => {
         nestedSafeTx: nestedTx,
         isNested: true,
       })
-      mockUseThreatAnalysisHypernative.mockReturnValue([undefined, undefined, false])
+      ;(mockUseThreatAnalysisHypernative as Mock).mockReturnValue([undefined, undefined, false])
       mockUseThreatAnalysisUtils.mockReturnValue(buildThreatResult(Severity.WARN))
 
       const { result } = renderHook(() => useNestedThreatAnalysis(nestedTx))
@@ -467,7 +467,7 @@ describe('useNestedThreatAnalysis', () => {
         nestedSafeTx: nestedTx,
         isNested: true,
       })
-      mockUseThreatAnalysisHypernative.mockReturnValue(buildThreatResult(Severity.OK))
+      ;(mockUseThreatAnalysisHypernative as Mock).mockReturnValue(buildThreatResult(Severity.OK))
 
       renderHook(() => useNestedThreatAnalysis(nestedTx, authToken))
 
@@ -515,7 +515,7 @@ describe('useNestedThreatAnalysis', () => {
         nestedSafeTx: nestedTx,
         isNested: true,
       })
-      mockUseThreatAnalysisHypernative.mockReturnValue([undefined, error, false])
+      ;(mockUseThreatAnalysisHypernative as Mock).mockReturnValue([undefined, error, false])
 
       const { result } = renderHook(() => useNestedThreatAnalysis(nestedTx, authToken))
 

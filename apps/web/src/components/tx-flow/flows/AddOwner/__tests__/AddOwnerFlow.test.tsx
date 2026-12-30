@@ -22,58 +22,57 @@ const mockChain = chainBuilder()
   .with({ chainId: '11155111', features: [FEATURES.ADDRESS_POISONING_PROTECTION] })
   .build()
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: [mockChain], loading: false }),
   useChain: () => mockChain,
   useCurrentChain: () => mockChain,
   useHasFeature: (feature: FEATURES) => mockChain.features.includes(feature),
 }))
 
-jest.mock('@/features/safe-shield/hooks/useRecipientAnalysis', () => ({
-  ...jest.requireActual('@/features/safe-shield/hooks/useRecipientAnalysis'),
+vi.mock('@/features/safe-shield/hooks/useRecipientAnalysis', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/hooks/useRecipientAnalysis')),
   useRecipientAnalysis: () => undefined,
 }))
-jest.mock('@/features/safe-shield/hooks/useCounterpartyAnalysis', () => ({
-  ...jest.requireActual('@/features/safe-shield/hooks/useCounterpartyAnalysis'),
+vi.mock('@/features/safe-shield/hooks/useCounterpartyAnalysis', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/hooks/useCounterpartyAnalysis')),
   useCounterpartyAnalysis: () => ({
     recipient: [undefined, undefined, false],
     contract: [undefined, undefined, false],
     deadlock: [undefined, undefined, false],
   }),
 }))
-jest.mock('@/features/safe-shield/hooks/useThreatAnalysis', () => ({
-  ...jest.requireActual('@/features/safe-shield/hooks/useThreatAnalysis'),
+vi.mock('@/features/safe-shield/hooks/useThreatAnalysis', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/hooks/useThreatAnalysis')),
   useThreatAnalysis: () => [undefined, undefined, false],
 }))
 
 // An untrusted Safe would require risk confirmation on its own, without any poisoning
-jest.mock('@/hooks/useIsTrustedSafe', () => ({ __esModule: true, default: () => true }))
+vi.mock('@/hooks/useIsTrustedSafe', () => ({ default: () => true }))
 
-jest.mock('@/features/myAccounts/public/hooks/useTrustSafe', () => ({
-  useTrustSafe: () => ({ trustSafe: jest.fn() }),
+vi.mock('@/features/myAccounts/public/hooks/useTrustSafe', () => ({
+  useTrustSafe: () => ({ trustSafe: vi.fn() }),
 }))
 
-jest.mock('@/features/hypernative/public/hooks/useAuthToken', () => ({
+vi.mock('@/features/hypernative/public/hooks/useAuthToken', () => ({
   useAuthToken: () => [{ token: undefined }],
 }))
 
-jest.mock('@/features/hypernative/public/hooks/useIsHypernativeEligible', () => ({
+vi.mock('@/features/hypernative/public/hooks/useIsHypernativeEligible', () => ({
   useIsHypernativeEligible: () => ({ isHypernativeEligible: false, isHypernativeGuard: false, loading: false }),
 }))
 
-jest.mock('@/features/spaces/public/hooks/useSafeProAccess', () => ({
+vi.mock('@/features/spaces/public/hooks/useSafeProAccess', () => ({
   useSafeProAccess: () => ({ hasProFeatures: true, isSafePro: true, isLoading: false, spaceId: null }),
 }))
 
-jest.mock('@/services/tx/tx-sender/create', () => ({
-  ...jest.requireActual('@/services/tx/tx-sender/create'),
-  createAddOwnerTx: jest.fn(),
+vi.mock('@/services/tx/tx-sender/create', async () => ({
+  ...(await vi.importActual('@/services/tx/tx-sender/create')),
+  createAddOwnerTx: vi.fn(),
 }))
 
-jest.mock('@/services/analytics')
+vi.mock('@/services/analytics')
 
-jest.mock('@/hooks/useAddressResolver', () => ({
+vi.mock('@/hooks/useAddressResolver', () => ({
   useAddressResolver: () => ({ name: undefined, ens: undefined, resolving: false }),
 }))
 
@@ -105,9 +104,9 @@ const getRecipientCard = () =>
 
 describe('AddOwnerFlow', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     setSafeSDK({} as Safe)
-    jest.mocked(createAddOwnerTx).mockResolvedValue(createMockSafeTransaction({ to: SAFE_ADDRESS, data: '0x' }))
+    vi.mocked(createAddOwnerTx).mockResolvedValue(createMockSafeTransaction({ to: SAFE_ADDRESS, data: '0x' }))
     server.use(
       http.post(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:safeAddress/preview`, () =>
         HttpResponse.json(mockTxPreview),

@@ -1,43 +1,41 @@
+import type { MockedFunction } from 'vitest'
 import { render, screen, act, fireEvent } from '@/tests/test-utils'
 import SelectSafesOnboarding from '../index'
 import type { AllSafeItems } from '@/hooks/safes/useAllSafesGrouped'
 import useIsSurveyEnabled from '@/hooks/useIsSurveyEnabled'
 
-jest.mock('../../../constants', () => ({
-  ...jest.requireActual('../../../constants'),
+vi.mock('../../../constants', async () => ({
+  ...(await vi.importActual('../../../constants')),
   SAFE_ACCOUNTS_LIMIT: 10,
 }))
 
-jest.mock('@/hooks/useIsSurveyEnabled')
+vi.mock('@/hooks/useIsSurveyEnabled')
 let mockSafeLimit: { limit: number | null | undefined; isError: boolean } = { limit: 10, isError: false }
-const mockRetryLimit = jest.fn()
-jest.mock('../../../public/hooks/useSpaceSafeLimit', () => ({
+const mockRetryLimit = vi.fn()
+vi.mock('../../../public/hooks/useSpaceSafeLimit', () => ({
   useSpaceSafeLimit: () => ({ ...mockSafeLimit, isLoading: false, retry: mockRetryLimit }),
 }))
-const mockedUseIsSurveyEnabled = useIsSurveyEnabled as jest.MockedFunction<typeof useIsSurveyEnabled>
+const mockedUseIsSurveyEnabled = useIsSurveyEnabled as MockedFunction<typeof useIsSurveyEnabled>
 
 // Captured props from OnboardingSafesList renders
 let capturedListProps: Record<string, unknown> = {}
 
-jest.mock('../components/OnboardingSafesList', () => ({
-  __esModule: true,
+vi.mock('../components/OnboardingSafesList', () => ({
   default: (props: Record<string, unknown>) => {
     capturedListProps = props
     return <div data-testid="onboarding-safes-list" />
   },
 }))
 
-jest.mock('@/components/common/ConnectWallet/useConnectWallet', () => ({
-  __esModule: true,
-  default: () => jest.fn(),
+vi.mock('@/components/common/ConnectWallet/useConnectWallet', () => ({
+  default: () => vi.fn(),
 }))
 
-const mockHandleBack = jest.fn()
-const mockHandleSkip = jest.fn()
-const mockRedirectToNextStep = jest.fn()
+const mockHandleBack = vi.fn()
+const mockHandleSkip = vi.fn()
+const mockRedirectToNextStep = vi.fn()
 
-jest.mock('../hooks/useOnboardingNavigation', () => ({
-  __esModule: true,
+vi.mock('../hooks/useOnboardingNavigation', () => ({
   default: () => ({
     spaceId: '1',
     handleBack: mockHandleBack,
@@ -50,71 +48,67 @@ let mockTrustedSafes: AllSafeItems = []
 let mockOwnedSafes: AllSafeItems = []
 let mockFlagged = new Set<string>()
 
-jest.mock('../hooks/useOnboardingSafes', () => ({
-  __esModule: true,
+vi.mock('../hooks/useOnboardingSafes', () => ({
   default: () => ({
     trustedSafes: mockTrustedSafes,
     ownedSafes: mockOwnedSafes,
     flaggedAddresses: mockFlagged,
-    handleSearch: jest.fn(),
+    handleSearch: vi.fn(),
     hasNoSafes: false,
   }),
 }))
 
 let mockStep: 'select' | 'name' = 'select'
-const mockShowSelectStep = jest.fn()
+const mockShowSelectStep = vi.fn()
 
-jest.mock('../hooks/useOnboardingSubmit', () => ({
-  __esModule: true,
-  default: function useOnboardingSubmitMock() {
-    const { useForm } = require('react-hook-form')
-    const formMethods = useForm({ defaultValues: { selectedSafes: {}, names: {} } })
-    return {
-      formMethods,
-      onSubmit: jest.fn((e?: Event) => e?.preventDefault?.()),
-      selectedSafesLength: mockStep === 'name' ? 1 : 0,
-      error: undefined,
-      isSubmitting: false,
-      isAddressBookReady: true,
-      step: mockStep,
-      safesToName: mockStep === 'name' ? mockTrustedSafes : [],
-      showSelectStep: mockShowSelectStep,
-    }
-  },
-}))
+vi.mock('../hooks/useOnboardingSubmit', async () => {
+  const mockedReactHookForm = await import('react-hook-form')
+  return {
+    default: function useOnboardingSubmitMock() {
+      const { useForm } = mockedReactHookForm
+      const formMethods = useForm({ defaultValues: { selectedSafes: {}, names: {} } })
+      return {
+        formMethods,
+        onSubmit: vi.fn((e?: Event) => e?.preventDefault?.()),
+        selectedSafesLength: mockStep === 'name' ? 1 : 0,
+        error: undefined,
+        isSubmitting: false,
+        isAddressBookReady: true,
+        step: mockStep,
+        safesToName: mockStep === 'name' ? mockTrustedSafes : [],
+        showSelectStep: mockShowSelectStep,
+      }
+    },
+  }
+})
 
-jest.mock('../../NameAccounts/NameAccountsFields', () => ({
-  ...jest.requireActual('../../NameAccounts/NameAccountsFields'),
-  __esModule: true,
+vi.mock('../../NameAccounts/NameAccountsFields', async () => ({
+  ...(await vi.importActual('../../NameAccounts/NameAccountsFields')),
   default: ({ items }: { items: unknown[] }) => <div data-testid="name-accounts-fields" data-count={items.length} />,
 }))
 
 let mockWalletValue: { address: string } | null = { address: '0xWallet' }
 
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
+vi.mock('@/hooks/wallets/useWallet', () => ({
   default: () => mockWalletValue,
 }))
 
-jest.mock('@/hooks/useDarkMode', () => ({
+vi.mock('@/hooks/useDarkMode', () => ({
   useDarkMode: () => false,
 }))
 
 let mockOffersTrial = false
-jest.mock('../hooks/useOffersTrial', () => ({
-  __esModule: true,
+vi.mock('../hooks/useOffersTrial', () => ({
   default: () => mockOffersTrial,
 }))
 
-jest.mock('../../Plans/ClaimTrialModal', () => ({
-  __esModule: true,
+vi.mock('../../Plans/ClaimTrialModal', () => ({
   default: ({ spaceId, returnPathname }: { spaceId: string; returnPathname?: string }) => (
     <div data-testid="claim-trial-modal" data-space-id={spaceId} data-return-pathname={returnPathname} />
   ),
 }))
 
-jest.mock('../../Plans/CheckoutReturnModals', () => ({
-  __esModule: true,
+vi.mock('../../Plans/CheckoutReturnModals', () => ({
   default: ({ trialCtaLabel }: { trialCtaLabel?: string }) => (
     <div data-testid="checkout-return-modals">{trialCtaLabel}</div>
   ),
@@ -131,7 +125,7 @@ const makeSafe = (chainId: string, address: string) => ({
 
 describe('SelectSafesOnboarding — Stripe return', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockTrustedSafes = [makeSafe('1', '0xA')] as AllSafeItems
     mockOwnedSafes = []
     mockFlagged = new Set<string>()
@@ -147,7 +141,7 @@ describe('SelectSafesOnboarding — Stripe return', () => {
 
 describe('SelectSafesOnboarding — trial offer', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockTrustedSafes = [makeSafe('1', '0xA')] as AllSafeItems
     mockOwnedSafes = []
     mockFlagged = new Set<string>()
@@ -175,7 +169,7 @@ describe('SelectSafesOnboarding — trial offer', () => {
 
 describe('SelectSafesOnboarding — selection wiring', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     capturedListProps = {}
     mockTrustedSafes = [makeSafe('1', '0xA')] as AllSafeItems
     mockOwnedSafes = []
@@ -234,7 +228,7 @@ describe('SelectSafesOnboarding — selection wiring', () => {
 
 describe('SelectSafesOnboarding — wallet connection state', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     capturedListProps = {}
     mockTrustedSafes = [makeSafe('1', '0xA')] as AllSafeItems
     mockOwnedSafes = []
@@ -270,7 +264,7 @@ describe('SelectSafesOnboarding — wallet connection state', () => {
 
 describe('SelectSafesOnboarding — step counter reflects the survey flag', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     capturedListProps = {}
     mockTrustedSafes = [makeSafe('1', '0xA')] as AllSafeItems
     mockOwnedSafes = []
@@ -295,7 +289,7 @@ describe('SelectSafesOnboarding — step counter reflects the survey flag', () =
 
 describe('SelectSafesOnboarding — naming step', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     capturedListProps = {}
     mockTrustedSafes = [makeSafe('1', '0xA')] as AllSafeItems
     mockOwnedSafes = []

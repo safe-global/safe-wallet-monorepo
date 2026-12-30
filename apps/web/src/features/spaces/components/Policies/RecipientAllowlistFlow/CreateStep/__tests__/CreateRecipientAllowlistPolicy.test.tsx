@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import type { ReactNode } from 'react'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { HelpCenterArticle } from '@safe-global/utils/config/constants'
@@ -52,31 +53,30 @@ const SAFE_A = fakerChecksummedAddress()
 const SAFE_B = fakerChecksummedAddress()
 const RECIPIENT = fakerChecksummedAddress()
 
-const mockSetTxFlow = jest.fn()
-const mockPush = jest.fn()
+const mockSetTxFlow = vi.fn()
+const mockPush = vi.fn()
 
-jest.mock('../../hooks/useRecipientAllowlistSafeAccounts', () => ({ useRecipientAllowlistSafeAccounts: jest.fn() }))
-jest.mock('../../hooks/useGuardStatus', () => ({ useGuardStatus: jest.fn() }))
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('../../hooks/useRecipientAllowlistSafeAccounts', () => ({ useRecipientAllowlistSafeAccounts: vi.fn() }))
+vi.mock('../../hooks/useGuardStatus', () => ({ useGuardStatus: vi.fn() }))
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
-jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
-  ...jest.requireActual('@/features/safe-shield/public/hooks/useSafeShield'),
-  useSafeShieldForAddressPoisoning: jest.fn(),
+vi.mock('@/features/safe-shield/public/hooks/useSafeShield', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/public/hooks/useSafeShield')),
+  useSafeShieldForAddressPoisoning: vi.fn(),
 }))
 
-jest.mock('../../hooks/useHeldTokenAddresses')
-jest.mock('../../hooks/useSpendingLimitTokens', () => ({ useSpendingLimitTokens: jest.fn() }))
-jest.mock('../../../hooks/useSpacePolicies', () => ({ useSpacePolicies: jest.fn() }))
-jest.mock('@/hooks/useAllAddressBooks', () => ({
+vi.mock('../../hooks/useHeldTokenAddresses')
+vi.mock('../../hooks/useSpendingLimitTokens', () => ({ useSpendingLimitTokens: vi.fn() }))
+vi.mock('../../../hooks/useSpacePolicies', () => ({ useSpacePolicies: vi.fn() }))
+vi.mock('@/hooks/useAllAddressBooks', () => ({
   ContactSource: { space: 'space', local: 'local' },
   useMergedAddressBooks: () => ({ list: [], has: () => false, get: () => undefined }),
   useSafeNameResolver: () => () => '',
 }))
 
-jest.mock('../../../SafeAccountSelector', () => ({
-  __esModule: true,
+vi.mock('../../../SafeAccountSelector', () => ({
   default: ({
     accounts,
     value,
@@ -109,13 +109,11 @@ jest.mock('../../../SafeAccountSelector', () => ({
   ),
 }))
 
-const mockUseAccounts = useRecipientAllowlistSafeAccounts as jest.MockedFunction<
-  typeof useRecipientAllowlistSafeAccounts
->
-const mockUseGuardStatus = useGuardStatus as jest.MockedFunction<typeof useGuardStatus>
-const mockHeld = useHeldTokenAddresses as jest.MockedFunction<typeof useHeldTokenAddresses>
-const mockPoisoning = useSafeShieldForAddressPoisoning as jest.MockedFunction<typeof useSafeShieldForAddressPoisoning>
-const mockSpendingLimits = useSpendingLimitTokens as jest.MockedFunction<typeof useSpendingLimitTokens>
+const mockUseAccounts = useRecipientAllowlistSafeAccounts as MockedFunction<typeof useRecipientAllowlistSafeAccounts>
+const mockUseGuardStatus = useGuardStatus as MockedFunction<typeof useGuardStatus>
+const mockHeld = useHeldTokenAddresses as MockedFunction<typeof useHeldTokenAddresses>
+const mockPoisoning = useSafeShieldForAddressPoisoning as MockedFunction<typeof useSafeShieldForAddressPoisoning>
+const mockSpendingLimits = useSpendingLimitTokens as MockedFunction<typeof useSpendingLimitTokens>
 
 const spendingLimits = (...args: Parameters<typeof spendingLimitTokensResult>) =>
   mockSpendingLimits.mockReturnValue(spendingLimitTokensResult(...args))
@@ -151,15 +149,15 @@ const accounts = (
     isError: false,
     hasWallet: true,
     signersOnly: false,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
     hasSelectableAccount: options.some((entry) => !entry.ineligibleReason),
     ...extra,
   })
 
-const guard = (status?: GuardStatus, retry = jest.fn()) => mockUseGuardStatus.mockReturnValue({ guard: status, retry })
+const guard = (status?: GuardStatus, retry = vi.fn()) => mockUseGuardStatus.mockReturnValue({ guard: status, retry })
 
-const spacePolicies = (policies: Policy[] = [], isLoading = false, refetch = jest.fn()) =>
-  jest.mocked(useSpacePolicies).mockReturnValue({
+const spacePolicies = (policies: Policy[] = [], isLoading = false, refetch = vi.fn()) =>
+  vi.mocked(useSpacePolicies).mockReturnValue({
     policies,
     allowlistApplyRequests: new Map(),
     isLoading,
@@ -174,12 +172,12 @@ const renderStep = (
   data?: RecipientAllowlistFormValues,
   { isEditMode = false }: { isEditMode?: boolean } = {},
 ) => {
-  const setScope = jest.fn()
-  const onNext = jest.fn()
-  const onEditAllowlist = jest.fn()
+  const setScope = vi.fn()
+  const onNext = vi.fn()
+  const onEditAllowlist = vi.fn()
   const step = <CreateRecipientAllowlistPolicy onEditAllowlist={onEditAllowlist} />
   const tree = (key?: string) => (
-    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow: mockSetTxFlow, setFullWidth: jest.fn() }}>
+    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow: mockSetTxFlow, setFullWidth: vi.fn() }}>
       <TxFlowContext.Provider value={{ ...initialContext, data: data && { ...data, rules: [] }, onNext }}>
         <SafeScopeContext.Provider
           value={{
@@ -193,7 +191,7 @@ const renderStep = (
                 }
               : undefined,
             setScope,
-            clearScope: jest.fn(),
+            clearScope: vi.fn(),
           }}
         >
           {isEditMode ? <EditModeProvider>{step}</EditModeProvider> : step}
@@ -213,7 +211,7 @@ const renderStep = (
 
 describe('CreateRecipientAllowlistPolicy', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     guard(undefined)
     holdNative()
     spendingLimits()
@@ -430,7 +428,7 @@ describe('CreateRecipientAllowlistPolicy', () => {
   it('should, when the spending limits failed to load, keep Next disabled and offer to load them again', () => {
     accounts([option(SAFE_A)])
     guard({ status: 'none' })
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     spendingLimits([], { isError: true, refetch })
     renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
 
@@ -615,12 +613,12 @@ describe('CreateRecipientAllowlistPolicy', () => {
   it('should, when the guard lacks the transaction slot and the policies failed to load, offer a retry and not the removal of the guard', () => {
     accounts([option(SAFE_A)])
     guard({ status: 'partial', missingSlot: 'transaction' })
-    jest.mocked(useSpacePolicies).mockReturnValue({
+    vi.mocked(useSpacePolicies).mockReturnValue({
       policies: [],
       allowlistApplyRequests: new Map(),
       isLoading: false,
       isError: true,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     })
     renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))
 
@@ -667,11 +665,11 @@ describe('CreateRecipientAllowlistPolicy', () => {
   })
 
   it('should, when the guard lacks the module slot and the policies failed to load, read the guards and policies again on retry', () => {
-    const retry = jest.fn()
-    const refetchPolicies = jest.fn()
+    const retry = vi.fn()
+    const refetchPolicies = vi.fn()
     accounts([option(SAFE_A)])
     guard({ status: 'partial', missingSlot: 'module' }, retry)
-    jest.mocked(useSpacePolicies).mockReturnValue({
+    vi.mocked(useSpacePolicies).mockReturnValue({
       policies: [],
       allowlistApplyRequests: new Map(),
       isLoading: false,
@@ -780,7 +778,7 @@ describe('CreateRecipientAllowlistPolicy', () => {
   })
 
   it('retries a failed guard check', () => {
-    const retry = jest.fn()
+    const retry = vi.fn()
     accounts([option(SAFE_A)])
     guard({ status: 'error' }, retry)
     renderStep(buildSafeAccountId(SEPOLIA, SAFE_A))

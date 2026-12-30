@@ -9,9 +9,9 @@ import * as analytics from '@/services/analytics'
 import * as overview from '@/services/analytics/events/overview'
 import UntrustedSafeWarning from '../index'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
 const safe = extendedSafeInfoBuilder().build()
@@ -28,7 +28,7 @@ const addressBookState = {
   addressBook: { [safe.chainId]: { [safeAddress]: 'Treasury' } },
 } as unknown as Partial<RootState>
 
-const renderWarning = (onAddToTrustedList = jest.fn()) => {
+const renderWarning = (onAddToTrustedList = vi.fn()) => {
   render(<UntrustedSafeWarning safeAnalysis={safeAnalysis} onAddToTrustedList={onAddToTrustedList} />, {
     initialReduxState: addressBookState,
   })
@@ -37,8 +37,8 @@ const renderWarning = (onAddToTrustedList = jest.fn()) => {
 
 describe('UntrustedSafeWarning', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+    vi.clearAllMocks()
+    vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
       safe,
       safeAddress,
       safeLoaded: true,
@@ -84,7 +84,7 @@ describe('UntrustedSafeWarning', () => {
   })
 
   it('does not render the dialog when there is no Safe to add', () => {
-    jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
       safe,
       safeAddress: '',
       safeLoaded: false,

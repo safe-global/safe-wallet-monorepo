@@ -93,12 +93,12 @@ function generateHookTest() {
   lines.push('')
 
   for (const mock of mockableImports) {
-    lines.push(`jest.mock('${mock}')`)
+    lines.push(`vi.mock('${mock}')`)
   }
   if (mockableImports.length > 0) lines.push('')
 
   lines.push('beforeEach(() => {')
-  lines.push('  jest.clearAllMocks()')
+  lines.push('  vi.clearAllMocks()')
   lines.push('})')
   lines.push('')
   lines.push(`describe('${primaryExport}', () => {`)
@@ -118,7 +118,7 @@ function generateComponentTest() {
   lines.push('')
 
   for (const mock of mockableImports) {
-    lines.push(`jest.mock('${mock}')`)
+    lines.push(`vi.mock('${mock}')`)
   }
   if (mockableImports.length > 0) lines.push('')
 

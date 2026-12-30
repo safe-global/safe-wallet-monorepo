@@ -42,11 +42,11 @@ const mockBalances = {
   ],
 }
 
-const useTrustedTokenBalancesSpy = jest.spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances')
+const useTrustedTokenBalancesSpy = vi.spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances')
 
 describe('useTransferFiatValue', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     useTrustedTokenBalancesSpy.mockReturnValue([mockBalances, undefined, false])
   })
 

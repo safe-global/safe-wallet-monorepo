@@ -14,7 +14,7 @@ describe('useVisibleBalances', () => {
   const dustTokenAddress = toBeHex('0x4', 20)
 
   beforeEach(() => {
-    jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
       safe: { deployed: true } as any,
       safeAddress: toBeHex('0x1', 20),
       safeLoaded: true,
@@ -28,14 +28,14 @@ describe('useVisibleBalances', () => {
       fiatTotal: '0',
       items: [],
     }
-    jest.spyOn(useBalancesHooks, 'default').mockImplementation(() => ({
+    vi.spyOn(useBalancesHooks, 'default').mockImplementation(() => ({
       balances: balance,
       error: undefined,
       loading: false,
       loaded: true,
     }))
 
-    jest.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
+    vi.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
       selector({
         settings: {
           currency: 'USD',
@@ -91,14 +91,14 @@ describe('useVisibleBalances', () => {
       ],
     }
 
-    jest.spyOn(useBalancesHooks, 'default').mockImplementation(() => ({
+    vi.spyOn(useBalancesHooks, 'default').mockImplementation(() => ({
       balances: balance,
       error: undefined,
       loading: false,
       loaded: true,
     }))
 
-    jest.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
+    vi.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
       selector({
         settings: {
           currency: 'USD',
@@ -167,14 +167,14 @@ describe('useVisibleBalances', () => {
       ],
     }
 
-    jest.spyOn(useBalancesHooks, 'default').mockImplementation(() => ({
+    vi.spyOn(useBalancesHooks, 'default').mockImplementation(() => ({
       balances: balance,
       error: undefined,
       loading: false,
       loaded: true,
     }))
 
-    jest.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
+    vi.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
       selector({
         balances: { data: balance, error: undefined, loading: false, loaded: true },
         settings: {
@@ -232,14 +232,14 @@ describe('useVisibleBalances', () => {
       ],
     }
 
-    jest.spyOn(useBalancesHooks, 'default').mockImplementation(() => ({
+    vi.spyOn(useBalancesHooks, 'default').mockImplementation(() => ({
       balances: balance,
       error: undefined,
       loading: false,
       loaded: true,
     }))
 
-    jest.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
+    vi.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
       selector({
         settings: {
           currency: 'USD',
@@ -296,14 +296,14 @@ describe('useVisibleBalances', () => {
       ],
     }
 
-    jest.spyOn(useBalancesHooks, 'default').mockImplementation(() => ({
+    vi.spyOn(useBalancesHooks, 'default').mockImplementation(() => ({
       balances: balance,
       error: undefined,
       loading: false,
       loaded: true,
     }))
 
-    jest.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
+    vi.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
       selector({
         settings: {
           currency: 'USD',
@@ -356,14 +356,14 @@ describe('useVisibleBalances', () => {
       ],
     }
 
-    jest.spyOn(useBalancesHooks, 'default').mockImplementation(() => ({
+    vi.spyOn(useBalancesHooks, 'default').mockImplementation(() => ({
       balances: balance,
       error: undefined,
       loading: false,
       loaded: true,
     }))
 
-    jest.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
+    vi.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
       selector({
         settings: {
           currency: 'USD',

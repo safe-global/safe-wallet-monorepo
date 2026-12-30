@@ -3,15 +3,15 @@ import { skipToken } from '@reduxjs/toolkit/query'
 import type { PaymentLink } from '@safe-global/store/gateway/AUTO_GENERATED/billing'
 import { useSpaceOffers } from '../useSpaceOffers'
 
-const mockPaymentLinksQuery = jest.fn()
-const mockBillingSpaceId = jest.fn<string | null, []>()
-const mockRefetch = jest.fn()
+const mockPaymentLinksQuery = vi.fn()
+const mockBillingSpaceId = vi.fn<(...args: []) => string | null>()
+const mockRefetch = vi.fn()
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/billing', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/billing'),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/billing', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/billing')),
   useBillingGetSpacePaymentLinksV1Query: (...args: unknown[]) => mockPaymentLinksQuery(...args),
 }))
-jest.mock('../useBillingSpaceId', () => ({ useBillingSpaceId: () => mockBillingSpaceId() }))
+vi.mock('../useBillingSpaceId', () => ({ useBillingSpaceId: () => mockBillingSpaceId() }))
 
 const SPACE_ID = '11111111-1111-1111-1111-111111111111'
 
@@ -36,7 +36,7 @@ const queryState = (overrides: Record<string, unknown> = {}) => ({
 
 describe('useSpaceOffers', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockBillingSpaceId.mockReturnValue(SPACE_ID)
     mockPaymentLinksQuery.mockReturnValue(queryState())
   })

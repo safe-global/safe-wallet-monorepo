@@ -12,32 +12,29 @@ const mockChains = [
   chainBuilder().with({ chainId: '137', shortName: 'matic' }).build(),
 ]
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: mockChains }),
   useChain: (chainId: string) => mockChains.find((chain) => chain.chainId === chainId),
   useHasFeature: () => false,
 }))
 
-jest.mock('@/hooks/useSafeAddress', () => ({
-  __esModule: true,
-  default: jest.fn(() => '0x0000000000000000000000000000000000000000'),
+vi.mock('@/hooks/useSafeAddress', () => ({
+  default: vi.fn(() => '0x0000000000000000000000000000000000000000'),
 }))
 
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ address: '0x1234567890123456789012345678901234567890' })),
+vi.mock('@/hooks/wallets/useWallet', () => ({
+  default: vi.fn(() => ({ address: '0x1234567890123456789012345678901234567890' })),
 }))
 
-jest.mock('@/hooks/useIsSpaceRoute', () => ({
-  useIsSpaceRoute: jest.fn(() => false),
+vi.mock('@/hooks/useIsSpaceRoute', () => ({
+  useIsSpaceRoute: vi.fn(() => false),
 }))
 
 describe('useSafeCardData', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(gatewayApi, 'useGetMultipleSafeOverviewsQuery').mockReturnValue({ data: undefined } as never)
-    jest.spyOn(gatewaySlices, 'useGetSafeOverviewQuery').mockReturnValue({ data: undefined } as never)
+    vi.clearAllMocks()
+    vi.spyOn(gatewayApi, 'useGetMultipleSafeOverviewsQuery').mockReturnValue({ data: undefined } as never)
+    vi.spyOn(gatewaySlices, 'useGetSafeOverviewQuery').mockReturnValue({ data: undefined } as never)
   })
 
   describe('single-chain safe', () => {

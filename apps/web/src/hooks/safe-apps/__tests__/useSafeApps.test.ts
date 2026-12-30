@@ -23,11 +23,11 @@ const renderUseSafeAppsWith = async (remoteSafeApps: SafeApp[]) => {
 
 describe('useSafeApps', () => {
   beforeEach(() => {
-    jest.spyOn(useChainIdHook, 'default').mockReturnValue(CHAIN_ID)
+    vi.spyOn(useChainIdHook, 'default').mockReturnValue(CHAIN_ID)
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   describe('getSafeAppByUrl', () => {

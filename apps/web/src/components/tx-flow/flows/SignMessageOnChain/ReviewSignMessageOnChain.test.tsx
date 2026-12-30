@@ -21,9 +21,9 @@ import * as useTxPreviewHooks from '@/components/tx/confirmation-views/useTxPrev
 import { SlotProvider } from '@safe-global/views/components/tx-flow/slots/SlotProvider'
 import { SafeShieldProvider } from '@/features/safe-shield/public/components/SafeShieldProvider'
 
-jest.mock('@safe-global/protocol-kit', () => ({
-  ...jest.requireActual('@safe-global/protocol-kit'),
-  getSignMessageLibContract: jest.fn(),
+vi.mock('@safe-global/protocol-kit', async () => ({
+  ...(await vi.importActual('@safe-global/protocol-kit')),
+  getSignMessageLibContract: vi.fn(),
 }))
 
 const SIGN_MESSAGE_LIB = faker.finance.ethereumAddress()
@@ -32,12 +32,12 @@ const signMessageLib = {
   encode: () => faker.string.hexadecimal({ length: 64 }),
 } as unknown as SignMessageLibContractImplementationType
 
-jest.spyOn(execThroughRoleHooks, 'useRoles').mockReturnValue([])
+vi.spyOn(execThroughRoleHooks, 'useRoles').mockReturnValue([])
 describe('ReviewSignMessageOnChain', () => {
   afterEach(() => act(() => setSafeSDK(undefined)))
 
   test('can handle messages with EIP712Domain type in the JSON-RPC payload', async () => {
-    jest.spyOn(useTxPreviewHooks, 'default').mockReturnValue([
+    vi.spyOn(useTxPreviewHooks, 'default').mockReturnValue([
       {
         txInfo: {},
         txData: { to: { value: '0xE20CcFf2c38Ef3b64109361D7b7691ff2c7D5f67' } },
@@ -46,7 +46,7 @@ describe('ReviewSignMessageOnChain', () => {
       false,
     ])
     const safeAddress = faker.finance.ethereumAddress()
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safeAddress,
       safe: extendedSafeInfoBuilder()
         .with({ address: { value: safeAddress } })
@@ -138,17 +138,17 @@ describe('ReviewSignMessageOnChain', () => {
   })
 
   test('builds the on-chain signature once the Safe SDK is ready when the review opens before it', async () => {
-    jest.mocked(getSignMessageLibContract).mockResolvedValue(signMessageLib)
-    jest.spyOn(useTxPreviewHooks, 'default').mockReturnValue([undefined, undefined, false])
+    vi.mocked(getSignMessageLibContract).mockResolvedValue(signMessageLib)
+    vi.spyOn(useTxPreviewHooks, 'default').mockReturnValue([undefined, undefined, false])
     const safe = extendedSafeInfoBuilder().build()
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safeAddress: safe.address.value,
       safe,
       safeLoaded: true,
       safeLoading: false,
     })
     const signature = safeTxBuilder().build()
-    const sdk = Object.assign(safeSDKCreating(signature), { getSafeProvider: jest.fn() })
+    const sdk = Object.assign(safeSDKCreating(signature), { getSafeProvider: vi.fn() })
     const context = safeTxContextBuilder().build()
 
     render(
@@ -159,7 +159,7 @@ describe('ReviewSignMessageOnChain', () => {
               requestId={faker.string.uuid()}
               message={faker.lorem.sentence()}
               method={Methods.signMessage}
-              onSubmit={jest.fn()}
+              onSubmit={vi.fn()}
             />
           </SlotProvider>
         </SafeShieldProvider>

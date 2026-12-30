@@ -5,7 +5,7 @@ import { Severity } from '@safe-global/utils/features/safe-shield/types'
 import useSimilarityClusters from '../useSimilarityClusters'
 
 let mockAnchor: Map<string, ListAnnotation> = new Map()
-jest.mock('../../../hooks/useAnchorListMatches', () => ({ __esModule: true, default: () => mockAnchor }))
+vi.mock('../../../hooks/useAnchorListMatches', () => ({ default: () => mockAnchor }))
 
 // front 1234 / back 5678
 const REAL = '0x1234' + 'a'.repeat(32) + '5678'

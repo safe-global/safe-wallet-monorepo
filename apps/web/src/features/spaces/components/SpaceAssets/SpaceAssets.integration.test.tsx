@@ -12,7 +12,7 @@ import { server } from '@/tests/server'
 import { fakerChecksummedAddress, renderWithUserEvent, screen, within } from '@/tests/test-utils'
 import SpaceAssets from './SpaceAssets'
 
-jest.mock('@/hooks/useCurrency')
+vi.mock('@/hooks/useCurrency')
 
 const CHAIN_ID = '1'
 

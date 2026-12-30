@@ -48,17 +48,16 @@ type MockDrawerProps = {
   guardRemovalCheck?: GuardRemovalCheck
 }
 
-const mockDrawer = jest.fn()
+const mockDrawer = vi.fn()
 
-jest.mock('../hooks/useAllowlistDetails', () => ({ useAllowlistDetails: () => ({}) }))
-jest.mock('@/features/policy-guard/public/hooks/usePolicyGuard', () => ({ usePolicyGuard: jest.fn() }))
-jest.mock('../hooks/useQueuedApplyOfExpiredChange', () => ({ useQueuedApplyOfExpiredChange: jest.fn() }))
-jest.mock('../../CancelAllowlistFlow', () => ({ __esModule: true, default: () => null }))
-jest.mock('../../RecipientAllowlistFlow/EditFlow', () => ({ __esModule: true, default: () => null }))
-jest.mock('../../RemoveGuardFlow', () => ({ __esModule: true, default: () => null }))
-jest.mock('../../RemoveAllowlistFlow', () => ({ __esModule: true, default: () => null }))
-jest.mock('../../AllowlistDrawer/AllowlistDrawer', () => ({
-  __esModule: true,
+vi.mock('../hooks/useAllowlistDetails', () => ({ useAllowlistDetails: () => ({}) }))
+vi.mock('@/features/policy-guard/public/hooks/usePolicyGuard', () => ({ usePolicyGuard: vi.fn() }))
+vi.mock('../hooks/useQueuedApplyOfExpiredChange', () => ({ useQueuedApplyOfExpiredChange: vi.fn() }))
+vi.mock('../../CancelAllowlistFlow', () => ({ default: () => null }))
+vi.mock('../../RecipientAllowlistFlow/EditFlow', () => ({ default: () => null }))
+vi.mock('../../RemoveGuardFlow', () => ({ default: () => null }))
+vi.mock('../../RemoveAllowlistFlow', () => ({ default: () => null }))
+vi.mock('../../AllowlistDrawer/AllowlistDrawer', () => ({
   default: (props: MockDrawerProps) => {
     mockDrawer(props)
     const {
@@ -103,17 +102,17 @@ jest.mock('../../AllowlistDrawer/AllowlistDrawer', () => ({
   },
 }))
 
-const mockQueuedApply = jest.mocked(useQueuedApplyOfExpiredChange)
-const mockUsePolicyGuard = jest.mocked(usePolicyGuard)
+const mockQueuedApply = vi.mocked(useQueuedApplyOfExpiredChange)
+const mockUsePolicyGuard = vi.mocked(usePolicyGuard)
 
 const guardRead = (state: UsePolicyGuardResult['state']) =>
-  mockUsePolicyGuard.mockReturnValue({ state, isLoading: false, isRetrying: false, refetch: jest.fn() })
+  mockUsePolicyGuard.mockReturnValue({ state, isLoading: false, isRetrying: false, refetch: vi.fn() })
 
 const renderDetails = (props: Pick<AllowlistDetailsProps, 'policy'> & Partial<AllowlistDetailsProps>) => {
-  const setTxFlow = jest.fn()
+  const setTxFlow = vi.fn()
   const view = renderWithUserEvent(
-    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
-      <AllowlistDetails policies={[]} onClose={jest.fn()} {...props} />
+    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
+      <AllowlistDetails policies={[]} onClose={vi.fn()} {...props} />
     </TxModalContext.Provider>,
   )
 
@@ -212,7 +211,7 @@ describe('AllowlistDetails', () => {
     ['Remove guard', mockAllowlistAwaitingGuardRemoval()],
     ['Cancel edit', withChangeRoot(mockAllowlistChangePending())],
   ])('should hand the submit of the page to the flow that %s opens', async (button, policy) => {
-    const onTxSubmit = jest.fn()
+    const onTxSubmit = vi.fn()
     const { user, setTxFlow } = renderDetails({ policy, onTxSubmit })
 
     await user.click(screen.getByRole('button', { name: button }))
@@ -311,7 +310,7 @@ describe('AllowlistDetails of a change with a queued cancel', () => {
   })
 
   it('should open the row of the cancel, when View cancel is clicked', async () => {
-    const onOpenPolicy = jest.fn()
+    const onOpenPolicy = vi.fn()
     const { policy, cancel, policies } = changeWithCancel()
     const { user } = renderDetails({ policy, policies, onOpenPolicy })
 
@@ -333,7 +332,7 @@ describe('AllowlistDetails of a change with a queued cancel', () => {
     const { policy, cancel } = changeWithCancel()
     const otherCancel = { ...cancel, id: `${faker.string.uuid()}:cancel` }
 
-    renderDetails({ policy, policies: [policy, otherCancel], onOpenPolicy: jest.fn() })
+    renderDetails({ policy, policies: [policy, otherCancel], onOpenPolicy: vi.fn() })
 
     expect(drawerRelated()).toEqual({ cancel: undefined, hasQueuedApply: false })
     expect(screen.getByRole('button', { name: 'View cancel' })).toBeDisabled()
@@ -417,7 +416,7 @@ describe('AllowlistDetails of an expired request', () => {
     'should, when Discard is clicked on an expired %s, delete its one stored request in CGW',
     async (operation) => {
       const policy = withChangeRoot(mockExpiredRequestAllowlist(operation))
-      const deleted = jest.fn()
+      const deleted = vi.fn()
       server.use(
         http.delete(
           `${GATEWAY_URL}/v1/spaces/:spaceId/chains/:chainId/safes/:safeAddress/policies/requests/:root`,
@@ -428,8 +427,8 @@ describe('AllowlistDetails of an expired request', () => {
         ),
       )
       const { user } = renderWithUserEvent(
-        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow: jest.fn(), setFullWidth: jest.fn() }}>
-          <AllowlistDetails policy={policy} policies={[]} onClose={jest.fn()} />
+        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow: vi.fn(), setFullWidth: vi.fn() }}>
+          <AllowlistDetails policy={policy} policies={[]} onClose={vi.fn()} />
         </TxModalContext.Provider>,
         { routerProps: { query: { spaceId: SPACE_ID } } },
       )

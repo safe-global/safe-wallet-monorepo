@@ -36,7 +36,7 @@ describe('RowValue', () => {
   describe('code', () => {
     it('shows the contract a method is called on through the app party', () => {
       const target = { address: fakerChecksummedAddress(), name: 'Safe: MultiSendCallOnly 1.4.1' }
-      const renderParty = jest.fn<ReturnType<RenderParty>, Parameters<RenderParty>>((party) => (
+      const renderParty = vi.fn<(...args: Parameters<RenderParty>) => ReturnType<RenderParty>>((party) => (
         <span>party {party.address}</span>
       ))
 
@@ -49,7 +49,7 @@ describe('RowValue', () => {
     })
 
     it('shows the method alone when there is no target', () => {
-      const renderParty = jest.fn()
+      const renderParty = vi.fn()
 
       render(<RowValue value={{ kind: 'code', method: 'setApprovalForAll' }} renderParty={renderParty} />)
 

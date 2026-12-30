@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { renderHook, waitFor } from '@/tests/test-utils'
 import * as useSafeInfoHook from '@/hooks/useSafeInfo'
@@ -11,17 +12,17 @@ const HASH = faker.string.hexadecimal({ length: 64 })
 const CHAIN_ID = faker.string.numeric({ allowLeadingZeros: false })
 
 describe('useSafeMessage', () => {
-  let fetchSpy: jest.SpyInstance
+  let fetchSpy: MockInstance
 
   beforeEach(() => {
-    jest.spyOn(useSafeMessagesHook, 'default').mockReturnValue({ page: undefined, error: undefined, loading: false })
-    fetchSpy = jest.spyOn(signerHook, 'fetchSafeMessage').mockResolvedValue({ messageHash: HASH } as MessageItem)
+    vi.spyOn(useSafeMessagesHook, 'default').mockReturnValue({ page: undefined, error: undefined, loading: false })
+    fetchSpy = vi.spyOn(signerHook, 'fetchSafeMessage').mockResolvedValue({ messageHash: HASH } as MessageItem)
   })
 
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('does not fetch while the Safe chainId is empty', async () => {
-    jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
       safe: defaultSafeInfo,
       safeAddress: '',
       safeLoaded: false,
@@ -36,7 +37,7 @@ describe('useSafeMessage', () => {
   })
 
   it('fetches once the Safe chainId is available', async () => {
-    jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
       safe: { ...defaultSafeInfo, chainId: CHAIN_ID },
       safeAddress: faker.finance.ethereumAddress(),
       safeLoaded: true,

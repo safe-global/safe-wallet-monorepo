@@ -10,8 +10,8 @@ const makeValue = (): SafeScopeContextValue => {
   const safeAddress = faker.finance.ethereumAddress()
   return {
     scope: { chainId, safeAddress, scopeKey: `${chainId}:${safeAddress}`, safeLoaded: false, safeLoading: true },
-    setScope: jest.fn(),
-    clearScope: jest.fn(),
+    setScope: vi.fn(),
+    clearScope: vi.fn(),
   }
 }
 

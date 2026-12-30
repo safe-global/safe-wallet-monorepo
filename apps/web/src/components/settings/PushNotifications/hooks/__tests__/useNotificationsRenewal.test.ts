@@ -19,19 +19,16 @@ describe('useNotificationsRenewal', () => {
   const safeAddress2 = toBeHex('0x2', 20)
   const safeAddress3 = toBeHex('0x3', 20)
 
-  const useSafeInfoSpy = jest.spyOn(useSafeInfoHook, 'default')
-  const useAppDispatchSpy = jest.spyOn(store, 'useAppDispatch')
-  const useNotificationsTokenVersionSpy = jest.spyOn(useNotificationsTokenVersion, 'useNotificationsTokenVersion')
-  const useNotificationRegistrationsSpy = jest.spyOn(useNotificationRegistrations, 'useNotificationRegistrations')
-  const useNotificationPreferencesSpy = jest.spyOn(useNotificationPreferences, 'useNotificationPreferences')
-  const useIsNotificationsRenewalEnabledSpy = jest.spyOn(
-    useNotificationsTokenVersion,
-    'useIsNotificationsRenewalEnabled',
-  )
-  const selectNotificationsSpy = jest.spyOn(notificationsSlice, 'selectNotifications')
+  const useSafeInfoSpy = vi.spyOn(useSafeInfoHook, 'default')
+  const useAppDispatchSpy = vi.spyOn(store, 'useAppDispatch')
+  const useNotificationsTokenVersionSpy = vi.spyOn(useNotificationsTokenVersion, 'useNotificationsTokenVersion')
+  const useNotificationRegistrationsSpy = vi.spyOn(useNotificationRegistrations, 'useNotificationRegistrations')
+  const useNotificationPreferencesSpy = vi.spyOn(useNotificationPreferences, 'useNotificationPreferences')
+  const useIsNotificationsRenewalEnabledSpy = vi.spyOn(useNotificationsTokenVersion, 'useIsNotificationsRenewalEnabled')
+  const selectNotificationsSpy = vi.spyOn(notificationsSlice, 'selectNotifications')
 
-  const dispatchMock = jest.fn()
-  const registerNotificationsMock = jest.fn().mockResolvedValue(false)
+  const dispatchMock = vi.fn()
+  const registerNotificationsMock = vi.fn().mockResolvedValue(false)
   const preferencesMock = {
     [`${chainId1}:${safeAddress1}`]: {
       chainId: chainId1,
@@ -54,8 +51,8 @@ describe('useNotificationsRenewal', () => {
       preferences: useNotificationPreferences.DEFAULT_NOTIFICATION_PREFERENCES,
     },
   }
-  const getAllPreferencesMock = jest.fn().mockReturnValue(preferencesMock)
-  const getChainPreferencesMock = jest
+  const getAllPreferencesMock = vi.fn().mockReturnValue(preferencesMock)
+  const getChainPreferencesMock = vi
     .fn()
     .mockReturnValue([
       preferencesMock[`${chainId1}:${safeAddress1}`],
@@ -66,11 +63,11 @@ describe('useNotificationsRenewal', () => {
   const notificationsTokenVersionMock = {
     safeTokenVersion: undefined,
     allTokenVersions: { [chainId1]: { [safeAddress2]: V2, [safeAddress3]: V1 }, [chainId2]: { [safeAddress1]: V1 } },
-    setTokenVersion: jest.fn(),
+    setTokenVersion: vi.fn(),
   }
 
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   beforeEach(() => {
@@ -140,7 +137,7 @@ describe('useNotificationsRenewal', () => {
       useNotificationsTokenVersionSpy.mockReturnValue({
         safeTokenVersion: V2,
         allTokenVersions: { [chainId1]: { [safeAddress1]: V2, [safeAddress2]: V2, [safeAddress3]: V2 } },
-        setTokenVersion: jest.fn(),
+        setTokenVersion: vi.fn(),
       })
 
       const { result } = renderHook(() => useNotificationsRenewal())
@@ -160,7 +157,7 @@ describe('useNotificationsRenewal', () => {
       useNotificationsTokenVersionSpy.mockReturnValue({
         safeTokenVersion: V2,
         allTokenVersions: { [chainId1]: { [safeAddress1]: V2 } },
-        setTokenVersion: jest.fn(),
+        setTokenVersion: vi.fn(),
       })
 
       getChainPreferencesMock.mockReturnValue([preferencesMock[`${chainId1}:${safeAddress1}`]])
@@ -228,7 +225,7 @@ describe('useNotificationsRenewal', () => {
           [chainId1]: { [safeAddress1]: V2, [safeAddress2]: V2, [safeAddress3]: V2 },
           [chainId2]: { [safeAddress1]: V2 },
         },
-        setTokenVersion: jest.fn(),
+        setTokenVersion: vi.fn(),
       })
 
       const { result } = renderHook(() => useNotificationsRenewal())

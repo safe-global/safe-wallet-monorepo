@@ -5,9 +5,9 @@ import { GATEWAY_URL } from '@/config/gateway'
 import { useGetGasTokensQuery } from '../index'
 import { Errors, logError } from '@/services/exceptions'
 
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
-  logError: jest.fn(),
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
 }))
 
 const GAS_TOKENS_URL = `${GATEWAY_URL}/v1/chains/11155111/fees/gas-tokens`
@@ -17,7 +17,7 @@ const DAI = '0x6B175474E89094C44Da98b954EedeAC495271d0F'
 
 describe('getGasTokens', () => {
   beforeEach(() => {
-    jest.mocked(logError).mockClear()
+    vi.mocked(logError).mockClear()
   })
 
   it('returns the accepted gas tokens of the chain', async () => {

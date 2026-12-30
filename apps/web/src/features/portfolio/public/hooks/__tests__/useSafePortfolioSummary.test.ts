@@ -5,20 +5,18 @@ import useSafeInfo from '@/hooks/useSafeInfo'
 import usePortfolioSummaries from '../usePortfolioSummaries'
 import useSafePortfolioSummary from '../useSafePortfolioSummary'
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useSafeInfo', () => ({
+  default: vi.fn(),
 }))
-jest.mock('../usePortfolioSummaries', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('../usePortfolioSummaries', () => ({
+  default: vi.fn(),
 }))
 
 const SAFE = fakerChecksummedAddress()
 const SUMMARY = portfolioSummaryBuilder().with({ chainId: '1', address: SAFE }).build()
 
 const mockSafe = (deployed: boolean) =>
-  jest.mocked(useSafeInfo).mockReturnValue({
+  vi.mocked(useSafeInfo).mockReturnValue({
     safe: extendedSafeInfoBuilder()
       .with({ chainId: '1', deployed, address: { value: SAFE } })
       .build(),
@@ -29,7 +27,7 @@ const mockSafe = (deployed: boolean) =>
   })
 
 const mockSummaries = (enabled: boolean, isLoading = false) =>
-  jest.mocked(usePortfolioSummaries).mockReturnValue({
+  vi.mocked(usePortfolioSummaries).mockReturnValue({
     isEnabled: () => enabled,
     getSummary: () => SUMMARY,
     isLoading,
@@ -37,7 +35,7 @@ const mockSummaries = (enabled: boolean, isLoading = false) =>
 
 describe('useSafePortfolioSummary', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockSafe(true)
     mockSummaries(true)
   })

@@ -1,3 +1,5 @@
+import type * as UseSpaceMembersModule from '../../../public/hooks/useSpaceMembers'
+import type { Mock, MockInstance } from 'vitest'
 import { faker } from '@faker-js/faker'
 import userEvent from '@testing-library/user-event'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
@@ -28,105 +30,77 @@ import SpaceAddressBookV2 from '../index'
 
 const SPACE_ID = '7'
 
-const mockIsMobile = jest.fn(() => false)
-jest.mock('@safe-global/views/hooks/use-mobile', () => ({ useIsMobile: () => mockIsMobile() }))
-jest.mock('../../../public/hooks/useSpaceMembers', () => ({
-  get MemberStatus() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').MemberStatus
-  },
-  get MEMBER_ALIAS_MAX_LENGTH() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').MEMBER_ALIAS_MAX_LENGTH
-  },
-  get getMemberDisplayName() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').getMemberDisplayName
-  },
-  get sanitizeMemberAlias() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').sanitizeMemberAlias
-  },
-  get isAdmin() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isAdmin
-  },
-  get isActiveAdmin() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isActiveAdmin
-  },
-  get isInviteExpired() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isInviteExpired
-  },
-  get useSpaceMembersByStatus() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useSpaceMembersByStatus
-  },
-  get useCurrentMembership() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useCurrentMembership
-  },
-  get useCurrentMemberProfile() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useCurrentMemberProfile
-  },
-  get useIsActiveMember() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useIsActiveMember
-  },
-  useIsAdmin: jest.fn(),
-  useIsInvited: jest.fn(),
+const mockIsMobile = vi.fn(() => false)
+vi.mock('@safe-global/views/hooks/use-mobile', () => ({ useIsMobile: () => mockIsMobile() }))
+vi.mock('../../../public/hooks/useSpaceMembers', async () => {
+  const actualUseSpaceMembers = await vi.importActual<typeof UseSpaceMembersModule>(
+    '../../../public/hooks/useSpaceMembers',
+  )
+  return {
+    ...actualUseSpaceMembers,
+    useIsAdmin: vi.fn(),
+    useIsInvited: vi.fn(),
+  }
+})
+vi.mock('../../../public/hooks/useGetSpaceAddressBook', async () => ({
+  ...(await vi.importActual('../../../public/hooks/useGetSpaceAddressBook')),
+  useSpaceAddressBookState: vi.fn(),
 }))
-jest.mock('../../../public/hooks/useGetSpaceAddressBook', () => ({
-  ...jest.requireActual('../../../public/hooks/useGetSpaceAddressBook'),
-  useSpaceAddressBookState: jest.fn(),
+vi.mock('../../../hooks/useGetAddressBookRequests', async () => ({
+  ...(await vi.importActual('../../../hooks/useGetAddressBookRequests')),
+  useAddressBookRequestsState: vi.fn(),
 }))
-jest.mock('../../../hooks/useGetAddressBookRequests', () => ({
-  ...jest.requireActual('../../../hooks/useGetAddressBookRequests'),
-  useAddressBookRequestsState: jest.fn(),
+vi.mock('../../../public/hooks/useMemberNameResolver', () => ({
+  useMemberNameResolver: vi.fn(),
 }))
-jest.mock('../../../public/hooks/useMemberNameResolver', () => ({
-  useMemberNameResolver: jest.fn(),
+vi.mock('../../../public/hooks/useCurrentSpaceId', () => ({
+  useCurrentSpaceId: vi.fn(() => SPACE_ID),
 }))
-jest.mock('../../../public/hooks/useCurrentSpaceId', () => ({
-  useCurrentSpaceId: jest.fn(() => SPACE_ID),
+vi.mock('../../../public/hooks/useUpsertWorkspaceSafeName', async () => ({
+  ...(await vi.importActual('../../../public/hooks/useUpsertWorkspaceSafeName')),
+  useUpsertWorkspaceSafeNames: vi.fn(() => vi.fn()),
 }))
-jest.mock('../../../public/hooks/useUpsertWorkspaceSafeName', () => ({
-  ...jest.requireActual('../../../public/hooks/useUpsertWorkspaceSafeName'),
-  useUpsertWorkspaceSafeNames: jest.fn(() => jest.fn()),
+vi.mock('../../../public/hooks/useWorkspaceAddressBookLabel', () => ({
+  useWorkspaceAddressBookLabel: vi.fn(() => 'Workspace address book'),
 }))
-jest.mock('../../../public/hooks/useWorkspaceAddressBookLabel', () => ({
-  useWorkspaceAddressBookLabel: jest.fn(() => 'Workspace address book'),
+vi.mock('../../../hooks/useWorkspaceSigners', () => ({ useWorkspaceSigners: vi.fn() }))
+vi.mock('../../../hooks/useAddressBookRequestActions', () => ({ useAddressBookRequestActions: vi.fn() }))
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(() => ({ configs: [] })),
+  useCurrentChain: vi.fn(),
+  useHasFeature: vi.fn(),
 }))
-jest.mock('../../../hooks/useWorkspaceSigners', () => ({ useWorkspaceSigners: jest.fn() }))
-jest.mock('../../../hooks/useAddressBookRequestActions', () => ({ useAddressBookRequestActions: jest.fn() }))
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ configs: [] })),
-  useCurrentChain: jest.fn(),
-  useHasFeature: jest.fn(),
-}))
-const mockTrackEvent = jest.fn()
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
+const mockTrackEvent = vi.fn()
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
   trackEvent: (...args: unknown[]) => mockTrackEvent(...args),
 }))
-jest.mock('@safe-global/views/components/common/Identicon', () => {
+vi.mock('@safe-global/views/components/common/Identicon', () => {
   const Identicon = () => <span data-testid="identicon" />
-  return Identicon
+  return { default: Identicon }
 })
-jest.mock('../../InviteBanner/PreviewInvite', () => {
+vi.mock('../../InviteBanner/PreviewInvite', () => {
   const PreviewInvite = () => <div>Invite preview</div>
-  return PreviewInvite
+  return { default: PreviewInvite }
 })
-jest.mock('../../SpaceAddressBook/AddContact', () => {
+vi.mock('../../SpaceAddressBook/AddContact', () => {
   const AddContact = ({ label, onTagLimitReached }: { label?: string; onTagLimitReached?: () => void }) => (
     <>
       <button>{label}</button>
       <button onClick={onTagLimitReached}>Add contact tag limit</button>
     </>
   )
-  return AddContact
+  return { default: AddContact }
 })
-jest.mock('../ImportWorkspaceCsv', () => {
+vi.mock('../ImportWorkspaceCsv', () => {
   const ImportWorkspaceCsv = () => <button>Import</button>
-  return ImportWorkspaceCsv
+  return { default: ImportWorkspaceCsv }
 })
-jest.mock('../../SpaceAddressBook/AddLocalContact', () => {
+vi.mock('../../SpaceAddressBook/AddLocalContact', () => {
   const AddLocalContact = () => <button>Add local contact</button>
-  return AddLocalContact
+  return { default: AddLocalContact }
 })
-jest.mock('../../SpaceAddressBook/EditContactDialog', () => {
+vi.mock('../../SpaceAddressBook/EditContactDialog', () => {
   const EditContactDialog = ({
     entry,
     onTagLimitReached,
@@ -139,45 +113,44 @@ jest.mock('../../SpaceAddressBook/EditContactDialog', () => {
       <button onClick={onTagLimitReached}>Edit contact tag limit</button>
     </div>
   )
-  return EditContactDialog
+  return { default: EditContactDialog }
 })
-const mockSaveContactTags = jest.fn()
-const mockRenameTag = jest.fn()
-const mockDeleteTag = jest.fn()
-const mockCreateTag = jest.fn()
-jest.mock('../useTagActions', () => ({
-  __esModule: true,
+const mockSaveContactTags = vi.fn()
+const mockRenameTag = vi.fn()
+const mockDeleteTag = vi.fn()
+const mockCreateTag = vi.fn()
+vi.mock('../useTagActions', () => ({
   default: () => ({
     saveContactTags: mockSaveContactTags,
     isSavingContactTags: false,
     tagActions: { onCreate: mockCreateTag, onRename: mockRenameTag, onDelete: mockDeleteTag },
   }),
 }))
-jest.mock('../../SpaceAddressBook/DeleteContactDialog', () => {
+vi.mock('../../SpaceAddressBook/DeleteContactDialog', () => {
   const DeleteContactDialog = ({ name, networks }: { name: string; networks: string[] }) => (
     <div role="dialog">
       Deleting {name} on {networks.join(',')}
     </div>
   )
-  return DeleteContactDialog
+  return { default: DeleteContactDialog }
 })
-jest.mock('../../SpaceAddressBook/AddToWorkspaceButton', () => {
+vi.mock('../../SpaceAddressBook/AddToWorkspaceButton', () => {
   const AddToWorkspaceButton = ({ name, chainIds }: { name: string; chainIds: string[] }) => (
     <button>
       Add {name} to Workspace on {chainIds.join(',')}
     </button>
   )
-  return AddToWorkspaceButton
+  return { default: AddToWorkspaceButton }
 })
-jest.mock('../../SpaceAddressBook/RequestToAddButton', () => {
+vi.mock('../../SpaceAddressBook/RequestToAddButton', () => {
   const RequestToAddButton = ({ name, alreadyRequested }: { name: string; alreadyRequested?: boolean }) => (
     <button>{alreadyRequested ? `${name} requested` : `Request ${name}`}</button>
   )
-  return RequestToAddButton
+  return { default: RequestToAddButton }
 })
-jest.mock('@/components/address-book/EntryDialog', () => {
-  const { useAppDispatch } = jest.requireActual<typeof Store>('@/store')
-  const { upsertAddressBookEntries } = jest.requireActual<typeof AddressBookSlice>('@/store/addressBookSlice')
+vi.mock('@/components/address-book/EntryDialog', async () => {
+  const { useAppDispatch } = await vi.importActual<typeof Store>('@/store')
+  const { upsertAddressBookEntries } = await vi.importActual<typeof AddressBookSlice>('@/store/addressBookSlice')
   const EntryDialog = ({
     handleClose,
     defaultValues,
@@ -200,7 +173,7 @@ jest.mock('@/components/address-book/EntryDialog', () => {
       </div>
     )
   }
-  return EntryDialog
+  return { default: EntryDialog }
 })
 
 const SETTLED = { isLoading: false, isError: false }
@@ -211,23 +184,23 @@ const currentChain = chainBuilder()
   .build()
 
 const mockWorkspaceBook = (state: Partial<ReturnType<typeof useSpaceAddressBookState>> = {}) => {
-  const refetch = jest.fn()
-  ;(useSpaceAddressBookState as jest.Mock).mockReturnValue({ items: [], tags: [], ...SETTLED, refetch, ...state })
+  const refetch = vi.fn()
+  ;(useSpaceAddressBookState as Mock).mockReturnValue({ items: [], tags: [], ...SETTLED, refetch, ...state })
   return refetch
 }
 
 const mockRequests = (state: Partial<ReturnType<typeof useAddressBookRequestsState>> = {}) => {
-  ;(useAddressBookRequestsState as jest.Mock).mockReturnValue({ items: [], ...SETTLED, refetch: jest.fn(), ...state })
+  ;(useAddressBookRequestsState as Mock).mockReturnValue({ items: [], ...SETTLED, refetch: vi.fn(), ...state })
 }
 
 const mockRequestActions = () => {
-  const actions = { approve: jest.fn(), reject: jest.fn(), reviewingId: null }
-  ;(useAddressBookRequestActions as jest.Mock).mockReturnValue(actions)
+  const actions = { approve: vi.fn(), reject: vi.fn(), reviewingId: null }
+  ;(useAddressBookRequestActions as Mock).mockReturnValue(actions)
   return actions
 }
 
 const mockSigners = (state: Partial<ReturnType<typeof useWorkspaceSigners>> = {}) => {
-  ;(useWorkspaceSigners as jest.Mock).mockReturnValue({ signers: [], ...SETTLED, refetch: jest.fn(), ...state })
+  ;(useWorkspaceSigners as Mock).mockReturnValue({ signers: [], ...SETTLED, refetch: vi.fn(), ...state })
 }
 
 const signerBuilder = () =>
@@ -238,12 +211,12 @@ const signerBuilder = () =>
   })
 
 const mockRole = (role: 'admin' | 'member' | 'invited') => {
-  ;(useIsAdmin as jest.Mock).mockReturnValue(role === 'admin')
-  ;(useIsInvited as jest.Mock).mockReturnValue(role === 'invited')
+  ;(useIsAdmin as Mock).mockReturnValue(role === 'admin')
+  ;(useIsInvited as Mock).mockReturnValue(role === 'invited')
 }
 
 const mockPrivateAddressBook = (enabled: boolean) =>
-  (useHasFeature as jest.Mock).mockImplementation((feature: FEATURES) =>
+  (useHasFeature as Mock).mockImplementation((feature: FEATURES) =>
     feature === FEATURES.PRIVATE_ADDRESS_BOOK ? enabled : false,
   )
 
@@ -269,7 +242,7 @@ const openLocalTab = () => userEvent.click(screen.getByRole('tab', { name: /^Loc
 
 describe('SpaceAddressBookV2', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     window.localStorage.clear()
     mockIsMobile.mockReturnValue(false)
     mockRole('admin')
@@ -278,9 +251,9 @@ describe('SpaceAddressBookV2', () => {
     mockRequests()
     mockRequestActions()
     mockSigners()
-    ;(useMemberNameResolver as jest.Mock).mockReturnValue(() => undefined)
-    ;(useCurrentSpaceId as jest.Mock).mockReturnValue(SPACE_ID)
-    ;(useCurrentChain as jest.Mock).mockReturnValue(currentChain)
+    ;(useMemberNameResolver as Mock).mockReturnValue(() => undefined)
+    ;(useCurrentSpaceId as Mock).mockReturnValue(SPACE_ID)
+    ;(useCurrentChain as Mock).mockReturnValue(currentChain)
   })
 
   describe('workspace contacts', () => {
@@ -304,9 +277,7 @@ describe('SpaceAddressBookV2', () => {
     it('lists every contact with its full address and who added it', () => {
       const treasury = spaceAddressBookItemBuilder().with({ name: 'Treasury', createdByUserId: 3 }).build()
       mockWorkspaceBook({ items: [treasury, spaceAddressBookItemBuilder().with({ name: 'Payroll' }).build()] })
-      ;(useMemberNameResolver as jest.Mock).mockReturnValue((userId?: number) =>
-        userId === 3 ? 'Maya Chen' : undefined,
-      )
+      ;(useMemberNameResolver as Mock).mockReturnValue((userId?: number) => (userId === 3 ? 'Maya Chen' : undefined))
 
       renderAddressBook()
 
@@ -439,13 +410,13 @@ describe('SpaceAddressBookV2', () => {
     })
 
     describe('export', () => {
-      let createObjectURL: jest.Mock<string, [Blob]>
-      let anchorClick: jest.SpyInstance
+      let createObjectURL: Mock<(...args: [Blob]) => string>
+      let anchorClick: MockInstance
 
       beforeEach(() => {
-        createObjectURL = jest.fn<string, [Blob]>(() => 'blob:address-book')
+        createObjectURL = vi.fn<(...args: [Blob]) => string>(() => 'blob:address-book')
         window.URL.createObjectURL = createObjectURL
-        anchorClick = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+        anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
       })
 
       afterEach(() => anchorClick.mockRestore())
@@ -822,7 +793,7 @@ describe('SpaceAddressBookV2', () => {
     })
 
     it('reloads the suggestions after they failed to load', async () => {
-      const refetch = jest.fn()
+      const refetch = vi.fn()
       mockSigners({ isError: true, refetch })
 
       renderAddressBook()
@@ -839,7 +810,7 @@ describe('SpaceAddressBookV2', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Add to Workspace' }))
       expect(screen.getByRole('dialog')).toBeInTheDocument()
 
-      ;(useCurrentSpaceId as jest.Mock).mockReturnValue(faker.string.numeric(3))
+      ;(useCurrentSpaceId as Mock).mockReturnValue(faker.string.numeric(3))
       rerender(<SpaceAddressBookV2 />)
 
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -937,8 +908,8 @@ describe('SpaceAddressBookV2', () => {
     })
 
     it('reloads the pending requests when they failed to load on the Suggested tab', async () => {
-      const signersRefetch = jest.fn()
-      const requestsRefetch = jest.fn()
+      const signersRefetch = vi.fn()
+      const requestsRefetch = vi.fn()
       mockSigners({ signers: [signerBuilder().build()], refetch: signersRefetch })
       mockRequests({ isError: true, refetch: requestsRefetch })
 
@@ -1014,9 +985,7 @@ describe('SpaceAddressBookV2', () => {
     it('names the member who asked for the contact', async () => {
       const request = spaceAddressBookRequestBuilder().with({ requestedByUserId: 5 }).build()
       mockRequests({ items: [request] })
-      ;(useMemberNameResolver as jest.Mock).mockReturnValue((userId?: number) =>
-        userId === 5 ? 'Lena Fischer' : undefined,
-      )
+      ;(useMemberNameResolver as Mock).mockReturnValue((userId?: number) => (userId === 5 ? 'Lena Fischer' : undefined))
 
       renderAddressBook()
       await userEvent.click(screen.getByRole('tab', { name: 'Pending (1)' }))
@@ -1061,7 +1030,7 @@ describe('SpaceAddressBookV2', () => {
     })
 
     it('reloads the requests from the error state', async () => {
-      const refetch = jest.fn()
+      const refetch = vi.fn()
       mockRequests({ isError: true, refetch })
 
       renderAddressBook()

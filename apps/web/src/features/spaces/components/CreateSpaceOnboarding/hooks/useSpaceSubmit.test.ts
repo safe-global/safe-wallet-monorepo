@@ -1,16 +1,16 @@
 import { renderHook, act } from '@testing-library/react'
 import useSpaceSubmit from './useSpaceSubmit'
 
-const mockPush = jest.fn()
-const mockReplace = jest.fn()
-const mockCreateSpaceWithUser = jest.fn()
-const mockUpdateSpace = jest.fn()
+const mockPush = vi.fn()
+const mockReplace = vi.fn()
+const mockCreateSpaceWithUser = vi.fn()
+const mockUpdateSpace = vi.fn()
 
 let mockRouterQuery: Record<string, string> = {}
 let mockIsSafePro = false
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockIsSafePro }))
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockIsSafePro }))
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({
     push: mockPush,
     replace: mockReplace,
@@ -19,29 +19,30 @@ jest.mock('next/router', () => ({
   }),
 }))
 
-jest.mock('@/hooks/useSafeAddressFromUrl', () => ({
+vi.mock('@/hooks/useSafeAddressFromUrl', () => ({
   useSafeQueryParam: () => {
     const safe = mockRouterQuery.safe
     return typeof safe === 'string' ? safe : ''
   },
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useSpacesCreateV1Mutation: () => [mockCreateSpaceWithUser],
   useSpacesUpdateV1Mutation: () => [mockUpdateSpace],
 }))
 
-jest.mock('@/utils/rtkQuery', () => ({
+vi.mock('@/utils/rtkQuery', () => ({
   getRtkQueryErrorMessage: (e: unknown) => String(e),
 }))
 
-jest.mock('@/config/routes', () => ({
+vi.mock('@/config/routes', () => ({
   AppRoutes: { welcome: { selectSafes: '/welcome' } },
 }))
 
 describe('useSpaceSubmit under Safe Pro', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockRouterQuery = { next: '/balances' }
     mockIsSafePro = true
   })
@@ -131,7 +132,7 @@ describe('useSpaceSubmit under Safe Pro', () => {
 
 describe('useSpaceSubmit routing', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockRouterQuery = {}
   })
 
@@ -246,7 +247,7 @@ describe('useSpaceSubmit routing', () => {
 
 describe('useSpaceSubmit sanitization', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockRouterQuery = {}
   })
 

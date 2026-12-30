@@ -4,7 +4,7 @@ import PartyInline from '../PartyInline'
 const ADDRESS = '0x295CF4F5cA849D5AeE2bc9588759C669B4a13006'
 
 const renderParty = (copied = false) => {
-  const onCopy = jest.fn()
+  const onCopy = vi.fn()
   const result = renderWithUserEvent(
     <PartyInline address={ADDRESS} name="Alice" avatar={<span />} tag="Proposer" copied={copied} onCopy={onCopy} />,
   )

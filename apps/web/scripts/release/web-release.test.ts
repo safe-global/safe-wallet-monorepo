@@ -1,5 +1,5 @@
 /**
- * @jest-environment node
+ * @vitest-environment node
  */
 import { execFileSync, spawnSync } from 'child_process'
 import fs from 'fs'

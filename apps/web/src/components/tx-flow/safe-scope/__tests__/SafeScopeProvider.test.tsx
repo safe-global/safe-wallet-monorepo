@@ -1,3 +1,4 @@
+import type { Mock, MockInstance } from 'vitest'
 import { act, renderHook, waitFor } from '@/tests/test-utils'
 import { faker } from '@faker-js/faker'
 import type { ReactNode } from 'react'
@@ -16,19 +17,19 @@ import { WalletContext } from '@/components/common/WalletProvider/WalletContext'
 import { useSigner } from '@/hooks/wallets/useWallet'
 import { connectedWalletBuilder, walletContextBuilder } from '@/tests/builders/wallet'
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/safes', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/safes'),
-  useSafesGetSafeV1Query: jest.fn(),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/safes', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/safes')),
+  useSafesGetSafeV1Query: vi.fn(),
 }))
-jest.mock('@/hooks/wallets/web3', () => ({
-  createWeb3ReadOnly: jest.fn(),
+vi.mock('@/hooks/wallets/web3', () => ({
+  createWeb3ReadOnly: vi.fn(),
 }))
 
-// `trackError` is exported as a live binding, which `jest.spyOn` can't redefine on the required
+// `trackError` is exported as a live binding, which `vi.spyOn` can't redefine on the required
 // module object — mock it at module scope the same way `useInitSafeCoreSDK.test.ts` does.
-const mockTrackError = jest.fn()
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
+const mockTrackError = vi.fn()
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
   trackError: (...args: unknown[]) => mockTrackError(...args),
 }))
 
@@ -48,9 +49,9 @@ const safesByAddress: Record<string, typeof safeA> = {
   [safeC.address.value]: safeC,
 }
 
-const mockQuery = safesApi.useSafesGetSafeV1Query as jest.Mock
-const mockCreateProvider = web3.createWeb3ReadOnly as jest.Mock
-let initSafeSDKSpy: jest.SpyInstance
+const mockQuery = safesApi.useSafesGetSafeV1Query as Mock
+const mockCreateProvider = web3.createWeb3ReadOnly as Mock
+let initSafeSDKSpy: MockInstance
 
 const useProbe = () => ({ scope: useSafeScope(), controls: useSafeScopeControls() })
 
@@ -61,20 +62,20 @@ const wrapperWith = (initial?: { chainId: string; safeAddress: string }) =>
 
 describe('SafeScopeProvider', () => {
   beforeEach(() => {
-    jest.spyOn(useChainsHooks, 'useChain').mockImplementation((chainId: string) => chainsById[chainId])
+    vi.spyOn(useChainsHooks, 'useChain').mockImplementation((chainId: string) => chainsById[chainId])
     mockQuery.mockImplementation((args: { chainId: string; safeAddress: string } | symbol) =>
       typeof args === 'symbol'
         ? { currentData: undefined, error: undefined, isLoading: false, isFetching: false }
         : { currentData: safesByAddress[args.safeAddress], error: undefined, isLoading: false, isFetching: false },
     )
     mockCreateProvider.mockImplementation((chain: { chainId: string }) => ({ chainId: chain.chainId }))
-    initSafeSDKSpy = jest
+    initSafeSDKSpy = vi
       .spyOn(safeCoreSDK, 'initSafeSDK')
       .mockImplementation(async ({ address }) => ({ sdkFor: address }) as never)
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     mockTrackError.mockClear()
   })
 
@@ -329,7 +330,7 @@ describe('SafeScopeProvider', () => {
   describe('telling the topbar which Safe the open flow acts on', () => {
     const targetA = { chainId: safeA.chainId, safeAddress: safeA.address.value }
 
-    const reportingWrapper = (report: jest.Mock, initial?: typeof targetA) =>
+    const reportingWrapper = (report: Mock, initial?: typeof targetA) =>
       function Wrapper({ children }: { children: ReactNode }) {
         return (
           <TxFlowSafeReporterContext.Provider value={report}>
@@ -339,7 +340,7 @@ describe('SafeScopeProvider', () => {
       }
 
     it('reports its Safe inside the tx modal, follows a switch and clears it on unmount', () => {
-      const report = jest.fn()
+      const report = vi.fn()
       const { result, unmount } = renderHook(useProbe, { wrapper: reportingWrapper(report, targetA) })
       expect(report).toHaveBeenLastCalledWith(targetA)
 
@@ -351,13 +352,13 @@ describe('SafeScopeProvider', () => {
     })
 
     it('reports no Safe until a policy flow picks one', () => {
-      const report = jest.fn()
+      const report = vi.fn()
       renderHook(useProbe, { wrapper: reportingWrapper(report) })
       expect(report).not.toHaveBeenCalledWith(expect.objectContaining({ chainId: expect.any(String) }))
     })
 
     it('does not let a nested scope override the flow Safe', () => {
-      const report = jest.fn()
+      const report = vi.fn()
       const Nested = ({ children }: { children: ReactNode }) => (
         <TxFlowSafeReporterContext.Provider value={report}>
           <SafeScopeProvider initial={targetA}>

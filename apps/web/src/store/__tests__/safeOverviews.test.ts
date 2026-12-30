@@ -6,16 +6,16 @@ import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/saf
 import { additionalSafesRtkApi } from '@safe-global/store/gateway/safes'
 import { SAFE_OVERVIEWS_BATCH_WINDOW_MS } from '../api/gateway/safeOverviews'
 
-const mockedInitiate = jest.spyOn(additionalSafesRtkApi.endpoints.safesGetOverviewForMany, 'initiate')
-mockedInitiate.mockImplementation(jest.fn())
+const mockedInitiate = vi.spyOn(additionalSafesRtkApi.endpoints.safesGetOverviewForMany, 'initiate')
+mockedInitiate.mockImplementation(vi.fn())
 
 type InitiateThunk = ReturnType<typeof additionalSafesRtkApi.endpoints.safesGetOverviewForMany.initiate>
 type QueryActionResult = ReturnType<InitiateThunk>
 
 const mockQueryAction = ({ data = [], error }: { data?: SafeOverview[]; error?: unknown }) => {
   const queryResult = {
-    unwrap: error ? jest.fn().mockRejectedValue(error) : jest.fn().mockResolvedValue(data),
-    unsubscribe: jest.fn(),
+    unwrap: error ? vi.fn().mockRejectedValue(error) : vi.fn().mockResolvedValue(data),
+    unsubscribe: vi.fn(),
   } as unknown as QueryActionResult
 
   mockedInitiate.mockImplementationOnce(() => {
@@ -28,9 +28,9 @@ const mockQueryAction = ({ data = [], error }: { data?: SafeOverview[]; error?: 
 
 describe('safeOverviews', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockedInitiate.mockReset()
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.useFakeTimers({ shouldAdvanceTime: false })
   })
 
   describe('useGetSafeOverviewQuery', () => {
@@ -489,7 +489,7 @@ describe('safeOverviews', () => {
       expect(mockedInitiate).not.toHaveBeenCalled()
 
       // Advance timers past the 300ms batching window
-      jest.advanceTimersByTime(350)
+      vi.advanceTimersByTime(350)
 
       await waitFor(() => {
         expect(result1.current.isLoading).toBeFalsy()
@@ -527,11 +527,11 @@ describe('safeOverviews', () => {
       expect(result.current.isLoading).toBeTruthy()
 
       // At 200ms, should not have fetched yet
-      jest.advanceTimersByTime(200)
+      vi.advanceTimersByTime(200)
       expect(mockedInitiate).not.toHaveBeenCalled()
 
       // At 350ms (past 300ms), should have fetched
-      jest.advanceTimersByTime(150)
+      vi.advanceTimersByTime(150)
 
       await waitFor(() => {
         expect(mockedInitiate).toHaveBeenCalled()

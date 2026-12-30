@@ -6,14 +6,13 @@ import { transactionBuilderSafeApp } from '@safe-global/test/msw/mockSafeApps'
 import { render, screen } from '@/tests/test-utils'
 import SignMessageOnChainFlow from '.'
 
-jest.mock('@/hooks/coreSDK/safeCoreSDK')
-jest.mock('@/services/tx/tx-sender/create', () => ({
-  ...jest.requireActual('@/services/tx/tx-sender/create'),
-  createTx: jest.fn(() => new Promise(() => {})),
+vi.mock('@/hooks/coreSDK/safeCoreSDK')
+vi.mock('@/services/tx/tx-sender/create', async () => ({
+  ...(await vi.importActual('@/services/tx/tx-sender/create')),
+  createTx: vi.fn(() => new Promise(() => {})),
 }))
-jest.mock('@/hooks/useHighlightHiddenTab', () => ({ __esModule: true, default: jest.fn() }))
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useHighlightHiddenTab', () => ({ default: vi.fn() }))
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 

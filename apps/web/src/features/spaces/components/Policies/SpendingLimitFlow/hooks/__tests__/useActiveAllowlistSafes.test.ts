@@ -14,16 +14,15 @@ import { useActiveAllowlistSafes } from '../useActiveAllowlistSafes'
 
 const SPACE_ID = '11111111-1111-1111-1111-111111111111'
 
-const mockActivePoliciesQuery = jest.fn()
+const mockActivePoliciesQuery = vi.fn()
 
-jest.mock('../../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: () => SPACE_ID }))
-jest.mock('@/store', () => ({ useAppSelector: () => true }))
-jest.mock('@/store/authSlice', () => ({ isAuthenticated: 'isAuthenticated' }))
-jest.mock('@/store/api/gateway/spacePolicies', () => ({
+vi.mock('../../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: () => SPACE_ID }))
+vi.mock('@/store', () => ({ useAppSelector: () => true }))
+vi.mock('@/store/authSlice', () => ({ isAuthenticated: 'isAuthenticated' }))
+vi.mock('@/store/api/gateway/spacePolicies', () => ({
   useSpacePoliciesGetActivePoliciesV1Query: (...args: unknown[]) => mockActivePoliciesQuery(...args),
 }))
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({
     configs: [
       chainBuilder()

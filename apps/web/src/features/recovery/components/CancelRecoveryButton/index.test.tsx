@@ -12,31 +12,30 @@ import { dispatchRecoverySkipExpired } from '../../public/services/recovery-send
 import { NOW, seedRecoveryScenario, type RecoveryScenarioName } from '../../public/utils/test-helpers'
 import type { RecoveryQueueItem } from '../../public/types'
 
-jest.mock('../../hooks/useClock')
-jest.mock('../../public/services/recovery-sender')
-jest.mock('@/services/analytics')
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
-  trackError: jest.fn(),
+vi.mock('../../hooks/useClock')
+vi.mock('../../public/services/recovery-sender')
+vi.mock('@/services/analytics')
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  trackError: vi.fn(),
 }))
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/hooks/useIsSafeOwner')
-jest.mock('@/hooks/useIsWrongChain')
-jest.mock('@/hooks/useProposers')
-jest.mock('@/hooks/useIsNestedSafeOwner')
-jest.mock('@/hooks/coreSDK/safeCoreSDK')
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary', () => ({
-  ...jest.requireActual('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary'),
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/useIsSafeOwner')
+vi.mock('@/hooks/useIsWrongChain')
+vi.mock('@/hooks/useProposers')
+vi.mock('@/hooks/useIsNestedSafeOwner')
+vi.mock('@/hooks/coreSDK/safeCoreSDK')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary', async () => ({
+  ...(await vi.importActual('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary')),
+  default: vi.fn(),
 }))
 
-const setTxFlow = jest.fn()
-const setSubmitError = jest.fn()
+const setTxFlow = vi.fn()
+const setSubmitError = vi.fn()
 
 const renderButton = (recovery: RecoveryQueueItem) => {
-  const txModal: TxModalContextType = { txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }
+  const txModal: TxModalContextType = { txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }
 
   return renderWithUserEvent(
     <TxModalContext.Provider value={txModal}>
@@ -51,8 +50,8 @@ describe('CancelRecoveryButton', () => {
   let safe: ExtendedSafeInfo
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.mocked(useClock).mockReturnValue(NOW)
+    vi.clearAllMocks()
+    vi.mocked(useClock).mockReturnValue(NOW)
     safe = mockSafeInfo({ deployed: true })
   })
 
@@ -109,7 +108,7 @@ describe('CancelRecoveryButton', () => {
 
   it('shows and reports the error when cancelling the expired proposal fails', async () => {
     const error = new Error('User rejected the request')
-    jest.mocked(dispatchRecoverySkipExpired).mockRejectedValue(error)
+    vi.mocked(dispatchRecoverySkipExpired).mockRejectedValue(error)
     mockRole('nonOwner')
     const recovery = seedRecoveryScenario('expired')
 

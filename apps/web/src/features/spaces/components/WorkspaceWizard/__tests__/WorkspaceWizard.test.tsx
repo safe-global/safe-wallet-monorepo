@@ -20,11 +20,11 @@ import WorkspaceWizard from '../index'
 
 let mockIsSafePro = false
 let mockIsSurveyEnabled = false
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({
   useIsSafeProEnabled: () => mockIsSafePro,
   useSafeProFlag: () => mockIsSafePro,
 }))
-jest.mock('@/hooks/useIsSurveyEnabled', () => ({ __esModule: true, default: () => mockIsSurveyEnabled }))
+vi.mock('@/hooks/useIsSurveyEnabled', () => ({ default: () => mockIsSurveyEnabled }))
 
 const pendingSetup = (changes: Partial<SpaceSetupDto> = {}): SpaceSetupDto => ({
   status: 'pending',
@@ -58,8 +58,8 @@ const renderWizard = (
   const draft = workspaceDraftBuilder()
     .with({ ownerId, ...changes })
     .build()
-  const push = jest.fn(() => Promise.resolve(true))
-  const replace = jest.fn(() => Promise.resolve(true))
+  const push = vi.fn(() => Promise.resolve(true))
+  const replace = vi.fn(() => Promise.resolve(true))
   const view = renderWithUserEvent(<WorkspaceWizard step={step} />, {
     routerProps: { push, replace, query },
     initialReduxState: { auth: signedInAuthState(), workspaceDraft: draft },
@@ -151,7 +151,7 @@ describe('WorkspaceWizard', () => {
       ...workspaceHandlers(spaceId, fakeWorkspaceName(), pendingSetup({ status: 'applied' })),
     )
     // The navigation stays in flight, so the test sees what the wizard shows while the Workspace opens.
-    const replace = jest.fn(() => new Promise<boolean>(() => {}))
+    const replace = vi.fn(() => new Promise<boolean>(() => {}))
     renderWithUserEvent(<WorkspaceWizard step="survey" />, {
       routerProps: { replace, query: { [CHECKOUT_SESSION_QUERY_PARAM]: sessionId } },
       initialReduxState: {
@@ -240,9 +240,9 @@ describe('WorkspaceWizard', () => {
     const renderOnLaterStep = () => {
       const handlers = new Map<string, (url: string) => void>()
       const events = {
-        on: jest.fn((event: string, handler: (url: string) => void) => handlers.set(event, handler)),
-        off: jest.fn(),
-        emit: jest.fn(),
+        on: vi.fn((event: string, handler: (url: string) => void) => handlers.set(event, handler)),
+        off: vi.fn(),
+        emit: vi.fn(),
       }
       server.use(userHandler(fakeUserId()), workspacesHandler())
       renderWithUserEvent(<WorkspaceWizard step="safes" />, {

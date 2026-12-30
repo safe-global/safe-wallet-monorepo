@@ -1,106 +1,90 @@
+import type * as UseSpaceMembersModule from '../../../public/hooks/useSpaceMembers'
 import type * as ReactHookForm from 'react-hook-form'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import EditMemberDialog from '../EditMemberDialog'
 import type { MemberDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 
-const mockDispatch = jest.fn()
-const mockUpdateAlias = jest.fn()
-const mockUpdateRole = jest.fn()
-const mockAdminCount = jest.fn(() => 2)
-const mockIsAdmin = jest.fn(() => true)
-const mockCurrentUser = jest.fn<{ id: number } | undefined, []>(() => ({ id: 1 }))
+const mockDispatch = vi.fn()
+const mockUpdateAlias = vi.fn()
+const mockUpdateRole = vi.fn()
+const mockAdminCount = vi.fn(() => 2)
+const mockIsAdmin = vi.fn(() => true)
+const mockCurrentUser = vi.fn<(...args: []) => { id: number } | undefined>(() => ({ id: 1 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppDispatch: () => mockDispatch,
   useAppSelector: () => true,
 }))
 
-jest.mock('@/store/authSlice', () => ({
+vi.mock('@/store/authSlice', () => ({
   isAuthenticated: () => true,
 }))
 
-jest.mock('@/hooks/useDarkMode', () => ({
+vi.mock('@/hooks/useDarkMode', () => ({
   useDarkMode: () => false,
 }))
 
-jest.mock('@/store/notificationsSlice', () => ({
+vi.mock('@/store/notificationsSlice', () => ({
   showNotification: (payload: unknown) => ({ type: 'notifications/show', payload }),
 }))
 
-jest.mock('../../../public/hooks/useCurrentSpaceId', () => ({
+vi.mock('../../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => '42',
 }))
-jest.mock('../../../hooks/useIsLastActiveAdmin', () => ({
-  ...jest.requireActual('../../../hooks/useIsLastActiveAdmin'),
+vi.mock('../../../hooks/useIsLastActiveAdmin', async () => ({
+  ...(await vi.importActual('../../../hooks/useIsLastActiveAdmin')),
   useAdminCount: () => mockAdminCount(),
 }))
-jest.mock('../../../public/hooks/useSpaceMembers', () => ({
-  get MemberStatus() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').MemberStatus
-  },
-  get isAdmin() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isAdmin
-  },
-  get isInviteExpired() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isInviteExpired
-  },
-  get useSpaceMembersByStatus() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useSpaceMembersByStatus
-  },
-  get useCurrentMembership() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useCurrentMembership
-  },
-  get useCurrentMemberProfile() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useCurrentMemberProfile
-  },
-  get useIsActiveMember() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useIsActiveMember
-  },
-  get useIsInvited() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useIsInvited
-  },
-  useIsAdmin: () => mockIsAdmin(),
-  isActiveAdmin: (member: { role: string; status: string }) => member.role === 'ADMIN' && member.status === 'ACTIVE',
-  getMemberDisplayName: (member: { alias?: string | null; name: string }) => member.alias || member.name,
-  sanitizeMemberAlias: (value: string) => value.trim(),
-  MEMBER_ALIAS_MAX_LENGTH: 30,
-}))
+vi.mock('../../../public/hooks/useSpaceMembers', async () => {
+  const actualUseSpaceMembers = await vi.importActual<typeof UseSpaceMembersModule>(
+    '../../../public/hooks/useSpaceMembers',
+  )
+  return {
+    ...actualUseSpaceMembers,
+    useIsAdmin: () => mockIsAdmin(),
+    isActiveAdmin: (member: { role: string; status: string }) => member.role === 'ADMIN' && member.status === 'ACTIVE',
+    getMemberDisplayName: (member: { alias?: string | null; name: string }) => member.alias || member.name,
+    sanitizeMemberAlias: (value: string) => value.trim(),
+    MEMBER_ALIAS_MAX_LENGTH: 30,
+  }
+})
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useMembersUpdateAliasV1Mutation: () => [mockUpdateAlias],
   useMembersUpdateRoleV1Mutation: () => [mockUpdateRole],
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
   useUsersGetWithWalletsV1Query: () => ({ currentData: mockCurrentUser() }),
 }))
 
-jest.mock('@/components/common/ModalDialog', () => ({
-  __esModule: true,
+vi.mock('@/components/common/ModalDialog', () => ({
   default: ({ children, open }: { children: React.ReactNode; open: boolean }) => (open ? <div>{children}</div> : null),
 }))
 
-jest.mock('@/components/tx/ErrorMessage', () => ({
-  __esModule: true,
+vi.mock('@/components/tx/ErrorMessage', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div role="alert">{children}</div>,
 }))
 
 // Lightweight stand-in for MemberInfoForm exposing the name/role fields it registers.
-jest.mock('../../AddMemberModal/MemberInfoForm', () => ({
-  __esModule: true,
-  default: function MemberInfoForm({ disableName, disableRole }: { disableName?: boolean; disableRole?: boolean }) {
-    const { register } = (jest.requireActual('react-hook-form') as typeof ReactHookForm).useFormContext()
-    return (
-      <>
-        <input aria-label="Name" disabled={disableName} {...register('name')} />
-        <select aria-label="Role" disabled={disableRole} {...register('role')}>
-          <option value="ADMIN">Admin</option>
-          <option value="MEMBER">Member</option>
-        </select>
-      </>
-    )
-  },
-}))
+vi.mock('../../AddMemberModal/MemberInfoForm', async () => {
+  const actualReactHookForm = await vi.importActual('react-hook-form')
+  return {
+    default: function MemberInfoForm({ disableName, disableRole }: { disableName?: boolean; disableRole?: boolean }) {
+      const { register } = (actualReactHookForm as typeof ReactHookForm).useFormContext()
+      return (
+        <>
+          <input aria-label="Name" disabled={disableName} {...register('name')} />
+          <select aria-label="Role" disabled={disableRole} {...register('role')}>
+            <option value="ADMIN">Admin</option>
+            <option value="MEMBER">Member</option>
+          </select>
+        </>
+      )
+    },
+  }
+})
 
 const member: MemberDto = {
   id: 1,
@@ -131,7 +115,7 @@ const changeNameAndSubmit = async (name: string) => {
 
 describe('EditMemberDialog', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockAdminCount.mockReturnValue(2)
     mockIsAdmin.mockReturnValue(true)
     mockCurrentUser.mockReturnValue({ id: 1 })
@@ -140,7 +124,7 @@ describe('EditMemberDialog', () => {
   })
 
   it('updates the alias when the current user renames themselves', async () => {
-    render(<EditMemberDialog member={member} handleClose={jest.fn()} />)
+    render(<EditMemberDialog member={member} handleClose={vi.fn()} />)
     await changeNameAndSubmit('Alice Admin')
 
     await waitFor(() =>
@@ -156,7 +140,7 @@ describe('EditMemberDialog', () => {
   })
 
   it('prefills the alias over the member name', () => {
-    render(<EditMemberDialog member={{ ...member, alias: 'Ali' }} handleClose={jest.fn()} />)
+    render(<EditMemberDialog member={{ ...member, alias: 'Ali' }} handleClose={vi.fn()} />)
 
     expect(screen.getByLabelText('Name')).toHaveValue('Ali')
   })
@@ -164,7 +148,7 @@ describe('EditMemberDialog', () => {
   it('disables the name field for members other than the current user', () => {
     mockCurrentUser.mockReturnValue({ id: 999 })
 
-    render(<EditMemberDialog member={member} handleClose={jest.fn()} />)
+    render(<EditMemberDialog member={member} handleClose={vi.fn()} />)
 
     expect(screen.getByLabelText('Name')).toBeDisabled()
   })
@@ -172,7 +156,7 @@ describe('EditMemberDialog', () => {
   it('locks the role for the last active admin but still allows renaming', async () => {
     mockAdminCount.mockReturnValue(1)
 
-    render(<EditMemberDialog member={{ ...member, role: 'ADMIN' }} handleClose={jest.fn()} />)
+    render(<EditMemberDialog member={{ ...member, role: 'ADMIN' }} handleClose={vi.fn()} />)
 
     expect(screen.getByLabelText('Role')).toBeDisabled()
 
@@ -184,7 +168,7 @@ describe('EditMemberDialog', () => {
   it('disables the role for non-admin users but still allows renaming themselves', async () => {
     mockIsAdmin.mockReturnValue(false)
 
-    render(<EditMemberDialog member={member} handleClose={jest.fn()} />)
+    render(<EditMemberDialog member={member} handleClose={vi.fn()} />)
 
     expect(screen.getByLabelText('Role')).toBeDisabled()
 
@@ -196,7 +180,7 @@ describe('EditMemberDialog', () => {
   it('updates the role and bubbles the backend error message when it fails', async () => {
     mockUpdateRole.mockResolvedValue({ error: { status: 422, data: { message: 'Role change not allowed' } } })
 
-    render(<EditMemberDialog member={member} handleClose={jest.fn()} />)
+    render(<EditMemberDialog member={member} handleClose={vi.fn()} />)
     await changeRoleAndSubmit()
 
     expect(await screen.findByText('Role change not allowed')).toBeInTheDocument()
@@ -204,7 +188,7 @@ describe('EditMemberDialog', () => {
   })
 
   it('capitalizes the role in the success toast', async () => {
-    render(<EditMemberDialog member={member} handleClose={jest.fn()} />)
+    render(<EditMemberDialog member={member} handleClose={vi.fn()} />)
     await changeRoleAndSubmit()
 
     await waitFor(() =>
@@ -217,7 +201,7 @@ describe('EditMemberDialog', () => {
   it('falls back to a generic error when the backend provides no message', async () => {
     mockUpdateRole.mockResolvedValue({ error: { status: 500, data: {} } })
 
-    render(<EditMemberDialog member={member} handleClose={jest.fn()} />)
+    render(<EditMemberDialog member={member} handleClose={vi.fn()} />)
     await changeRoleAndSubmit()
 
     expect(await screen.findByText(/Something went wrong \(500\)/)).toBeInTheDocument()

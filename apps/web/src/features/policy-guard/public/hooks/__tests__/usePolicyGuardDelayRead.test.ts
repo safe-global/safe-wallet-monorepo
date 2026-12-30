@@ -5,13 +5,13 @@ import { getPolicyGuardAddress } from '../../services/policyEngineDeployments'
 import { readWithChainProvider } from '../../../store/readWithChainProvider'
 import { usePolicyGuardDelayRead } from '../usePolicyGuardDelayRead'
 
-jest.mock('../../../store/readWithChainProvider', () => ({ readWithChainProvider: jest.fn() }))
+vi.mock('../../../store/readWithChainProvider', () => ({ readWithChainProvider: vi.fn() }))
 
 const SEPOLIA = '11155111'
 const GUARD = getPolicyGuardAddress(SEPOLIA)
 const FAILED_READ = { error: new Error('RPC unavailable') }
 
-const mockRead = jest.mocked(readWithChainProvider)
+const mockRead = vi.mocked(readWithChainProvider)
 
 describe('usePolicyGuardDelayRead', () => {
   beforeEach(() => mockRead.mockReset())
@@ -36,7 +36,7 @@ describe('usePolicyGuardDelayRead', () => {
     let answer: (read: { data: number }) => void = () => {}
     mockRead.mockResolvedValueOnce(FAILED_READ)
     mockRead.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
-    const onRender = jest.fn()
+    const onRender = vi.fn()
     const { result } = renderHook(() => {
       onRender()
       return usePolicyGuardDelayRead(SEPOLIA, GUARD)

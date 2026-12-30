@@ -3,23 +3,21 @@ import { chainBuilder } from '@/tests/builders/chains'
 import { sessionProposalBuilder } from '@/tests/builders/walletConnect'
 import WcProposalForm from '../index'
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: [chainBuilder().with({ chainId: '1' }).build()] }),
   useCurrentChain: () => undefined,
 }))
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useSafeInfo', () => ({
   default: () => ({ safe: { chainId: '1' }, safeLoaded: true }),
 }))
 
-jest.mock('@/hooks/useSanctionedAddress', () => ({
+vi.mock('@/hooks/useSanctionedAddress', () => ({
   useSanctionedAddress: () => null,
 }))
 
 const renderForm = (proposal = sessionProposalBuilder()) =>
-  render(<WcProposalForm proposal={proposal} onApprove={jest.fn()} onReject={jest.fn()} />)
+  render(<WcProposalForm proposal={proposal} onApprove={vi.fn()} onReject={vi.fn()} />)
 
 describe('WcProposalForm', () => {
   it('allows approving a verified dApp', () => {

@@ -1,3 +1,4 @@
+import type { Mock, MockedFunction } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import type { SpaceAuditLogEntryDto, SpaceAuditLogPage } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import SpaceActivityLog from '../index'
@@ -6,24 +7,23 @@ import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import useGetSpaceAuditLog from '../../../hooks/useGetSpaceAuditLog'
 import { useCurrentSpaceId } from '../../../public/hooks/useCurrentSpaceId'
 
-jest.mock('@/store', () => ({
-  useAppSelector: jest.fn(() => true),
+vi.mock('@/store', () => ({
+  useAppSelector: vi.fn(() => true),
 }))
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
-jest.mock('../../../hooks/useGetSpaceAuditLog')
-jest.mock('../../../public/hooks/useCurrentSpaceId', () => ({
-  useCurrentSpaceId: jest.fn(() => 'space-uuid-1'),
+vi.mock('../../../hooks/useGetSpaceAuditLog')
+vi.mock('../../../public/hooks/useCurrentSpaceId', () => ({
+  useCurrentSpaceId: vi.fn(() => 'space-uuid-1'),
 }))
-const mockResolveMemberName = jest.fn()
-jest.mock('../../../public/hooks/useMemberNameResolver', () => ({
+const mockResolveMemberName = vi.fn()
+vi.mock('../../../public/hooks/useMemberNameResolver', () => ({
   useMemberNameResolver: () => mockResolveMemberName,
 }))
 // The filter bar is exercised through its callback; its controls have their own test file.
-jest.mock('../ActivityLogFilters', () => ({
-  __esModule: true,
+vi.mock('../ActivityLogFilters', () => ({
   default: ({ onFiltersChange }: { onFiltersChange: (filters: { actorUserId?: number }) => void }) => (
     <button data-testid="set-actor-filter" onClick={() => onFiltersChange({ actorUserId: 42 })}>
       filter
@@ -31,21 +31,21 @@ jest.mock('../ActivityLogFilters', () => ({
   ),
   EMPTY_FILTERS: {},
 }))
-jest.mock('@safe-global/views/components/common/Identicon', () => {
+vi.mock('@safe-global/views/components/common/Identicon', () => {
   const Identicon = () => <span data-testid="identicon" />
-  return Identicon
+  return { default: Identicon }
 })
-jest.mock('@/components/common/EthHashInfo', () => {
+vi.mock('@/components/common/EthHashInfo', () => {
   const EthHashInfo = ({ address }: { address: string }) => <span>{address}</span>
-  return EthHashInfo
+  return { default: EthHashInfo }
 })
-jest.mock('@/components/common/InitialsAvatar', () => {
+vi.mock('@/components/common/InitialsAvatar', () => {
   const InitialsAvatar = () => <span data-testid="initials-avatar" />
-  return InitialsAvatar
+  return { default: InitialsAvatar }
 })
 
-const mockUseGetSpaceAuditLog = useGetSpaceAuditLog as jest.MockedFunction<typeof useGetSpaceAuditLog>
-const mockUseCurrentSpaceId = useCurrentSpaceId as jest.MockedFunction<typeof useCurrentSpaceId>
+const mockUseGetSpaceAuditLog = useGetSpaceAuditLog as MockedFunction<typeof useGetSpaceAuditLog>
+const mockUseCurrentSpaceId = useCurrentSpaceId as MockedFunction<typeof useCurrentSpaceId>
 
 type HookResult = ReturnType<typeof useGetSpaceAuditLog>
 
@@ -69,7 +69,7 @@ const mockPages = (pagesByCursor: Record<string, SpaceAuditLogPage>) => {
 
 describe('SpaceActivityLog', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseCurrentSpaceId.mockReturnValue('space-uuid-1')
     mockResolveMemberName.mockReturnValue(undefined)
   })
@@ -227,7 +227,7 @@ describe('SpaceActivityLog', () => {
 
   it('tracks a filter change with the control that changed', () => {
     render(<SpaceActivityLog />)
-    ;(trackEvent as jest.Mock).mockClear()
+    ;(trackEvent as Mock).mockClear()
 
     fireEvent.click(screen.getByTestId('set-actor-filter'))
 
@@ -243,7 +243,7 @@ describe('SpaceActivityLog', () => {
   it('does not track when the filter is set to the value it already has', () => {
     render(<SpaceActivityLog />)
     fireEvent.click(screen.getByTestId('set-actor-filter'))
-    ;(trackEvent as jest.Mock).mockClear()
+    ;(trackEvent as Mock).mockClear()
 
     fireEvent.click(screen.getByTestId('set-actor-filter'))
 

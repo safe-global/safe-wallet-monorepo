@@ -16,20 +16,20 @@ const row = (feature: FEATURES, override?: boolean): FeatureFlagRowData => ({
 })
 
 const mockData = (overridden: FeatureFlagRowData[], rest: FeatureFlagRowData[]) =>
-  jest.spyOn(editorData, 'useFeatureFlagEditorData').mockReturnValue({ overridden, rest })
+  vi.spyOn(editorData, 'useFeatureFlagEditorData').mockReturnValue({ overridden, rest })
 
 describe('FeatureFlagEditorDialog', () => {
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('renders nothing while closed', () => {
     mockData([], [row(FEATURES.EARN)])
-    const { queryByRole } = render(<FeatureFlagEditorDialog open={false} onOpenChange={jest.fn()} />)
+    const { queryByRole } = render(<FeatureFlagEditorDialog open={false} onOpenChange={vi.fn()} />)
     expect(queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('renders the title and the editor body when open', () => {
     mockData([], [row(FEATURES.EARN)])
-    const { getByRole, getByLabelText } = render(<FeatureFlagEditorDialog open onOpenChange={jest.fn()} />)
+    const { getByRole, getByLabelText } = render(<FeatureFlagEditorDialog open onOpenChange={vi.fn()} />)
 
     expect(getByRole('heading', { name: 'Feature flags' })).toBeInTheDocument()
     expect(getByLabelText('Search flags')).toBeInTheDocument()
@@ -37,13 +37,13 @@ describe('FeatureFlagEditorDialog', () => {
 
   it('disables "Reset all overrides" when there are no overrides', () => {
     mockData([], [row(FEATURES.EARN)])
-    const { getByRole } = render(<FeatureFlagEditorDialog open onOpenChange={jest.fn()} />)
+    const { getByRole } = render(<FeatureFlagEditorDialog open onOpenChange={vi.fn()} />)
     expect(getByRole('button', { name: 'Reset all overrides' })).toBeDisabled()
   })
 
   it('clears all overrides in the store on reset', () => {
     mockData([row(FEATURES.EARN, true)], [])
-    const { getByRole } = render(<FeatureFlagEditorDialog open onOpenChange={jest.fn()} />, {
+    const { getByRole } = render(<FeatureFlagEditorDialog open onOpenChange={vi.fn()} />, {
       initialReduxState: { featureFlagOverrides: { [FEATURES.EARN]: true } },
     })
 
@@ -57,7 +57,7 @@ describe('FeatureFlagEditorDialog', () => {
 
   it('closes via the Done button', () => {
     mockData([], [row(FEATURES.EARN)])
-    const onOpenChange = jest.fn()
+    const onOpenChange = vi.fn()
     const { getByRole } = render(<FeatureFlagEditorDialog open onOpenChange={onOpenChange} />)
 
     fireEvent.click(getByRole('button', { name: 'Done' }))

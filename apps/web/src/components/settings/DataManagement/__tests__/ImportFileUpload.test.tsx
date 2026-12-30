@@ -3,8 +3,8 @@ import { render, waitFor } from '@/tests/test-utils'
 import { ImportFileUpload } from '../ImportFileUpload'
 
 const renderUpload = () => {
-  const setFileName = jest.fn()
-  const setJsonData = jest.fn()
+  const setFileName = vi.fn()
+  const setJsonData = vi.fn()
   const { container } = render(<ImportFileUpload setFileName={setFileName} setJsonData={setJsonData} />)
   const input = container.querySelector('input[type="file"]') as HTMLInputElement
   return { input, setFileName, setJsonData }

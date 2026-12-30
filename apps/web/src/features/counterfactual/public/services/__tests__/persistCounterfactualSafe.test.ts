@@ -8,33 +8,33 @@ import { getGenericErrorWithStatus } from '@/utils/rtkQuery'
 import { removeUndeployedSafe } from '../../store/undeployedSafesSlice'
 const MOCK_SPACE_UUID = '11111111-1111-1111-1111-111111111111'
 
-const userInitiate = jest.fn()
-const userDeleteInitiate = jest.fn()
-const spaceInitiate = jest.fn()
-const replayImpl = jest.fn()
-const enqueueImpl = jest.fn()
-const showNotificationImpl = jest.fn()
-const isSmartContractImpl = jest.fn()
+const userInitiate = vi.fn()
+const userDeleteInitiate = vi.fn()
+const spaceInitiate = vi.fn()
+const replayImpl = vi.fn()
+const enqueueImpl = vi.fn()
+const showNotificationImpl = vi.fn()
+const isSmartContractImpl = vi.fn()
 
-jest.mock('@/utils/wallets', () => ({
+vi.mock('@/utils/wallets', () => ({
   isSmartContract: (...args: unknown[]) => isSmartContractImpl(...args),
 }))
 
-jest.mock('@/store/notificationsSlice', () => ({
+vi.mock('@/store/notificationsSlice', () => ({
   showNotification: (payload: unknown) => {
     showNotificationImpl(payload)
     return { type: 'showNotification', payload }
   },
 }))
 
-jest.mock('../../store/pendingCfDeletesSlice', () => ({
+vi.mock('../../store/pendingCfDeletesSlice', () => ({
   enqueuePendingCfDelete: (payload: unknown) => {
     enqueueImpl(payload)
     return { type: 'enqueuePendingCfDelete', payload }
   },
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/counterfactual-safes', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/counterfactual-safes', () => ({
   cgwApi: {
     endpoints: {
       counterfactualSafesCreateV1: {
@@ -53,7 +53,7 @@ jest.mock('@safe-global/store/gateway/AUTO_GENERATED/counterfactual-safes', () =
   },
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
   cgwApi: {
     endpoints: {
       spaceSafesCreateV1: {
@@ -66,7 +66,7 @@ jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
   },
 }))
 
-jest.mock('../safeDeployment', () => ({
+vi.mock('../safeDeployment', () => ({
   replayCounterfactualSafeDeployment: (...args: unknown[]) => replayImpl(...args),
 }))
 
@@ -85,7 +85,7 @@ const props: ReplayedSafeProps = {
   },
 }
 
-const mockProvider = { getCode: jest.fn() } as unknown as Parameters<typeof persistCounterfactualSafe>[0]['provider']
+const mockProvider = { getCode: vi.fn() } as unknown as Parameters<typeof persistCounterfactualSafe>[0]['provider']
 
 const baseArgs = {
   chainId: '100',
@@ -116,7 +116,7 @@ describe('persistCounterfactualSafe', () => {
   })
 
   it('POSTs to user endpoint then calls replayCounterfactualSafeDeployment on success (no space)', async () => {
-    const dispatch = jest.fn((action) => ({ ...action })) as unknown as AppDispatch
+    const dispatch = vi.fn((action) => ({ ...action })) as unknown as AppDispatch
 
     const result = await persistCounterfactualSafe({
       ...baseArgs,
@@ -132,7 +132,7 @@ describe('persistCounterfactualSafe', () => {
   })
 
   it('POSTs to both user and space endpoints when spaceId is set', async () => {
-    const dispatch = jest.fn((action) => ({ ...action })) as unknown as AppDispatch
+    const dispatch = vi.fn((action) => ({ ...action })) as unknown as AppDispatch
 
     const result = await persistCounterfactualSafe({
       ...baseArgs,
@@ -151,7 +151,7 @@ describe('persistCounterfactualSafe', () => {
   })
 
   it('adds the Safe on every given chain to the space in one POST', async () => {
-    const dispatch = jest.fn((action) => ({ ...action })) as unknown as AppDispatch
+    const dispatch = vi.fn((action) => ({ ...action })) as unknown as AppDispatch
 
     const result = await persistCounterfactualSafe({
       ...baseArgs,
@@ -175,7 +175,7 @@ describe('persistCounterfactualSafe', () => {
   })
 
   it('skips the space add when given no chains to add', async () => {
-    const dispatch = jest.fn((action) => ({ ...action })) as unknown as AppDispatch
+    const dispatch = vi.fn((action) => ({ ...action })) as unknown as AppDispatch
 
     const result = await persistCounterfactualSafe({
       ...baseArgs,
@@ -193,7 +193,7 @@ describe('persistCounterfactualSafe', () => {
   })
 
   it('returns ok=false and skips Redux add when user-endpoint POST fails', async () => {
-    const dispatch = jest.fn((action) => {
+    const dispatch = vi.fn((action) => {
       if (action.type === 'user-create-thunk') {
         return { error: { status: 500 } }
       }
@@ -218,7 +218,7 @@ describe('persistCounterfactualSafe', () => {
 
   it('surfaces the backend message when the user-endpoint POST fails with a non-409 error', async () => {
     const backendMessage = 'Safe account name is too long'
-    const dispatch = jest.fn((action) => {
+    const dispatch = vi.fn((action) => {
       if (action.type === 'user-create-thunk') {
         return { error: { status: 422, data: { message: backendMessage } } }
       }
@@ -240,7 +240,7 @@ describe('persistCounterfactualSafe', () => {
   })
 
   it('recovers as already-deployed (no error) when the backend responds 409', async () => {
-    const dispatch = jest.fn((action) => {
+    const dispatch = vi.fn((action) => {
       if (action.type === 'user-create-thunk') {
         return { error: { status: 409 } }
       }
@@ -265,7 +265,7 @@ describe('persistCounterfactualSafe', () => {
   })
 
   it('adds the Safe to My accounts and clears the stale undeployed entry on a backend 409', async () => {
-    const dispatch = jest.fn((action) => {
+    const dispatch = vi.fn((action) => {
       if (action.type === 'user-create-thunk') {
         return { error: { status: 409 } }
       }
@@ -296,7 +296,7 @@ describe('persistCounterfactualSafe', () => {
     // Authed users hit the CGW `create` guard, so the extra on-chain RPC check
     // is skipped even when a provider is present and the Safe is deployed.
     isSmartContractImpl.mockResolvedValue(true)
-    const dispatch = jest.fn((action) => ({ ...action })) as unknown as AppDispatch
+    const dispatch = vi.fn((action) => ({ ...action })) as unknown as AppDispatch
 
     const result = await persistCounterfactualSafe({
       ...baseArgs,
@@ -313,7 +313,7 @@ describe('persistCounterfactualSafe', () => {
 
   it('runs the client-side deployment check for unauthenticated users and reports skipped when deployed', async () => {
     isSmartContractImpl.mockResolvedValue(true)
-    const dispatch = jest.fn((action) => ({ ...action })) as unknown as AppDispatch
+    const dispatch = vi.fn((action) => ({ ...action })) as unknown as AppDispatch
 
     const result = await persistCounterfactualSafe({
       ...baseArgs,
@@ -333,7 +333,7 @@ describe('persistCounterfactualSafe', () => {
 
   it('adds the already-deployed Safe to My accounts and clears any stale undeployed entry (unauth path)', async () => {
     isSmartContractImpl.mockResolvedValue(true)
-    const dispatch = jest.fn((action) => ({ ...action })) as unknown as AppDispatch
+    const dispatch = vi.fn((action) => ({ ...action })) as unknown as AppDispatch
 
     await persistCounterfactualSafe({
       ...baseArgs,
@@ -357,7 +357,7 @@ describe('persistCounterfactualSafe', () => {
 
   it('skips the unauth deployment check and persists locally when no provider is passed', async () => {
     isSmartContractImpl.mockResolvedValue(true)
-    const dispatch = jest.fn((action) => ({ ...action })) as unknown as AppDispatch
+    const dispatch = vi.fn((action) => ({ ...action })) as unknown as AppDispatch
 
     const result = await persistCounterfactualSafe({
       ...baseArgs,
@@ -377,7 +377,7 @@ describe('persistCounterfactualSafe', () => {
 
   it('proceeds with the persist when the unauth deployment check fails (fail-open)', async () => {
     isSmartContractImpl.mockRejectedValue(new Error('rpc down'))
-    const dispatch = jest.fn((action) => ({ ...action })) as unknown as AppDispatch
+    const dispatch = vi.fn((action) => ({ ...action })) as unknown as AppDispatch
 
     const result = await persistCounterfactualSafe({
       ...baseArgs,
@@ -392,7 +392,7 @@ describe('persistCounterfactualSafe', () => {
   })
 
   it('rolls back the user-level POST and skips Redux add when space-endpoint POST fails', async () => {
-    const dispatch = jest.fn((action) => {
+    const dispatch = vi.fn((action) => {
       if (action.type === 'space-create-thunk') {
         return { error: { status: 500 } }
       }
@@ -420,7 +420,7 @@ describe('persistCounterfactualSafe', () => {
   })
 
   it('rolls back the user-level Safe and asks for the verification when the user cancels it', async () => {
-    const dispatch = jest.fn((action) => {
+    const dispatch = vi.fn((action) => {
       if (action.type === 'space-create-thunk') {
         return { error: { status: 403, data: { message: ELEVATION_REQUIRED_ERROR, statusCode: 403 } } }
       }
@@ -444,7 +444,7 @@ describe('persistCounterfactualSafe', () => {
 
   it('keeps the user-level safe and shows the backend message as a toast when the space POST fails with a 400 (stale-snapshot limit)', async () => {
     const backendMessage = 'This space only allows a maximum of 40 safe accounts'
-    const dispatch = jest.fn((action) => {
+    const dispatch = vi.fn((action) => {
       if (action.type === 'space-create-thunk') {
         return { error: { status: 400, data: { message: backendMessage } } }
       }
@@ -468,7 +468,7 @@ describe('persistCounterfactualSafe', () => {
 
   it('rolls back and fails the chain on a 400 limit rejection during multi-chain creation', async () => {
     const backendMessage = 'This space only allows a maximum of 40 safe accounts'
-    const dispatch = jest.fn((action) => {
+    const dispatch = vi.fn((action) => {
       if (action.type === 'space-create-thunk') {
         return { error: { status: 400, data: { message: backendMessage } } }
       }
@@ -495,7 +495,7 @@ describe('persistCounterfactualSafe', () => {
 
   it('rolls back and fails when the space POST returns a non-limit 400 (e.g. validation error)', async () => {
     const backendMessage = 'Validation failed (uuid is expected)'
-    const dispatch = jest.fn((action) => {
+    const dispatch = vi.fn((action) => {
       if (action.type === 'space-create-thunk') {
         return { error: { status: 400, data: { message: backendMessage } } }
       }
@@ -522,7 +522,7 @@ describe('persistCounterfactualSafe', () => {
     // Double-failure mode: backend has the user-level CF safe but no space link,
     // and rollback couldn't clean it up. The orphan must be queued so the next
     // sync flushes it instead of re-adding it as "Not activated".
-    const dispatch = jest.fn((action) => {
+    const dispatch = vi.fn((action) => {
       if (action.type === 'space-create-thunk') {
         return { error: { status: 500 } }
       }
@@ -548,7 +548,7 @@ describe('persistCounterfactualSafe', () => {
   })
 
   it('does NOT queue a pending CF delete when the rollback DELETE succeeds', async () => {
-    const dispatch = jest.fn((action) => {
+    const dispatch = vi.fn((action) => {
       if (action.type === 'space-create-thunk') {
         return { error: { status: 500 } }
       }
@@ -569,7 +569,7 @@ describe('persistCounterfactualSafe', () => {
   })
 
   it('skips backend calls entirely when user is not authenticated but still updates Redux', async () => {
-    const dispatch = jest.fn() as unknown as AppDispatch
+    const dispatch = vi.fn() as unknown as AppDispatch
 
     const result = await persistCounterfactualSafe({
       ...baseArgs,
@@ -585,7 +585,7 @@ describe('persistCounterfactualSafe', () => {
   })
 
   it('skips the space POST and shows an info toast when the user is not admin of the active space', async () => {
-    const dispatch = jest.fn((action) => ({ ...action })) as unknown as AppDispatch
+    const dispatch = vi.fn((action) => ({ ...action })) as unknown as AppDispatch
 
     const result = await persistCounterfactualSafe({
       ...baseArgs,
@@ -605,7 +605,7 @@ describe('persistCounterfactualSafe', () => {
   })
 
   it('skips the space POST and shows a warning toast when the space is already at the safe limit', async () => {
-    const dispatch = jest.fn((action) => ({ ...action })) as unknown as AppDispatch
+    const dispatch = vi.fn((action) => ({ ...action })) as unknown as AppDispatch
 
     const result = await persistCounterfactualSafe({
       ...baseArgs,
@@ -626,7 +626,7 @@ describe('persistCounterfactualSafe', () => {
   })
 
   it('still POSTs to the space endpoint when the space is below the safe limit', async () => {
-    const dispatch = jest.fn((action) => ({ ...action })) as unknown as AppDispatch
+    const dispatch = vi.fn((action) => ({ ...action })) as unknown as AppDispatch
 
     const result = await persistCounterfactualSafe({
       ...baseArgs,
@@ -642,7 +642,7 @@ describe('persistCounterfactualSafe', () => {
   })
 
   it("skips the space POST at the plan's seat quota and names that quota in the toast", async () => {
-    const dispatch = jest.fn((action) => ({ ...action })) as unknown as AppDispatch
+    const dispatch = vi.fn((action) => ({ ...action })) as unknown as AppDispatch
 
     const result = await persistCounterfactualSafe({
       ...baseArgs,
@@ -667,7 +667,7 @@ describe('persistCounterfactualSafe', () => {
   })
 
   it('POSTs to the space endpoint below the plan quota even when the static cap would be reached', async () => {
-    const dispatch = jest.fn((action) => ({ ...action })) as unknown as AppDispatch
+    const dispatch = vi.fn((action) => ({ ...action })) as unknown as AppDispatch
 
     await persistCounterfactualSafe({
       ...baseArgs,
@@ -683,7 +683,7 @@ describe('persistCounterfactualSafe', () => {
   })
 
   it('POSTs to the space endpoint on an unlimited plan regardless of the count', async () => {
-    const dispatch = jest.fn((action) => ({ ...action })) as unknown as AppDispatch
+    const dispatch = vi.fn((action) => ({ ...action })) as unknown as AppDispatch
 
     await persistCounterfactualSafe({
       ...baseArgs,
@@ -699,7 +699,7 @@ describe('persistCounterfactualSafe', () => {
   })
 
   it('leaves the decision to the backend while the seat limit is unknown', async () => {
-    const dispatch = jest.fn((action) => {
+    const dispatch = vi.fn((action) => {
       if (action.type === 'space-create-thunk') {
         return { error: quotaExceeded() }
       }
@@ -725,7 +725,7 @@ describe('persistCounterfactualSafe', () => {
   })
 
   it('POSTs to the space endpoint at the limit when the Safe address already holds a seat there', async () => {
-    const dispatch = jest.fn((action) => ({ ...action })) as unknown as AppDispatch
+    const dispatch = vi.fn((action) => ({ ...action })) as unknown as AppDispatch
 
     await persistCounterfactualSafe({
       ...baseArgs,
@@ -742,7 +742,7 @@ describe('persistCounterfactualSafe', () => {
   })
 
   it('keeps the Safe in My accounts and toasts the quota when the space POST returns 402 QUOTA_EXCEEDED', async () => {
-    const dispatch = jest.fn((action) => {
+    const dispatch = vi.fn((action) => {
       if (action.type === 'space-create-thunk') {
         return { error: quotaExceeded(20) }
       }
@@ -773,7 +773,7 @@ describe('persistCounterfactualSafe', () => {
   })
 
   it('does not roll back a 402 during multi-chain creation (seats are per address, so no chain was left behind)', async () => {
-    const dispatch = jest.fn((action) => {
+    const dispatch = vi.fn((action) => {
       if (action.type === 'space-create-thunk') {
         return { error: quotaExceeded(20) }
       }
@@ -795,7 +795,7 @@ describe('persistCounterfactualSafe', () => {
   })
 
   it('falls back to the plan limit in the toast when the 402 body carries no quota', async () => {
-    const dispatch = jest.fn((action) => {
+    const dispatch = vi.fn((action) => {
       if (action.type === 'space-create-thunk') {
         return { error: quotaExceeded() }
       }
@@ -816,7 +816,7 @@ describe('persistCounterfactualSafe', () => {
   })
 
   it('rolls back on a 402 that is not a quota error', async () => {
-    const dispatch = jest.fn((action) => {
+    const dispatch = vi.fn((action) => {
       if (action.type === 'space-create-thunk') {
         return { error: { status: 402, data: { message: 'Payment required' } } }
       }
@@ -836,7 +836,7 @@ describe('persistCounterfactualSafe', () => {
   })
 
   it('does not show the skip toast when the user is admin and the space POST succeeds', async () => {
-    const dispatch = jest.fn((action) => ({ ...action })) as unknown as AppDispatch
+    const dispatch = vi.fn((action) => ({ ...action })) as unknown as AppDispatch
 
     await persistCounterfactualSafe({
       ...baseArgs,

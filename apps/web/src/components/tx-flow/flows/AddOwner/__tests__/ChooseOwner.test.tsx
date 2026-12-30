@@ -8,13 +8,12 @@ import { getContractErrorMessage } from '@safe-global/utils/services/exceptions/
 import { ChooseOwner, ChooseOwnerMode } from '../ChooseOwner'
 import type { AddOwnerFlowProps } from '..'
 
-jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
-  ...jest.requireActual('@/features/safe-shield/public/hooks/useSafeShield'),
+vi.mock('@/features/safe-shield/public/hooks/useSafeShield', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/public/hooks/useSafeShield')),
   useSafeShieldForAddressPoisoning: () => undefined,
 }))
 
-jest.mock('@/hooks/useAddressResolver', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useAddressResolver', () => ({
   useAddressResolver: () => ({ name: undefined, ens: undefined, resolving: false }),
 }))
 
@@ -22,8 +21,7 @@ jest.mock('@/hooks/useAddressResolver', () => ({
 // GS203/GS204 rules can be asserted without driving the autocomplete.
 let capturedValidate: ((address: string) => string | undefined) | undefined
 
-jest.mock('@/components/common/AddressBookInput', () => ({
-  __esModule: true,
+vi.mock('@/components/common/AddressBookInput', () => ({
   default: ({ validate }: { validate?: (address: string) => string | undefined }) => {
     capturedValidate = validate
     return null
@@ -34,7 +32,7 @@ const OWNERS = [faker.finance.ethereumAddress(), faker.finance.ethereumAddress()
 const SAFE_ADDRESS = faker.finance.ethereumAddress()
 
 const mockSafeInfo = (owners: string[] = OWNERS) => {
-  jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+  vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
     safe: {
       ...extendedSafeInfoBuilder().build(),
       owners: owners.map((value) => ({ value })),
@@ -52,7 +50,7 @@ const renderChooseOwner = (params: Partial<AddOwnerFlowProps> = {}) =>
   render(
     <ChooseOwner
       params={{ newOwner: { address: '' }, threshold: 1, ...params }}
-      onSubmit={jest.fn()}
+      onSubmit={vi.fn()}
       mode={ChooseOwnerMode.ADD}
     />,
   )
@@ -63,7 +61,7 @@ describe('ChooseOwner (WA-3005 Bucket A)', () => {
     mockSafeInfo()
   })
 
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   describe('new signer address', () => {
     it('rejects the reserved addresses that pass checksum validation', () => {
@@ -135,13 +133,13 @@ describe('ChooseOwner in Replace mode (WA-3005 Bucket A)', () => {
     mockSafeInfo()
   })
 
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   const renderReplace = (threshold: number) =>
     render(
       <ChooseOwner
         params={{ newOwner: { address: '' }, removedOwner: { address: OWNERS[0] }, threshold }}
-        onSubmit={jest.fn()}
+        onSubmit={vi.fn()}
         mode={ChooseOwnerMode.REPLACE}
       />,
     )

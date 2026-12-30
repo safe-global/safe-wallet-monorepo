@@ -20,17 +20,16 @@ import { setSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 import { safeSDKCreating } from '@/tests/mocks/safeSDK'
 import { safeTxBuilder } from '@/tests/builders/safeTx'
 
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({
-  __esModule: true,
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
 const USDC_ADDRESS = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'
 
 describe('ReviewTokenTransfer', () => {
-  const mockSetSafeTx = jest.fn()
-  const mockSetSafeTxError = jest.fn()
-  const mockSetNonce = jest.fn()
+  const mockSetSafeTx = vi.fn()
+  const mockSetSafeTxError = vi.fn()
+  const mockSetNonce = vi.fn()
 
   const mockParams: MultiTokenTransferParams = {
     recipients: [
@@ -75,12 +74,12 @@ describe('ReviewTokenTransfer', () => {
     ],
   }
 
-  const useTrustedTokenBalancesSpy = jest.spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances')
+  const useTrustedTokenBalancesSpy = vi.spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances')
   const realCreateMultiSendCallOnlyTx = txSender.createMultiSendCallOnlyTx
-  const createMultiSendCallOnlyTxSpy = jest.spyOn(txSender, 'createMultiSendCallOnlyTx')
+  const createMultiSendCallOnlyTxSpy = vi.spyOn(txSender, 'createMultiSendCallOnlyTx')
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     createMultiSendCallOnlyTxSpy.mockImplementation(realCreateMultiSendCallOnlyTx)
     useTrustedTokenBalancesSpy.mockReturnValue([mockBalances, undefined, false])
   })
@@ -97,16 +96,16 @@ describe('ReviewTokenTransfer', () => {
             setSafeTx: mockSetSafeTx,
             setSafeTxError: mockSetSafeTxError,
             setNonce: mockSetNonce,
-            setSafeMessage: jest.fn(),
-            setSafeMessageHash: jest.fn(),
-            setNonceNeeded: jest.fn(),
-            setSafeTxGas: jest.fn(),
-            setTxOrigin: jest.fn(),
+            setSafeMessage: vi.fn(),
+            setSafeMessageHash: vi.fn(),
+            setNonceNeeded: vi.fn(),
+            setSafeTxGas: vi.fn(),
+            setTxOrigin: vi.fn(),
             isReadOnly: false,
-            setFeeGasToken: jest.fn(),
+            setFeeGasToken: vi.fn(),
           }}
         >
-          <ReviewTokenTransfer params={params} onSubmit={jest.fn()} txNonce={txNonce} />
+          <ReviewTokenTransfer params={params} onSubmit={vi.fn()} txNonce={txNonce} />
         </SafeTxContext.Provider>
       </SafeScopeContext.Provider>,
     )
@@ -193,16 +192,16 @@ describe('ReviewTokenTransfer', () => {
             setSafeTx: mockSetSafeTx,
             setSafeTxError: mockSetSafeTxError,
             setNonce: mockSetNonce,
-            setSafeMessage: jest.fn(),
-            setSafeMessageHash: jest.fn(),
-            setNonceNeeded: jest.fn(),
-            setSafeTxGas: jest.fn(),
-            setTxOrigin: jest.fn(),
+            setSafeMessage: vi.fn(),
+            setSafeMessageHash: vi.fn(),
+            setNonceNeeded: vi.fn(),
+            setSafeTxGas: vi.fn(),
+            setTxOrigin: vi.fn(),
             isReadOnly: false,
-            setFeeGasToken: jest.fn(),
+            setFeeGasToken: vi.fn(),
           }}
         >
-          <ReviewTokenTransfer params={mockParams} onSubmit={jest.fn()} />
+          <ReviewTokenTransfer params={mockParams} onSubmit={vi.fn()} />
         </SafeTxContext.Provider>
       </SafeScopeContext.Provider>,
     )

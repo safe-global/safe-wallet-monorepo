@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { type ReactElement } from 'react'
 import * as hooks from '@/components/tx/shared/hooks'
 import * as useValidateTxData from '@/hooks/useValidateTxData'
@@ -20,24 +21,23 @@ import type {
 } from '@safe-global/utils/features/safe-shield/types'
 
 // We assume that CheckWallet always returns true
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWallet', () => ({
   default({ children }: { children: (ok: boolean) => ReactElement }) {
     return children(true)
   },
 }))
 
-jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
-  useSafeScope: jest.fn(),
+vi.mock('@safe-global/views/components/tx-flow/safe-scope/context', async () => ({
+  ...(await vi.importActual('@safe-global/views/components/tx-flow/safe-scope/context')),
+  useSafeScope: vi.fn(),
 }))
-const mockUseSafeScope = useSafeScope as jest.MockedFunction<typeof useSafeScope>
+const mockUseSafeScope = useSafeScope as MockedFunction<typeof useSafeScope>
 
-const setTxFlow = jest.fn()
+const setTxFlow = vi.fn()
 
 const render = (ui: ReactElement, txFlowContext: Partial<TxFlowContextType> = {}) => {
   return renderTestUtils(
-    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
       <TxFlowContext.Provider value={{ ...initialContext, ...txFlowContext }}>{ui}</TxFlowContext.Provider>
     </TxModalContext.Provider>,
   )
@@ -51,21 +51,21 @@ describe('SignForm', () => {
   })
 
   const defaultProps = {
-    onSubmit: jest.fn(),
+    onSubmit: vi.fn(),
     txId: '0x01231',
     isOwner: true,
     txActions: {
-      proposeTx: jest.fn(),
-      signTx: jest.fn(),
-      executeTx: jest.fn(),
-      signProposerTx: jest.fn(),
+      proposeTx: vi.fn(),
+      signTx: vi.fn(),
+      executeTx: vi.fn(),
+      signProposerTx: vi.fn(),
     },
     txSecurity: {
-      setRecipientAddresses: jest.fn(),
-      setPoisoningAddresses: jest.fn(),
-      setSafeTx: jest.fn(),
-      setAnalysisOnlyTx: jest.fn(),
-      setDraftTx: jest.fn(),
+      setRecipientAddresses: vi.fn(),
+      setPoisoningAddresses: vi.fn(),
+      setSafeTx: vi.fn(),
+      setAnalysisOnlyTx: vi.fn(),
+      setDraftTx: vi.fn(),
       isBlockedByPolicyGuard: false,
       recipient: [undefined, undefined, false] as AsyncResult<RecipientAnalysisResults>,
       contract: [undefined, undefined, false] as AsyncResult<ContractAnalysisResults>,
@@ -75,9 +75,9 @@ describe('SignForm', () => {
       isNested: false,
       needsRiskConfirmation: false,
       isRiskConfirmed: false,
-      setIsRiskConfirmed: jest.fn(),
+      setIsRiskConfirmed: vi.fn(),
       safeAnalysis: null,
-      addToTrustedList: jest.fn(),
+      addToTrustedList: vi.fn(),
       hasProFeatures: true,
       isSafePro: true,
       isOffchainMessage: false,
@@ -86,18 +86,18 @@ describe('SignForm', () => {
       { id: 'sign', label: 'Sign' },
       { id: 'execute', label: 'Execute' },
     ],
-    onChange: jest.fn(),
+    onChange: vi.fn(),
     slotId: 'sign',
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(useValidateTxData, 'useValidateTxData').mockReturnValue([undefined, undefined, false])
+    vi.clearAllMocks()
+    vi.spyOn(useValidateTxData, 'useValidateTxData').mockReturnValue([undefined, undefined, false])
     mockUseSafeScope.mockReturnValue(undefined)
   })
 
   it('displays a warning if connected wallet already signed the tx', () => {
-    jest.spyOn(hooks, 'useAlreadySigned').mockReturnValue(true)
+    vi.spyOn(hooks, 'useAlreadySigned').mockReturnValue(true)
 
     const { getByText } = render(<SignForm {...defaultProps} />)
 
@@ -105,7 +105,7 @@ describe('SignForm', () => {
   })
 
   it('does not display a warning if connected wallet has not signed the tx yet', () => {
-    jest.spyOn(hooks, 'useAlreadySigned').mockReturnValue(false)
+    vi.spyOn(hooks, 'useAlreadySigned').mockReturnValue(false)
 
     const { queryByText } = render(<SignForm {...defaultProps} />)
 
@@ -113,7 +113,7 @@ describe('SignForm', () => {
   })
 
   it('shows a non-owner error', () => {
-    jest.spyOn(hooks, 'useAlreadySigned').mockReturnValue(false)
+    vi.spyOn(hooks, 'useAlreadySigned').mockReturnValue(false)
 
     const { queryByText } = render(<SignForm {...defaultProps} isOwner={false} />)
 
@@ -125,17 +125,17 @@ describe('SignForm', () => {
   })
 
   it('signs a transaction', async () => {
-    const mockSignTx = jest.fn().mockResolvedValue({ txId: '0x123', isNestedSigning: false })
+    const mockSignTx = vi.fn().mockResolvedValue({ txId: '0x123', isNestedSigning: false })
 
     const { getByText } = render(
       <SignForm
         {...defaultProps}
         safeTx={safeTransaction}
         txActions={{
-          proposeTx: jest.fn(),
+          proposeTx: vi.fn(),
           signTx: mockSignTx,
-          executeTx: jest.fn(),
-          signProposerTx: jest.fn(),
+          executeTx: vi.fn(),
+          signProposerTx: vi.fn(),
         }}
       />,
     )
@@ -150,8 +150,8 @@ describe('SignForm', () => {
   })
 
   it('reports a rejection that the wallet throws as a plain EIP-1193 object as a user rejection', async () => {
-    const setSubmitError = jest.fn()
-    const setIsRejectedByUser = jest.fn()
+    const setSubmitError = vi.fn()
+    const setIsRejectedByUser = vi.fn()
 
     const { getByText } = render(
       <SignForm
@@ -159,7 +159,7 @@ describe('SignForm', () => {
         safeTx={safeTransaction}
         txActions={{
           ...defaultProps.txActions,
-          signTx: jest.fn().mockRejectedValue({ code: 4001, message: 'User rejected transaction' }),
+          signTx: vi.fn().mockRejectedValue({ code: 4001, message: 'User rejected transaction' }),
         }}
       />,
       { setSubmitError, setIsRejectedByUser },
@@ -172,8 +172,8 @@ describe('SignForm', () => {
   })
 
   it('reports any other plain RPC error as a submit error', async () => {
-    const setSubmitError = jest.fn()
-    const setIsRejectedByUser = jest.fn()
+    const setSubmitError = vi.fn()
+    const setIsRejectedByUser = vi.fn()
 
     const { getByText } = render(
       <SignForm
@@ -181,7 +181,7 @@ describe('SignForm', () => {
         safeTx={safeTransaction}
         txActions={{
           ...defaultProps.txActions,
-          signTx: jest.fn().mockRejectedValue({ code: -32000, message: 'execution reverted' }),
+          signTx: vi.fn().mockRejectedValue({ code: -32000, message: 'execution reverted' }),
         }}
       />,
       { setSubmitError, setIsRejectedByUser },
@@ -195,7 +195,7 @@ describe('SignForm', () => {
 
   it('closes the flow after signing when no execution follows', async () => {
     const signedTxId = 'multisig_0x1_0x2'
-    const continueToExecute = jest.fn()
+    const continueToExecute = vi.fn()
 
     const { getByText } = render(
       <SignForm
@@ -203,7 +203,7 @@ describe('SignForm', () => {
         safeTx={safeTransaction}
         txActions={{
           ...defaultProps.txActions,
-          signTx: jest.fn().mockResolvedValue({ txId: signedTxId, isNestedSigning: false }),
+          signTx: vi.fn().mockResolvedValue({ txId: signedTxId, isNestedSigning: false }),
         }}
       />,
       { willSignBeforeExecute: false, continueToExecute },
@@ -219,7 +219,7 @@ describe('SignForm', () => {
 
   it('continues to the execute step instead of closing when the Safe requires signing before executing', async () => {
     const signedTxId = 'multisig_0x1_0x2'
-    const continueToExecute = jest.fn()
+    const continueToExecute = vi.fn()
 
     const { getByText } = render(
       <SignForm
@@ -227,7 +227,7 @@ describe('SignForm', () => {
         safeTx={safeTransaction}
         txActions={{
           ...defaultProps.txActions,
-          signTx: jest.fn().mockResolvedValue({ txId: signedTxId, isNestedSigning: false }),
+          signTx: vi.fn().mockResolvedValue({ txId: signedTxId, isNestedSigning: false }),
         }}
       />,
       { willSignBeforeExecute: true, continueToExecute },
@@ -251,7 +251,7 @@ describe('SignForm', () => {
           safeTx={safeTransaction}
           txActions={{
             ...defaultProps.txActions,
-            signTx: jest.fn().mockResolvedValue({ txId: signedTxId, isNestedSigning: true }),
+            signTx: vi.fn().mockResolvedValue({ txId: signedTxId, isNestedSigning: true }),
           }}
         />,
         { willSignBeforeExecute: false },

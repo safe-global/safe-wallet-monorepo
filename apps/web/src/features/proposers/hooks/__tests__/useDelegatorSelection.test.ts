@@ -101,20 +101,18 @@ describe('useDelegatorSelection hook', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(useWalletModule, 'default').mockReturnValue({
+    vi.clearAllMocks()
+    vi.spyOn(useWalletModule, 'default').mockReturnValue({
       address: walletAddress,
       label: 'MetaMask',
       chainId: '1',
     } as ConnectedWallet)
-    jest
-      .spyOn(useSafeInfoModule, 'default')
-      .mockReturnValue(mockSafeInfo as ReturnType<typeof useSafeInfoModule.default>)
+    vi.spyOn(useSafeInfoModule, 'default').mockReturnValue(mockSafeInfo as ReturnType<typeof useSafeInfoModule.default>)
   })
 
   it('should return isParentLoading=false when no nested Safe', () => {
-    jest.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue(null)
-    jest.spyOn(useParentSafeThresholdModule, 'useParentSafeThreshold').mockReturnValue({
+    vi.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue(null)
+    vi.spyOn(useParentSafeThresholdModule, 'useParentSafeThreshold').mockReturnValue({
       threshold: undefined,
       owners: undefined,
       parentSafeAddress: undefined,
@@ -129,12 +127,12 @@ describe('useDelegatorSelection hook', () => {
 
   it('should return isParentLoading=true while parent Safe threshold is loading', () => {
     // Wallet is NOT a direct owner, so nestedSafeAddress becomes the default delegator
-    jest.spyOn(useSafeInfoModule, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfoModule, 'default').mockReturnValue({
       ...mockSafeInfo,
       safe: { ...mockSafeInfo.safe, owners: [{ value: ownerAddress }] },
     } as ReturnType<typeof useSafeInfoModule.default>)
-    jest.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([nestedSafeAddress])
-    jest.spyOn(useParentSafeThresholdModule, 'useParentSafeThreshold').mockReturnValue({
+    vi.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([nestedSafeAddress])
+    vi.spyOn(useParentSafeThresholdModule, 'useParentSafeThreshold').mockReturnValue({
       threshold: undefined,
       owners: undefined,
       parentSafeAddress: undefined,
@@ -151,12 +149,12 @@ describe('useDelegatorSelection hook', () => {
 
   it('should return isMultiSigRequired=true once threshold loads and is > 1', () => {
     // Wallet is NOT a direct owner, so nestedSafeAddress becomes the default delegator
-    jest.spyOn(useSafeInfoModule, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfoModule, 'default').mockReturnValue({
       ...mockSafeInfo,
       safe: { ...mockSafeInfo.safe, owners: [{ value: ownerAddress }] },
     } as ReturnType<typeof useSafeInfoModule.default>)
-    jest.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([nestedSafeAddress])
-    jest.spyOn(useParentSafeThresholdModule, 'useParentSafeThreshold').mockReturnValue({
+    vi.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([nestedSafeAddress])
+    vi.spyOn(useParentSafeThresholdModule, 'useParentSafeThreshold').mockReturnValue({
       threshold: 2,
       owners: [
         { value: ownerAddress, name: null, logoUri: null },
@@ -175,12 +173,12 @@ describe('useDelegatorSelection hook', () => {
 
   it('should return isMultiSigRequired=false for single-sig nested Safe', () => {
     // Wallet is NOT a direct owner, so nestedSafeAddress becomes the default delegator
-    jest.spyOn(useSafeInfoModule, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfoModule, 'default').mockReturnValue({
       ...mockSafeInfo,
       safe: { ...mockSafeInfo.safe, owners: [{ value: ownerAddress }] },
     } as ReturnType<typeof useSafeInfoModule.default>)
-    jest.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([nestedSafeAddress])
-    jest.spyOn(useParentSafeThresholdModule, 'useParentSafeThreshold').mockReturnValue({
+    vi.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([nestedSafeAddress])
+    vi.spyOn(useParentSafeThresholdModule, 'useParentSafeThreshold').mockReturnValue({
       threshold: 1,
       owners: [{ value: walletAddress, name: null, logoUri: null }],
       parentSafeAddress: nestedSafeAddress,

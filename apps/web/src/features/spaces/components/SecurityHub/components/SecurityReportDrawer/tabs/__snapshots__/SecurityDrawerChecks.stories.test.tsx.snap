@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./SecurityDrawerChecks.stories AllPassing 1`] = `
+exports[`./SecurityDrawerChecks.stories > AllPassing 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -27,7 +27,7 @@ exports[`./SecurityDrawerChecks.stories AllPassing 1`] = `
 </div>
 `;
 
-exports[`./SecurityDrawerChecks.stories Loading 1`] = `
+exports[`./SecurityDrawerChecks.stories > Loading 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -54,7 +54,7 @@ exports[`./SecurityDrawerChecks.stories Loading 1`] = `
 </div>
 `;
 
-exports[`./SecurityDrawerChecks.stories UpdateAvailable 1`] = `
+exports[`./SecurityDrawerChecks.stories > UpdateAvailable 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -81,7 +81,7 @@ exports[`./SecurityDrawerChecks.stories UpdateAvailable 1`] = `
 </div>
 `;
 
-exports[`./SecurityDrawerChecks.stories WithIssues 1`] = `
+exports[`./SecurityDrawerChecks.stories > WithIssues 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

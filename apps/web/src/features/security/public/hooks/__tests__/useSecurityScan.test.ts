@@ -29,7 +29,7 @@ const ID_B: ScannerId = 'modules'
 
 const mockScanners = [makeScanner(ID_A), makeScanner(ID_B)]
 
-jest.mock('../../../data/scanners/registry', () => ({
+vi.mock('../../../data/scanners/registry', () => ({
   get SCANNERS() {
     return mockScanners
   },
@@ -164,7 +164,7 @@ describe('useSecurityScan', () => {
       unmount()
 
       // Second: new hook instance should use cached results without scanning
-      const scanSpy = jest.fn().mockResolvedValue(makeScanner(ID_A).scan(ctx))
+      const scanSpy = vi.fn().mockResolvedValue(makeScanner(ID_A).scan(ctx))
       mockScanners.length = 0
       mockScanners.push({ id: ID_A, scan: scanSpy })
 

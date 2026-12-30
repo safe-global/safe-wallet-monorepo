@@ -12,11 +12,10 @@ import { getStoreInstance } from '@/store'
 import { setCurrency, setTokenList, TOKEN_LISTS } from '@/store/settingsSlice'
 import useClearPortfolioOnTx, { SETTLE_REFETCH_DELAY_MS, SETTLE_WINDOW_MAX_MS } from '../useClearPortfolioOnTx'
 
-jest.mock('@/hooks/useCurrency')
+vi.mock('@/hooks/useCurrency')
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(),
 }))
 
 const SUMMARIES_CHAIN = '1'
@@ -48,8 +47,8 @@ const settle = () => advanceClock(50)
 
 describe('useClearPortfolioOnTx', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
-    jest.mocked(useChains).mockReturnValue({
+    vi.useFakeTimers({ shouldAdvanceTime: false, toNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
+    vi.mocked(useChains).mockReturnValue({
       configs: [
         chainBuilder()
           .with({

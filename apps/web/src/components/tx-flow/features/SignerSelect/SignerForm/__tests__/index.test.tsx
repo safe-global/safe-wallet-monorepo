@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { useNestedSafeOwners } from '@/hooks/useNestedSafeOwners'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { render, waitFor } from '@/tests/test-utils'
@@ -17,12 +18,11 @@ import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { useIsNestedSafeOwner } from '@/hooks/useIsNestedSafeOwner'
 import { useIsWalletProposer } from '@/hooks/useProposers'
 
-jest.mock('@/hooks/useNestedSafeOwners')
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/useIsNestedSafeOwner')
-jest.mock('@/hooks/useProposers')
-jest.mock('../../ParentSafeNonce', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useNestedSafeOwners')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useIsNestedSafeOwner')
+vi.mock('@/hooks/useProposers')
+vi.mock('../../ParentSafeNonce', () => ({
   default: ({ parentSafeAddress }: { parentSafeAddress: string }) => (
     <div>Parent Safe nonce of {parentSafeAddress}</div>
   ),
@@ -60,8 +60,8 @@ const TestWalletContextProvider = ({
               connectedWallet,
               setSignerAddress,
               getParentSafeNonce: () => undefined,
-              setParentSafeNonce: jest.fn(),
-              clearParentSafeNonce: jest.fn(),
+              setParentSafeNonce: vi.fn(),
+              clearParentSafeNonce: vi.fn(),
               signer: {
                 address: signerAddress || connectedWallet.address,
                 chainId: '1',
@@ -79,10 +79,10 @@ const TestWalletContextProvider = ({
 }
 
 describe('SignerForm', () => {
-  const mockUseSafeInfo = useSafeInfo as jest.MockedFunction<typeof useSafeInfo>
-  const mockUseNestedSafeOwners = useNestedSafeOwners as jest.MockedFunction<typeof useNestedSafeOwners>
-  const mockUseIsNestedSafeOwner = useIsNestedSafeOwner as jest.MockedFunction<typeof useIsNestedSafeOwner>
-  const mockUseIsWalletProposer = useIsWalletProposer as jest.MockedFunction<typeof useIsWalletProposer>
+  const mockUseSafeInfo = useSafeInfo as MockedFunction<typeof useSafeInfo>
+  const mockUseNestedSafeOwners = useNestedSafeOwners as MockedFunction<typeof useNestedSafeOwners>
+  const mockUseIsNestedSafeOwner = useIsNestedSafeOwner as MockedFunction<typeof useIsNestedSafeOwner>
+  const mockUseIsWalletProposer = useIsWalletProposer as MockedFunction<typeof useIsWalletProposer>
 
   const safeAddress = faker.finance.ethereumAddress()
   // 2/3 Safe
@@ -101,7 +101,7 @@ describe('SignerForm', () => {
   const mockOwners = mockSafeInfo.safe.owners
 
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
 
     mockUseSafeInfo.mockReturnValue(mockSafeInfo)
     mockUseIsNestedSafeOwner.mockReturnValue(true)

@@ -4,20 +4,20 @@ import { trackEvent } from '@/services/analytics'
 import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
 import { ProChecksRow } from '../ProChecksRow'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
-const mockTrackPlanSelectionStarted = jest.fn()
-jest.mock('@/features/spaces/public/services/planSelection', () => ({
-  ...jest.requireActual('@/features/spaces/public/services/planSelection'),
+const mockTrackPlanSelectionStarted = vi.fn()
+vi.mock('@/features/spaces/public/services/planSelection', async () => ({
+  ...(await vi.importActual('@/features/spaces/public/services/planSelection')),
   trackPlanSelectionStarted: (props: unknown) => mockTrackPlanSelectionStarted(props),
 }))
 
 describe('ProChecksRow', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('tracks the upgrade prompt and its click only without Pro', async () => {

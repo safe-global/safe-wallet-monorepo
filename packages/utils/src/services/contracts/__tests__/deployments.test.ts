@@ -138,7 +138,7 @@ describe('deployments utils', () => {
         },
         { [chainId]: [eip155Addr] },
       )
-      const warnSpy = jest.spyOn(console, 'warn').mockImplementation()
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
       expect(getChainAgnosticAddress(deployment, chainId, 'canonical')).toBe(canonical)
       expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('does not register the canonical address'))
       warnSpy.mockRestore()
@@ -161,28 +161,28 @@ describe('deployments utils', () => {
 
     it('returns true when contract address matches canonical deployment', () => {
       const canonical = contractAddress
-      const getDeployments = jest.fn(() =>
+      const getDeployments = vi.fn(() =>
         makeDeployment({ canonical: { address: canonical, codeHash: '0xhash' } }, { [chainId]: [canonical] }),
       )
       expect(hasMatchingDeployment(getDeployments, contractAddress, chainId, ['1.4.1'])).toBe(true)
     })
 
     it('returns true when contract address matches network address', () => {
-      const getDeployments = jest.fn(() =>
+      const getDeployments = vi.fn(() =>
         makeDeployment({ canonical: { address: otherAddress, codeHash: '0xhash' } }, { [chainId]: [contractAddress] }),
       )
       expect(hasMatchingDeployment(getDeployments, contractAddress, chainId, ['1.4.1'])).toBe(true)
     })
 
     it('returns false when contract address does not match', () => {
-      const getDeployments = jest.fn(() =>
+      const getDeployments = vi.fn(() =>
         makeDeployment({ canonical: { address: otherAddress, codeHash: '0xhash' } }, { [chainId]: [otherAddress] }),
       )
       expect(hasMatchingDeployment(getDeployments, contractAddress, chainId, ['1.4.1'])).toBe(false)
     })
 
     it('checks multiple versions', () => {
-      const getDeployments = jest.fn((filter?: DeploymentFilter) => {
+      const getDeployments = vi.fn((filter?: DeploymentFilter) => {
         if (filter?.version === '1.3.0') {
           return makeDeployment(
             { canonical: { address: contractAddress, codeHash: '0xhash' } },
@@ -198,7 +198,7 @@ describe('deployments utils', () => {
 
   describe('getDeploymentAddresses', () => {
     it('lists every network address of each version, skipping versions without a deployment', () => {
-      const getDeployments = jest.fn((filter?: DeploymentFilter) => {
+      const getDeployments = vi.fn((filter?: DeploymentFilter) => {
         if (filter?.version === '1.3.0') {
           return makeDeployment({ canonical: { address: '0x1', codeHash: '0xhash' } }, { [chainId]: ['0x1', '0x2'] })
         }
@@ -216,7 +216,7 @@ describe('deployments utils', () => {
     })
 
     it('is empty when no version is deployed on the network', () => {
-      const getDeployments = jest.fn(() =>
+      const getDeployments = vi.fn(() =>
         makeDeployment({ canonical: { address: '0x1', codeHash: '0xhash' } }, { other: ['0x1'] }),
       )
 
@@ -458,14 +458,14 @@ describe('deployments utils', () => {
     })
 
     it('logs warning when singleton cannot be resolved', () => {
-      const warnSpy = jest.spyOn(console, 'warn').mockImplementation()
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
       resolveChainAgnosticContractAddresses(UNREGISTERED_CHAIN_ID, '0.0.1', true, 'canonical')
       expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('No singleton address'))
       warnSpy.mockRestore()
     })
 
     it('returns partial result with warning when auxiliary contracts are missing', () => {
-      const warnSpy = jest.spyOn(console, 'warn').mockImplementation()
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
       // 1.3.0 has canonical deployments — should resolve singleton even if some aux are missing
       const result = resolveChainAgnosticContractAddresses(UNREGISTERED_CHAIN_ID, '1.3.0', true, 'canonical')
 

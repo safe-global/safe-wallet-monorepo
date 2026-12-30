@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import type { ReactElement } from 'react'
 import type { Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { executionInfoBuilder, safeTxSummaryBuilder } from '@/tests/builders/safeTx'
@@ -9,40 +10,36 @@ import type { DrawerAction } from '../utils/actions'
 import { trackEvent } from '@/services/analytics'
 import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 
-const mockSetTxFlow = jest.fn()
+const mockSetTxFlow = vi.fn()
 
-jest.mock('@/services/analytics', () =>
+vi.mock('@/services/analytics', async () =>
   (
-    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+    (await vi.importActual('@safe-global/test/mocks/analytics')) as { createAnalyticsMock: () => object }
   ).createAnalyticsMock(),
 )
-const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
+const mockTrackEvent = trackEvent as MockedFunction<typeof trackEvent>
 
-jest.mock('@/components/tx-flow/safe-scope/useSetScopedTxFlow', () => ({
-  __esModule: true,
+vi.mock('@/components/tx-flow/safe-scope/useSetScopedTxFlow', () => ({
   default: () => mockSetTxFlow,
 }))
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWallet', () => ({
   default: ({ children }: { children: (ok: boolean) => ReactElement }) => children(true),
 }))
-jest.mock('@/components/tx-flow/flows/ConfirmTxFlow', () => ({
+vi.mock('@/components/tx-flow/flows/ConfirmTxFlow', () => ({
   ConfirmTxFlow: ({ txSummary }: { txSummary: Transaction }) => <div>confirm flow {txSummary.id}</div>,
 }))
-jest.mock('@/hooks/coreSDK/safeCoreSDK', () => ({ useSafeSDK: () => ({}) }))
-jest.mock('@/hooks/useNestedSafeOwners', () => ({ useNestedSafeOwners: () => [] }))
-jest.mock('@/hooks/useIsSafeOwner', () => ({ __esModule: true, default: () => true }))
+vi.mock('@/hooks/coreSDK/safeCoreSDK', () => ({ useSafeSDK: () => ({}) }))
+vi.mock('@/hooks/useNestedSafeOwners', () => ({ useNestedSafeOwners: () => [] }))
+vi.mock('@/hooks/useIsSafeOwner', () => ({ default: () => true }))
 const SIGNER = '0x1F9090aaE28b8a3dCeaDf281B0F12828e676c326'
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
+vi.mock('@/hooks/wallets/useWallet', () => ({
   default: () => ({ address: SIGNER }),
   useSigner: () => undefined,
 }))
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useSafeInfo', () => ({
   default: () => ({ safe: { nonce: 4 }, safeLoaded: true }),
 }))
-jest.mock('../../PendingRowAction', () => ({
+vi.mock('../../PendingRowAction', () => ({
   PendingRowAction: () => <span>Pending chip</span>,
   NonceTakenAction: ({ nonce }: { nonce: number }) => <button disabled>Taken at #{nonce}</button>,
 }))
@@ -71,7 +68,7 @@ const entry = (txStatus: Transaction['txStatus']): QueueTxEntry =>
   }) as QueueTxEntry
 
 const renderAction = (action: DrawerAction, txStatus: Transaction['txStatus'] = 'AWAITING_CONFIRMATIONS') => {
-  const onGoTo = jest.fn()
+  const onGoTo = vi.fn()
   const queued = entry(txStatus)
   const pendingTx = { status: PendingStatus.PROCESSING } as PendingTx
   const result = renderWithUserEvent(

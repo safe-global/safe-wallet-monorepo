@@ -49,11 +49,11 @@ const createMockSafeState = (): Partial<RootState> => ({
 
 describe('ReviewTransaction', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should display a loading component', () => {
-    const { container } = render(<ReviewTransaction onSubmit={jest.fn()} />, {
+    const { container } = render(<ReviewTransaction onSubmit={vi.fn()} />, {
       initialReduxState: createMockSafeState(),
     })
 
@@ -71,7 +71,7 @@ describe('ReviewTransaction', () => {
       <SlotProvider>
         <SafeTxContext.Provider value={{ safeTx: createSafeTx() } as SafeTxContextParams}>
           <SafeShieldProvider>
-            <ReviewTransaction onSubmit={jest.fn()} />
+            <ReviewTransaction onSubmit={vi.fn()} />
           </SafeShieldProvider>
         </SafeTxContext.Provider>
       </SlotProvider>,
@@ -101,7 +101,7 @@ describe('ReviewTransaction', () => {
           }
         >
           <SafeShieldProvider>
-            <ReviewTransaction onSubmit={jest.fn()} />
+            <ReviewTransaction onSubmit={vi.fn()} />
           </SafeShieldProvider>
         </SafeTxContext.Provider>
       </SlotProvider>,

@@ -7,7 +7,7 @@ import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
 
 const extendedSafeInfo = extendedSafeInfoBuilder().build()
 
-jest.spyOn(useSafeInfo, 'default').mockImplementation(() => ({
+vi.spyOn(useSafeInfo, 'default').mockImplementation(() => ({
   safeAddress: 'eth:0xA77DE01e157f9f57C7c4A326eeE9C4874D0598b6',
   safe: {
     ...extendedSafeInfo,

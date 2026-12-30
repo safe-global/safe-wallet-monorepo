@@ -4,7 +4,7 @@ import { act, renderHook } from '@/tests/test-utils'
 import { WORKSPACE_TOUR_SEEN_KEY, useWorkspaceTourVisit } from '../useWorkspaceTourVisit'
 
 const renderVisit = ({ spaceId, canShowTour = true }: { spaceId: string; canShowTour?: boolean }) => {
-  const onFirstVisit = jest.fn()
+  const onFirstVisit = vi.fn()
   const { result } = renderHook(() => useWorkspaceTourVisit(canShowTour, onFirstVisit), {
     routerProps: { query: { spaceId } },
   })

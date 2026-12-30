@@ -49,10 +49,10 @@ describe('delay-modifier', () => {
           const proxyAddress = faker.finance.ethereumAddress()
           const bytecode = faker.string.hexadecimal()
           const provider = {
-            getCode: jest.fn().mockResolvedValueOnce(genericProxyBytecode).mockResolvedValue(bytecode),
+            getCode: vi.fn().mockResolvedValueOnce(genericProxyBytecode).mockResolvedValue(bytecode),
           } as unknown as JsonRpcProvider
 
-          jest.spyOn(proxies, 'getGenericProxyMasterCopy').mockReturnValue(moduleAddress)
+          vi.spyOn(proxies, 'getGenericProxyMasterCopy').mockReturnValue(moduleAddress)
 
           const type = await _getZodiacContract(chainId, proxyAddress, provider)
           expect(type).toBe(KnownContracts.DELAY)
@@ -65,10 +65,10 @@ describe('delay-modifier', () => {
         const moduleAddress = faker.finance.ethereumAddress()
         const bytecode = faker.string.hexadecimal()
         const provider = {
-          getCode: jest.fn().mockResolvedValueOnce(genericProxyBytecode).mockResolvedValue(bytecode),
+          getCode: vi.fn().mockResolvedValueOnce(genericProxyBytecode).mockResolvedValue(bytecode),
         } as unknown as JsonRpcProvider
 
-        jest.spyOn(proxies, 'getGenericProxyMasterCopy').mockReturnValue(moduleAddress)
+        vi.spyOn(proxies, 'getGenericProxyMasterCopy').mockReturnValue(moduleAddress)
 
         const type = await _getZodiacContract(chainId, proxyAddress, provider)
         expect(type).toBe(undefined)
@@ -85,10 +85,10 @@ describe('delay-modifier', () => {
           const proxyAddress = faker.finance.ethereumAddress()
           const bytecode = faker.string.hexadecimal()
           const provider = {
-            getCode: jest.fn().mockResolvedValueOnce(gnosisGenericProxyBytecode).mockResolvedValue(bytecode),
+            getCode: vi.fn().mockResolvedValueOnce(gnosisGenericProxyBytecode).mockResolvedValue(bytecode),
           } as unknown as JsonRpcProvider
 
-          jest.spyOn(proxies, 'getGnosisProxyMasterCopy').mockResolvedValue(moduleAddress)
+          vi.spyOn(proxies, 'getGnosisProxyMasterCopy').mockResolvedValue(moduleAddress)
 
           const type = await _getZodiacContract(chainId, proxyAddress, provider)
           expect(type).toBe(KnownContracts.DELAY)
@@ -101,10 +101,10 @@ describe('delay-modifier', () => {
         const moduleAddress = faker.finance.ethereumAddress()
         const bytecode = faker.string.hexadecimal()
         const provider = {
-          getCode: jest.fn().mockResolvedValueOnce(gnosisGenericProxyBytecode).mockResolvedValue(bytecode),
+          getCode: vi.fn().mockResolvedValueOnce(gnosisGenericProxyBytecode).mockResolvedValue(bytecode),
         } as unknown as JsonRpcProvider
 
-        jest.spyOn(proxies, 'getGnosisProxyMasterCopy').mockResolvedValue(moduleAddress)
+        vi.spyOn(proxies, 'getGnosisProxyMasterCopy').mockResolvedValue(moduleAddress)
 
         const type = await _getZodiacContract(chainId, proxyAddress, provider)
         expect(type).toBe(undefined)

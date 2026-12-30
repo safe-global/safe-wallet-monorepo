@@ -5,8 +5,8 @@ import { TxFlowContext, type TxFlowContextType } from '@/components/tx-flow/TxFl
 import type { PolicyConfigurationRequest } from '@/features/policy-guard/public/types'
 import { useContinueWithRequests } from '../useContinueWithRequests'
 
-const onNext = jest.fn()
-const setIsSubmitDisabled = jest.fn()
+const onNext = vi.fn()
+const setIsSubmitDisabled = vi.fn()
 const data = { rules: [] }
 
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -21,7 +21,7 @@ const request = (): PolicyConfigurationRequest => ({
 })
 
 describe('useContinueWithRequests', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('continues with the flow data and the requests', () => {
     const requests = [request()]

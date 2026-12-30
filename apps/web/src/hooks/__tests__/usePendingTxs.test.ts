@@ -225,7 +225,7 @@ describe('filterUntrustedQueue', () => {
 
 describe('usePendingTxsQueue', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     localStorage.clear()
 
     // Setup MSW handler for transaction queue endpoint
@@ -238,7 +238,7 @@ describe('usePendingTxsQueue', () => {
       ),
     )
 
-    jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+    vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
       safe: {
         ...extendedSafeInfoBuilder().build(),
         nonce: 100,
@@ -360,7 +360,7 @@ describe('usePendingTxsQueue', () => {
       ),
     )
 
-    jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+    vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
       safe: {
         ...extendedSafeInfoBuilder().build(),
         nonce: 100,
@@ -414,10 +414,10 @@ describe('useHasPendingTxs', () => {
   })
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     localStorage.clear()
 
-    jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+    vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
       safe: { ...extendedSafeInfoBuilder().build(), chainId, nonce: safeNonce },
       safeAddress,
       safeError: undefined,

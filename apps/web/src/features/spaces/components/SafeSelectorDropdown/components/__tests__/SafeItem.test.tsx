@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import SafeItem from '../SafeItem'
 import type {
@@ -5,44 +6,44 @@ import type {
   SafeItemDataChain,
 } from '@safe-global/views/features/spaces/components/SafeSelectorDropdown/types'
 
-jest.mock('@/hooks/useSafeDisplayName', () => ({
+vi.mock('@/hooks/useSafeDisplayName', () => ({
   useSafeDisplayName: () => 'Test Safe',
 }))
 
 // The explorer-link lookup goes through RTK Query; the row explorer action is covered in SafeInfoDisplay tests.
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useChain: () => undefined,
 }))
 
-const mockWriteScope: jest.Mock = jest.fn(() => ({ scope: 'local', canRename: true }))
-jest.mock('../../../../public/hooks/useAddressBookWriteScope', () => ({
+const mockWriteScope: Mock = vi.fn(() => ({ scope: 'local', canRename: true }))
+vi.mock('../../../../public/hooks/useAddressBookWriteScope', () => ({
   useAddressBookWriteScope: (...args: unknown[]) => mockWriteScope(...args),
 }))
 
-jest.mock('@/components/common/AccountRow/SafeInfoDisplay', () => {
+vi.mock('@/components/common/AccountRow/SafeInfoDisplay', () => {
   const Mock = ({ onRename }: { onRename?: () => void }) => (
     <div data-testid="safe-info-display">{onRename && <button data-testid="rename-btn" onClick={onRename} />}</div>
   )
   Mock.displayName = 'SafeInfoDisplay'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
 
-jest.mock('@safe-global/views/features/spaces/components/SafeSelectorDropdown/components/BalanceDisplay', () => {
+vi.mock('@safe-global/views/features/spaces/components/SafeSelectorDropdown/components/BalanceDisplay', () => {
   const Mock = () => <div data-testid="balance-display" />
   Mock.displayName = 'BalanceDisplay'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
 
-jest.mock('../ChainLogo', () => {
+vi.mock('../ChainLogo', () => {
   const Mock = ({ chainId }: { chainId: string }) => <div data-testid={`chain-logo-${chainId}`} />
   Mock.displayName = 'ChainLogo'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
 
-jest.mock('@/components/common/FiatValue', () => {
+vi.mock('@/components/common/FiatValue', () => {
   const Mock = () => <span />
   Mock.displayName = 'FiatValue'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
 
 const makeChain = (overrides: Partial<SafeItemDataChain> = {}): SafeItemDataChain => ({
@@ -64,17 +65,19 @@ const createItem = (chain: SafeItemDataChain): SafeItemData => ({
 })
 
 describe('SafeItem rename gate', () => {
-  beforeEach(() => mockWriteScope.mockReturnValue({ scope: 'local', canRename: true }))
+  beforeEach(() => {
+    mockWriteScope.mockReturnValue({ scope: 'local', canRename: true })
+  })
 
   it('offers rename when the viewer may rename this Safe', () => {
-    render(<SafeItem {...createItem(makeChain())} onRename={jest.fn()} />)
+    render(<SafeItem {...createItem(makeChain())} onRename={vi.fn()} />)
 
     expect(screen.getByTestId('rename-btn')).toBeInTheDocument()
   })
 
   it('withholds rename from a member looking at a workspace Safe', () => {
     mockWriteScope.mockReturnValue({ scope: 'local', canRename: false })
-    render(<SafeItem {...createItem(makeChain())} onRename={jest.fn()} />)
+    render(<SafeItem {...createItem(makeChain())} onRename={vi.fn()} />)
 
     expect(screen.queryByTestId('rename-btn')).not.toBeInTheDocument()
   })

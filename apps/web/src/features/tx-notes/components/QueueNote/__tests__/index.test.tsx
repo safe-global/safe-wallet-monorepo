@@ -12,7 +12,10 @@ import {
 } from '@/services/analytics/mixpanel-events'
 import QueueNote from '..'
 
-jest.mock('@/services/analytics', () => ({ ...jest.requireActual('@/services/analytics'), trackEvent: jest.fn() }))
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
+}))
 
 const SPACE_ID = faker.string.uuid()
 
@@ -21,7 +24,7 @@ const renderNote = (note: WorkspaceNoteDto | null, props: { href?: string; showT
 
 describe('QueueNote', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('renders nothing for a transaction without a note', () => {

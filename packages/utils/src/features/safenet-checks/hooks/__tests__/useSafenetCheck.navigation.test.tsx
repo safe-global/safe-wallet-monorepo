@@ -12,16 +12,16 @@ import { getSafenetReader, type CheckReadResult, type SafenetReader } from '../.
 import { CheckStatus } from '../../types'
 import { useSafenetCheck } from '../useSafenetCheck'
 
-jest.mock('../../services/safenetReader', () => ({
-  ...jest.requireActual('../../services/safenetReader'),
-  getSafenetReader: jest.fn(),
+vi.mock('../../services/safenetReader', async () => ({
+  ...(await vi.importActual('../../services/safenetReader')),
+  getSafenetReader: vi.fn(),
 }))
 
 const HASH_A = ('0x' + 'aa'.repeat(32)) as `0x${string}`
 const HASH_B = ('0x' + 'bb'.repeat(32)) as `0x${string}`
 const TARGET = { chainId: '100', safeAddress: '0x0000000000000000000000000000000000000abc' }
 
-const fakeReader = { fetchCheckState: jest.fn(), verifyAttestation: jest.fn(), blockTimeMs: jest.fn() }
+const fakeReader = { fetchCheckState: vi.fn(), verifyAttestation: vi.fn(), blockTimeMs: vi.fn() }
 
 const read = (over: Partial<CheckReadResult>): CheckReadResult => ({
   safeTxHash: HASH_A,
@@ -65,7 +65,7 @@ const MALICIOUS_READ = read({ events: [oracleResultEvent({ approved: false })] }
 beforeEach(() => {
   fakeReader.fetchCheckState.mockReset()
   fakeReader.blockTimeMs.mockResolvedValue(null)
-  jest.mocked(getSafenetReader).mockReturnValue(fakeReader as unknown as SafenetReader)
+  vi.mocked(getSafenetReader).mockReturnValue(fakeReader as unknown as SafenetReader)
   forgetAim({ safeTxHash: HASH_A, ...TARGET })
   forgetAim({ safeTxHash: HASH_B, ...TARGET })
 })

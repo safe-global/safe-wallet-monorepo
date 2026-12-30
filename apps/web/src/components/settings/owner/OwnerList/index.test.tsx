@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { render, screen } from '@/tests/test-utils'
 import { mockChainId, mockSafeInfo } from '@/tests/mocks/hooks'
 import { mockRole } from '@/tests/mocks/roles'
@@ -7,24 +8,22 @@ import useGetSpaceAddressBook from '@/features/spaces/public/hooks/useGetSpaceAd
 import { SETTINGS_EVENTS } from '@/services/analytics/events/settings'
 import { OwnerList } from '.'
 
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/hooks/useIsSafeOwner')
-jest.mock('@/hooks/useIsWrongChain')
-jest.mock('@/hooks/useProposers')
-jest.mock('@/hooks/useIsNestedSafeOwner')
-jest.mock('@/hooks/coreSDK/safeCoreSDK')
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/useChainId')
-jest.mock('@/features/spaces/public/hooks/useGetSpaceAddressBook', () => ({
-  ...jest.requireActual('@/features/spaces/public/hooks/useGetSpaceAddressBook'),
-  __esModule: true,
-  default: jest.fn(() => []),
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/useIsSafeOwner')
+vi.mock('@/hooks/useIsWrongChain')
+vi.mock('@/hooks/useProposers')
+vi.mock('@/hooks/useIsNestedSafeOwner')
+vi.mock('@/hooks/coreSDK/safeCoreSDK')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useChainId')
+vi.mock('@/features/spaces/public/hooks/useGetSpaceAddressBook', async () => ({
+  ...(await vi.importActual('@/features/spaces/public/hooks/useGetSpaceAddressBook')),
+  default: vi.fn(() => []),
 }))
 
-jest.mock('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary', () => ({
-  ...jest.requireActual('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary'),
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary', async () => ({
+  ...(await vi.importActual('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary')),
+  default: vi.fn(),
 }))
 
 const { REPLACE_OWNER, REMOVE_OWNER } = SETTINGS_EVENTS.SETUP
@@ -54,8 +53,8 @@ const mockSafeWithOwners = (ownerCount: number) => {
 
 describe('OwnerList', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(useGetSpaceAddressBook as jest.Mock).mockReturnValue([])
+    vi.clearAllMocks()
+    ;(useGetSpaceAddressBook as Mock).mockReturnValue([])
     mockSafeWithOwners(2)
   })
 
@@ -114,7 +113,7 @@ describe('OwnerList', () => {
     const workspaceContact = spaceAddressBookItemBuilder()
       .with({ address: named.value, chainIds: [safe.chainId] })
       .build()
-    ;(useGetSpaceAddressBook as jest.Mock).mockReturnValue([workspaceContact])
+    ;(useGetSpaceAddressBook as Mock).mockReturnValue([workspaceContact])
 
     await renderOwnerList()
 

@@ -1,7 +1,7 @@
 import { isSafeAffectedByZodiacVulnerability } from '../vulnerableModules'
 
-const mockLogError = jest.fn()
-jest.mock('@/services/exceptions', () => ({
+const mockLogError = vi.fn()
+vi.mock('@/services/exceptions', () => ({
   Errors: { _621: '621: Error checking modules for known vulnerabilities' },
   logError: (...args: unknown[]) => mockLogError(...args),
 }))
@@ -10,7 +10,7 @@ const CHAIN = '1'
 const SAFE = '0x1F334f5947ca5170C3E31c044E718369B62E5CB5'
 
 const mockFetch = (response: unknown, ok = true) => {
-  global.fetch = jest.fn().mockResolvedValue({
+  global.fetch = vi.fn().mockResolvedValue({
     ok,
     status: ok ? 200 : 500,
     json: async () => response,
@@ -71,7 +71,7 @@ describe('isSafeAffectedByZodiacVulnerability', () => {
   })
 
   it('returns false and logs when the request throws', async () => {
-    global.fetch = jest.fn().mockRejectedValue(new Error('network down')) as unknown as typeof fetch
+    global.fetch = vi.fn().mockRejectedValue(new Error('network down')) as unknown as typeof fetch
     expect(await isSafeAffectedByZodiacVulnerability(CHAIN, SAFE)).toBe(false)
     expect(mockLogError).toHaveBeenCalledTimes(1)
   })

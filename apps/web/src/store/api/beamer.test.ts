@@ -4,7 +4,7 @@ import { parseBeamerUpdates, useGetBeamerUpdatesQuery } from './beamer'
 
 describe('useGetBeamerUpdatesQuery', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('should, when given a last-seen date, send it with the product and host and return the unread count', async () => {
@@ -22,7 +22,7 @@ describe('useGetBeamerUpdatesQuery', () => {
   })
 
   it('should, when asking Beamer, send the current time so that no cached answer is used', async () => {
-    jest.spyOn(Date, 'now').mockReturnValue(1793640000000)
+    vi.spyOn(Date, 'now').mockReturnValue(1793640000000)
     const requests = recordBeamerRequests(() => ({ number: 0 }))
 
     const { result } = renderHook(() => useGetBeamerUpdatesQuery({ productId: 'product-id' }))

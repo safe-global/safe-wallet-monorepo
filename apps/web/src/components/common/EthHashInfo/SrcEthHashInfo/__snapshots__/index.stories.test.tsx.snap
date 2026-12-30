@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./index.stories Default 1`] = `
+exports[`./index.stories > Default 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -49,7 +49,7 @@ exports[`./index.stories Default 1`] = `
 </div>
 `;
 
-exports[`./index.stories WithAvatar 1`] = `
+exports[`./index.stories > WithAvatar 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -94,7 +94,7 @@ exports[`./index.stories WithAvatar 1`] = `
                 aria-label="Copy to clipboard"
                 class="inline-flex cursor-pointer"
                 data-slot="tooltip-trigger"
-                id="base-ui-_r_3_"
+                id="base-ui-_r_5_"
               >
                 <span>
                   0xd9Db...9552
@@ -109,7 +109,7 @@ exports[`./index.stories WithAvatar 1`] = `
 </div>
 `;
 
-exports[`./index.stories WithName 1`] = `
+exports[`./index.stories > WithName 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -153,7 +153,7 @@ exports[`./index.stories WithName 1`] = `
                 aria-label="Copy to clipboard"
                 class="inline-flex cursor-pointer"
                 data-slot="tooltip-trigger"
-                id="base-ui-_r_5_"
+                id="base-ui-_r_3_"
               >
                 <span>
                   0xd9Db...9552
@@ -168,7 +168,7 @@ exports[`./index.stories WithName 1`] = `
 </div>
 `;
 
-exports[`./index.stories WithOnlyName 1`] = `
+exports[`./index.stories > WithOnlyName 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

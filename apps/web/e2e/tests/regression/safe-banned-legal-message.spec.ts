@@ -3,7 +3,7 @@
  *
  * CGW rejects a banned Safe with `451 { code, message }`. The screen must tell a ban apart
  * from a transient error, but the gateway's `message` (for example a provider's region block)
- * is not written for users, so the app shows its own copy. The jest tests cover the message
+ * is not written for users, so the app shows its own copy. The Vitest tests cover the message
  * extraction and the component→hook wiring; this spec covers the one seam they can't:
  * a real 451 travelling from the network, through RTK Query, onto the rendered screen.
  *

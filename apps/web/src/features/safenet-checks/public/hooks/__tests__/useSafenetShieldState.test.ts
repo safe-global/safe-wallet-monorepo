@@ -10,10 +10,10 @@ import {
 import { useFlowSafenetCheck } from '../../../useFlowSafenetCheck'
 import { useSafenetShieldState } from '../useSafenetShieldState'
 
-jest.mock('../../../useFlowSafenetCheck', () => ({ useFlowSafenetCheck: jest.fn() }))
+vi.mock('../../../useFlowSafenetCheck', () => ({ useFlowSafenetCheck: vi.fn() }))
 
 const readState = (publicStatus: CheckStatus.BENIGN | CheckStatus.MALICIOUS, hasProFeatures = true) => {
-  jest.mocked(useFlowSafenetCheck).mockReturnValue({
+  vi.mocked(useFlowSafenetCheck).mockReturnValue({
     safeTxHash: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
     submittedAt: 1,
     check: buildCheckView({ status: publicStatus, publicStatus }),
@@ -39,7 +39,7 @@ describe('useSafenetShieldState', () => {
   ])('reports a risk citing %j to the header as %j', (reasons, risk) => {
     const events = reasons.map((reason) => sentinelRevealedEvent({ approved: false, reason }))
     const snapshot = buildSnapshot({ status: CheckStatus.MALICIOUS, events })
-    jest.mocked(useFlowSafenetCheck).mockReturnValue({
+    vi.mocked(useFlowSafenetCheck).mockReturnValue({
       safeTxHash: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
       submittedAt: 1,
       check: buildCheckView({ snapshot, status: CheckStatus.MALICIOUS, publicStatus: CheckStatus.MALICIOUS }),

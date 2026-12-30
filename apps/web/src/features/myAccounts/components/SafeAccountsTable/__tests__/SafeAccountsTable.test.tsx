@@ -1,3 +1,5 @@
+import type * as UseSafeAccountRowsModule from '../../../public/hooks/useSafeAccountRows'
+import type { Mock } from 'vitest'
 import { useState } from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@/tests/test-utils'
 import userEvent from '@testing-library/user-event'
@@ -6,15 +8,14 @@ import SafeAccountsTable, { UNSORTED, type SafeAccountsSort } from '../../../pub
 import type { RowCheckbox } from '../SafeAccountTableRow'
 import { useSafeAccountRows, type AccountGroup, type AccountLine } from '../../../public/hooks/useSafeAccountRows'
 
-jest.mock('../../../public/hooks/useSafeAccountRows', () => {
-  const actual = jest.requireActual('../../../public/hooks/useSafeAccountRows')
-  return { ...actual, useSafeAccountRows: jest.fn() }
+vi.mock('../../../public/hooks/useSafeAccountRows', async () => {
+  const actual = await vi.importActual<typeof UseSafeAccountRowsModule>('../../../public/hooks/useSafeAccountRows')
+  return { ...actual, useSafeAccountRows: vi.fn() }
 })
 
 // Stub the row so the shell's sort/expand/column logic is tested in isolation from the
 // heavy per-cell rendering (identicons, chain badges, context menus, balances).
-jest.mock('../SafeAccountTableRow', () => ({
-  __esModule: true,
+vi.mock('../SafeAccountTableRow', () => ({
   default: ({
     line,
     onToggle,
@@ -72,7 +73,7 @@ jest.mock('../SafeAccountTableRow', () => ({
   ),
 }))
 
-const mockUseSafeAccountRows = useSafeAccountRows as jest.Mock
+const mockUseSafeAccountRows = useSafeAccountRows as Mock
 
 const line = (over: Partial<AccountLine> & Pick<AccountLine, 'key' | 'displayName'>): AccountLine => ({
   variant: 'single',
@@ -117,7 +118,7 @@ const rowNames = () => screen.getAllByTestId('row').map((row) => row.textContent
 
 describe('SafeAccountsTable', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseSafeAccountRows.mockReturnValue({ groups, isLoading: false })
   })
 
@@ -273,12 +274,12 @@ describe('SafeAccountsTable', () => {
 
 describe('SafeAccountsTable — reorder mode', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseSafeAccountRows.mockReturnValue({ groups, isLoading: false })
   })
 
   it('renders a drag handle for every top-level account, in the provided order', () => {
-    render(<SafeAccountsTable items={items} reorder={{ onReorder: jest.fn() }} />)
+    render(<SafeAccountsTable items={items} reorder={{ onReorder: vi.fn() }} />)
     expect(screen.getByTestId('drag-0xB')).toBeInTheDocument()
     expect(screen.getByTestId('drag-0xA')).toBeInTheDocument()
     expect(screen.getByTestId('drag-0xG')).toBeInTheDocument()
@@ -286,13 +287,13 @@ describe('SafeAccountsTable — reorder mode', () => {
   })
 
   it('keeps column-header sorting available while reordering (callers gate it via sortableColumns)', () => {
-    render(<SafeAccountsTable items={items} reorder={{ onReorder: jest.fn() }} />)
+    render(<SafeAccountsTable items={items} reorder={{ onReorder: vi.fn() }} />)
     expect(screen.getByTestId('account-sort-name')).toBeInTheDocument()
     expect(screen.getByTestId('account-sort-threshold')).toBeInTheDocument()
   })
 
   it('suppresses column-header sorting while reordering when sortableColumns is off', () => {
-    render(<SafeAccountsTable items={items} sortableColumns={false} reorder={{ onReorder: jest.fn() }} />)
+    render(<SafeAccountsTable items={items} sortableColumns={false} reorder={{ onReorder: vi.fn() }} />)
     expect(screen.queryByTestId('account-sort-name')).not.toBeInTheDocument()
     expect(screen.queryByTestId('account-sort-threshold')).not.toBeInTheDocument()
   })
@@ -303,7 +304,7 @@ describe('SafeAccountsTable — reorder mode', () => {
   })
 
   it('lets a multi-chain group expand to reveal its per-chain children while reordering', async () => {
-    render(<SafeAccountsTable items={items} reorder={{ onReorder: jest.fn() }} />)
+    render(<SafeAccountsTable items={items} reorder={{ onReorder: vi.fn() }} />)
     expect(screen.queryByText('Ethereum')).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByTestId('toggle-0xG'))
@@ -314,7 +315,7 @@ describe('SafeAccountsTable — reorder mode', () => {
   })
 
   it('keeps the drag handle on the parent only — expanded children are not draggable', async () => {
-    render(<SafeAccountsTable items={items} reorder={{ onReorder: jest.fn() }} />)
+    render(<SafeAccountsTable items={items} reorder={{ onReorder: vi.fn() }} />)
     await userEvent.click(screen.getByTestId('toggle-0xG'))
 
     expect(screen.getByText('Ethereum')).toBeInTheDocument()
@@ -341,18 +342,18 @@ describe('SafeAccountsTable — selection mode', () => {
   ]
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseSafeAccountRows.mockReturnValue({ groups: selectionGroups, isLoading: false })
   })
 
   it('renders a checkbox per row reflecting selectedKeys', () => {
-    render(<SafeAccountsTable items={items} selection={{ selectedKeys: new Set(['0xB']), onToggle: jest.fn() }} />)
+    render(<SafeAccountsTable items={items} selection={{ selectedKeys: new Set(['0xB']), onToggle: vi.fn() }} />)
     expect(screen.getByTestId('select-0xB')).toHaveAttribute('data-checked', 'true')
     expect(screen.getByTestId('select-0xG')).toHaveAttribute('data-checked', 'false')
   })
 
   it('marks a multi-chain parent indeterminate when only some children are selected', () => {
-    render(<SafeAccountsTable items={items} selection={{ selectedKeys: new Set(['1:0xG']), onToggle: jest.fn() }} />)
+    render(<SafeAccountsTable items={items} selection={{ selectedKeys: new Set(['1:0xG']), onToggle: vi.fn() }} />)
     const group = screen.getByTestId('select-0xG')
     expect(group).toHaveAttribute('data-checked', 'false')
     expect(group).toHaveAttribute('data-indeterminate', 'true')
@@ -360,10 +361,7 @@ describe('SafeAccountsTable — selection mode', () => {
 
   it('marks a multi-chain parent checked when all children are selected', () => {
     render(
-      <SafeAccountsTable
-        items={items}
-        selection={{ selectedKeys: new Set(['1:0xG', '2:0xG']), onToggle: jest.fn() }}
-      />,
+      <SafeAccountsTable items={items} selection={{ selectedKeys: new Set(['1:0xG', '2:0xG']), onToggle: vi.fn() }} />,
     )
     const group = screen.getByTestId('select-0xG')
     expect(group).toHaveAttribute('data-checked', 'true')
@@ -371,7 +369,7 @@ describe('SafeAccountsTable — selection mode', () => {
   })
 
   it('calls onToggle with the line and the next checked state', () => {
-    const onToggle = jest.fn()
+    const onToggle = vi.fn()
     render(<SafeAccountsTable items={items} selection={{ selectedKeys: new Set(), onToggle }} />)
     fireEvent.click(screen.getByTestId('select-0xB'))
     expect(onToggle).toHaveBeenCalledWith(expect.objectContaining({ key: '0xB' }), true)
@@ -381,7 +379,7 @@ describe('SafeAccountsTable — selection mode', () => {
     render(
       <SafeAccountsTable
         items={items}
-        selection={{ selectedKeys: new Set(['0xB']), onToggle: jest.fn(), isAtLimit: true }}
+        selection={{ selectedKeys: new Set(['0xB']), onToggle: vi.fn(), isAtLimit: true }}
       />,
     )
     // Selected leaf stays enabled so it can be unchecked; the empty group is disabled (can't grow).
@@ -406,7 +404,7 @@ describe('SafeAccountsTable — selection mode', () => {
     render(
       <SafeAccountsTable
         items={items}
-        selection={{ selectedKeys: new Set(['0xG:1']), onToggle: jest.fn(), isAtLimit: true }}
+        selection={{ selectedKeys: new Set(['0xG:1']), onToggle: vi.fn(), isAtLimit: true }}
       />,
     )
     await userEvent.click(screen.getByTestId('toggle-0xG'))
@@ -430,7 +428,7 @@ describe('SafeAccountsTable — selection mode', () => {
   })
 
   it('suppresses the rename action on a selection surface by default', () => {
-    render(<SafeAccountsTable items={items} selection={{ selectedKeys: new Set(), onToggle: jest.fn() }} />)
+    render(<SafeAccountsTable items={items} selection={{ selectedKeys: new Set(), onToggle: vi.fn() }} />)
     expect(screen.queryByTestId('rename-0xB')).not.toBeInTheDocument()
   })
 
@@ -439,7 +437,7 @@ describe('SafeAccountsTable — selection mode', () => {
       <SafeAccountsTable
         items={items}
         allowRenameInDialog
-        selection={{ selectedKeys: new Set(), onToggle: jest.fn() }}
+        selection={{ selectedKeys: new Set(), onToggle: vi.fn() }}
       />,
     )
     expect(screen.getByTestId('rename-0xB')).toBeInTheDocument()
@@ -450,7 +448,7 @@ describe('SafeAccountsTable — selection mode', () => {
       <SafeAccountsTable
         items={items}
         allowRenameInDialog
-        selection={{ selectedKeys: new Set(), onToggle: jest.fn() }}
+        selection={{ selectedKeys: new Set(), onToggle: vi.fn() }}
       />,
     )
     fireEvent.click(screen.getByTestId('rename-0xB'))
@@ -484,12 +482,12 @@ describe('SafeAccountsTable — reorder mode with pinned similarity clusters', (
   const similarityGroups = new Map([['0xa', 'cluster-1']])
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseSafeAccountRows.mockReturnValue({ groups: clusteredGroups, isLoading: false })
   })
 
   it('pins the clustered row on top under a single band header, without a drag handle', () => {
-    render(<SafeAccountsTable items={items} reorder={{ onReorder: jest.fn() }} similarityGroups={similarityGroups} />)
+    render(<SafeAccountsTable items={items} reorder={{ onReorder: vi.fn() }} similarityGroups={similarityGroups} />)
 
     expect(rowNames()).toEqual(['Alpha', 'Bravo', 'Golf'])
     expect(screen.getAllByText('Address poisoning warning')).toHaveLength(1)
@@ -499,7 +497,7 @@ describe('SafeAccountsTable — reorder mode with pinned similarity clusters', (
   })
 
   it('reports the woven stored order after a drop: pinned keeps its slot, only draggables move', async () => {
-    const onReorder = jest.fn()
+    const onReorder = vi.fn()
     render(<SafeAccountsTable items={items} reorder={{ onReorder }} similarityGroups={similarityGroups} />)
 
     // hello-pangea keyboard drag: lift Bravo (space), move one position down, drop (space). The

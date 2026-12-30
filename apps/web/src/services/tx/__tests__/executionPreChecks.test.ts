@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { ethers } from 'ethers'
 import type { SafeTransaction, SafeSignature } from '@safe-global/types-kit'
 import { GS026_MESSAGES } from '@safe-global/utils/services/exceptions/contractErrors'
@@ -11,20 +12,20 @@ import { getNonces } from '@/services/tx/tx-sender/recommendedNonce'
 import { getSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 import { registerActiveScope } from '@safe-global/views/components/tx-flow/safe-scope/activeScope'
 
-jest.mock('@/services/tx/tx-sender/recommendedNonce', () => ({
-  getNonces: jest.fn(),
+vi.mock('@/services/tx/tx-sender/recommendedNonce', () => ({
+  getNonces: vi.fn(),
 }))
 
-jest.mock('@/hooks/coreSDK/safeCoreSDK', () => ({
-  getSafeSDK: jest.fn(),
+vi.mock('@/hooks/coreSDK/safeCoreSDK', () => ({
+  getSafeSDK: vi.fn(),
 }))
 
-jest.mock('@/services/exceptions', () => ({
-  logError: jest.fn(),
+vi.mock('@/services/exceptions', () => ({
+  logError: vi.fn(),
 }))
 
-const mockGetNonces = getNonces as jest.MockedFunction<typeof getNonces>
-const mockGetSafeSDK = getSafeSDK as jest.MockedFunction<typeof getSafeSDK>
+const mockGetNonces = getNonces as MockedFunction<typeof getNonces>
+const mockGetSafeSDK = getSafeSDK as MockedFunction<typeof getSafeSDK>
 
 // A real key pair so ECDSA recovery genuinely round-trips
 const signerWallet = new ethers.Wallet('0x0123456789012345678901234567890123456789012345678901234567890123')
@@ -98,7 +99,7 @@ const createSafe = ({ threshold = 1, owners = [signerWallet.address], deployed =
 
 describe('executionPreChecks', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockGetNonces.mockResolvedValue(undefined)
     mockGetSafeSDK.mockReturnValue(undefined)
   })
@@ -212,7 +213,7 @@ describe('executionPreChecks', () => {
 
     it('throws BAD_SIGNATURE when a collected signature does not verify', async () => {
       mockGetSafeSDK.mockReturnValue({
-        getTransactionHash: jest.fn().mockResolvedValue(SAFE_TX_HASH),
+        getTransactionHash: vi.fn().mockResolvedValue(SAFE_TX_HASH),
       } as unknown as ReturnType<typeof getSafeSDK>)
 
       const safeTx = createSafeTx(0, [wrongSignerSignature()])
@@ -226,7 +227,7 @@ describe('executionPreChecks', () => {
       const unregister = registerActiveScope()
       try {
         mockGetSafeSDK.mockReturnValue({
-          getTransactionHash: jest.fn().mockResolvedValue(SAFE_TX_HASH),
+          getTransactionHash: vi.fn().mockResolvedValue(SAFE_TX_HASH),
         } as unknown as ReturnType<typeof getSafeSDK>)
         const safeTx = createSafeTx(0, [wrongSignerSignature()])
 
@@ -261,7 +262,7 @@ describe('executionPreChecks', () => {
     it('resolves when nonce, signer and signatures are all valid', async () => {
       mockGetNonces.mockResolvedValue({ currentNonce: 3, recommendedNonce: 4 })
       mockGetSafeSDK.mockReturnValue({
-        getTransactionHash: jest.fn().mockResolvedValue(SAFE_TX_HASH),
+        getTransactionHash: vi.fn().mockResolvedValue(SAFE_TX_HASH),
       } as unknown as ReturnType<typeof getSafeSDK>)
 
       const safeTx = createSafeTx(3, [validSignature()])

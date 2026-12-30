@@ -1,9 +1,10 @@
+import type { Mock } from 'vitest'
 import { render, screen } from '@/tests/test-utils'
 import HubSpotForm from './HubSpotForm'
 
 type HbsptMock = {
   forms: {
-    create: jest.Mock
+    create: Mock
   }
 }
 
@@ -15,7 +16,7 @@ describe('HubSpotForm', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   afterEach(() => {
@@ -37,7 +38,7 @@ describe('HubSpotForm', () => {
   })
 
   it('should accept onSubmit callback prop', () => {
-    const onSubmitMock = jest.fn()
+    const onSubmitMock = vi.fn()
 
     // Just verify the component renders with the prop - integration testing
     // the actual HubSpot form submission is beyond the scope of unit tests
@@ -54,7 +55,7 @@ describe('HubSpotForm', () => {
   })
 
   it('should set the conversion page url hidden field when form is ready', () => {
-    const createMock = jest.fn()
+    const createMock = vi.fn()
     ;(window as Window & { hbspt?: HbsptMock }).hbspt = {
       forms: { create: createMock },
     }
@@ -82,7 +83,7 @@ describe('HubSpotForm', () => {
   })
 
   it('should default region field to AMERICAS when empty and option exists', () => {
-    const createMock = jest.fn()
+    const createMock = vi.fn()
     ;(window as Window & { hbspt?: HbsptMock }).hbspt = {
       forms: { create: createMock },
     }
@@ -111,7 +112,7 @@ describe('HubSpotForm', () => {
   })
 
   it('should not override region field when it already has a value', () => {
-    const createMock = jest.fn()
+    const createMock = vi.fn()
     ;(window as Window & { hbspt?: HbsptMock }).hbspt = {
       forms: { create: createMock },
     }

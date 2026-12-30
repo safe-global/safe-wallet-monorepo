@@ -8,13 +8,12 @@ import type { SafeItemData } from '@safe-global/views/features/spaces/components
 // Resolver is exercised in its own unit test; here we stub it so the component renders without a
 // store. Default behaviour mirrors production: the safe's own name wins, else the address-book name.
 const mockAddressBookNames: Record<string, string> = {}
-const mockUseWallet = jest.fn()
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
+const mockUseWallet = vi.fn()
+vi.mock('@/hooks/wallets/useWallet', () => ({
   default: () => mockUseWallet(),
 }))
 
-jest.mock('@/hooks/useAllAddressBooks', () => ({
+vi.mock('@/hooks/useAllAddressBooks', () => ({
   useSafeNameResolver:
     () =>
     (address: string, _chainId: string | undefined, preferredName?: string): string =>
@@ -32,8 +31,7 @@ class ResizeObserverStub {
 
 // Render SelectContent as a plain div carrying the `data-slot` marker that the
 // component's `closest()` lookup relies on, so the scroll-hint effect can find it.
-jest.mock('@safe-global/views/components/ui/select', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/components/ui/select', () => ({
   SelectContent: ({ children, className }: { children?: React.ReactNode; className?: string }) => (
     <div data-slot="select-content" data-testid="select-content" className={className}>
       {children}
@@ -46,8 +44,7 @@ jest.mock('@safe-global/views/components/ui/select', () => ({
   ),
 }))
 
-jest.mock('../SafeItem', () => ({
-  __esModule: true,
+vi.mock('../SafeItem', () => ({
   default: ({
     name,
     address,
@@ -70,8 +67,7 @@ jest.mock('../SafeItem', () => ({
   ),
 }))
 
-jest.mock('../MultiChainSafeItemRow', () => ({
-  __esModule: true,
+vi.mock('../MultiChainSafeItemRow', () => ({
   default: ({ item, hidden }: { item: SafeItemData; hidden?: boolean }) => (
     <div data-testid="multi-chain-row" hidden={hidden}>
       {item.name}
@@ -80,8 +76,7 @@ jest.mock('../MultiChainSafeItemRow', () => ({
 }))
 
 // Redux-backed; stubbed here so the container test doesn't need a store.
-jest.mock('@/components/common/SafeListSortToggle', () => ({
-  __esModule: true,
+vi.mock('@/components/common/SafeListSortToggle', () => ({
   default: () => <div data-testid="safe-list-sort-toggle" />,
 }))
 
@@ -120,7 +115,7 @@ describe('SafeDropdownContainer', () => {
     it('prompts to connect a wallet when there are no safes and no wallet is connected', () => {
       mockUseWallet.mockReturnValue(null)
 
-      render(<SafeDropdownContainer items={[]} onItemSelect={jest.fn()} closeDropdown={jest.fn()} />)
+      render(<SafeDropdownContainer items={[]} onItemSelect={vi.fn()} closeDropdown={vi.fn()} />)
 
       expect(screen.getByTestId('dropdown-empty')).toHaveTextContent('Connect a wallet to find your Safe accounts')
     })
@@ -128,7 +123,7 @@ describe('SafeDropdownContainer', () => {
     it('shows "No safes yet" when there are no safes but a wallet is connected', () => {
       mockUseWallet.mockReturnValue({ address: '0x1234567890123456789012345678901234567890' })
 
-      render(<SafeDropdownContainer items={[]} onItemSelect={jest.fn()} closeDropdown={jest.fn()} />)
+      render(<SafeDropdownContainer items={[]} onItemSelect={vi.fn()} closeDropdown={vi.fn()} />)
 
       expect(screen.getByTestId('dropdown-empty')).toHaveTextContent('No safes yet')
     })
@@ -137,8 +132,8 @@ describe('SafeDropdownContainer', () => {
       render(
         <SafeDropdownContainer
           items={[]}
-          onItemSelect={jest.fn()}
-          closeDropdown={jest.fn()}
+          onItemSelect={vi.fn()}
+          closeDropdown={vi.fn()}
           emptyStateOverride={<div data-testid="custom-empty">Sign in to a Workspace</div>}
         />,
       )
@@ -151,11 +146,11 @@ describe('SafeDropdownContainer', () => {
       render(
         <SafeDropdownContainer
           items={[]}
-          onItemSelect={jest.fn()}
-          closeDropdown={jest.fn()}
+          onItemSelect={vi.fn()}
+          closeDropdown={vi.fn()}
           emptyStateOverride={<div data-testid="custom-empty">Sign in to a Workspace</div>}
           searchValue="treasury"
-          onSearchValueChange={jest.fn()}
+          onSearchValueChange={vi.fn()}
         />,
       )
 
@@ -165,11 +160,11 @@ describe('SafeDropdownContainer', () => {
     })
 
     it('renders a function-form emptyStateOverride and passes closeDropdown to it', () => {
-      const closeDropdown = jest.fn()
+      const closeDropdown = vi.fn()
       render(
         <SafeDropdownContainer
           items={[]}
-          onItemSelect={jest.fn()}
+          onItemSelect={vi.fn()}
           closeDropdown={closeDropdown}
           emptyStateOverride={(close) => (
             <button data-testid="custom-empty-action" onClick={close}>
@@ -191,8 +186,8 @@ describe('SafeDropdownContainer', () => {
       render(
         <SafeDropdownContainer
           items={[createItem()]}
-          onItemSelect={jest.fn()}
-          closeDropdown={jest.fn()}
+          onItemSelect={vi.fn()}
+          closeDropdown={vi.fn()}
           footer={<div data-testid="footer-node">All Accounts</div>}
         />,
       )
@@ -201,13 +196,13 @@ describe('SafeDropdownContainer', () => {
     })
 
     it('invokes the footer callback with closeDropdown when footer is a function', () => {
-      const closeDropdown = jest.fn()
-      const footerFn = jest.fn(() => <div data-testid="footer-node">FooterFn</div>)
+      const closeDropdown = vi.fn()
+      const footerFn = vi.fn(() => <div data-testid="footer-node">FooterFn</div>)
 
       render(
         <SafeDropdownContainer
           items={[createItem()]}
-          onItemSelect={jest.fn()}
+          onItemSelect={vi.fn()}
           closeDropdown={closeDropdown}
           footer={footerFn}
         />,
@@ -218,7 +213,7 @@ describe('SafeDropdownContainer', () => {
     })
 
     it('does not render the footer wrapper when no footer prop is passed', () => {
-      render(<SafeDropdownContainer items={[createItem()]} onItemSelect={jest.fn()} closeDropdown={jest.fn()} />)
+      render(<SafeDropdownContainer items={[createItem()]} onItemSelect={vi.fn()} closeDropdown={vi.fn()} />)
 
       expect(screen.queryByTestId('scroll-hint')).not.toBeInTheDocument()
     })
@@ -239,7 +234,7 @@ describe('SafeDropdownContainer', () => {
     })
 
     const renderWithSearch = () =>
-      render(<SafeDropdownContainer items={[itemA, itemB]} onItemSelect={jest.fn()} closeDropdown={jest.fn()} />)
+      render(<SafeDropdownContainer items={[itemA, itemB]} onItemSelect={vi.fn()} closeDropdown={vi.fn()} />)
 
     beforeEach(() => {
       for (const key of Object.keys(mockAddressBookNames)) {
@@ -257,8 +252,8 @@ describe('SafeDropdownContainer', () => {
         <SafeDropdownContainer
           items={[createItem({ id: '1:0xaaaa', address: '0xaaaa' })]}
           selectedItemId="1:0xaaaa"
-          onItemSelect={jest.fn()}
-          closeDropdown={jest.fn()}
+          onItemSelect={vi.fn()}
+          closeDropdown={vi.fn()}
         />,
       )
 
@@ -278,10 +273,10 @@ describe('SafeDropdownContainer', () => {
       render(
         <SafeDropdownContainer
           items={[itemA]}
-          onItemSelect={jest.fn()}
-          closeDropdown={jest.fn()}
+          onItemSelect={vi.fn()}
+          closeDropdown={vi.fn()}
           isError
-          onRetry={jest.fn()}
+          onRetry={vi.fn()}
         />,
       )
       expect(screen.queryByTestId('safe-dropdown-search-input')).not.toBeInTheDocument()
@@ -328,7 +323,7 @@ describe('SafeDropdownContainer', () => {
       })
       mockAddressBookNames['0xcccccccccccccccccccccccccccccccccccccccc'] = 'Cold Storage'
 
-      render(<SafeDropdownContainer items={[itemA, unnamed]} onItemSelect={jest.fn()} closeDropdown={jest.fn()} />)
+      render(<SafeDropdownContainer items={[itemA, unnamed]} onItemSelect={vi.fn()} closeDropdown={vi.fn()} />)
       await userEvent.type(screen.getByTestId('safe-dropdown-search-input'), 'cold')
 
       // The unnamed safe (resolved via address book) survives; the named one is filtered out.
@@ -347,12 +342,12 @@ describe('SafeDropdownContainer', () => {
     })
 
     it('filters with a controlled searchValue and reports typing via onSearchValueChange', () => {
-      const onSearchValueChange = jest.fn()
+      const onSearchValueChange = vi.fn()
       render(
         <SafeDropdownContainer
           items={[itemA, itemB]}
-          onItemSelect={jest.fn()}
-          closeDropdown={jest.fn()}
+          onItemSelect={vi.fn()}
+          closeDropdown={vi.fn()}
           searchValue="alpha"
           onSearchValueChange={onSearchValueChange}
         />,
@@ -383,10 +378,10 @@ describe('SafeDropdownContainer', () => {
       render(
         <SafeDropdownContainer
           items={[]}
-          onItemSelect={jest.fn()}
-          closeDropdown={jest.fn()}
+          onItemSelect={vi.fn()}
+          closeDropdown={vi.fn()}
           searchValue=""
-          onSearchValueChange={jest.fn()}
+          onSearchValueChange={vi.fn()}
         />,
       )
 
@@ -397,8 +392,8 @@ describe('SafeDropdownContainer', () => {
       render(
         <SafeDropdownContainer
           items={[itemA]}
-          onItemSelect={jest.fn()}
-          closeDropdown={jest.fn()}
+          onItemSelect={vi.fn()}
+          closeDropdown={vi.fn()}
           header={<div data-testid="header-slot" />}
         />,
       )
@@ -409,10 +404,10 @@ describe('SafeDropdownContainer', () => {
     })
 
     it('stops character keystrokes from bubbling to the popup (defeats base-ui typeahead) but lets Escape through', () => {
-      const onKeyDownSpy = jest.fn()
+      const onKeyDownSpy = vi.fn()
       render(
         <div onKeyDown={onKeyDownSpy}>
-          <SafeDropdownContainer items={[itemA, itemB]} onItemSelect={jest.fn()} closeDropdown={jest.fn()} />
+          <SafeDropdownContainer items={[itemA, itemB]} onItemSelect={vi.fn()} closeDropdown={vi.fn()} />
         </div>,
       )
       const input = screen.getByTestId('safe-dropdown-search-input')
@@ -427,18 +422,18 @@ describe('SafeDropdownContainer', () => {
 
   describe('rename', () => {
     it('does not pass a rename handler to rows when onItemRename is absent', () => {
-      render(<SafeDropdownContainer items={[createItem()]} onItemSelect={jest.fn()} closeDropdown={jest.fn()} />)
+      render(<SafeDropdownContainer items={[createItem()]} onItemSelect={vi.fn()} closeDropdown={vi.fn()} />)
 
       expect(screen.queryByTestId('safe-item-rename-trigger')).not.toBeInTheDocument()
     })
 
     it('forwards the rename target without closing the dropdown', () => {
-      const closeDropdown = jest.fn()
-      const onItemRename = jest.fn()
+      const closeDropdown = vi.fn()
+      const onItemRename = vi.fn()
       render(
         <SafeDropdownContainer
           items={[createItem()]}
-          onItemSelect={jest.fn()}
+          onItemSelect={vi.fn()}
           closeDropdown={closeDropdown}
           onItemRename={onItemRename}
         />,
@@ -458,7 +453,7 @@ describe('SafeDropdownContainer', () => {
 
   describe('horizontal scroll (narrow screens)', () => {
     it('renders rows inside a min-width wrapper so they scroll horizontally instead of squeezing', () => {
-      render(<SafeDropdownContainer items={[createItem()]} onItemSelect={jest.fn()} closeDropdown={jest.fn()} />)
+      render(<SafeDropdownContainer items={[createItem()]} onItemSelect={vi.fn()} closeDropdown={vi.fn()} />)
 
       const scrollArea = screen.getByTestId('dropdown-scroll-area')
       expect(scrollArea).toHaveClass('overflow-x-auto')
@@ -466,7 +461,7 @@ describe('SafeDropdownContainer', () => {
     })
 
     it('does not constrain the empty state to the row min-width', () => {
-      render(<SafeDropdownContainer items={[]} onItemSelect={jest.fn()} closeDropdown={jest.fn()} />)
+      render(<SafeDropdownContainer items={[]} onItemSelect={vi.fn()} closeDropdown={vi.fn()} />)
 
       const scrollArea = screen.getByTestId('dropdown-scroll-area')
       expect(scrollArea.firstElementChild).not.toHaveClass('max-[575px]:min-w-[527px]')
@@ -481,9 +476,9 @@ describe('SafeDropdownContainer', () => {
       render(
         <SafeDropdownContainer
           items={[itemA, itemB]}
-          onItemSelect={jest.fn()}
-          closeDropdown={jest.fn()}
-          onReorder={jest.fn()}
+          onItemSelect={vi.fn()}
+          closeDropdown={vi.fn()}
+          onReorder={vi.fn()}
         />,
       )
 
@@ -494,7 +489,7 @@ describe('SafeDropdownContainer', () => {
     })
 
     it('renders the normal Select list when onReorder is absent', () => {
-      render(<SafeDropdownContainer items={[itemA, itemB]} onItemSelect={jest.fn()} closeDropdown={jest.fn()} />)
+      render(<SafeDropdownContainer items={[itemA, itemB]} onItemSelect={vi.fn()} closeDropdown={vi.fn()} />)
 
       expect(screen.queryByTestId('safe-selector-reorder-list')).not.toBeInTheDocument()
       expect(screen.getAllByTestId('select-item')).toHaveLength(2)
@@ -504,11 +499,11 @@ describe('SafeDropdownContainer', () => {
       render(
         <SafeDropdownContainer
           items={[itemA, itemB]}
-          onItemSelect={jest.fn()}
-          closeDropdown={jest.fn()}
-          onReorder={jest.fn()}
+          onItemSelect={vi.fn()}
+          closeDropdown={vi.fn()}
+          onReorder={vi.fn()}
           searchValue="alpha"
-          onSearchValueChange={jest.fn()}
+          onSearchValueChange={vi.fn()}
         />,
       )
 
@@ -523,11 +518,11 @@ describe('SafeDropdownContainer', () => {
       const { rerender } = render(
         <SafeDropdownContainer
           items={[itemA, itemB]}
-          onItemSelect={jest.fn()}
-          closeDropdown={jest.fn()}
-          onReorder={jest.fn()}
+          onItemSelect={vi.fn()}
+          closeDropdown={vi.fn()}
+          onReorder={vi.fn()}
           searchValue=""
-          onSearchValueChange={jest.fn()}
+          onSearchValueChange={vi.fn()}
         />,
       )
 
@@ -537,11 +532,11 @@ describe('SafeDropdownContainer', () => {
       rerender(
         <SafeDropdownContainer
           items={[itemA, itemB]}
-          onItemSelect={jest.fn()}
-          closeDropdown={jest.fn()}
-          onReorder={jest.fn()}
+          onItemSelect={vi.fn()}
+          closeDropdown={vi.fn()}
+          onReorder={vi.fn()}
           searchValue="alpha"
-          onSearchValueChange={jest.fn()}
+          onSearchValueChange={vi.fn()}
         />,
       )
 
@@ -555,11 +550,11 @@ describe('SafeDropdownContainer', () => {
       const renderWithQuery = (searchValue: string) => (
         <SafeDropdownContainer
           items={[itemA, itemB]}
-          onItemSelect={jest.fn()}
-          closeDropdown={jest.fn()}
-          onReorder={jest.fn()}
+          onItemSelect={vi.fn()}
+          closeDropdown={vi.fn()}
+          onReorder={vi.fn()}
           searchValue={searchValue}
-          onSearchValueChange={jest.fn()}
+          onSearchValueChange={vi.fn()}
         />
       )
       const { rerender } = render(renderWithQuery('alpha'))
@@ -579,14 +574,14 @@ describe('SafeDropdownContainer', () => {
     })
 
     it('navigates and closes the dropdown when a reorder row is clicked', () => {
-      const onItemSelect = jest.fn()
-      const closeDropdown = jest.fn()
+      const onItemSelect = vi.fn()
+      const closeDropdown = vi.fn()
       render(
         <SafeDropdownContainer
           items={[itemA, itemB]}
           onItemSelect={onItemSelect}
           closeDropdown={closeDropdown}
-          onReorder={jest.fn()}
+          onReorder={vi.fn()}
         />,
       )
 
@@ -602,8 +597,8 @@ describe('SafeDropdownContainer', () => {
       render(
         <SafeDropdownContainer
           items={[createItem()]}
-          onItemSelect={jest.fn()}
-          closeDropdown={jest.fn()}
+          onItemSelect={vi.fn()}
+          closeDropdown={vi.fn()}
           footer={<div>Footer</div>}
         />,
       )
@@ -619,8 +614,8 @@ describe('SafeDropdownContainer', () => {
       render(
         <SafeDropdownContainer
           items={[createItem()]}
-          onItemSelect={jest.fn()}
-          closeDropdown={jest.fn()}
+          onItemSelect={vi.fn()}
+          closeDropdown={vi.fn()}
           footer={<div>Footer</div>}
         />,
       )
@@ -636,8 +631,8 @@ describe('SafeDropdownContainer', () => {
       render(
         <SafeDropdownContainer
           items={[createItem()]}
-          onItemSelect={jest.fn()}
-          closeDropdown={jest.fn()}
+          onItemSelect={vi.fn()}
+          closeDropdown={vi.fn()}
           footer={<div>Footer</div>}
         />,
       )

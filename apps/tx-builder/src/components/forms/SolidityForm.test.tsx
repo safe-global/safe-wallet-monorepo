@@ -8,20 +8,18 @@ import SolidityForm, {
   TO_ADDRESS_FIELD_NAME,
 } from './SolidityForm'
 
-// Axios is bundled as ESM module which is not directly compatible with Jest
-// https://jestjs.io/docs/ecmascript-modules
-jest.mock('axios', () => ({
-  get: jest.fn(),
-  post: jest.fn(),
-  delete: jest.fn(),
+vi.mock('axios', () => ({
+  get: vi.fn(),
+  post: vi.fn(),
+  delete: vi.fn(),
 }))
 
 const KNOWN_ADDRESS = '0x9913B9180C20C6b0F21B6480c84422F6ebc4B808'
 
-jest.mock('../../hooks/useKnownAddresses', () => ({
+vi.mock('../../hooks/useKnownAddresses', () => ({
   useKnownAddresses: () => ({
     knownAddresses: [{ address: '0x9913B9180C20C6b0F21B6480c84422F6ebc4B808', name: 'Treasury' }],
-    loadAddressBook: jest.fn(),
+    loadAddressBook: vi.fn(),
   }),
 }))
 
@@ -51,8 +49,8 @@ describe('<SolidityForm>', () => {
     render(
       <SolidityForm
         id="test-form"
-        onSubmit={jest.fn()}
-        getAddressFromDomain={jest.fn()}
+        onSubmit={vi.fn()}
+        getAddressFromDomain={vi.fn()}
         initialValues={initialValues}
         contract={testContract}
         nativeCurrencySymbol="ETH"
@@ -72,8 +70,8 @@ describe('<SolidityForm>', () => {
     render(
       <SolidityForm
         id="test-form"
-        onSubmit={jest.fn()}
-        getAddressFromDomain={jest.fn()}
+        onSubmit={vi.fn()}
+        getAddressFromDomain={vi.fn()}
         initialValues={initialValues}
         contract={testContract}
         nativeCurrencySymbol="ETH"
@@ -105,13 +103,13 @@ describe('<SolidityForm>', () => {
   })
 
   it('Submits an address picked from the To Address dropdown', async () => {
-    const onSubmit = jest.fn()
+    const onSubmit = vi.fn()
 
     render(
       <SolidityForm
         id="test-form"
         onSubmit={onSubmit}
-        getAddressFromDomain={jest.fn()}
+        getAddressFromDomain={vi.fn()}
         initialValues={initialValues}
         contract={testContract}
         nativeCurrencySymbol="ETH"
@@ -148,12 +146,12 @@ describe('<SolidityForm>', () => {
   })
 
   // see https://github.com/safe-global/safe-react-apps/issues/450
-  xit('Avoid collisions between parameters with the same name and different types when changing contract methods', async () => {
+  it.skip('Avoid collisions between parameters with the same name and different types when changing contract methods', async () => {
     render(
       <SolidityForm
         id="test-form"
-        onSubmit={jest.fn()}
-        getAddressFromDomain={jest.fn()}
+        onSubmit={vi.fn()}
+        getAddressFromDomain={vi.fn()}
         initialValues={initialValues}
         contract={testContract}
         nativeCurrencySymbol="ETH"
@@ -224,8 +222,8 @@ describe('<SolidityForm>', () => {
       render(
         <SolidityForm
           id="test-form"
-          onSubmit={jest.fn()}
-          getAddressFromDomain={jest.fn()}
+          onSubmit={vi.fn()}
+          getAddressFromDomain={vi.fn()}
           initialValues={initialValues}
           contract={null}
           nativeCurrencySymbol={nativeCurrencySymbol}

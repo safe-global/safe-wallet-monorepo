@@ -10,8 +10,8 @@ import {
 } from '@safe-global/utils/features/safe-shield/types'
 import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
 
-const mockUseHasFeature = jest.fn()
-jest.mock('@/hooks/useChains', () => ({
+const mockUseHasFeature = vi.fn()
+vi.mock('@/hooks/useChains', () => ({
   useHasFeature: () => mockUseHasFeature(),
 }))
 

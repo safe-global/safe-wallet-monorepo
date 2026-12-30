@@ -10,12 +10,11 @@ import useSafeUnavailableMessage from '../useSafeUnavailableMessage'
 const CHAIN_ID = '1'
 const SAFE_ADDRESS = '0x87a57cBf742CC1Fc702D0E9BF595b1E056693e2f'
 
-jest.mock('@/hooks/useChainId', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChainId', () => ({
   default: () => CHAIN_ID,
 }))
 
-jest.mock('@/hooks/useSafeAddressFromUrl', () => ({
+vi.mock('@/hooks/useSafeAddressFromUrl', () => ({
   useSafeAddressFromUrl: () => SAFE_ADDRESS,
 }))
 

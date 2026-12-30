@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./SpendingLimitLabel.stories Default 1`] = `
+exports[`./SpendingLimitLabel.stories > Default 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -44,7 +44,7 @@ exports[`./SpendingLimitLabel.stories Default 1`] = `
 </div>
 `;
 
-exports[`./SpendingLimitLabel.stories OneTime 1`] = `
+exports[`./SpendingLimitLabel.stories > OneTime 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -66,7 +66,7 @@ exports[`./SpendingLimitLabel.stories OneTime 1`] = `
 </div>
 `;
 
-exports[`./SpendingLimitLabel.stories WithCustomLabel 1`] = `
+exports[`./SpendingLimitLabel.stories > WithCustomLabel 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

@@ -6,10 +6,10 @@ import type { PendingDelegation } from '../../../types'
 import { usePendingDelegations } from '../../../hooks/usePendingDelegations'
 import PendingDelegationsList from '../PendingDelegationsList'
 
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/useChainId')
-jest.mock('../../../hooks/usePendingDelegations')
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useChainId')
+vi.mock('../../../hooks/usePendingDelegations')
 
 const pendingDelegationBuilder = (overrides: Partial<PendingDelegation> = {}): PendingDelegation => ({
   messageHash: faker.string.hexadecimal({ length: 64, casing: 'lower' }),
@@ -29,11 +29,11 @@ const pendingDelegationBuilder = (overrides: Partial<PendingDelegation> = {}): P
 })
 
 const mockPendingDelegations = (pendingDelegations: PendingDelegation[], isLoading = false) =>
-  jest.mocked(usePendingDelegations).mockReturnValue({ pendingDelegations, isLoading, refetch: jest.fn() })
+  vi.mocked(usePendingDelegations).mockReturnValue({ pendingDelegations, isLoading, refetch: vi.fn() })
 
 describe('PendingDelegationsList', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockSafeInfo({ deployed: true })
     mockChainId('1')
     mockWallet({ chainId: '1' })
@@ -76,7 +76,7 @@ describe('PendingDelegationsList', () => {
   })
 
   it('keeps the other delegations visible when one cannot be rendered', () => {
-    jest.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(console, 'error').mockImplementation(() => {})
     const malformed = { ...pendingDelegationBuilder(), confirmations: null } as unknown as PendingDelegation
     mockPendingDelegations([malformed, pendingDelegationBuilder({ action: 'remove' })])
 

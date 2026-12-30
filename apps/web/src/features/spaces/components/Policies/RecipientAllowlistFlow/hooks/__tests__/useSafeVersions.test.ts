@@ -52,7 +52,7 @@ describe('useSafeVersions', () => {
   })
 
   it('requests nothing and is not loading without accounts', async () => {
-    const onRequest = jest.fn()
+    const onRequest = vi.fn()
     server.use(
       http.get(`${GATEWAY_URL}/v1/chains/:chainId/safes/:safeAddress`, () => {
         onRequest()

@@ -13,13 +13,12 @@ import * as useSafeInfoHook from '@/hooks/useSafeInfo'
 import { RecoverAccountFlowFields, type RecoverAccountFlowProps } from '..'
 import { _isSameSetup, _validateNewOwner, RecoverAccountFlowSetup } from '../RecoverAccountFlowSetup'
 
-jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
-  ...jest.requireActual('@/features/safe-shield/public/hooks/useSafeShield'),
+vi.mock('@/features/safe-shield/public/hooks/useSafeShield', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/public/hooks/useSafeShield')),
   useSafeShieldForAddressPoisoning: () => undefined,
 }))
 
-jest.mock('@/components/common/AddressBookInput', () => ({
-  __esModule: true,
+vi.mock('@/components/common/AddressBookInput', () => ({
   default: () => null,
 }))
 
@@ -130,10 +129,10 @@ describe('RecoverAccountFlowSetup threshold bounds (WA-3005 Bucket A / GS201)', 
   const safeAddress = faker.finance.ethereumAddress()
 
   const renderSetup = (params: RecoverAccountFlowProps) =>
-    render(<RecoverAccountFlowSetup params={params} onSubmit={jest.fn()} />)
+    render(<RecoverAccountFlowSetup params={params} onSubmit={vi.fn()} />)
 
   beforeEach(() => {
-    jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
       safe: {
         ...extendedSafeInfoBuilder().build(),
         owners: [{ value: faker.finance.ethereumAddress() }],
@@ -147,7 +146,7 @@ describe('RecoverAccountFlowSetup threshold bounds (WA-3005 Bucket A / GS201)', 
     })
   })
 
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('accepts a threshold within the signer count', () => {
     const { getByTestId, queryByText } = renderSetup({

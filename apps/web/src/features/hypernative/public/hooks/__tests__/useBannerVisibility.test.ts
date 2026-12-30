@@ -15,21 +15,21 @@ describe('useBannerVisibility', () => {
   const mockWallet = connectedWalletBuilder().build()
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: false, loading: false })
+    vi.clearAllMocks()
+    vi.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: false, loading: false })
   })
 
   describe('when useBannerStorage returns false', () => {
     it('should return showBanner: false, loading: false', () => {
-      jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(false)
-      jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-      jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+      vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(false)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+      vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
         balances: { fiatTotal: '2000000', items: [] },
         loaded: true,
         loading: false,
       })
-      jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+      vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
         isHypernativeGuard: false,
         loading: false,
       })
@@ -45,15 +45,15 @@ describe('useBannerVisibility', () => {
 
   describe('when wallet is not connected', () => {
     it('should return showBanner: false, loading: false', () => {
-      jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-      jest.spyOn(useWalletHook, 'default').mockReturnValue(null)
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-      jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+      vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue(null)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+      vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
         balances: { fiatTotal: '2000000', items: [] },
         loaded: true,
         loading: false,
       })
-      jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+      vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
         isHypernativeGuard: false,
         loading: false,
       })
@@ -69,15 +69,15 @@ describe('useBannerVisibility', () => {
 
   describe('when wallet is not a Safe owner', () => {
     it('should return showBanner: false, loading: false', () => {
-      jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-      jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(false)
-      jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+      vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(false)
+      vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
         balances: { fiatTotal: '2000000', items: [] },
         loaded: true,
         loading: false,
       })
-      jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+      vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
         isHypernativeGuard: false,
         loading: false,
       })
@@ -93,15 +93,15 @@ describe('useBannerVisibility', () => {
 
   describe('when Safe balance is <= MIN_BALANCE_USD', () => {
     it('should return showBanner: false, loading: false when balance equals MIN_BALANCE_USD', () => {
-      jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-      jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-      jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+      vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+      vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
         balances: { fiatTotal: MIN_BALANCE_USD.toString(), items: [] },
         loaded: true,
         loading: false,
       })
-      jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+      vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
         isHypernativeGuard: false,
         loading: false,
       })
@@ -115,15 +115,15 @@ describe('useBannerVisibility', () => {
     })
 
     it('should return showBanner: false, loading: false when balance is less than MIN_BALANCE_USD', () => {
-      jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-      jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-      jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+      vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+      vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
         balances: { fiatTotal: '500000', items: [] },
         loaded: true,
         loading: false,
       })
-      jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+      vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
         isHypernativeGuard: false,
         loading: false,
       })
@@ -137,15 +137,15 @@ describe('useBannerVisibility', () => {
     })
 
     it('should return showBanner: false, loading: false when fiatTotal is empty string', () => {
-      jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-      jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-      jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+      vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+      vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
         balances: { fiatTotal: '', items: [] },
         loaded: true,
         loading: false,
       })
-      jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+      vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
         isHypernativeGuard: false,
         loading: false,
       })
@@ -161,19 +161,19 @@ describe('useBannerVisibility', () => {
 
   describe('when outreach targeting is loading', () => {
     it('should return loading: true and hide banners until targeting resolves', () => {
-      jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-      jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-      jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+      vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+      vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
         balances: { fiatTotal: '2000000', items: [] },
         loaded: true,
         loading: false,
       })
-      jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+      vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
         isHypernativeGuard: false,
         loading: false,
       })
-      jest.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: false, loading: true })
+      vi.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: false, loading: true })
 
       const { result } = renderHook(() => useBannerVisibility(BannerType.Promo))
 
@@ -186,15 +186,15 @@ describe('useBannerVisibility', () => {
 
   describe('when HypernativeGuard is present', () => {
     it('should return showBanner: false, loading: false', () => {
-      jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-      jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-      jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+      vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+      vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
         balances: { fiatTotal: '2000000', items: [] },
         loaded: true,
         loading: false,
       })
-      jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+      vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
         isHypernativeGuard: true,
         loading: false,
       })
@@ -210,16 +210,16 @@ describe('useBannerVisibility', () => {
 
   describe('when all conditions are met', () => {
     it('should return showBanner: true, loading: false', () => {
-      jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-      jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-      jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-      jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+      vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+      vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+      vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
         balances: { fiatTotal: '2000000', items: [] },
         loaded: true,
         loading: false,
       })
-      jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+      vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
         isHypernativeGuard: false,
         loading: false,
       })
@@ -235,15 +235,15 @@ describe('useBannerVisibility', () => {
 
   describe('loading states', () => {
     it('should return loading: true when balances are loading', () => {
-      jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-      jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-      jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+      vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+      vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
         balances: { fiatTotal: '2000000', items: [] },
         loaded: false,
         loading: true,
       })
-      jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+      vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
         isHypernativeGuard: false,
         loading: false,
       })
@@ -257,15 +257,15 @@ describe('useBannerVisibility', () => {
     })
 
     it('should return loading: true when guard check is loading', () => {
-      jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-      jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-      jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+      vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+      vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
         balances: { fiatTotal: '2000000', items: [] },
         loaded: true,
         loading: false,
       })
-      jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+      vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
         isHypernativeGuard: false,
         loading: true,
       })
@@ -279,15 +279,15 @@ describe('useBannerVisibility', () => {
     })
 
     it('should return loading: true when both balances and guard check are loading', () => {
-      jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-      jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-      jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+      vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+      vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
         balances: { fiatTotal: '2000000', items: [] },
         loaded: false,
         loading: true,
       })
-      jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+      vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
         isHypernativeGuard: false,
         loading: true,
       })
@@ -303,16 +303,16 @@ describe('useBannerVisibility', () => {
 
   describe('BannerType handling', () => {
     it('should work with BannerType.Promo', () => {
-      jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-      jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-      jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-      jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+      vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+      vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+      vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
         balances: { fiatTotal: '2000000', items: [] },
         loaded: true,
         loading: false,
       })
-      jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+      vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
         isHypernativeGuard: false,
         loading: false,
       })
@@ -324,16 +324,16 @@ describe('useBannerVisibility', () => {
     })
 
     it('should work with BannerType.Pending', () => {
-      jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-      jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-      jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-      jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+      vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+      vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+      vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
         balances: { fiatTotal: '2000000', items: [] },
         loaded: true,
         loading: false,
       })
-      jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+      vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
         isHypernativeGuard: false,
         loading: false,
       })
@@ -347,16 +347,16 @@ describe('useBannerVisibility', () => {
 
   describe('edge cases', () => {
     it('should handle balance exactly above MIN_BALANCE_USD', () => {
-      jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-      jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-      jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-      jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+      vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+      vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+      vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
         balances: { fiatTotal: (MIN_BALANCE_USD + 1).toString(), items: [] },
         loaded: true,
         loading: false,
       })
-      jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+      vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
         isHypernativeGuard: false,
         loading: false,
       })
@@ -370,16 +370,16 @@ describe('useBannerVisibility', () => {
     })
 
     it('should handle very large balance values', () => {
-      jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-      jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-      jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-      jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+      vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+      vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+      vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
         balances: { fiatTotal: '1000000000', items: [] },
         loaded: true,
         loading: false,
       })
-      jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+      vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
         isHypernativeGuard: false,
         loading: false,
       })
@@ -393,15 +393,15 @@ describe('useBannerVisibility', () => {
     })
 
     it('should handle invalid fiatTotal string gracefully', () => {
-      jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-      jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-      jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+      vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+      vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
         balances: { fiatTotal: 'invalid', items: [] },
         loaded: true,
         loading: false,
       })
-      jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+      vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
         isHypernativeGuard: false,
         loading: false,
       })
@@ -416,15 +416,15 @@ describe('useBannerVisibility', () => {
     })
 
     it('should handle zero balance', () => {
-      jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-      jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-      jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+      vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+      vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
         balances: { fiatTotal: '0', items: [] },
         loaded: true,
         loading: false,
       })
-      jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+      vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
         isHypernativeGuard: false,
         loading: false,
       })
@@ -438,15 +438,15 @@ describe('useBannerVisibility', () => {
     })
 
     it('should handle negative balance string (should default to 0)', () => {
-      jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-      jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-      jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+      vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+      vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
         balances: { fiatTotal: '-100', items: [] },
         loaded: true,
         loading: false,
       })
-      jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+      vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
         isHypernativeGuard: false,
         loading: false,
       })
@@ -462,15 +462,15 @@ describe('useBannerVisibility', () => {
 
   describe('multiple condition failures', () => {
     it('should return false when multiple conditions fail', () => {
-      jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(false)
-      jest.spyOn(useWalletHook, 'default').mockReturnValue(null)
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(false)
-      jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+      vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(false)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue(null)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(false)
+      vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
         balances: { fiatTotal: '500000', items: [] },
         loaded: true,
         loading: false,
       })
-      jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+      vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
         isHypernativeGuard: true,
         loading: false,
       })
@@ -484,16 +484,16 @@ describe('useBannerVisibility', () => {
     })
 
     it('should return false when all conditions fail except one', () => {
-      jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-      jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-      jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-      jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+      vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+      vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+      vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
         balances: { fiatTotal: '0', items: [] },
         loaded: true,
         loading: false,
       })
-      jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+      vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
         isHypernativeGuard: false,
         loading: false,
       })
@@ -511,16 +511,16 @@ describe('useBannerVisibility', () => {
   describe('helper function behavior', () => {
     it('should correctly evaluate all conditions together', () => {
       // Test that the helper function correctly combines all conditions
-      jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-      jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-      jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-      jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+      vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+      vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+      vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
         balances: { fiatTotal: '2000000', items: [] },
         loaded: true,
         loading: false,
       })
-      jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+      vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
         isHypernativeGuard: false,
         loading: false,
       })
@@ -533,15 +533,15 @@ describe('useBannerVisibility', () => {
 
     it('should handle balance threshold boundary correctly', () => {
       // Test balance exactly at threshold (should fail)
-      jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-      jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-      jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+      vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+      vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
         balances: { fiatTotal: MIN_BALANCE_USD.toString(), items: [] },
         loaded: true,
         loading: false,
       })
-      jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+      vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
         isHypernativeGuard: false,
         loading: false,
       })
@@ -556,16 +556,16 @@ describe('useBannerVisibility', () => {
   describe('BannerType.TxReportButton', () => {
     describe('when banner conditions are met', () => {
       it('should show button when all banner conditions pass and no guard', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '2000000', items: [] },
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: false,
           loading: false,
         })
@@ -581,16 +581,16 @@ describe('useBannerVisibility', () => {
 
     describe('when guard is installed', () => {
       it('should show button when guard is installed AND isEnabled AND isSafeOwner', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '0', items: [] },
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: true,
           loading: false,
         })
@@ -604,16 +604,16 @@ describe('useBannerVisibility', () => {
       })
 
       it('should show button when guard is installed and banner conditions are also met', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '2000000', items: [] },
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: true,
           loading: false,
         })
@@ -627,16 +627,16 @@ describe('useBannerVisibility', () => {
       })
 
       it('should NOT show button when guard is installed but feature is disabled', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(false)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(false)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '2000000', items: [] },
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: true,
           loading: false,
         })
@@ -650,16 +650,16 @@ describe('useBannerVisibility', () => {
       })
 
       it('should NOT show button when guard is installed but user is not an owner', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(false)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(false)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '2000000', items: [] },
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: true,
           loading: false,
         })
@@ -675,16 +675,16 @@ describe('useBannerVisibility', () => {
 
     describe('when neither banner conditions nor guard are present', () => {
       it('should not show button when user is not an owner and no guard', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(false)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(false)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '2000000', items: [] },
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: false,
           loading: false,
         })
@@ -698,16 +698,16 @@ describe('useBannerVisibility', () => {
       })
 
       it('should not show button when balance is insufficient and no guard', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '0.5', items: [] },
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: false,
           loading: false,
         })
@@ -721,16 +721,16 @@ describe('useBannerVisibility', () => {
       })
 
       it('should not show button when feature is disabled and no guard', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(false)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(false)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '2000000', items: [] },
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: false,
           loading: false,
         })
@@ -746,15 +746,15 @@ describe('useBannerVisibility', () => {
 
     describe('loading states', () => {
       it('should return loading: true when balances are loading', () => {
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '2000000', items: [] },
           loaded: false,
           loading: true,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: false,
           loading: false,
         })
@@ -768,15 +768,15 @@ describe('useBannerVisibility', () => {
       })
 
       it('should return loading: true when guard check is loading', () => {
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '2000000', items: [] },
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: false,
           loading: true,
         })
@@ -794,20 +794,20 @@ describe('useBannerVisibility', () => {
   describe('targeted Safe functionality', () => {
     describe('when Safe is in targeted list', () => {
       it('should show banner for Promo type when Safe is targeted, even with insufficient balance', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '0.5', items: [] }, // Insufficient balance
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: false,
           loading: false,
         })
-        jest.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false }) // Safe is targeted
+        vi.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false }) // Safe is targeted
 
         const { result } = renderHook(() => useBannerVisibility(BannerType.Promo))
 
@@ -818,11 +818,11 @@ describe('useBannerVisibility', () => {
       })
 
       it('should show banner when Safe is targeted and has 0 balance (no assets)', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: {
             fiatTotal: '0',
             items: [], // No assets (all items filtered out when balance is '0')
@@ -830,11 +830,11 @@ describe('useBannerVisibility', () => {
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: false,
           loading: false,
         })
-        jest.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false }) // Safe is targeted
+        vi.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false }) // Safe is targeted
 
         const { result } = renderHook(() => useBannerVisibility(BannerType.Promo))
 
@@ -847,20 +847,20 @@ describe('useBannerVisibility', () => {
       })
 
       it('should show banner for NoBalanceCheck type when Safe is targeted', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '0', items: [] },
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: false,
           loading: false,
         })
-        jest.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false })
+        vi.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false })
 
         const { result } = renderHook(() => useBannerVisibility(BannerType.NoBalanceCheck))
 
@@ -871,20 +871,20 @@ describe('useBannerVisibility', () => {
       })
 
       it('should show banner for Settings type when Safe is targeted', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '0.5', items: [] },
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: false,
           loading: false,
         })
-        jest.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false })
+        vi.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false })
 
         const { result } = renderHook(() => useBannerVisibility(BannerType.Settings))
 
@@ -895,20 +895,20 @@ describe('useBannerVisibility', () => {
       })
 
       it('should NOT show banner if user is not a Safe owner, even when Safe is targeted', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(false) // Not an owner
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(false) // Not an owner
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '2000000', items: [] },
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: false,
           loading: false,
         })
-        jest.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false }) // Safe is targeted
+        vi.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false }) // Safe is targeted
 
         const { result } = renderHook(() => useBannerVisibility(BannerType.Promo))
 
@@ -919,20 +919,20 @@ describe('useBannerVisibility', () => {
       })
 
       it('should NOT show banner if HypernativeGuard is installed, even when Safe is targeted', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '0.5', items: [] },
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: true, // Guard installed
           loading: false,
         })
-        jest.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false }) // Safe is targeted
+        vi.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false }) // Safe is targeted
 
         const { result } = renderHook(() => useBannerVisibility(BannerType.Promo))
 
@@ -943,20 +943,20 @@ describe('useBannerVisibility', () => {
       })
 
       it('should NOT show banner if feature is disabled, even when Safe is targeted', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(false)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(false)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '0.5', items: [] },
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: false,
           loading: false,
         })
-        jest.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false }) // Safe is targeted
+        vi.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false }) // Safe is targeted
 
         const { result } = renderHook(() => useBannerVisibility(BannerType.Promo))
 
@@ -967,20 +967,20 @@ describe('useBannerVisibility', () => {
       })
 
       it('should NOT show banner if banner storage returns false, even when Safe is targeted', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(false) // Banner dismissed/completed
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(false) // Banner dismissed/completed
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '0.5', items: [] },
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: false,
           loading: false,
         })
-        jest.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false }) // Safe is targeted
+        vi.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false }) // Safe is targeted
 
         const { result } = renderHook(() => useBannerVisibility(BannerType.Promo))
 
@@ -993,20 +993,20 @@ describe('useBannerVisibility', () => {
 
     describe('when Safe is NOT in targeted list', () => {
       it('should NOT show banner when Safe is not targeted and balance is insufficient', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '0.5', items: [] }, // Insufficient balance
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: false,
           loading: false,
         })
-        jest.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: false, loading: false }) // Safe is NOT targeted
+        vi.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: false, loading: false }) // Safe is NOT targeted
 
         const { result } = renderHook(() => useBannerVisibility(BannerType.Promo))
 
@@ -1017,20 +1017,20 @@ describe('useBannerVisibility', () => {
       })
 
       it('should show banner when Safe is not targeted but balance is sufficient', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '2000000', items: [] }, // Sufficient balance
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: false,
           loading: false,
         })
-        jest.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: false, loading: false }) // Safe is NOT targeted
+        vi.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: false, loading: false }) // Safe is NOT targeted
 
         const { result } = renderHook(() => useBannerVisibility(BannerType.Promo))
 
@@ -1043,21 +1043,21 @@ describe('useBannerVisibility', () => {
 
     describe('targeting API error handling', () => {
       it('should NOT show banner when targeting API returns error, even if Safe would be targeted', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '0.5', items: [] },
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: false,
           loading: false,
         })
         // API error - returns false (useIsOutreachSafe handles errors gracefully)
-        jest.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: false, loading: false })
+        vi.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: false, loading: false })
 
         const { result } = renderHook(() => useBannerVisibility(BannerType.Promo))
 
@@ -1068,21 +1068,21 @@ describe('useBannerVisibility', () => {
       })
 
       it('should NOT show banner when targeting API times out, even if Safe would be targeted', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '0.5', items: [] },
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: false,
           loading: false,
         })
         // Timeout - returns false
-        jest.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: false, loading: false })
+        vi.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: false, loading: false })
 
         const { result } = renderHook(() => useBannerVisibility(BannerType.Promo))
 
@@ -1095,20 +1095,20 @@ describe('useBannerVisibility', () => {
 
     describe('campaign-specific targeting', () => {
       it('should use correct outreach ID (3) for Hypernative campaign', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '0.5', items: [] },
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: false,
           loading: false,
         })
-        const useIsOutreachSafeSpy = jest
+        const useIsOutreachSafeSpy = vi
           .spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe')
           .mockReturnValue({ isTargeted: true, loading: false })
 
@@ -1119,21 +1119,21 @@ describe('useBannerVisibility', () => {
       })
 
       it('should NOT show banner for previous campaigns (different outreachId)', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '0.5', items: [] },
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: false,
           loading: false,
         })
         // Previous campaign (outreachId: 2) - should not affect Hypernative banners
-        jest.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: false, loading: false })
+        vi.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: false, loading: false })
 
         const { result } = renderHook(() => useBannerVisibility(BannerType.Promo))
 
@@ -1146,25 +1146,25 @@ describe('useBannerVisibility', () => {
 
     describe('outreach probes when the Hypernative feature is disabled', () => {
       const mockBaseline = () => {
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '2000000', items: [] },
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: false,
           loading: false,
         })
-        return jest
+        return vi
           .spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe')
           .mockReturnValue({ isTargeted: false, loading: false })
       }
 
       it('skips both probes for Promo when the feature is disabled', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(false)
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(false)
         const useIsOutreachSafeSpy = mockBaseline()
 
         renderHook(() => useBannerVisibility(BannerType.Promo))
@@ -1174,7 +1174,7 @@ describe('useBannerVisibility', () => {
       })
 
       it('skips both probes for TxReportButton when the feature is disabled', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(false)
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(false)
         const useIsOutreachSafeSpy = mockBaseline()
 
         renderHook(() => useBannerVisibility(BannerType.TxReportButton))
@@ -1184,7 +1184,7 @@ describe('useBannerVisibility', () => {
       })
 
       it('still probes the banner-relevant outreach when the feature is enabled', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
         const useIsOutreachSafeSpy = mockBaseline()
 
         renderHook(() => useBannerVisibility(BannerType.Promo))
@@ -1196,20 +1196,20 @@ describe('useBannerVisibility', () => {
 
     describe('TxReportButton with targeted Safe', () => {
       it('should show button when Safe is targeted, even with insufficient balance and no guard', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '0.5', items: [] }, // Insufficient balance
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: false,
           loading: false,
         })
-        jest.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false }) // Safe is targeted
+        vi.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false }) // Safe is targeted
 
         const { result } = renderHook(() => useBannerVisibility(BannerType.TxReportButton))
 
@@ -1220,20 +1220,20 @@ describe('useBannerVisibility', () => {
       })
 
       it('should show button when Safe is targeted and guard is also installed', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '0.5', items: [] },
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: true,
           loading: false,
         })
-        jest.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false }) // Safe is targeted
+        vi.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false }) // Safe is targeted
 
         const { result } = renderHook(() => useBannerVisibility(BannerType.TxReportButton))
 
@@ -1244,20 +1244,20 @@ describe('useBannerVisibility', () => {
       })
 
       it('should show button when Safe is allowlisted even if promo targeting fails', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '0.5', items: [] },
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: false,
           loading: false,
         })
-        const useIsOutreachSafeSpy = jest.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe')
+        const useIsOutreachSafeSpy = vi.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe')
         useIsOutreachSafeSpy.mockImplementation((outreachId, opts) => {
           if (outreachId === HYPERNATIVE_OUTREACH_ID) {
             expect(opts).toEqual({ skip: true })
@@ -1281,20 +1281,20 @@ describe('useBannerVisibility', () => {
       })
 
       it('should NOT show button when Safe is not targeted, balance is insufficient, and no guard', () => {
-        jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-        jest.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
-        jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-        jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
-        jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+        vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+        vi.spyOn(useBannerStorageHook, 'useBannerStorage').mockReturnValue(true)
+        vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+        vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+        vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
           balances: { fiatTotal: '0.5', items: [] }, // Insufficient balance
           loaded: true,
           loading: false,
         })
-        jest.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
+        vi.spyOn(useIsHypernativeGuardHook, 'useIsHypernativeGuard').mockReturnValue({
           isHypernativeGuard: false,
           loading: false,
         })
-        jest.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: false, loading: false }) // Safe is NOT targeted
+        vi.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: false, loading: false }) // Safe is NOT targeted
 
         const { result } = renderHook(() => useBannerVisibility(BannerType.TxReportButton))
 

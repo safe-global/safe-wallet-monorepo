@@ -4,7 +4,7 @@ import TxModalDialog from './index'
 describe('TxModalDialog', () => {
   it('should, when a control inside is marked for autofocus, focus it on open', async () => {
     render(
-      <TxModalDialog open onClose={jest.fn()}>
+      <TxModalDialog open onClose={vi.fn()}>
         <button type="button">First</button>
         <button type="button" data-autofocus>
           Start here
@@ -17,7 +17,7 @@ describe('TxModalDialog', () => {
 
   it('should, when nothing is marked, not move focus to a later control', async () => {
     render(
-      <TxModalDialog open onClose={jest.fn()}>
+      <TxModalDialog open onClose={vi.fn()}>
         <button type="button">First</button>
         <button type="button">Later</button>
       </TxModalDialog>,

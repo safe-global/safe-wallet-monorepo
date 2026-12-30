@@ -9,12 +9,11 @@ import { mockHasFeature } from '@/tests/mocks/hooks'
 import { render, screen } from '@/tests/test-utils'
 import AssetsWidget from '.'
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ configs: [] })),
-  useChain: jest.fn(),
-  useCurrentChain: jest.fn(),
-  useHasFeature: jest.fn(),
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(() => ({ configs: [] })),
+  useChain: vi.fn(),
+  useCurrentChain: vi.fn(),
+  useHasFeature: vi.fn(),
 }))
 
 const CHAIN_ID = '5'
@@ -41,7 +40,7 @@ const renderAssetsWidget = ({
 }: { assets?: Array<Balance['tokenInfo']>; isBlockedCountry?: boolean } = {}) => {
   const items = assets.map((tokenInfo) => balanceBuilder().with({ tokenInfo, fiatBalance: '100' }).build())
   const balances = balancesBuilder().with({ items }).build()
-  jest.spyOn(useBalancesModule, 'default').mockReturnValue({ balances, loading: false, loaded: true, error: undefined })
+  vi.spyOn(useBalancesModule, 'default').mockReturnValue({ balances, loading: false, loaded: true, error: undefined })
 
   return render(
     <GeoblockingContext.Provider value={isBlockedCountry}>
@@ -53,7 +52,7 @@ const renderAssetsWidget = ({
 
 describe('Dashboard assets widget', () => {
   beforeEach(() => {
-    jest.spyOn(useChainIdModule, 'default').mockReturnValue(CHAIN_ID)
+    vi.spyOn(useChainIdModule, 'default').mockReturnValue(CHAIN_ID)
   })
 
   it('shows no Swap button for a user in a blocked country even when swaps are available', async () => {

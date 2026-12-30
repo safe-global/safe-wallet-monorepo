@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { getDefaultNormalizer, render, screen } from '@/tests/test-utils'
 import { normalizeTypedData } from '@safe-global/utils/utils/web3'
 import type * as Web3Utils from '@safe-global/utils/utils/web3'
@@ -5,13 +6,13 @@ import { nestedTypedData, nestedTypedDataValue } from '@/tests/builders/safeMess
 import * as wallets from '@/utils/wallets'
 import { DecodedMsg } from '.'
 
-jest.mock('@safe-global/utils/utils/web3', () => ({
-  ...jest.requireActual('@safe-global/utils/utils/web3'),
-  normalizeTypedData: jest.fn(),
+vi.mock('@safe-global/utils/utils/web3', async () => ({
+  ...(await vi.importActual('@safe-global/utils/utils/web3')),
+  normalizeTypedData: vi.fn(),
 }))
 
-const mockedNormalizeTypedData = normalizeTypedData as jest.MockedFunction<typeof normalizeTypedData>
-const { normalizeTypedData: realNormalizeTypedData } = jest.requireActual<typeof Web3Utils>(
+const mockedNormalizeTypedData = normalizeTypedData as MockedFunction<typeof normalizeTypedData>
+const { normalizeTypedData: realNormalizeTypedData } = await vi.importActual<typeof Web3Utils>(
   '@safe-global/utils/utils/web3',
 )
 
@@ -32,7 +33,7 @@ const typedMessage = {
 
 describe('DecodedMsg', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockedNormalizeTypedData.mockReturnValue(typedMessage as never)
   })
 
@@ -54,11 +55,11 @@ describe('DecodedMsg', () => {
   describe('with the real typed data normalization', () => {
     beforeEach(() => {
       mockedNormalizeTypedData.mockImplementation(realNormalizeTypedData)
-      jest.spyOn(wallets, 'isSmartContract').mockResolvedValue(false)
+      vi.spyOn(wallets, 'isSmartContract').mockResolvedValue(false)
     })
 
     afterEach(() => {
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     it('shows the domain with a decimal chain id', async () => {

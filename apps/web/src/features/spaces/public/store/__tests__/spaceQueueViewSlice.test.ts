@@ -102,7 +102,7 @@ describe('spaceQueueViewSlice', () => {
   })
 
   describe('migrateSpaceQueueView', () => {
-    it.each([null, undefined, 'network', 42, []])('falls back to the defaults for %p', (saved) => {
+    it.each([null, undefined, 'network', 42, [[]]])('falls back to the defaults for %o', (saved) => {
       expect(migrateSpaceQueueView(saved)).toStrictEqual({ groupBy: 'status', collapseAll: false })
     })
 

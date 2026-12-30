@@ -4,17 +4,15 @@ import SwapPage from '@/pages/swap'
 import { mockHasFeature } from '@/tests/mocks/hooks'
 import { fakerChecksummedAddress, render, screen } from '@/tests/test-utils'
 
-jest.mock('@/hooks/useChains')
+vi.mock('@/hooks/useChains')
 
-jest.mock('@/features/swap/public/components/SwapWidget', () => ({
-  __esModule: true,
+vi.mock('@/features/swap/public/components/SwapWidget', () => ({
   default: ({ sell }: { sell?: { asset: string; amount: string } }) => (
     <div data-testid="swap-widget" data-sell-asset={sell?.asset ?? ''} data-sell-amount={sell?.amount ?? ''} />
   ),
 }))
 
-jest.mock('@/features/swap/public/components/FallbackSwapWidget', () => ({
-  __esModule: true,
+vi.mock('@/features/swap/public/components/FallbackSwapWidget', () => ({
   default: () => <div data-testid="fallback-swap-widget" />,
 }))
 

@@ -27,8 +27,8 @@ import { SafeShieldProvider } from '@/features/safe-shield/public/components/Saf
 import SafeShieldWidget from '@/features/safe-shield/public/components/SafeShieldWidget'
 import { ReviewBatch } from '../ReviewBatch'
 
-jest.mock('../DecodedTxs', () => ({ __esModule: true, default: () => null }))
-jest.mock('../useMultiSendContract', () => ({ useMultiSendContract: () => ({ multiSendContractAddress: '' }) }))
+vi.mock('../DecodedTxs', () => ({ default: () => null }))
+vi.mock('../useMultiSendContract', () => ({ useMultiSendContract: () => ({ multiSendContractAddress: '' }) }))
 
 const SEPOLIA = '11155111'
 const POLICY_GUARD = getPolicyGuardAddress(SEPOLIA) ?? ''
@@ -120,19 +120,20 @@ describe('ReviewBatch on a Safe with a recipient allowlist', () => {
     serveOwnershipChangeThreat()
     serveUnrelatedChecks()
     const wallet = connectedWalletBuilder().build()
-    jest.spyOn(walletHooks, 'useSigner').mockReturnValue(wallet)
-    jest
-      .spyOn(chainHooks, 'useCurrentChain')
-      .mockReturnValue(chainBuilder().with({ chainId: SEPOLIA, features: [], gasPrice: [] }).build())
-    jest
-      .spyOn(chainHooks, 'useHasFeature')
-      .mockImplementation((feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST)
-    jest
-      .spyOn(web3ReadOnly, 'useWeb3ReadOnly')
-      .mockReturnValue({ call: jest.fn().mockRejectedValue(guardRefusal), getCode: async () => '0x' } as never)
-    jest.spyOn(transactionUtils, 'getMultiSendTxs').mockResolvedValue([])
-    jest.spyOn(txSender, 'createMultiSendCallOnlyTx').mockResolvedValue(wrapperTx())
-    jest.spyOn(recommendedParams, 'fetchRecommendedParams').mockResolvedValue({
+    vi.spyOn(walletHooks, 'useSigner').mockReturnValue(wallet)
+    vi.spyOn(chainHooks, 'useCurrentChain').mockReturnValue(
+      chainBuilder().with({ chainId: SEPOLIA, features: [], gasPrice: [] }).build(),
+    )
+    vi.spyOn(chainHooks, 'useHasFeature').mockImplementation(
+      (feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST,
+    )
+    vi.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue({
+      call: vi.fn().mockRejectedValue(guardRefusal),
+      getCode: async () => '0x',
+    } as never)
+    vi.spyOn(transactionUtils, 'getMultiSendTxs').mockResolvedValue([])
+    vi.spyOn(txSender, 'createMultiSendCallOnlyTx').mockResolvedValue(wrapperTx())
+    vi.spyOn(recommendedParams, 'fetchRecommendedParams').mockResolvedValue({
       currentNonce: 1,
       recommendedNonce: 1,
       safeTxGas: '0',
@@ -142,7 +143,7 @@ describe('ReviewBatch on a Safe with a recipient allowlist', () => {
 
   afterEach(() => {
     act(() => setSafeSDK(undefined))
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('shows the threat analysis when the guard refuses the MultiSend wrapper', async () => {

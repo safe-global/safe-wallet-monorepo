@@ -4,7 +4,7 @@ import BackLink from './index'
 describe('BackLink', () => {
   it('renders children and chevron icon', () => {
     render(
-      <BackLink onClick={jest.fn()}>
+      <BackLink onClick={vi.fn()}>
         <span data-testid="child">A</span>
       </BackLink>,
     )
@@ -14,7 +14,7 @@ describe('BackLink', () => {
   })
 
   it('calls onClick when clicked', () => {
-    const handleClick = jest.fn()
+    const handleClick = vi.fn()
     render(
       <BackLink onClick={handleClick}>
         <span>A</span>
@@ -27,7 +27,7 @@ describe('BackLink', () => {
 
   it('renders as a button with correct aria-label', () => {
     render(
-      <BackLink onClick={jest.fn()}>
+      <BackLink onClick={vi.fn()}>
         <span>A</span>
       </BackLink>,
     )

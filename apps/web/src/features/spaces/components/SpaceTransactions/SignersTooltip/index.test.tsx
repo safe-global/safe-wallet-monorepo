@@ -15,19 +15,18 @@ import { fakerChecksummedAddress, renderWithUserEvent, screen, waitFor, within }
 import type { QueueStatus } from '@safe-global/views/features/spaces/components/SpaceQueue/types'
 import SignersTooltip from '.'
 
-const mockUseWallet = jest.fn()
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
+const mockUseWallet = vi.fn()
+vi.mock('@/hooks/wallets/useWallet', () => ({
   default: () => mockUseWallet(),
 }))
 
-const mockResolveName = jest.fn<string, [string, string | undefined]>()
-jest.mock('@/hooks/useAllAddressBooks', () => ({
+const mockResolveName = vi.fn<(...args: [string, string | undefined]) => string>()
+vi.mock('@/hooks/useAllAddressBooks', () => ({
   useSafeNameResolver: () => mockResolveName,
 }))
 
 let mockLinkedWallets: string[] = []
-jest.mock('../../../hooks/useSignerWallets', () => ({
+vi.mock('../../../hooks/useSignerWallets', () => ({
   useSignerWallets: () =>
     new Set(
       [...mockLinkedWallets, mockUseWallet()?.address]
@@ -36,7 +35,7 @@ jest.mock('../../../hooks/useSignerWallets', () => ({
     ),
 }))
 
-jest.mock('@/hooks/useSafeDisplayName', () => ({ useSafeDisplayName: () => 'Treasury' }))
+vi.mock('@/hooks/useSafeDisplayName', () => ({ useSafeDisplayName: () => 'Treasury' }))
 
 const CHAIN_ID = '1'
 const TX_DETAILS_URL = `${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`
@@ -111,7 +110,7 @@ const rowNames = () => screen.getAllByTestId('signer-row').map((row) => row.text
 
 describe('SignersTooltip', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     setBaseUrl(GATEWAY_URL)
     mockUseWallet.mockReturnValue(null)
     mockLinkedWallets = []

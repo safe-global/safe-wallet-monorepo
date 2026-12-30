@@ -17,7 +17,7 @@ const addOverlay = (markup: string) => {
   return el
 }
 
-beforeEach(() => jest.useFakeTimers({ advanceTimers: false }))
+beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: false }))
 
 describe('useUnlockBodyScroll helpers', () => {
   afterEach(() => {
@@ -106,7 +106,7 @@ describe('useUnlockBodyScroll helpers', () => {
 
 describe('useUnlockBodyScroll', () => {
   afterEach(() => {
-    jest.runOnlyPendingTimers()
+    vi.runOnlyPendingTimers()
     document.body.removeAttribute('style')
     document.body.innerHTML = ''
   })
@@ -119,7 +119,7 @@ describe('useUnlockBodyScroll', () => {
 
     // Flush the MutationObserver microtask, then the debounce timer.
     return Promise.resolve().then(() => {
-      jest.advanceTimersByTime(100)
+      vi.advanceTimersByTime(100)
       expect(document.body.style.overflow).toBe('')
       unmount()
     })
@@ -135,27 +135,25 @@ describe('useUnlockBodyScroll', () => {
     document.body.style.overflow = 'hidden'
 
     await Promise.resolve() // flush the MutationObserver callback
-    jest.advanceTimersByTime(100)
+    vi.advanceTimersByTime(100)
     expect(document.body.style.overflow).toBe('hidden') // not cleared: overlay is open
 
     // Overlay unmounts — this childList change must trigger a re-check.
     overlay.remove()
     await Promise.resolve()
-    jest.advanceTimersByTime(100)
+    vi.advanceTimersByTime(100)
     expect(document.body.style.overflow).toBe('')
 
     unmount()
   })
 
   it('disconnects the observer on unmount', () => {
-    const disconnect = jest.fn()
-    const observe = jest.fn()
+    const disconnect = vi.fn()
+    const observe = vi.fn()
     const original = global.MutationObserver
-    global.MutationObserver = jest.fn(() => ({
-      observe,
-      disconnect,
-      takeRecords: jest.fn(),
-    })) as unknown as typeof MutationObserver
+    global.MutationObserver = vi.fn(function () {
+      return { observe, disconnect, takeRecords: vi.fn() }
+    }) as unknown as typeof MutationObserver
 
     const { unmount } = renderHook(() => useUnlockBodyScroll())
     expect(observe).toHaveBeenCalled()

@@ -7,10 +7,10 @@ import { CookieAndTermType } from '@/store/cookiesAndTermsSlice'
 import * as metadata from '@/markdown/terms/version'
 
 // Mock next/router
-const mockPush = jest.fn()
+const mockPush = vi.fn()
 const mockPathname = '/home'
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({
     pathname: mockPathname,
     push: mockPush,
@@ -32,7 +32,7 @@ const getCheckboxByLabel = (label: string): HTMLElement => screen.getByRole('che
 
 describe('CookieAndTermBanner', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('Basic rendering', () => {

@@ -47,7 +47,7 @@ describe('confirmTx', () => {
 
   it('should send only the signature as payload to the safeTxHash confirmations endpoint', async () => {
     let capturedBody: unknown
-    const proposeHandler = jest.fn()
+    const proposeHandler = vi.fn()
 
     server.use(
       http.post(CONFIRMATIONS_URL, async ({ request }) => {

@@ -1,4 +1,5 @@
-// Use dynamic requires to get a fresh module instance per test (resets module-level state)
+// Dynamic imports give each test a fresh module instance (resets module-level state)
+import type { Mock } from 'vitest'
 describe('captchaHeadersInit', () => {
   let resolveCaptchaReady: () => void
   let resetCaptchaPromise: () => void
@@ -8,19 +9,19 @@ describe('captchaHeadersInit', () => {
   let registerActivateCaptcha: (callback: () => void) => void
   let isCaptchaActivated: () => boolean
   let isProtectedEndpoint: (url: string) => boolean
-  let mockSetPrepareHeadersHook: jest.Mock
-  let mockSetHandleResponseHook: jest.Mock
+  let mockSetPrepareHeadersHook: Mock
+  let mockSetHandleResponseHook: Mock
 
   const PROTECTED_URL = '/v2/owners/0xABC123/safes'
   const NON_PROTECTED_URL = '/v1/chains/1/safes'
 
-  beforeEach(() => {
-    jest.resetModules()
-    jest.doMock('@safe-global/store/gateway/cgwClient', () => ({
-      setPrepareHeadersHook: jest.fn(),
-      setHandleResponseHook: jest.fn(),
+  beforeEach(async () => {
+    vi.resetModules()
+    vi.doMock('@safe-global/store/gateway/cgwClient', () => ({
+      setPrepareHeadersHook: vi.fn(),
+      setHandleResponseHook: vi.fn(),
     }))
-    jest.doMock('@safe-global/utils/config/constants', () => ({
+    vi.doMock('@safe-global/utils/config/constants', () => ({
       TURNSTILE_SITE_KEY: 'test-site-key',
     }))
     ;({
@@ -32,11 +33,10 @@ describe('captchaHeadersInit', () => {
       registerActivateCaptcha,
       isCaptchaActivated,
       isProtectedEndpoint,
-    } = require('@/components/common/Captcha/captchaHeadersInit'))
-    ;({
-      setPrepareHeadersHook: mockSetPrepareHeadersHook,
-      setHandleResponseHook: mockSetHandleResponseHook,
-    } = require('@safe-global/store/gateway/cgwClient'))
+    } = await import('@/components/common/Captcha/captchaHeadersInit'))
+    const cgwClient = await import('@safe-global/store/gateway/cgwClient')
+    mockSetPrepareHeadersHook = cgwClient.setPrepareHeadersHook as Mock
+    mockSetHandleResponseHook = cgwClient.setHandleResponseHook as Mock
   })
 
   // ---------------------------------------------------------------------------
@@ -215,7 +215,7 @@ describe('captchaHeadersInit', () => {
     })
 
     it('calls the activation callback on the first protected URL request', async () => {
-      const mockActivate = jest.fn()
+      const mockActivate = vi.fn()
       registerActivateCaptcha(mockActivate)
       initializeCaptchaHeaders()
       const hook = mockSetPrepareHeadersHook.mock.calls[0][0]
@@ -228,7 +228,7 @@ describe('captchaHeadersInit', () => {
     })
 
     it('calls the activation callback only once across multiple protected requests', async () => {
-      const mockActivate = jest.fn()
+      const mockActivate = vi.fn()
       registerActivateCaptcha(mockActivate)
       initializeCaptchaHeaders()
       const hook = mockSetPrepareHeadersHook.mock.calls[0][0]
@@ -259,7 +259,7 @@ describe('captchaHeadersInit', () => {
   // ---------------------------------------------------------------------------
   describe('prepareHeaders hook — single-use token invalidation', () => {
     it('clears the shared token after consuming it, without eagerly refreshing the widget', async () => {
-      const mockRefresh = jest.fn()
+      const mockRefresh = vi.fn()
       registerWidgetRefreshCallback(mockRefresh)
       initializeCaptchaHeaders()
       resolveCaptchaReady()
@@ -278,7 +278,7 @@ describe('captchaHeadersInit', () => {
 
     it('lazily refreshes the widget when a subsequent request finds no token', async () => {
       // First run seeds and consumes 'first-token'.
-      const mockRefresh = jest.fn(() => {
+      const mockRefresh = vi.fn(() => {
         sharedTokenRef.current = 'next-token'
         resolveCaptchaReady()
       })
@@ -302,7 +302,7 @@ describe('captchaHeadersInit', () => {
     })
 
     it('does not trigger a widget refresh while an initial challenge is still in flight', async () => {
-      const mockRefresh = jest.fn()
+      const mockRefresh = vi.fn()
       registerWidgetRefreshCallback(mockRefresh)
       initializeCaptchaHeaders()
       // Do NOT call resolveCaptchaReady — the initial promise is still pending.
@@ -323,7 +323,7 @@ describe('captchaHeadersInit', () => {
 
     it('serializes concurrent protected requests so each awaits its own fresh token', async () => {
       // Simulate a widget refresh that produces a new token and resolves the promise
-      const mockRefresh = jest.fn(() => {
+      const mockRefresh = vi.fn(() => {
         sharedTokenRef.current = 'next-token'
         resolveCaptchaReady()
       })
@@ -366,7 +366,7 @@ describe('captchaHeadersInit', () => {
       }) as unknown as Response
 
     it('clears token on captcha 401 from protected URL without eagerly refreshing the widget', async () => {
-      const mockRefresh = jest.fn()
+      const mockRefresh = vi.fn()
       registerWidgetRefreshCallback(mockRefresh)
       sharedTokenRef.current = 'old-token'
       initializeCaptchaHeaders()
@@ -381,7 +381,7 @@ describe('captchaHeadersInit', () => {
     })
 
     it('does nothing for a captcha 401 from a non-protected URL', async () => {
-      const mockRefresh = jest.fn()
+      const mockRefresh = vi.fn()
       registerWidgetRefreshCallback(mockRefresh)
       sharedTokenRef.current = 'old-token'
       initializeCaptchaHeaders()
@@ -394,7 +394,7 @@ describe('captchaHeadersInit', () => {
     })
 
     it('does nothing for a non-401 response', async () => {
-      const mockRefresh = jest.fn()
+      const mockRefresh = vi.fn()
       registerWidgetRefreshCallback(mockRefresh)
       sharedTokenRef.current = 'token'
       initializeCaptchaHeaders()
@@ -407,7 +407,7 @@ describe('captchaHeadersInit', () => {
     })
 
     it('does nothing for a 401 with a different message', async () => {
-      const mockRefresh = jest.fn()
+      const mockRefresh = vi.fn()
       registerWidgetRefreshCallback(mockRefresh)
       sharedTokenRef.current = 'token'
       initializeCaptchaHeaders()

@@ -7,15 +7,13 @@ import type { MultiTokenTransferParams } from '@safe-global/views/components/tx-
 import { TokenTransferType } from '@safe-global/views/components/tx-flow/flows/TokenTransfer/types'
 import ReviewTokenTx from '../ReviewTokenTx'
 
-jest.mock('@/components/tx-flow/flows/TokenTransfer/ReviewTokenTransfer', () => ({
-  __esModule: true,
+vi.mock('@/components/tx-flow/flows/TokenTransfer/ReviewTokenTransfer', () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
-jest.mock('../useDraftTransferGuardCheck', () => ({ useDraftTransferGuardCheck: jest.fn() }))
+vi.mock('../useDraftTransferGuardCheck', () => ({ useDraftTransferGuardCheck: vi.fn() }))
 
-jest.mock('@/features/spending-limits/public/components/ReviewSpendingLimitTx', () => ({
-  __esModule: true,
+vi.mock('@/features/spending-limits/public/components/ReviewSpendingLimitTx', () => ({
   default: () => <div>Spending limit review</div>,
 }))
 
@@ -33,7 +31,7 @@ const transferOfType = (type: TokenTransferType): MultiTokenTransferParams => ({
 const renderReview = (data: MultiTokenTransferParams) =>
   render(
     <TxFlowContext.Provider value={{ ...initialContext, data }}>
-      <ReviewTokenTx onSubmit={jest.fn()}>
+      <ReviewTokenTx onSubmit={vi.fn()}>
         <span>Note field</span>
       </ReviewTokenTx>
     </TxFlowContext.Provider>,

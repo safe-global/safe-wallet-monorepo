@@ -14,7 +14,7 @@ describe('useAddressPoisoningCheck', () => {
   } as Partial<RootState>
 
   beforeEach(() => {
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
   })
 
   const check = (address: string | undefined) =>
@@ -60,7 +60,7 @@ describe('useAddressPoisoningCheck', () => {
   })
 
   it('returns nothing when the ADDRESS_POISONING_PROTECTION flag is off', () => {
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
 
     expect(check(fakerLookalikeAddress(contact))).toBeUndefined()
   })

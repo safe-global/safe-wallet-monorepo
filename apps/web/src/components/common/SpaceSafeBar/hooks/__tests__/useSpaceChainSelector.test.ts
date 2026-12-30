@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { useSpaceChainSelector } from '../useSpaceChainSelector'
 import type { SafeItem } from '@/hooks/safes/useAllSafes'
@@ -5,52 +6,49 @@ import type { MultiChainSafeItem } from '@/hooks/safes/useAllSafesGrouped'
 
 // ── mocks ──────────────────────────────────────────────────────────────
 
-jest.mock('@/features/spaces/public/hooks/useCurrentSpaceId', () => ({
-  useCurrentSpaceId: jest.fn(() => '42'),
+vi.mock('@/features/spaces/public/hooks/useCurrentSpaceId', () => ({
+  useCurrentSpaceId: vi.fn(() => '42'),
 }))
 
-jest.mock('../useSafeBarSafes', () => ({
-  useSafeBarSafes: jest.fn(),
+vi.mock('../useSafeBarSafes', () => ({
+  useSafeBarSafes: vi.fn(),
 }))
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
 
-jest.mock('@/services/analytics/events/spaces', () => ({
+vi.mock('@/services/analytics/events/spaces', () => ({
   SPACE_EVENTS: {
     CHAIN_SWITCHED: { action: 'Chain switched', category: 'spaces' },
   },
 }))
 
-jest.mock('@/services/analytics/mixpanel-events', () => ({
+vi.mock('@/services/analytics/mixpanel-events', () => ({
   MixpanelEventParams: {
     SAFE_ADDRESS: 'Safe Address',
     CHAIN_ID: 'Chain ID',
   },
 }))
-jest.mock('@/hooks/safes/isMultiChainSafeItem', () => ({
-  isMultiChainSafeItem: jest.fn(),
+vi.mock('@/hooks/safes/isMultiChainSafeItem', () => ({
+  isMultiChainSafeItem: vi.fn(),
 }))
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useSafeInfo', () => ({
+  default: vi.fn(),
 }))
-jest.mock('@/hooks/useSafeAddressFromUrl', () => ({
-  useSafeAddressFromUrl: jest.fn(),
+vi.mock('@/hooks/useSafeAddressFromUrl', () => ({
+  useSafeAddressFromUrl: vi.fn(),
 }))
-jest.mock('@/hooks/useChainId', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useChainId', () => ({
+  default: vi.fn(),
 }))
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(),
 }))
-jest.mock('next/router', () => ({
-  useRouter: jest.fn(),
+vi.mock('next/router', () => ({
+  useRouter: vi.fn(),
 }))
-jest.mock('@/config/routes', () => ({
+vi.mock('@/config/routes', () => ({
   AppRoutes: { home: '/home' },
 }))
 
@@ -74,7 +72,7 @@ const chainConfigs = [
   { chainId: '42161', chainName: 'Arbitrum', chainLogoUri: 'arb.png', shortName: 'arb1' },
 ]
 
-const mockPush = jest.fn()
+const mockPush = vi.fn()
 
 const singleChainSafe: SafeItem = {
   chainId: '1',
@@ -104,14 +102,14 @@ function setupDefaults(
   } = {},
 ) {
   const allSafes = overrides.allSafes ?? [singleChainSafe]
-  ;(useSafeBarSafes as jest.Mock).mockReturnValue({ chainSelectorSafes: allSafes })
-  ;(useCurrentSpaceId as jest.Mock).mockReturnValue('42')
-  ;(useSafeInfo as jest.Mock).mockReturnValue({ safeAddress: overrides.safeAddress ?? '0xSafe1' })
-  ;(useSafeAddressFromUrl as jest.Mock).mockReturnValue('')
-  ;(useChainId as jest.Mock).mockReturnValue(overrides.currentChainId ?? '1')
-  ;(useChains as jest.Mock).mockReturnValue({ configs: chainConfigs })
-  ;(useRouter as jest.Mock).mockReturnValue({ push: mockPush })
-  ;(isMultiChainSafeItem as unknown as jest.Mock).mockImplementation(
+  ;(useSafeBarSafes as Mock).mockReturnValue({ chainSelectorSafes: allSafes })
+  ;(useCurrentSpaceId as Mock).mockReturnValue('42')
+  ;(useSafeInfo as Mock).mockReturnValue({ safeAddress: overrides.safeAddress ?? '0xSafe1' })
+  ;(useSafeAddressFromUrl as Mock).mockReturnValue('')
+  ;(useChainId as Mock).mockReturnValue(overrides.currentChainId ?? '1')
+  ;(useChains as Mock).mockReturnValue({ configs: chainConfigs })
+  ;(useRouter as Mock).mockReturnValue({ push: mockPush })
+  ;(isMultiChainSafeItem as unknown as Mock).mockImplementation(
     (item: SafeItem | MultiChainSafeItem) => 'safes' in item,
   )
 }
@@ -120,7 +118,7 @@ function setupDefaults(
 
 describe('useSpaceChainSelector', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     setupDefaults()
   })
 
@@ -159,7 +157,7 @@ describe('useSpaceChainSelector', () => {
 
   it('navigates to the same safe on a different chain, outside a Workspace', () => {
     setupDefaults({ allSafes: [multiChainSafe], safeAddress: '0xSafe2' })
-    ;(useCurrentSpaceId as jest.Mock).mockReturnValue(null)
+    ;(useCurrentSpaceId as Mock).mockReturnValue(null)
 
     const { result } = renderHook(() => useSpaceChainSelector())
 
@@ -176,7 +174,7 @@ describe('useSpaceChainSelector', () => {
   it('keeps the Workspace when it switches the chain', () => {
     const spaceId = '11111111-1111-1111-1111-111111111111'
     setupDefaults({ allSafes: [multiChainSafe], safeAddress: '0xSafe2' })
-    ;(useCurrentSpaceId as jest.Mock).mockReturnValue(spaceId)
+    ;(useCurrentSpaceId as Mock).mockReturnValue(spaceId)
 
     const { result } = renderHook(() => useSpaceChainSelector())
 
@@ -213,7 +211,7 @@ describe('useSpaceChainSelector', () => {
       safeAddress: '0xSafe1',
       currentChainId: '137',
     })
-    ;(useSafeAddressFromUrl as jest.Mock).mockReturnValue('0xSafe2')
+    ;(useSafeAddressFromUrl as Mock).mockReturnValue('0xSafe2')
 
     const { result } = renderHook(() => useSpaceChainSelector())
 
@@ -231,8 +229,8 @@ describe('useSpaceChainSelector', () => {
       safeAddress: '0xSafe1',
       currentChainId: '137',
     })
-    ;(useSafeAddressFromUrl as jest.Mock).mockReturnValue('0xSafe2')
-    ;(useCurrentSpaceId as jest.Mock).mockReturnValue(null)
+    ;(useSafeAddressFromUrl as Mock).mockReturnValue('0xSafe2')
+    ;(useCurrentSpaceId as Mock).mockReturnValue(null)
 
     const { result } = renderHook(() => useSpaceChainSelector())
 
@@ -252,13 +250,13 @@ describe('useSpaceChainSelector', () => {
       allSafes: [singleChainSafe, multiChainSafe],
       safeAddress: '0xSafe1',
     })
-    ;(useSafeAddressFromUrl as jest.Mock).mockReturnValue('0xSafe1')
+    ;(useSafeAddressFromUrl as Mock).mockReturnValue('0xSafe1')
 
     const { result, rerender } = renderHook(() => useSpaceChainSelector())
 
     expect(result.current.safeName).toBe('My Safe')
     expect(result.current.deployedChainIds).toEqual(['1'])
-    ;(useSafeAddressFromUrl as jest.Mock).mockReturnValue('0xSafe2')
+    ;(useSafeAddressFromUrl as Mock).mockReturnValue('0xSafe2')
     rerender()
 
     expect(result.current.safeName).toBe('Multi Safe')
@@ -266,7 +264,7 @@ describe('useSpaceChainSelector', () => {
   })
 
   it('falls back to null for chainLogoUri when chain config exists but chainLogoUri is missing', () => {
-    ;(useChains as jest.Mock).mockReturnValue({
+    ;(useChains as Mock).mockReturnValue({
       configs: [{ chainId: '1', chainName: 'Ethereum', shortName: 'eth' }],
     })
 

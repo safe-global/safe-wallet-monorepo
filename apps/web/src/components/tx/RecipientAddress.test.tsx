@@ -6,15 +6,14 @@ import { mockPendingBridgeTxInfo } from './confirmation-views/BridgeTransaction/
 import { LifiSwapTransaction } from './confirmation-views/LifiSwapTransaction'
 import { mockLifiSwapTxInfo } from './confirmation-views/LifiSwapTransaction/LifiSwapTransaction.storyData'
 
-jest.mock('@/hooks/useAllAddressBooks', () => ({
-  ...jest.requireActual('@/hooks/useAllAddressBooks'),
-  useAddressBookItem: jest.fn(),
+vi.mock('@/hooks/useAllAddressBooks', async () => ({
+  ...(await vi.importActual('@/hooks/useAllAddressBooks')),
+  useAddressBookItem: vi.fn(),
 }))
-jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: () => '1' }))
-jest.mock('@/hooks/useSafeAddress', () => ({ __esModule: true, default: () => mockSafeAddress }))
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  ...jest.requireActual('@/hooks/useChains'),
+vi.mock('@/hooks/useChainId', () => ({ default: () => '1' }))
+vi.mock('@/hooks/useSafeAddress', () => ({ default: () => mockSafeAddress }))
+vi.mock('@/hooks/useChains', async () => ({
+  ...(await vi.importActual('@/hooks/useChains')),
   useChain: (chainId: string) => ({
     chainId,
     theme: { backgroundColor: '#fff', textColor: '#000' },
@@ -46,14 +45,14 @@ const cases = [
 
 describe.each(cases)('$label recipient', ({ row, renderRow }) => {
   afterEach(() => {
-    jest.mocked(useAddressBookItem).mockReset()
+    vi.mocked(useAddressBookItem).mockReset()
   })
 
   it.each([true, false])('shows the full address and icon with a saved contact: %s', async (saved) => {
     const value = faker.finance.ethereumAddress()
     const name = faker.person.fullName()
     if (saved) {
-      jest.mocked(useAddressBookItem).mockReturnValue({ name } as ReturnType<typeof useAddressBookItem>)
+      vi.mocked(useAddressBookItem).mockReturnValue({ name } as ReturnType<typeof useAddressBookItem>)
     }
 
     const { getByTestId } = render(renderRow(value))

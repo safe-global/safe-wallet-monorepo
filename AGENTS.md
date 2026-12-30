@@ -29,7 +29,7 @@ Run workspace scripts (`pw:*`, `test:scaffold`, `css-vars`, `storybook`, …) wi
 
 ## Two TypeScript compilers
 
-`tsc` and every `type-check` script run TypeScript 7 (`@typescript/native`, root). Workspaces declare `typescript` as `npm:@typescript/typescript6` (binary `tsc6`), which typescript-eslint, ts-jest, ts-node and Next use.
+`tsc` and every `type-check` script run TypeScript 7 (`@typescript/native`, root). Workspaces declare `typescript` as `npm:@typescript/typescript6` (binary `tsc6`), which typescript-eslint, ts-node and Next use.
 
 - Never declare the real `typescript` package: its `tsc` binary would replace TS 7 in every `type-check`. `yarn.config.cjs` enforces the alias and the exact `type-check` script.
 - tsconfigs must satisfy both compilers: no `baseUrl`, `moduleResolution: node` or `downlevelIteration`; list `types` explicitly (TS 7 doesn't auto-include `node_modules/@types`).

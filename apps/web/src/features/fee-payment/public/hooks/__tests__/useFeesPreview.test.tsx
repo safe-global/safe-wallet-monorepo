@@ -75,7 +75,7 @@ const erc20SafeTx = buildSafeTx({
 })
 
 const mockTrustedBalances = (items: unknown[] | undefined, error?: Error) =>
-  jest
+  vi
     .spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances')
     .mockReturnValue([items ? { fiatTotal: '1000', items: items as never } : undefined, error, !items && !error])
 
@@ -124,7 +124,7 @@ const mockSuccessfulPreview = {
   isLoading: false,
   isFetching: false,
   error: undefined,
-  refetch: jest.fn(),
+  refetch: vi.fn(),
 } as unknown as ReturnType<typeof gatewayApi.useGetPayFromSafeFeePreviewQuery>
 
 const emptyPreview = {
@@ -132,7 +132,7 @@ const emptyPreview = {
   isLoading: false,
   isFetching: false,
   error: undefined,
-  refetch: jest.fn(),
+  refetch: vi.fn(),
 } as unknown as ReturnType<typeof gatewayApi.useGetPayFromSafeFeePreviewQuery>
 
 const loadingPreview = {
@@ -140,7 +140,7 @@ const loadingPreview = {
   isLoading: true,
   isFetching: true,
   error: undefined,
-  refetch: jest.fn(),
+  refetch: vi.fn(),
 } as unknown as ReturnType<typeof gatewayApi.useGetPayFromSafeFeePreviewQuery>
 
 const withSafeTx = (safeTx: SafeTransaction | undefined) => {
@@ -151,14 +151,14 @@ const withSafeTx = (safeTx: SafeTransaction | undefined) => {
         value={
           {
             safeTx,
-            setSafeTx: jest.fn(),
-            setSafeMessage: jest.fn(),
-            setSafeMessageHash: jest.fn(),
-            setSafeTxError: jest.fn(),
-            setNonce: jest.fn(),
-            setNonceNeeded: jest.fn(),
-            setSafeTxGas: jest.fn(),
-            setTxOrigin: jest.fn(),
+            setSafeTx: vi.fn(),
+            setSafeMessage: vi.fn(),
+            setSafeMessageHash: vi.fn(),
+            setSafeTxError: vi.fn(),
+            setNonce: vi.fn(),
+            setNonceNeeded: vi.fn(),
+            setSafeTxGas: vi.fn(),
+            setTxOrigin: vi.fn(),
             feeGasToken,
             setFeeGasToken,
             isReadOnly: false,
@@ -202,28 +202,30 @@ const candidateWeth = {
 
 describe('useFeesPreview', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
-    jest.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(mockChain)
-    jest.spyOn(useSafeInfoModule, 'default').mockReturnValue({
+    vi.resetAllMocks()
+    vi.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(mockChain)
+    vi.spyOn(useSafeInfoModule, 'default').mockReturnValue({
       safe: mockSafe,
       safeAddress: mockSafe.address.value,
       safeLoaded: true,
       safeLoading: false,
     })
     mockTrustedBalances([nativeBalance, wethBalance])
-    jest.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
+    vi.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
       candidates: [candidateEth, candidateWeth],
       defaultAddress: ETH_ADDRESS,
       hasGasTokenList: true,
     })
-    jest.spyOn(useGasLimitModule, 'default').mockReturnValue({ gasLimit: BigInt(21000), gasLimitLoading: false })
-    jest
-      .spyOn(useGasPriceModule, 'default')
-      .mockReturnValue([{ maxFeePerGas: BigInt(20000000000), maxPriorityFeePerGas: undefined }, undefined, false])
+    vi.spyOn(useGasLimitModule, 'default').mockReturnValue({ gasLimit: BigInt(21000), gasLimitLoading: false })
+    vi.spyOn(useGasPriceModule, 'default').mockReturnValue([
+      { maxFeePerGas: BigInt(20000000000), maxPriorityFeePerGas: undefined },
+      undefined,
+      false,
+    ])
   })
 
   it('returns execution fee as FREE with no amount/currency/percentage label', () => {
-    jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+    vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
 
     const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), { wrapper: withSafeTx(nativeSafeTx) })
 
@@ -233,12 +235,12 @@ describe('useFeesPreview', () => {
   })
 
   it('renders signer mode and never queries the preview when the chain has no RELAY_FEE relayer', () => {
-    jest.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(
+    vi.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(
       chainBuilder()
         .with({ ...mockChain, relayer: null })
         .build(),
     )
-    const spy = jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+    const spy = vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
 
     const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), { wrapper: withSafeTx(nativeSafeTx) })
 
@@ -256,7 +258,7 @@ describe('useFeesPreview', () => {
   })
 
   it('maps a successful preview response to gasFee amount + fiat (canCoverFees = true)', () => {
-    jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+    vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
 
     const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), { wrapper: withSafeTx(nativeSafeTx) })
 
@@ -268,7 +270,7 @@ describe('useFeesPreview', () => {
   })
 
   it('computes single-currency totalOutgoing for native transfer (send + gas in ETH)', () => {
-    jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+    vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
 
     const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), { wrapper: withSafeTx(nativeSafeTx) })
 
@@ -281,7 +283,7 @@ describe('useFeesPreview', () => {
   })
 
   it('computes two-currency totalOutgoing for ERC-20 transfer (send in token, gas in ETH)', () => {
-    jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+    vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
 
     const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), { wrapper: withSafeTx(erc20SafeTx) })
 
@@ -293,7 +295,7 @@ describe('useFeesPreview', () => {
   })
 
   it('shows the fee alone as totalOutgoing for a contract call that moves no funds', () => {
-    jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+    vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
     const contractCall = buildSafeTx({ to: mockSafe.address.value, value: '0', data: '0xdeadbeef' })
 
     const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), { wrapper: withSafeTx(contractCall) })
@@ -303,7 +305,7 @@ describe('useFeesPreview', () => {
   })
 
   it('renders totalOutgoing as gas-only for a reject-shape safeTx (value=0, data=0x)', () => {
-    jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+    vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
     const rejectTx = buildSafeTx({ to: mockSafe.address.value, value: '0', data: '0x' })
 
     const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), { wrapper: withSafeTx(rejectTx) })
@@ -317,7 +319,7 @@ describe('useFeesPreview', () => {
   })
 
   it('exposes candidates as availableGasTokens and defaults selection to defaultAddress', () => {
-    jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+    vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
 
     const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), { wrapper: withSafeTx(nativeSafeTx) })
 
@@ -326,7 +328,7 @@ describe('useFeesPreview', () => {
   })
 
   it('updates selectedGasToken when onGasTokenChange is called, and preview re-fires with new gasToken', () => {
-    const previewSpy = jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+    const previewSpy = vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
 
     const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), { wrapper: withSafeTx(nativeSafeTx) })
 
@@ -342,7 +344,7 @@ describe('useFeesPreview', () => {
   })
 
   it('renders gas fee in the selected gas token symbol (WETH) when user picks a non-native token', () => {
-    jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+    vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
 
     const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), { wrapper: withSafeTx(nativeSafeTx) })
 
@@ -354,12 +356,12 @@ describe('useFeesPreview', () => {
   })
 
   it('forgets user selection when the token drops out of candidates', () => {
-    const spy = jest.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
+    const spy = vi.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
       candidates: [candidateEth, candidateWeth],
       defaultAddress: ETH_ADDRESS,
       hasGasTokenList: true,
     })
-    jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+    vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
 
     const { result, rerender } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), {
       wrapper: withSafeTx(nativeSafeTx),
@@ -385,12 +387,12 @@ describe('useFeesPreview', () => {
     // Simulates Back/Forward between flow steps: useGasTokenCandidates re-mounts and reports
     // an empty candidates list for one tick before the new probes resolve. The cleanup must NOT
     // wipe the persisted selection during that window.
-    const spy = jest.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
+    const spy = vi.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
       candidates: [candidateEth, candidateWeth],
       defaultAddress: ETH_ADDRESS,
       hasGasTokenList: true,
     })
-    jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+    vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
 
     const { result, rerender } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), {
       wrapper: withSafeTx(nativeSafeTx),
@@ -417,12 +419,12 @@ describe('useFeesPreview', () => {
   })
 
   it('keeps the user selection while the gas tokens list is missing', () => {
-    const spy = jest.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
+    const spy = vi.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
       candidates: [candidateEth, candidateWeth],
       defaultAddress: ETH_ADDRESS,
       hasGasTokenList: true,
     })
-    jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+    vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
 
     const { result, rerender } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), {
       wrapper: withSafeTx(nativeSafeTx),
@@ -440,12 +442,12 @@ describe('useFeesPreview', () => {
   })
 
   it('falls back to ZERO_ADDRESS when there is no default and no user selection', () => {
-    jest.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
+    vi.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
       candidates: [],
       defaultAddress: undefined,
       hasGasTokenList: true,
     })
-    jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
+    vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
 
     const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), { wrapper: withSafeTx(nativeSafeTx) })
 
@@ -454,7 +456,7 @@ describe('useFeesPreview', () => {
   })
 
   it('returns loading state while preview is fetching', () => {
-    jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(loadingPreview)
+    vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(loadingPreview)
 
     const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), { wrapper: withSafeTx(nativeSafeTx) })
 
@@ -463,11 +465,11 @@ describe('useFeesPreview', () => {
   })
 
   describe('while the Workspace currency loads', () => {
-    afterEach(() => jest.restoreAllMocks())
+    afterEach(() => vi.restoreAllMocks())
 
     it('shows the gas fee as loading, with no fiat value in another currency', () => {
-      jest.spyOn(useCurrencyModule, 'default').mockReturnValue(undefined)
-      jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+      vi.spyOn(useCurrencyModule, 'default').mockReturnValue(undefined)
+      vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
 
       const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), {
         wrapper: withSafeTx(nativeSafeTx),
@@ -481,7 +483,7 @@ describe('useFeesPreview', () => {
   })
 
   it('shows "Calculated at execution" when preview is unavailable on a multi-sig Safe (PLA-1465)', () => {
-    jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
+    vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
 
     const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), { wrapper: withSafeTx(nativeSafeTx) })
 
@@ -494,9 +496,9 @@ describe('useFeesPreview', () => {
   })
 
   it('falls back to local gas estimation for single-signer Safes when preview is unavailable', () => {
-    jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
+    vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
     const singleSignerSafe = extendedSafeInfoBuilder().with({ threshold: 1 }).build()
-    jest.spyOn(useSafeInfoModule, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfoModule, 'default').mockReturnValue({
       safe: singleSignerSafe,
       safeAddress: singleSignerSafe.address.value,
       safeLoaded: true,
@@ -511,12 +513,12 @@ describe('useFeesPreview', () => {
   })
 
   it('skips the preview query and routes to signer-pays when no Safe-side gas tokens are available', () => {
-    jest.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
+    vi.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
       candidates: [],
       defaultAddress: undefined,
       hasGasTokenList: true,
     })
-    const previewSpy = jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
+    const previewSpy = vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
 
     const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), { wrapper: withSafeTx(nativeSafeTx) })
 
@@ -528,7 +530,7 @@ describe('useFeesPreview', () => {
 
   describe('signer-pays mode (Safe→Signer toggle)', () => {
     it('skips the CGW preview query in Signer mode', () => {
-      const previewSpy = jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
+      const previewSpy = vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
 
       renderHook(() => useFeesPreview(), { wrapper: withSafeTx(nativeSafeTx) })
 
@@ -536,7 +538,7 @@ describe('useFeesPreview', () => {
     })
 
     it('shows "Calculated at execution" note for multi-signer Safes (executor unknown at sign time)', () => {
-      jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
+      vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
 
       const { result } = renderHook(() => useFeesPreview(), { wrapper: withSafeTx(nativeSafeTx) })
 
@@ -548,9 +550,9 @@ describe('useFeesPreview', () => {
 
     describe('single-signer Safes', () => {
       beforeEach(() => {
-        jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
+        vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
         const singleSignerSafe = extendedSafeInfoBuilder().with({ threshold: 1 }).build()
-        jest.spyOn(useSafeInfoModule, 'default').mockReturnValue({
+        vi.spyOn(useSafeInfoModule, 'default').mockReturnValue({
           safe: singleSignerSafe,
           safeAddress: singleSignerSafe.address.value,
           safeLoaded: true,
@@ -585,8 +587,8 @@ describe('useFeesPreview', () => {
     const singleSignerSafe = extendedSafeInfoBuilder().with({ threshold: 1 }).build()
 
     beforeEach(() => {
-      jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
-      jest.spyOn(useSafeInfoModule, 'default').mockReturnValue({
+      vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
+      vi.spyOn(useSafeInfoModule, 'default').mockReturnValue({
         safe: singleSignerSafe,
         safeAddress: singleSignerSafe.address.value,
         safeLoaded: true,
@@ -595,7 +597,7 @@ describe('useFeesPreview', () => {
     })
 
     it('skips the gas estimation for a proposer and shows "Calculated at execution"', () => {
-      const gasLimitSpy = jest.spyOn(useGasLimitModule, 'default')
+      const gasLimitSpy = vi.spyOn(useGasLimitModule, 'default')
 
       const { result } = renderHook(() => useFeesPreview(), { wrapper: withProposer(nativeSafeTx) })
 
@@ -606,9 +608,10 @@ describe('useFeesPreview', () => {
     })
 
     it('shows "Calculated at execution" in Signer mode when the estimation fails', () => {
-      jest
-        .spyOn(useGasLimitModule, 'default')
-        .mockReturnValue({ gasLimitError: new Error('revert'), gasLimitLoading: false })
+      vi.spyOn(useGasLimitModule, 'default').mockReturnValue({
+        gasLimitError: new Error('revert'),
+        gasLimitLoading: false,
+      })
 
       const { result } = renderHook(() => useFeesPreview(), { wrapper: withSafeTx(nativeSafeTx) })
 
@@ -617,9 +620,10 @@ describe('useFeesPreview', () => {
     })
 
     it('shows "Calculated at execution" when executing a signed Signer-pays tx whose estimation fails', () => {
-      jest
-        .spyOn(useGasLimitModule, 'default')
-        .mockReturnValue({ gasLimitError: new Error('revert'), gasLimitLoading: false })
+      vi.spyOn(useGasLimitModule, 'default').mockReturnValue({
+        gasLimitError: new Error('revert'),
+        gasLimitLoading: false,
+      })
       const signedSignerPaysTx = buildSafeTx(
         { to: singleSignerSafe.address.value, value: '100000000000000', data: '0x', gasToken: ETH_ADDRESS },
         new Map([['0xSigner', {}]]),
@@ -636,10 +640,10 @@ describe('useFeesPreview', () => {
   })
 
   it('falls back to ETH when chain is unavailable (single-signer Safe)', () => {
-    jest.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(undefined)
-    jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
+    vi.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(undefined)
+    vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
     const singleSignerSafe = extendedSafeInfoBuilder().with({ threshold: 1 }).build()
-    jest.spyOn(useSafeInfoModule, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfoModule, 'default').mockReturnValue({
       safe: singleSignerSafe,
       safeAddress: singleSignerSafe.address.value,
       safeLoaded: true,
@@ -681,7 +685,7 @@ describe('useFeesPreview', () => {
 
     beforeEach(() => {
       mockTrustedBalances([nativeBalance, usdcBalance])
-      jest.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
+      vi.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
         candidates: [candidateEth, candidateUsdc],
         defaultAddress: ETH_ADDRESS,
         hasGasTokenList: true,
@@ -689,7 +693,7 @@ describe('useFeesPreview', () => {
     })
 
     it('prices the quoted fee in the token decimals on a new transaction', () => {
-      jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue({
+      vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue({
         ...mockSuccessfulPreview,
         data: {
           txData: { ...mockSuccessfulPreview.data!.txData, ...USDC_FEE, gasToken: USDC_ADDRESS },
@@ -712,12 +716,12 @@ describe('useFeesPreview', () => {
 
     it('prices the quoted fee of an 8-decimal token in its own decimals', () => {
       const WBTC_ADDRESS = '0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599'
-      jest.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
+      vi.spyOn(useGasTokenCandidatesModule, 'useGasTokenCandidates').mockReturnValue({
         candidates: [candidateEth, { ...candidateUsdc, address: WBTC_ADDRESS, symbol: 'WBTC', decimals: 8 }],
         defaultAddress: ETH_ADDRESS,
         hasGasTokenList: true,
       })
-      jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue({
+      vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue({
         ...mockSuccessfulPreview,
         data: {
           txData: { ...mockSuccessfulPreview.data!.txData, ...USDC_FEE, gasToken: WBTC_ADDRESS },
@@ -749,7 +753,7 @@ describe('useFeesPreview', () => {
       })
 
       const renderPayingInUsdc = () => {
-        jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue({
+        vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue({
           ...mockSuccessfulPreview,
           data: {
             txData: { ...mockSuccessfulPreview.data!.txData, ...USDC_FEE, gasToken: USDC_ADDRESS },
@@ -778,9 +782,7 @@ describe('useFeesPreview', () => {
     })
 
     it('prices the signed fee in the token decimals on a locked transaction', () => {
-      const previewSpy = jest
-        .spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery')
-        .mockReturnValue(mockSuccessfulPreview)
+      const previewSpy = vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
       const signedUsdcSafeTx = buildSafeTx(
         {
           to: mockSafe.address.value,
@@ -825,7 +827,7 @@ describe('useFeesPreview', () => {
     )
 
     it('marks the fee params as locked and locks the gas token from safeTx.data.gasToken', () => {
-      jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+      vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
 
       const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), {
         wrapper: withSafeTx(signedWethGasSafeTx),
@@ -837,7 +839,7 @@ describe('useFeesPreview', () => {
     })
 
     it('exposes only the locked token in availableGasTokens, resolved from balances', () => {
-      jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+      vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
 
       const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), {
         wrapper: withSafeTx(signedWethGasSafeTx),
@@ -849,7 +851,7 @@ describe('useFeesPreview', () => {
     })
 
     it('resolves native metadata from the chain when gasToken is the zero address', () => {
-      jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+      vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
 
       const { result } = renderHook(() => useFeesPreview({ isPayFromSafe: true }), {
         wrapper: withSafeTx(signedNativeSafeTx),
@@ -861,9 +863,7 @@ describe('useFeesPreview', () => {
     })
 
     it('locks the fee params of a proposal the Safe pays for, even without signatures', () => {
-      const previewSpy = jest
-        .spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery')
-        .mockReturnValue(mockSuccessfulPreview)
+      const previewSpy = vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
       const proposedWethGasSafeTx = buildSafeTx({
         to: mockSafe.address.value,
         value: '100000000000000',
@@ -883,9 +883,7 @@ describe('useFeesPreview', () => {
     })
 
     it('skips the CGW preview query — confirmers derive fees from the signed payload', () => {
-      const previewSpy = jest
-        .spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery')
-        .mockReturnValue(mockSuccessfulPreview)
+      const previewSpy = vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
 
       renderHook(() => useFeesPreview({ isPayFromSafe: true }), { wrapper: withSafeTx(signedWethGasSafeTx) })
 
@@ -930,7 +928,7 @@ describe('useFeesPreview', () => {
       })
 
       it('keeps the symbol and decimals from the transaction details', () => {
-        jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+        vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
         const usdcInfo = {
           address: USDC_ADDRESS,
           decimals: 6,
@@ -956,7 +954,7 @@ describe('useFeesPreview', () => {
       })
 
       it('ignores token info for another token', () => {
-        jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+        vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
         const otherInfo = {
           address: WETH_ADDRESS,
           decimals: 18,
@@ -975,7 +973,7 @@ describe('useFeesPreview', () => {
     })
 
     it('derives gasFee amount + fiat from the signed safeTx.data (not CGW)', () => {
-      jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
+      vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
       const lockedSafeTx = buildSafeTx(
         {
           to: mockSafe.address.value,
@@ -1013,7 +1011,7 @@ describe('useFeesPreview', () => {
         })
 
       beforeEach(() => {
-        jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
+        vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
       })
 
       it('can when it holds the amount sent plus the fee', () => {
@@ -1066,7 +1064,7 @@ describe('useFeesPreview', () => {
     })
 
     it('renders totalOutgoing as gas-only for a reject-shape signed safeTx with native gas', () => {
-      jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
+      vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
       const lockedReject = buildSafeTx(
         {
           to: mockSafe.address.value,
@@ -1089,7 +1087,7 @@ describe('useFeesPreview', () => {
     })
 
     it('locks the UI as legacy-signed for a signed Signer-pays tx (gasToken=0x0, baseGas=0)', () => {
-      jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+      vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
       // Signer-pays signed tx: gasPrice/baseGas are zero and refundReceiver is ZERO_ADDRESS, so
       // it's not a Safe-pays confirmer. The hook locks the UI anyway (no editable selectors)
       // and surfaces "Calculated at execution" — same as a pre-M2 queue item.
@@ -1109,7 +1107,7 @@ describe('useFeesPreview', () => {
     })
 
     it('estimates the gas fee for a fully signed Signer-pays tx (Execute step of a multi-sig)', () => {
-      jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+      vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
       const fullySignedSignerPaysTx = buildSafeTx(
         { to: mockSafe.address.value, value: '100000000000000', data: '0x', gasToken: ETH_ADDRESS },
         new Map([
@@ -1128,7 +1126,7 @@ describe('useFeesPreview', () => {
     })
 
     it('estimates the gas fee at execution for the last signer of an m/n Safe, one signature short', () => {
-      jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
+      vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(mockSuccessfulPreview)
       const oneShortSignerPaysTx = buildSafeTx(
         { to: mockSafe.address.value, value: '100000000000000', data: '0x', gasToken: ETH_ADDRESS },
         new Map([['0xSigner1', {}]]),
@@ -1143,7 +1141,7 @@ describe('useFeesPreview', () => {
     })
 
     it('renders totalOutgoing in the locked ERC-20 gas token for a reject-shape signed safeTx', () => {
-      jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
+      vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(emptyPreview)
       const lockedRejectWeth = buildSafeTx(
         {
           to: mockSafe.address.value,

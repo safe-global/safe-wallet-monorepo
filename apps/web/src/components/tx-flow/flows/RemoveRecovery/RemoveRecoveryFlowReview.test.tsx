@@ -13,16 +13,15 @@ import { trackEvent } from '@/services/analytics'
 import { RECOVERY_EVENTS } from '@/services/analytics/events/recovery'
 import { RemoveRecoveryFlowReview } from './RemoveRecoveryFlowReview'
 
-jest.mock('@/services/tx/tx-sender/create', () => ({
-  ...jest.requireActual('@/services/tx/tx-sender/create'),
-  createRemoveModuleTx: jest.fn(),
+vi.mock('@/services/tx/tx-sender/create', async () => ({
+  ...(await vi.importActual('@/services/tx/tx-sender/create')),
+  createRemoveModuleTx: vi.fn(),
 }))
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({
-  __esModule: true,
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({
   default: ({ children, onSubmit }: { children: ReactNode; onSubmit: () => void }) => (
     <>
       {children}
@@ -31,7 +30,7 @@ jest.mock('@/components/tx/ReviewTransactionV2', () => ({
   ),
 }))
 
-const mockCreateRemoveModuleTx = jest.mocked(createRemoveModuleTx)
+const mockCreateRemoveModuleTx = vi.mocked(createRemoveModuleTx)
 const builtTx = safeTxBuilder().build()
 
 const fakeAddress = () => checksumAddress(faker.finance.ethereumAddress())
@@ -48,7 +47,7 @@ const delayModifierWith = (recoverers: string[]): RecoveryStateItem => ({
 
 const renderReview = (delayModifier: RecoveryStateItem) => {
   const context = safeTxContextBuilder().build()
-  const onSubmit = jest.fn()
+  const onSubmit = vi.fn()
 
   const result = renderWithUserEvent(
     <SafeTxContext.Provider value={context}>
@@ -61,7 +60,7 @@ const renderReview = (delayModifier: RecoveryStateItem) => {
 
 describe('RemoveRecoveryFlowReview', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     setSafeSDK({} as Safe)
     mockCreateRemoveModuleTx.mockResolvedValue(builtTx)
   })

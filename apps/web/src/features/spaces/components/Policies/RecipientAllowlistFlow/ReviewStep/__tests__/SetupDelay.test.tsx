@@ -8,8 +8,8 @@ import { mockConfigurationRoot } from '../../../mocks/configurationRoot'
 import { firstSetupCalls } from '../../../mocks/firstSetupCalls'
 import SetupDelay from '../SetupDelay'
 
-jest.mock('@/hooks/useChainId')
-jest.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useChainId')
+vi.mock('@/hooks/useSafeInfo')
 
 const SEPOLIA = '11155111'
 const SAFE = fakerChecksummedAddress()
@@ -18,9 +18,9 @@ const [OTHER_BUILD_GUARD] = getPolicyGuardsOnChain(SEPOLIA).filter(({ delay }) =
 const setupWith = (guardAddress: string) => firstSetupCalls({ chainId: SEPOLIA, safeAddress: SAFE, guardAddress })
 
 const mockDelayRead = (read: Partial<ReturnType<typeof delayRead.usePolicyGuardDelayRead>>) =>
-  jest
+  vi
     .spyOn(delayRead, 'usePolicyGuardDelayRead')
-    .mockImplementation((_, guard) => ({ isError: false, refetch: jest.fn(), ...(guard ? read : {}) }))
+    .mockImplementation((_, guard) => ({ isError: false, refetch: vi.fn(), ...(guard ? read : {}) }))
 
 describe('SetupDelay', () => {
   beforeEach(() => {
@@ -28,7 +28,7 @@ describe('SetupDelay', () => {
     mockSafeInfo({ address: { value: SAFE } })
   })
 
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it.each([
     [86_400, 'After the setup, every change or removal of this allowlist waits 1 day before it can be applied.'],
@@ -60,7 +60,7 @@ describe('SetupDelay', () => {
   })
 
   it('should offer to read again without naming a delay, when the read failed', () => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     mockDelayRead({ isError: true, refetch })
 
     render(<SetupDelay calls={setupWith(OTHER_BUILD_GUARD.address)} />)

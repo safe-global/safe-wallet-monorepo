@@ -2,16 +2,16 @@ import { render, screen } from '@testing-library/react'
 import SafeLogo from '../index'
 import { AppRoutes } from '@/config/routes'
 
-jest.mock('@/public/images/safe-pro/pro-chip.svg', () => 'svg')
+vi.mock('@/public/images/safe-pro/pro-chip.svg', () => ({ default: 'svg' }))
 
-jest.mock('next/link', () => {
+vi.mock('next/link', () => {
   const MockLink = ({ href, children, ...props }: { href: string; children: React.ReactNode }) => (
     <a href={href} {...props}>
       {children}
     </a>
   )
   MockLink.displayName = 'Link'
-  return { __esModule: true, default: MockLink }
+  return { default: MockLink }
 })
 
 describe('SafeLogo', () => {

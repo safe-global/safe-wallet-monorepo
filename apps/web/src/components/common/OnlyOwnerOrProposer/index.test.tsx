@@ -1,21 +1,22 @@
+import type { MockedFunction } from 'vitest'
 import { render } from '@/tests/test-utils'
 import OnlyOwnerOrProposer from './index'
 import useIsSafeOwner from '@/hooks/useIsSafeOwner'
 import useWallet from '@/hooks/wallets/useWallet'
 import { useIsWalletProposer } from '@/hooks/useProposers'
 
-jest.mock('@/hooks/useIsSafeOwner')
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/hooks/useProposers', () => ({ useIsWalletProposer: jest.fn() }))
-jest.mock('../ConnectWallet/useConnectWallet', () => jest.fn(() => jest.fn()))
+vi.mock('@/hooks/useIsSafeOwner')
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/useProposers', () => ({ useIsWalletProposer: vi.fn() }))
+vi.mock('../ConnectWallet/useConnectWallet', () => ({ default: vi.fn(() => vi.fn()) }))
 
-const mockUseWallet = useWallet as jest.MockedFunction<typeof useWallet>
-const mockUseIsSafeOwner = useIsSafeOwner as jest.MockedFunction<typeof useIsSafeOwner>
-const mockUseIsWalletProposer = useIsWalletProposer as jest.MockedFunction<typeof useIsWalletProposer>
+const mockUseWallet = useWallet as MockedFunction<typeof useWallet>
+const mockUseIsSafeOwner = useIsSafeOwner as MockedFunction<typeof useIsSafeOwner>
+const mockUseIsWalletProposer = useIsWalletProposer as MockedFunction<typeof useIsWalletProposer>
 
 describe('OnlyOwnerOrProposer', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should render children with true when wallet is owner', () => {

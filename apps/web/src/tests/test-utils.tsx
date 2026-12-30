@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import type { RenderHookOptions } from '@testing-library/react'
 import { act, render, renderHook, within } from '@testing-library/react'
 import type { NextRouter } from 'next/router'
@@ -26,12 +27,12 @@ export const createAppNameRegex = (template: string): RegExp => {
 const mockRouter = (props: Partial<NextRouter> = {}): NextRouter => ({
   asPath: '/',
   basePath: '/',
-  back: jest.fn(() => Promise.resolve(true)),
-  beforePopState: jest.fn(() => Promise.resolve(true)),
+  back: vi.fn(() => Promise.resolve(true)),
+  beforePopState: vi.fn(() => Promise.resolve(true)),
   events: {
-    on: jest.fn(),
-    off: jest.fn(),
-    emit: jest.fn(),
+    on: vi.fn(),
+    off: vi.fn(),
+    emit: vi.fn(),
   },
 
   isFallback: false,
@@ -39,10 +40,10 @@ const mockRouter = (props: Partial<NextRouter> = {}): NextRouter => ({
   isPreview: true,
   isReady: true,
   pathname: '/',
-  push: jest.fn(() => Promise.resolve(true)),
-  prefetch: jest.fn(() => Promise.resolve()),
-  reload: jest.fn(() => Promise.resolve(true)),
-  replace: jest.fn(() => Promise.resolve(true)),
+  push: vi.fn(() => Promise.resolve(true)),
+  prefetch: vi.fn(() => Promise.resolve()),
+  reload: vi.fn(() => Promise.resolve(true)),
+  replace: vi.fn(() => Promise.resolve(true)),
   route: '/',
   query: {},
   forward: () => void 0,
@@ -110,8 +111,8 @@ export const fakerLookalikeAddress = (address: string) =>
  * Stub `navigator.clipboard.writeText` and return the mock so tests can assert
  * what was copied. Keeps clipboard mocking consistent across test files.
  */
-export const mockClipboard = (): jest.Mock => {
-  const writeText = jest.fn().mockResolvedValue(undefined)
+export const mockClipboard = (): Mock => {
+  const writeText = vi.fn().mockResolvedValue(undefined)
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
   return writeText
 }
@@ -145,9 +146,9 @@ export const renderWithUserEvent = (
 export const renderOnFakeClock = (
   ui: React.ReactElement,
   options?: Omit<NonNullable<Parameters<typeof renderWithUserEvent>[1]>, 'advanceTimers'>,
-) => renderWithUserEvent(ui, { ...options, advanceTimers: jest.advanceTimersByTimeAsync })
+) => renderWithUserEvent(ui, { ...options, advanceTimers: async (ms) => void (await vi.advanceTimersByTimeAsync(ms)) })
 
-export const advanceClock = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms))
+export const advanceClock = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 
 export const mockWeb3Provider = (
   callImplementations: MockCallImplementation[],
@@ -156,10 +157,10 @@ export const mockWeb3Provider = (
 ) => {
   const web3Provider = createMockWeb3Provider(callImplementations, resolveName, chainId)
   // Mock both the re-exports from web3.ts and direct imports from web3ReadOnly.ts
-  jest.spyOn(web3, 'useWeb3ReadOnly').mockReturnValue(web3Provider)
-  jest.spyOn(web3, 'getWeb3ReadOnly').mockReturnValue(web3Provider)
-  jest.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(web3Provider)
-  jest.spyOn(web3ReadOnly, 'getWeb3ReadOnly').mockReturnValue(web3Provider)
+  vi.spyOn(web3, 'useWeb3ReadOnly').mockReturnValue(web3Provider)
+  vi.spyOn(web3, 'getWeb3ReadOnly').mockReturnValue(web3Provider)
+  vi.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(web3Provider)
+  vi.spyOn(web3ReadOnly, 'getWeb3ReadOnly').mockReturnValue(web3Provider)
   return web3Provider
 }
 

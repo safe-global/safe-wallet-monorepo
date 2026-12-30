@@ -9,7 +9,7 @@ const vendor = spaceAddressBookTagBuilder().with({ id: 1, name: 'Vendor' }).buil
 const internal = spaceAddressBookTagBuilder().with({ id: 2, name: 'Internal' }).build()
 
 const renderPicker = (props: Partial<TagPickerProps> = {}) => {
-  const onChange = jest.fn()
+  const onChange = vi.fn()
   render(<TagPicker tags={[vendor, internal]} value={[]} onChange={onChange} {...props} />)
   return { onChange }
 }
@@ -50,9 +50,9 @@ describe('TagPicker', () => {
   it('creates a tag at once and ticks it', async () => {
     const created = spaceAddressBookTagBuilder().with({ id: 3, name: 'EU' }).build()
     const actions: TagActions = {
-      onCreate: jest.fn().mockResolvedValue({ tag: created }),
-      onRename: jest.fn(),
-      onDelete: jest.fn(),
+      onCreate: vi.fn().mockResolvedValue({ tag: created }),
+      onRename: vi.fn(),
+      onDelete: vi.fn(),
     }
     const { onChange } = renderPicker({ value: [1], actions })
 
@@ -68,9 +68,9 @@ describe('TagPicker', () => {
     const created = spaceAddressBookTagBuilder().with({ id: 3, name: 'EU' }).build()
     let finishCreate: (result: { tag: typeof created }) => void = () => {}
     const actions: TagActions = {
-      onCreate: jest.fn(() => new Promise((resolve) => (finishCreate = resolve))),
-      onRename: jest.fn(),
-      onDelete: jest.fn(),
+      onCreate: vi.fn(() => new Promise<{ tag: typeof created }>((resolve) => (finishCreate = resolve))),
+      onRename: vi.fn(),
+      onDelete: vi.fn(),
     }
     let latest: number[] = []
     const Controlled = () => {
@@ -92,7 +92,7 @@ describe('TagPicker', () => {
 
   it('creates nothing for a contact that already has 3 tags', async () => {
     const all = buildSpaceAddressBookTags(3)
-    const actions: TagActions = { onCreate: jest.fn(), onRename: jest.fn(), onDelete: jest.fn() }
+    const actions: TagActions = { onCreate: vi.fn(), onRename: vi.fn(), onDelete: vi.fn() }
     renderPicker({ tags: all, value: all.map((tag) => tag.id), actions })
 
     await open()

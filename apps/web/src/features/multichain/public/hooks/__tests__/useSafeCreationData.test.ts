@@ -20,10 +20,10 @@ const setupToL2Address = getSafeToL2SetupDeployment({ version: '1.4.1' })?.defau
 
 describe('useSafeCreationData', () => {
   beforeAll(() => {
-    jest.spyOn(sdk, 'getSafeProvider').mockReturnValue({
-      getChainId: jest.fn().mockReturnValue('1'),
-      getExternalProvider: jest.fn(),
-      getExternalSigner: jest.fn(),
+    vi.spyOn(sdk, 'getSafeProvider').mockReturnValue({
+      getChainId: vi.fn().mockReturnValue('1'),
+      getExternalProvider: vi.fn(),
+      getExternalSigner: vi.fn(),
     } as unknown as SafeProvider)
   })
   it('should return undefined without chain info', async () => {
@@ -253,7 +253,7 @@ describe('useSafeCreationData', () => {
   })
 
   it('should throw an error if creation data cannot be found', async () => {
-    jest.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue(undefined as any)
+    vi.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue(undefined as any)
 
     const safeAddress = faker.finance.ethereumAddress()
     const chainInfos = [chainBuilder().with({ chainId: '1', l2: false }).build()]
@@ -267,7 +267,7 @@ describe('useSafeCreationData', () => {
   })
 
   it('should throw an error if Safe creation data is incomplete', async () => {
-    jest.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
+    vi.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
       created: new Date(Date.now()).toISOString(),
       creator: faker.finance.ethereumAddress(),
       factoryAddress: faker.finance.ethereumAddress(),
@@ -289,7 +289,7 @@ describe('useSafeCreationData', () => {
   })
 
   it('should throw an error if Safe setupData is empty', async () => {
-    jest.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
+    vi.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
       created: new Date(Date.now()).toISOString(),
       creator: faker.finance.ethereumAddress(),
       factoryAddress: faker.finance.ethereumAddress(),
@@ -322,7 +322,7 @@ describe('useSafeCreationData', () => {
       faker.finance.ethereumAddress(),
     ])
 
-    jest.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
+    vi.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
       created: new Date(Date.now()).toISOString(),
       creator: faker.finance.ethereumAddress(),
       factoryAddress: faker.finance.ethereumAddress(),
@@ -359,7 +359,7 @@ describe('useSafeCreationData', () => {
       faker.finance.ethereumAddress(),
     ])
 
-    jest.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
+    vi.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
       created: new Date(Date.now()).toISOString(),
       creator: faker.finance.ethereumAddress(),
       factoryAddress: faker.finance.ethereumAddress(),
@@ -396,7 +396,7 @@ describe('useSafeCreationData', () => {
       faker.finance.ethereumAddress(),
     ])
 
-    jest.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
+    vi.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
       created: new Date(Date.now()).toISOString(),
       creator: faker.finance.ethereumAddress(),
       factoryAddress: faker.finance.ethereumAddress(),
@@ -429,7 +429,7 @@ describe('useSafeCreationData', () => {
       faker.finance.ethereumAddress(),
     ])
 
-    jest.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
+    vi.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
       created: new Date(Date.now()).toISOString(),
       creator: faker.finance.ethereumAddress(),
       factoryAddress: faker.finance.ethereumAddress(),
@@ -462,7 +462,7 @@ describe('useSafeCreationData', () => {
       faker.finance.ethereumAddress(),
     ])
 
-    jest.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
+    vi.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
       created: new Date(Date.now()).toISOString(),
       creator: faker.finance.ethereumAddress(),
       factoryAddress: faker.finance.ethereumAddress(),
@@ -472,7 +472,7 @@ describe('useSafeCreationData', () => {
       saltNonce: faker.string.hexadecimal({ length: 64 }),
     })
 
-    jest.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue(undefined)
+    vi.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue(undefined)
 
     const safeAddress = faker.finance.ethereumAddress()
     const chainInfos = [chainBuilder().with({ chainId: '1', l2: false }).build()]
@@ -501,7 +501,7 @@ describe('useSafeCreationData', () => {
     const mockFactoryAddress = faker.finance.ethereumAddress()
     const mockMasterCopyAddress = getSafeSingletonDeployment({ version: '1.3.0' })?.defaultAddress
 
-    jest.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
+    vi.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
       created: new Date(Date.now()).toISOString(),
       creator: faker.finance.ethereumAddress(),
       factoryAddress: mockFactoryAddress,
@@ -511,7 +511,7 @@ describe('useSafeCreationData', () => {
       saltNonce: faker.string.hexadecimal({ length: 64 }),
     })
 
-    jest.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({
+    vi.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({
       getTransaction: () => Promise.resolve(null),
     } as unknown as JsonRpcProvider)
 
@@ -541,7 +541,7 @@ describe('useSafeCreationData', () => {
     const mockTxHash = faker.string.hexadecimal({ length: 64 })
     const mockFactoryAddress = faker.finance.ethereumAddress()
     const mockMasterCopyAddress = getSafeSingletonDeployment({ version: '1.3.0' })?.defaultAddress!
-    jest.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
+    vi.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
       created: new Date(Date.now()).toISOString(),
       creator: faker.finance.ethereumAddress(),
       factoryAddress: mockFactoryAddress,
@@ -551,7 +551,7 @@ describe('useSafeCreationData', () => {
       saltNonce: faker.string.hexadecimal({ length: 64 }),
     })
 
-    jest.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({
+    vi.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({
       getTransaction: (txHash: string) => {
         if (mockTxHash === txHash) {
           return Promise.resolve({
@@ -604,7 +604,7 @@ describe('useSafeCreationData', () => {
     const mockTxHash = faker.string.hexadecimal({ length: 64 })
     const mockFactoryAddress = faker.finance.ethereumAddress()
     const mockMasterCopyAddress = getSafeSingletonDeployment({ version: '1.3.0' })?.defaultAddress!
-    jest.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
+    vi.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
       created: new Date(Date.now()).toISOString(),
       creator: faker.finance.ethereumAddress(),
       factoryAddress: mockFactoryAddress,
@@ -614,7 +614,7 @@ describe('useSafeCreationData', () => {
       saltNonce: faker.string.hexadecimal({ length: 64 }),
     })
 
-    jest.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({
+    vi.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({
       getTransaction: (txHash: string) => {
         if (mockTxHash === txHash) {
           return Promise.resolve({
@@ -656,7 +656,7 @@ describe('useSafeCreationData', () => {
     const mockTxHash = faker.string.hexadecimal({ length: 64 })
     const mockFactoryAddress = faker.finance.ethereumAddress()
     const mockMasterCopyAddress = getSafeSingletonDeployment({ version: '1.3.0' })?.defaultAddress!
-    jest.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
+    vi.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
       created: new Date(Date.now()).toISOString(),
       creator: faker.finance.ethereumAddress(),
       factoryAddress: mockFactoryAddress,
@@ -666,7 +666,7 @@ describe('useSafeCreationData', () => {
       saltNonce: faker.string.hexadecimal({ length: 64 }),
     })
 
-    jest.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({
+    vi.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({
       getTransaction: (txHash: string) => {
         if (mockTxHash === txHash) {
           return Promise.resolve({
@@ -718,7 +718,7 @@ describe('useSafeCreationData', () => {
     const mockTxHash = faker.string.hexadecimal({ length: 64 })
     const mockFactoryAddress = fakerChecksummedAddress()
     const mockMasterCopyAddress = getSafeSingletonDeployment({ version: '1.3.0' })?.defaultAddress!
-    jest.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
+    vi.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
       created: new Date(Date.now()).toISOString(),
       creator: fakerChecksummedAddress(),
       factoryAddress: mockFactoryAddress,
@@ -728,7 +728,7 @@ describe('useSafeCreationData', () => {
       saltNonce: faker.string.hexadecimal({ length: 64 }),
     })
 
-    jest.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({
+    vi.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({
       getTransaction: (txHash: string) => {
         if (mockTxHash === txHash) {
           return Promise.resolve({
@@ -792,7 +792,7 @@ describe('useSafeCreationData', () => {
     const mockFactoryAddress = faker.finance.ethereumAddress()
     const mockMasterCopyAddress = getSafeSingletonDeployment({ version: '1.4.1' })?.defaultAddress!
 
-    jest.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
+    vi.spyOn(transactionUtils, 'getCreationTransaction').mockResolvedValue({
       created: new Date(Date.now()).toISOString(),
       creator: faker.finance.ethereumAddress(),
       factoryAddress: mockFactoryAddress,
@@ -802,7 +802,7 @@ describe('useSafeCreationData', () => {
       saltNonce: faker.string.hexadecimal({ length: 64 }),
     })
 
-    jest.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({
+    vi.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({
       getTransaction: (txHash: string) => {
         if (txHash === mockTxHash) {
           const deploymentTx = {

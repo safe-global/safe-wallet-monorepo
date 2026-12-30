@@ -5,21 +5,19 @@ import SearchSection from '../SearchSection'
 // and space-safes queries settle, then flips to true when the Safe belongs to a space.
 let mockIsQualifiedSafe = false
 
-jest.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/wallets/useWallet')
 
-jest.mock('@/features/swap/public/hooks/useIsSwapFeatureEnabled', () => ({
-  __esModule: true,
+vi.mock('@/features/swap/public/hooks/useIsSwapFeatureEnabled', () => ({
   default: () => true,
 }))
 
-jest.mock('@/features/spaces/public/hooks/useIsQualifiedSafe', () => ({
-  __esModule: true,
+vi.mock('@/features/spaces/public/hooks/useIsQualifiedSafe', () => ({
   default: () => mockIsQualifiedSafe,
 }))
-jest.mock('@/features/spaces/public/hooks/useCurrentSpaceId', () => ({
+vi.mock('@/features/spaces/public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => null,
 }))
-jest.mock('@/features/spaces/public/hooks/useSpaceSafes', () => ({
+vi.mock('@/features/spaces/public/hooks/useSpaceSafes', () => ({
   useSpaceSafes: () => ({
     allSafes: [
       {
@@ -34,13 +32,12 @@ jest.mock('@/features/spaces/public/hooks/useSpaceSafes', () => ({
     isLoading: false,
   }),
 }))
-jest.mock('@/features/spaces/public/components/SafeCardReadOnly', () => ({
-  __esModule: true,
+vi.mock('@/features/spaces/public/components/SafeCardReadOnly', () => ({
   default: () => null,
 }))
 
-jest.mock('@/hooks/safes/useAllSafesGrouped', () => ({
-  ...jest.requireActual('@/hooks/safes/useAllSafesGrouped'),
+vi.mock('@/hooks/safes/useAllSafesGrouped', async () => ({
+  ...(await vi.importActual('@/hooks/safes/useAllSafesGrouped')),
   useAllSafesGrouped: () => ({
     allMultiChainSafes: [],
     allSingleSafes: [
@@ -56,7 +53,7 @@ jest.mock('@/hooks/safes/useAllSafesGrouped', () => ({
   }),
   flattenSafeItems: (items: unknown[]) => items,
 }))
-jest.mock('@/hooks/safes/isMultiChainSafeItem', () => ({
+vi.mock('@/hooks/safes/isMultiChainSafeItem', () => ({
   isMultiChainSafeItem: () => false,
 }))
 

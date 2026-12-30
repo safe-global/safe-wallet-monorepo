@@ -50,7 +50,7 @@ jobs:
             .github/actions/corepack/**
             .github/actions/pr-changes/**
             .github/actions/required-result/**
-            scripts/merge-jest-reports.mjs
+            scripts/merge-test-reports.mjs
 
   test:
     needs: changes
@@ -70,7 +70,7 @@ jobs:
 
       # Shards cover part of the code, so coverage-report checks the threshold on the merged coverage
       - name: Run tests
-        run: yarn test:ci --shard=${{ matrix.shard }}/${{ strategy.job-total }} ${{ strategy.job-total > 1 && '--coverageThreshold={}' || '' }}
+        run: yarn test:ci --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         working-directory: apps/web
         env:
           NEXT_PUBLIC_IS_OFFICIAL_HOST: true
@@ -135,7 +135,7 @@ jobs:
       - name: Run tests on base branch
         # Only the base coverage is needed, so failing tests on the base branch must not fail this PR
         continue-on-error: true
-        run: yarn test:ci --shard=${{ matrix.shard }}/${{ strategy.job-total }} --coverageThreshold={}
+        run: yarn test:ci --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         working-directory: apps/web
         env:
           NEXT_PUBLIC_IS_OFFICIAL_HOST: true
@@ -171,7 +171,7 @@ jobs:
           path: apps/web/head-shards
 
       - name: Check coverage threshold
-        run: node ../../scripts/merge-jest-reports.mjs head-shards report.json --check-thresholds
+        run: node ../../scripts/merge-test-reports.mjs head-shards report.json --check-thresholds
         working-directory: apps/web
 
       - if: ${{ !cancelled() && github.event_name == 'pull_request' }}
@@ -182,7 +182,7 @@ jobs:
 
       - name: Merge base shard reports
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-        run: mkdir -p base && node ../../scripts/merge-jest-reports.mjs base-shards base/report.json
+        run: mkdir -p base && node ../../scripts/merge-test-reports.mjs base-shards base/report.json
         working-directory: apps/web
 
       - name: Annotations and coverage report

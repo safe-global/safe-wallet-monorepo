@@ -7,10 +7,10 @@ import * as gatewayApi from '@/store/api/gateway'
 import * as gatewaySlices from '@/store/api/gateway'
 
 class MockIntersectionObserver {
-  observe = jest.fn()
-  unobserve = jest.fn()
-  disconnect = jest.fn()
-  takeRecords = jest.fn(() => [])
+  observe = vi.fn()
+  unobserve = vi.fn()
+  disconnect = vi.fn()
+  takeRecords = vi.fn(() => [])
   root = null
   rootMargin = ''
   thresholds = []
@@ -24,47 +24,45 @@ Object.defineProperty(window, 'IntersectionObserver', {
 
 const mockChains = [chainBuilder().with({ chainId: '1', shortName: 'eth', chainName: 'Ethereum' }).build()]
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: mockChains }),
   useChain: (chainId: string) => mockChains.find((chain) => chain.chainId === chainId),
   useHasFeature: () => false,
 }))
 
-jest.mock('@/hooks/useSafeAddress', () => ({
-  __esModule: true,
-  default: jest.fn(() => '0x0000000000000000000000000000000000000000'),
+vi.mock('@/hooks/useSafeAddress', () => ({
+  default: vi.fn(() => '0x0000000000000000000000000000000000000000'),
 }))
 
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
-  default: jest.fn(() => null),
+vi.mock('@/hooks/wallets/useWallet', () => ({
+  default: vi.fn(() => null),
 }))
 
-jest.mock('@/hooks/useIsSpaceRoute', () => ({
-  useIsSpaceRoute: jest.fn(() => true),
+vi.mock('@/hooks/useIsSpaceRoute', () => ({
+  useIsSpaceRoute: vi.fn(() => true),
 }))
 
-jest.mock('../SpaceSafeContextMenu', () => ({
-  __esModule: true,
+vi.mock('../SpaceSafeContextMenu', () => ({
   default: () => null,
 }))
-jest.mock('../../hooks/useGetSpaceAddressBook', () => ({
-  ...jest.requireActual('../../hooks/useGetSpaceAddressBook'),
-  __esModule: true,
+vi.mock('../../hooks/useGetSpaceAddressBook', async () => ({
+  ...(await vi.importActual('../../hooks/useGetSpaceAddressBook')),
   default: () => [],
 }))
-jest.mock('../../hooks/useCurrentSpaceId', () => ({
+vi.mock('../../hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => undefined,
 }))
 
 describe('SafeCardReadOnly', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest
-      .spyOn(gatewayApi, 'useGetSafeOverviewQuery')
-      .mockReturnValue({ data: undefined, isLoading: false, isError: false, refetch: jest.fn() } as never)
-    jest.spyOn(gatewaySlices, 'useGetSafeOverviewQuery').mockReturnValue({ data: undefined } as never)
+    vi.clearAllMocks()
+    vi.spyOn(gatewayApi, 'useGetSafeOverviewQuery').mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    } as never)
+    vi.spyOn(gatewaySlices, 'useGetSafeOverviewQuery').mockReturnValue({ data: undefined } as never)
   })
 
   it('does not render the chip for a deployed safe', () => {

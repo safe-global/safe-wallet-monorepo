@@ -1,22 +1,22 @@
+import type { MockedFunction } from 'vitest'
 import { getTrezorSdk } from './sdk'
 
-jest.mock('@trezor/connect-web', () => ({
-  __esModule: true,
+vi.mock('@trezor/connect-web', () => ({
   default: {
-    init: jest.fn().mockResolvedValue(undefined),
-    dispose: jest.fn(),
+    init: vi.fn().mockResolvedValue(undefined),
+    dispose: vi.fn(),
   },
 }))
 
-const mockTrezorConnect = jest.requireMock('@trezor/connect-web').default as {
-  init: jest.MockedFunction<(settings: unknown) => Promise<void>>
-  dispose: jest.MockedFunction<() => void>
+const mockTrezorConnect = (await import('@trezor/connect-web')).default as unknown as {
+  init: MockedFunction<(settings: unknown) => Promise<void>>
+  dispose: MockedFunction<() => void>
 }
 
 describe('getTrezorSdk', () => {
   afterEach(async () => {
     await (await getTrezorSdk()).disconnect()
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('initializes Trezor Connect with the app name that Trezor Suite requires for its permission prompt', async () => {

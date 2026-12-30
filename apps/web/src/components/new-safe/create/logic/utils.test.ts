@@ -35,13 +35,13 @@ describe('getAvailableSaltNonce', () => {
   })
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should return initial nonce if no contract is deployed to the computed address', async () => {
-    jest.spyOn(web3Hooks, 'createWeb3ReadOnly').mockReturnValue({
-      getCode: jest.fn().mockReturnValue('0x'),
-      call: jest.fn().mockImplementation((tx: { data: string; to: string }) => {
+    vi.spyOn(web3Hooks, 'createWeb3ReadOnly').mockReturnValue({
+      getCode: vi.fn().mockReturnValue('0x'),
+      call: vi.fn().mockImplementation((tx: { data: string; to: string }) => {
         if (tx.data.startsWith(id('proxyCreationCode()').slice(0, 10))) {
           return Safe_proxy_factory__factory.createInterface().encodeFunctionResult('proxyCreationCode', [
             mockProxyCreationCode,
@@ -50,7 +50,7 @@ describe('getAvailableSaltNonce', () => {
           throw new Error('Unsupported Operation')
         }
       }),
-      getNetwork: jest.fn().mockReturnValue({ chainId: '1' }),
+      getNetwork: vi.fn().mockReturnValue({ chainId: '1' }),
     } as unknown as JsonRpcProvider)
 
     const initialNonce = faker.string.numeric()
@@ -63,11 +63,11 @@ describe('getAvailableSaltNonce', () => {
 
   it('should return an increased nonce if a contract is deployed to the computed address', async () => {
     let requiredTries = 3
-    jest.spyOn(web3Hooks, 'createWeb3ReadOnly').mockReturnValue({
-      getCode: jest
+    vi.spyOn(web3Hooks, 'createWeb3ReadOnly').mockReturnValue({
+      getCode: vi
         .fn()
         .mockImplementation(() => (requiredTries-- > 0 ? faker.string.hexadecimal({ length: 64 }) : '0x')),
-      call: jest.fn().mockImplementation((tx: { data: string; to: string }) => {
+      call: vi.fn().mockImplementation((tx: { data: string; to: string }) => {
         if (tx.data.startsWith(id('proxyCreationCode()').slice(0, 10))) {
           return Safe_proxy_factory__factory.createInterface().encodeFunctionResult('proxyCreationCode', [
             mockProxyCreationCode,
@@ -76,7 +76,7 @@ describe('getAvailableSaltNonce', () => {
           throw new Error('Unsupported Operation')
         }
       }),
-      getNetwork: jest.fn().mockReturnValue({ chainId: '1' }),
+      getNetwork: vi.fn().mockReturnValue({ chainId: '1' }),
     } as unknown as JsonRpcProvider)
     const initialNonce = faker.string.numeric()
     const mockChain = chainBuilder().with({ chainId: '1' }).build()
@@ -87,8 +87,8 @@ describe('getAvailableSaltNonce', () => {
 
   it('should skip known addresses without checking getCode', async () => {
     const mockProvider = {
-      getCode: jest.fn().mockImplementation(() => '0x'),
-      call: jest.fn().mockImplementation((tx: { data: string; to: string }) => {
+      getCode: vi.fn().mockImplementation(() => '0x'),
+      call: vi.fn().mockImplementation((tx: { data: string; to: string }) => {
         if (tx.data.startsWith(id('proxyCreationCode()').slice(0, 10))) {
           return Safe_proxy_factory__factory.createInterface().encodeFunctionResult('proxyCreationCode', [
             mockProxyCreationCode,
@@ -97,13 +97,13 @@ describe('getAvailableSaltNonce', () => {
           throw new Error('Unsupported Operation')
         }
       }),
-      getNetwork: jest.fn().mockReturnValue({ chainId: '1' }),
+      getNetwork: vi.fn().mockReturnValue({ chainId: '1' }),
     } as unknown as JsonRpcProvider
     const initialNonce = faker.string.numeric()
 
     const replayedProps = { ...mockDeployProps, saltNonce: initialNonce }
     const knownAddresses = [await predictAddressBasedOnReplayData(replayedProps, mockProvider)]
-    jest.spyOn(web3Hooks, 'createWeb3ReadOnly').mockReturnValue(mockProvider)
+    vi.spyOn(web3Hooks, 'createWeb3ReadOnly').mockReturnValue(mockProvider)
     const mockChain = chainBuilder().build()
     const result = await getAvailableSaltNonce({}, replayedProps, [mockChain], knownAddresses)
 
@@ -118,8 +118,8 @@ describe('getAvailableSaltNonce', () => {
 
     // We mock that on GnosisChain the first nonce is already deployed
     const mockGnosisProvider = {
-      getCode: jest.fn().mockImplementation(() => '0x'),
-      call: jest.fn().mockImplementation((tx: { data: string; to: string }) => {
+      getCode: vi.fn().mockImplementation(() => '0x'),
+      call: vi.fn().mockImplementation((tx: { data: string; to: string }) => {
         if (tx.data.startsWith(id('proxyCreationCode()').slice(0, 10))) {
           return Safe_proxy_factory__factory.createInterface().encodeFunctionResult('proxyCreationCode', [
             mockProxyCreationCode,
@@ -128,16 +128,16 @@ describe('getAvailableSaltNonce', () => {
           throw new Error('Unsupported Operation')
         }
       }),
-      getNetwork: jest.fn().mockReturnValue({ chainId: '100' }),
+      getNetwork: vi.fn().mockReturnValue({ chainId: '100' }),
     } as unknown as JsonRpcProvider
 
     // We Mock that on Mainnet the first two nonces are already deployed
     let mainnetTriesRequired = 2
     const mockMainnetProvider = {
-      getCode: jest
+      getCode: vi
         .fn()
         .mockImplementation(() => (mainnetTriesRequired-- > 0 ? faker.string.hexadecimal({ length: 64 }) : '0x')),
-      call: jest.fn().mockImplementation((tx: { data: string; to: string }) => {
+      call: vi.fn().mockImplementation((tx: { data: string; to: string }) => {
         if (tx.data.startsWith(id('proxyCreationCode()').slice(0, 10))) {
           return Safe_proxy_factory__factory.createInterface().encodeFunctionResult('proxyCreationCode', [
             mockProxyCreationCode,
@@ -146,12 +146,12 @@ describe('getAvailableSaltNonce', () => {
           throw new Error('Unsupported Operation')
         }
       }),
-      getNetwork: jest.fn().mockReturnValue({ chainId: '1' }),
+      getNetwork: vi.fn().mockReturnValue({ chainId: '1' }),
     } as unknown as JsonRpcProvider
     const initialNonce = faker.string.numeric()
 
     const replayedProps = { ...mockDeployProps, saltNonce: initialNonce }
-    jest.spyOn(web3Hooks, 'createWeb3ReadOnly').mockImplementation((chain) => {
+    vi.spyOn(web3Hooks, 'createWeb3ReadOnly').mockImplementation((chain) => {
       if (chain.chainId === '100') {
         return mockGnosisProvider
       }

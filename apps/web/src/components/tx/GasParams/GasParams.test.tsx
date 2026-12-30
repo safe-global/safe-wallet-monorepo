@@ -14,7 +14,7 @@ describe('GasParams', () => {
       maxPriorityFeePerGas: BigInt('10000'),
     }
 
-    const { getByText } = render(<GasParams params={params} isExecution={true} isEIP1559={true} onEdit={jest.fn} />)
+    const { getByText } = render(<GasParams params={params} isExecution={true} isEIP1559={true} onEdit={vi.fn} />)
 
     expect(getByText('Estimated fee')).toBeInTheDocument()
   })
@@ -28,7 +28,7 @@ describe('GasParams', () => {
       maxPriorityFeePerGas: BigInt('10000'),
     }
 
-    const { getByText } = render(<GasParams params={params} isExecution={false} isEIP1559={true} onEdit={jest.fn} />)
+    const { getByText } = render(<GasParams params={params} isExecution={false} isEIP1559={true} onEdit={vi.fn} />)
 
     expect(getByText('Signing the transaction with nonce 0')).toBeInTheDocument()
   })
@@ -41,7 +41,7 @@ describe('GasParams', () => {
       maxPriorityFeePerGas: BigInt('10000'),
     }
 
-    const { getByText } = render(<GasParams params={params} isExecution={false} isEIP1559={true} onEdit={jest.fn} />)
+    const { getByText } = render(<GasParams params={params} isExecution={false} isEIP1559={true} onEdit={vi.fn} />)
 
     expect(getByText('Signing the transaction with nonce')).toBeInTheDocument()
   })
@@ -62,7 +62,7 @@ describe('GasParams', () => {
     } as unknown as Chain
 
     const { getByText } = render(
-      <GasParams params={params} isExecution={true} isEIP1559={true} onEdit={jest.fn} chain={chainInfo} />,
+      <GasParams params={params} isExecution={true} isEIP1559={true} onEdit={vi.fn} chain={chainInfo} />,
     )
 
     expect(getByText('Estimated fee')).toBeInTheDocument()
@@ -77,7 +77,7 @@ describe('GasParams', () => {
     }
 
     const { getByText, queryByText } = render(
-      <GasParams params={params} isExecution={true} isEIP1559={true} onEdit={jest.fn} />,
+      <GasParams params={params} isExecution={true} isEIP1559={true} onEdit={vi.fn} />,
     )
 
     expect(getByText('Estimated fee')).toBeInTheDocument()
@@ -93,7 +93,7 @@ describe('GasParams', () => {
     }
 
     const { getByText, findByText } = render(
-      <GasParams params={params} isExecution={true} isEIP1559={true} onEdit={jest.fn} />,
+      <GasParams params={params} isExecution={true} isEIP1559={true} onEdit={vi.fn} />,
     )
 
     // Details are inside a collapsed accordion (unmounted) until expanded
@@ -113,7 +113,7 @@ describe('GasParams', () => {
     }
 
     const { getByText, findByText } = render(
-      <GasParams params={params} isExecution={true} isEIP1559={true} onEdit={jest.fn} />,
+      <GasParams params={params} isExecution={true} isEIP1559={true} onEdit={vi.fn} />,
     )
 
     await userEvent.click(getByText('Estimated fee'))
@@ -132,7 +132,7 @@ describe('GasParams', () => {
     }
 
     const { getByText, findByText } = render(
-      <GasParams params={params} isExecution={true} isEIP1559={true} onEdit={jest.fn} />,
+      <GasParams params={params} isExecution={true} isEIP1559={true} onEdit={vi.fn} />,
     )
 
     await userEvent.click(getByText('Estimated fee'))
@@ -151,7 +151,7 @@ describe('GasParams', () => {
     }
 
     const { getByText, findByText } = render(
-      <GasParams params={params} isExecution={true} isEIP1559={true} onEdit={jest.fn} />,
+      <GasParams params={params} isExecution={true} isEIP1559={true} onEdit={vi.fn} />,
     )
 
     await userEvent.click(getByText('Estimated fee'))
@@ -173,7 +173,7 @@ describe('GasParams', () => {
         params={params}
         isExecution={true}
         isEIP1559={true}
-        onEdit={jest.fn}
+        onEdit={vi.fn}
         gasLimitError={new Error('Error estimating gas')}
       />,
     )
@@ -191,7 +191,7 @@ describe('GasParams', () => {
     }
 
     const { getByText, findByText } = render(
-      <GasParams params={params} isExecution={true} isEIP1559={true} onEdit={jest.fn} />,
+      <GasParams params={params} isExecution={true} isEIP1559={true} onEdit={vi.fn} />,
     )
 
     await userEvent.click(getByText('Estimated fee'))
@@ -213,7 +213,7 @@ describe('GasParams', () => {
     }
 
     const { getByText, findByText } = render(
-      <GasParams params={params} isExecution={true} isEIP1559={false} onEdit={jest.fn} />,
+      <GasParams params={params} isExecution={true} isEIP1559={false} onEdit={vi.fn} />,
     )
 
     await userEvent.click(getByText('Estimated fee'))
@@ -236,7 +236,7 @@ describe('GasParams', () => {
         params={params}
         isExecution={true}
         isEIP1559={false}
-        onEdit={jest.fn}
+        onEdit={vi.fn}
         gasLimitError={new Error('Error estimating gas')}
       />,
     )
@@ -256,7 +256,7 @@ describe('GasParams', () => {
     }
 
     const { getByText, findByText } = render(
-      <GasParams params={params} isExecution={false} isEIP1559={false} onEdit={jest.fn} />,
+      <GasParams params={params} isExecution={false} isEIP1559={false} onEdit={vi.fn} />,
     )
 
     await userEvent.click(getByText(/Signing the transaction with nonce/))
@@ -274,7 +274,7 @@ describe('GasParams', () => {
     }
 
     const { getByText, findByText } = render(
-      <GasParams params={params} isExecution={true} isEIP1559={false} onEdit={jest.fn} />,
+      <GasParams params={params} isExecution={true} isEIP1559={false} onEdit={vi.fn} />,
     )
 
     await userEvent.click(getByText('Estimated fee'))

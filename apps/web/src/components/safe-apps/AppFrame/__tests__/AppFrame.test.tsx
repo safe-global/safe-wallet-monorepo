@@ -39,7 +39,7 @@ const renderAppFrameWithLoadedSafe = async (addressBook: AddressBookState = {}) 
     throw new Error('The Safe App iframe has no window')
   }
 
-  return { appWindow, replyToApp: jest.spyOn(appWindow, 'postMessage') }
+  return { appWindow, replyToApp: vi.spyOn(appWindow, 'postMessage') }
 }
 
 const sendFromApp = (appWindow: Window, method: Methods, params?: unknown): string => {
@@ -141,11 +141,13 @@ describe('AppFrame declared source', () => {
   const chain = chainBuilder().build()
 
   const renderAppFrame = ({ listed, isNativeEmbed }: { listed: boolean; isNativeEmbed?: boolean }) => {
-    jest
-      .spyOn(safeAppFromBackend, 'useSafeAppFromBackend')
-      .mockReturnValue([listed ? listedApp : undefined, undefined, false])
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(chain)
-    const communicatorSpy = jest.spyOn(customAppCommunicator, 'useCustomAppCommunicator')
+    vi.spyOn(safeAppFromBackend, 'useSafeAppFromBackend').mockReturnValue([
+      listed ? listedApp : undefined,
+      undefined,
+      false,
+    ])
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(chain)
+    const communicatorSpy = vi.spyOn(customAppCommunicator, 'useCustomAppCommunicator')
 
     render(
       <AppFrame
@@ -160,7 +162,7 @@ describe('AppFrame declared source', () => {
   }
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('declares a listed Safe App with its id', () => {

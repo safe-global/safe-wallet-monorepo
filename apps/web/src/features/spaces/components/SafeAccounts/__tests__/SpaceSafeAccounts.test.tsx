@@ -1,17 +1,16 @@
+import type * as UseSpaceMembersModule from '../../../public/hooks/useSpaceMembers'
 import { fireEvent, render, screen } from '@testing-library/react'
 import SpaceSafeAccounts from '../index'
 import type { SafeItem } from '@safe-global/views/hooks/safes/types'
 
-const mockUseSpaceSafes = jest.fn()
-const mockUseIsAdmin = jest.fn()
+const mockUseSpaceSafes = vi.fn()
+const mockUseIsAdmin = vi.fn()
 
-jest.mock('@/features/address-poisoning/public/hooks/useSimilarityClusters', () => ({
-  __esModule: true,
+vi.mock('@/features/address-poisoning/public/hooks/useSimilarityClusters', () => ({
   default: () => ({ flagged: new Set<string>(), groupIdByAddress: new Map<string, string>() }),
 }))
 
-jest.mock('../../AddAccountsChooser', () => ({
-  __esModule: true,
+vi.mock('../../AddAccountsChooser', () => ({
   default: ({ buttonLabel, entryPoint }: { buttonLabel?: string; entryPoint?: string }) => (
     <button data-testid="add-accounts-chooser" data-entry-point={entryPoint}>
       {buttonLabel ?? 'Add accounts'}
@@ -19,121 +18,89 @@ jest.mock('../../AddAccountsChooser', () => ({
   ),
 }))
 
-jest.mock('@/components/common/Track', () => {
+vi.mock('@/components/common/Track', () => {
   const Track = ({ children }: { children: React.ReactNode }) => <>{children}</>
   Track.displayName = 'Track'
-  return Track
+  return { default: Track }
 })
 
-jest.mock('../../../public/hooks/useSpaceSafes', () => ({
+vi.mock('../../../public/hooks/useSpaceSafes', () => ({
   useSpaceSafes: () => mockUseSpaceSafes(),
 }))
-jest.mock('../../../public/hooks/useSpaceMembers', () => ({
-  get MemberStatus() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').MemberStatus
-  },
-  get MEMBER_ALIAS_MAX_LENGTH() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').MEMBER_ALIAS_MAX_LENGTH
-  },
-  get getMemberDisplayName() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').getMemberDisplayName
-  },
-  get sanitizeMemberAlias() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').sanitizeMemberAlias
-  },
-  get isAdmin() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isAdmin
-  },
-  get isActiveAdmin() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isActiveAdmin
-  },
-  get isInviteExpired() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isInviteExpired
-  },
-  get useSpaceMembersByStatus() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useSpaceMembersByStatus
-  },
-  get useCurrentMembership() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useCurrentMembership
-  },
-  get useCurrentMemberProfile() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useCurrentMemberProfile
-  },
-  get useIsActiveMember() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useIsActiveMember
-  },
-  useIsInvited: () => false,
-  useIsAdmin: () => mockUseIsAdmin(),
-}))
-jest.mock('../../../public/hooks/useCurrentSpaceId', () => ({
+vi.mock('../../../public/hooks/useSpaceMembers', async () => {
+  const actualUseSpaceMembers = await vi.importActual<typeof UseSpaceMembersModule>(
+    '../../../public/hooks/useSpaceMembers',
+  )
+  return {
+    ...actualUseSpaceMembers,
+    useIsInvited: () => false,
+    useIsAdmin: () => mockUseIsAdmin(),
+  }
+})
+vi.mock('../../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => 'space-1',
 }))
 
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
+vi.mock('@/hooks/wallets/useWallet', () => ({
   default: () => null,
 }))
 
-jest.mock('@/hooks/useDarkMode', () => ({ useDarkMode: () => false }))
+vi.mock('@/hooks/useDarkMode', () => ({ useDarkMode: () => false }))
 
-jest.mock('@/components/common/SafeListSortToggle', () => ({
-  __esModule: true,
+vi.mock('@/components/common/SafeListSortToggle', () => ({
   default: () => <div data-testid="safe-list-sort-toggle" />,
 }))
 
-jest.mock('@/hooks/safes/useAllOwnedSafes', () => ({
-  __esModule: true,
+vi.mock('@/hooks/safes/useAllOwnedSafes', () => ({
   default: () => [{}, undefined, false],
 }))
-jest.mock('@/hooks/safes/useSafeOrderComparator', () => ({
+vi.mock('@/hooks/safes/useSafeOrderComparator', () => ({
   useSafeOrderComparator: () => () => 0,
 }))
-jest.mock('@/hooks/safes/useSaveManualOrder', () => ({
-  useSaveManualOrder: () => jest.fn(),
+vi.mock('@/hooks/safes/useSaveManualOrder', () => ({
+  useSaveManualOrder: () => vi.fn(),
 }))
-jest.mock('@/hooks/safes/useAllSafesGrouped', () => ({
-  ...jest.requireActual('@/hooks/safes/useAllSafesGrouped'),
+vi.mock('@/hooks/safes/useAllSafesGrouped', async () => ({
+  ...(await vi.importActual('@/hooks/safes/useAllSafesGrouped')),
   flattenSafeItems: (items: Array<SafeItem & { safes?: SafeItem[] }>): SafeItem[] =>
     items.flatMap((item) => (item.safes ? item.safes : [item])),
   _groupAndSort: (items: SafeItem[], cmp: (a: SafeItem, b: SafeItem) => number) => [...items].sort(cmp),
 }))
-jest.mock('@/hooks/safes/useSafesSearch', () => ({
+vi.mock('@/hooks/safes/useSafesSearch', () => ({
   useSafesSearch: (safes: Array<{ name?: string }>, query: string) =>
     query ? safes.filter((safe) => safe.name?.toLowerCase().includes(query.toLowerCase())) : [],
 }))
 
-jest.mock('@safe-global/utils/hooks/useDebounce', () => ({
-  __esModule: true,
+vi.mock('@safe-global/utils/hooks/useDebounce', () => ({
   default: (value: string) => value,
 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppSelector: () => ({}),
-  useAppDispatch: () => jest.fn(),
+  useAppDispatch: () => vi.fn(),
 }))
 
-jest.mock('@/store/orderByPreferenceSlice', () => ({
-  selectOrderByPreference: jest.fn(),
-  setManualOrder: jest.fn(),
+vi.mock('@/store/orderByPreferenceSlice', () => ({
+  selectOrderByPreference: vi.fn(),
+  setManualOrder: vi.fn(),
   getSpaceOrderScope: (id: string) => `space:${id}`,
   OrderByOption: { NAME: 'name', LAST_VISITED: 'lastVisited', MANUAL: 'manual' },
 }))
-jest.mock('@/store/addedSafesSlice', () => ({ selectAllAddedSafes: jest.fn() }))
-jest.mock('@/store/addressBookSlice', () => ({
-  ...jest.requireActual('@/store/addressBookSlice'),
-  selectAllAddressBooks: jest.fn(),
+vi.mock('@/store/addedSafesSlice', () => ({ selectAllAddedSafes: vi.fn() }))
+vi.mock('@/store/addressBookSlice', async () => ({
+  ...(await vi.importActual('@/store/addressBookSlice')),
+  selectAllAddressBooks: vi.fn(),
 }))
-jest.mock('@/store/visitedSafesSlice', () => ({
-  ...jest.requireActual('@/store/visitedSafesSlice'),
-  selectAllVisitedSafes: jest.fn(),
+vi.mock('@/store/visitedSafesSlice', async () => ({
+  ...(await vi.importActual('@/store/visitedSafesSlice')),
+  selectAllVisitedSafes: vi.fn(),
 }))
-jest.mock('@/features/counterfactual/public/store/undeployedSafesSlice', () => ({
-  ...jest.requireActual('@/features/counterfactual/public/store/undeployedSafesSlice'),
-  selectUndeployedSafes: jest.fn(),
+vi.mock('@/features/counterfactual/public/store/undeployedSafesSlice', async () => ({
+  ...(await vi.importActual('@/features/counterfactual/public/store/undeployedSafesSlice')),
+  selectUndeployedSafes: vi.fn(),
 }))
 
-jest.mock('@/features/myAccounts/public/components/SafeAccountsTable', () => ({
-  __esModule: true,
+vi.mock('@/features/myAccounts/public/components/SafeAccountsTable', () => ({
   default: ({ items }: { items: Array<{ name?: string; address: string; chainId?: string }> }) => (
     <div data-testid="safe-accounts-table">
       {items.map((item) => (
@@ -143,21 +110,19 @@ jest.mock('@/features/myAccounts/public/components/SafeAccountsTable', () => ({
   ),
 }))
 
-jest.mock('../SpaceSafeContextMenu', () => ({
-  __esModule: true,
+vi.mock('../SpaceSafeContextMenu', () => ({
   default: () => null,
 }))
 
-jest.mock('@safe-global/views/features/spaces/components/SafeAccounts/EmptySafeAccounts', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/features/spaces/components/SafeAccounts/EmptySafeAccounts', () => ({
   default: () => <div data-testid="empty-safe-accounts" />,
 }))
 
-jest.mock('../../InviteBanner/PreviewInvite', () => ({ __esModule: true, default: () => null }))
+vi.mock('../../InviteBanner/PreviewInvite', () => ({ default: () => null }))
 
-const mockUseSeatUpsell = jest.fn()
-jest.mock('../../../hooks/useSeatUpsell', () => ({ useSeatUpsell: () => mockUseSeatUpsell() }))
-jest.mock('../../Plans/PlanStatusCard', () => ({ seatsTooltip: (tier: string, limit: number) => `${tier}/${limit}` }))
+const mockUseSeatUpsell = vi.fn()
+vi.mock('../../../hooks/useSeatUpsell', () => ({ useSeatUpsell: () => mockUseSeatUpsell() }))
+vi.mock('../../Plans/PlanStatusCard', () => ({ seatsTooltip: (tier: string, limit: number) => `${tier}/${limit}` }))
 
 const spaceSafes = [
   { chainId: '1', address: '0xTreasury', name: 'Treasury' },
@@ -166,7 +131,7 @@ const spaceSafes = [
 
 describe('SpaceSafeAccounts', () => {
   beforeEach(() => {
-    mockUseSpaceSafes.mockReturnValue({ allSafes: spaceSafes, isError: false, error: null, refetch: jest.fn() })
+    mockUseSpaceSafes.mockReturnValue({ allSafes: spaceSafes, isError: false, error: null, refetch: vi.fn() })
     mockUseIsAdmin.mockReturnValue(true)
     mockUseSeatUpsell.mockReturnValue({
       isSafePro: false,
@@ -195,7 +160,7 @@ describe('SpaceSafeAccounts', () => {
       allSafes: [...spaceSafes, { chainId: '10', address: '0xTreasury', name: 'Treasury' }],
       isError: false,
       error: null,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     })
     mockUseSeatUpsell.mockReturnValue({ isSafePro: true, tierName: 'Business', limit: 2, plansHref: '/spaces/plans' })
 
@@ -255,7 +220,7 @@ describe('SpaceSafeAccounts', () => {
       allSafes: [{ chainId: '1', address: '0xWHYY', name: 'whyy in the space' }],
       isError: false,
       error: null,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     })
 
     render(<SpaceSafeAccounts />)
@@ -283,7 +248,7 @@ describe('SpaceSafeAccounts', () => {
   })
 
   it('shows the empty state and hides the search input when the space has no accounts', () => {
-    mockUseSpaceSafes.mockReturnValue({ allSafes: [], isError: false, error: null, refetch: jest.fn() })
+    mockUseSpaceSafes.mockReturnValue({ allSafes: [], isError: false, error: null, refetch: vi.fn() })
 
     render(<SpaceSafeAccounts />)
 

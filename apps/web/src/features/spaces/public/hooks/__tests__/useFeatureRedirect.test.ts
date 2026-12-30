@@ -3,20 +3,20 @@ import useFeatureRedirect, { useRedirectWhenOff } from '../useFeatureRedirect'
 import { AppRoutes } from '@/config/routes'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 
-const mockPush = jest.fn()
+const mockPush = vi.fn()
 let mockQuery: Record<string, string | string[]> = {}
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({ push: mockPush, query: mockQuery }),
 }))
 
-const mockUseHasFeature = jest.fn<boolean | undefined, []>()
-jest.mock('@/hooks/useChains', () => ({
+const mockUseHasFeature = vi.fn<(...args: []) => boolean | undefined>()
+vi.mock('@/hooks/useChains', () => ({
   useHasFeature: () => mockUseHasFeature(),
 }))
 
 describe('useFeatureRedirect', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockQuery = {}
   })
 
@@ -59,7 +59,7 @@ describe('useFeatureRedirect', () => {
 
 describe('useRedirectWhenOff', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockQuery = {}
   })
 

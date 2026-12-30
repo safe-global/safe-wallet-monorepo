@@ -9,7 +9,7 @@ import type { ConnectedWallet } from '@/hooks/wallets/useOnboard'
 
 describe('useSafeMessageStatus', () => {
   it('should return "Confirming" if the message is pending', () => {
-    jest.spyOn(useIsSafeMessagePendingHook, 'default').mockImplementation(() => true)
+    vi.spyOn(useIsSafeMessagePendingHook, 'default').mockImplementation(() => true)
 
     const message = {} as MessageItem
 
@@ -18,8 +18,8 @@ describe('useSafeMessageStatus', () => {
   })
 
   it('should return "Awaiting confirmations" if the message is not pending, the wallet has signed it but it is not fully signed', () => {
-    jest.spyOn(useIsSafeMessagePendingHook, 'default').mockImplementation(() => false)
-    jest.spyOn(useWalletHook, 'default').mockImplementation(
+    vi.spyOn(useIsSafeMessagePendingHook, 'default').mockImplementation(() => false)
+    vi.spyOn(useWalletHook, 'default').mockImplementation(
       () =>
         ({
           address: '0x123',
@@ -36,8 +36,8 @@ describe('useSafeMessageStatus', () => {
   })
 
   it('should return the message status if the message is not pending and the wallet has not signed the message', () => {
-    jest.spyOn(useIsSafeMessagePendingHook, 'default').mockImplementation(() => false)
-    jest.spyOn(useWalletHook, 'default').mockImplementation(
+    vi.spyOn(useIsSafeMessagePendingHook, 'default').mockImplementation(() => false)
+    vi.spyOn(useWalletHook, 'default').mockImplementation(
       () =>
         ({
           address: '0x123',
@@ -54,8 +54,8 @@ describe('useSafeMessageStatus', () => {
   })
 
   it('should return the message status if the message is not pending and it is fully signed', () => {
-    jest.spyOn(useIsSafeMessagePendingHook, 'default').mockImplementation(() => false)
-    jest.spyOn(useWalletHook, 'default').mockImplementation(
+    vi.spyOn(useIsSafeMessagePendingHook, 'default').mockImplementation(() => false)
+    vi.spyOn(useWalletHook, 'default').mockImplementation(
       () =>
         ({
           address: '0x123',

@@ -25,7 +25,7 @@ const Picker = (props: Partial<SearchPickerProps>) => {
       placeholder={PLACEHOLDER}
       groups={[{ id: 'tokens', items: [USDC, DAI, ETH] }]}
       selected={[]}
-      onToggle={jest.fn()}
+      onToggle={vi.fn()}
       emptyLabel="No tokens found"
       {...props}
       query={query}
@@ -124,7 +124,7 @@ describe('SearchPicker', () => {
   })
 
   it('should, when an option is clicked, toggle it and keep the list open', async () => {
-    const onToggle = jest.fn()
+    const onToggle = vi.fn()
     const { user } = renderWithUserEvent(<Picker onToggle={onToggle} selected={[USDC.id]} />)
 
     await user.click(field())
@@ -137,7 +137,7 @@ describe('SearchPicker', () => {
   })
 
   it('should, when Enter is pressed, pick the first listed option', async () => {
-    const onToggle = jest.fn()
+    const onToggle = vi.fn()
     const { user } = renderWithUserEvent(<Picker onToggle={onToggle} />)
 
     await user.type(field(), 'ai')
@@ -147,7 +147,7 @@ describe('SearchPicker', () => {
   })
 
   it('should, when the arrow keys move to an option, pick that one on Enter', async () => {
-    const onToggle = jest.fn()
+    const onToggle = vi.fn()
     const { user } = renderWithUserEvent(<Picker onToggle={onToggle} />)
 
     await user.click(field())
@@ -185,7 +185,7 @@ describe('SearchPicker', () => {
   })
 
   it('should, when some listed items are picked, show Select all as mixed and pick the rest', async () => {
-    const onSelectAll = jest.fn()
+    const onSelectAll = vi.fn()
     const { user } = renderWithUserEvent(<Picker selected={[USDC.id]} onSelectAll={onSelectAll} />)
 
     await user.click(field())
@@ -199,7 +199,7 @@ describe('SearchPicker', () => {
   })
 
   it('should, when every listed item is picked, unpick only the listed ones with Select all', async () => {
-    const onSelectAll = jest.fn()
+    const onSelectAll = vi.fn()
     const { user } = renderWithUserEvent(<Picker selected={[USDC.id, DAI.id]} onSelectAll={onSelectAll} />)
 
     await user.type(field(), 's')
@@ -209,7 +209,7 @@ describe('SearchPicker', () => {
   })
 
   it('should, when a single item is listed, offer no Select all', async () => {
-    const { user } = renderWithUserEvent(<Picker onSelectAll={jest.fn()} />)
+    const { user } = renderWithUserEvent(<Picker onSelectAll={vi.fn()} />)
 
     await user.type(field(), 'ai')
 
@@ -219,8 +219,8 @@ describe('SearchPicker', () => {
   it('should, when given an extra item, list it first and clear the query once it is picked', async () => {
     const pasted = faker.finance.ethereumAddress()
     const extra = item('New recipient', { id: pasted.toLowerCase(), detail: pasted, isDetailAddress: true })
-    const onToggle = jest.fn()
-    const onQueryChange = jest.fn()
+    const onToggle = vi.fn()
+    const onQueryChange = vi.fn()
     const { user } = renderWithUserEvent(
       <Picker query={pasted} extraItem={extra} onToggle={onToggle} onQueryChange={onQueryChange} />,
     )
@@ -236,7 +236,7 @@ describe('SearchPicker', () => {
   })
 
   it('should, when given a notice, show it instead of the empty label and offer its retry', async () => {
-    const onRetry = jest.fn()
+    const onRetry = vi.fn()
     const { user } = renderWithUserEvent(
       <Picker query="0x0000000000000000000000000000000000000000" notice={{ text: 'Not valid', onRetry }} />,
     )
@@ -295,7 +295,7 @@ describe('SearchPicker', () => {
   })
 
   it('should, when it picks a single item, close the list and clear the search once one is picked', async () => {
-    const onToggle = jest.fn()
+    const onToggle = vi.fn()
     const { user } = renderWithUserEvent(<Picker multiple={false} onToggle={onToggle} />)
 
     await user.click(field())

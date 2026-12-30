@@ -7,25 +7,25 @@ import { FEATURES } from '@safe-global/store/gateway/types'
 const globalProvider = { id: 'global' }
 const sharedProvider = { id: 'shared' }
 
-const mockCreateWeb3ReadOnly = jest.fn<typeof sharedProvider | undefined, unknown[]>(() => sharedProvider)
-const mockUseCurrentChain = jest.fn()
-const mockUseChain = jest.fn()
-const mockUseAppSelector = jest.fn()
+const mockCreateWeb3ReadOnly = vi.fn<(...args: unknown[]) => typeof sharedProvider | undefined>(() => sharedProvider)
+const mockUseCurrentChain = vi.fn()
+const mockUseChain = vi.fn()
+const mockUseAppSelector = vi.fn()
 
-jest.mock('@/hooks/wallets/web3ReadOnly', () => ({
+vi.mock('@/hooks/wallets/web3ReadOnly', () => ({
   useWeb3ReadOnly: () => globalProvider,
 }))
 
-jest.mock('@/hooks/wallets/web3', () => ({
+vi.mock('@/hooks/wallets/web3', () => ({
   createWeb3ReadOnly: (...args: unknown[]) => mockCreateWeb3ReadOnly(...args),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useCurrentChain: () => mockUseCurrentChain(),
   useChain: (chainId: string) => mockUseChain(chainId),
 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppSelector: () => mockUseAppSelector(),
 }))
 
@@ -39,7 +39,7 @@ const baseChain = chainBuilder().with({ chainId: '8453', shortName: 'base', isTe
 
 describe('useEnsHubProvider', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     _clearSharedReadOnlyProviders()
     mockUseCurrentChain.mockReturnValue(baseChain)
     mockUseChain.mockImplementation((chainId: string) => {

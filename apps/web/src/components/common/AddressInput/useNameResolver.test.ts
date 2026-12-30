@@ -5,33 +5,33 @@ import { chainBuilder } from '@/tests/builders/chains'
 import { FEATURES } from '@safe-global/store/gateway/types'
 
 const globalProvider = { id: 'global' }
-const dedicatedProvider = { id: 'dedicated', destroy: jest.fn() }
+const dedicatedProvider = { id: 'dedicated', destroy: vi.fn() }
 
-const mockCreateWeb3ReadOnly = jest.fn<typeof dedicatedProvider, unknown[]>(() => dedicatedProvider)
-const mockResolveNameForChain = jest.fn<Promise<string>, unknown[]>(() =>
+const mockCreateWeb3ReadOnly = vi.fn<(...args: unknown[]) => typeof dedicatedProvider>(() => dedicatedProvider)
+const mockResolveNameForChain = vi.fn<(...args: unknown[]) => Promise<string>>(() =>
   Promise.resolve('0x1234567890123456789012345678901234567890'),
 )
-const mockUseCurrentChain = jest.fn()
-const mockUseChain = jest.fn()
+const mockUseCurrentChain = vi.fn()
+const mockUseChain = vi.fn()
 
-jest.mock('@/hooks/wallets/web3ReadOnly', () => ({
+vi.mock('@/hooks/wallets/web3ReadOnly', () => ({
   useWeb3ReadOnly: () => globalProvider,
 }))
 
-jest.mock('@/hooks/wallets/web3', () => ({
+vi.mock('@/hooks/wallets/web3', () => ({
   createWeb3ReadOnly: (...args: unknown[]) => mockCreateWeb3ReadOnly(...args),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useCurrentChain: () => mockUseCurrentChain(),
   useChain: (chainId: string) => mockUseChain(chainId),
 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppSelector: () => undefined,
 }))
 
-jest.mock('@/services/ens', () => ({
+vi.mock('@/services/ens', () => ({
   isDomain: (value: string) => value.includes('.'),
   resolveNameForChain: (...args: unknown[]) => mockResolveNameForChain(...args),
 }))
@@ -47,7 +47,7 @@ const baseChain = chainBuilder().with({ chainId: '8453', shortName: 'base', isTe
 
 describe('useNameResolver', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     _clearSharedReadOnlyProviders()
     mockUseCurrentChain.mockReturnValue(currentChain)
     mockUseChain.mockImplementation((chainId: string) => {

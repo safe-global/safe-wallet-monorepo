@@ -1,26 +1,25 @@
 import { render, screen } from '@/tests/test-utils'
 import SignInOptions from '../index'
 
-const mockAfterSignIn = jest.fn()
+const mockAfterSignIn = vi.fn()
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
-jest.mock('@/services/analytics/types', () => ({
-  ...jest.requireActual('@/services/analytics/types'),
+vi.mock('@/services/analytics/types', async () => ({
+  ...(await vi.importActual('@/services/analytics/types')),
   EventType: { META: 'meta' },
 }))
 
-jest.mock('@/services/siwe/useSiwe', () => ({
-  useSiwe: () => ({ signIn: jest.fn(), loading: false }),
+vi.mock('@/services/siwe/useSiwe', () => ({
+  useSiwe: () => ({ signIn: vi.fn(), loading: false }),
 }))
 
-jest.mock('../../../public/hooks/useCurrentSpaceId', () => ({
+vi.mock('../../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => null,
 }))
 
-jest.mock('@/features/oidc-auth/public/components/OidcSignInOptions', () => ({
-  __esModule: true,
+vi.mock('@/features/oidc-auth/public/components/OidcSignInOptions', () => ({
   default: () => <div data-testid="oidc-sign-in-options" />,
 }))
 

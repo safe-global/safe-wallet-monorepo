@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { act, render, renderWithUserEvent } from '@/tests/test-utils'
 import TxData from '.'
 import { Operation, TransactionInfoType } from '@safe-global/store/gateway/types'
@@ -10,11 +11,11 @@ import useChainId from '@/hooks/useChainId'
 import { getLatestSpendingLimitAddress } from '@/features/spending-limits/public/services/spendingLimitDeployments'
 import * as wallets from '@/utils/wallets'
 
-jest.mock('@/hooks/useSafeAddress')
-jest.mock('@/hooks/useChainId')
-jest.mock('@safe-global/utils/utils/multiSend', () => ({
-  ...jest.requireActual('@safe-global/utils/utils/multiSend'),
-  multiSendDefaultsToSelf: jest.fn(() => true),
+vi.mock('@/hooks/useSafeAddress')
+vi.mock('@/hooks/useChainId')
+vi.mock('@safe-global/utils/utils/multiSend', async () => ({
+  ...(await vi.importActual('@safe-global/utils/utils/multiSend')),
+  multiSendDefaultsToSelf: vi.fn(() => true),
 }))
 
 const safeInterface = Safe__factory.createInterface()
@@ -23,8 +24,8 @@ describe('TxData — MultiSend executing-Safe resolution', () => {
   const connectedSafe = faker.finance.ethereumAddress()
 
   beforeEach(() => {
-    ;(useSafeAddress as jest.Mock).mockReturnValue(connectedSafe)
-    ;(useChainId as jest.Mock).mockReturnValue('1')
+    ;(useSafeAddress as Mock).mockReturnValue(connectedSafe)
+    ;(useChainId as Mock).mockReturnValue('1')
   })
 
   it("resolves a zero-address sub-action to the tx's own Safe (txDetails.safeAddress), not the connected Safe", async () => {
@@ -134,9 +135,9 @@ describe('TxData — spending limit batch', () => {
   }
 
   beforeEach(() => {
-    ;(useSafeAddress as jest.Mock).mockReturnValue(faker.finance.ethereumAddress())
-    ;(useChainId as jest.Mock).mockReturnValue(chainId)
-    jest.spyOn(wallets, 'isSmartContract').mockReturnValue(contractCheck)
+    ;(useSafeAddress as Mock).mockReturnValue(faker.finance.ethereumAddress())
+    ;(useChainId as Mock).mockReturnValue(chainId)
+    vi.spyOn(wallets, 'isSmartContract').mockReturnValue(contractCheck)
   })
 
   it('summarises a policy batch above its actions', async () => {

@@ -1,6 +1,9 @@
 {
   "extends": "../tsconfig/confs/base.json",
-  "compilerOptions": {},
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  },
   "include": ["**/*.ts"],
   "exclude": ["node_modules", "dist"]
 }

@@ -2,10 +2,10 @@ import { render, screen } from '@testing-library/react'
 import AccountsNavigation from '../index'
 
 let mockPathname = '/welcome/spaces'
-jest.mock('next/router', () => ({ useRouter: () => ({ pathname: mockPathname }) }))
+vi.mock('next/router', () => ({ useRouter: () => ({ pathname: mockPathname }) }))
 
-const mockUseIsSafeProEnabled = jest.fn()
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
+const mockUseIsSafeProEnabled = vi.fn()
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
 
 describe('AccountsNavigation', () => {
   beforeEach(() => {

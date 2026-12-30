@@ -2,8 +2,7 @@ import { render, screen } from '@/tests/test-utils'
 import AccountItemChainBadge from '../AccountItemChainBadge'
 import type { SafeItem } from '@safe-global/views/hooks/safes/types'
 
-jest.mock('@/components/common/NetworkLogosTooltip', () => ({
-  __esModule: true,
+vi.mock('@/components/common/NetworkLogosTooltip', () => ({
   default: ({
     networks,
     maxVisible,
@@ -22,11 +21,11 @@ jest.mock('@/components/common/NetworkLogosTooltip', () => ({
     </div>
   ),
 }))
-jest.mock('@/components/common/ChainIndicator', () => {
+vi.mock('@/components/common/ChainIndicator', () => {
   const ChainIndicator = ({ chainId, imageSize }: { chainId: string; imageSize?: number }) => (
     <span data-testid="chain-indicator" data-chain-id={chainId} data-image-size={imageSize} />
   )
-  return ChainIndicator
+  return { default: ChainIndicator }
 })
 
 const createSafeItem = (chainId: string): SafeItem => ({

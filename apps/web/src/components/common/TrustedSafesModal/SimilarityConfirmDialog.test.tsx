@@ -21,13 +21,13 @@ describe('SimilarityConfirmDialog', () => {
   const defaultProps = {
     open: true,
     safe: mockSafe,
-    onConfirm: jest.fn(),
-    onCancel: jest.fn(),
+    onConfirm: vi.fn(),
+    onCancel: vi.fn(),
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(useChains, 'useChain').mockReturnValue(undefined)
+    vi.clearAllMocks()
+    vi.spyOn(useChains, 'useChain').mockReturnValue(undefined)
   })
 
   it('should render dialog when open', () => {
@@ -71,7 +71,7 @@ describe('SimilarityConfirmDialog', () => {
   })
 
   it('shows the address without a chain prefix', () => {
-    jest.spyOn(useChains, 'useChain').mockReturnValue(chainBuilder().with({ shortName: 'eth' }).build())
+    vi.spyOn(useChains, 'useChain').mockReturnValue(chainBuilder().with({ shortName: 'eth' }).build())
 
     render(<SimilarityConfirmDialog {...defaultProps} />)
 

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { Methods } from '@safe-global/safe-apps-sdk'
 import type { SDKMessageEvent } from '@safe-global/safe-apps-sdk'
 import type { RefObject } from 'react'
@@ -7,7 +8,7 @@ const ALLOWED_ORIGIN = 'https://safe-app.example.com'
 
 const createMockIframeRef = () => {
   const mockContentWindow = {
-    postMessage: jest.fn(),
+    postMessage: vi.fn(),
   } as unknown as Window
 
   return {
@@ -46,7 +47,7 @@ describe('AppCommunicator', () => {
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   describe('send', () => {
@@ -81,7 +82,7 @@ describe('AppCommunicator', () => {
 
       communicator.send({ data: 'sensitive' }, 'req-3')
 
-      const [, targetOrigin] = (iframeRef.current?.contentWindow?.postMessage as jest.Mock).mock.calls[0]
+      const [, targetOrigin] = (iframeRef.current?.contentWindow?.postMessage as Mock).mock.calls[0]
       expect(targetOrigin).not.toBe('*')
       expect(targetOrigin).toBe(ALLOWED_ORIGIN)
 
@@ -92,7 +93,7 @@ describe('AppCommunicator', () => {
   describe('incoming message validation', () => {
     it('should accept messages from the allowed origin and iframe source', async () => {
       const communicator = new AppCommunicator(iframeRef, ALLOWED_ORIGIN)
-      const handler = jest.fn().mockReturnValue({ info: 'safe-info' })
+      const handler = vi.fn().mockReturnValue({ info: 'safe-info' })
       communicator.on(Methods.getSafeInfo, handler)
 
       const msg = createSDKMessage({}, iframeRef)
@@ -104,7 +105,7 @@ describe('AppCommunicator', () => {
 
     it('should reject messages from a different origin', async () => {
       const communicator = new AppCommunicator(iframeRef, ALLOWED_ORIGIN)
-      const handler = jest.fn().mockReturnValue({ info: 'safe-info' })
+      const handler = vi.fn().mockReturnValue({ info: 'safe-info' })
       communicator.on(Methods.getSafeInfo, handler)
 
       const msg = createSDKMessage({ origin: 'https://evil.com' }, iframeRef)
@@ -116,7 +117,7 @@ describe('AppCommunicator', () => {
 
     it('should reject messages from correct origin but wrong source', async () => {
       const communicator = new AppCommunicator(iframeRef, ALLOWED_ORIGIN)
-      const handler = jest.fn().mockReturnValue({ info: 'safe-info' })
+      const handler = vi.fn().mockReturnValue({ info: 'safe-info' })
       communicator.on(Methods.getSafeInfo, handler)
 
       const differentWindow = {} as Window
@@ -129,7 +130,7 @@ describe('AppCommunicator', () => {
 
     it('should reject messages where iframe navigated to malicious origin', async () => {
       const communicator = new AppCommunicator(iframeRef, ALLOWED_ORIGIN)
-      const handler = jest.fn().mockReturnValue({ balances: [] })
+      const handler = vi.fn().mockReturnValue({ balances: [] })
       communicator.on(Methods.getSafeBalances, handler)
 
       // Simulate: iframe navigated away, attacker sends message from the same
@@ -152,7 +153,7 @@ describe('AppCommunicator', () => {
 
     it('should reject messages with isCookieEnabled from a different origin', async () => {
       const communicator = new AppCommunicator(iframeRef, ALLOWED_ORIGIN)
-      const handler = jest.fn().mockReturnValue({ info: 'safe-info' })
+      const handler = vi.fn().mockReturnValue({ info: 'safe-info' })
       communicator.on(Methods.getSafeInfo, handler)
 
       const msg = createSDKMessage({ origin: 'https://evil.com', source: {} as Window }, iframeRef)
@@ -165,7 +166,7 @@ describe('AppCommunicator', () => {
 
     it('should reject messages with isCookieEnabled from wrong source window', async () => {
       const communicator = new AppCommunicator(iframeRef, ALLOWED_ORIGIN)
-      const handler = jest.fn().mockReturnValue({ info: 'safe-info' })
+      const handler = vi.fn().mockReturnValue({ info: 'safe-info' })
       communicator.on(Methods.getSafeInfo, handler)
 
       const msg = createSDKMessage({ source: {} as Window }, iframeRef)
@@ -180,7 +181,7 @@ describe('AppCommunicator', () => {
   describe('handler responses', () => {
     it('should send handler response to allowedOrigin', async () => {
       const communicator = new AppCommunicator(iframeRef, ALLOWED_ORIGIN)
-      const handler = jest.fn().mockReturnValue({ owners: ['0x123'] })
+      const handler = vi.fn().mockReturnValue({ owners: ['0x123'] })
       communicator.on(Methods.getSafeInfo, handler)
 
       const msg = createSDKMessage({}, iframeRef)
@@ -196,7 +197,7 @@ describe('AppCommunicator', () => {
 
     it('should send error response to allowedOrigin when handler throws', async () => {
       const communicator = new AppCommunicator(iframeRef, ALLOWED_ORIGIN)
-      const handler = jest.fn().mockRejectedValue(new Error('handler failed'))
+      const handler = vi.fn().mockRejectedValue(new Error('handler failed'))
       communicator.on(Methods.getSafeInfo, handler)
 
       const msg = createSDKMessage({}, iframeRef)
@@ -212,13 +213,13 @@ describe('AppCommunicator', () => {
 
     it('should send a generic error message instead of raw error details', async () => {
       const communicator = new AppCommunicator(iframeRef, ALLOWED_ORIGIN)
-      const handler = jest.fn().mockRejectedValue(new Error('Internal: secret path /home/user/.config leaked'))
+      const handler = vi.fn().mockRejectedValue(new Error('Internal: secret path /home/user/.config leaked'))
       communicator.on(Methods.getSafeInfo, handler)
 
       const msg = createSDKMessage({}, iframeRef)
       await communicator.handleIncomingMessage(msg)
 
-      const [sentMessage] = (iframeRef.current?.contentWindow?.postMessage as jest.Mock).mock.calls[0]
+      const [sentMessage] = (iframeRef.current?.contentWindow?.postMessage as Mock).mock.calls[0]
       expect(sentMessage.error).not.toContain('secret')
       expect(sentMessage.error).not.toContain('/home/user')
       expect(sentMessage.error).toBe('Request failed')
@@ -229,7 +230,7 @@ describe('AppCommunicator', () => {
 
   describe('clear', () => {
     it('should remove event listener and clear handlers', () => {
-      const removeEventListenerSpy = jest.spyOn(window, 'removeEventListener')
+      const removeEventListenerSpy = vi.spyOn(window, 'removeEventListener')
       const communicator = new AppCommunicator(iframeRef, ALLOWED_ORIGIN)
 
       communicator.clear()

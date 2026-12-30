@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
 import { faker } from '@faker-js/faker'
 import { useThreatAnalysis } from '../useThreatAnalysis'
@@ -11,15 +12,15 @@ import { ThreatAnalysisBuilder } from '../../builders/threat-analysis.builder'
 import { ErrorType, getErrorInfo } from '../../utils/errors'
 
 // Mock dependencies
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/safe-shield')
-jest.mock('../../utils/generateTypedData')
-jest.mock('../../../../utils/safeTransaction')
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/safe-shield')
+vi.mock('../../utils/generateTypedData')
+vi.mock('../../../../utils/safeTransaction')
 
-const mockUseSafeShieldAnalyzeThreatV1Mutation = useSafeShieldAnalyzeThreatV1Mutation as jest.MockedFunction<
+const mockUseSafeShieldAnalyzeThreatV1Mutation = useSafeShieldAnalyzeThreatV1Mutation as MockedFunction<
   typeof useSafeShieldAnalyzeThreatV1Mutation
 >
-const mockGenerateTypedData = generateTypedData as jest.MockedFunction<typeof generateTypedData>
-const mockIsSafeTransaction = isSafeTransaction as jest.MockedFunction<typeof isSafeTransaction>
+const mockGenerateTypedData = generateTypedData as MockedFunction<typeof generateTypedData>
+const mockIsSafeTransaction = isSafeTransaction as MockedFunction<typeof isSafeTransaction>
 
 describe('useThreatAnalysis', () => {
   const mockSafeAddress = faker.finance.ethereumAddress() as `0x${string}`
@@ -42,9 +43,9 @@ describe('useThreatAnalysis', () => {
       nonce: 1,
     },
     signatures: new Map(),
-    addSignature: jest.fn(),
-    encodedSignatures: jest.fn(),
-    getSignature: jest.fn(),
+    addSignature: vi.fn(),
+    encodedSignatures: vi.fn(),
+    getSignature: vi.fn(),
   })
 
   const createMockTypedData = (): TypedData => ({
@@ -65,10 +66,10 @@ describe('useThreatAnalysis', () => {
     },
   })
 
-  const mockTriggerAnalysis = jest.fn()
+  const mockTriggerAnalysis = vi.fn()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
     // Default mock implementations
     mockUseSafeShieldAnalyzeThreatV1Mutation.mockReturnValue([

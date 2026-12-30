@@ -1,15 +1,16 @@
+import type { MockedFunction } from 'vitest'
 import { MixpanelTracingProvider } from '../provider'
 import { trackErrorSurfaced } from '../error-tracking'
 
-jest.mock('../error-tracking', () => ({
-  trackErrorSurfaced: jest.fn(),
+vi.mock('../error-tracking', () => ({
+  trackErrorSurfaced: vi.fn(),
 }))
 
-const mockedTrackErrorSurfaced = trackErrorSurfaced as jest.MockedFunction<typeof trackErrorSurfaced>
+const mockedTrackErrorSurfaced = trackErrorSurfaced as MockedFunction<typeof trackErrorSurfaced>
 
 describe('MixpanelTracingProvider', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('forwards coded errors to the Error Surfaced analytics event (taxonomy only)', () => {

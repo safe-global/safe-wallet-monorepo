@@ -1,38 +1,38 @@
+import type { MockedFunction } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
 import { useAuthToken } from '../useAuthToken'
 import * as cookieStorage from '../../../store/cookieStorage'
 
 // Mock cookieStorage module
-jest.mock('../../../store/cookieStorage', () => ({
-  ...jest.requireActual('../../../store/cookieStorage'),
-  getAuthCookieData: jest.fn(),
-  setAuthCookie: jest.fn(),
-  clearAuthCookie: jest.fn(),
-  AUTH_COOKIE_CHANGE_EVENT: jest.requireActual('../../../store/cookieStorage').AUTH_COOKIE_CHANGE_EVENT,
+vi.mock('../../../store/cookieStorage', async () => ({
+  ...(await vi.importActual('../../../store/cookieStorage')),
+  getAuthCookieData: vi.fn(),
+  setAuthCookie: vi.fn(),
+  clearAuthCookie: vi.fn(),
+  AUTH_COOKIE_CHANGE_EVENT: (await vi.importActual<typeof cookieStorage>('../../../store/cookieStorage'))
+    .AUTH_COOKIE_CHANGE_EVENT,
 }))
 
-const mockGetAuthCookieData = cookieStorage.getAuthCookieData as jest.MockedFunction<
-  typeof cookieStorage.getAuthCookieData
->
-const mockSetAuthCookie = cookieStorage.setAuthCookie as jest.MockedFunction<typeof cookieStorage.setAuthCookie>
-const mockClearAuthCookie = cookieStorage.clearAuthCookie as jest.MockedFunction<typeof cookieStorage.clearAuthCookie>
+const mockGetAuthCookieData = cookieStorage.getAuthCookieData as MockedFunction<typeof cookieStorage.getAuthCookieData>
+const mockSetAuthCookie = cookieStorage.setAuthCookie as MockedFunction<typeof cookieStorage.setAuthCookie>
+const mockClearAuthCookie = cookieStorage.clearAuthCookie as MockedFunction<typeof cookieStorage.clearAuthCookie>
 
 describe('useAuthToken', () => {
-  beforeEach(() => jest.useFakeTimers({ advanceTimers: false }))
+  beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: false }))
 
   const originalDateNow = Date.now
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     Date.now = originalDateNow
     mockGetAuthCookieData.mockReturnValue(undefined)
-    jest.spyOn(window, 'addEventListener')
-    jest.spyOn(window, 'removeEventListener')
+    vi.spyOn(window, 'addEventListener')
+    vi.spyOn(window, 'removeEventListener')
   })
 
   afterEach(() => {
     Date.now = originalDateNow
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   describe('initial state', () => {
@@ -238,7 +238,7 @@ describe('useAuthToken', () => {
 
       // Advance timer to trigger polling (AUTH_POLLING_INTERVAL = 5000ms)
       await act(async () => {
-        jest.advanceTimersByTime(5000)
+        vi.advanceTimersByTime(5000)
       })
 
       // State should remain consistent - isExpired should stay false
@@ -266,7 +266,7 @@ describe('useAuthToken', () => {
 
       // Advance timer to trigger polling (AUTH_POLLING_INTERVAL = 5000ms)
       await act(async () => {
-        jest.advanceTimersByTime(5000)
+        vi.advanceTimersByTime(5000)
       })
 
       // Should detect token after polling
@@ -291,7 +291,7 @@ describe('useAuthToken', () => {
       expect(result.current[0].isExpired).toBe(false)
 
       // Advance time past expiry
-      Date.now = jest.fn(() => now + 3000)
+      Date.now = vi.fn(() => now + 3000)
 
       // Update mock to return expired token
       mockGetAuthCookieData.mockReturnValue({
@@ -301,7 +301,7 @@ describe('useAuthToken', () => {
       })
 
       await act(async () => {
-        jest.advanceTimersByTime(5000) // Trigger polling
+        vi.advanceTimersByTime(5000) // Trigger polling
       })
 
       await waitFor(() => {
@@ -382,7 +382,7 @@ describe('useAuthToken', () => {
 
   describe('cleanup', () => {
     it('should cleanup polling interval on unmount', () => {
-      const clearIntervalSpy = jest.spyOn(global, 'clearInterval')
+      const clearIntervalSpy = vi.spyOn(global, 'clearInterval')
 
       const { unmount } = renderHook(() => useAuthToken())
 
@@ -445,7 +445,7 @@ describe('useAuthToken', () => {
 
     it('should handle token exactly at expiry time', () => {
       const now = 1000000000
-      Date.now = jest.fn(() => now)
+      Date.now = vi.fn(() => now)
 
       mockGetAuthCookieData.mockReturnValue({
         token: 'expired-now-token',

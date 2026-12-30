@@ -4,55 +4,54 @@ import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import DeclineInviteDialog from '../DeclineInviteDialog'
 import { spaceBuilder } from '@/tests/builders/space'
 
-const mockDispatch = jest.fn()
-const mockDeclineInvite = jest.fn()
+const mockDispatch = vi.fn()
+const mockDeclineInvite = vi.fn()
 
 const mockSpace = spaceBuilder().build()
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
 
-jest.mock('@/services/analytics/events/spaces', () => ({
+vi.mock('@/services/analytics/events/spaces', () => ({
   SPACE_EVENTS: {
     DECLINE_INVITE_SUBMIT: { action: 'Submit decline invitation', category: 'spaces' },
   },
   SPACE_LABELS: {},
 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppDispatch: () => mockDispatch,
 }))
 
-jest.mock('@/hooks/useDarkMode', () => ({ useDarkMode: () => false }))
+vi.mock('@/hooks/useDarkMode', () => ({ useDarkMode: () => false }))
 
-jest.mock('@/store/notificationsSlice', () => ({
+vi.mock('@/store/notificationsSlice', () => ({
   showNotification: (payload: unknown) => ({ type: 'notifications/show', payload }),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useMembersDeclineInviteV1Mutation: () => [mockDeclineInvite],
 }))
 
-jest.mock('@/components/common/ModalDialog', () => ({
-  __esModule: true,
+vi.mock('@/components/common/ModalDialog', () => ({
   default: ({ children, open }: { children: React.ReactNode; open: boolean }) => (open ? <div>{children}</div> : null),
 }))
 
-jest.mock('@/components/tx/ErrorMessage', () => ({
-  __esModule: true,
+vi.mock('@/components/tx/ErrorMessage', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }))
 
 describe('DeclineInviteDialog tracking', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('tracks DECLINE_INVITE_SUBMIT with workspace_id for both GA and Mixpanel exactly once on confirm', async () => {
     mockDeclineInvite.mockResolvedValue({})
 
-    render(<DeclineInviteDialog space={mockSpace} onClose={jest.fn()} />)
+    render(<DeclineInviteDialog space={mockSpace} onClose={vi.fn()} />)
 
     fireEvent.click(screen.getByTestId('decline-btn'))
 

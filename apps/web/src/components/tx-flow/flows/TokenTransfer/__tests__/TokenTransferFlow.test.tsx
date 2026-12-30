@@ -3,9 +3,9 @@ import { render } from '@/tests/test-utils'
 import { TxFlow } from '../../../TxFlow'
 import TokenTransferFlow from '..'
 
-jest.mock('../../../TxFlow', () => ({ TxFlow: jest.fn(() => null) }))
+vi.mock('../../../TxFlow', () => ({ TxFlow: vi.fn(() => null) }))
 
-const txFlowProps = () => jest.mocked(TxFlow).mock.lastCall?.[0]
+const txFlowProps = () => vi.mocked(TxFlow).mock.lastCall?.[0]
 
 describe('TokenTransferFlow', () => {
   it('can be added to a batch when it creates a new transaction', () => {

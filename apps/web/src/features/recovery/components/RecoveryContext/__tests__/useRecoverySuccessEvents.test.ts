@@ -1,19 +1,20 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 
 import { renderHook } from '@/tests/test-utils'
 import { useRecoverySuccessEvents } from '../useRecoverySuccessEvents'
 import { recoveryDispatch, RecoveryEvent, RecoveryTxType } from '../../../services/recoveryEvents'
 
-jest.mock('../../../services/recoveryEvents', () => ({
-  ...jest.requireActual('../../../services/recoveryEvents'),
-  recoveryDispatch: jest.fn(),
+vi.mock('../../../services/recoveryEvents', async () => ({
+  ...(await vi.importActual('../../../services/recoveryEvents')),
+  recoveryDispatch: vi.fn(),
 }))
 
-const mockRecoveryDispatch = recoveryDispatch as jest.MockedFunction<typeof recoveryDispatch>
+const mockRecoveryDispatch = recoveryDispatch as MockedFunction<typeof recoveryDispatch>
 
 describe('useRecoverySuccessEvents', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   it('should not dispatch SUCCESS event if recoveryState is not defined', () => {

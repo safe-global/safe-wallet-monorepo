@@ -18,7 +18,7 @@ import { safeScopeContextFor } from '@/tests/mocks/safeScope'
 describe('TokenTransfer utils', () => {
   describe('useTokenAmount', () => {
     beforeEach(() => {
-      jest.clearAllMocks()
+      vi.clearAllMocks()
     })
 
     it('should return a totalAmount of 0 if there is no token', () => {
@@ -40,7 +40,7 @@ describe('TokenTransfer utils', () => {
     })
 
     it('should return a spendingLimitAmount of 0 if there is no spending limit token', () => {
-      jest.spyOn(spendingLimit, 'default').mockReturnValue(undefined)
+      vi.spyOn(spendingLimit, 'default').mockReturnValue(undefined)
 
       const { result } = renderHook(() => useTokenAmount(undefined))
 
@@ -58,7 +58,7 @@ describe('TokenTransfer utils', () => {
         spent: '30',
       }
 
-      jest.spyOn(spendingLimit, 'default').mockReturnValue(mockSpendingLimitToken)
+      vi.spyOn(spendingLimit, 'default').mockReturnValue(mockSpendingLimitToken)
 
       const { result } = renderHook(() => useTokenAmount(undefined))
 
@@ -68,9 +68,9 @@ describe('TokenTransfer utils', () => {
 
   describe('useVisibleTokens', () => {
     beforeEach(() => {
-      jest.clearAllMocks()
-      jest.spyOn(hiddenTokens, 'default').mockReturnValue([])
-      jest.spyOn(spendingLimits, 'default').mockReturnValue({ spendingLimits: [], loading: false })
+      vi.clearAllMocks()
+      vi.spyOn(hiddenTokens, 'default').mockReturnValue([])
+      vi.spyOn(spendingLimits, 'default').mockReturnValue({ spendingLimits: [], loading: false })
     })
 
     it('returns balance items if its not a spending limit beneficiary', () => {
@@ -106,8 +106,8 @@ describe('TokenTransfer utils', () => {
         items: [mockToken, mockToken1],
       }
 
-      jest.spyOn(spendingLimitBeneficiary, 'default').mockReturnValue(false)
-      jest.spyOn(trustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([balance, undefined, false])
+      vi.spyOn(spendingLimitBeneficiary, 'default').mockReturnValue(false)
+      vi.spyOn(trustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([balance, undefined, false])
 
       const { result } = renderHook(() => useVisibleTokens(), {
         initialReduxState: { settings: { hideDust: false } as SettingsState },
@@ -159,14 +159,12 @@ describe('TokenTransfer utils', () => {
         items: [mockToken, mockToken1],
       }
 
-      jest.spyOn(spendingLimitBeneficiary, 'default').mockReturnValue(true)
-      jest.spyOn(trustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([balance, undefined, false])
+      vi.spyOn(spendingLimitBeneficiary, 'default').mockReturnValue(true)
+      vi.spyOn(trustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([balance, undefined, false])
 
-      jest.spyOn(wallet, 'default').mockReturnValue(connectedWalletBuilder().with({ address: '0x3' }).build())
+      vi.spyOn(wallet, 'default').mockReturnValue(connectedWalletBuilder().with({ address: '0x3' }).build())
 
-      jest
-        .spyOn(spendingLimits, 'default')
-        .mockReturnValue({ spendingLimits: [mockSpendingLimitToken], loading: false })
+      vi.spyOn(spendingLimits, 'default').mockReturnValue({ spendingLimits: [mockSpendingLimitToken], loading: false })
 
       const { result } = renderHook(() => useVisibleTokens(), {
         initialReduxState: { settings: { hideDust: false } as SettingsState },
@@ -213,12 +211,12 @@ describe('TokenTransfer utils', () => {
         spent: '30',
       }
 
-      jest.spyOn(spendingLimitBeneficiary, 'default').mockReturnValue(true)
-      jest.spyOn(trustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([balance, undefined, false])
-      jest.spyOn(wallet, 'default').mockReturnValue(connectedWalletBuilder().with({ address: '0x3' }).build())
+      vi.spyOn(spendingLimitBeneficiary, 'default').mockReturnValue(true)
+      vi.spyOn(trustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([balance, undefined, false])
+      vi.spyOn(wallet, 'default').mockReturnValue(connectedWalletBuilder().with({ address: '0x3' }).build())
       const scope = safeScopeContextFor({ chainId: '11155111', safeAddress: faker.finance.ethereumAddress() })
 
-      jest.spyOn(spendingLimits, 'default').mockReturnValue({ spendingLimits: [urlSafeSpendingLimit], loading: false })
+      vi.spyOn(spendingLimits, 'default').mockReturnValue({ spendingLimits: [urlSafeSpendingLimit], loading: false })
 
       const { result } = renderHook(() => useVisibleTokens(), {
         initialReduxState: { settings: { hideDust: false } as SettingsState },
@@ -229,8 +227,8 @@ describe('TokenTransfer utils', () => {
     })
 
     it('is loading until the balances are read', () => {
-      jest.spyOn(spendingLimitBeneficiary, 'default').mockReturnValue(false)
-      jest.spyOn(trustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([undefined, undefined, true])
+      vi.spyOn(spendingLimitBeneficiary, 'default').mockReturnValue(false)
+      vi.spyOn(trustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([undefined, undefined, true])
 
       const { result } = renderHook(() => useVisibleTokens(), {
         initialReduxState: { settings: { hideDust: false } as SettingsState },
@@ -241,9 +239,9 @@ describe('TokenTransfer utils', () => {
 
     it('is loading while the spending limits are read', () => {
       const balance: Balances = { fiatTotal: '0', items: [] }
-      jest.spyOn(spendingLimitBeneficiary, 'default').mockReturnValue(false)
-      jest.spyOn(trustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([balance, undefined, false])
-      jest.spyOn(spendingLimits, 'default').mockReturnValue({ spendingLimits: [], loading: true })
+      vi.spyOn(spendingLimitBeneficiary, 'default').mockReturnValue(false)
+      vi.spyOn(trustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([balance, undefined, false])
+      vi.spyOn(spendingLimits, 'default').mockReturnValue({ spendingLimits: [], loading: true })
 
       const { result } = renderHook(() => useVisibleTokens(), {
         initialReduxState: { settings: { hideDust: false } as SettingsState },

@@ -1,21 +1,20 @@
 import { renderHook } from '@testing-library/react'
 import { useNetworksOfSafe } from '../useNetworksOfSafe'
 
-const mockUseAllSafesGrouped = jest.fn()
+const mockUseAllSafesGrouped = vi.fn()
 
-jest.mock('@/hooks/safes/useAllSafesGrouped', () => ({
-  ...jest.requireActual('@/hooks/safes/useAllSafesGrouped'),
+vi.mock('@/hooks/safes/useAllSafesGrouped', async () => ({
+  ...(await vi.importActual('@/hooks/safes/useAllSafesGrouped')),
   useAllSafesGrouped: (...args: unknown[]) => mockUseAllSafesGrouped(...args),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: [] }),
 }))
 
 describe('useNetworksOfSafe', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseAllSafesGrouped.mockReturnValue({ allMultiChainSafes: [] })
   })
 

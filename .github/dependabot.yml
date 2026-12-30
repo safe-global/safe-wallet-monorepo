@@ -31,6 +31,11 @@ updates:
         patterns:
           - 'react-native'
           - '@react-native/*'
+      # The coverage packages must equal vitest exactly.
+      vitest:
+        patterns:
+          - 'vitest'
+          - '@vitest/*'
       # Catch-alls must stay last: a dependency joins the first group it matches.
       # Majors are deliberately excluded so they arrive as individual PRs.
       dev-minor-patch:

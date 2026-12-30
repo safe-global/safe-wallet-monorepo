@@ -1,8 +1,9 @@
-// Merges the `jest --json --coverage` reports of sharded runs into one report.
-// Usage: node merge-jest-reports.mjs <dir with one subfolder per shard> <output file> [--check-thresholds]
+// Merges the JSON reports (with coverage) of sharded Vitest runs into one report.
+// Usage: node merge-test-reports.mjs <dir with one subfolder per shard> <output file> [--check-thresholds]
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 const require = createRequire(join(process.cwd(), 'package.json'))
 const { createCoverageMap } = require('istanbul-lib-coverage')
@@ -15,9 +16,11 @@ const reports = existsSync(dir)
       .map((file) => JSON.parse(readFileSync(file, 'utf8')))
   : []
 
+const isGate = process.argv.includes('--check-thresholds')
+
 if (reports.length === 0) {
   console.log(`No reports found in ${dir}`)
-  process.exit(0)
+  process.exit(isGate ? 1 : 0)
 }
 
 const coverage = createCoverageMap({})
@@ -36,10 +39,15 @@ for (const report of reports) {
 merged.coverageMap = coverage.toJSON()
 writeFileSync(output, JSON.stringify(merged))
 
-if (process.argv.includes('--check-thresholds')) {
-  const { coverageThreshold } = await require('./jest.config.cjs')()
+if (isGate && coverage.files().length === 0) {
+  console.error('The reports hold no coverage')
+  process.exit(1)
+}
+
+if (isGate) {
+  const { COVERAGE_THRESHOLDS } = await import(pathToFileURL(join(process.cwd(), 'vitest.config.mts')))
   const summary = coverage.getCoverageSummary()
-  const failures = Object.entries(coverageThreshold.global).filter(([metric, min]) => summary[metric].pct < min)
+  const failures = Object.entries(COVERAGE_THRESHOLDS).filter(([metric, min]) => summary[metric].pct < min)
   failures.forEach(([metric, min]) =>
     console.error(`Coverage for ${metric} (${summary[metric].pct}%) is below ${min}%`),
   )

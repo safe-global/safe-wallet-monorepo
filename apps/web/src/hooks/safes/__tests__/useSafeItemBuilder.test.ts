@@ -5,12 +5,12 @@ import { renderHook } from '@/tests/test-utils'
 
 describe('useSafeItemBuilder hook', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(allOwnedSafes, 'default').mockReturnValue([undefined, undefined, false])
+    vi.clearAllMocks()
+    vi.spyOn(allOwnedSafes, 'default').mockReturnValue([undefined, undefined, false])
   })
 
   it('reports isWalletConnected=false and walletAddress="" when no wallet is connected', () => {
-    jest.spyOn(useWallet, 'default').mockReturnValue(null)
+    vi.spyOn(useWallet, 'default').mockReturnValue(null)
 
     const { result } = renderHook(() => useSafeItemBuilder())
 
@@ -19,7 +19,7 @@ describe('useSafeItemBuilder hook', () => {
   })
 
   it('reports isWalletConnected=true and exposes the wallet address when a wallet is connected', () => {
-    jest.spyOn(useWallet, 'default').mockReturnValue({ address: '0xWallet' } as ReturnType<typeof useWallet.default>)
+    vi.spyOn(useWallet, 'default').mockReturnValue({ address: '0xWallet' } as ReturnType<typeof useWallet.default>)
 
     const { result } = renderHook(() => useSafeItemBuilder())
 
@@ -28,8 +28,8 @@ describe('useSafeItemBuilder hook', () => {
   })
 
   it('returns an empty owned map when the owners query returned no data', () => {
-    jest.spyOn(useWallet, 'default').mockReturnValue({ address: '0xWallet' } as ReturnType<typeof useWallet.default>)
-    jest.spyOn(allOwnedSafes, 'default').mockReturnValue([undefined, undefined, false])
+    vi.spyOn(useWallet, 'default').mockReturnValue({ address: '0xWallet' } as ReturnType<typeof useWallet.default>)
+    vi.spyOn(allOwnedSafes, 'default').mockReturnValue([undefined, undefined, false])
 
     const { result } = renderHook(() => useSafeItemBuilder())
 
@@ -37,9 +37,9 @@ describe('useSafeItemBuilder hook', () => {
   })
 
   it('forwards ownedError and ownedLoading from useAllOwnedSafes', () => {
-    jest.spyOn(useWallet, 'default').mockReturnValue({ address: '0xWallet' } as ReturnType<typeof useWallet.default>)
+    vi.spyOn(useWallet, 'default').mockReturnValue({ address: '0xWallet' } as ReturnType<typeof useWallet.default>)
     const boom = new Error('boom')
-    jest.spyOn(allOwnedSafes, 'default').mockReturnValue([undefined, boom, true])
+    vi.spyOn(allOwnedSafes, 'default').mockReturnValue([undefined, boom, true])
 
     const { result } = renderHook(() => useSafeItemBuilder())
 
@@ -48,7 +48,7 @@ describe('useSafeItemBuilder hook', () => {
   })
 
   it('returns a buildSafeItem that produces a SafeItem with isPinned=true for added safes', () => {
-    jest.spyOn(useWallet, 'default').mockReturnValue({ address: '0xWallet' } as ReturnType<typeof useWallet.default>)
+    vi.spyOn(useWallet, 'default').mockReturnValue({ address: '0xWallet' } as ReturnType<typeof useWallet.default>)
 
     const { result } = renderHook(() => useSafeItemBuilder(), {
       initialReduxState: {
@@ -71,8 +71,8 @@ describe('useSafeItemBuilder hook', () => {
   })
 
   it('marks a safe as owned (isReadOnly=false) when its address is in the owners response', () => {
-    jest.spyOn(useWallet, 'default').mockReturnValue({ address: '0xWallet' } as ReturnType<typeof useWallet.default>)
-    jest.spyOn(allOwnedSafes, 'default').mockReturnValue([{ '1': ['0xOwned'] }, undefined, false])
+    vi.spyOn(useWallet, 'default').mockReturnValue({ address: '0xWallet' } as ReturnType<typeof useWallet.default>)
+    vi.spyOn(allOwnedSafes, 'default').mockReturnValue([{ '1': ['0xOwned'] }, undefined, false])
 
     const { result } = renderHook(() => useSafeItemBuilder())
 

@@ -1,11 +1,12 @@
+import type { MockInstance } from 'vitest'
 import { render } from '@testing-library/react'
 import { Combobox, ComboboxInput } from './combobox'
 
 describe('ComboboxInput', () => {
-  let consoleError: jest.SpyInstance
+  let consoleError: MockInstance
 
   beforeEach(() => {
-    consoleError = jest.spyOn(console, 'error')
+    consoleError = vi.spyOn(console, 'error')
   })
 
   afterEach(() => {

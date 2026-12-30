@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { renderHook, waitFor } from '@testing-library/react'
 import { getAddress, type JsonRpcProvider } from 'ethers'
@@ -14,25 +15,25 @@ import { RecipientAnalysisResultBuilder } from '../../builders'
 import { ErrorType, getErrorInfo } from '../../utils/errors'
 
 // Mock dependencies
-jest.mock('../useFetchRecipientAnalysis')
-jest.mock('../address-analysis/address-book-check/useAddressBookCheck')
-jest.mock('../address-analysis/address-activity/useAddressActivity')
-jest.mock('@safe-global/utils/hooks/useDebounce', () => ({ __esModule: true, default: jest.fn((value) => value) }))
+vi.mock('../useFetchRecipientAnalysis')
+vi.mock('../address-analysis/address-book-check/useAddressBookCheck')
+vi.mock('../address-analysis/address-activity/useAddressActivity')
+vi.mock('@safe-global/utils/hooks/useDebounce', () => ({ default: vi.fn((value) => value) }))
 
-const mockUseFetchRecipientAnalysis = useFetchRecipientAnalysis as jest.MockedFunction<typeof useFetchRecipientAnalysis>
-const mockUseAddressBookCheck = useAddressBookCheck as jest.MockedFunction<typeof useAddressBookCheck>
-const mockUseAddressActivity = useAddressActivity as jest.MockedFunction<typeof useAddressActivity>
+const mockUseFetchRecipientAnalysis = useFetchRecipientAnalysis as MockedFunction<typeof useFetchRecipientAnalysis>
+const mockUseAddressBookCheck = useAddressBookCheck as MockedFunction<typeof useAddressBookCheck>
+const mockUseAddressActivity = useAddressActivity as MockedFunction<typeof useAddressActivity>
 
 describe('useRecipientAnalysis', () => {
   const mockAddress1 = faker.finance.ethereumAddress()
   const mockAddress2 = faker.finance.ethereumAddress()
   const mockSafeAddress = faker.finance.ethereumAddress()
   const mockChainId = '1'
-  const mockIsInAddressBook = jest.fn(() => false)
+  const mockIsInAddressBook = vi.fn(() => false)
   const mockOwnedSafes: string[] = []
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
     // Default mock implementations
     mockUseFetchRecipientAnalysis.mockReturnValue([{}, undefined, false])
@@ -277,13 +278,13 @@ describe('useRecipientAnalysis', () => {
   })
 
   it('should keep the backend findings and report a failed activity lookup on its address', async () => {
-    const { useAddressActivity: actualUseAddressActivity } = jest.requireActual<{
+    const { useAddressActivity: actualUseAddressActivity } = await vi.importActual<{
       useAddressActivity: typeof useAddressActivity
     }>('../address-analysis/address-activity/useAddressActivity')
     mockUseAddressActivity.mockImplementation(actualUseAddressActivity)
-    const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation()
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     const web3ReadOnly = {
-      getTransactionCount: jest.fn().mockRejectedValue(new Error('RPC error')),
+      getTransactionCount: vi.fn().mockRejectedValue(new Error('RPC error')),
     } as unknown as JsonRpcProvider
 
     const backendResults = {

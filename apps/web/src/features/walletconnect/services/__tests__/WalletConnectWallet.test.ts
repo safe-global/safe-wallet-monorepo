@@ -4,11 +4,11 @@ import type { IWalletKit, WalletKitTypes } from '@reown/walletkit'
 
 import WalletConnectWallet from '../WalletConnectWallet'
 
-jest.mock('@walletconnect/core', () => ({
-  Core: jest.fn(),
+vi.mock('@walletconnect/core', () => ({
+  Core: vi.fn(),
 }))
 
-jest.mock('@reown/walletkit', () => {
+vi.mock('@reown/walletkit', () => {
   class MockWeb3Wallet implements Partial<IWalletKit> {
     static init() {
       const wallet = new MockWeb3Wallet()
@@ -18,25 +18,25 @@ jest.mock('@reown/walletkit', () => {
 
     core = {
       pairing: {
-        pair: jest.fn(),
+        pair: vi.fn(),
       },
     } as unknown as IWalletKit['core']
 
-    approveSession = jest.fn()
-    updateSession = jest.fn()
-    disconnectSession = jest.fn()
+    approveSession = vi.fn()
+    updateSession = vi.fn()
+    disconnectSession = vi.fn()
 
-    getActiveSessions = jest.fn()
+    getActiveSessions = vi.fn()
 
-    respondSessionRequest = jest.fn()
+    respondSessionRequest = vi.fn()
 
     events = {
-      emit: jest.fn(),
+      emit: vi.fn(),
     } as unknown as IWalletKit['events']
-    on = jest.fn()
-    off = jest.fn()
+    on = vi.fn()
+    off = vi.fn()
 
-    emitSessionEvent = jest.fn()
+    emitSessionEvent = vi.fn()
   }
 
   return {
@@ -55,12 +55,12 @@ describe('WalletConnectWallet', () => {
 
   afterEach(() => {
     // Reset instance to avoid side leaking mocks
-    jest.resetModules()
+    vi.resetModules()
   })
 
   describe('connect', () => {
     it('should call pair with the correct parameters', async () => {
-      const pairSpy = jest.spyOn(((wallet as any).web3Wallet as IWalletKit).core.pairing, 'pair')
+      const pairSpy = vi.spyOn(((wallet as any).web3Wallet as IWalletKit).core.pairing, 'pair')
 
       await wallet.connect('wc:123')
 
@@ -70,7 +70,7 @@ describe('WalletConnectWallet', () => {
 
   describe('chainChanged', () => {
     it('should call emitSessionEvent with the correct parameters', async () => {
-      const emitSessionEventSpy = jest.spyOn((wallet as any).web3Wallet as IWalletKit, 'emitSessionEvent')
+      const emitSessionEventSpy = vi.spyOn((wallet as any).web3Wallet as IWalletKit, 'emitSessionEvent')
 
       await wallet.chainChanged('topic1', '1')
 
@@ -87,7 +87,7 @@ describe('WalletConnectWallet', () => {
 
   describe('accountsChanged', () => {
     it('should call emitSessionEvent with the correct parameters', async () => {
-      const emitSessionEventSpy = jest.spyOn((wallet as any).web3Wallet as IWalletKit, 'emitSessionEvent')
+      const emitSessionEventSpy = vi.spyOn((wallet as any).web3Wallet as IWalletKit, 'emitSessionEvent')
 
       await wallet.accountsChanged('topic1', '1', toBeHex('0x123', 20))
 
@@ -104,7 +104,7 @@ describe('WalletConnectWallet', () => {
 
   describe('approveSession', () => {
     it('should approve the session with proposed required/optional chains/methods and required events', async () => {
-      const approveSessionSpy = jest.spyOn((wallet as any).web3Wallet as IWalletKit, 'approveSession')
+      const approveSessionSpy = vi.spyOn((wallet as any).web3Wallet as IWalletKit, 'approveSession')
       approveSessionSpy.mockResolvedValue({
         namespaces: {
           eip155: {},
@@ -183,7 +183,7 @@ describe('WalletConnectWallet', () => {
     })
 
     it('should call approveSession with correct namespace if no requiredNamespace is given', async () => {
-      const approveSessionSpy = jest.spyOn((wallet as any).web3Wallet as IWalletKit, 'approveSession')
+      const approveSessionSpy = vi.spyOn((wallet as any).web3Wallet as IWalletKit, 'approveSession')
       approveSessionSpy.mockResolvedValue({
         namespaces: {
           eip155: {},
@@ -230,8 +230,8 @@ describe('WalletConnectWallet', () => {
     })
 
     it('should call updateSession with the correct parameters', async () => {
-      const emitSessionEventSpy = jest.spyOn((wallet as any).web3Wallet as IWalletKit, 'emitSessionEvent')
-      jest.spyOn((wallet as any).web3Wallet as IWalletKit, 'approveSession').mockResolvedValue({
+      const emitSessionEventSpy = vi.spyOn((wallet as any).web3Wallet as IWalletKit, 'emitSessionEvent')
+      vi.spyOn((wallet as any).web3Wallet as IWalletKit, 'approveSession').mockResolvedValue({
         topic: 'topic',
         namespaces: {
           eip155: {},
@@ -269,8 +269,8 @@ describe('WalletConnectWallet', () => {
     })
 
     it('should call emitSessionEvent with the correct parameters', async () => {
-      const emitSpy = jest.spyOn(((wallet as any).web3Wallet as IWalletKit).events, 'emit')
-      jest.spyOn((wallet as any).web3Wallet as IWalletKit, 'approveSession').mockResolvedValue({
+      const emitSpy = vi.spyOn(((wallet as any).web3Wallet as IWalletKit).events, 'emit')
+      vi.spyOn((wallet as any).web3Wallet as IWalletKit, 'approveSession').mockResolvedValue({
         topic: 'topic',
         namespaces: {
           eip155: {},
@@ -305,8 +305,8 @@ describe('WalletConnectWallet', () => {
 
   describe('updateSession', () => {
     it('should extend the session namespace when switching to a new chain', async () => {
-      const disconnectSessionSpy = jest.spyOn((wallet as any).web3Wallet as IWalletKit, 'disconnectSession')
-      const updateSessionSpy = jest.spyOn((wallet as any).web3Wallet as IWalletKit, 'updateSession')
+      const disconnectSessionSpy = vi.spyOn((wallet as any).web3Wallet as IWalletKit, 'disconnectSession')
+      const updateSessionSpy = vi.spyOn((wallet as any).web3Wallet as IWalletKit, 'updateSession')
 
       const session = {
         topic: 'topic1',
@@ -337,8 +337,8 @@ describe('WalletConnectWallet', () => {
     })
 
     it('should update the session with the correct namespace', async () => {
-      const updateSessionSpy = jest.spyOn((wallet as any).web3Wallet as IWalletKit, 'updateSession')
-      const emitSessionEventSpy = jest.spyOn((wallet as any).web3Wallet as IWalletKit, 'emitSessionEvent')
+      const updateSessionSpy = vi.spyOn((wallet as any).web3Wallet as IWalletKit, 'updateSession')
+      const emitSessionEventSpy = vi.spyOn((wallet as any).web3Wallet as IWalletKit, 'emitSessionEvent')
 
       const session = {
         topic: 'topic1',
@@ -370,8 +370,8 @@ describe('WalletConnectWallet', () => {
     })
 
     it('should not update the session if the chainId and account is already in the namespace', async () => {
-      const updateSessionSpy = jest.spyOn((wallet as any).web3Wallet as IWalletKit, 'updateSession')
-      const emitSessionEventSpy = jest.spyOn((wallet as any).web3Wallet as IWalletKit, 'emitSessionEvent')
+      const updateSessionSpy = vi.spyOn((wallet as any).web3Wallet as IWalletKit, 'updateSession')
+      const emitSessionEventSpy = vi.spyOn((wallet as any).web3Wallet as IWalletKit, 'emitSessionEvent')
 
       const session = {
         topic: 'topic1',
@@ -391,7 +391,7 @@ describe('WalletConnectWallet', () => {
     })
 
     it('should call emitSessionEvent with the correct parameters', async () => {
-      const emitSessionEventSpy = jest.spyOn((wallet as any).web3Wallet as IWalletKit, 'emitSessionEvent')
+      const emitSessionEventSpy = vi.spyOn((wallet as any).web3Wallet as IWalletKit, 'emitSessionEvent')
 
       const session = {
         topic: 'topic',
@@ -428,8 +428,8 @@ describe('WalletConnectWallet', () => {
     it('should call updateSession for each active session', async () => {
       const session1 = { topic: 'topic1', namespaces: {} } as SessionTypes.Struct
       const session2 = { topic: 'topic2', namespaces: {} } as SessionTypes.Struct
-      const updateSessionSpy = jest.spyOn(wallet as any, 'updateSession')
-      jest.spyOn(wallet, 'getActiveSessions').mockReturnValue([session1, session2])
+      const updateSessionSpy = vi.spyOn(wallet as any, 'updateSession')
+      vi.spyOn(wallet, 'getActiveSessions').mockReturnValue([session1, session2])
 
       await wallet.updateSessions('1', toBeHex('0x123', 20))
 
@@ -441,10 +441,10 @@ describe('WalletConnectWallet', () => {
 
   describe('onSessionPropose', () => {
     it('should subscribe to session_proposal event', () => {
-      const onSpy = jest.spyOn((wallet as any).web3Wallet as IWalletKit, 'on')
-      const offSpy = jest.spyOn((wallet as any).web3Wallet as IWalletKit, 'off')
+      const onSpy = vi.spyOn((wallet as any).web3Wallet as IWalletKit, 'on')
+      const offSpy = vi.spyOn((wallet as any).web3Wallet as IWalletKit, 'off')
 
-      const handler = jest.fn()
+      const handler = vi.fn()
 
       const unsubscribe = wallet.onSessionPropose(handler)
 
@@ -459,10 +459,10 @@ describe('WalletConnectWallet', () => {
 
   describe('onSessionAdd', () => {
     it('should subscribe to SESSION_ADD_EVENT event', () => {
-      const onSpy = jest.spyOn((wallet as any).web3Wallet as IWalletKit, 'on')
-      const offSpy = jest.spyOn((wallet as any).web3Wallet as IWalletKit, 'off')
+      const onSpy = vi.spyOn((wallet as any).web3Wallet as IWalletKit, 'on')
+      const offSpy = vi.spyOn((wallet as any).web3Wallet as IWalletKit, 'off')
 
-      const handler = jest.fn()
+      const handler = vi.fn()
 
       const unsubscribe = wallet.onSessionAdd(handler)
 
@@ -477,10 +477,10 @@ describe('WalletConnectWallet', () => {
 
   describe('onSessionDelete', () => {
     it('should subscribe to session_delete event', () => {
-      const onSpy = jest.spyOn((wallet as any).web3Wallet as IWalletKit, 'on')
-      const offSpy = jest.spyOn((wallet as any).web3Wallet as IWalletKit, 'off')
+      const onSpy = vi.spyOn((wallet as any).web3Wallet as IWalletKit, 'on')
+      const offSpy = vi.spyOn((wallet as any).web3Wallet as IWalletKit, 'off')
 
-      const handler = jest.fn()
+      const handler = vi.fn()
 
       const unsubscribe = wallet.onSessionDelete(handler)
 
@@ -496,7 +496,7 @@ describe('WalletConnectWallet', () => {
   describe('disconnectSession', () => {
     it('should call disconnectSession with the correct parameters', async () => {
       const session = { topic: 'topic1', namespaces: {} } as SessionTypes.Struct
-      const disconnectSessionSpy = jest.spyOn((wallet as any).web3Wallet as IWalletKit, 'disconnectSession')
+      const disconnectSessionSpy = vi.spyOn((wallet as any).web3Wallet as IWalletKit, 'disconnectSession')
 
       await wallet.disconnectSession(session)
 
@@ -512,7 +512,7 @@ describe('WalletConnectWallet', () => {
 
   describe('getActiveSessions', () => {
     it('should return an array of active sessions', () => {
-      jest.spyOn((wallet as any).web3Wallet, 'getActiveSessions').mockReturnValue({
+      vi.spyOn((wallet as any).web3Wallet, 'getActiveSessions').mockReturnValue({
         topic1: { topic: 'topic1', namespaces: {} } as SessionTypes.Struct,
         topic2: { topic: 'topic2', namespaces: {} } as SessionTypes.Struct,
       })
@@ -528,9 +528,9 @@ describe('WalletConnectWallet', () => {
 
   describe('onRequest', () => {
     it('should subscribe to session_request event', () => {
-      const handler = jest.fn()
-      const onSpy = jest.spyOn((wallet as any).web3Wallet as IWalletKit, 'on')
-      const offSpy = jest.spyOn((wallet as any).web3Wallet as IWalletKit, 'off')
+      const handler = vi.fn()
+      const onSpy = vi.spyOn((wallet as any).web3Wallet as IWalletKit, 'on')
+      const offSpy = vi.spyOn((wallet as any).web3Wallet as IWalletKit, 'off')
 
       const unsubscribe = wallet.onRequest(handler)
 
@@ -545,7 +545,7 @@ describe('WalletConnectWallet', () => {
 
   describe('sendSessionResponse', () => {
     it('should call respondSessionRequest with the correct parameters', async () => {
-      const respondSessionRequestSpy = jest
+      const respondSessionRequestSpy = vi
         .spyOn((wallet as any).web3Wallet as IWalletKit, 'respondSessionRequest')
         .mockResolvedValue(undefined)
 

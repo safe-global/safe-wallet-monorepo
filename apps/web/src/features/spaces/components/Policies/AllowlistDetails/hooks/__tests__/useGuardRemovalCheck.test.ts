@@ -8,14 +8,14 @@ import {
 } from '../../../../../public/utils/allowlistPolicies'
 import { useGuardRemovalCheck } from '../useGuardRemovalCheck'
 
-jest.mock('@/features/policy-guard/public/hooks/usePolicyGuard', () => ({ usePolicyGuard: jest.fn() }))
+vi.mock('@/features/policy-guard/public/hooks/usePolicyGuard', () => ({ usePolicyGuard: vi.fn() }))
 
-const mockUsePolicyGuard = jest.mocked(usePolicyGuard)
+const mockUsePolicyGuard = vi.mocked(usePolicyGuard)
 
 const OTHER_GUARD = '0x9fC3dA866e7DF3a1c57adE1a97c9f00a70f010c8'
 
 const guardRead = (result: Partial<UsePolicyGuardResult> = {}) =>
-  mockUsePolicyGuard.mockReturnValue({ isLoading: false, isRetrying: false, refetch: jest.fn(), ...result })
+  mockUsePolicyGuard.mockReturnValue({ isLoading: false, isRetrying: false, refetch: vi.fn(), ...result })
 
 const SLOTS_WITHOUT_ANOTHER_GUARD: [string, PolicyGuardState][] = [
   ['hold the policy guard', { status: 'known', guardAddress: POLICY_GUARD }],

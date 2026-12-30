@@ -53,7 +53,7 @@ describe('CopyAddressButton', () => {
     })
 
     expect(result.getByText(address)).toBeVisible()
-    expect(navigator.clipboard.readText()).resolves.toEqual('')
+    await expect(navigator.clipboard.readText()).resolves.toEqual('')
 
     act(() => {
       result.getByText('Proceed and copy').click()
@@ -74,12 +74,12 @@ describe('CopyAddressButton', () => {
     })
 
     expect(result.getByText(address)).toBeVisible()
-    expect(navigator.clipboard.readText()).resolves.toEqual('')
+    await expect(navigator.clipboard.readText()).resolves.toEqual('')
 
     result.getByLabelText('close').click()
 
     await waitFor(async () => {
-      expect(navigator.clipboard.readText()).resolves.toEqual('')
+      await expect(navigator.clipboard.readText()).resolves.toEqual('')
       expect(result.queryByText(address)).not.toBeInTheDocument()
     })
   })

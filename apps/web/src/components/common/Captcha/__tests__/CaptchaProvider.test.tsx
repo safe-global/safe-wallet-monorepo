@@ -1,31 +1,33 @@
+import type { Mock } from 'vitest'
 import { render, screen, act } from '@/tests/test-utils'
 import { CaptchaProvider } from '../CaptchaProvider'
 
 // Capture the activation callback registered by CaptchaProvider
 let registeredActivateCaptcha: (() => void) | null = null
 
-jest.mock('../captchaHeadersInit', () => ({
-  initializeCaptchaHeaders: jest.fn(),
-  resolveCaptchaReady: jest.fn(),
-  registerActivateCaptcha: jest.fn((fn: () => void) => {
+vi.mock('../captchaHeadersInit', () => ({
+  initializeCaptchaHeaders: vi.fn(),
+  resolveCaptchaReady: vi.fn(),
+  registerActivateCaptcha: vi.fn((fn: () => void) => {
     registeredActivateCaptcha = fn
   }),
-  isCaptchaActivated: jest.fn(() => false),
+  isCaptchaActivated: vi.fn(() => false),
 }))
 
-jest.mock('@safe-global/utils/config/constants', () => ({
+vi.mock('@safe-global/utils/config/constants', async () => ({
+  ...(await vi.importActual('@safe-global/utils/config/constants')),
   TURNSTILE_SITE_KEY: 'test-site-key',
 }))
 
 // Stub out heavy sub-components
-jest.mock('next/script', () => ({ __esModule: true, default: () => null }))
-jest.mock('../CaptchaModal', () => ({ __esModule: true, default: () => null }))
-jest.mock('../useCaptchaToken', () => ({
+vi.mock('next/script', () => ({ default: () => null }))
+vi.mock('../CaptchaModal', () => ({ default: () => null }))
+vi.mock('../useCaptchaToken', () => ({
   useCaptchaToken: () => ({
     isModalOpen: false,
-    onWidgetContainerReady: jest.fn(),
+    onWidgetContainerReady: vi.fn(),
     error: null,
-    refreshToken: jest.fn(),
+    refreshToken: vi.fn(),
   }),
 }))
 
@@ -54,8 +56,8 @@ describe('CaptchaProvider', () => {
   })
 
   it('renders the Turnstile widget once the activation callback fires', async () => {
-    const { isCaptchaActivated } = require('../captchaHeadersInit')
-    ;(isCaptchaActivated as jest.Mock).mockReturnValue(false)
+    const { isCaptchaActivated } = await import('../captchaHeadersInit')
+    ;(isCaptchaActivated as Mock).mockReturnValue(false)
 
     render(
       <CaptchaProvider>
@@ -74,9 +76,9 @@ describe('CaptchaProvider', () => {
     expect(screen.getByTestId('child')).toBeInTheDocument()
   })
 
-  it('is immediately active when isCaptchaActivated returns true (provider remount)', () => {
-    const { isCaptchaActivated } = require('../captchaHeadersInit')
-    ;(isCaptchaActivated as jest.Mock).mockReturnValue(true)
+  it('is immediately active when isCaptchaActivated returns true (provider remount)', async () => {
+    const { isCaptchaActivated } = await import('../captchaHeadersInit')
+    ;(isCaptchaActivated as Mock).mockReturnValue(true)
 
     render(
       <CaptchaProvider>

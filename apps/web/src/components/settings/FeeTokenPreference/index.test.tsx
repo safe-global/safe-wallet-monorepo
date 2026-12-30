@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { render, screen } from '@/tests/test-utils'
 import { FeeTokenPreference } from '.'
 import { useHasFeature } from '@/hooks/useChains'
@@ -5,25 +6,24 @@ import useWallet from '@/hooks/wallets/useWallet'
 import { useWeb3ReadOnly } from '@/hooks/wallets/web3ReadOnly'
 import useAsync from '@safe-global/utils/hooks/useAsync'
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ configs: [] })),
-  useHasFeature: jest.fn(() => true),
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(() => ({ configs: [] })),
+  useHasFeature: vi.fn(() => true),
 }))
 
-jest.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/wallets/useWallet')
 
-jest.mock('@/hooks/wallets/web3ReadOnly')
+vi.mock('@/hooks/wallets/web3ReadOnly')
 
-jest.mock('@safe-global/utils/hooks/useAsync')
+vi.mock('@safe-global/utils/hooks/useAsync')
 
 describe('FeeTokenPreference', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(useHasFeature as jest.MockedFunction<typeof useHasFeature>).mockReturnValue(true)
-    ;(useWallet as jest.MockedFunction<typeof useWallet>).mockReturnValue(null)
-    ;(useWeb3ReadOnly as jest.MockedFunction<typeof useWeb3ReadOnly>).mockReturnValue(undefined)
-    ;(useAsync as jest.MockedFunction<typeof useAsync>).mockReturnValue([undefined, undefined, false])
+    vi.clearAllMocks()
+    ;(useHasFeature as MockedFunction<typeof useHasFeature>).mockReturnValue(true)
+    ;(useWallet as MockedFunction<typeof useWallet>).mockReturnValue(null)
+    ;(useWeb3ReadOnly as MockedFunction<typeof useWeb3ReadOnly>).mockReturnValue(undefined)
+    ;(useAsync as MockedFunction<typeof useAsync>).mockReturnValue([undefined, undefined, false])
   })
 
   it('renders the fee token preference settings', () => {
@@ -34,7 +34,7 @@ describe('FeeTokenPreference', () => {
   })
 
   it('does not render when Tempo gas token support is disabled', () => {
-    ;(useHasFeature as jest.MockedFunction<typeof useHasFeature>).mockReturnValue(false)
+    ;(useHasFeature as MockedFunction<typeof useHasFeature>).mockReturnValue(false)
 
     const { container } = render(<FeeTokenPreference />)
 

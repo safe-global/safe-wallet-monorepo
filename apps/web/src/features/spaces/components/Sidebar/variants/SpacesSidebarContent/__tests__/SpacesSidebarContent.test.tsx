@@ -8,38 +8,38 @@ import type {
   ResolvedSidebarGroup,
 } from '@safe-global/views/features/spaces/components/Sidebar/types'
 
-const mockUseCurrentSpaceId = jest.fn()
-const mockUseIsActiveMember = jest.fn()
-const mockUseResolvedSidebarNav = jest.fn()
-const mockUseHasFeature = jest.fn()
-const mockUseIsSafeProAnnouncementEnabled = jest.fn<boolean, []>()
-const mockUseIsSafeProEnabled = jest.fn<boolean, []>()
+const mockUseCurrentSpaceId = vi.fn()
+const mockUseIsActiveMember = vi.fn()
+const mockUseResolvedSidebarNav = vi.fn()
+const mockUseHasFeature = vi.fn()
+const mockUseIsSafeProAnnouncementEnabled = vi.fn<(...args: []) => boolean>()
+const mockUseIsSafeProEnabled = vi.fn<(...args: []) => boolean>()
 
-jest.mock('../../../../../public/hooks/useCurrentSpaceId', () => ({
+vi.mock('../../../../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => mockUseCurrentSpaceId(),
 }))
 
-jest.mock('../../../../../public/hooks/useSpaceMembers', () => ({
-  useIsActiveMember: jest.fn((spaceId) => mockUseIsActiveMember(spaceId)),
+vi.mock('../../../../../public/hooks/useSpaceMembers', () => ({
+  useIsActiveMember: vi.fn((spaceId) => mockUseIsActiveMember(spaceId)),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  useHasFeature: jest.fn((feature) => mockUseHasFeature(feature)),
+vi.mock('@/hooks/useChains', () => ({
+  useHasFeature: vi.fn((feature) => mockUseHasFeature(feature)),
 }))
 
-jest.mock('@/features/safe-pro-announcement/public/hooks/useIsSafeProAnnouncementEnabled', () => ({
+vi.mock('@/features/safe-pro-announcement/public/hooks/useIsSafeProAnnouncementEnabled', () => ({
   useIsSafeProAnnouncementEnabled: () => mockUseIsSafeProAnnouncementEnabled(),
 }))
 
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({
   useIsSafeProEnabled: () => mockUseIsSafeProEnabled(),
 }))
 
-jest.mock('../../../hooks/useResolvedSidebarNav', () => ({
-  useResolvedSidebarNav: jest.fn((main, setup, options) => mockUseResolvedSidebarNav(main, setup, options)),
+vi.mock('../../../hooks/useResolvedSidebarNav', () => ({
+  useResolvedSidebarNav: vi.fn((main, setup, options) => mockUseResolvedSidebarNav(main, setup, options)),
 }))
 
-jest.mock('../../../config', () => ({
+vi.mock('../../../config', () => ({
   spacesMainNavigation: [
     {
       icon: () => <div>Home</div>,
@@ -98,7 +98,7 @@ jest.mock('../../../config', () => ({
   },
 }))
 
-jest.mock('../../SpacesSidebarVariant/SpacesSidebarVariant', () => ({
+vi.mock('../../SpacesSidebarVariant/SpacesSidebarVariant', () => ({
   SpacesSidebarVariant: ({
     mainNavItems,
     setupGroup,
@@ -154,7 +154,7 @@ describe('SpacesSidebarContent', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseCurrentSpaceId.mockReturnValue('1')
     mockUseIsActiveMember.mockReturnValue(true)
     mockUseResolvedSidebarNav.mockReturnValue(mockResolvedNavItems)

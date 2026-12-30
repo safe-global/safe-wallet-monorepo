@@ -108,7 +108,7 @@ describe('HeaderNavigation', () => {
   })
 
   it('calls onBatchClick when batch button is clicked', async () => {
-    const onBatchClick = jest.fn()
+    const onBatchClick = vi.fn()
     render(<HeaderNavigation {...defaultProps} showBatch onBatchClick={onBatchClick} />)
 
     await userEvent.click(screen.getByLabelText('Batch transactions'))
@@ -122,7 +122,7 @@ describe('HeaderNavigation', () => {
   })
 
   it('calls onNotificationsClick when notifications button is clicked', async () => {
-    const onNotificationsClick = jest.fn()
+    const onNotificationsClick = vi.fn()
     render(<HeaderNavigation {...defaultProps} onNotificationsClick={onNotificationsClick} />)
 
     await userEvent.click(screen.getByLabelText('Notifications'))

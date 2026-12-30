@@ -26,7 +26,7 @@ type GuardSlotsQuery = ReturnType<typeof guardSlotsApi.useGetGuardSlotsQuery>
 type SafeQuery = ReturnType<typeof safesQueries.useSafesGetSafeV1Query>
 
 const mockChain = (features: FEATURES[]) =>
-  jest
+  vi
     .spyOn(useChains, 'useChain')
     .mockImplementation((chainId) => (chainId ? chainBuilder().with({ chainId, features }).build() : undefined))
 
@@ -40,7 +40,7 @@ const mockSafe = (
   info: Partial<ReturnType<typeof useSafeInfo.default>> = {},
 ) => {
   const safe = buildSafe(overrides)
-  jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+  vi.spyOn(useSafeInfo, 'default').mockReturnValue({
     safe,
     safeAddress: safe.address.value,
     safeLoaded: true,
@@ -52,8 +52,8 @@ const mockSafe = (
 }
 
 const mockGuardSlots = (result: Partial<GuardSlotsQuery>) => {
-  const refetch = jest.fn()
-  const query = jest
+  const refetch = vi.fn()
+  const query = vi
     .spyOn(guardSlotsApi, 'useGetGuardSlotsQuery')
     .mockReturnValue({ refetch, isFetching: false, ...result } as unknown as GuardSlotsQuery)
   return { query, refetch }
@@ -61,8 +61,8 @@ const mockGuardSlots = (result: Partial<GuardSlotsQuery>) => {
 
 describe('usePolicyGuard', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false })
-    jest.restoreAllMocks()
+    vi.useFakeTimers({ shouldAdvanceTime: false })
+    vi.restoreAllMocks()
     mockChain([FEATURES.POLICY_RECIPIENT_ALLOWLIST])
   })
 
@@ -218,7 +218,7 @@ describe('usePolicyGuard', () => {
   })
 
   it('is not loading when the chain config is missing', () => {
-    jest.spyOn(useChains, 'useChain').mockReturnValue(undefined)
+    vi.spyOn(useChains, 'useChain').mockReturnValue(undefined)
     mockSafe()
     mockGuardSlots({})
     const { result } = renderHook(() => usePolicyGuard())
@@ -250,7 +250,7 @@ describe('usePolicyGuard', () => {
       const { refetch } = mockGuardSlots({ isError: true, error: new Error('rpc down') })
       renderHook(() => usePolicyGuard())
       expect(refetch).not.toHaveBeenCalled()
-      act(() => jest.advanceTimersByTime(POLLING_INTERVAL))
+      act(() => vi.advanceTimersByTime(POLLING_INTERVAL))
       expect(refetch).toHaveBeenCalledTimes(1)
     })
 
@@ -258,7 +258,7 @@ describe('usePolicyGuard', () => {
       mockSafe()
       const { refetch } = mockGuardSlots({ currentData: slots(GUARD, ZERO_ADDRESS) })
       renderHook(() => usePolicyGuard())
-      act(() => jest.advanceTimersByTime(POLLING_INTERVAL))
+      act(() => vi.advanceTimersByTime(POLLING_INTERVAL))
       expect(refetch).toHaveBeenCalledTimes(1)
     })
 
@@ -267,7 +267,7 @@ describe('usePolicyGuard', () => {
       const { refetch } = mockGuardSlots({ isError: true, error: new Error('No RPC is configured for this chain') })
       renderHook(() => usePolicyGuard())
       for (let i = 0; i < 5; i++) {
-        act(() => jest.advanceTimersByTime(POLLING_INTERVAL))
+        act(() => vi.advanceTimersByTime(POLLING_INTERVAL))
       }
       expect(refetch).toHaveBeenCalledTimes(3)
     })
@@ -277,7 +277,7 @@ describe('usePolicyGuard', () => {
       const { refetch } = mockGuardSlots({ currentData: slots(GUARD, ZERO_ADDRESS) })
       renderHook(() => usePolicyGuard())
       for (let i = 0; i < 5; i++) {
-        act(() => jest.advanceTimersByTime(POLLING_INTERVAL))
+        act(() => vi.advanceTimersByTime(POLLING_INTERVAL))
       }
       expect(refetch).toHaveBeenCalledTimes(3)
     })
@@ -287,11 +287,11 @@ describe('usePolicyGuard', () => {
       const { refetch } = mockGuardSlots({ currentData: slots(GUARD, ZERO_ADDRESS) })
       const { rerender } = renderHook(() => usePolicyGuard())
       for (let i = 0; i < 4; i++) {
-        act(() => jest.advanceTimersByTime(POLLING_INTERVAL))
+        act(() => vi.advanceTimersByTime(POLLING_INTERVAL))
       }
       mockSafe({ txHistoryTag: '2', address: safe.address })
       rerender()
-      act(() => jest.advanceTimersByTime(POLLING_INTERVAL))
+      act(() => vi.advanceTimersByTime(POLLING_INTERVAL))
       expect(refetch).toHaveBeenCalledTimes(4)
     })
 
@@ -299,13 +299,13 @@ describe('usePolicyGuard', () => {
       mockSafe()
       const { refetch } = mockGuardSlots({ currentData: NO_GUARDS })
       renderHook(() => usePolicyGuard())
-      act(() => jest.advanceTimersByTime(POLLING_INTERVAL * 2))
+      act(() => vi.advanceTimersByTime(POLLING_INTERVAL * 2))
       expect(refetch).not.toHaveBeenCalled()
     })
   })
 
   it('does not request another Safe without a target', () => {
-    const query = jest.spyOn(safesQueries, 'useSafesGetSafeV1Query')
+    const query = vi.spyOn(safesQueries, 'useSafesGetSafeV1Query')
     mockSafe()
     mockGuardSlots({ currentData: NO_GUARDS })
     renderHook(() => usePolicyGuard())
@@ -331,8 +331,8 @@ describe('usePolicyGuard', () => {
 
     it('reloads a target Safe that failed to load', () => {
       mockSafe()
-      const safeRefetch = jest.fn()
-      jest.spyOn(safesQueries, 'useSafesGetSafeV1Query').mockReturnValue({
+      const safeRefetch = vi.fn()
+      vi.spyOn(safesQueries, 'useSafesGetSafeV1Query').mockReturnValue({
         refetch: safeRefetch,
         isUninitialized: false,
         isError: true,
@@ -351,7 +351,7 @@ describe('usePolicyGuard', () => {
     const TARGET = { chainId: '11155111', safeAddress: '0x3333333333333333333333333333333333333333' }
 
     const mockTargetQuery = (result: Partial<SafeQuery>) =>
-      jest.spyOn(safesQueries, 'useSafesGetSafeV1Query').mockReturnValue({ refetch: jest.fn(), ...result } as SafeQuery)
+      vi.spyOn(safesQueries, 'useSafesGetSafeV1Query').mockReturnValue({ refetch: vi.fn(), ...result } as SafeQuery)
 
     it('reads the target Safe, not the open one', () => {
       mockSafe()

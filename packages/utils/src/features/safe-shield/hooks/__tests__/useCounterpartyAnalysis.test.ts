@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { renderHook, waitFor } from '@testing-library/react'
 import { getAddress } from 'ethers'
@@ -14,14 +15,15 @@ import { getErrorInfo, ErrorType } from '../../utils/errors'
 import type { SafeTransaction } from '@safe-global/types-kit'
 
 // Mock dependencies
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/safe-shield')
-jest.mock('../address-analysis/address-book-check/useAddressBookCheck')
-jest.mock('../address-analysis/address-activity/useAddressActivity')
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/safe-shield')
+vi.mock('../address-analysis/address-book-check/useAddressBookCheck')
+vi.mock('../address-analysis/address-activity/useAddressActivity')
 
-const mockUseSafeShieldAnalyzeCounterpartyV1Mutation =
-  useSafeShieldAnalyzeCounterpartyV1Mutation as jest.MockedFunction<typeof useSafeShieldAnalyzeCounterpartyV1Mutation>
-const mockUseAddressBookCheck = useAddressBookCheck as jest.MockedFunction<typeof useAddressBookCheck>
-const mockUseAddressActivity = useAddressActivity as jest.MockedFunction<typeof useAddressActivity>
+const mockUseSafeShieldAnalyzeCounterpartyV1Mutation = useSafeShieldAnalyzeCounterpartyV1Mutation as MockedFunction<
+  typeof useSafeShieldAnalyzeCounterpartyV1Mutation
+>
+const mockUseAddressBookCheck = useAddressBookCheck as MockedFunction<typeof useAddressBookCheck>
+const mockUseAddressActivity = useAddressActivity as MockedFunction<typeof useAddressActivity>
 
 describe('useCounterpartyAnalysis', () => {
   const mockSafeAddress = faker.finance.ethereumAddress()
@@ -29,7 +31,7 @@ describe('useCounterpartyAnalysis', () => {
   const mockRecipientAddress2 = faker.finance.ethereumAddress()
   const mockContractAddress = faker.finance.ethereumAddress()
   const mockChainId = '1'
-  const mockIsInAddressBook = jest.fn(() => false)
+  const mockIsInAddressBook = vi.fn(() => false)
   const mockOwnedSafes: string[] = []
 
   const createMockSafeTx = (to: string, value = '0', data = '0x'): SafeTransaction => ({
@@ -46,15 +48,15 @@ describe('useCounterpartyAnalysis', () => {
       nonce: 0,
     },
     signatures: new Map(),
-    addSignature: jest.fn(),
-    encodedSignatures: jest.fn(),
-    getSignature: jest.fn(),
+    addSignature: vi.fn(),
+    encodedSignatures: vi.fn(),
+    getSignature: vi.fn(),
   })
 
-  const mockTriggerAnalysis = jest.fn()
+  const mockTriggerAnalysis = vi.fn()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
     // Default mock implementations
     mockUseSafeShieldAnalyzeCounterpartyV1Mutation.mockReturnValue([

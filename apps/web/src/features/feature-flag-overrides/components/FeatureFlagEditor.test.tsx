@@ -15,10 +15,10 @@ const row = (feature: FEATURES, override?: boolean): FeatureFlagRowData => ({
 })
 
 const mockData = (overridden: FeatureFlagRowData[], rest: FeatureFlagRowData[]) =>
-  jest.spyOn(editorData, 'useFeatureFlagEditorData').mockReturnValue({ overridden, rest })
+  vi.spyOn(editorData, 'useFeatureFlagEditorData').mockReturnValue({ overridden, rest })
 
 describe('FeatureFlagEditor', () => {
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('filters rows by the search query', () => {
     mockData([], [row(FEATURES.EARN), row(FEATURES.BRIDGE)])

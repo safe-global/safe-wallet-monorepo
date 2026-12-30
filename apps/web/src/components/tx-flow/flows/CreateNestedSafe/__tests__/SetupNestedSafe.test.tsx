@@ -38,7 +38,7 @@ const mockBalances: Balances['items'] = [
   },
 ]
 
-jest.mock('@/hooks/useVisibleBalances', () => ({
+vi.mock('@/hooks/useVisibleBalances', () => ({
   useVisibleBalances: () => ({
     balances: { items: mockBalances, fiatTotal: '2000' },
     loading: false,
@@ -51,7 +51,7 @@ const renderSetup = (assets: SetupNestedSafeForm['assets'] = []) => {
   const value: TxFlowContextType<SetupNestedSafeForm> = {
     ...initialContext,
     data,
-    onNext: jest.fn(),
+    onNext: vi.fn(),
   }
 
   return render(

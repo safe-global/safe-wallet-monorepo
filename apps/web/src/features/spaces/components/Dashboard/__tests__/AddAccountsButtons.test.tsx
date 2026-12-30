@@ -1,3 +1,5 @@
+import type * as UseSpaceMembersModule from '../../../public/hooks/useSpaceMembers'
+import type { Mock } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import SpaceDashboard from '../index'
 import { useCurrentSpaceId } from '../../../public/hooks/useCurrentSpaceId'
@@ -7,20 +9,21 @@ import { useSpacePendingTransactions } from '../../../hooks/useSpacePendingTrans
 import useSpaceAccountsData from '@/features/myAccounts/public/hooks/useSpaceAccountsData'
 import type { ReactNode } from 'react'
 
-jest.mock('@/hooks/useChains', () => ({ useHasFeature: () => false }))
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@/hooks/useChains', () => ({ useHasFeature: () => false }))
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useSpacesGetOneV1Query: () => ({ currentData: undefined }),
 }))
 
-jest.mock('next/router', () => ({
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), pathname: '/spaces', query: {} }),
+vi.mock('next/router', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), pathname: '/spaces', query: {} }),
 }))
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
 
-jest.mock('@/services/analytics/events/spaces', () => ({
+vi.mock('@/services/analytics/events/spaces', () => ({
   SPACE_EVENTS: {
     ADD_ACCOUNTS_MODAL: { action: 'add_accounts_modal', category: 'spaces' },
     ACCOUNTS_WIDGET_CLICKED: { action: 'accounts_widget_clicked', category: 'spaces' },
@@ -30,109 +33,77 @@ jest.mock('@/services/analytics/events/spaces', () => ({
   SPACE_LABELS: { space_dashboard_card: 'space_dashboard_card' },
 }))
 
-jest.mock('@/services/analytics/mixpanel-events', () => ({
+vi.mock('@/services/analytics/mixpanel-events', () => ({
   MixpanelEventParams: { SAFE_ADDRESS: 'Safe Address', TX_ID: 'TX ID' },
 }))
 
-jest.mock('../../../public/hooks/useSpaceSafes', () => ({
-  useSpaceSafes: jest.fn(),
+vi.mock('../../../public/hooks/useSpaceSafes', () => ({
+  useSpaceSafes: vi.fn(),
 }))
-jest.mock('../../../public/hooks/useCurrentSpaceId', () => ({
-  useCurrentSpaceId: jest.fn(),
+vi.mock('../../../public/hooks/useCurrentSpaceId', () => ({
+  useCurrentSpaceId: vi.fn(),
 }))
-jest.mock('../../../public/hooks/useSpaceMembers', () => ({
-  get MemberStatus() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').MemberStatus
-  },
-  get MEMBER_ALIAS_MAX_LENGTH() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').MEMBER_ALIAS_MAX_LENGTH
-  },
-  get getMemberDisplayName() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').getMemberDisplayName
-  },
-  get sanitizeMemberAlias() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').sanitizeMemberAlias
-  },
-  get isAdmin() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isAdmin
-  },
-  get isActiveAdmin() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isActiveAdmin
-  },
-  get isInviteExpired() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isInviteExpired
-  },
-  get useCurrentMembership() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useCurrentMembership
-  },
-  get useCurrentMemberProfile() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useCurrentMemberProfile
-  },
-  get useIsActiveMember() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useIsActiveMember
-  },
-  get useIsAdmin() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useIsAdmin
-  },
-  useSpaceMembersByStatus: jest.fn(),
-  useIsInvited: jest.fn(),
+vi.mock('../../../public/hooks/useSpaceMembers', async () => {
+  const actualUseSpaceMembers = await vi.importActual<typeof UseSpaceMembersModule>(
+    '../../../public/hooks/useSpaceMembers',
+  )
+  return {
+    ...actualUseSpaceMembers,
+    useSpaceMembersByStatus: vi.fn(),
+    useIsInvited: vi.fn(),
+  }
+})
+vi.mock('../../../hooks/useTrackSpace', () => ({
+  default: vi.fn(),
 }))
-jest.mock('../../../hooks/useTrackSpace', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('../../../hooks/useSpacePendingTransactions', () => ({
+  useSpacePendingTransactions: vi.fn(),
 }))
-jest.mock('../../../hooks/useSpacePendingTransactions', () => ({
-  useSpacePendingTransactions: jest.fn(),
+vi.mock('../../../public/hooks/useGetSpaceAddressBook', async () => ({
+  ...(await vi.importActual('../../../public/hooks/useGetSpaceAddressBook')),
+  default: vi.fn(() => []),
 }))
-jest.mock('../../../public/hooks/useGetSpaceAddressBook', () => ({
-  ...jest.requireActual('../../../public/hooks/useGetSpaceAddressBook'),
-  __esModule: true,
-  default: jest.fn(() => []),
-}))
-jest.mock('../PendingTxWidget', () => ({ __esModule: true, default: () => null }))
+vi.mock('../PendingTxWidget', () => ({ default: () => null }))
 
-jest.mock('@/features/myAccounts/public/hooks/useSpaceAccountsData', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ accounts: [], isLoading: false, error: null, refetch: jest.fn() })),
+vi.mock('@/features/myAccounts/public/hooks/useSpaceAccountsData', () => ({
+  default: vi.fn(() => ({ accounts: [], isLoading: false, error: null, refetch: vi.fn() })),
 }))
 
-jest.mock('../../../hooks/useSpacePlan', () => ({
-  useSpacePlan: () => ({ plan: null, status: 'none', isLoading: false, refetch: jest.fn() }),
+vi.mock('../../../hooks/useSpacePlan', () => ({
+  useSpacePlan: () => ({ plan: null, status: 'none', isLoading: false, refetch: vi.fn() }),
 }))
-jest.mock('../../../public/hooks/useSpacePlanState', () => ({ useSpacePlanState: () => null }))
-jest.mock('../../../hooks/useWorkspaceLock', () => ({
+vi.mock('../../../public/hooks/useSpacePlanState', () => ({ useSpacePlanState: () => null }))
+vi.mock('../../../hooks/useWorkspaceLock', () => ({
   useWorkspaceLock: () => ({ isLocked: false, isResolving: false, trialPeriodDays: null }),
 }))
-jest.mock('../../Plans/CheckoutReturnModals', () => ({ __esModule: true, default: () => null }))
+vi.mock('../../Plans/CheckoutReturnModals', () => ({ default: () => null }))
 
-jest.mock('@/features/safe-pro-announcement/public/components/SafeProAnnouncementModal', () => ({
-  __esModule: true,
+vi.mock('@/features/safe-pro-announcement/public/components/SafeProAnnouncementModal', () => ({
   default: () => null,
 }))
-jest.mock('@/features/safe-pro-announcement/public/hooks/useSafeProAnnouncementModal', () => ({
-  ...jest.requireActual('@/features/safe-pro-announcement/public/hooks/useSafeProAnnouncementModal'),
-  useSafeProAnnouncementModal: () => ({ isOpen: false, setIsOpen: jest.fn() }),
+vi.mock('@/features/safe-pro-announcement/public/hooks/useSafeProAnnouncementModal', async () => ({
+  ...(await vi.importActual('@/features/safe-pro-announcement/public/hooks/useSafeProAnnouncementModal')),
+  useSafeProAnnouncementModal: () => ({ isOpen: false, setIsOpen: vi.fn() }),
 }))
 
-jest.mock('@/services/local-storage/useLocalStorage', () => jest.fn(() => [{}, jest.fn()]))
+vi.mock('@/services/local-storage/useLocalStorage', () => ({ default: vi.fn(() => [{}, vi.fn()]) }))
 
-jest.mock('@/hooks/safes/useAllSafesGrouped', () => ({
-  ...jest.requireActual('@/hooks/safes/useAllSafesGrouped'),
-  flattenSafeItems: jest.fn((items: unknown[]) => items),
+vi.mock('@/hooks/safes/useAllSafesGrouped', async () => ({
+  ...(await vi.importActual('@/hooks/safes/useAllSafesGrouped')),
+  flattenSafeItems: vi.fn((items: unknown[]) => items),
 }))
 
-jest.mock('../AddAccountsCard', () => () => null)
-jest.mock('../AggregatedBalances', () => () => null)
-jest.mock('../../InviteBanner/PreviewInvite', () => () => null)
-jest.mock('../../SetupWidget', () => () => null)
-jest.mock('@/components/common/Track', () => {
+vi.mock('../AddAccountsCard', () => ({ default: () => null }))
+vi.mock('../AggregatedBalances', () => ({ default: () => null }))
+vi.mock('../../InviteBanner/PreviewInvite', () => ({ default: () => null }))
+vi.mock('../../SetupWidget', () => ({ default: () => null }))
+vi.mock('@/components/common/Track', () => {
   const Track = ({ children }: { children: ReactNode }) => <>{children}</>
   Track.displayName = 'Track'
-  return Track
+  return { default: Track }
 })
 
-jest.mock('../../AddAccountsChooser', () => ({
-  __esModule: true,
+vi.mock('../../AddAccountsChooser', () => ({
   default: ({ buttonLabel, entryPoint }: { buttonLabel?: string; entryPoint?: string }) => (
     <button data-testid="add-accounts-chooser" data-entry-point={entryPoint}>
       {buttonLabel ?? 'Add accounts'}
@@ -140,8 +111,7 @@ jest.mock('../../AddAccountsChooser', () => ({
   ),
 }))
 
-jest.mock('@/features/myAccounts/public/components/AccountsWidget', () => ({
-  __esModule: true,
+vi.mock('@/features/myAccounts/public/components/AccountsWidget', () => ({
   default: (props: { onViewAll?: () => void; totalCount?: number; emptyStateAction?: ReactNode }) => (
     <div data-testid="accounts-widget">
       {props.onViewAll && (
@@ -157,28 +127,28 @@ jest.mock('@/features/myAccounts/public/components/AccountsWidget', () => ({
 const MOCK_SPACE_ID = '42'
 
 const restoreDefaultMocks = (safes: Array<{ address: string; chainId: string }>) => {
-  ;(useCurrentSpaceId as jest.Mock).mockReturnValue(MOCK_SPACE_ID)
-  ;(useSpaceSafes as jest.Mock).mockReturnValue({ allSafes: safes, isLoading: false })
-  ;(useSpaceMembersByStatus as jest.Mock).mockReturnValue({ activeMembers: [] })
-  ;(useIsInvited as jest.Mock).mockReturnValue(false)
-  ;(useSpacePendingTransactions as jest.Mock).mockReturnValue({
+  ;(useCurrentSpaceId as Mock).mockReturnValue(MOCK_SPACE_ID)
+  ;(useSpaceSafes as Mock).mockReturnValue({ allSafes: safes, isLoading: false })
+  ;(useSpaceMembersByStatus as Mock).mockReturnValue({ activeMembers: [] })
+  ;(useIsInvited as Mock).mockReturnValue(false)
+  ;(useSpacePendingTransactions as Mock).mockReturnValue({
     transactions: [],
     count: 0,
     isLoading: false,
     error: null,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
   })
-  ;(useSpaceAccountsData as jest.Mock).mockReturnValue({
+  ;(useSpaceAccountsData as Mock).mockReturnValue({
     accounts: safes,
     isLoading: false,
     error: null,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
   })
 }
 
 describe('SpaceDashboard – accounts widget header actions', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('wires a "View all" action carrying the total Safe-account count', () => {

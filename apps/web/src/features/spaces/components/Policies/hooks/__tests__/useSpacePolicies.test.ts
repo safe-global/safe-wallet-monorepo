@@ -35,11 +35,11 @@ import { PENDING_POLICY_TYPES, TABLE_POLICY_TYPES, useSpacePolicies } from '../u
 
 const SPACE_ID = '11111111-1111-1111-1111-111111111111'
 
-const mockUseCurrentSpaceId = jest.fn()
-const mockPoliciesQuery = jest.fn()
-const mockPendingQuery = jest.fn()
-const mockUseActivatingPolicies = jest.fn()
-const mockUseQueuedTxSignals = jest.fn()
+const mockUseCurrentSpaceId = vi.fn()
+const mockPoliciesQuery = vi.fn()
+const mockPendingQuery = vi.fn()
+const mockUseActivatingPolicies = vi.fn()
+const mockUseQueuedTxSignals = vi.fn()
 let mockIsAuthenticated = true
 
 const sepolia = chainBuilder()
@@ -52,33 +52,32 @@ const sepolia = chainBuilder()
 const polygonWithoutAllowlist = chainBuilder().with({ chainId: MOCK_SAFES.payroll.chainId, features: [] }).build()
 const mockChains = [sepolia, polygonWithoutAllowlist]
 
-jest.mock('../../../../public/hooks/useCurrentSpaceId', () => ({
+vi.mock('../../../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => mockUseCurrentSpaceId(),
 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppSelector: () => mockIsAuthenticated,
 }))
 
-jest.mock('@/store/authSlice', () => ({
+vi.mock('@/store/authSlice', () => ({
   isAuthenticated: 'isAuthenticated',
 }))
 
-jest.mock('@/store/api/gateway/spacePolicies', () => ({
+vi.mock('@/store/api/gateway/spacePolicies', () => ({
   useSpacePoliciesGetActivePoliciesV1Query: (...args: unknown[]) => mockPoliciesQuery(...args),
   useSpacePoliciesGetPendingPoliciesV1Query: (...args: unknown[]) => mockPendingQuery(...args),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: mockChains }),
 }))
 
-jest.mock('../useActivatingPolicies', () => ({
+vi.mock('../useActivatingPolicies', () => ({
   useActivatingPolicies: (...args: unknown[]) => mockUseActivatingPolicies(...args),
 }))
 
-jest.mock('../useQueuedTxSignals', () => ({
+vi.mock('../useQueuedTxSignals', () => ({
   useQueuedTxSignals: (...args: unknown[]) => mockUseQueuedTxSignals(...args),
 }))
 
@@ -198,7 +197,7 @@ const guardExitOnGrants = (): ActivePolicyDto => {
   }
 }
 
-const idle = { currentData: undefined, isLoading: false, isFetching: false, isError: false, refetch: jest.fn() }
+const idle = { currentData: undefined, isLoading: false, isFetching: false, isError: false, refetch: vi.fn() }
 
 describe('PENDING_POLICY_TYPES', () => {
   it('should, when asking for pending changes, include allow so a removal is listed by the rules that let its guard come off', () => {
@@ -208,7 +207,7 @@ describe('PENDING_POLICY_TYPES', () => {
 
 describe('useSpacePolicies', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockIsAuthenticated = true
     mockUseCurrentSpaceId.mockReturnValue(SPACE_ID)
     mockPoliciesQuery.mockReturnValue(idle)
@@ -262,7 +261,7 @@ describe('useSpacePolicies', () => {
   })
 
   it('should, when the request fails, report the error and hand back the refetch', () => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     mockPoliciesQuery.mockReturnValue({ ...idle, isError: true, refetch })
 
     const { result } = renderHook(() => useSpacePolicies())
@@ -457,12 +456,12 @@ describe('useSpacePolicies', () => {
   })
 
   it('should, while rows are held, refetch both the active and the pending policies', () => {
-    const refetchActive = jest.fn()
-    const refetchPending = jest.fn()
+    const refetchActive = vi.fn()
+    const refetchPending = vi.fn()
     mockPoliciesQuery.mockReturnValue({ ...idle, refetch: refetchActive })
     mockPendingQuery.mockReturnValue({ ...idle, refetch: refetchPending })
     renderHook(() => useSpacePolicies())
-    const [, , { refetch }] = mockUseActivatingPolicies.mock.lastCall
+    const [, , { refetch }] = mockUseActivatingPolicies.mock.lastCall ?? []
 
     refetch()
 
@@ -471,7 +470,7 @@ describe('useSpacePolicies', () => {
   })
 
   it('should, when a Safe transaction is proposed, refetch the pending rows', () => {
-    const refetchPending = jest.fn()
+    const refetchPending = vi.fn()
     mockPendingQuery.mockReturnValue({ ...idle, currentData: [], refetch: refetchPending })
     renderHook(() => useSpacePolicies())
 
@@ -481,7 +480,7 @@ describe('useSpacePolicies', () => {
   })
 
   it('should, when a signature is submitted onchain, refetch the pending rows', () => {
-    const refetchPending = jest.fn()
+    const refetchPending = vi.fn()
     mockPendingQuery.mockReturnValue({ ...idle, currentData: [], refetch: refetchPending })
     renderHook(() => useSpacePolicies())
 
@@ -491,7 +490,7 @@ describe('useSpacePolicies', () => {
   })
 
   it('should, when a transaction is executed from the page, refetch the pending rows', () => {
-    const refetchPending = jest.fn()
+    const refetchPending = vi.fn()
     mockPendingQuery.mockReturnValue({ ...idle, currentData: [], refetch: refetchPending })
     renderHook(() => useSpacePolicies())
 

@@ -4,7 +4,7 @@ import TrustedAccountsActions from './index'
 
 describe('TrustedAccountsActions', () => {
   it('renders the Add accounts and Manage actions', () => {
-    render(<TrustedAccountsActions onManage={jest.fn()} />, {
+    render(<TrustedAccountsActions onManage={vi.fn()} />, {
       routerProps: { pathname: '/welcome/accounts', query: {} },
     })
 
@@ -13,7 +13,7 @@ describe('TrustedAccountsActions', () => {
   })
 
   it('calls onManage when the manage button is clicked', async () => {
-    const onManage = jest.fn()
+    const onManage = vi.fn()
     render(<TrustedAccountsActions onManage={onManage} />, {
       routerProps: { pathname: '/welcome/accounts', query: {} },
     })
@@ -23,7 +23,7 @@ describe('TrustedAccountsActions', () => {
   })
 
   it('opens the "Add Safe accounts" chooser with both options', async () => {
-    render(<TrustedAccountsActions onManage={jest.fn()} />, {
+    render(<TrustedAccountsActions onManage={vi.fn()} />, {
       routerProps: { pathname: '/welcome/accounts', query: {} },
     })
 

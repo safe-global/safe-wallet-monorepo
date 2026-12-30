@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { act } from 'react'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -10,19 +11,19 @@ import * as spacesRTK from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { selectNotifications } from '@/store/notificationsSlice'
 import { getStoreInstance } from '@/store'
 
-jest.mock('@/hooks/useAllAddressBooks')
-jest.mock('@/hooks/useChains')
-const mockedUseAllAddressBooks = useAllAddressBooks as jest.MockedFunction<typeof useAllAddressBooks>
-const mockedUseChains = useChains as jest.MockedFunction<typeof useChains>
+vi.mock('@/hooks/useAllAddressBooks')
+vi.mock('@/hooks/useChains')
+const mockedUseAllAddressBooks = useAllAddressBooks as MockedFunction<typeof useAllAddressBooks>
+const mockedUseChains = useChains as MockedFunction<typeof useChains>
 const importMessages = () =>
   selectNotifications(getStoreInstance().getState())
     .filter((n) => n.groupKey === 'import-contacts-success')
     .map((n) => ({ message: n.message, variant: n.variant }))
-const upsertionSpyFn = jest.fn()
-const upsertionSpy = jest
+const upsertionSpyFn = vi.fn()
+const upsertionSpy = vi
   .spyOn(spacesRTK, 'useAddressBooksUpsertAddressBookItemsV1Mutation')
-  .mockReturnValue([upsertionSpyFn, { reset: jest.fn() }])
-const spaceQuerySpy = jest
+  .mockReturnValue([upsertionSpyFn, { reset: vi.fn() }])
+const spaceQuerySpy = vi
   .spyOn(spacesRTK, 'useSpacesGetOneV1Query')
   .mockReturnValue({ currentData: { name: 'Acme' } } as unknown as ReturnType<typeof spacesRTK.useSpacesGetOneV1Query>)
 
@@ -51,7 +52,7 @@ describe('ImportAddressBookDialog', () => {
       },
     })
 
-    const handleClose = jest.fn()
+    const handleClose = vi.fn()
 
     render(<ImportAddressBookDialog handleClose={handleClose} />)
 
@@ -64,7 +65,7 @@ describe('ImportAddressBookDialog', () => {
 
   it('calls handleClose when cancel button is clicked', async () => {
     mockedUseAllAddressBooks.mockReturnValue({})
-    const handleClose = jest.fn()
+    const handleClose = vi.fn()
 
     render(<ImportAddressBookDialog handleClose={handleClose} />)
     const cancelButton = screen.getByTestId('cancel-btn')
@@ -82,7 +83,7 @@ describe('ImportAddressBookDialog', () => {
         '0xABC': 'Charlie',
       },
     })
-    const handleClose = jest.fn()
+    const handleClose = vi.fn()
 
     render(<ImportAddressBookDialog handleClose={handleClose} />)
 
@@ -121,19 +122,19 @@ describe('ImportAddressBookDialog', () => {
       '1': { '0x123': 'Alice' },
     })
 
-    render(<ImportAddressBookDialog handleClose={jest.fn()} />)
+    render(<ImportAddressBookDialog handleClose={vi.fn()} />)
 
     expect(screen.getByRole('button', { name: /Import contacts \(0\)/i })).toBeDisabled()
   })
 
   it('disables the Import button and delays closing after a successful import', async () => {
-    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime.bind(jest) })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     upsertionSpyFn.mockResolvedValue({ data: {} })
 
     mockedUseAllAddressBooks.mockReturnValue({
       '1': { '0x123': 'Alice' },
     })
-    const handleClose = jest.fn()
+    const handleClose = vi.fn()
 
     render(<ImportAddressBookDialog handleClose={handleClose} />)
 
@@ -156,7 +157,7 @@ describe('ImportAddressBookDialog', () => {
       '1': { '0x123': 'Alice', '0x456': 'Bob' },
     })
 
-    render(<ImportAddressBookDialog handleClose={jest.fn()} />)
+    render(<ImportAddressBookDialog handleClose={vi.fn()} />)
 
     await userEvent.click(screen.getByText(/Alice/i))
     await userEvent.click(screen.getByText(/Bob/i))
@@ -178,7 +179,7 @@ describe('ImportAddressBookDialog', () => {
       '5': { '0xABC': 'Charlie' },
     })
 
-    render(<ImportAddressBookDialog handleClose={jest.fn()} />)
+    render(<ImportAddressBookDialog handleClose={vi.fn()} />)
 
     await userEvent.click(screen.getByText(/Alice/i))
     await userEvent.click(screen.getByText(/Charlie/i))
@@ -202,7 +203,7 @@ describe('ImportAddressBookDialog', () => {
       '1': { '0x123': 'Alice' },
     })
 
-    render(<ImportAddressBookDialog handleClose={jest.fn()} />)
+    render(<ImportAddressBookDialog handleClose={vi.fn()} />)
 
     await userEvent.click(screen.getByText(/Alice/i))
     await userEvent.click(screen.getByText(/Import contacts \(1\)/i))
@@ -221,7 +222,7 @@ describe('ImportAddressBookDialog', () => {
       },
     })
 
-    render(<ImportAddressBookDialog handleClose={jest.fn()} />)
+    render(<ImportAddressBookDialog handleClose={vi.fn()} />)
 
     const invalidRow = screen.getByText('Bad/Name').closest('[role="button"]') as HTMLElement
     expect(invalidRow).toHaveAttribute('aria-disabled', 'true')
@@ -235,7 +236,7 @@ describe('ImportAddressBookDialog', () => {
       '1': { '0x456': 'Bad/Name' },
     })
 
-    render(<ImportAddressBookDialog handleClose={jest.fn()} />)
+    render(<ImportAddressBookDialog handleClose={vi.fn()} />)
 
     await userEvent.hover(screen.getByText('Bad/Name').closest('[role="button"]')?.parentElement as HTMLElement)
 
@@ -243,7 +244,7 @@ describe('ImportAddressBookDialog', () => {
   })
 
   it('filters the contact list based on the search input', async () => {
-    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime.bind(jest) })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
 
     mockedUseAllAddressBooks.mockReturnValue({
       '1': {
@@ -252,13 +253,13 @@ describe('ImportAddressBookDialog', () => {
       },
     })
 
-    render(<ImportAddressBookDialog handleClose={jest.fn()} />)
+    render(<ImportAddressBookDialog handleClose={vi.fn()} />)
 
     expect(screen.getByText('Alice')).toBeInTheDocument()
     expect(screen.getByText('Bob')).toBeInTheDocument()
 
     await user.type(screen.getByPlaceholderText(/Search/i), 'Alice')
-    act(() => jest.advanceTimersByTime(300))
+    act(() => vi.advanceTimersByTime(300))
 
     await waitFor(() => {
       expect(screen.queryByText('Bob')).not.toBeInTheDocument()

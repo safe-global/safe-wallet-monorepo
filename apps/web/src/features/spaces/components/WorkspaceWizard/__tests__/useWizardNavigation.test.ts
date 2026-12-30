@@ -10,14 +10,14 @@ import { useWizardNavigation } from '../hooks/useWizardNavigation'
 
 let mockIsSafePro = false
 let mockIsSurveyEnabled = false
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({
   useIsSafeProEnabled: () => mockIsSafePro,
   useSafeProFlag: () => mockIsSafePro,
 }))
-jest.mock('@/hooks/useIsSurveyEnabled', () => ({ __esModule: true, default: () => mockIsSurveyEnabled }))
+vi.mock('@/hooks/useIsSurveyEnabled', () => ({ default: () => mockIsSurveyEnabled }))
 
 const renderNavigation = (step: WizardStepId, query: Record<string, string> = {}) => {
-  const push = jest.fn(() => Promise.resolve(true))
+  const push = vi.fn(() => Promise.resolve(true))
   const view = renderHook(() => useWizardNavigation(step), { routerProps: { push, query } })
   return { ...view, push }
 }
@@ -65,7 +65,7 @@ describe('useWizardNavigation', () => {
     mockIsSafePro = false
     mockIsSurveyEnabled = false
     server.use(workspacesHandler([spaceBuilder().build()]))
-    const push = jest.fn(() => Promise.resolve(true))
+    const push = vi.fn(() => Promise.resolve(true))
     const { result } = renderHook(() => useWizardNavigation('name'), {
       routerProps: { push },
       initialReduxState: { auth: signedInAuthState() },

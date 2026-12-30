@@ -1,3 +1,4 @@
+import type * as SafeDeploymentsModule from '@safe-global/safe-deployments'
 import { getAddress } from 'ethers'
 import { faker } from '@faker-js/faker'
 import { getMultiSendCallOnlyDeployments } from '@safe-global/safe-deployments'
@@ -12,16 +13,18 @@ import {
   withFirstSetupDefaults,
 } from '../firstSetupDefaults'
 
-jest.mock('@safe-global/safe-deployments', () => {
-  const actual = jest.requireActual('@safe-global/safe-deployments')
-  return { ...actual, getMultiSendCallOnlyDeployments: jest.fn(actual.getMultiSendCallOnlyDeployments) }
+vi.mock('@safe-global/safe-deployments', async () => {
+  const actual = await vi.importActual<typeof SafeDeploymentsModule>('@safe-global/safe-deployments')
+  return { ...actual, getMultiSendCallOnlyDeployments: vi.fn(actual.getMultiSendCallOnlyDeployments) }
 })
 
+const actualSafeDeployments = await vi.importActual<typeof SafeDeploymentsModule>('@safe-global/safe-deployments')
+
 const withoutDeploymentOf = (missing: string) => {
-  const { getMultiSendCallOnlyDeployments: actual } = jest.requireActual('@safe-global/safe-deployments')
-  jest
-    .mocked(getMultiSendCallOnlyDeployments)
-    .mockImplementation((filter) => (filter?.version === missing ? undefined : actual(filter)))
+  const { getMultiSendCallOnlyDeployments: actual } = actualSafeDeployments
+  vi.mocked(getMultiSendCallOnlyDeployments).mockImplementation((filter) =>
+    filter?.version === missing ? undefined : actual(filter),
+  )
 }
 
 const CHAIN_ID = '11155111'
@@ -104,9 +107,11 @@ describe('getFirstSetupMultiSendCallOnlyAddresses', () => {
 })
 
 describe('withFirstSetupDefaults', () => {
-  afterEach(() => {
-    const { getMultiSendCallOnlyDeployments: actual } = jest.requireActual('@safe-global/safe-deployments')
-    jest.mocked(getMultiSendCallOnlyDeployments).mockImplementation(actual)
+  afterEach(async () => {
+    const { getMultiSendCallOnlyDeployments: actual } = await vi.importActual<typeof SafeDeploymentsModule>(
+      '@safe-global/safe-deployments',
+    )
+    vi.mocked(getMultiSendCallOnlyDeployments).mockImplementation(actual)
   })
 
   it('deletes the setGuard, setModuleGuard and setFallbackHandler rules first, then appends the MultiSendPolicy of the 1.5.0 MultiSendCallOnly, the reject access, and the CALL and DELEGATECALL deny fallbacks', () => {

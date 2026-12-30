@@ -34,19 +34,19 @@ describe('useEstimateSafeCreationGas', () => {
   const mockChain = chainBuilder().with({ chainId: '4', shortName: 'rin', chainName: 'Rinkeby' }).build()
 
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
 
-    jest.spyOn(store, 'useAppSelector').mockReturnValue({})
-    jest.spyOn(chainIdModule, 'default').mockReturnValue('4')
-    jest.spyOn(useChains, 'default').mockImplementation(() => ({
+    vi.spyOn(store, 'useAppSelector').mockReturnValue({})
+    vi.spyOn(chainIdModule, 'default').mockReturnValue('4')
+    vi.spyOn(useChains, 'default').mockImplementation(() => ({
       configs: [mockChain],
       error: undefined,
       loading: false,
     }))
-    jest.spyOn(useChains, 'useChain').mockImplementation(() => mockChain)
-    jest.spyOn(useChains, 'useCurrentChain').mockImplementation(() => mockChain)
-    jest.spyOn(sender, 'encodeSafeCreationTx').mockReturnValue(EMPTY_DATA)
-    jest.spyOn(wallet, 'default').mockReturnValue({} as ConnectedWallet)
+    vi.spyOn(useChains, 'useChain').mockImplementation(() => mockChain)
+    vi.spyOn(useChains, 'useCurrentChain').mockImplementation(() => mockChain)
+    vi.spyOn(sender, 'encodeSafeCreationTx').mockReturnValue(EMPTY_DATA)
+    vi.spyOn(wallet, 'default').mockReturnValue({} as ConnectedWallet)
   })
 
   it('should return no gasLimit by default', () => {
@@ -57,9 +57,9 @@ describe('useEstimateSafeCreationGas', () => {
 
   it('should estimate gas', async () => {
     const mockProvider = new JsonRpcProvider()
-    jest.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(mockProvider)
-    jest.spyOn(sender, 'estimateSafeCreationGas').mockReturnValue(Promise.resolve(BigInt('123')))
-    jest.spyOn(wallet, 'default').mockReturnValue({
+    vi.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(mockProvider)
+    vi.spyOn(sender, 'estimateSafeCreationGas').mockReturnValue(Promise.resolve(BigInt('123')))
+    vi.spyOn(wallet, 'default').mockReturnValue({
       label: 'MetaMask',
       chainId: '4',
       address: ZERO_ADDRESS,
@@ -75,7 +75,7 @@ describe('useEstimateSafeCreationGas', () => {
   })
 
   it('should not estimate gas if there is no wallet connected', async () => {
-    jest.spyOn(wallet, 'default').mockReturnValue(null)
+    vi.spyOn(wallet, 'default').mockReturnValue(null)
     const { result } = renderHook(() => useEstimateSafeCreationGas(mockProps))
 
     await waitFor(() => {
@@ -85,7 +85,7 @@ describe('useEstimateSafeCreationGas', () => {
   })
 
   it('should not estimate gas if there is no provider', async () => {
-    jest.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(undefined)
+    vi.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(undefined)
     const { result } = renderHook(() => useEstimateSafeCreationGas(mockProps))
 
     await waitFor(() => {

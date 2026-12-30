@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { formatPercentage, shortenAddress } from '@safe-global/utils/utils/formatters'
 import { balanceBuilder, erc20TokenBuilder } from '@/tests/builders/balances'
@@ -7,19 +8,19 @@ import { fireEvent, render, renderWithUserEvent, screen, within } from '@/tests/
 import type { SafeAssets as SafeAssetsResult } from '../../hooks/useSafeAssets'
 import SpaceAssets from './SpaceAssets'
 
-jest.mock('../../public/hooks/useSpaceSafes', () => ({ useSpaceSafes: jest.fn() }))
-jest.mock('../../hooks/useSafeAssets', () => ({ __esModule: true, default: jest.fn() }))
-jest.mock('@/hooks/useChains', () => ({ __esModule: true, default: jest.fn(), useChain: jest.fn() }))
-jest.mock('@/hooks/useAllAddressBooks', () => ({
+vi.mock('../../public/hooks/useSpaceSafes', () => ({ useSpaceSafes: vi.fn() }))
+vi.mock('../../hooks/useSafeAssets', () => ({ default: vi.fn() }))
+vi.mock('@/hooks/useChains', () => ({ default: vi.fn(), useChain: vi.fn() }))
+vi.mock('@/hooks/useAllAddressBooks', () => ({
   useSafeNameResolver: () => (_address: string, _chainId: string, preferredName?: string) => preferredName ?? '',
 }))
-const mockUseCurrency = jest.fn()
-jest.mock('@/hooks/useCurrency', () => ({ __esModule: true, default: () => mockUseCurrency() }))
+const mockUseCurrency = vi.fn()
+vi.mock('@/hooks/useCurrency', () => ({ default: () => mockUseCurrency() }))
 
-const mockUseSpaceSafes = jest.requireMock('../../public/hooks/useSpaceSafes').useSpaceSafes as jest.Mock
-const mockUseSafeAssets = jest.requireMock('../../hooks/useSafeAssets').default as jest.Mock
-const mockUseChains = jest.requireMock('@/hooks/useChains').default as jest.Mock
-const mockUseChain = jest.requireMock('@/hooks/useChains').useChain as jest.Mock
+const mockUseSpaceSafes = (await import('../../public/hooks/useSpaceSafes')).useSpaceSafes as Mock
+const mockUseSafeAssets = (await import('../../hooks/useSafeAssets')).default as Mock
+const mockUseChains = (await import('@/hooks/useChains')).default as Mock
+const mockUseChain = (await import('@/hooks/useChains')).useChain as Mock
 
 const ETHEREUM = chainBuilder().with({ chainId: '1', chainName: 'Ethereum' }).build()
 const GNOSIS = chainBuilder().with({ chainId: '100', chainName: 'Gnosis Chain' }).build()
@@ -47,10 +48,10 @@ const loaded = (...items: ReturnType<typeof token>[]): SafeAssetsResult => ({
   isUnsupported: false,
   isLoading: false,
   isFetching: false,
-  refetch: jest.fn(),
+  refetch: vi.fn(),
 })
 
-const failed = (refetch = jest.fn()): SafeAssetsResult => ({
+const failed = (refetch = vi.fn()): SafeAssetsResult => ({
   isDeployed: true,
   isUnsupported: false,
   isLoading: false,
@@ -68,7 +69,7 @@ const givenSpaceSafes = (...safes: { address: string; chainId: string; name?: st
     ),
     isLoading: false,
     isError: false,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
   })
 
 const givenAssets = (byChainAndAddress: Record<string, SafeAssetsResult>) =>
@@ -99,7 +100,7 @@ describe('SpaceAssets', () => {
   const ops = faker.finance.ethereumAddress()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseChains.mockReturnValue({ configs: [ETHEREUM, GNOSIS], loading: false })
     mockUseChain.mockReset()
     mockUseCurrency.mockReturnValue('usd')
@@ -114,7 +115,7 @@ describe('SpaceAssets', () => {
   })
 
   it('reloads the Space Safe accounts after they failed to load', async () => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     mockUseSpaceSafes.mockReturnValue({ allSafes: [], isLoading: false, isError: true, refetch })
 
     const { user } = renderWithUserEvent(<SpaceAssets />)
@@ -221,7 +222,7 @@ describe('SpaceAssets', () => {
     })
 
     it('opens a Safe on a click anywhere on its row, as on the Safe accounts page', async () => {
-      const push = jest.fn()
+      const push = vi.fn()
       const { user } = renderWithUserEvent(<SpaceAssets />, { routerProps: { push } })
 
       await user.click(screen.getByRole('button', { name: /ETH token/ }))
@@ -231,7 +232,7 @@ describe('SpaceAssets', () => {
     })
 
     it('opens a Safe once when its name link is clicked', async () => {
-      const push = jest.fn()
+      const push = vi.fn()
       const { user } = renderWithUserEvent(<SpaceAssets />, { routerProps: { push } })
 
       await user.click(screen.getByRole('button', { name: /ETH token/ }))
@@ -569,7 +570,7 @@ describe('SpaceAssets', () => {
   })
 
   it('leaves a failed network out of the totals and reloads it from the alert', async () => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     givenSpaceSafes({ address: treasury, chainId: '1' }, { address: treasury, chainId: '100' })
     givenAssets({ [`1:${treasury}`]: loaded(token('ETH', '10')), [`100:${treasury}`]: failed(refetch) })
 
@@ -650,7 +651,7 @@ describe('SpaceAssets', () => {
   })
 
   it('reloads a Safe whose positions failed from the alert', async () => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     givenSpaceSafes({ address: treasury, chainId: '1' })
     givenAssets({
       [`1:${treasury}`]: { ...loaded(token('ETH', '10')), positionsError: new Error('Unreachable'), refetch },
@@ -724,7 +725,7 @@ describe('SpaceAssets', () => {
         isUnsupported: true,
         isLoading: false,
         isFetching: false,
-        refetch: jest.fn(),
+        refetch: vi.fn(),
       },
     })
 

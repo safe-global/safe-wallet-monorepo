@@ -16,27 +16,27 @@ import { faker } from '@faker-js/faker'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import TxDetails from './index'
 
-jest.mock('@safe-global/utils/features/safenet-checks/hooks', () => ({
-  ...jest.requireActual('@safe-global/utils/features/safenet-checks/hooks'),
-  useSafenetCheck: jest.fn(),
+vi.mock('@safe-global/utils/features/safenet-checks/hooks', async () => ({
+  ...(await vi.importActual('@safe-global/utils/features/safenet-checks/hooks')),
+  useSafenetCheck: vi.fn(),
 }))
 
 beforeEach(() => {
-  jest.mocked(useSafenetCheck).mockReturnValue(buildCheckView())
+  vi.mocked(useSafenetCheck).mockReturnValue(buildCheckView())
 })
 
 const renderDetails = (safenetEnabled: boolean) => {
   const execution = multisigExecutionDetailsBuilder().build()
-  jest.mocked(useSafenetCheck).mockReturnValue(
+  vi.mocked(useSafenetCheck).mockReturnValue(
     buildCheckView({
       snapshot: buildBenignSnapshot({ safeTxHash: execution.safeTxHash as Hex }),
       status: CheckStatus.BENIGN,
       publicStatus: CheckStatus.BENIGN,
     }),
   )
-  jest
-    .spyOn(useChainsModule, 'useHasFeature')
-    .mockImplementation((feature) => safenetEnabled && feature === FEATURES.SAFENET_CHECKS)
+  vi.spyOn(useChainsModule, 'useHasFeature').mockImplementation(
+    (feature) => safenetEnabled && feature === FEATURES.SAFENET_CHECKS,
+  )
   server.use(
     http.get(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`, () =>
       HttpResponse.json(transactionDetailsBuilder().with({ detailedExecutionInfo: execution }).build()),
@@ -48,12 +48,12 @@ const renderDetails = (safenetEnabled: boolean) => {
 
 describe('TxDetails decoded data', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('renders every action of a batch that uses every ABI type', async () => {
     const actions = basicTypesActions()
-    jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(false)
+    vi.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(false)
     server.use(
       http.get(`${GATEWAY_URL}/v1/chains/:chainId/transactions/:id`, () =>
         HttpResponse.json(
@@ -83,8 +83,8 @@ describe('TxDetails proposer', () => {
     'This transaction was created by a proposer. Please review and either confirm or reject it.'
 
   const renderProposedTx = (delegates: string[]) => {
-    const delegatesServed = jest.fn()
-    jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(false)
+    const delegatesServed = vi.fn()
+    vi.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(false)
     const execution = multisigExecutionDetailsBuilder()
       .with({
         proposer: { value: proposerAddress },
@@ -121,7 +121,7 @@ describe('TxDetails proposer', () => {
   }
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('marks a transaction whose proposer is a delegate of the Safe as proposed', async () => {
@@ -144,7 +144,7 @@ describe('TxDetails proposer', () => {
 
 describe('TxDetails Safenet card', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('shows the card when the flag is on', async () => {

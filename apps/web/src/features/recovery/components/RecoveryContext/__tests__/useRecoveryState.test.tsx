@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import type { Delay } from '@gnosis.pm/zodiac'
 
@@ -19,25 +20,25 @@ import RecoveryContextHooks from '../RecoveryContextHooks'
 import { ConflictType } from '@safe-global/store/gateway/types'
 import type { TransactionItemPage } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
-jest.mock('../../../services/delay-modifier')
-jest.mock('../../../services/recovery-state')
+vi.mock('../../../services/delay-modifier')
+vi.mock('../../../services/recovery-state')
 
-const mockGetRecoveryDelayModifiers = getRecoveryDelayModifiers as jest.MockedFunction<typeof getRecoveryDelayModifiers>
-const mockGetRecoveryState = getRecoveryState as jest.MockedFunction<typeof getRecoveryState>
+const mockGetRecoveryDelayModifiers = getRecoveryDelayModifiers as MockedFunction<typeof getRecoveryDelayModifiers>
+const mockGetRecoveryState = getRecoveryState as MockedFunction<typeof getRecoveryState>
 
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/wallets/web3ReadOnly')
-jest.mock('@/hooks/useChains')
-jest.mock('@/hooks/useTxHistory')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/wallets/web3ReadOnly')
+vi.mock('@/hooks/useChains')
+vi.mock('@/hooks/useTxHistory')
 
-const mockUseWeb3ReadOnly = useWeb3ReadOnly as jest.MockedFunction<typeof useWeb3ReadOnly>
-const mockUseCurrentChain = useCurrentChain as jest.MockedFunction<typeof useCurrentChain>
-const mockUseTxHistory = useTxHistory as jest.MockedFunction<typeof useTxHistory>
-const mockUseHasFeature = useHasFeature as jest.MockedFunction<typeof useHasFeature>
+const mockUseWeb3ReadOnly = useWeb3ReadOnly as MockedFunction<typeof useWeb3ReadOnly>
+const mockUseCurrentChain = useCurrentChain as MockedFunction<typeof useCurrentChain>
+const mockUseTxHistory = useTxHistory as MockedFunction<typeof useTxHistory>
+const mockUseHasFeature = useHasFeature as MockedFunction<typeof useHasFeature>
 
 describe('useRecoveryState', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should not fetch is there is no provider', async () => {
@@ -72,7 +73,7 @@ describe('useRecoveryState', () => {
 
     // Give enough time for loading to occur, if it will
     await act(async () => {
-      jest.advanceTimersByTime(10)
+      vi.advanceTimersByTime(10)
     })
 
     expect(result.current).toEqual([undefined, undefined, false])
@@ -123,7 +124,7 @@ describe('useRecoveryState', () => {
     mockUseCurrentChain.mockReturnValue(chain)
     const delayModifierAddress = faker.finance.ethereumAddress()
     mockGetRecoveryDelayModifiers.mockResolvedValue([
-      { getAddress: jest.fn().mockResolvedValue(delayModifierAddress) } as unknown as Delay,
+      { getAddress: vi.fn().mockResolvedValue(delayModifierAddress) } as unknown as Delay,
     ])
 
     function Test() {

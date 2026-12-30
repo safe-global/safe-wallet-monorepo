@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./TokenIcon.stories CustomFallback 1`] = `
+exports[`./TokenIcon.stories > CustomFallback 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -36,7 +36,7 @@ exports[`./TokenIcon.stories CustomFallback 1`] = `
 </div>
 `;
 
-exports[`./TokenIcon.stories Default 1`] = `
+exports[`./TokenIcon.stories > Default 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -72,7 +72,7 @@ exports[`./TokenIcon.stories Default 1`] = `
 </div>
 `;
 
-exports[`./TokenIcon.stories Fallback 1`] = `
+exports[`./TokenIcon.stories > Fallback 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -108,7 +108,7 @@ exports[`./TokenIcon.stories Fallback 1`] = `
 </div>
 `;
 
-exports[`./TokenIcon.stories LargeSize 1`] = `
+exports[`./TokenIcon.stories > LargeSize 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -144,7 +144,7 @@ exports[`./TokenIcon.stories LargeSize 1`] = `
 </div>
 `;
 
-exports[`./TokenIcon.stories NoRadius 1`] = `
+exports[`./TokenIcon.stories > NoRadius 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -180,7 +180,7 @@ exports[`./TokenIcon.stories NoRadius 1`] = `
 </div>
 `;
 
-exports[`./TokenIcon.stories SmallSize 1`] = `
+exports[`./TokenIcon.stories > SmallSize 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -216,7 +216,7 @@ exports[`./TokenIcon.stories SmallSize 1`] = `
 </div>
 `;
 
-exports[`./TokenIcon.stories WithChainIndicator 1`] = `
+exports[`./TokenIcon.stories > WithChainIndicator 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

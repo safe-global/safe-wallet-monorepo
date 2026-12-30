@@ -26,7 +26,7 @@ describe('useSetScopedTxFlow', () => {
   it('passes the flow and its arguments through unchanged outside a SafeScope', () => {
     const { setScopedTxFlow, setTxFlow } = renderWith()
     const flow = <Flow />
-    const onClose = jest.fn()
+    const onClose = vi.fn()
 
     setScopedTxFlow(flow, onClose, false)
 
@@ -54,7 +54,7 @@ describe('useSetScopedTxFlow', () => {
   it('wraps the flow in a polling SafeScopeProvider for the scoped Safe', () => {
     const { setScopedTxFlow, setTxFlow } = renderWith(safeScopeContextFor(target))
     const flow = <Flow />
-    const onClose = jest.fn()
+    const onClose = vi.fn()
 
     setScopedTxFlow(flow, onClose, false)
 
@@ -73,10 +73,10 @@ describe('useSetScopedTxFlow', () => {
   })
 
   it('hands a scoped flow to the page opener instead of wrapping it', () => {
-    const opener = jest.fn<void, Parameters<ScopedTxFlowOpener>>()
+    const opener = vi.fn<(...args: Parameters<ScopedTxFlowOpener>) => void>()
     const { setScopedTxFlow, setTxFlow } = renderWith(safeScopeContextFor(target), opener)
     const flow = <Flow />
-    const onClose = jest.fn()
+    const onClose = vi.fn()
 
     setScopedTxFlow(flow, onClose, false)
 
@@ -85,7 +85,7 @@ describe('useSetScopedTxFlow', () => {
   })
 
   it('ignores the page opener outside a SafeScope', () => {
-    const opener = jest.fn<void, Parameters<ScopedTxFlowOpener>>()
+    const opener = vi.fn<(...args: Parameters<ScopedTxFlowOpener>) => void>()
     const { setScopedTxFlow, setTxFlow } = renderWith(undefined, opener)
     const flow = <Flow />
 

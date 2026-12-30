@@ -10,9 +10,9 @@ describe('useBannerStorage', () => {
   const safeAddress = '0x1234567890123456789012345678901234567890'
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(useChainIdHook, 'default').mockReturnValue(chainId)
-    jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+    vi.clearAllMocks()
+    vi.spyOn(useChainIdHook, 'default').mockReturnValue(chainId)
+    vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
       safe: {} as any,
       safeAddress,
       safeLoaded: true,

@@ -6,18 +6,16 @@ import Inviter from '../Inviter'
 const VALID_ADDRESS = getAddress(faker.finance.ethereumAddress())
 const EMAIL = faker.internet.email()
 
-jest.mock('@/components/common/EthHashInfo', () => ({
-  __esModule: true,
+vi.mock('@/components/common/EthHashInfo', () => ({
   default: ({ address }: { address: string }) => <div data-testid="eth-hash-info">{address}</div>,
 }))
 
-jest.mock('@/components/common/EmailInfo', () => ({
-  __esModule: true,
+vi.mock('@/components/common/EmailInfo', () => ({
   default: ({ email }: { email: string }) => <div data-testid="email-info">{email}</div>,
 }))
 
 describe('Inviter', () => {
-  it.each([undefined, ''])('renders nothing when invitedByName is %p', (invitedByName) => {
+  it.each([undefined, ''])('renders nothing when invitedByName is %o', (invitedByName) => {
     const { container } = render(<Inviter invitedByName={invitedByName} variant="h4" avatarSize={24} />)
     expect(container).toBeEmptyDOMElement()
   })

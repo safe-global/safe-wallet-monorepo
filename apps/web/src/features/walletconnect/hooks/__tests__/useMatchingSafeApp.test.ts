@@ -6,9 +6,8 @@ import { GATEWAY_URL } from '@/config/gateway'
 import { safeAppBuilder } from '@/tests/builders/walletConnect'
 import { useMatchingSafeApp } from '../useMatchingSafeApp'
 
-const mockChainId = jest.fn(() => '1')
-jest.mock('@/hooks/useChainId', () => ({
-  __esModule: true,
+const mockChainId = vi.fn(() => '1')
+vi.mock('@/hooks/useChainId', () => ({
   default: () => mockChainId(),
 }))
 

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { act, fireEvent, render, screen } from '@/tests/test-utils'
 import { ExecTransaction } from '.'
 import * as useTxPreviewHook from '@/components/tx/confirmation-views/useTxPreview'
@@ -11,21 +12,20 @@ import useSafeAddress from '@/hooks/useSafeAddress'
 import { useCurrentChain } from '@/hooks/useChains'
 import { chainBuilder } from '@/tests/builders/chains'
 
-jest.mock('@/hooks/useSafeAddress')
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ configs: [], loading: false, loaded: true, error: undefined })),
-  useChain: jest.fn(),
-  useCurrentChain: jest.fn(),
-  useHasFeature: jest.fn(() => false),
+vi.mock('@/hooks/useSafeAddress')
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(() => ({ configs: [], loading: false, loaded: true, error: undefined })),
+  useChain: vi.fn(),
+  useCurrentChain: vi.fn(),
+  useHasFeature: vi.fn(() => false),
 }))
-jest.mock('@safe-global/utils/utils/multiSend', () => ({
-  ...jest.requireActual('@safe-global/utils/utils/multiSend'),
-  multiSendDefaultsToSelf: jest.fn(() => true),
+vi.mock('@safe-global/utils/utils/multiSend', async () => ({
+  ...(await vi.importActual('@safe-global/utils/utils/multiSend')),
+  multiSendDefaultsToSelf: vi.fn(() => true),
 }))
 
-const mockUseTxPreview = jest.spyOn(useTxPreviewHook, 'default')
-const mockUseCurrentChain = useCurrentChain as jest.Mock
+const mockUseTxPreview = vi.spyOn(useTxPreviewHook, 'default')
+const mockUseCurrentChain = useCurrentChain as Mock
 const safeInterface = Safe__factory.createInterface()
 
 describe('ExecTransaction (nested Safe MultiSend)', () => {
@@ -34,11 +34,11 @@ describe('ExecTransaction (nested Safe MultiSend)', () => {
   const moduleAddress = faker.finance.ethereumAddress()
 
   beforeEach(() => {
-    ;(useSafeAddress as jest.Mock).mockReturnValue(connectedSafe)
+    ;(useSafeAddress as Mock).mockReturnValue(connectedSafe)
   })
 
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('resolves a zero-address sub-transaction to the nested Safe, not the connected Safe', async () => {
@@ -190,7 +190,7 @@ describe('ExecTransaction', () => {
   })
 
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('previews the child transaction decoded from the execTransaction calldata on the nested Safe', async () => {

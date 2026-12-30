@@ -24,7 +24,7 @@ describe('proposeTx', () => {
   })
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should propose an unsigned transaction', async () => {
@@ -245,7 +245,7 @@ describe('proposeTx', () => {
 
     try {
       await proposeTx(CHAIN_ID, SAFE_ADDRESS, SENDER_ADDRESS, tx, SAFE_TX_HASH, { declared: undefined })
-      fail('Expected proposeTx to throw an error')
+      assert.fail('Expected proposeTx to throw an error')
     } catch (error) {
       expect(error).toBeInstanceOf(Error)
       expect((error as any).status).toBe(422)

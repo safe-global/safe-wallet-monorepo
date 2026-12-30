@@ -1,5 +1,5 @@
 /**
- * @jest-environment node
+ * @vitest-environment node
  */
 import { spawnSync } from 'child_process'
 import crypto from 'crypto'

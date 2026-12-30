@@ -9,6 +9,6 @@ export const spendingLimitTokensResult = (
   tokens,
   isLoading: false,
   isError: false,
-  refetch: jest.fn(),
+  refetch: vi.fn(),
   ...overrides,
 })

@@ -58,7 +58,7 @@ describe('subscription', () => {
     [sub('a', 'incomplete_expired'), 'canceled'],
     [sub('a', 'paused'), 'canceled'],
     [sub('a', 'incomplete'), 'pending'],
-  ])('derives the plan status for %p', (subscription, expected) => {
+  ])('derives the plan status for %o', (subscription, expected) => {
     expect(getPlanStatus(subscription)).toBe(expected)
   })
 
@@ -115,7 +115,7 @@ describe('subscription', () => {
     [7, 'Free access · 7 days left'],
     [1, 'Free access · 1 day left'],
     [0, 'Free access · 0 days left'],
-  ])('labels a trial with %p days left as %p', (daysLeft, label) => {
+  ])('labels a trial with %o days left as %o', (daysLeft, label) => {
     expect(trialLabel(daysLeft)).toBe(label)
   })
 })

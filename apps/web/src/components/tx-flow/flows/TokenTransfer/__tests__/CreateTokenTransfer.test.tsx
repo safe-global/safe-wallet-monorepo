@@ -31,33 +31,31 @@ import { safeScopeContextFor } from '@/tests/mocks/safeScope'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 
-jest.mock('@/features/safe-shield/hooks/useRecipientAnalysis', () => ({
-  ...jest.requireActual('@/features/safe-shield/hooks/useRecipientAnalysis'),
-  useRecipientAnalysis: jest.fn(() => undefined),
+const mockUseRecipientAnalysis = vi.hoisted(() => vi.fn())
+vi.mock('@/features/safe-shield/hooks/useRecipientAnalysis', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/hooks/useRecipientAnalysis')),
+  useRecipientAnalysis: mockUseRecipientAnalysis,
 }))
-const useRecipientAnalysis = jest.requireMock<{ useRecipientAnalysis: jest.Mock }>(
-  '@/features/safe-shield/hooks/useRecipientAnalysis',
-)
-jest.mock('@/features/safe-shield/hooks/useCounterpartyAnalysis', () => ({
-  ...jest.requireActual('@/features/safe-shield/hooks/useCounterpartyAnalysis'),
-  useCounterpartyAnalysis: jest.fn(() => ({
+vi.mock('@/features/safe-shield/hooks/useCounterpartyAnalysis', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/hooks/useCounterpartyAnalysis')),
+  useCounterpartyAnalysis: vi.fn(() => ({
     recipient: [undefined, undefined, false],
     contract: [undefined, undefined, false],
     deadlock: [undefined, undefined, false],
   })),
 }))
-jest.mock('@/features/safe-shield/hooks/useThreatAnalysis', () => ({
-  ...jest.requireActual('@/features/safe-shield/hooks/useThreatAnalysis'),
-  useThreatAnalysis: jest.fn(() => [undefined, undefined, false]),
+vi.mock('@/features/safe-shield/hooks/useThreatAnalysis', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/hooks/useThreatAnalysis')),
+  useThreatAnalysis: vi.fn(() => [undefined, undefined, false]),
 }))
 
-jest.mock('@/components/tx-flow/actions/ExecuteThroughRole/ExecuteThroughRoleForm/hooks', () => ({
-  ...jest.requireActual('@/components/tx-flow/actions/ExecuteThroughRole/ExecuteThroughRoleForm/hooks'),
-  useRoles: jest.fn(() => []),
+vi.mock('@/components/tx-flow/actions/ExecuteThroughRole/ExecuteThroughRoleForm/hooks', async () => ({
+  ...(await vi.importActual('@/components/tx-flow/actions/ExecuteThroughRole/ExecuteThroughRoleForm/hooks')),
+  useRoles: vi.fn(() => []),
 }))
 
-jest.mock('@/features/hypernative/public/hooks/useIsHypernativeEligible', () => ({
-  useIsHypernativeEligible: jest.fn(() => ({
+vi.mock('@/features/hypernative/public/hooks/useIsHypernativeEligible', () => ({
+  useIsHypernativeEligible: vi.fn(() => ({
     isHypernativeEligible: false,
     isHypernativeGuard: false,
     isAllowlistedSafe: false,
@@ -65,11 +63,10 @@ jest.mock('@/features/hypernative/public/hooks/useIsHypernativeEligible', () => 
   })),
 }))
 
-jest.mock('@/features/ledger/public/components/LedgerHashComparison', () => ({ __esModule: true, default: () => null }))
+vi.mock('@/features/ledger/public/components/LedgerHashComparison', () => ({ default: () => null }))
 
 // Mock SpendingLimitRow with the same "Send as" label as the real component
-jest.mock('@/features/spending-limits/public/components/SpendingLimitRow', () => ({
-  __esModule: true,
+vi.mock('@/features/spending-limits/public/components/SpendingLimitRow', () => ({
   default: () => (
     <div data-testid="spending-limit-row">
       <label>Send as</label>
@@ -108,15 +105,14 @@ describe('CreateTokenTransfer', () => {
     type: TokenTransferType.multiSig,
   }
 
-  const useHasPermissionSpy = jest.spyOn(useHasPermission, 'useHasPermission')
-  const useRecipientAnalysisSpy = jest.spyOn(useRecipientAnalysis, 'useRecipientAnalysis')
+  const useHasPermissionSpy = vi.spyOn(useHasPermission, 'useHasPermission')
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     useHasPermissionSpy.mockReturnValue(true)
-    useRecipientAnalysisSpy.mockReturnValue([undefined, undefined, false])
-    jest.spyOn(payFromSafeHooks, 'useResolvedGasToken').mockReturnValue({ status: 'resolving' })
-    jest.spyOn(sharedTxHooks, 'useRecommendedNonce').mockReturnValue(undefined)
+    mockUseRecipientAnalysis.mockReturnValue([undefined, undefined, false])
+    vi.spyOn(payFromSafeHooks, 'useResolvedGasToken').mockReturnValue({ status: 'resolving' })
+    vi.spyOn(sharedTxHooks, 'useRecommendedNonce').mockReturnValue(undefined)
   })
 
   const renderWithUser = (ui: ReactElement, options: Parameters<typeof render>[1] = undefined) => ({
@@ -130,7 +126,7 @@ describe('CreateTokenTransfer', () => {
   ) => {
     return renderWithUser(
       <SafeShieldProvider>
-        <TxFlowProvider step={0} data={mockParams} prevStep={() => {}} nextStep={jest.fn()}>
+        <TxFlowProvider step={0} data={mockParams} prevStep={() => {}} nextStep={vi.fn()}>
           <CreateTokenTransfer {...props} />
         </TxFlowProvider>
       </SafeShieldProvider>,
@@ -172,17 +168,18 @@ describe('CreateTokenTransfer', () => {
     act(() => getByTestId('max-btn').focus())
     // A flushed stale error lands on the next tick; the label would show it after its 500ms
     // display debounce, which is only scheduled once that first render has happened.
-    act(() => jest.advanceTimersByTime(100))
-    await act(async () => jest.advanceTimersByTime(1000))
+    act(() => vi.advanceTimersByTime(100))
+    await act(async () => vi.advanceTimersByTime(1000))
     expect(queryByText('Invalid address format')).not.toBeInTheDocument()
   })
 
   const mockSpendingLimitToken = () => {
-    jest
-      .spyOn(tokenUtils, 'useTokenAmount')
-      .mockReturnValue({ totalAmount: BigInt(1000), spendingLimitAmount: BigInt(500) })
+    vi.spyOn(tokenUtils, 'useTokenAmount').mockReturnValue({
+      totalAmount: BigInt(1000),
+      spendingLimitAmount: BigInt(500),
+    })
 
-    jest.spyOn(useBalances, 'default').mockReturnValue({
+    vi.spyOn(useBalances, 'default').mockReturnValue({
       balances: {
         fiatTotal: '0',
         items: [
@@ -234,10 +231,11 @@ describe('CreateTokenTransfer', () => {
   })
 
   const renderInSafeScope = () => {
-    jest
-      .spyOn(tokenUtils, 'useTokenAmount')
-      .mockReturnValue({ totalAmount: BigInt(1000), spendingLimitAmount: BigInt(500) })
-    jest.spyOn(useBalances, 'default').mockReturnValue({
+    vi.spyOn(tokenUtils, 'useTokenAmount').mockReturnValue({
+      totalAmount: BigInt(1000),
+      spendingLimitAmount: BigInt(500),
+    })
+    vi.spyOn(useBalances, 'default').mockReturnValue({
       balances: {
         fiatTotal: '0',
         items: [
@@ -269,7 +267,7 @@ describe('CreateTokenTransfer', () => {
     const result = render(
       <SafeScopeContext.Provider value={scope}>
         <SafeShieldProvider>
-          <TxFlowProvider step={0} data={mockParams} prevStep={() => {}} nextStep={jest.fn()}>
+          <TxFlowProvider step={0} data={mockParams} prevStep={() => {}} nextStep={vi.fn()}>
             <CreateTokenTransfer />
           </TxFlowProvider>
         </SafeShieldProvider>
@@ -324,9 +322,9 @@ describe('CreateTokenTransfer', () => {
       ],
     }
 
-    jest.spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([mockBalances, undefined, false])
+    vi.spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([mockBalances, undefined, false])
 
-    jest.spyOn(useBalances, 'default').mockReturnValue({
+    vi.spyOn(useBalances, 'default').mockReturnValue({
       balances: mockBalances,
       loaded: true,
       loading: false,
@@ -346,7 +344,7 @@ describe('CreateTokenTransfer', () => {
 
     const { getByTestId, getByText } = renderWithUser(
       <SafeShieldProvider>
-        <TxFlowProvider step={0} data={usdcParams} prevStep={() => {}} nextStep={jest.fn()}>
+        <TxFlowProvider step={0} data={usdcParams} prevStep={() => {}} nextStep={vi.fn()}>
           <CreateTokenTransfer />
         </TxFlowProvider>
       </SafeShieldProvider>,
@@ -364,7 +362,7 @@ describe('CreateTokenTransfer', () => {
   it('should preselect USDC when balances are NOT immediately available', () => {
     // Only mock useBalances, NOT useTrustedTokenBalances
     // This simulates the real app where useTrustedTokenBalances returns empty initially
-    jest.spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([undefined, undefined, true])
+    vi.spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([undefined, undefined, true])
 
     const usdcParams = {
       recipients: [
@@ -379,7 +377,7 @@ describe('CreateTokenTransfer', () => {
 
     const { getByTestId } = renderWithUser(
       <SafeShieldProvider>
-        <TxFlowProvider step={0} data={usdcParams} prevStep={() => {}} nextStep={jest.fn()}>
+        <TxFlowProvider step={0} data={usdcParams} prevStep={() => {}} nextStep={vi.fn()}>
           <CreateTokenTransfer />
         </TxFlowProvider>
       </SafeShieldProvider>,
@@ -399,12 +397,12 @@ describe('CreateTokenTransfer', () => {
       .with({ tokenInfo: erc20TokenBuilder().with({ address: USDC_ADDRESS, name: 'USD Coin' }).build() })
       .build()
     const balances = { fiatTotal: '0', items: [eth, usdc] }
-    const trustedBalances = jest
+    const trustedBalances = vi
       .spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances')
       .mockReturnValue([balances, undefined, false])
     const flow = (
       <SafeShieldProvider>
-        <TxFlowProvider step={0} data={mockParams} prevStep={() => {}} nextStep={jest.fn()}>
+        <TxFlowProvider step={0} data={mockParams} prevStep={() => {}} nextStep={vi.fn()}>
           <CreateTokenTransfer />
         </TxFlowProvider>
       </SafeShieldProvider>
@@ -455,8 +453,8 @@ describe('CreateTokenTransfer', () => {
       ],
     }
 
-    jest.spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([mockBalances, undefined, false])
-    jest.spyOn(useBalances, 'default').mockReturnValue({
+    vi.spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([mockBalances, undefined, false])
+    vi.spyOn(useBalances, 'default').mockReturnValue({
       balances: mockBalances,
       loaded: true,
       loading: false,
@@ -513,8 +511,8 @@ describe('CreateTokenTransfer', () => {
       ],
     }
 
-    jest.spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([mockBalances, undefined, false])
-    jest.spyOn(useBalances, 'default').mockReturnValue({
+    vi.spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([mockBalances, undefined, false])
+    vi.spyOn(useBalances, 'default').mockReturnValue({
       balances: mockBalances,
       loaded: true,
       loading: false,
@@ -547,10 +545,10 @@ describe('CreateTokenTransfer', () => {
   })
 
   describe('Pay from Safe fee banner', () => {
-    const useHasFeatureSpy = jest.spyOn(chainHooks, 'useHasFeature')
+    const useHasFeatureSpy = vi.spyOn(chainHooks, 'useHasFeature')
     // Pay from Safe follows the chain's relayer, not a feature flag
-    const isPayFromSafeEnabledSpy = jest.spyOn(payFromSafeEnabledHooks, 'useIsPayFromSafeEnabled')
-    const useResolvedGasTokenSpy = jest.spyOn(payFromSafeHooks, 'useResolvedGasToken')
+    const isPayFromSafeEnabledSpy = vi.spyOn(payFromSafeEnabledHooks, 'useIsPayFromSafeEnabled')
+    const useResolvedGasTokenSpy = vi.spyOn(payFromSafeHooks, 'useResolvedGasToken')
 
     const mockResolvedToSentToken = () =>
       useResolvedGasTokenSpy.mockImplementation(
@@ -577,8 +575,8 @@ describe('CreateTokenTransfer', () => {
         ],
       }
 
-      jest.spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([balances, undefined, false])
-      jest.spyOn(useBalances, 'default').mockReturnValue({
+      vi.spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([balances, undefined, false])
+      vi.spyOn(useBalances, 'default').mockReturnValue({
         balances,
         loaded: true,
         loading: false,
@@ -693,8 +691,8 @@ describe('CreateTokenTransfer', () => {
 
   // The CSV airdrop hint renders as an info alert, not the plain default
   describe('CSV airdrop hint', () => {
-    const useHasFeatureSpy = jest.spyOn(chainHooks, 'useHasFeature')
-    const useRemoteSafeAppsSpy = jest.spyOn(remoteSafeAppsHooks, 'useRemoteSafeApps')
+    const useHasFeatureSpy = vi.spyOn(chainHooks, 'useHasFeature')
+    const useRemoteSafeAppsSpy = vi.spyOn(remoteSafeAppsHooks, 'useRemoteSafeApps')
 
     const csvApp: SafeApp = {
       id: 1,
@@ -823,7 +821,7 @@ describe('CreateTokenTransfer', () => {
   })
 
   describe('Insufficient balance alert', () => {
-    const useHasFeatureSpy = jest.spyOn(chainHooks, 'useHasFeature')
+    const useHasFeatureSpy = vi.spyOn(chainHooks, 'useHasFeature')
 
     beforeEach(() => {
       useHasFeatureSpy.mockImplementation((feature) => feature === FEATURES.MASS_PAYOUTS)
@@ -847,8 +845,8 @@ describe('CreateTokenTransfer', () => {
         ],
       }
 
-      jest.spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([balances, undefined, false])
-      jest.spyOn(useBalances, 'default').mockReturnValue({
+      vi.spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([balances, undefined, false])
+      vi.spyOn(useBalances, 'default').mockReturnValue({
         balances,
         loaded: true,
         loading: false,
@@ -856,7 +854,7 @@ describe('CreateTokenTransfer', () => {
       })
       // `should display a type selection...` mocks useTokenAmount without restoring it — re-mock
       // here so this describe is immune to run order.
-      jest.spyOn(tokenUtils, 'useTokenAmount').mockImplementation((selectedToken) => ({
+      vi.spyOn(tokenUtils, 'useTokenAmount').mockImplementation((selectedToken) => ({
         totalAmount: BigInt(selectedToken?.balance || 0),
         spendingLimitAmount: 0n,
       }))
@@ -873,7 +871,7 @@ describe('CreateTokenTransfer', () => {
 
       const { getByTestId, getAllByTestId } = renderWithUser(
         <SafeShieldProvider>
-          <TxFlowProvider step={0} data={twoRecipientParams} prevStep={() => {}} nextStep={jest.fn()}>
+          <TxFlowProvider step={0} data={twoRecipientParams} prevStep={() => {}} nextStep={vi.fn()}>
             <CreateTokenTransfer />
           </TxFlowProvider>
         </SafeShieldProvider>,
@@ -902,7 +900,7 @@ describe('CreateTokenTransfer', () => {
 
       const { getByTestId, getAllByTestId } = renderWithUser(
         <SafeShieldProvider>
-          <TxFlowProvider step={0} data={twoRecipientParams} prevStep={() => {}} nextStep={jest.fn()}>
+          <TxFlowProvider step={0} data={twoRecipientParams} prevStep={() => {}} nextStep={vi.fn()}>
             <CreateTokenTransfer />
           </TxFlowProvider>
         </SafeShieldProvider>,
@@ -945,9 +943,9 @@ describe('CreateTokenTransfer', () => {
         ],
       }
 
-      jest.spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([balances, undefined, false])
-      jest.spyOn(useBalances, 'default').mockReturnValue({ balances, loaded: true, loading: false, error: undefined })
-      jest.spyOn(tokenUtils, 'useTokenAmount').mockImplementation((selectedToken) => ({
+      vi.spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([balances, undefined, false])
+      vi.spyOn(useBalances, 'default').mockReturnValue({ balances, loaded: true, loading: false, error: undefined })
+      vi.spyOn(tokenUtils, 'useTokenAmount').mockImplementation((selectedToken) => ({
         totalAmount: BigInt(selectedToken?.balance || 0),
         spendingLimitAmount: amount,
       }))
@@ -957,7 +955,7 @@ describe('CreateTokenTransfer', () => {
       const data = { recipients: [{ recipient: '', tokenAddress: USDC_ADDRESS, amount: '' }], type }
       const { user, getByTestId } = renderWithUser(
         <SafeShieldProvider>
-          <TxFlowProvider step={0} data={data} prevStep={() => {}} nextStep={jest.fn()}>
+          <TxFlowProvider step={0} data={data} prevStep={() => {}} nextStep={vi.fn()}>
             <CreateTokenTransfer />
           </TxFlowProvider>
         </SafeShieldProvider>,
@@ -993,7 +991,7 @@ describe('CreateTokenTransfer', () => {
   })
 
   describe('Mass payout recipients', () => {
-    const useHasFeatureSpy = jest.spyOn(chainHooks, 'useHasFeature')
+    const useHasFeatureSpy = vi.spyOn(chainHooks, 'useHasFeature')
     const ONE_ETH = '1000000000000000000'
 
     const givenMassPayouts = (enabled: boolean) => {
@@ -1004,7 +1002,7 @@ describe('CreateTokenTransfer', () => {
       const data = { recipients: [{ recipient: '', tokenAddress: ZERO_ADDRESS, amount: '' }], type }
       return renderWithUser(
         <SafeShieldProvider>
-          <TxFlowProvider step={0} data={data} prevStep={() => {}} nextStep={jest.fn()}>
+          <TxFlowProvider step={0} data={data} prevStep={() => {}} nextStep={vi.fn()}>
             <CreateTokenTransfer />
           </TxFlowProvider>
         </SafeShieldProvider>,
@@ -1033,9 +1031,9 @@ describe('CreateTokenTransfer', () => {
         ],
       }
 
-      jest.spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([balances, undefined, false])
-      jest.spyOn(useBalances, 'default').mockReturnValue({ balances, loaded: true, loading: false, error: undefined })
-      jest.spyOn(tokenUtils, 'useTokenAmount').mockImplementation((selectedToken) => ({
+      vi.spyOn(useTrustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([balances, undefined, false])
+      vi.spyOn(useBalances, 'default').mockReturnValue({ balances, loaded: true, loading: false, error: undefined })
+      vi.spyOn(tokenUtils, 'useTokenAmount').mockImplementation((selectedToken) => ({
         totalAmount: BigInt(selectedToken?.balance || 0),
         spendingLimitAmount: 0n,
       }))

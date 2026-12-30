@@ -4,18 +4,17 @@ import { mockRole } from '@/tests/mocks/roles'
 import { spendingLimitStateBuilder } from '@/tests/builders/spendingLimits'
 import { SpendingLimitsTable } from './SpendingLimitsTable'
 
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/hooks/useIsSafeOwner')
-jest.mock('@/hooks/useIsWrongChain')
-jest.mock('@/hooks/useProposers')
-jest.mock('@/hooks/useIsNestedSafeOwner')
-jest.mock('@/hooks/coreSDK/safeCoreSDK')
-jest.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/useIsSafeOwner')
+vi.mock('@/hooks/useIsWrongChain')
+vi.mock('@/hooks/useProposers')
+vi.mock('@/hooks/useIsNestedSafeOwner')
+vi.mock('@/hooks/coreSDK/safeCoreSDK')
+vi.mock('@/hooks/useSafeInfo')
 
-jest.mock('../../public/hooks/useIsOnlySpendingLimitBeneficiary', () => ({
-  ...jest.requireActual('../../public/hooks/useIsOnlySpendingLimitBeneficiary'),
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('../../public/hooks/useIsOnlySpendingLimitBeneficiary', async () => ({
+  ...(await vi.importActual('../../public/hooks/useIsOnlySpendingLimitBeneficiary')),
+  default: vi.fn(),
 }))
 
 const renderTable = (spendingLimits = [spendingLimitStateBuilder().build()]) =>
@@ -23,7 +22,7 @@ const renderTable = (spendingLimits = [spendingLimitStateBuilder().build()]) =>
 
 describe('SpendingLimitsTable', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockSafeInfo({ deployed: true })
   })
 

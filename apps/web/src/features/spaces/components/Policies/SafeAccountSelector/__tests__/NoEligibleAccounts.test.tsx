@@ -8,13 +8,13 @@ import {
 
 describe('NoEligibleAccounts', () => {
   it('explains why the list is empty', () => {
-    renderWithUserEvent(<NoEligibleAccounts onSwitchWallet={jest.fn()} />)
+    renderWithUserEvent(<NoEligibleAccounts onSwitchWallet={vi.fn()} />)
 
     expect(screen.getByText(NO_ELIGIBLE_ACCOUNTS_TEXT)).toBeInTheDocument()
   })
 
   it('uses the signer-only wording when signersOnly is set', () => {
-    renderWithUserEvent(<NoEligibleAccounts signersOnly onSwitchWallet={jest.fn()} />)
+    renderWithUserEvent(<NoEligibleAccounts signersOnly onSwitchWallet={vi.fn()} />)
 
     expect(screen.getByText(SIGNERS_ONLY_COPY.noEligibleAccountsText)).toBeInTheDocument()
     expect(screen.queryByText(NO_ELIGIBLE_ACCOUNTS_TEXT)).not.toBeInTheDocument()
@@ -22,7 +22,7 @@ describe('NoEligibleAccounts', () => {
   })
 
   it('asks for a wallet instead of blaming one when none is connected', () => {
-    renderWithUserEvent(<NoEligibleAccounts hasWallet={false} onSwitchWallet={jest.fn()} />)
+    renderWithUserEvent(<NoEligibleAccounts hasWallet={false} onSwitchWallet={vi.fn()} />)
 
     expect(screen.getByText(NO_WALLET_TEXT)).toBeInTheDocument()
     expect(screen.queryByText(NO_ELIGIBLE_ACCOUNTS_TEXT)).not.toBeInTheDocument()
@@ -30,7 +30,7 @@ describe('NoEligibleAccounts', () => {
   })
 
   it('calls onSwitchWallet when the switch-wallet button is clicked', async () => {
-    const onSwitchWallet = jest.fn()
+    const onSwitchWallet = vi.fn()
     const { user } = renderWithUserEvent(<NoEligibleAccounts onSwitchWallet={onSwitchWallet} />)
 
     await user.click(screen.getByRole('button', { name: 'Switch wallet' }))

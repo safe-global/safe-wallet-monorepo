@@ -7,26 +7,24 @@ const MOCK_CHAIN_ID = '1' // Ethereum mainnet – shortName 'eth' in eip-3770 co
 
 // ---- Module mocks ----
 
-jest.mock('next/router', () => ({
-  useRouter: () => ({ push: jest.fn() }),
+vi.mock('next/router', () => ({
+  useRouter: () => ({ push: vi.fn() }),
 }))
 
-jest.mock('@/features/transactions/public/utils', () => ({
+vi.mock('@/features/transactions/public/utils', () => ({
   getTxStatus: () => 'Awaiting confirmations',
 }))
 
-jest.mock('@/components/transactions/TxType', () => ({
+vi.mock('@/components/transactions/TxType', () => ({
   TxTypeIcon: () => <span data-testid="tx-type-icon" />,
   TxTypeText: () => <span data-testid="tx-type-text">Send</span>,
 }))
 
-jest.mock('@/components/transactions/TxInfo', () => ({
-  __esModule: true,
+vi.mock('@/components/transactions/TxInfo', () => ({
   default: () => <span data-testid="tx-info" />,
 }))
 
-jest.mock('@safe-global/views/components/common/Identicon', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/components/common/Identicon', () => ({
   default: () => <span data-testid="identicon" />,
 }))
 
@@ -70,7 +68,7 @@ const getTxRows = () => screen.queryAllByRole('button').filter((el) => el.getAtt
 
 describe('PendingTxWidget – onItemClick callback', () => {
   it('calls onItemClick exactly once when a row is clicked', () => {
-    const onItemClick = jest.fn()
+    const onItemClick = vi.fn()
     const tx = createMockTx('tx-1', MOCK_SAFE_ADDRESS, MOCK_CHAIN_ID)
 
     render(<PendingTxWidget transactions={[tx]} onItemClick={onItemClick} />)
@@ -81,7 +79,7 @@ describe('PendingTxWidget – onItemClick callback', () => {
   })
 
   it('calls onItemClick with the correct safeAddress and txId', () => {
-    const onItemClick = jest.fn()
+    const onItemClick = vi.fn()
     const tx = createMockTx('tx-abc', MOCK_SAFE_ADDRESS, MOCK_CHAIN_ID)
 
     render(<PendingTxWidget transactions={[tx]} onItemClick={onItemClick} />)
@@ -92,7 +90,7 @@ describe('PendingTxWidget – onItemClick callback', () => {
   })
 
   it('calls onItemClick with the correct args for each distinct row', () => {
-    const onItemClick = jest.fn()
+    const onItemClick = vi.fn()
     const tx1 = createMockTx('tx-1', MOCK_SAFE_ADDRESS, MOCK_CHAIN_ID)
     const tx2 = createMockTx('tx-2', '0xbbbb567890abcdef1234567890abcdef12345678', MOCK_CHAIN_ID)
 
@@ -111,7 +109,7 @@ describe('PendingTxWidget – onItemClick callback', () => {
   })
 
   it('does not render a clickable tx row when the tx has no safeAddress', () => {
-    const onItemClick = jest.fn()
+    const onItemClick = vi.fn()
     const tx = createMockTx('tx-no-addr', undefined, MOCK_CHAIN_ID)
 
     render(<PendingTxWidget transactions={[tx]} onItemClick={onItemClick} />)
@@ -151,21 +149,21 @@ describe('PendingTxWidget – View all', () => {
   ]
 
   it('shows the transactions not displayed as a +N count next to "View all"', () => {
-    render(<PendingTxWidget transactions={txs} totalCount={9} onViewAll={jest.fn()} />)
+    render(<PendingTxWidget transactions={txs} totalCount={9} onViewAll={vi.fn()} />)
 
     expect(screen.getByText('View all')).toBeInTheDocument()
     expect(screen.getByText('+7')).toBeInTheDocument()
   })
 
   it('keeps "View all" without a count when every pending transaction is displayed', () => {
-    render(<PendingTxWidget transactions={txs} totalCount={2} onViewAll={jest.fn()} />)
+    render(<PendingTxWidget transactions={txs} totalCount={2} onViewAll={vi.fn()} />)
 
     expect(screen.getByText('View all')).toBeInTheDocument()
     expect(screen.queryByText(/^\+\d+$/)).not.toBeInTheDocument()
   })
 
   it('calls onViewAll once when "View all" is clicked', () => {
-    const onViewAll = jest.fn()
+    const onViewAll = vi.fn()
     render(<PendingTxWidget transactions={txs} totalCount={9} onViewAll={onViewAll} />)
 
     fireEvent.click(screen.getByTestId('widget-view-all'))
@@ -174,20 +172,20 @@ describe('PendingTxWidget – View all', () => {
   })
 
   it('does not render "View all" while loading', () => {
-    render(<PendingTxWidget transactions={[]} loading onViewAll={jest.fn()} />)
+    render(<PendingTxWidget transactions={[]} loading onViewAll={vi.fn()} />)
 
     expect(screen.queryByText('View all')).not.toBeInTheDocument()
   })
 
   it('does not render "View all" in the empty state', () => {
-    render(<PendingTxWidget transactions={[]} totalCount={0} onViewAll={jest.fn()} />)
+    render(<PendingTxWidget transactions={[]} totalCount={0} onViewAll={vi.fn()} />)
 
     expect(screen.getByText('No pending transactions')).toBeInTheDocument()
     expect(screen.queryByText('View all')).not.toBeInTheDocument()
   })
 
   it('does not render "View all" in the error state', () => {
-    render(<PendingTxWidget transactions={[]} error="boom" onViewAll={jest.fn()} />)
+    render(<PendingTxWidget transactions={[]} error="boom" onViewAll={vi.fn()} />)
 
     expect(screen.queryByText('View all')).not.toBeInTheDocument()
   })
@@ -195,7 +193,7 @@ describe('PendingTxWidget – View all', () => {
 
 describe('PendingTxWidget – proposed time', () => {
   it('shows the same short time as the queue table', () => {
-    jest.setSystemTime(1705852800000 + 5 * 60 * 60 * 1000)
+    vi.setSystemTime(1705852800000 + 5 * 60 * 60 * 1000)
 
     render(<PendingTxWidget transactions={[createMockTx('tx-1', MOCK_SAFE_ADDRESS, MOCK_CHAIN_ID)]} />)
 

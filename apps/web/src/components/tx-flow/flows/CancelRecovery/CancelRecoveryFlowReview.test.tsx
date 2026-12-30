@@ -16,21 +16,20 @@ import { RECOVERY_EVENTS } from '@/services/analytics/events/recovery'
 import { useWeb3ReadOnly } from '@/hooks/wallets/web3ReadOnly'
 import { CancelRecoveryFlowReview } from './CancelRecoveryFlowReview'
 
-jest.mock('@/hooks/useChains')
-jest.mock('@/hooks/wallets/web3ReadOnly', () => ({
-  ...jest.requireActual('@/hooks/wallets/web3ReadOnly'),
-  useWeb3ReadOnly: jest.fn(),
+vi.mock('@/hooks/useChains')
+vi.mock('@/hooks/wallets/web3ReadOnly', async () => ({
+  ...(await vi.importActual('@/hooks/wallets/web3ReadOnly')),
+  useWeb3ReadOnly: vi.fn(),
 }))
-jest.mock('@/services/tx/tx-sender/create', () => ({
-  ...jest.requireActual('@/services/tx/tx-sender/create'),
-  createTx: jest.fn(),
+vi.mock('@/services/tx/tx-sender/create', async () => ({
+  ...(await vi.importActual('@/services/tx/tx-sender/create')),
+  createTx: vi.fn(),
 }))
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({
-  __esModule: true,
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({
   default: ({ children, onSubmit }: { children: ReactNode; onSubmit: () => void }) => (
     <>
       {children}
@@ -39,13 +38,13 @@ jest.mock('@/components/tx/ReviewTransactionV2', () => ({
   ),
 }))
 
-const mockCreateTx = jest.mocked(createTx)
+const mockCreateTx = vi.mocked(createTx)
 const builtTx = safeTxBuilder().build()
 const delayInterface = new Interface(['function setTxNonce(uint256 _nonce)'])
 
 const renderReview = (recovery: RecoveryQueueItem) => {
   const context = safeTxContextBuilder().build()
-  const onSubmit = jest.fn()
+  const onSubmit = vi.fn()
 
   const result = renderWithUserEvent(
     <SafeTxContext.Provider value={context}>
@@ -57,15 +56,16 @@ const renderReview = (recovery: RecoveryQueueItem) => {
 }
 
 // Render the component itself, not the lazy wrapper, so every test sees it on the first render
-jest.mock('@/features/recovery/public/components/CancelRecoveryReview', () =>
-  jest.requireActual('@/features/recovery/components/CancelRecoveryReview'),
+vi.mock(
+  '@/features/recovery/public/components/CancelRecoveryReview',
+  async () => await vi.importActual('@/features/recovery/components/CancelRecoveryReview'),
 )
 
 describe('CancelRecoveryFlowReview', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockHasFeature({ [FEATURES.RECOVERY]: true })
-    jest.mocked(useWeb3ReadOnly).mockReturnValue(new JsonRpcProvider(undefined, 1, { staticNetwork: true }))
+    vi.mocked(useWeb3ReadOnly).mockReturnValue(new JsonRpcProvider(undefined, 1, { staticNetwork: true }))
     mockCreateTx.mockResolvedValue(builtTx)
   })
 
@@ -117,7 +117,7 @@ describe('CancelRecoveryFlowReview', () => {
   })
 
   it('builds no transaction while there is no RPC provider', async () => {
-    jest.mocked(useWeb3ReadOnly).mockReturnValue(undefined)
+    vi.mocked(useWeb3ReadOnly).mockReturnValue(undefined)
     setSafeSDK(safeSDKCreating(builtTx))
 
     const { findByText } = renderReview(seedRecoveryScenario('waiting'))

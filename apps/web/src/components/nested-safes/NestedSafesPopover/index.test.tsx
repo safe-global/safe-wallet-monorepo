@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { useState } from 'react'
 import { http, HttpResponse } from 'msw'
 import { GATEWAY_URL } from '@/config/gateway'
@@ -13,18 +14,16 @@ import { NestedSafesPopover } from '.'
 const parent = extendedSafeInfoBuilder().build()
 const mockParentChain = chainBuilder().with({ chainId: parent.chainId }).build()
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: [] }),
   useHasFeature: () => true,
   useChain: () => mockParentChain,
   useCurrentChain: () => mockParentChain,
 }))
-jest.mock('@/hooks/useFilteredNestedSafes')
-jest.mock('@/hooks/useOnceVisible', () => ({ __esModule: true, default: () => false }))
+vi.mock('@/hooks/useFilteredNestedSafes')
+vi.mock('@/hooks/useOnceVisible', () => ({ default: () => false }))
 
-const mockUseFilteredNestedSafes = jest.requireMock('@/hooks/useFilteredNestedSafes')
-  .useFilteredNestedSafes as jest.Mock
+const mockUseFilteredNestedSafes = (await import('@/hooks/useFilteredNestedSafes')).useFilteredNestedSafes as Mock
 
 const parentKey = parent.address.value.toLowerCase()
 const validSafes = Array.from({ length: 6 }, () => fakerChecksummedAddress())
@@ -82,7 +81,7 @@ const storedSelection = () => getStoreInstance().getState().settings.curatedNest
 
 describe('NestedSafesPopover', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     window.localStorage.clear()
     server.use(
       http.get(`${GATEWAY_URL}/v3/chains/:chainId/delegates`, () =>
@@ -96,7 +95,7 @@ describe('NestedSafesPopover', () => {
         ...suspiciousSafes.map((address) => ({ address, isValid: false })),
       ],
       isLoading: false,
-      startFiltering: jest.fn(),
+      startFiltering: vi.fn(),
       hasStarted: true,
     })
   })

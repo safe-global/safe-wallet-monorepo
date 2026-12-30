@@ -9,6 +9,9 @@ import { server } from './server'
 
 require('react-native-reanimated').setUpTests()
 
+// The shared factories in config/test create their mocks with `vi.fn()`
+Object.assign(globalThis, { vi: jest })
+
 jest.useFakeTimers()
 
 jest.mock('react-native-permissions', () => require('react-native-permissions/mock'))

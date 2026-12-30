@@ -18,25 +18,24 @@ import * as walletUtils from '@/utils/wallets'
 import { encodeEIP1271Signature } from '../../utils/utils'
 import DeleteProposerDialog from '../DeleteProposerDialog'
 
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/hooks/useIsSafeOwner')
-jest.mock('@/hooks/useIsWrongChain')
-jest.mock('@/hooks/useProposers')
-jest.mock('@/hooks/useIsNestedSafeOwner')
-jest.mock('@/hooks/coreSDK/safeCoreSDK')
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/useNestedSafeOwners')
-jest.mock('@/hooks/useChainId')
-jest.mock('@/services/tx/tx-sender/sdk')
-jest.mock('@/hooks/useChains', () => ({
-  ...jest.requireActual('@/hooks/useChains'),
-  useCurrentChain: jest.fn(),
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/useIsSafeOwner')
+vi.mock('@/hooks/useIsWrongChain')
+vi.mock('@/hooks/useProposers')
+vi.mock('@/hooks/useIsNestedSafeOwner')
+vi.mock('@/hooks/coreSDK/safeCoreSDK')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useNestedSafeOwners')
+vi.mock('@/hooks/useChainId')
+vi.mock('@/services/tx/tx-sender/sdk')
+vi.mock('@/hooks/useChains', async () => ({
+  ...(await vi.importActual('@/hooks/useChains')),
+  useCurrentChain: vi.fn(),
 }))
 
-jest.mock('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary', () => ({
-  ...jest.requireActual('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary'),
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary', async () => ({
+  ...(await vi.importActual('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary')),
+  default: vi.fn(),
 }))
 
 const SIGNATURE = `0x${'a'.repeat(64)}${'b'.repeat(64)}1b`
@@ -58,11 +57,11 @@ const mockConnectedRole = (role: TestRole) => {
 }
 
 const mockSigner = (address: string) => {
-  const signer = new JsonRpcSigner(new BrowserProvider({ request: jest.fn() }), address)
-  jest.spyOn(signer.provider, 'send').mockResolvedValue(SIGNATURE)
-  jest.spyOn(signer, 'signTypedData').mockResolvedValue(SIGNATURE)
-  jest.spyOn(signer, 'signMessage').mockResolvedValue(SIGNATURE)
-  jest.mocked(getAssertedChainSigner).mockResolvedValue(signer)
+  const signer = new JsonRpcSigner(new BrowserProvider({ request: vi.fn() }), address)
+  vi.spyOn(signer.provider, 'send').mockResolvedValue(SIGNATURE)
+  vi.spyOn(signer, 'signTypedData').mockResolvedValue(SIGNATURE)
+  vi.spyOn(signer, 'signMessage').mockResolvedValue(SIGNATURE)
+  vi.mocked(getAssertedChainSigner).mockResolvedValue(signer)
   return signer
 }
 
@@ -124,11 +123,11 @@ describe('DeleteProposerDialog', () => {
   let safeAddress: string
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     safeAddress = mockSafeInfo({ deployed: true }).address.value
     mockChainId(CHAIN_ID)
-    jest.mocked(useNestedSafeOwners).mockReturnValue([])
-    jest.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(false)
+    vi.mocked(useNestedSafeOwners).mockReturnValue([])
+    vi.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(false)
   })
 
   it('enables delete for the delegate', () => {
@@ -150,7 +149,7 @@ describe('DeleteProposerDialog', () => {
   it('enables delete for a nested Safe owner whose parent Safe is the delegator', () => {
     const parentSafeAddress = fakerChecksummedAddress()
     mockRole('nestedOwner')
-    jest.mocked(useNestedSafeOwners).mockReturnValue([parentSafeAddress])
+    vi.mocked(useNestedSafeOwners).mockReturnValue([parentSafeAddress])
 
     render(<DeleteProposerDialog proposer={proposerBuilder({ delegator: parentSafeAddress })} />)
 
@@ -219,7 +218,7 @@ describe('DeleteProposerDialog', () => {
 
   it('signs the v1 proposer message and deletes through v1 for an eth_sign wallet on a transaction service chain', async () => {
     const wallet = mockConnectedRole('owner')
-    jest.mocked(useWallet).mockReturnValue({ ...wallet, label: 'Trezor' })
+    vi.mocked(useWallet).mockReturnValue({ ...wallet, label: 'Trezor' })
     const signer = mockSigner(wallet.address)
     mockDelegateChain(false)
     const requests = recordDeleteRequests()
@@ -242,7 +241,7 @@ describe('DeleteProposerDialog', () => {
 
     beforeEach(() => {
       mockRole('nestedOwner')
-      jest.mocked(useNestedSafeOwners).mockReturnValue([parentSafeAddress])
+      vi.mocked(useNestedSafeOwners).mockReturnValue([parentSafeAddress])
     })
 
     it('deletes with an EIP-1271 signature of the parent Safe as delegator when the parent is 1/n', async () => {
@@ -303,7 +302,7 @@ describe('DeleteProposerDialog', () => {
       mockDelegateChain(false)
       mockParentSafe(parentSafeAddress, 2)
       const proposer = proposerBuilder({ delegator: parentSafeAddress })
-      const lookUpExistingMessages = jest.fn()
+      const lookUpExistingMessages = vi.fn()
       server.use(
         http.post(`${GATEWAY_URL}/v1/chains/:chainId/safes/${parentSafeAddress}/messages`, () =>
           HttpResponse.json({ message: 'Message already exists' }, { status: 400 }),

@@ -219,14 +219,6 @@
   "src/components/common/Captcha/__tests__/CaptchaProvider.test.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
-    },
-    "@typescript-eslint/no-require-imports": {
-      "count": 2
-    }
-  },
-  "src/components/common/Captcha/__tests__/captchaHeadersInit.test.ts": {
-    "@typescript-eslint/no-require-imports": {
-      "count": 2
     }
   },
   "src/components/common/Captcha/captchaHeadersInit.ts": {
@@ -306,11 +298,6 @@
       "count": 1
     }
   },
-  "src/components/common/FiatValue/FiatValue.test.tsx": {
-    "@typescript-eslint/no-require-imports": {
-      "count": 9
-    }
-  },
   "src/components/common/Footer/index.tsx": {
     "complexity": {
       "count": 1
@@ -319,9 +306,6 @@
   "src/components/common/Header/Topbar/NotificationsPopover.test.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
-    },
-    "@typescript-eslint/no-require-imports": {
-      "count": 2
     }
   },
   "src/components/common/Header/Topbar/NotificationsPopover.tsx": {
@@ -357,11 +341,6 @@
   },
   "src/components/common/NamedAddressInfo/index.tsx": {
     "complexity": {
-      "count": 1
-    }
-  },
-  "src/components/common/Navigate/index.test.tsx": {
-    "@typescript-eslint/no-require-imports": {
       "count": 1
     }
   },
@@ -620,9 +599,6 @@
     },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
-    },
-    "@typescript-eslint/no-require-imports": {
-      "count": 1
     }
   },
   "src/components/new-safe/create/logic/index.ts": {
@@ -1193,9 +1169,6 @@
   "src/components/tx-flow/actions/__tests__/ComboSubmit.test.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 3
-    },
-    "@typescript-eslint/no-require-imports": {
-      "count": 9
     }
   },
   "src/components/tx-flow/actions/__tests__/ExecuteThroughRoleSlot.test.tsx": {
@@ -1311,9 +1284,6 @@
   "src/components/tx-flow/flows/SignMessage/SignMessage.test.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 6
-    },
-    "@typescript-eslint/no-require-imports": {
-      "count": 1
     }
   },
   "src/components/tx-flow/flows/SignMessage/SignMessage.tsx": {
@@ -1395,11 +1365,6 @@
   "src/components/tx-flow/safe-scope/__tests__/SafeScopeProvider.test.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
-    }
-  },
-  "src/components/tx-flow/safe-scope/__tests__/useSetScopedTxFlow.test.tsx": {
-    "@typescript-eslint/no-invalid-void-type": {
-      "count": 2
     }
   },
   "src/components/tx-flow/useTxStepper.tsx": {
@@ -1632,18 +1597,8 @@
       "count": 2
     }
   },
-  "src/components/wrappers/FeatureWrapper/index.test.tsx": {
-    "@typescript-eslint/no-require-imports": {
-      "count": 2
-    }
-  },
   "src/components/wrappers/SanctionWrapper/index.tsx": {
     "complexity": {
-      "count": 1
-    }
-  },
-  "src/config/constants.test.ts": {
-    "@typescript-eslint/no-require-imports": {
       "count": 1
     }
   },
@@ -1790,14 +1745,6 @@
   },
   "src/features/feature-flag-overrides/hooks/useFeatureFlagEditorData.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    }
-  },
-  "src/features/feature-flag-overrides/public/hooks/__tests__/useChainOverrides.test.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-require-imports": {
       "count": 1
     }
   },
@@ -1994,11 +1941,6 @@
       "count": 1
     }
   },
-  "src/features/hypernative/public/services/__tests__/oauth.test.ts": {
-    "@typescript-eslint/no-require-imports": {
-      "count": 8
-    }
-  },
   "src/features/hypernative/services/__tests__/safeTxHashCalculation.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 2
@@ -2170,18 +2112,8 @@
       "count": 1
     }
   },
-  "src/features/oidc-auth/public/components/__tests__/OidcSignInOptions.test.tsx": {
-    "@typescript-eslint/no-require-imports": {
-      "count": 3
-    }
-  },
   "src/features/oidc-auth/public/utils/elevation.ts": {
     "complexity": {
-      "count": 1
-    }
-  },
-  "src/features/policy-guard/__tests__/bundleBoundary.test.ts": {
-    "@typescript-eslint/no-require-imports": {
       "count": 1
     }
   },
@@ -2197,16 +2129,6 @@
   },
   "src/features/policy-guard/public/hooks/usePolicyGuard.ts": {
     "complexity": {
-      "count": 1
-    }
-  },
-  "src/features/policy-guard/public/services/__tests__/allowlistAvailability.test.ts": {
-    "@typescript-eslint/no-require-imports": {
-      "count": 2
-    }
-  },
-  "src/features/policy-guard/public/services/__tests__/policyEngineDeployments.test.ts": {
-    "@typescript-eslint/no-require-imports": {
       "count": 1
     }
   },
@@ -2344,9 +2266,6 @@
   "src/features/recovery/components/RecoveryModal/index.test.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 12
-    },
-    "@typescript-eslint/no-require-imports": {
-      "count": 2
     }
   },
   "src/features/recovery/components/RecoveryModal/index.tsx": {
@@ -2582,9 +2501,6 @@
   "src/features/spaces/components/AddAccounts/__tests__/AddAccounts.test.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 9
-    },
-    "@typescript-eslint/no-require-imports": {
-      "count": 2
     }
   },
   "src/features/spaces/components/AddAccounts/index.tsx": {
@@ -3236,11 +3152,6 @@
       "count": 1
     }
   },
-  "src/features/spaces/components/SelectSafesOnboarding/__tests__/SelectSafesOnboarding.test.tsx": {
-    "@typescript-eslint/no-require-imports": {
-      "count": 1
-    }
-  },
   "src/features/spaces/components/SelectSafesOnboarding/hooks/useOnboardingSubmit.ts": {
     "complexity": {
       "count": 2
@@ -3293,11 +3204,6 @@
       "count": 1
     }
   },
-  "src/features/spaces/components/Sidebar/SidebarTopBar/__tests__/SidebarTopBar.test.tsx": {
-    "@typescript-eslint/no-require-imports": {
-      "count": 5
-    }
-  },
   "src/features/spaces/components/Sidebar/utils/index.ts": {
     "complexity": {
       "count": 1
@@ -3306,11 +3212,6 @@
   "src/features/spaces/components/Sidebar/variants/NavItem/NavItem.tsx": {
     "complexity": {
       "count": 2
-    }
-  },
-  "src/features/spaces/components/Sidebar/variants/SafeSidebarContent/__tests__/SafeSidebarContent.test.tsx": {
-    "@typescript-eslint/no-require-imports": {
-      "count": 1
     }
   },
   "src/features/spaces/components/Sidebar/variants/SafeSidebarVariant/SafeSidebarVariant.tsx": {
@@ -3444,9 +3345,6 @@
     }
   },
   "src/features/spaces/components/SpaceTransactions/QueueParty/AddToAddressBook.test.tsx": {
-    "@typescript-eslint/no-invalid-void-type": {
-      "count": 1
-    },
     "@typescript-eslint/no-non-null-assertion": {
       "count": 3
     }
@@ -3827,11 +3725,6 @@
       "count": 1
     }
   },
-  "src/features/spending-limits/hooks/__tests__/useSpendingLimits.test.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 6
-    }
-  },
   "src/features/spending-limits/public/hooks/useSpendingLimits.ts": {
     "complexity": {
       "count": 1
@@ -4047,11 +3940,6 @@
       "count": 1
     }
   },
-  "src/hooks/__tests__/useSafeTokenEnabled.test.ts": {
-    "@typescript-eslint/no-require-imports": {
-      "count": 1
-    }
-  },
   "src/hooks/__tests__/useVisibleBalances.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
@@ -4086,11 +3974,6 @@
   "src/hooks/safe-apps/__tests__/useCategoryFilter.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 4
-    }
-  },
-  "src/hooks/safe-apps/__tests__/useCustomAppCommunicator.test.tsx": {
-    "@typescript-eslint/no-invalid-void-type": {
-      "count": 1
     }
   },
   "src/hooks/safe-apps/permissions/useBrowserPermissions.ts": {
@@ -4165,11 +4048,6 @@
   "src/hooks/useNativeTokenInfo.ts": {
     "complexity": {
       "count": 1
-    }
-  },
-  "src/hooks/useOpenSafenetStakingApp.test.ts": {
-    "@typescript-eslint/no-require-imports": {
-      "count": 2
     }
   },
   "src/hooks/usePredictSafeAddressFromTxDetails.ts": {
@@ -4377,11 +4255,6 @@
       "count": 3
     }
   },
-  "src/services/analytics/__tests__/useMixpanelUserProperties.test.ts": {
-    "@typescript-eslint/no-require-imports": {
-      "count": 6
-    }
-  },
   "src/services/analytics/index.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 3
@@ -4455,22 +4328,9 @@
       "count": 1
     }
   },
-  "src/services/observability/__tests__/factory.test.ts": {
-    "@typescript-eslint/no-require-imports": {
-      "count": 2
-    }
-  },
-  "src/services/observability/__tests__/index.test.ts": {
-    "@typescript-eslint/no-require-imports": {
-      "count": 7
-    }
-  },
   "src/services/observability/providers/__tests__/datadog.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 25
-    },
-    "@typescript-eslint/no-require-imports": {
-      "count": 7
     }
   },
   "src/services/observability/providers/datadog.ts": {
@@ -4573,11 +4433,6 @@
       "count": 1
     }
   },
-  "src/services/safe-wallet-provider/useSafeWalletProvider.test.tsx": {
-    "@typescript-eslint/no-require-imports": {
-      "count": 1
-    }
-  },
   "src/services/safe-wallet-provider/useSafeWalletProvider.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 2
@@ -4641,9 +4496,6 @@
   "src/services/tx/tx-sender/__tests__/ts-sender.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 3
-    },
-    "@typescript-eslint/no-require-imports": {
-      "count": 1
     }
   },
   "src/services/tx/tx-sender/create.ts": {
@@ -4797,11 +4649,6 @@
   "src/tests/mocks/contractManager.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 3
-    }
-  },
-  "src/tests/mocks/safeScope.tsx": {
-    "@typescript-eslint/no-invalid-void-type": {
-      "count": 1
     }
   },
   "src/utils/__tests__/SimpleTxWatcher.test.ts": {

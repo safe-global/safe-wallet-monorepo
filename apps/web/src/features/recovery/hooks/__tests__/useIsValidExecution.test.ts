@@ -54,18 +54,18 @@ describe('useIsValidExecution', () => {
   }
 
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
 
-    jest.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockImplementation(() => mockReadOnlyProvider)
-    jest.spyOn(useWallet, 'useSigner').mockReturnValue(mockWallet)
-    jest.spyOn(web3, 'createWeb3').mockImplementation(() => mockProvider)
+    vi.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockImplementation(() => mockReadOnlyProvider)
+    vi.spyOn(useWallet, 'useSigner').mockReturnValue(mockWallet)
+    vi.spyOn(web3, 'createWeb3').mockImplementation(() => mockProvider)
   })
 
   it('should map a known GS revert reason to its user-facing message', async () => {
     const error = new Error('Some error') as EthersError
     error.reason = 'GS026' as EthersTxReplacedReason
 
-    jest.spyOn(contracts, 'getCurrentGnosisSafeContract').mockImplementation(() =>
+    vi.spyOn(contracts, 'getCurrentGnosisSafeContract').mockImplementation(() =>
       Promise.resolve({
         isValidTransaction: () => {
           throw error
@@ -106,7 +106,7 @@ describe('useIsValidExecution', () => {
       fiatConversion: '0',
     } as UseBalancesResult['balances']['items'][number]
 
-    jest.spyOn(balancesHook, 'default').mockReturnValue({
+    vi.spyOn(balancesHook, 'default').mockReturnValue({
       balances: { ...initialBalancesState, items: [usdcItem] },
       loaded: true,
       loading: false,
@@ -116,7 +116,7 @@ describe('useIsValidExecution', () => {
     const error = new Error('Some error') as EthersError
     error.reason = 'GS012' as EthersTxReplacedReason
 
-    jest.spyOn(contracts, 'getCurrentGnosisSafeContract').mockImplementation(() =>
+    vi.spyOn(contracts, 'getCurrentGnosisSafeContract').mockImplementation(() =>
       Promise.resolve({
         isValidTransaction: () => {
           throw error
@@ -146,12 +146,12 @@ describe('useIsValidExecution', () => {
       loading: false,
       error: undefined,
     }
-    const useBalancesSpy = jest.spyOn(balancesHook, 'default').mockReturnValue(balancesResult)
+    const useBalancesSpy = vi.spyOn(balancesHook, 'default').mockReturnValue(balancesResult)
 
-    const isValidTransaction = jest.fn().mockResolvedValue(true)
-    jest
-      .spyOn(contracts, 'getCurrentGnosisSafeContract')
-      .mockImplementation(() => Promise.resolve({ isValidTransaction } as unknown as SafeContractImplementationType))
+    const isValidTransaction = vi.fn().mockResolvedValue(true)
+    vi.spyOn(contracts, 'getCurrentGnosisSafeContract').mockImplementation(() =>
+      Promise.resolve({ isValidTransaction } as unknown as SafeContractImplementationType),
+    )
 
     const mockTx = createSafeTx()
 

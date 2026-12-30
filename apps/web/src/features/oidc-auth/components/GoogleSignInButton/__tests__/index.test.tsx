@@ -4,29 +4,29 @@ import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import { OidcConnection } from '../../../constants'
 import GoogleSignInButton from '../index'
 
-const mockLoginWithRedirect = jest.fn()
+const mockLoginWithRedirect = vi.fn()
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
-jest.mock('@/services/analytics/types', () => ({
-  ...jest.requireActual('@/services/analytics/types'),
+vi.mock('@/services/analytics/types', async () => ({
+  ...(await vi.importActual('@/services/analytics/types')),
   EventType: { META: 'meta' },
 }))
 
-jest.mock('../../../hooks/useOidcLogin', () => ({
+vi.mock('../../../hooks/useOidcLogin', () => ({
   useOidcLogin: () => ({ loginWithRedirect: mockLoginWithRedirect }),
 }))
 
-const mockUseHasFeature = jest.fn(() => true)
+const mockUseHasFeature = vi.fn(() => true)
 
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useHasFeature: () => mockUseHasFeature(),
 }))
 
 describe('GoogleSignInButton', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseHasFeature.mockReturnValue(true)
   })
 

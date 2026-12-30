@@ -4,17 +4,17 @@ import { trackEvent } from '@/services/analytics'
 import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
 import SeatLimitBanner from '../SeatLimitBanner'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
-const mockTrackPlanSelectionStarted = jest.fn()
-jest.mock('../../../public/services/planSelection', () => ({
+const mockTrackPlanSelectionStarted = vi.fn()
+vi.mock('../../../public/services/planSelection', () => ({
   trackPlanSelectionStarted: (p: unknown) => mockTrackPlanSelectionStarted(p),
 }))
 
-const mockUseSeatUpsell = jest.fn()
-jest.mock('../../../hooks/useSeatUpsell', () => ({ useSeatUpsell: () => mockUseSeatUpsell() }))
+const mockUseSeatUpsell = vi.fn()
+vi.mock('../../../hooks/useSeatUpsell', () => ({ useSeatUpsell: () => mockUseSeatUpsell() }))
 
 describe('SeatLimitBanner', () => {
   it('tracks the upgrade prompt when a bigger plan is offered', () => {

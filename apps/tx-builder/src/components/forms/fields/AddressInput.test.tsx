@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { useState } from 'react'
 import { screen, fireEvent, waitFor, act } from '@testing-library/react'
 import InputAdornment from '@mui/material/InputAdornment'
@@ -13,18 +14,18 @@ const CONTACT = checksumAddress(CONTACT_LOWERCASE)
 const CONTACT_2 = checksumAddress('0x9913b9180c20c6b0f21b6480c84422f6ebc4b808')
 const RESOLVED_ENS_ADDRESS = checksumAddress('0x1f9090aae28b8a3dceadf281b0f12828e676c326')
 
-const mockLoadAddressBook = jest.fn()
+const mockLoadAddressBook = vi.fn()
 let mockKnownAddresses: KnownAddress[] = []
 
-jest.mock('../../../hooks/useKnownAddresses', () => ({
+vi.mock('../../../hooks/useKnownAddresses', () => ({
   useKnownAddresses: () => ({
     knownAddresses: mockKnownAddresses,
     loadAddressBook: mockLoadAddressBook,
   }),
 }))
 
-jest.mock('../../../lib/analytics', () => ({
-  trackSafeAppEvent: jest.fn(),
+vi.mock('../../../lib/analytics', () => ({
+  trackSafeAppEvent: vi.fn(),
 }))
 
 type HarnessProps = {
@@ -56,7 +57,7 @@ const getInput = () => screen.getByRole('combobox') as HTMLInputElement
 
 describe('<AddressInput>', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockKnownAddresses = [
       { address: CONTACT, name: 'Alice' },
       { address: CONTACT_2, name: 'Treasury' },
@@ -106,7 +107,7 @@ describe('<AddressInput>', () => {
   })
 
   it('autofills the checksummed address and the resolved name on selection', async () => {
-    const onChangeAddress = jest.fn()
+    const onChangeAddress = vi.fn()
     render(<AddressInputHarness onChangeAddress={onChangeAddress} />)
 
     const input = getInput()
@@ -126,7 +127,7 @@ describe('<AddressInput>', () => {
   })
 
   it('checksums a pasted lowercase address and reports it once', async () => {
-    const onChangeAddress = jest.fn()
+    const onChangeAddress = vi.fn()
     render(<AddressInputHarness onChangeAddress={onChangeAddress} />)
 
     const input = getInput()
@@ -138,12 +139,12 @@ describe('<AddressInput>', () => {
     })
     expect(trackSafeAppEvent).toHaveBeenCalledWith('Address manually entered')
     expect(
-      (trackSafeAppEvent as jest.Mock).mock.calls.filter(([action]) => action === 'Address manually entered'),
+      (trackSafeAppEvent as Mock).mock.calls.filter(([action]) => action === 'Address manually entered'),
     ).toHaveLength(1)
   })
 
   it('strips a valid network prefix from a pasted address', () => {
-    const onChangeAddress = jest.fn()
+    const onChangeAddress = vi.fn()
     render(<AddressInputHarness onChangeAddress={onChangeAddress} />)
 
     fireEvent.change(getInput(), { target: { value: `eth:${CONTACT}` } })
@@ -188,8 +189,8 @@ describe('<AddressInput>', () => {
   })
 
   it('resolves an ENS name into an address', async () => {
-    const getAddressFromDomain = jest.fn().mockResolvedValue(RESOLVED_ENS_ADDRESS)
-    const onChangeAddress = jest.fn()
+    const getAddressFromDomain = vi.fn().mockResolvedValue(RESOLVED_ENS_ADDRESS)
+    const onChangeAddress = vi.fn()
     render(
       <AddressInputHarness
         initialAddress="vitalik.eth"
@@ -214,7 +215,7 @@ describe('<AddressInput>', () => {
         label="Recipient"
         address={CONTACT}
         networkPrefix="eth"
-        onChangeAddress={jest.fn()}
+        onChangeAddress={vi.fn()}
         InputProps={{
           endAdornment: <InputAdornment position="end">ABI found</InputAdornment>,
         }}

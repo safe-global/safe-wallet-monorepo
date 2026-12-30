@@ -14,11 +14,11 @@ export const safeScopeContextFor = (target?: SafeScopeTarget): SafeScopeContextV
         safeLoading: true,
       }
     : undefined,
-  setScope: jest.fn(),
-  clearScope: jest.fn(),
+  setScope: vi.fn(),
+  clearScope: vi.fn(),
 })
 
-export const mockSetTxFlow = () => jest.fn<void, Parameters<TxModalContextType['setTxFlow']>>()
+export const mockSetTxFlow = () => vi.fn<(...args: Parameters<TxModalContextType['setTxFlow']>) => void>()
 
 /** Renders `children` with a spied `setTxFlow` and, when `scope` is given, inside that SafeScope. */
 export const TxModalWithScope = ({
@@ -30,7 +30,7 @@ export const TxModalWithScope = ({
   scope?: SafeScopeContextValue
   children: ReactNode
 }) => (
-  <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+  <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
     <SafeScopeContext.Provider value={scope}>{children}</SafeScopeContext.Provider>
   </TxModalContext.Provider>
 )

@@ -110,7 +110,7 @@ describe('DrawerSignatures', () => {
   })
 
   it('opens and folds from the page when controlled', () => {
-    const onOpenChange = jest.fn()
+    const onOpenChange = vi.fn()
     const { rerender } = render(
       <DrawerSignatures status={required} rows={rows} open={false} onOpenChange={onOpenChange} />,
     )

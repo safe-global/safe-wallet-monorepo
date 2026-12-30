@@ -1,3 +1,4 @@
+import type { Mock, MockedFunction } from 'vitest'
 import type { ReactElement, ReactNode } from 'react'
 import { faker } from '@faker-js/faker'
 import { advanceClock, render, fakerChecksummedAddress } from '@/tests/test-utils'
@@ -27,41 +28,33 @@ import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { ADDRESS_ERROR_DEBOUNCE_MS } from '@/components/common/AddressInput'
 
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('../../../hooks/useDelegatorSelection')
-jest.mock('@/services/tx/tx-sender/sdk')
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/delegates', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/delegates'),
-  useDelegatesPostDelegateV1Mutation: jest.fn(),
-  useDelegatesPostDelegateV2Mutation: jest.fn(),
-  useDelegatesPostDelegateV3Mutation: jest.fn(),
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('../../../hooks/useDelegatorSelection')
+vi.mock('@/services/tx/tx-sender/sdk')
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/delegates', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/delegates')),
+  useDelegatesPostDelegateV1Mutation: vi.fn(),
+  useDelegatesPostDelegateV2Mutation: vi.fn(),
+  useDelegatesPostDelegateV3Mutation: vi.fn(),
 }))
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWallet', () => ({
   default: ({ children }: { children: (ok: boolean) => ReactElement }) => children(true),
 }))
 
-jest.mock('@safe-global/views/components/ui/tooltip', () => ({
+vi.mock('@safe-global/views/components/ui/tooltip', () => ({
   Tooltip: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   TooltipTrigger: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   TooltipContent: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
 }))
 
 const { useDelegatesPostDelegateV1Mutation, useDelegatesPostDelegateV2Mutation, useDelegatesPostDelegateV3Mutation } =
-  jest.requireMock<
-    Record<
-      | 'useDelegatesPostDelegateV1Mutation'
-      | 'useDelegatesPostDelegateV2Mutation'
-      | 'useDelegatesPostDelegateV3Mutation',
-      jest.Mock
-    >
-  >('@safe-global/store/gateway/AUTO_GENERATED/delegates')
+  await import('@safe-global/store/gateway/AUTO_GENERATED/delegates')
 
 const mockDelegateChain = (isQueueService: boolean) => {
   const chain = chainBuilder()
     .with({ features: isQueueService ? [FEATURES.QUEUE_SERVICE] : [] })
     .build()
-  jest.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(chain)
+  vi.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(chain)
   return chain
 }
 
@@ -73,7 +66,7 @@ const addressBookName = (address: string): string | undefined =>
 
 const mockDelegatorSelection = (): ReturnType<typeof useDelegatorSelection> => ({
   delegatorOptions: [],
-  setSelectedDelegator: jest.fn(),
+  setSelectedDelegator: vi.fn(),
   effectiveDelegator: undefined,
   parentSafeAddress: undefined,
   parentThreshold: undefined,
@@ -84,8 +77,8 @@ const mockDelegatorSelection = (): ReturnType<typeof useDelegatorSelection> => (
 
 describe('AddProposer signing logic', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false })
-    jest.clearAllMocks()
+    vi.useFakeTimers({ shouldAdvanceTime: false })
+    vi.clearAllMocks()
     // test-utils hydrates the store from localStorage, and the address book is persisted there
     localStorage.clear()
   })
@@ -115,12 +108,12 @@ describe('AddProposer signing logic', () => {
     { service: 'queue service', isQueueService: true },
     { service: 'transaction service', isQueueService: false },
   ])('the name stays on the device on a $service chain', ({ isQueueService }) => {
-    const mockUseWallet = useWallet as jest.MockedFunction<typeof useWallet>
-    const mockUseDelegatorSelection = useDelegatorSelection as jest.MockedFunction<typeof useDelegatorSelection>
-    const mockGetSigner = getAssertedChainSigner as jest.MockedFunction<typeof getAssertedChainSigner>
+    const mockUseWallet = useWallet as MockedFunction<typeof useWallet>
+    const mockUseDelegatorSelection = useDelegatorSelection as MockedFunction<typeof useDelegatorSelection>
+    const mockGetSigner = getAssertedChainSigner as MockedFunction<typeof getAssertedChainSigner>
 
-    const addDelegateV2 = jest.fn().mockReturnValue({ unwrap: () => Promise.resolve() })
-    const addDelegateV3 = jest.fn().mockReturnValue({ unwrap: () => Promise.resolve() })
+    const addDelegateV2 = vi.fn().mockReturnValue({ unwrap: () => Promise.resolve() })
+    const addDelegateV3 = vi.fn().mockReturnValue({ unwrap: () => Promise.resolve() })
     const addDelegate = isQueueService ? addDelegateV3 : addDelegateV2
     const otherAddDelegate = isQueueService ? addDelegateV2 : addDelegateV3
     const useAddDelegateMutation = isQueueService
@@ -142,16 +135,16 @@ describe('AddProposer signing logic', () => {
       mockUseDelegatorSelection.mockReturnValue(mockDelegatorSelection())
 
       mockGetSigner.mockResolvedValue({} as Awaited<ReturnType<typeof getAssertedChainSigner>>)
-      jest.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(false)
-      jest.spyOn(proposerUtils, 'signProposerDelegation').mockResolvedValue('0xsignature')
+      vi.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(false)
+      vi.spyOn(proposerUtils, 'signProposerDelegation').mockResolvedValue('0xsignature')
 
-      useDelegatesPostDelegateV2Mutation.mockReturnValue([addDelegateV2, {}])
-      useDelegatesPostDelegateV3Mutation.mockReturnValue([addDelegateV3, {}])
-      useDelegatesPostDelegateV1Mutation.mockReturnValue([jest.fn(), {}])
+      ;(useDelegatesPostDelegateV2Mutation as Mock).mockReturnValue([addDelegateV2, {}])
+      ;(useDelegatesPostDelegateV3Mutation as Mock).mockReturnValue([addDelegateV3, {}])
+      ;(useDelegatesPostDelegateV1Mutation as Mock).mockReturnValue([vi.fn(), {}])
     })
 
     it('signs the delegate typed data for the current chain', async () => {
-      const { getByLabelText, getByTestId } = render(<AddProposer onClose={jest.fn()} onSuccess={jest.fn()} />)
+      const { getByLabelText, getByTestId } = render(<AddProposer onClose={vi.fn()} onSuccess={vi.fn()} />)
 
       const address = fakerChecksummedAddress()
 
@@ -183,8 +176,8 @@ describe('AddProposer signing logic', () => {
     })
 
     it('posts an eth_sign wallet to the queue service on QUEUE_SERVICE chains and to v1 otherwise', async () => {
-      const addDelegateV1 = jest.fn().mockReturnValue({ unwrap: () => Promise.resolve() })
-      useDelegatesPostDelegateV1Mutation.mockReturnValue([addDelegateV1, {}])
+      const addDelegateV1 = vi.fn().mockReturnValue({ unwrap: () => Promise.resolve() })
+      ;(useDelegatesPostDelegateV1Mutation as Mock).mockReturnValue([addDelegateV1, {}])
       mockUseWallet.mockReturnValue({
         address: fakerChecksummedAddress(),
         chainId: '1',
@@ -192,7 +185,7 @@ describe('AddProposer signing logic', () => {
         provider: MockEip1193Provider,
       })
 
-      const { getByLabelText, getByTestId } = render(<AddProposer onClose={jest.fn()} onSuccess={jest.fn()} />)
+      const { getByLabelText, getByTestId } = render(<AddProposer onClose={vi.fn()} onSuccess={vi.fn()} />)
 
       const address = fakerChecksummedAddress()
 
@@ -223,7 +216,7 @@ describe('AddProposer signing logic', () => {
     })
 
     it('sends a placeholder label to the delegate API, never the entered name', async () => {
-      const { getByLabelText, getByTestId } = render(<AddProposer onClose={jest.fn()} onSuccess={jest.fn()} />)
+      const { getByLabelText, getByTestId } = render(<AddProposer onClose={vi.fn()} onSuccess={vi.fn()} />)
 
       const address = fakerChecksummedAddress()
 
@@ -246,7 +239,7 @@ describe('AddProposer signing logic', () => {
     })
 
     it('saves the sanitized name to the local address book instead', async () => {
-      const { getByLabelText, getByTestId } = render(<AddProposer onClose={jest.fn()} onSuccess={jest.fn()} />)
+      const { getByLabelText, getByTestId } = render(<AddProposer onClose={vi.fn()} onSuccess={vi.fn()} />)
 
       const address = fakerChecksummedAddress()
 
@@ -266,14 +259,12 @@ describe('AddProposer signing logic', () => {
     })
 
     it('does not save the name locally when the delegate request fails', async () => {
-      const failingAddDelegate = jest
+      const failingAddDelegate = vi
         .fn()
         .mockReturnValue({ unwrap: () => Promise.reject(new Error('Request failed with status 500')) })
-      useAddDelegateMutation.mockReturnValue([failingAddDelegate, {}])
+      ;(useAddDelegateMutation as Mock).mockReturnValue([failingAddDelegate, {}])
 
-      const { getByLabelText, getByTestId, findByText } = render(
-        <AddProposer onClose={jest.fn()} onSuccess={jest.fn()} />,
-      )
+      const { getByLabelText, getByTestId, findByText } = render(<AddProposer onClose={vi.fn()} onSuccess={vi.fn()} />)
 
       const address = fakerChecksummedAddress()
 
@@ -294,14 +285,14 @@ describe('AddProposer signing logic', () => {
   })
 
   describe('without a loaded chain config', () => {
-    const mockUseWallet = useWallet as jest.MockedFunction<typeof useWallet>
-    const mockUseDelegatorSelection = useDelegatorSelection as jest.MockedFunction<typeof useDelegatorSelection>
+    const mockUseWallet = useWallet as MockedFunction<typeof useWallet>
+    const mockUseDelegatorSelection = useDelegatorSelection as MockedFunction<typeof useDelegatorSelection>
 
-    const addDelegateV2 = jest.fn().mockReturnValue({ unwrap: () => Promise.resolve() })
-    const addDelegateV3 = jest.fn().mockReturnValue({ unwrap: () => Promise.resolve() })
+    const addDelegateV2 = vi.fn().mockReturnValue({ unwrap: () => Promise.resolve() })
+    const addDelegateV3 = vi.fn().mockReturnValue({ unwrap: () => Promise.resolve() })
 
     beforeEach(() => {
-      jest.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(undefined)
+      vi.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(undefined)
 
       mockUseWallet.mockReturnValue({
         address: fakerChecksummedAddress(),
@@ -312,17 +303,17 @@ describe('AddProposer signing logic', () => {
 
       mockUseDelegatorSelection.mockReturnValue(mockDelegatorSelection())
 
-      jest.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(false)
-      jest.spyOn(proposerUtils, 'signProposerDelegation').mockResolvedValue('0xsignature')
+      vi.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(false)
+      vi.spyOn(proposerUtils, 'signProposerDelegation').mockResolvedValue('0xsignature')
 
-      useDelegatesPostDelegateV2Mutation.mockReturnValue([addDelegateV2, {}])
-      useDelegatesPostDelegateV3Mutation.mockReturnValue([addDelegateV3, {}])
-      useDelegatesPostDelegateV1Mutation.mockReturnValue([jest.fn(), {}])
+      ;(useDelegatesPostDelegateV2Mutation as Mock).mockReturnValue([addDelegateV2, {}])
+      ;(useDelegatesPostDelegateV3Mutation as Mock).mockReturnValue([addDelegateV3, {}])
+      ;(useDelegatesPostDelegateV1Mutation as Mock).mockReturnValue([vi.fn(), {}])
     })
 
     it('neither signs nor submits the proposer', async () => {
-      const onSuccess = jest.fn()
-      const { getByLabelText, getByTestId } = render(<AddProposer onClose={jest.fn()} onSuccess={onSuccess} />)
+      const onSuccess = vi.fn()
+      const { getByLabelText, getByTestId } = render(<AddProposer onClose={vi.fn()} onSuccess={onSuccess} />)
 
       act(() => {
         fireEvent.change(getByLabelText(/Address/i), { target: { value: fakerChecksummedAddress() } })
@@ -344,10 +335,10 @@ describe('AddProposer signing logic', () => {
   })
 
   describe('smart contract address validation', () => {
-    const mockUseWallet = useWallet as jest.MockedFunction<typeof useWallet>
-    const mockUseDelegatorSelection = useDelegatorSelection as jest.MockedFunction<typeof useDelegatorSelection>
+    const mockUseWallet = useWallet as MockedFunction<typeof useWallet>
+    const mockUseDelegatorSelection = useDelegatorSelection as MockedFunction<typeof useDelegatorSelection>
 
-    const addDelegateV3 = jest.fn().mockReturnValue({ unwrap: () => Promise.resolve() })
+    const addDelegateV3 = vi.fn().mockReturnValue({ unwrap: () => Promise.resolve() })
 
     beforeEach(() => {
       mockDelegateChain(true)
@@ -361,8 +352,8 @@ describe('AddProposer signing logic', () => {
 
       mockUseDelegatorSelection.mockReturnValue(mockDelegatorSelection())
 
-      useDelegatesPostDelegateV3Mutation.mockReturnValue([addDelegateV3, {}])
-      useDelegatesPostDelegateV1Mutation.mockReturnValue([jest.fn(), {}])
+      ;(useDelegatesPostDelegateV3Mutation as Mock).mockReturnValue([addDelegateV3, {}])
+      ;(useDelegatesPostDelegateV1Mutation as Mock).mockReturnValue([vi.fn(), {}])
     })
 
     it.each([
@@ -371,11 +362,9 @@ describe('AddProposer signing logic', () => {
     ])('shows an error and keeps submit disabled for %s', async (_label, reservedAddress) => {
       // Both contain no hex letters, so they pass checksum validation and used
       // to reach the backend as "Error adding proposer" (WA-3005 Bucket A)
-      jest.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(false)
+      vi.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(false)
 
-      const { getByLabelText, getByTestId, getByText } = render(
-        <AddProposer onClose={jest.fn()} onSuccess={jest.fn()} />,
-      )
+      const { getByLabelText, getByTestId, getByText } = render(<AddProposer onClose={vi.fn()} onSuccess={vi.fn()} />)
 
       await act(async () => {
         fireEvent.change(getByLabelText(/Address/i), { target: { value: reservedAddress } })
@@ -389,13 +378,12 @@ describe('AddProposer signing logic', () => {
     })
 
     it('rejects the Safe itself as its own proposer', async () => {
-      jest.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(false)
+      vi.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(false)
       const safe = extendedSafeInfoBuilder().build()
 
-      const { getByLabelText, getByTestId, getByText } = render(
-        <AddProposer onClose={jest.fn()} onSuccess={jest.fn()} />,
-        { initialReduxState: { safeInfo: { data: safe, loaded: true, loading: false } } },
-      )
+      const { getByLabelText, getByTestId, getByText } = render(<AddProposer onClose={vi.fn()} onSuccess={vi.fn()} />, {
+        initialReduxState: { safeInfo: { data: safe, loaded: true, loading: false } },
+      })
 
       await act(async () => {
         fireEvent.change(getByLabelText(/Address/i), { target: { value: safe.address.value } })
@@ -409,11 +397,9 @@ describe('AddProposer signing logic', () => {
     })
 
     it('shows an error and keeps submit disabled when the address is a smart contract', async () => {
-      jest.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(true)
+      vi.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(true)
 
-      const { getByLabelText, getByTestId, getByText } = render(
-        <AddProposer onClose={jest.fn()} onSuccess={jest.fn()} />,
-      )
+      const { getByLabelText, getByTestId, getByText } = render(<AddProposer onClose={vi.fn()} onSuccess={vi.fn()} />)
 
       await act(async () => {
         fireEvent.change(getByLabelText(/Address/i), { target: { value: fakerChecksummedAddress() } })
@@ -427,11 +413,9 @@ describe('AddProposer signing logic', () => {
     })
 
     it('allows an EOA address', async () => {
-      jest.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(false)
+      vi.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(false)
 
-      const { getByLabelText, getByTestId, queryByText } = render(
-        <AddProposer onClose={jest.fn()} onSuccess={jest.fn()} />,
-      )
+      const { getByLabelText, getByTestId, queryByText } = render(<AddProposer onClose={vi.fn()} onSuccess={vi.fn()} />)
 
       await act(async () => {
         fireEvent.change(getByLabelText(/Address/i), { target: { value: fakerChecksummedAddress() } })
@@ -444,11 +428,9 @@ describe('AddProposer signing logic', () => {
     })
 
     it('explains on the disabled button why a smart contract cannot be a proposer', async () => {
-      jest.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(true)
+      vi.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(true)
 
-      const { getByLabelText, getByText, findByText } = render(
-        <AddProposer onClose={jest.fn()} onSuccess={jest.fn()} />,
-      )
+      const { getByLabelText, getByText, findByText } = render(<AddProposer onClose={vi.fn()} onSuccess={vi.fn()} />)
 
       await act(async () => {
         fireEvent.change(getByLabelText(/Address/i), { target: { value: fakerChecksummedAddress() } })
@@ -461,11 +443,9 @@ describe('AddProposer signing logic', () => {
     })
 
     it('does not show the smart contract info for a valid EOA address', async () => {
-      jest.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(false)
+      vi.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(false)
 
-      const { getByLabelText, getByTestId, queryByText } = render(
-        <AddProposer onClose={jest.fn()} onSuccess={jest.fn()} />,
-      )
+      const { getByLabelText, getByTestId, queryByText } = render(<AddProposer onClose={vi.fn()} onSuccess={vi.fn()} />)
 
       await act(async () => {
         fireEvent.change(getByLabelText(/Address/i), { target: { value: fakerChecksummedAddress() } })
@@ -479,14 +459,14 @@ describe('AddProposer signing logic', () => {
   })
 
   describe('error copy', () => {
-    const mockUseWallet = useWallet as jest.MockedFunction<typeof useWallet>
-    const mockUseDelegatorSelection = useDelegatorSelection as jest.MockedFunction<typeof useDelegatorSelection>
-    const mockGetSigner = getAssertedChainSigner as jest.MockedFunction<typeof getAssertedChainSigner>
+    const mockUseWallet = useWallet as MockedFunction<typeof useWallet>
+    const mockUseDelegatorSelection = useDelegatorSelection as MockedFunction<typeof useDelegatorSelection>
+    const mockGetSigner = getAssertedChainSigner as MockedFunction<typeof getAssertedChainSigner>
 
-    const submitProposer = async (addDelegateV3: jest.Mock) => {
-      useDelegatesPostDelegateV3Mutation.mockReturnValue([addDelegateV3, {}])
+    const submitProposer = async (addDelegateV3: Mock) => {
+      ;(useDelegatesPostDelegateV3Mutation as Mock).mockReturnValue([addDelegateV3, {}])
 
-      const utils = render(<AddProposer onClose={jest.fn()} onSuccess={jest.fn()} />)
+      const utils = render(<AddProposer onClose={vi.fn()} onSuccess={vi.fn()} />)
 
       act(() => {
         fireEvent.change(utils.getByLabelText(/Address/i), { target: { value: fakerChecksummedAddress() } })
@@ -515,15 +495,15 @@ describe('AddProposer signing logic', () => {
       mockUseDelegatorSelection.mockReturnValue(mockDelegatorSelection())
 
       mockGetSigner.mockResolvedValue({} as Awaited<ReturnType<typeof getAssertedChainSigner>>)
-      jest.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(false)
-      jest.spyOn(proposerUtils, 'signProposerDelegation').mockResolvedValue('0xsignature')
+      vi.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(false)
+      vi.spyOn(proposerUtils, 'signProposerDelegation').mockResolvedValue('0xsignature')
 
-      useDelegatesPostDelegateV1Mutation.mockReturnValue([jest.fn(), {}])
+      ;(useDelegatesPostDelegateV1Mutation as Mock).mockReturnValue([vi.fn(), {}])
     })
 
     it('names the owner who already signed instead of the generic error', async () => {
       const owner = '0x4c3c38a459F0bAABB763290111B66ed01b5fEfA2'
-      const addDelegateV3 = jest.fn().mockReturnValue({
+      const addDelegateV3 = vi.fn().mockReturnValue({
         unwrap: () => Promise.reject({ status: 400, data: { message: `Signature for owner ${owner} already exists` } }),
       })
 
@@ -538,11 +518,11 @@ describe('AddProposer signing logic', () => {
     })
 
     it('shows the rejected-signature copy when the wallet rejects', async () => {
-      jest
-        .spyOn(proposerUtils, 'signProposerDelegation')
-        .mockRejectedValue(Object.assign(new Error('denied'), { code: 'ACTION_REJECTED' }))
+      vi.spyOn(proposerUtils, 'signProposerDelegation').mockRejectedValue(
+        Object.assign(new Error('denied'), { code: 'ACTION_REJECTED' }),
+      )
 
-      const { findByText } = await submitProposer(jest.fn())
+      const { findByText } = await submitProposer(vi.fn())
 
       expect(await findByText('The signature request was rejected. Try again to continue.')).toBeInTheDocument()
     })
@@ -550,18 +530,18 @@ describe('AddProposer signing logic', () => {
 
   describe('signing for a smart contract or nested Safe delegator', () => {
     const SIGNATURE = `0x${'a'.repeat(64)}${'b'.repeat(64)}1b`
-    const mockUseWallet = useWallet as jest.MockedFunction<typeof useWallet>
-    const mockUseDelegatorSelection = useDelegatorSelection as jest.MockedFunction<typeof useDelegatorSelection>
+    const mockUseWallet = useWallet as MockedFunction<typeof useWallet>
+    const mockUseDelegatorSelection = useDelegatorSelection as MockedFunction<typeof useDelegatorSelection>
     const safe = extendedSafeInfoBuilder().build()
     const walletAddress = fakerChecksummedAddress()
     const parentSafeAddress = fakerChecksummedAddress()
-    const addDelegateV3 = jest.fn().mockReturnValue({ unwrap: () => Promise.resolve() })
+    const addDelegateV3 = vi.fn().mockReturnValue({ unwrap: () => Promise.resolve() })
 
     const mockSigner = () => {
-      const signer = new JsonRpcSigner(new BrowserProvider({ request: jest.fn() }), walletAddress)
-      jest.spyOn(signer.provider, 'send').mockResolvedValue(SIGNATURE)
-      jest.spyOn(signer, 'signTypedData').mockResolvedValue(SIGNATURE)
-      jest.mocked(getAssertedChainSigner).mockResolvedValue(signer)
+      const signer = new JsonRpcSigner(new BrowserProvider({ request: vi.fn() }), walletAddress)
+      vi.spyOn(signer.provider, 'send').mockResolvedValue(SIGNATURE)
+      vi.spyOn(signer, 'signTypedData').mockResolvedValue(SIGNATURE)
+      vi.mocked(getAssertedChainSigner).mockResolvedValue(signer)
       return signer
     }
 
@@ -580,7 +560,7 @@ describe('AddProposer signing logic', () => {
     })
 
     const renderAndSubmit = async (proposerAddress: string) => {
-      const utils = render(<AddProposer onClose={jest.fn()} onSuccess={jest.fn()} />, {
+      const utils = render(<AddProposer onClose={vi.fn()} onSuccess={vi.fn()} />, {
         initialReduxState: { safeInfo: { loading: false, loaded: true, data: safe } },
       })
 
@@ -599,7 +579,7 @@ describe('AddProposer signing logic', () => {
     }
 
     beforeEach(() => {
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
       mockDelegateChain(true)
       mockUseWallet.mockReturnValue({
         address: walletAddress,
@@ -608,16 +588,16 @@ describe('AddProposer signing logic', () => {
         provider: MockEip1193Provider,
       })
       mockUseDelegatorSelection.mockReturnValue(mockDelegatorSelection())
-      jest.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(false)
-      useDelegatesPostDelegateV3Mutation.mockReturnValue([addDelegateV3, {}])
-      useDelegatesPostDelegateV2Mutation.mockReturnValue([jest.fn(), {}])
-      useDelegatesPostDelegateV1Mutation.mockReturnValue([jest.fn(), {}])
+      vi.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(false)
+      ;(useDelegatesPostDelegateV3Mutation as Mock).mockReturnValue([addDelegateV3, {}])
+      ;(useDelegatesPostDelegateV2Mutation as Mock).mockReturnValue([vi.fn(), {}])
+      ;(useDelegatesPostDelegateV1Mutation as Mock).mockReturnValue([vi.fn(), {}])
     })
 
     it('wraps the signature of a contract wallet in a contract signature for the wallet', async () => {
-      jest
-        .spyOn(walletUtils, 'isSmartContractWallet')
-        .mockImplementation(async (_chainId, address) => sameAddress(address, walletAddress))
+      vi.spyOn(walletUtils, 'isSmartContractWallet').mockImplementation(async (_chainId, address) =>
+        sameAddress(address, walletAddress),
+      )
       const signer = mockSigner()
       const proposerAddress = fakerChecksummedAddress()
 
@@ -691,7 +671,7 @@ describe('AddProposer signing logic', () => {
     it('tells the user how many parent Safe signatures adding the proposer needs', async () => {
       mockUseDelegatorSelection.mockReturnValue(nestedSelection(2))
 
-      const { findByText } = render(<AddProposer onClose={jest.fn()} onSuccess={jest.fn()} />)
+      const { findByText } = render(<AddProposer onClose={vi.fn()} onSuccess={vi.fn()} />)
 
       expect(await findByText('This requires 2 of 3 parent Safe owner signatures to complete.')).toBeInTheDocument()
     })

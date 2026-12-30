@@ -1,9 +1,10 @@
+import type { MockedFunction } from 'vitest'
 import { isClipboardSupported, isClipboardGranted, getClipboard } from '../clipboard'
 import * as exceptions from '@/services/exceptions'
 
 // Mock the logError function
-jest.mock('@/services/exceptions', () => ({
-  logError: jest.fn(),
+vi.mock('@/services/exceptions', () => ({
+  logError: vi.fn(),
   Errors: {
     _707: '_707',
     _708: '_708',
@@ -11,13 +12,13 @@ jest.mock('@/services/exceptions', () => ({
 }))
 
 describe('clipboard utils', () => {
-  const mockLogError = exceptions.logError as jest.MockedFunction<typeof exceptions.logError>
+  const mockLogError = exceptions.logError as MockedFunction<typeof exceptions.logError>
   let originalUserAgent: PropertyDescriptor | undefined
   let originalPermissions: PropertyDescriptor | undefined
   let originalClipboard: PropertyDescriptor | undefined
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     // Save original property descriptors
     originalUserAgent = Object.getOwnPropertyDescriptor(global.navigator, 'userAgent')
     originalPermissions = Object.getOwnPropertyDescriptor(global.navigator, 'permissions')
@@ -113,7 +114,7 @@ describe('clipboard utils', () => {
         configurable: true,
       })
 
-      const mockQuery = jest.fn().mockResolvedValue({ state: 'granted' })
+      const mockQuery = vi.fn().mockResolvedValue({ state: 'granted' })
       Object.defineProperty(global.navigator, 'permissions', {
         value: { query: mockQuery },
         writable: true,
@@ -134,7 +135,7 @@ describe('clipboard utils', () => {
         configurable: true,
       })
 
-      const mockQuery = jest.fn().mockResolvedValue({ state: 'denied' })
+      const mockQuery = vi.fn().mockResolvedValue({ state: 'denied' })
       Object.defineProperty(global.navigator, 'permissions', {
         value: { query: mockQuery },
         writable: true,
@@ -154,7 +155,7 @@ describe('clipboard utils', () => {
         configurable: true,
       })
 
-      const mockQuery = jest.fn().mockResolvedValue({ state: 'prompt' })
+      const mockQuery = vi.fn().mockResolvedValue({ state: 'prompt' })
       Object.defineProperty(global.navigator, 'permissions', {
         value: { query: mockQuery },
         writable: true,
@@ -174,7 +175,7 @@ describe('clipboard utils', () => {
       })
 
       const error = new Error('Permission query failed')
-      const mockQuery = jest.fn().mockRejectedValue(error)
+      const mockQuery = vi.fn().mockRejectedValue(error)
       Object.defineProperty(global.navigator, 'permissions', {
         value: { query: mockQuery },
         writable: true,
@@ -229,7 +230,7 @@ describe('clipboard utils', () => {
       })
 
       const clipboardText = '0x1234567890123456789012345678901234567890'
-      const mockReadText = jest.fn().mockResolvedValue(clipboardText)
+      const mockReadText = vi.fn().mockResolvedValue(clipboardText)
       Object.defineProperty(global.navigator, 'clipboard', {
         value: { readText: mockReadText },
         writable: true,
@@ -250,7 +251,7 @@ describe('clipboard utils', () => {
         configurable: true,
       })
 
-      const mockReadText = jest.fn().mockResolvedValue('')
+      const mockReadText = vi.fn().mockResolvedValue('')
       Object.defineProperty(global.navigator, 'clipboard', {
         value: { readText: mockReadText },
         writable: true,
@@ -271,7 +272,7 @@ describe('clipboard utils', () => {
       })
 
       const clipboardText = 'Line 1\nLine 2\nLine 3'
-      const mockReadText = jest.fn().mockResolvedValue(clipboardText)
+      const mockReadText = vi.fn().mockResolvedValue(clipboardText)
       Object.defineProperty(global.navigator, 'clipboard', {
         value: { readText: mockReadText },
         writable: true,
@@ -291,7 +292,7 @@ describe('clipboard utils', () => {
       })
 
       const error = new Error('Clipboard read failed')
-      const mockReadText = jest.fn().mockRejectedValue(error)
+      const mockReadText = vi.fn().mockRejectedValue(error)
       Object.defineProperty(global.navigator, 'clipboard', {
         value: { readText: mockReadText },
         writable: true,
@@ -331,7 +332,7 @@ describe('clipboard utils', () => {
       })
 
       const clipboardText = '✓ Test ✗ Special © Characters ™'
-      const mockReadText = jest.fn().mockResolvedValue(clipboardText)
+      const mockReadText = vi.fn().mockResolvedValue(clipboardText)
       Object.defineProperty(global.navigator, 'clipboard', {
         value: { readText: mockReadText },
         writable: true,
@@ -353,9 +354,9 @@ describe('clipboard utils', () => {
         configurable: true,
       })
 
-      const mockQuery = jest.fn().mockResolvedValue({ state: 'granted' })
+      const mockQuery = vi.fn().mockResolvedValue({ state: 'granted' })
       const clipboardText = 'test clipboard content'
-      const mockReadText = jest.fn().mockResolvedValue(clipboardText)
+      const mockReadText = vi.fn().mockResolvedValue(clipboardText)
 
       Object.defineProperty(global.navigator, 'permissions', {
         value: { query: mockQuery },

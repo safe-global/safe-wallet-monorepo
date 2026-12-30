@@ -15,9 +15,9 @@ import { fakerChecksummedAddress } from '@/tests/test-utils'
 import { transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
 import { workspaceNoteBuilder } from '@/tests/builders/workspaceNote'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
 const SPACE_ID = faker.string.uuid()
@@ -54,7 +54,7 @@ const proposeAnsweringWith = async (workspaceNote: WorkspaceNoteDto | null) => {
 
 describe('Workspace note added tracking', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('tracks a note the gateway saved with the proposal, with the chain and the Pro flag only', async () => {

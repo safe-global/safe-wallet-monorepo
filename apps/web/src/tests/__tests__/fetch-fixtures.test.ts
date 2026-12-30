@@ -1,5 +1,5 @@
 /**
- * @jest-environment node
+ * @vitest-environment node
  */
 import * as fs from 'fs'
 import * as path from 'path'
@@ -20,7 +20,7 @@ const response = (status: number) => ({ status, ok: status < 400, statusText: `s
 
 describe('fetch-fixtures', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   describe('isRemoteImage', () => {
@@ -57,7 +57,7 @@ describe('fetch-fixtures', () => {
 
   describe('localizeImages', () => {
     it('points remote images at their committed copies without a download', async () => {
-      const fetchSpy = jest.spyOn(global, 'fetch')
+      const fetchSpy = vi.spyOn(global, 'fetch')
       const fixture = {
         items: [{ tokenInfo: { logoUri: WETH_LOGO, name: 'WETH' } }],
         next: 'https://example.org/page2',
@@ -78,7 +78,7 @@ describe('fetch-fixtures', () => {
     })
 
     it('inlines a protocol logo as a data URI', async () => {
-      const fetchSpy = jest.spyOn(global, 'fetch')
+      const fetchSpy = vi.spyOn(global, 'fetch')
 
       const result = (await localizeImages({ appInfo: { logoUrl: AAVE_ICON } })) as { appInfo: { logoUrl: string } }
 
@@ -87,7 +87,7 @@ describe('fetch-fixtures', () => {
     })
 
     it('uses the placeholder for an image the host does not have, and saves no file', async () => {
-      jest.spyOn(global, 'fetch').mockResolvedValue(response(404))
+      vi.spyOn(global, 'fetch').mockResolvedValue(response(404))
       const missing = 'https://example.org/missing/404-logo.png'
 
       await expect(localizeImages({ logoUri: missing })).resolves.toEqual({
@@ -97,7 +97,7 @@ describe('fetch-fixtures', () => {
     })
 
     it('fails on a server error instead of hiding the logo', async () => {
-      jest.spyOn(global, 'fetch').mockResolvedValue(response(503))
+      vi.spyOn(global, 'fetch').mockResolvedValue(response(503))
 
       await expect(localizeImages({ logoUri: 'https://example.org/broken/logo.png' })).rejects.toThrow(
         'HTTP 503 status 503 from https://example.org/broken/logo.png',

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import type { ComponentProps, ReactElement, ReactNode } from 'react'
 import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
@@ -22,15 +23,15 @@ import { txDispatch, TxEvent } from '@/services/tx/txEvents'
 import type AppCommunicator from '@/services/safe-apps/AppCommunicator'
 import { useCustomAppCommunicator } from '../useCustomAppCommunicator'
 
-jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: () => '1' }))
-jest.mock('@/hooks/useBalances')
-jest.mock('@/services/analytics')
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
-  logError: jest.fn(),
+vi.mock('@/hooks/useChainId', () => ({ default: () => '1' }))
+vi.mock('@/hooks/useBalances')
+vi.mock('@/services/analytics')
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
 }))
 
-const mockUseBalances = jest.requireMock('@/hooks/useBalances').default as jest.Mock
+const mockUseBalances = (await import('@/hooks/useBalances')).default as Mock
 
 const APP = transactionBuilderSafeApp
 const APP_ORIGIN = new URL(APP.url).origin
@@ -64,11 +65,11 @@ const setup = ({
   const loadedBalances = balancesBuilder().build()
   mockUseBalances.mockReturnValue({ balances: loadedBalances, loaded: true, loading: false })
 
-  const postMessage = jest.fn()
+  const postMessage = vi.fn()
   const iframeRef = { current: { contentWindow: { postMessage } } as unknown as HTMLIFrameElement }
-  const setTxFlow = jest.fn<void, Parameters<TxModalContextType['setTxFlow']>>()
+  const setTxFlow = vi.fn<(...args: Parameters<TxModalContextType['setTxFlow']>) => void>()
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
       {children}
     </TxModalContext.Provider>
   )
@@ -101,7 +102,7 @@ const setup = ({
   return { safe, loadedBalances, setTxFlow, request, lastReply }
 }
 
-const openedFlow = <Props,>(setTxFlow: jest.Mock): ReactElement<Props> => setTxFlow.mock.lastCall?.[0]
+const openedFlow = <Props,>(setTxFlow: Mock): ReactElement<Props> => setTxFlow.mock.lastCall?.[0]
 
 const recordBalancesRequests = (response: () => Response) => {
   const urls: URL[] = []

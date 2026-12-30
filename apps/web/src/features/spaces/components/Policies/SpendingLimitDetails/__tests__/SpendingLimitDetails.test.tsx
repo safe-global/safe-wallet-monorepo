@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import type { Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { getSafeDisplayInfo } from '@safe-global/views/components/common/AccountRow/utils'
@@ -25,30 +26,28 @@ import { getPendingTxId } from '../../utils/mapPendingPolicies'
 import { usePendingPolicyTransaction, type PendingPolicyTransaction } from '../hooks/usePendingPolicyTransaction'
 import SpendingLimitDetails from '..'
 
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('../../../../public/hooks/useSpaceSafes')
-jest.mock('../hooks/usePendingPolicyTransaction')
-jest.mock('@/components/common/ConnectWallet/useConnectWallet')
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ configs: [], loading: false })),
-  useChain: jest.fn(),
-  useCurrentChain: jest.fn(),
-  useHasFeature: jest.fn(() => false),
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('../../../../public/hooks/useSpaceSafes')
+vi.mock('../hooks/usePendingPolicyTransaction')
+vi.mock('@/components/common/ConnectWallet/useConnectWallet')
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(() => ({ configs: [], loading: false })),
+  useChain: vi.fn(),
+  useCurrentChain: vi.fn(),
+  useHasFeature: vi.fn(() => false),
 }))
-// Stubbed wholesale rather than with `requireActual`: this module sits in the spaces barrel import
+// Stubbed wholesale rather than with `importActual`: this module sits in the spaces barrel import
 // cycle, and pulling the real one in from a mock factory dies on its own TDZ.
-jest.mock('@/hooks/useAllAddressBooks', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useAllAddressBooks', () => ({
   ContactSource: { space: 'space', local: 'local' },
-  useMergedAddressBooks: jest.fn(),
+  useMergedAddressBooks: vi.fn(),
 }))
 
-const mockUseSpaceSafes = useSpaceSafes as jest.MockedFunction<typeof useSpaceSafes>
-const mockUsePendingPolicyTransaction = jest.mocked(usePendingPolicyTransaction)
-const mockUseConnectWallet = jest.mocked(useConnectWallet)
-const mockUseChain = jest.mocked(useChain)
-const mockUseMergedAddressBooks = useMergedAddressBooks as jest.MockedFunction<typeof useMergedAddressBooks>
+const mockUseSpaceSafes = useSpaceSafes as MockedFunction<typeof useSpaceSafes>
+const mockUsePendingPolicyTransaction = vi.mocked(usePendingPolicyTransaction)
+const mockUseConnectWallet = vi.mocked(useConnectWallet)
+const mockUseChain = vi.mocked(useChain)
+const mockUseMergedAddressBooks = useMergedAddressBooks as MockedFunction<typeof useMergedAddressBooks>
 
 const contact = (address: string, name: string, source: ContactSource): ExtendedContact => ({
   address,
@@ -98,12 +97,12 @@ const mockSpaceSafes = (isReadOnly: boolean, { chainId, address } = policy.safe)
     isLoading: false,
     isError: false,
     error: undefined,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
     isUninitialized: false,
   })
 }
 
-const setup = () => render(<SpendingLimitDetails policy={policy} onClose={jest.fn()} />)
+const setup = () => render(<SpendingLimitDetails policy={policy} onClose={vi.fn()} />)
 
 describe('SpendingLimitDetails', () => {
   beforeEach(() => {
@@ -146,7 +145,7 @@ describe('SpendingLimitDetails', () => {
     const [named, , unnamed] = multiSpender.data.spenders
     mockAddressBooks({ space: { [named.spender]: 'Payroll bot' } })
 
-    render(<SpendingLimitDetails policy={multiSpender} onClose={jest.fn()} />)
+    render(<SpendingLimitDetails policy={multiSpender} onClose={vi.fn()} />)
 
     expect(screen.getByText('Payroll bot')).toBeInTheDocument()
     expect(screen.getByText(getSafeDisplayInfo('', unnamed.spender).shortAddress)).toBeInTheDocument()
@@ -159,7 +158,7 @@ describe('SpendingLimitDetails', () => {
     const [named] = multiSpender.data.spenders
     mockAddressBooks({ local: { [named.spender]: 'My own label' } })
 
-    render(<SpendingLimitDetails policy={multiSpender} onClose={jest.fn()} />)
+    render(<SpendingLimitDetails policy={multiSpender} onClose={vi.fn()} />)
 
     expect(screen.queryByText('My own label')).not.toBeInTheDocument()
     expect(screen.getByText(getSafeDisplayInfo('', named.spender).shortAddress)).toBeInTheDocument()
@@ -188,9 +187,9 @@ describe('SpendingLimitDetails', () => {
   it('hands the Edit button to the caller', async () => {
     mockWallet()
     mockSpaceSafes(false)
-    const onEdit = jest.fn()
+    const onEdit = vi.fn()
 
-    const { user } = renderWithUserEvent(<SpendingLimitDetails policy={policy} onClose={jest.fn()} onEdit={onEdit} />)
+    const { user } = renderWithUserEvent(<SpendingLimitDetails policy={policy} onClose={vi.fn()} onEdit={onEdit} />)
     await user.click(screen.getByRole('button', { name: 'Edit' }))
 
     expect(onEdit).toHaveBeenCalledTimes(1)
@@ -201,16 +200,16 @@ describe('a pending spending limit', () => {
   const pending = mockPendingPolicy()
   const txSummary = { id: getPendingTxId(pending) } as Transaction
   const chain = chainBuilder().with({ chainId: pending.safe.chainId }).build()
-  const connectWallet = jest.fn()
+  const connectWallet = vi.fn()
 
   const mockPendingTx = (tx: Partial<PendingPolicyTransaction>) =>
     mockUsePendingPolicyTransaction.mockReturnValue({ confirmedBy: [], ...tx })
 
   const renderPending = (policy: PendingSpendingLimitPolicy = pending, isUnlisted?: boolean) =>
-    renderWithUserEvent(<SpendingLimitDetails policy={policy} isUnlisted={isUnlisted} onClose={jest.fn()} />)
+    renderWithUserEvent(<SpendingLimitDetails policy={policy} isUnlisted={isUnlisted} onClose={vi.fn()} />)
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockAddressBooks({})
     mockUseChain.mockReturnValue(chain)
     mockUseConnectWallet.mockReturnValue(connectWallet)
@@ -219,7 +218,7 @@ describe('a pending spending limit', () => {
   const SPACE_ID = '9f3c1a2b-4d5e-4f60-8a7b-1c2d3e4f5a6b'
 
   const renderInSpace = (policy: PendingSpendingLimitPolicy = pending) =>
-    render(<SpendingLimitDetails policy={policy} onClose={jest.fn()} />, {
+    render(<SpendingLimitDetails policy={policy} onClose={vi.fn()} />, {
       routerProps: { query: { spaceId: SPACE_ID } },
     })
 
@@ -319,7 +318,7 @@ describe('a pending spending limit', () => {
   it('offers to try again when the transaction could not be loaded', async () => {
     mockWallet()
     mockSpaceSafes(false, pending.safe)
-    const onRetry = jest.fn()
+    const onRetry = vi.fn()
     mockPendingTx({ onRetry })
 
     const { user } = renderPending()
@@ -335,8 +334,8 @@ describe('a pending spending limit', () => {
     mockPendingTx({ txSummary })
 
     render(
-      <TxModalContext.Provider value={{ txFlow: <div />, setTxFlow: jest.fn(), setFullWidth: jest.fn() }}>
-        <SpendingLimitDetails policy={pending} onClose={jest.fn()} />
+      <TxModalContext.Provider value={{ txFlow: <div />, setTxFlow: vi.fn(), setFullWidth: vi.fn() }}>
+        <SpendingLimitDetails policy={pending} onClose={vi.fn()} />
       </TxModalContext.Provider>,
     )
 
@@ -364,7 +363,7 @@ describe('a pending spending limit', () => {
     expect(connectWallet).toHaveBeenCalledTimes(1)
 
     mockWallet()
-    rerender(<SpendingLimitDetails policy={pending} onClose={jest.fn()} />)
+    rerender(<SpendingLimitDetails policy={pending} onClose={vi.fn()} />)
 
     expect(screen.getByRole('link', { name: 'Review transaction' })).toBeInTheDocument()
   })

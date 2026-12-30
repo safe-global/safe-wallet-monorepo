@@ -31,8 +31,8 @@ describe('SafeBandTitle', () => {
   })
 
   it('gives each network a button with its own tooltip, greyed while collapsed', async () => {
-    const onClick = jest.fn()
-    const onRowClick = jest.fn()
+    const onClick = vi.fn()
+    const onRowClick = vi.fn()
     const { user } = renderWithUserEvent(
       <div onClick={onRowClick}>
         <SafeBandTitle
@@ -41,7 +41,7 @@ describe('SafeBandTitle', () => {
           card={card}
           chains={[
             { chain: ETHEREUM, collapsed: false, label: 'Show Ethereum', onClick },
-            { chain: BASE, collapsed: true, label: 'Show Base', onClick: jest.fn() },
+            { chain: BASE, collapsed: true, label: 'Show Base', onClick: vi.fn() },
           ]}
         />
       </div>,

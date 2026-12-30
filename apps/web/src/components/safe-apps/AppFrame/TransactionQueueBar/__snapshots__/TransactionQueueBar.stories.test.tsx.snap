@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./TransactionQueueBar.stories Collapsed 1`] = `
+exports[`./TransactionQueueBar.stories > Collapsed 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 0px;"
 >
@@ -730,7 +730,7 @@ exports[`./TransactionQueueBar.stories Collapsed 1`] = `
 </div>
 `;
 
-exports[`./TransactionQueueBar.stories Expanded 1`] = `
+exports[`./TransactionQueueBar.stories > Expanded 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 0px;"
 >
@@ -1465,7 +1465,7 @@ exports[`./TransactionQueueBar.stories Expanded 1`] = `
 </div>
 `;
 
-exports[`./TransactionQueueBar.stories LongQueue 1`] = `
+exports[`./TransactionQueueBar.stories > LongQueue 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 0px;"
 >

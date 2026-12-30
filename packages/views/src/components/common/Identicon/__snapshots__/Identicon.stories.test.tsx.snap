@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./Identicon.stories Default 1`] = `
+exports[`./Identicon.stories > Default 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -15,7 +15,7 @@ exports[`./Identicon.stories Default 1`] = `
 </div>
 `;
 
-exports[`./Identicon.stories DifferentAddress 1`] = `
+exports[`./Identicon.stories > DifferentAddress 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -30,7 +30,7 @@ exports[`./Identicon.stories DifferentAddress 1`] = `
 </div>
 `;
 
-exports[`./Identicon.stories InvalidAddress 1`] = `
+exports[`./Identicon.stories > InvalidAddress 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -46,7 +46,7 @@ exports[`./Identicon.stories InvalidAddress 1`] = `
 </div>
 `;
 
-exports[`./Identicon.stories LargeSize 1`] = `
+exports[`./Identicon.stories > LargeSize 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -61,7 +61,7 @@ exports[`./Identicon.stories LargeSize 1`] = `
 </div>
 `;
 
-exports[`./Identicon.stories SmallSize 1`] = `
+exports[`./Identicon.stories > SmallSize 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

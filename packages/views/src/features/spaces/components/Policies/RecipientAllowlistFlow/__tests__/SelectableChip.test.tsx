@@ -6,14 +6,14 @@ const ICON = <span data-testid="chip-icon" />
 describe('SelectableChip', () => {
   it.each([true, false])('should, when selected is %s, reflect it in aria-pressed', (selected) => {
     renderWithUserEvent(
-      <SelectableChip selected={selected} onToggle={jest.fn()} aria-label="Allow USDC" icon={ICON} label="USDC" />,
+      <SelectableChip selected={selected} onToggle={vi.fn()} aria-label="Allow USDC" icon={ICON} label="USDC" />,
     )
 
     expect(screen.getByRole('button', { name: 'Allow USDC' })).toHaveAttribute('aria-pressed', String(selected))
   })
 
   it.each([true, false])('should, when clicked with selected %s, call onToggle with the opposite', async (selected) => {
-    const onToggle = jest.fn()
+    const onToggle = vi.fn()
     const { user } = renderWithUserEvent(
       <SelectableChip selected={selected} onToggle={onToggle} aria-label="Allow USDC" icon={ICON} label="USDC" />,
     )
@@ -27,7 +27,7 @@ describe('SelectableChip', () => {
     renderWithUserEvent(
       <SelectableChip
         selected
-        onToggle={jest.fn()}
+        onToggle={vi.fn()}
         aria-label="Allow Alice"
         icon={ICON}
         label="Alice"

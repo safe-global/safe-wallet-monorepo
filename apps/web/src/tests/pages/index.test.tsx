@@ -1,19 +1,19 @@
+import type { Mock } from 'vitest'
 import { render, waitFor } from '@testing-library/react'
 import IndexPage from '../../pages/index'
 import { AppRoutes } from '@/config/routes'
 import * as router from 'next/router'
 import * as local from '@/services/local-storage/local'
 
-const mockReplace = jest.fn()
+const mockReplace = vi.fn()
 
-jest.mock('next/router', () => ({
-  useRouter: jest.fn(),
+vi.mock('next/router', () => ({
+  useRouter: vi.fn(),
 }))
 
-jest.mock('@/services/local-storage/local', () => ({
-  __esModule: true,
-  ...jest.requireActual('@/services/local-storage/local'),
-  default: { getItem: jest.fn(), setItem: jest.fn(), removeItem: jest.fn() },
+vi.mock('@/services/local-storage/local', async () => ({
+  ...(await vi.importActual('@/services/local-storage/local')),
+  default: { getItem: vi.fn(), setItem: vi.fn(), removeItem: vi.fn() },
 }))
 
 const setup = ({
@@ -27,13 +27,13 @@ const setup = ({
   query?: Record<string, string>
   addedSafes?: unknown
 } = {}) => {
-  ;(router.useRouter as jest.Mock).mockReturnValue({ isReady, pathname, query, replace: mockReplace })
-  ;(local.default.getItem as jest.Mock).mockReturnValue(addedSafes ?? null)
+  ;(router.useRouter as Mock).mockReturnValue({ isReady, pathname, query, replace: mockReplace })
+  ;(local.default.getItem as Mock).mockReturnValue(addedSafes ?? null)
 }
 
 describe('IndexPage', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('lands on the Workspaces tab when no safes are added', async () => {

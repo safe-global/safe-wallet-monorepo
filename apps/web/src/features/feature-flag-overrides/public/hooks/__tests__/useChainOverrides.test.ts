@@ -1,6 +1,5 @@
 import { readFileSync } from 'fs'
 import path from 'path'
-import * as React from 'react'
 import { renderHook } from '@testing-library/react'
 import { faker } from '@faker-js/faker'
 import { FEATURES } from '@safe-global/utils/utils/chains'
@@ -10,11 +9,11 @@ import type { FeatureFlagOverridesState } from '../../store/featureFlagOverrides
 import { applyFeatureOverrides, useChainsWithOverrides } from '../useChainOverrides'
 import type * as ChainOverridesModule from '../useChainOverrides'
 
-const mockOverrides = jest.fn<FeatureFlagOverridesState, []>()
+const mockOverrides = vi.fn<(...args: []) => FeatureFlagOverridesState>()
 
 // The whole store is stubbed so the hooks need no Provider — the selector itself is covered by the
-// slice's own tests. Registered with jest.mock so it also applies inside jest.isolateModules below.
-jest.mock('@/store', () => ({ useAppSelector: () => mockOverrides() }))
+// slice's own tests.
+vi.mock('@/store', () => ({ useAppSelector: () => mockOverrides() }))
 
 const makeChain = (features: string[], chainId = '1'): Chain => ({ chainId, features }) as unknown as Chain
 
@@ -31,24 +30,16 @@ const pickFeatures = (): FEATURES[] => faker.helpers.arrayElements(Object.values
  * const evaluated once at module load, so — unlike the old call-time check — it cannot be flipped
  * from inside a test.
  */
-const loadInProduction = (): typeof ChainOverridesModule => {
+const loadInProduction = async (): Promise<typeof ChainOverridesModule> => {
   const original = process.env.NEXT_PUBLIC_IS_PRODUCTION
   setIsProduction('true')
-  let loaded: typeof ChainOverridesModule | undefined
 
   try {
-    jest.isolateModules(() => {
-      // The isolated registry would otherwise instantiate a second copy of React, whose hook
-      // dispatcher is null during the outer render. Pin it to the instance renderHook renders with.
-      jest.doMock('react', () => React)
-      loaded = require('../useChainOverrides')
-    })
+    vi.resetModules()
+    return await import('../useChainOverrides')
   } finally {
     setIsProduction(original)
-    jest.dontMock('react')
   }
-
-  return loaded!
 }
 
 beforeEach(() => {
@@ -103,9 +94,9 @@ describe('applyFeatureOverrides', () => {
 
   // The production policy lives in the hooks, not here. Pinning the purity keeps the guard from
   // creeping back in and re-splitting the check across two places.
-  it('is pure: still applies overrides when loaded in a production build', () => {
+  it('is pure: still applies overrides when loaded in a production build', async () => {
     const [overridden] = pickFeatures()
-    const { applyFeatureOverrides: applyInProduction } = loadInProduction()
+    const { applyFeatureOverrides: applyInProduction } = await loadInProduction()
     const result = applyInProduction(makeChain([]), { [overridden]: true })
     expect(result.features).toContain(overridden)
   })
@@ -152,10 +143,10 @@ describe('useChainsWithOverrides', () => {
     expect(result.current).toBe(first)
   })
 
-  it('returns the chains untouched in a production build', () => {
+  it('returns the chains untouched in a production build', async () => {
     const [overridden] = pickFeatures()
     mockOverrides.mockReturnValue({ [overridden]: true })
-    const { useChainsWithOverrides: useInProduction } = loadInProduction()
+    const { useChainsWithOverrides: useInProduction } = await loadInProduction()
     const chains = [makeChain([])]
 
     const { result } = renderHook(() => useInProduction(chains))

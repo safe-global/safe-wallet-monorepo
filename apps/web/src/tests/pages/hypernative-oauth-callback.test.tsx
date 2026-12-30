@@ -1,6 +1,10 @@
 /**
- * @jest-environment-options {"url": "http://localhost:3000/hypernative/oauth-callback"}
+ * @vitest-environment-options {"url": "http://localhost:3000/hypernative/oauth-callback"}
  */
+import type * as UseHypernativeOAuthModule from '@/features/hypernative/public/hooks/useHypernativeOAuth'
+import type * as OauthModule from '@/features/hypernative/public/services/oauth'
+import type * as HypernativeModule from '@/services/analytics/events/hypernative'
+import type { Mock, MockedFunction } from 'vitest'
 import { waitFor, screen } from '@testing-library/react'
 import { render } from '@/tests/test-utils'
 import { useRouter } from 'next/router'
@@ -10,23 +14,25 @@ import { trackEvent } from '@/services/analytics'
 import { HYPERNATIVE_EVENTS } from '@/services/analytics/events/hypernative'
 
 // Mock Next.js router
-jest.mock('next/router', () => ({
-  useRouter: jest.fn(),
+vi.mock('next/router', () => ({
+  useRouter: vi.fn(),
 }))
 
 // Mock PKCE utilities
-jest.mock('@/features/hypernative/public/hooks/useHypernativeOAuth', () => {
-  const actual = jest.requireActual('@/features/hypernative/public/hooks/useHypernativeOAuth')
+vi.mock('@/features/hypernative/public/hooks/useHypernativeOAuth', async () => {
+  const actual = await vi.importActual<typeof UseHypernativeOAuthModule>(
+    '@/features/hypernative/public/hooks/useHypernativeOAuth',
+  )
   return {
     ...actual,
-    readPkce: jest.fn(),
-    clearPkce: jest.fn(),
+    readPkce: vi.fn(),
+    clearPkce: vi.fn(),
   }
 })
 
 // Mock OAuth config
-jest.mock('@/features/hypernative/public/services/oauth', () => {
-  const actual = jest.requireActual('@/features/hypernative/public/services/oauth')
+vi.mock('@/features/hypernative/public/services/oauth', async () => {
+  const actual = await vi.importActual<typeof OauthModule>('@/features/hypernative/public/services/oauth')
   return {
     ...actual,
     HYPERNATIVE_OAUTH_CONFIG: {
@@ -34,40 +40,41 @@ jest.mock('@/features/hypernative/public/services/oauth', () => {
       clientId: 'TEST_CLIENT_ID',
       redirectUri: '',
     },
-    getRedirectUri: jest.fn(),
+    getRedirectUri: vi.fn(),
   }
 })
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
-jest.mock('@/services/analytics/events/hypernative', () => ({
-  ...jest.requireActual('@/services/analytics/events/hypernative'),
-  HYPERNATIVE_EVENTS: jest.requireActual('@/services/analytics/events/hypernative').HYPERNATIVE_EVENTS,
+vi.mock('@/services/analytics/events/hypernative', async () => ({
+  ...(await vi.importActual('@/services/analytics/events/hypernative')),
+  HYPERNATIVE_EVENTS: (await vi.importActual<typeof HypernativeModule>('@/services/analytics/events/hypernative'))
+    .HYPERNATIVE_EVENTS,
 }))
 
 import { readPkce, clearPkce } from '@/features/hypernative/public/hooks/useHypernativeOAuth'
 import { getRedirectUri } from '@/features/hypernative/public/services/oauth'
 
 describe('HypernativeOAuthCallback', () => {
-  const mockRouterPush = jest.fn()
-  const mockWindowClose = jest.fn()
-  const mockReplaceState = jest.fn()
-  const mockExchangeToken = jest.fn()
+  const mockRouterPush = vi.fn()
+  const mockWindowClose = vi.fn()
+  const mockReplaceState = vi.fn()
+  const mockExchangeToken = vi.fn()
 
   // Get references to the mocked functions
-  const mockReadPkce = readPkce as jest.MockedFunction<typeof readPkce>
-  const mockClearPkce = clearPkce as jest.MockedFunction<typeof clearPkce>
-  const mockGetRedirectUri = getRedirectUri as jest.MockedFunction<typeof getRedirectUri>
+  const mockReadPkce = readPkce as MockedFunction<typeof readPkce>
+  const mockClearPkce = clearPkce as MockedFunction<typeof clearPkce>
+  const mockGetRedirectUri = getRedirectUri as MockedFunction<typeof getRedirectUri>
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockReadPkce.mockReturnValue({})
     mockClearPkce.mockImplementation(() => {})
     mockGetRedirectUri.mockReturnValue('http://localhost:3000/hypernative/oauth-callback')
 
     // Setup router mock
-    ;(useRouter as jest.Mock).mockReturnValue({
+    ;(useRouter as Mock).mockReturnValue({
       isReady: false,
       query: {},
       push: mockRouterPush,
@@ -87,14 +94,14 @@ describe('HypernativeOAuthCallback', () => {
 
     // Set up default successful response
     mockExchangeToken.mockImplementation(() => ({
-      unwrap: jest.fn().mockResolvedValue({
+      unwrap: vi.fn().mockResolvedValue({
         access_token: 'test-access-token',
         expires_in: 3600,
         token_type: 'Bearer',
       }),
     }))
 
-    jest.spyOn(hypernativeApi, 'useExchangeTokenMutation').mockReturnValue([
+    vi.spyOn(hypernativeApi, 'useExchangeTokenMutation').mockReturnValue([
       mockExchangeToken,
       {
         isLoading: false,
@@ -102,7 +109,7 @@ describe('HypernativeOAuthCallback', () => {
         isSuccess: false,
         error: undefined,
         data: undefined,
-        reset: jest.fn(),
+        reset: vi.fn(),
         originalArgs: undefined,
       },
     ] as ReturnType<typeof hypernativeApi.useExchangeTokenMutation>)
@@ -118,7 +125,7 @@ describe('HypernativeOAuthCallback', () => {
   })
 
   it('should not process callback until router is ready', () => {
-    ;(useRouter as jest.Mock).mockReturnValue({
+    ;(useRouter as Mock).mockReturnValue({
       isReady: false,
       query: { code: 'test-code', state: 'test-state' },
     })
@@ -132,7 +139,7 @@ describe('HypernativeOAuthCallback', () => {
 
   it('should handle successful OAuth callback', async () => {
     // Setup query params and PKCE data BEFORE rendering
-    ;(useRouter as jest.Mock).mockReturnValue({
+    ;(useRouter as Mock).mockReturnValue({
       isReady: true,
       query: { code: 'auth-code-123', state: 'state-456' },
     })
@@ -189,7 +196,7 @@ describe('HypernativeOAuthCallback', () => {
   })
 
   it('should handle missing authorization code', async () => {
-    ;(useRouter as jest.Mock).mockReturnValue({
+    ;(useRouter as Mock).mockReturnValue({
       isReady: true,
       query: { state: 'test-state' }, // Missing code
     })
@@ -214,7 +221,7 @@ describe('HypernativeOAuthCallback', () => {
   })
 
   it('should handle missing state parameter', async () => {
-    ;(useRouter as jest.Mock).mockReturnValue({
+    ;(useRouter as Mock).mockReturnValue({
       isReady: true,
       query: { code: 'test-code' }, // Missing state
     })
@@ -236,7 +243,7 @@ describe('HypernativeOAuthCallback', () => {
   })
 
   it('should handle invalid OAuth state (CSRF protection)', async () => {
-    ;(useRouter as jest.Mock).mockReturnValue({
+    ;(useRouter as Mock).mockReturnValue({
       isReady: true,
       query: { code: 'test-code', state: 'wrong-state' },
     })
@@ -261,7 +268,7 @@ describe('HypernativeOAuthCallback', () => {
   })
 
   it('should handle missing PKCE verifier', async () => {
-    ;(useRouter as jest.Mock).mockReturnValue({
+    ;(useRouter as Mock).mockReturnValue({
       isReady: true,
       query: { code: 'test-code', state: 'test-state' },
     })
@@ -286,7 +293,7 @@ describe('HypernativeOAuthCallback', () => {
   })
 
   it('should handle OAuth error in query params', async () => {
-    ;(useRouter as jest.Mock).mockReturnValue({
+    ;(useRouter as Mock).mockReturnValue({
       isReady: true,
       query: {
         error: 'access_denied',
@@ -312,7 +319,7 @@ describe('HypernativeOAuthCallback', () => {
 
   it('should handle token exchange failure', async () => {
     // Setup query params and PKCE data BEFORE rendering
-    ;(useRouter as jest.Mock).mockReturnValue({
+    ;(useRouter as Mock).mockReturnValue({
       isReady: true,
       query: { code: 'test-code', state: 'test-state' },
     })
@@ -328,7 +335,7 @@ describe('HypernativeOAuthCallback', () => {
       status: 400,
     }
     mockExchangeToken.mockImplementation(() => ({
-      unwrap: jest.fn().mockRejectedValue(mockError),
+      unwrap: vi.fn().mockRejectedValue(mockError),
     }))
 
     render(<HypernativeOAuthCallback />)
@@ -353,7 +360,7 @@ describe('HypernativeOAuthCallback', () => {
 
   it('should handle invalid token response', async () => {
     // Setup query params and PKCE data BEFORE rendering
-    ;(useRouter as jest.Mock).mockReturnValue({
+    ;(useRouter as Mock).mockReturnValue({
       isReady: true,
       query: { code: 'test-code', state: 'test-state' },
     })
@@ -367,7 +374,7 @@ describe('HypernativeOAuthCallback', () => {
     // RTK Query transformResponse will extract data, but if data is invalid, it will still be returned
     // The component validates the response structure
     mockExchangeToken.mockImplementation(() => ({
-      unwrap: jest.fn().mockResolvedValue({
+      unwrap: vi.fn().mockResolvedValue({
         token_type: 'Bearer',
         // Missing access_token and expires_in
       }),
@@ -393,7 +400,7 @@ describe('HypernativeOAuthCallback', () => {
 
   it('should handle window without opener', async () => {
     // Setup query params and PKCE data BEFORE rendering
-    ;(useRouter as jest.Mock).mockReturnValue({
+    ;(useRouter as Mock).mockReturnValue({
       isReady: true,
       query: { code: 'test-code', state: 'test-state' },
     })
@@ -412,7 +419,7 @@ describe('HypernativeOAuthCallback', () => {
 
     // Setup RTK Query mock for successful token exchange
     mockExchangeToken.mockImplementation(() => ({
-      unwrap: jest.fn().mockResolvedValue({
+      unwrap: vi.fn().mockResolvedValue({
         access_token: 'test-access-token',
         expires_in: 3600,
         token_type: 'Bearer',
@@ -438,7 +445,7 @@ describe('HypernativeOAuthCallback', () => {
   })
 
   it('should prevent double processing with hasProcessedRef', async () => {
-    ;(useRouter as jest.Mock).mockReturnValue({
+    ;(useRouter as Mock).mockReturnValue({
       isReady: true,
       query: { code: 'test-code', state: 'test-state' },
     })
@@ -464,7 +471,7 @@ describe('HypernativeOAuthCallback', () => {
   })
 
   it('should reset hasProcessedRef on error to allow retry', async () => {
-    ;(useRouter as jest.Mock).mockReturnValue({
+    ;(useRouter as Mock).mockReturnValue({
       isReady: true,
       query: { code: 'test-code', state: 'wrong-state' },
     })

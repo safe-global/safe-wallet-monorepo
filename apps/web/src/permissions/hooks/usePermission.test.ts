@@ -11,11 +11,11 @@ import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
 import { faker } from '@faker-js/faker'
 
 describe('usePermission', () => {
-  const useRolesSpy = jest.spyOn(useRoles, 'useRoles')
-  const useRolePropsSpy = jest.spyOn(useRoleProps, 'useRoleProps')
-  const getRolePermissionsSpy = jest.spyOn(getRolePermissions, 'getRolePermissions')
-  const useSafeInfoSpy = jest.spyOn(useSafeInfo, 'default')
-  const useWalletSpy = jest.spyOn(useWallet, 'default')
+  const useRolesSpy = vi.spyOn(useRoles, 'useRoles')
+  const useRolePropsSpy = vi.spyOn(useRoleProps, 'useRoleProps')
+  const getRolePermissionsSpy = vi.spyOn(getRolePermissions, 'getRolePermissions')
+  const useSafeInfoSpy = vi.spyOn(useSafeInfo, 'default')
+  const useWalletSpy = vi.spyOn(useWallet, 'default')
 
   const mockSpendingLimits = [{ limit: 1000 }, { limit: 2000 }] as unknown as SpendingLimitState[]
   const mockRoles = [Role.Owner, Role.Proposer, Role.Recoverer, Role.SpendingLimitBeneficiary]
@@ -60,7 +60,7 @@ describe('usePermission', () => {
   })
 
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should return correct permission value for each role', () => {

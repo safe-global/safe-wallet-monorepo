@@ -9,11 +9,12 @@ const INVITED = '33333333-3333-3333-3333-333333333333'
 
 const space = (uuid: string, status: MemberStatus) => ({ uuid, members: [{ user: { id: USER_ID }, status }] })
 
-const mockSpaces = jest.fn()
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+const mockSpaces = vi.fn()
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useSpacesGetV1Query: () => mockSpaces(),
 }))
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
   useUsersGetWithWalletsV1Query: () => ({ currentData: { id: USER_ID }, isLoading: false }),
 }))
 

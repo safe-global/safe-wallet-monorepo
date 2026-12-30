@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest'
 import { skipToken } from '@reduxjs/toolkit/query'
 import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import { renderHook } from '@/tests/test-utils'
@@ -6,15 +7,13 @@ import type { RootState } from '@/store'
 import * as gateway from '@/store/api/gateway'
 import { useRowOverviews } from '../useRowOverviews'
 
-const mockIsVisible = jest.fn(() => true)
+const mockIsVisible = vi.fn(() => true)
 
-jest.mock('@/hooks/useOnceVisible', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useOnceVisible', () => ({
   default: () => mockIsVisible(),
 }))
 
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
+vi.mock('@/hooks/wallets/useWallet', () => ({
   default: () => ({ address: '0x1234567890123456789012345678901234567890' }),
 }))
 
@@ -22,18 +21,18 @@ const overview = (chainId: string, address: string): SafeOverview =>
   ({ chainId, address: { value: address }, fiatTotal: '100' }) as SafeOverview
 
 describe('useRowOverviews', () => {
-  let querySpy: jest.SpyInstance
+  let querySpy: MockInstance
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockIsVisible.mockReturnValue(true)
-    querySpy = jest.spyOn(gateway, 'useGetMultipleSafeOverviewsQuery').mockReturnValue({ data: undefined } as never)
+    querySpy = vi.spyOn(gateway, 'useGetMultipleSafeOverviewsQuery').mockReturnValue({ data: undefined } as never)
   })
 
   it('fetches the row overviews once visible and reports them up', () => {
     const data = [overview('1', '0xabc')]
     querySpy.mockReturnValue({ data } as never)
-    const onLoaded = jest.fn()
+    const onLoaded = vi.fn()
     const safes = [safeItemBuilder().with({ chainId: '1', address: '0xabc' }).build()]
 
     renderHook(() => useRowOverviews(safes, true, onLoaded))
@@ -44,7 +43,7 @@ describe('useRowOverviews', () => {
 
   it('does not fetch until the row is visible', () => {
     mockIsVisible.mockReturnValue(false)
-    const onLoaded = jest.fn()
+    const onLoaded = vi.fn()
 
     renderHook(() => useRowOverviews([safeItemBuilder().build()], true, onLoaded))
 
@@ -53,7 +52,7 @@ describe('useRowOverviews', () => {
   })
 
   it('does not fetch for a disabled (child) row', () => {
-    const onLoaded = jest.fn()
+    const onLoaded = vi.fn()
 
     renderHook(() => useRowOverviews([safeItemBuilder().build()], false, onLoaded))
 
@@ -64,7 +63,7 @@ describe('useRowOverviews', () => {
   it('reports once while the resolved data keeps a stable reference across re-renders', () => {
     const data = [overview('1', '0xabc')]
     querySpy.mockReturnValue({ data } as never)
-    const onLoaded = jest.fn()
+    const onLoaded = vi.fn()
     const safes = [safeItemBuilder().with({ chainId: '1', address: '0xabc' }).build()]
 
     // The table's map merge relies on this: RTK hands back the same `data` ref until a genuine
@@ -79,7 +78,7 @@ describe('useRowOverviews', () => {
   it('skips counterfactual safes that have no overview', () => {
     const safe = safeItemBuilder().with({ chainId: '1', address: '0xabc123' }).build()
 
-    renderHook(() => useRowOverviews([safe], true, jest.fn()), {
+    renderHook(() => useRowOverviews([safe], true, vi.fn()), {
       initialReduxState: {
         undeployedSafes: {
           '1': {
@@ -101,7 +100,7 @@ describe('useRowOverviews', () => {
     const undeployed = safeItemBuilder().with({ chainId: '10', address: '0xundeployed' }).build()
     querySpy.mockReturnValue({ data: [overview('1', '0xdeployed')] } as never)
 
-    renderHook(() => useRowOverviews([deployed, undeployed], true, jest.fn()), {
+    renderHook(() => useRowOverviews([deployed, undeployed], true, vi.fn()), {
       initialReduxState: {
         undeployedSafes: {
           '10': {

@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { useSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 import { render } from '@/tests/test-utils'
 import CheckWalletWithPermission from './index'
@@ -13,28 +14,24 @@ import { Permission } from '@/permissions/config'
 
 const mockWalletAddress = faker.finance.ethereumAddress()
 // mock useWallet
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({
+vi.mock('@/hooks/wallets/useWallet', () => ({
+  default: vi.fn(() => ({
     address: mockWalletAddress,
   })),
 }))
 
 // mock useCurrentChain
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  useCurrentChain: jest.fn(() => chainBuilder().build()),
+vi.mock('@/hooks/useChains', () => ({
+  useCurrentChain: vi.fn(() => chainBuilder().build()),
 }))
 
 // mock useIsWrongChain
-jest.mock('@/hooks/useIsWrongChain', () => ({
-  __esModule: true,
-  default: jest.fn(() => false),
+vi.mock('@/hooks/useIsWrongChain', () => ({
+  default: vi.fn(() => false),
 }))
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
-  default: jest.fn(() => {
+vi.mock('@/hooks/useSafeInfo', () => ({
+  default: vi.fn(() => {
     const safeAddress = faker.finance.ethereumAddress()
     return {
       safeAddress,
@@ -46,8 +43,8 @@ jest.mock('@/hooks/useSafeInfo', () => ({
   }),
 }))
 
-jest.mock('@/hooks/coreSDK/safeCoreSDK')
-const mockUseSafeSdk = useSafeSDK as jest.MockedFunction<typeof useSafeSDK>
+vi.mock('@/hooks/coreSDK/safeCoreSDK')
+const mockUseSafeSdk = useSafeSDK as MockedFunction<typeof useSafeSDK>
 
 const renderButton = () =>
   render(
@@ -57,10 +54,10 @@ const renderButton = () =>
   )
 
 describe('CheckWalletWithPermission', () => {
-  const useHasPermissionSpy = jest.spyOn(useHasPermission, 'useHasPermission')
+  const useHasPermissionSpy = vi.spyOn(useHasPermission, 'useHasPermission')
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseSafeSdk.mockReturnValue({} as unknown as Safe)
     useHasPermissionSpy.mockReturnValue(true)
   })
@@ -73,7 +70,7 @@ describe('CheckWalletWithPermission', () => {
   })
 
   it('should disable the button when the wallet is not connected', () => {
-    ;(useWallet as jest.MockedFunction<typeof useWallet>).mockReturnValueOnce(null)
+    ;(useWallet as MockedFunction<typeof useWallet>).mockReturnValueOnce(null)
 
     const { getByText, getByLabelText } = renderButton()
 
@@ -97,7 +94,7 @@ describe('CheckWalletWithPermission', () => {
   })
 
   it('should be disabled when connected to the wrong network', () => {
-    ;(useIsWrongChain as jest.MockedFunction<typeof useIsWrongChain>).mockReturnValue(true)
+    ;(useIsWrongChain as MockedFunction<typeof useIsWrongChain>).mockReturnValue(true)
 
     const renderButtonWithNetworkCheck = () =>
       render(
@@ -121,7 +118,7 @@ describe('CheckWalletWithPermission', () => {
         .build(),
     }
 
-    ;(useSafeInfo as jest.MockedFunction<typeof useSafeInfo>).mockReturnValueOnce(
+    ;(useSafeInfo as MockedFunction<typeof useSafeInfo>).mockReturnValueOnce(
       mockSafeInfo as unknown as ReturnType<typeof useSafeInfo>,
     )
 
@@ -141,7 +138,7 @@ describe('CheckWalletWithPermission', () => {
         .build(),
     }
 
-    ;(useSafeInfo as jest.MockedFunction<typeof useSafeInfo>).mockReturnValueOnce(
+    ;(useSafeInfo as MockedFunction<typeof useSafeInfo>).mockReturnValueOnce(
       mockSafeInfo as unknown as ReturnType<typeof useSafeInfo>,
     )
 
@@ -162,7 +159,7 @@ describe('CheckWalletWithPermission', () => {
       safe: extendedSafeInfoBuilder(),
     }
 
-    ;(useSafeInfo as jest.MockedFunction<typeof useSafeInfo>).mockReturnValueOnce(
+    ;(useSafeInfo as MockedFunction<typeof useSafeInfo>).mockReturnValueOnce(
       mockSafeInfo as unknown as ReturnType<typeof useSafeInfo>,
     )
 
@@ -189,7 +186,7 @@ describe('CheckWalletWithPermission', () => {
       safeLoaded: false,
     }
 
-    ;(useSafeInfo as jest.MockedFunction<typeof useSafeInfo>).mockReturnValueOnce(
+    ;(useSafeInfo as MockedFunction<typeof useSafeInfo>).mockReturnValueOnce(
       mockSafeInfo as unknown as ReturnType<typeof useSafeInfo>,
     )
 

@@ -3,10 +3,10 @@ import { useHasPermission } from './useHasPermission'
 import * as usePermission from './usePermission'
 import { Permission, Role } from '../config'
 
-jest.mock('./usePermission')
+vi.mock('./usePermission')
 
 describe('useHasPermission', () => {
-  const usePermissionSpy = jest.spyOn(usePermission, 'usePermission')
+  const usePermissionSpy = vi.spyOn(usePermission, 'usePermission')
 
   const mockPermissionValues = {
     [Role.Owner]: true,
@@ -19,7 +19,7 @@ describe('useHasPermission', () => {
   })
 
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should return true if any permission flag is true', () => {

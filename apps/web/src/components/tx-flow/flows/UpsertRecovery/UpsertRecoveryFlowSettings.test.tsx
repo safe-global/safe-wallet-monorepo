@@ -9,38 +9,33 @@ import { MAX_CUSTOM_DELAY_DAYS, MAX_CUSTOM_DELAY_DIGITS } from './utils'
 import { userEvent } from '@testing-library/user-event'
 import { TxFlowContext, initialContext, type TxFlowContextType } from '@/components/tx-flow/TxFlowProvider'
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useSafeInfo', () => ({
   default: () => ({ safeAddress: '0x0000000000000000000000000000000000000001' }),
 }))
 
-jest.mock('@/hooks/useChainId', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChainId', () => ({
   default: () => '1',
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   useCurrentChain: () => ({ chainId: '1' }),
 }))
 
-jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
-  ...jest.requireActual('@/features/safe-shield/public/hooks/useSafeShield'),
+vi.mock('@/features/safe-shield/public/hooks/useSafeShield', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/public/hooks/useSafeShield')),
   useSafeShieldForAddressPoisoning: () => undefined,
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/safes', () => ({
-  __esModule: true,
-  useLazySafesGetSafeV1Query: () => [jest.fn()],
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/safes', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/safes')),
+  useLazySafesGetSafeV1Query: () => [vi.fn()],
 }))
 
-jest.mock('@/components/common/AddressBookInput', () => ({
-  __esModule: true,
+vi.mock('@/components/common/AddressBookInput', () => ({
   default: () => null,
 }))
 
-jest.mock('./RecovererSmartContractWarning', () => ({
-  __esModule: true,
+vi.mock('./RecovererSmartContractWarning', () => ({
   RecovererWarning: () => null,
 }))
 

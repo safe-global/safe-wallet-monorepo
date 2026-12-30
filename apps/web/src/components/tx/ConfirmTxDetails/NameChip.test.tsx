@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import NameChip from './NameChip'
 import useAddressBook from '@/hooks/useAddressBook'
 import { useAddressName } from '@/components/common/NamedAddressInfo'
@@ -6,15 +7,15 @@ import { render, screen } from '@/tests/test-utils'
 import { faker } from '@faker-js/faker'
 
 // Mock the hooks
-jest.mock('@/hooks/useAddressBook')
-jest.mock('@/components/common/NamedAddressInfo')
+vi.mock('@/hooks/useAddressBook')
+vi.mock('@/components/common/NamedAddressInfo')
 
 describe('NameChip', () => {
-  const mockUseAddressBook = useAddressBook as jest.MockedFunction<typeof useAddressBook>
-  const mockUseAddressName = useAddressName as jest.MockedFunction<typeof useAddressName>
+  const mockUseAddressBook = useAddressBook as MockedFunction<typeof useAddressBook>
+  const mockUseAddressName = useAddressName as MockedFunction<typeof useAddressName>
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should render nothing when no address is provided', () => {

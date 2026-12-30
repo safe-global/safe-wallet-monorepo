@@ -3,7 +3,7 @@ import { useSafeSetupHints } from '../useSafeSetupHints'
 
 describe('useSafeSetupHints', () => {
   it('warns about a 1/n policy when the threshold is one', () => {
-    const setHint = jest.fn()
+    const setHint = vi.fn()
 
     renderHook(() => useSafeSetupHints(setHint, 1, 1))
 
@@ -13,7 +13,7 @@ describe('useSafeSetupHints', () => {
   })
 
   it('adds no policy warning when the threshold is between one and the signer count', () => {
-    const setHint = jest.fn()
+    const setHint = vi.fn()
 
     renderHook(() => useSafeSetupHints(setHint, 2, 3))
 

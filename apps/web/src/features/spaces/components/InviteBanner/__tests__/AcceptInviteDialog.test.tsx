@@ -3,8 +3,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import AcceptInviteDialog from '../AcceptInviteDialog'
 import { spaceBuilder, spaceMemberBuilder } from '@/tests/builders/space'
 
-const mockDispatch = jest.fn()
-const mockAcceptInvite = jest.fn()
+const mockDispatch = vi.fn()
+const mockAcceptInvite = vi.fn()
 
 const mockSpace = spaceBuilder()
   .with({
@@ -18,63 +18,63 @@ const mockSpace = spaceBuilder()
   .build()
 
 // Cut the DialogActions -> CheckWallet -> safeCoreSDK -> chains.ts import chain (circular AppRoutes) in unit tests.
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWallet', () => ({
   default: ({ children }: { children: (ok: boolean) => unknown }) => children(true),
 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppDispatch: () => mockDispatch,
-  useAppSelector: jest.fn(() => true),
+  useAppSelector: vi.fn(() => true),
 }))
 
-jest.mock('@/store/authSlice', () => ({
-  isAuthenticated: jest.fn(),
+vi.mock('@/store/authSlice', () => ({
+  isAuthenticated: vi.fn(),
 }))
 
-jest.mock('@/hooks/useDarkMode', () => ({ useDarkMode: () => false }))
+vi.mock('@/hooks/useDarkMode', () => ({ useDarkMode: () => false }))
 
-jest.mock('@/store/notificationsSlice', () => ({
+vi.mock('@/store/notificationsSlice', () => ({
   showNotification: (payload: unknown) => ({ type: 'notifications/show', payload }),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useMembersAcceptInviteV1Mutation: () => [mockAcceptInvite],
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
   useUsersGetWithWalletsV1Query: () => ({ data: { id: 1 } }),
 }))
 
-jest.mock('next/router', () => ({
-  useRouter: () => ({ push: jest.fn(), pathname: '/spaces' }),
+vi.mock('next/router', () => ({
+  useRouter: () => ({ push: vi.fn(), pathname: '/spaces' }),
 }))
 
-jest.mock('@/components/common/NameInput', () => ({
-  __esModule: true,
-  default: ({ name, label }: { name: string; label: string }) => {
-    const { register } = (jest.requireActual('react-hook-form') as typeof ReactHookForm).useFormContext()
-    return <input aria-label={label} {...register(name, { required: true })} data-testid="name-input" />
-  },
-}))
+vi.mock('@/components/common/NameInput', async () => {
+  const actualReactHookForm = await vi.importActual('react-hook-form')
+  return {
+    default: ({ name, label }: { name: string; label: string }) => {
+      const { register } = (actualReactHookForm as typeof ReactHookForm).useFormContext()
+      return <input aria-label={label} {...register(name, { required: true })} data-testid="name-input" />
+    },
+  }
+})
 
-jest.mock('@/components/common/ModalDialog', () => ({
-  __esModule: true,
+vi.mock('@/components/common/ModalDialog', () => ({
   default: ({ children, open }: { children: React.ReactNode; open: boolean }) => (open ? <div>{children}</div> : null),
 }))
 
-jest.mock('@safe-global/views/components/common/ExternalLink', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/components/common/ExternalLink', () => ({
   default: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
 }))
 
-jest.mock('@/config/routes', () => ({
+vi.mock('@/config/routes', () => ({
   AppRoutes: { spaces: { index: '/spaces' }, welcome: { spaces: '/welcome/spaces' } },
 }))
 
 describe('AcceptInviteDialog', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('bubbles the backend error message when accepting the invite fails', async () => {
@@ -82,7 +82,7 @@ describe('AcceptInviteDialog', () => {
       error: { status: 422, data: { message: 'Name contains invalid characters' } },
     })
 
-    render(<AcceptInviteDialog space={mockSpace} onClose={jest.fn()} />)
+    render(<AcceptInviteDialog space={mockSpace} onClose={vi.fn()} />)
 
     fireEvent.change(screen.getByTestId('name-input'), { target: { value: 'Test User' } })
 
@@ -96,7 +96,7 @@ describe('AcceptInviteDialog', () => {
   it('falls back to a generic error when the backend provides no message', async () => {
     mockAcceptInvite.mockResolvedValue({ error: { status: 500, data: {} } })
 
-    render(<AcceptInviteDialog space={mockSpace} onClose={jest.fn()} />)
+    render(<AcceptInviteDialog space={mockSpace} onClose={vi.fn()} />)
 
     fireEvent.change(screen.getByTestId('name-input'), { target: { value: 'Test User' } })
 

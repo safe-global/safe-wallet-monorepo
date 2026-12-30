@@ -3,16 +3,15 @@ import userEvent from '@testing-library/user-event'
 import { render, screen } from '@/tests/test-utils'
 import AccountItemLink from '../../../public/components/AccountItemLink'
 
-jest.mock('@/components/common/Track', () => ({
-  __esModule: true,
+vi.mock('@/components/common/Track', () => ({
   default: ({ children }: { children: React.ReactNode }) => children,
 }))
 
 describe('AccountItemLink', () => {
   it('keeps row actions outside the Safe navigation link', async () => {
     const user = userEvent.setup()
-    const onLinkClick = jest.fn()
-    const onActionClick = jest.fn()
+    const onLinkClick = vi.fn()
+    const onActionClick = vi.fn()
 
     const { container } = render(
       <AccountItemLink href="/home" onLinkClick={onLinkClick}>

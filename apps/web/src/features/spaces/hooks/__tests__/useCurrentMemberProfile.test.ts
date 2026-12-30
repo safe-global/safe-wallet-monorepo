@@ -3,33 +3,34 @@ import { faker } from '@faker-js/faker'
 import { useCurrentMemberProfile } from '../../public/hooks/useSpaceMembers'
 const MOCK_SPACE_UUID = '11111111-1111-1111-1111-111111111111'
 
-const mockUseAuthGetMeV1Query = jest.fn()
-const mockUseMembersGetMembershipV1Query = jest.fn()
-const mockUseCurrentSpaceId = jest.fn()
-const mockUseAppSelector = jest.fn()
+const mockUseAuthGetMeV1Query = vi.fn()
+const mockUseMembersGetMembershipV1Query = vi.fn()
+const mockUseCurrentSpaceId = vi.fn()
+const mockUseAppSelector = vi.fn()
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/auth', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/auth', () => ({
   useAuthGetMeV1Query: (...args: unknown[]) => mockUseAuthGetMeV1Query(...args),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useMembersGetMembershipV1Query: (...args: unknown[]) => mockUseMembersGetMembershipV1Query(...args),
-  useMembersGetUsersV1Query: jest.fn(),
+  useMembersGetUsersV1Query: vi.fn(),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
-  useUsersGetWithWalletsV1Query: jest.fn(),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
+  useUsersGetWithWalletsV1Query: vi.fn(),
 }))
 
-jest.mock('../../public/hooks/useCurrentSpaceId', () => ({
+vi.mock('../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => mockUseCurrentSpaceId(),
 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppSelector: () => mockUseAppSelector(),
 }))
 
-jest.mock('@/store/authSlice', () => ({
+vi.mock('@/store/authSlice', () => ({
   isAuthenticated: 'isAuthenticated',
 }))
 
@@ -44,7 +45,7 @@ describe('useCurrentMemberProfile', () => {
   })
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseCurrentSpaceId.mockReturnValue(MOCK_SPACE_UUID)
     mockUseAppSelector.mockReturnValue(true)
     mockUseAuthGetMeV1Query.mockReturnValue({ data: undefined, isLoading: false })

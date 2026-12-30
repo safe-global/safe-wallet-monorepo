@@ -24,6 +24,10 @@ export default [
     languageOptions: { globals: globals.node },
   },
   {
+    files: ['jest.*.js'],
+    languageOptions: { globals: { ...globals.node, ...globals.jest } },
+  },
+  {
     rules: {
       // React Native: JSX text is not HTML, and static assets load with require().
       'react/no-unescaped-entities': 'off',

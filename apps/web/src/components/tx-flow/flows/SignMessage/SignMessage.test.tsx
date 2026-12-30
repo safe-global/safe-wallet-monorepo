@@ -1,3 +1,6 @@
+import type * as EthHashInfoModule from '@/components/common/EthHashInfo'
+import type * as NamedAddressInfoModule from '@/components/common/NamedAddressInfo'
+import type { Mock } from 'vitest'
 import type { MessageItem } from '@safe-global/store/gateway/AUTO_GENERATED/messages'
 import type Safe from '@safe-global/protocol-kit'
 import { act, useState } from 'react'
@@ -42,36 +45,40 @@ import { AppRoutes } from '@/config/routes'
 import * as useIsPinnedSafeHook from '@/hooks/useIsPinnedSafe'
 import * as useTrustSafeHook from '@/features/myAccounts/public/hooks/useTrustSafe'
 
-jest.mock('@/components/tx/ApprovalEditor/hooks/useApprovalInfos', () => ({
-  useApprovalInfos: jest.fn(() => [[], undefined, false]),
+vi.mock('@/components/tx/ApprovalEditor/hooks/useApprovalInfos', () => ({
+  useApprovalInfos: vi.fn(() => [[], undefined, false]),
 }))
 
-jest.mock('@/components/common/NamedAddressInfo', () => ({
-  __esModule: true,
-  get useAddressName() {
-    return jest.requireActual('@/components/common/NamedAddressInfo').useAddressName
-  },
-  get default() {
-    return jest.requireActual('@/components/common/EthHashInfo').default
-  },
-}))
+vi.mock('@/components/common/NamedAddressInfo', async () => {
+  const actualEthHashInfo = await vi.importActual<typeof EthHashInfoModule>('@/components/common/EthHashInfo')
 
-jest.mock('@/features/safe-shield/hooks/useRecipientAnalysis', () => ({
-  ...jest.requireActual('@/features/safe-shield/hooks/useRecipientAnalysis'),
-  useRecipientAnalysis: jest.fn(() => undefined),
+  const actualNamedAddressInfo = await vi.importActual<typeof NamedAddressInfoModule>(
+    '@/components/common/NamedAddressInfo',
+  )
+  return {
+    ...actualNamedAddressInfo,
+    ...actualEthHashInfo,
+  }
+})
+
+vi.mock('@/features/safe-shield/hooks/useRecipientAnalysis', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/hooks/useRecipientAnalysis')),
+  useRecipientAnalysis: vi.fn(() => undefined),
 }))
-jest.mock('@/features/safe-shield/hooks/useCounterpartyAnalysis', () => ({
-  ...jest.requireActual('@/features/safe-shield/hooks/useCounterpartyAnalysis'),
-  useCounterpartyAnalysis: jest.fn(() => ({
+vi.mock('@/features/safe-shield/hooks/useCounterpartyAnalysis', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/hooks/useCounterpartyAnalysis')),
+  useCounterpartyAnalysis: vi.fn(() => ({
     recipient: [undefined, undefined, false],
     contract: [undefined, undefined, false],
     deadlock: [undefined, undefined, false],
   })),
 }))
-jest.mock('@/features/safe-shield/hooks/useThreatAnalysis', () => ({
-  ...jest.requireActual('@/features/safe-shield/hooks/useThreatAnalysis'),
-  useThreatAnalysis: jest.fn(() => [undefined, undefined, false]),
+vi.mock('@/features/safe-shield/hooks/useThreatAnalysis', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/hooks/useThreatAnalysis')),
+  useThreatAnalysis: vi.fn(() => [undefined, undefined, false]),
 }))
+
+const mockedUseSafeShield = await import('@/features/safe-shield/public/hooks/useSafeShield')
 
 const renderWithSafeShield = (ui: ReactElement) => {
   return render(<SafeShieldProvider>{ui}</SafeShieldProvider>)
@@ -93,24 +100,24 @@ const renderSignMessage = (props: Parameters<typeof signMessageProps>[0]) =>
   renderWithSafeShield(<SignMessage {...signMessageProps(props)} />)
 
 const mockSafeShield = ({ needsRiskConfirmation = false, isRiskConfirmed = false } = {}) =>
-  jest.spyOn(require('@/features/safe-shield/public/hooks/useSafeShield'), 'useSafeShield').mockReturnValue({
+  vi.spyOn(mockedUseSafeShield, 'useSafeShield').mockReturnValue({
     needsRiskConfirmation,
     isRiskConfirmed,
-    setIsRiskConfirmed: jest.fn(),
-    setRecipientAddresses: jest.fn(),
-    setSafeMessage: jest.fn(),
-    setSafeMessageHash: jest.fn(),
-    setSafeTx: jest.fn(),
+    setIsRiskConfirmed: vi.fn(),
+    setRecipientAddresses: vi.fn(),
+    setSafeMessage: vi.fn(),
+    setSafeMessageHash: vi.fn(),
+    setSafeTx: vi.fn(),
     safeTx: undefined,
     recipient: undefined,
     contract: undefined,
     threat: undefined,
     safeAnalysis: null,
-    addToTrustedList: jest.fn(),
-  })
+    addToTrustedList: vi.fn(),
+  } as unknown as ReturnType<typeof mockedUseSafeShield.useSafeShield>)
 
 const mockProvider = {
-  request: jest.fn,
+  request: vi.fn,
 } as unknown as EIP1193Provider
 
 const mockOnboardState = {
@@ -138,16 +145,16 @@ const mockOnboardState = {
 } as unknown as AppState
 
 const mockOnboard = {
-  connectWallet: jest.fn(),
-  disconnectWallet: jest.fn(),
-  setChain: jest.fn(),
+  connectWallet: vi.fn(),
+  disconnectWallet: vi.fn(),
+  setChain: vi.fn(),
   state: {
     select: (key: keyof AppState) => ({
       subscribe: (next: any) => {
         next(mockOnboardState[key])
 
         return {
-          unsubscribe: jest.fn(),
+          unsubscribe: vi.fn(),
         }
       },
     }),
@@ -168,16 +175,16 @@ const extendedSafeInfo = {
 
 describe('SignMessage', () => {
   beforeAll(() => {
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.useFakeTimers({ shouldAdvanceTime: false })
   })
 
   beforeEach(() => {
     // Restore, not reset: a reset leaves a neutered spy in place, so a test
     // that spied on `safeMsgSender` would silently no-op the real producer for
     // every later test.
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
 
-    jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+    vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
       safe: extendedSafeInfo,
       safeAddress: zeroPadValue('0x01', 20),
       safeError: undefined,
@@ -185,13 +192,13 @@ describe('SignMessage', () => {
       safeLoaded: true,
     }))
 
-    jest.spyOn(useIsWrongChainHook, 'default').mockImplementation(() => false)
+    vi.spyOn(useIsWrongChainHook, 'default').mockImplementation(() => false)
 
-    jest.spyOn(sdk, 'useSafeSDK').mockReturnValue({} as unknown as Safe)
+    vi.spyOn(sdk, 'useSafeSDK').mockReturnValue({} as unknown as Safe)
 
     // Mock hooks for Safe Shield untrusted Safe check
-    jest.spyOn(useIsPinnedSafeHook, 'default').mockImplementation(() => true)
-    jest.spyOn(useTrustSafeHook, 'useTrustSafe').mockImplementation(() => ({ trustSafe: jest.fn() }))
+    vi.spyOn(useIsPinnedSafeHook, 'default').mockImplementation(() => true)
+    vi.spyOn(useTrustSafeHook, 'useTrustSafe').mockImplementation(() => ({ trustSafe: vi.fn() }))
   })
 
   describe('EIP-191 messages', () => {
@@ -323,9 +330,9 @@ describe('SignMessage', () => {
   })
 
   it('proposes a message with its declared attribution if not already proposed', async () => {
-    jest.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
-    jest.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
-    jest.spyOn(useWalletHook, 'default').mockReturnValue({} as ConnectedWallet)
+    vi.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
+    vi.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
+    vi.spyOn(useWalletHook, 'default').mockReturnValue({} as ConnectedWallet)
     const declared = declaredAttributionBuilder().build()
 
     // Mock message not found
@@ -341,7 +348,7 @@ describe('SignMessage', () => {
       origin: 'http://localhost:3000',
     })
 
-    const proposalSpy = jest.spyOn(sender, 'dispatchSafeMsgProposal').mockImplementation(() => Promise.resolve())
+    const proposalSpy = vi.spyOn(sender, 'dispatchSafeMsgProposal').mockImplementation(() => Promise.resolve())
     const mockMessageHash = '0x456'
     const msg = {
       type: 'MESSAGE',
@@ -391,9 +398,9 @@ describe('SignMessage', () => {
   })
 
   it('confirms the message if already proposed', async () => {
-    jest.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
-    jest.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
-    jest.spyOn(useWalletHook, 'default').mockReturnValue({ provider: mockProvider } as unknown as ConnectedWallet)
+    vi.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
+    vi.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
+    vi.spyOn(useWalletHook, 'default').mockReturnValue({ provider: mockProvider } as unknown as ConnectedWallet)
 
     const messageText = 'Hello world!'
     const messageHash = generateSafeMessageHash(
@@ -452,13 +459,11 @@ describe('SignMessage', () => {
       const [safeMessage, setSafeMessage] = useState<MessageItem | undefined>(msg)
       return [safeMessage, setSafeMessage, undefined] as const
     }
-    jest.spyOn(useSafeMessage, 'default').mockImplementation(useStatefulSafeMessage)
+    vi.spyOn(useSafeMessage, 'default').mockImplementation(useStatefulSafeMessage)
 
     const { getByText } = renderSignMessage({ message: messageText })
 
-    const confirmationSpy = jest
-      .spyOn(sender, 'dispatchSafeMsgConfirmation')
-      .mockImplementation(() => Promise.resolve())
+    const confirmationSpy = vi.spyOn(sender, 'dispatchSafeMsgConfirmation').mockImplementation(() => Promise.resolve())
 
     const button = getByText('Sign')
     expect(button).toBeEnabled()
@@ -481,9 +486,9 @@ describe('SignMessage', () => {
   })
 
   it('displays an error if no wallet is connected', () => {
-    jest.spyOn(useWalletHook, 'default').mockReturnValue(null)
-    jest.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => false)
-    jest.spyOn(useSafeMessage, 'default').mockImplementation(() => [undefined, jest.fn(), undefined])
+    vi.spyOn(useWalletHook, 'default').mockReturnValue(null)
+    vi.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => false)
+    vi.spyOn(useSafeMessage, 'default').mockImplementation(() => [undefined, vi.fn(), undefined])
 
     const { getByText } = renderSignMessage({ message: 'Hello world!', origin: 'http://localhost:3000' })
 
@@ -493,11 +498,11 @@ describe('SignMessage', () => {
   })
 
   it('displays a network switch warning if connected to the wrong chain', () => {
-    jest.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
-    jest.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
-    jest.spyOn(useIsWrongChainHook, 'default').mockImplementation(() => true)
-    jest.spyOn(useChainsHook, 'useCurrentChain').mockReturnValue(chainBuilder().build())
-    jest.spyOn(useSafeMessage, 'default').mockImplementation(() => [undefined, jest.fn(), undefined])
+    vi.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
+    vi.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
+    vi.spyOn(useIsWrongChainHook, 'default').mockImplementation(() => true)
+    vi.spyOn(useChainsHook, 'useCurrentChain').mockReturnValue(chainBuilder().build())
+    vi.spyOn(useSafeMessage, 'default').mockImplementation(() => [undefined, vi.fn(), undefined])
 
     const { getByText, queryByText } = renderSignMessage({ message: 'Hello world!', origin: 'http://localhost:3000' })
 
@@ -506,15 +511,15 @@ describe('SignMessage', () => {
   })
 
   it('displays an error if not an owner', () => {
-    jest.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
-    jest.spyOn(useWalletHook, 'default').mockImplementation(
+    vi.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
+    vi.spyOn(useWalletHook, 'default').mockImplementation(
       () =>
         ({
           address: zeroPadValue('0x07', 20),
         }) as ConnectedWallet,
     )
-    jest.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => false)
-    jest.spyOn(useSafeMessage, 'default').mockImplementation(() => [undefined, jest.fn(), undefined])
+    vi.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => false)
+    vi.spyOn(useSafeMessage, 'default').mockImplementation(() => [undefined, vi.fn(), undefined])
 
     const { getByText } = renderSignMessage({ message: 'Hello world!', origin: 'http://localhost:3000' })
 
@@ -530,22 +535,26 @@ describe('SignMessage', () => {
     const signerAddress = zeroPadValue('0x08', 20)
 
     const mockSigner = ({ isConnectedSafe, version }: { isConnectedSafe: boolean; version: string }) => {
-      jest.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
-      jest
-        .spyOn(useWalletHook, 'default')
-        .mockReturnValue({ address: signerAddress, provider: mockProvider } as unknown as ConnectedWallet)
-      jest
-        .spyOn(useWalletHook, 'useSigner')
-        .mockReturnValue({ address: signerAddress, chainId: '5', provider: mockProvider, isConnectedSafe })
-      jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+      vi.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue({
+        address: signerAddress,
+        provider: mockProvider,
+      } as unknown as ConnectedWallet)
+      vi.spyOn(useWalletHook, 'useSigner').mockReturnValue({
+        address: signerAddress,
+        chainId: '5',
+        provider: mockProvider,
+        isConnectedSafe,
+      })
+      vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: { ...extendedSafeInfo, version },
         safeAddress: zeroPadValue('0x01', 20),
         safeError: undefined,
         safeLoading: false,
         safeLoaded: true,
       }))
-      jest.spyOn(useSafeMessage, 'default').mockImplementation(() => [undefined, jest.fn(), undefined])
+      vi.spyOn(useSafeMessage, 'default').mockImplementation(() => [undefined, vi.fn(), undefined])
     }
 
     const renderForSigner = () => renderSignMessage({ message: 'Hello world!', origin: 'http://localhost:3000' })
@@ -572,7 +581,7 @@ describe('SignMessage', () => {
 
     it('proposes the message with the address of the signer Safe, so its signature is sent as a contract signature', () => {
       mockSigner({ isConnectedSafe: true, version: '1.5.0' })
-      const proposalSpy = jest.spyOn(sender, 'dispatchSafeMsgProposal').mockImplementation(() => Promise.resolve())
+      const proposalSpy = vi.spyOn(sender, 'dispatchSafeMsgProposal').mockImplementation(() => Promise.resolve())
 
       const { getByText } = renderForSigner()
       act(() => {
@@ -591,8 +600,8 @@ describe('SignMessage', () => {
         confirmationsRequired: 2,
         confirmationsSubmitted: 1,
       } as unknown as MessageItem
-      jest.spyOn(useSafeMessage, 'default').mockImplementation(() => [proposedMessage, jest.fn(), undefined])
-      const confirmationSpy = jest
+      vi.spyOn(useSafeMessage, 'default').mockImplementation(() => [proposedMessage, vi.fn(), undefined])
+      const confirmationSpy = vi
         .spyOn(sender, 'dispatchSafeMsgConfirmation')
         .mockImplementation(() => Promise.resolve())
 
@@ -606,9 +615,9 @@ describe('SignMessage', () => {
   })
 
   it('displays a success message if the message has already been signed', async () => {
-    jest.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
-    jest.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
-    jest.spyOn(useWalletHook, 'default').mockImplementation(
+    vi.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
+    vi.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
+    vi.spyOn(useWalletHook, 'default').mockImplementation(
       () =>
         ({
           address: zeroPadValue('0x02', 20),
@@ -639,7 +648,7 @@ describe('SignMessage', () => {
       confirmationsSubmitted: 1,
     } as unknown as MessageItem
 
-    jest.spyOn(useSafeMessage, 'default').mockReturnValue([msg, jest.fn, undefined])
+    vi.spyOn(useSafeMessage, 'default').mockReturnValue([msg, vi.fn(), undefined])
 
     const { getByText } = renderSignMessage({ message: messageText })
 
@@ -651,17 +660,17 @@ describe('SignMessage', () => {
   })
 
   it('displays an error if the message could not be proposed', async () => {
-    jest.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
-    jest.spyOn(useWalletHook, 'default').mockImplementation(
+    vi.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
+    vi.spyOn(useWalletHook, 'default').mockImplementation(
       () =>
         ({
           address: zeroPadValue('0x03', 20),
         }) as ConnectedWallet,
     )
 
-    jest.spyOn(useSafeMessage, 'default').mockReturnValue([undefined, jest.fn(), undefined])
+    vi.spyOn(useSafeMessage, 'default').mockReturnValue([undefined, vi.fn(), undefined])
 
-    jest.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
+    vi.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
 
     // Mock message not found
     server.use(
@@ -670,7 +679,7 @@ describe('SignMessage', () => {
       }),
     )
 
-    const proposalSpy = jest
+    const proposalSpy = vi
       .spyOn(sender, 'dispatchSafeMsgProposal')
       .mockImplementation(() => Promise.reject(new Error('Test error')))
 
@@ -690,9 +699,9 @@ describe('SignMessage', () => {
   })
 
   it('displays an error if the message could not be confirmed', async () => {
-    jest.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
-    jest.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
-    jest.spyOn(useWalletHook, 'default').mockImplementation(
+    vi.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
+    vi.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
+    vi.spyOn(useWalletHook, 'default').mockImplementation(
       () =>
         ({
           address: zeroPadValue('0x03', 20),
@@ -733,7 +742,7 @@ describe('SignMessage', () => {
       }),
     )
 
-    jest.spyOn(useSafeMessage, 'default').mockReturnValue([msg, jest.fn(), undefined])
+    vi.spyOn(useSafeMessage, 'default').mockReturnValue([msg, vi.fn(), undefined])
 
     const { getByText } = renderSignMessage({ message: messageText })
 
@@ -741,7 +750,7 @@ describe('SignMessage', () => {
       Promise.resolve()
     })
 
-    const confirmationSpy = jest
+    const confirmationSpy = vi
       .spyOn(sender, 'dispatchSafeMsgConfirmation')
       .mockImplementation(() => Promise.reject(new Error('Error confirming')))
 
@@ -760,11 +769,11 @@ describe('SignMessage', () => {
   })
 
   it('disables the Sign button while signing and enables it again after an error', async () => {
-    jest.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
-    jest.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
-    jest
-      .spyOn(useWalletHook, 'default')
-      .mockImplementation(() => ({ address: zeroPadValue('0x03', 20) }) as ConnectedWallet)
+    vi.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
+    vi.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
+    vi.spyOn(useWalletHook, 'default').mockImplementation(
+      () => ({ address: zeroPadValue('0x03', 20) }) as ConnectedWallet,
+    )
     const msg = {
       type: 'MESSAGE',
       messageHash: '0x456',
@@ -772,10 +781,10 @@ describe('SignMessage', () => {
       confirmationsRequired: 2,
       confirmationsSubmitted: 1,
     } as unknown as MessageItem
-    jest.spyOn(useSafeMessage, 'default').mockReturnValue([msg, jest.fn(), undefined])
+    vi.spyOn(useSafeMessage, 'default').mockReturnValue([msg, vi.fn(), undefined])
 
     let rejectConfirmation: (error: Error) => void = () => {}
-    jest.spyOn(sender, 'dispatchSafeMsgConfirmation').mockImplementation(
+    vi.spyOn(sender, 'dispatchSafeMsgConfirmation').mockImplementation(
       () =>
         new Promise((_, reject) => {
           rejectConfirmation = reject
@@ -808,11 +817,11 @@ describe('SignMessage', () => {
     ['succeeds', ({ resolve }) => resolve()],
     ['fails', ({ reject }) => reject(new Error('Error confirming'))],
   ])('starts a second sign request afresh and ignores the first one when it %s', async (_, settleFirst) => {
-    jest.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
-    jest.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
-    jest
-      .spyOn(useWalletHook, 'default')
-      .mockImplementation(() => ({ address: zeroPadValue('0x03', 20) }) as ConnectedWallet)
+    vi.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
+    vi.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
+    vi.spyOn(useWalletHook, 'default').mockImplementation(
+      () => ({ address: zeroPadValue('0x03', 20) }) as ConnectedWallet,
+    )
     const msg = {
       type: 'MESSAGE',
       messageHash: '0x456',
@@ -820,7 +829,7 @@ describe('SignMessage', () => {
       confirmationsRequired: 2,
       confirmationsSubmitted: 1,
     } as unknown as MessageItem
-    jest.spyOn(useSafeMessage, 'default').mockReturnValue([msg, jest.fn(), undefined])
+    vi.spyOn(useSafeMessage, 'default').mockReturnValue([msg, vi.fn(), undefined])
     server.use(
       http.get(`${GATEWAY_URL}/v1/chains/:chainId/messages/:messageHash`, () =>
         HttpResponse.json({
@@ -837,15 +846,15 @@ describe('SignMessage', () => {
     )
 
     let firstConfirmation: PendingConfirmation = { resolve: () => {}, reject: () => {} }
-    jest.spyOn(sender, 'dispatchSafeMsgConfirmation').mockImplementation(
+    vi.spyOn(sender, 'dispatchSafeMsgConfirmation').mockImplementation(
       () =>
         new Promise<void>((resolve, reject) => {
           firstConfirmation = { resolve, reject }
         }),
     )
-    const setTxFlow = jest.fn()
+    const setTxFlow = vi.fn()
     const renderFlow = (requestId: string) => (
-      <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+      <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
         <SignMessageFlow {...signMessageProps({ message: 'Hello world!', requestId })} />
       </TxModalContext.Provider>
     )
@@ -866,7 +875,7 @@ describe('SignMessage', () => {
     await act(async () => {
       settleFirst(firstConfirmation)
     })
-    await act(() => jest.advanceTimersByTimeAsync(5_000))
+    await act(() => vi.advanceTimersByTimeAsync(5_000))
 
     expect(setTxFlow).not.toHaveBeenCalled()
     expect(queryByText('Error confirming the message. Try again.')).not.toBeInTheDocument()
@@ -874,9 +883,9 @@ describe('SignMessage', () => {
   })
 
   it('shows all signatures and success message if message has already been signed', async () => {
-    jest.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
-    jest.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
-    jest.spyOn(useWalletHook, 'default').mockImplementation(
+    vi.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
+    vi.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
+    vi.spyOn(useWalletHook, 'default').mockImplementation(
       () =>
         ({
           address: zeroPadValue('0x03', 20),
@@ -914,7 +923,7 @@ describe('SignMessage', () => {
       preparedSignature: '0x678',
     } as unknown as MessageItem
 
-    jest.spyOn(useSafeMessage, 'default').mockReturnValue([msg, jest.fn(), undefined])
+    vi.spyOn(useSafeMessage, 'default').mockReturnValue([msg, vi.fn(), undefined])
 
     // Mock getSafeMessage response
     server.use(
@@ -959,36 +968,36 @@ describe('SignMessage', () => {
       },
     }
 
-    let mockSetSafeMessage: jest.Mock
+    let mockSetSafeMessage: Mock
     let mockSafeTxContext: SafeTxContextParams
 
     beforeEach(() => {
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
-      jest.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
-      jest.spyOn(useWalletHook, 'default').mockReturnValue({} as ConnectedWallet)
-      jest.spyOn(useSafeMessage, 'default').mockImplementation(() => [undefined, jest.fn(), undefined])
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
+      vi.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue({} as ConnectedWallet)
+      vi.spyOn(useSafeMessage, 'default').mockImplementation(() => [undefined, vi.fn(), undefined])
 
-      mockSetSafeMessage = jest.fn()
+      mockSetSafeMessage = vi.fn()
       mockSafeTxContext = {
         safeTx: undefined,
-        setSafeTx: jest.fn(),
+        setSafeTx: vi.fn(),
         safeMessage: undefined,
         setSafeMessage: mockSetSafeMessage,
         safeMessageHash: undefined,
-        setSafeMessageHash: jest.fn(),
+        setSafeMessageHash: vi.fn(),
         safeTxError: undefined,
-        setSafeTxError: jest.fn(),
+        setSafeTxError: vi.fn(),
         nonce: undefined,
-        setNonce: jest.fn(),
+        setNonce: vi.fn(),
         nonceNeeded: true,
-        setNonceNeeded: jest.fn(),
+        setNonceNeeded: vi.fn(),
         safeTxGas: undefined,
-        setSafeTxGas: jest.fn(),
+        setSafeTxGas: vi.fn(),
         txOrigin: undefined,
-        setTxOrigin: jest.fn(),
+        setTxOrigin: vi.fn(),
         isReadOnly: false,
         feeGasToken: undefined,
-        setFeeGasToken: jest.fn(),
+        setFeeGasToken: vi.fn(),
       }
     })
 
@@ -1097,9 +1106,9 @@ describe('SignMessage', () => {
 
     const renderPendingConfirmation = () => {
       mockSafeShield()
-      jest.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
-      jest.spyOn(useWalletHook, 'default').mockImplementation(
+      vi.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
+      vi.spyOn(useWalletHook, 'default').mockImplementation(
         () =>
           ({
             label: 'Wallet 1',
@@ -1108,8 +1117,8 @@ describe('SignMessage', () => {
             provider: mockProvider,
           }) as ConnectedWallet,
       )
-      jest.spyOn(txSenderSdk, 'getAssertedChainSigner').mockResolvedValue({
-        signTypedData: jest.fn().mockResolvedValue(`${zeroPadBytes('0x0456', 64)}1c`),
+      vi.spyOn(txSenderSdk, 'getAssertedChainSigner').mockResolvedValue({
+        signTypedData: vi.fn().mockResolvedValue(`${zeroPadBytes('0x0456', 64)}1c`),
       } as unknown as JsonRpcSigner)
 
       const messageHash = generateSafeMessageHash(extendedSafeInfo as SafeState, EXAMPLE_MESSAGE)
@@ -1121,7 +1130,7 @@ describe('SignMessage', () => {
         confirmationsSubmitted: 1,
       } as unknown as MessageItem
 
-      jest.spyOn(useSafeMessage, 'default').mockReturnValue([msg, jest.fn(), undefined])
+      vi.spyOn(useSafeMessage, 'default').mockReturnValue([msg, vi.fn(), undefined])
 
       return renderSignMessage({ message: EXAMPLE_MESSAGE, requestId: undefined })
     }
@@ -1187,7 +1196,7 @@ describe('SignMessage', () => {
       )
 
       const { getByText, getByTestId } = renderPendingConfirmation()
-      jest.spyOn(sender, 'dispatchSafeMsgConfirmation').mockRejectedValue(error)
+      vi.spyOn(sender, 'dispatchSafeMsgConfirmation').mockRejectedValue(error)
 
       fireEvent.click(getByText('Sign'))
 

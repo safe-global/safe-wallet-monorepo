@@ -32,7 +32,7 @@ const withTxFlow = (isRejection: boolean, gasPaymentOption?: GasPayer) => {
 
 describe('useIsFeeCardSlotVisible', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   // The card shows on every chain: what the relayer offers only decides which options are unlocked.
@@ -41,7 +41,7 @@ describe('useIsFeeCardSlotVisible', () => {
     ['does not offer Pay from Safe', noPayFromSafeChain],
     ['has no relayer', noRelayerChain],
   ])('returns true on a chain whose relayer %s', (_, chain) => {
-    jest.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(chain)
+    vi.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(chain)
 
     const { result } = renderHook(() => useIsFeeCardSlotVisible(), { wrapper: withTxFlow(false) })
 
@@ -49,7 +49,7 @@ describe('useIsFeeCardSlotVisible', () => {
   })
 
   it('returns true on a rejection flow (PLA-1384)', () => {
-    jest.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(noPayFromSafeChain)
+    vi.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(noPayFromSafeChain)
 
     const { result } = renderHook(() => useIsFeeCardSlotVisible(), { wrapper: withTxFlow(true) })
 
@@ -57,7 +57,7 @@ describe('useIsFeeCardSlotVisible', () => {
   })
 
   it('returns false while the chain is unknown', () => {
-    jest.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(undefined)
+    vi.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(undefined)
 
     const { result } = renderHook(() => useIsFeeCardSlotVisible(), { wrapper: withTxFlow(false) })
 
@@ -72,7 +72,7 @@ describe('useIsFeeCardSlotVisible', () => {
     ['SUBSCRIPTION', false],
     ['PAY_FROM_SAFE', false],
   ])('with gas payment option %s returns %s', (gasPaymentOption, expected) => {
-    jest.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(payFromSafeChain)
+    vi.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(payFromSafeChain)
 
     const { result } = renderHook(() => useIsFeeCardSlotVisible(), { wrapper: withTxFlow(false, gasPaymentOption) })
 

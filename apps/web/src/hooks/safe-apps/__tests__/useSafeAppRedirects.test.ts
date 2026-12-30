@@ -17,10 +17,10 @@ const renderRedirects = (overrides: Partial<RedirectParams>, router: Partial<Nex
     isSafeAppsEnabled: true,
     appUrl: undefined,
     remoteSafeAppsLoading: false,
-    goToList: jest.fn(),
+    goToList: vi.fn(),
     ...overrides,
   }
-  const push = jest.fn(() => Promise.resolve(true))
+  const push = vi.fn(() => Promise.resolve(true))
   const { result } = renderHook(() => useSafeAppRedirects(params), {
     routerProps: { isReady: true, query: {}, push, ...router },
   })

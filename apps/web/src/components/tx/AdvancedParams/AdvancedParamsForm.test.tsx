@@ -3,8 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { safeParseUnits } from '@safe-global/utils/utils/formatters'
 import AdvancedParamsForm from './AdvancedParamsForm'
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useSafeInfo', () => ({
   default: () => ({ safe: { deployed: true } }),
 }))
 
@@ -17,7 +16,7 @@ const PARAMS = {
   maxPriorityFeePerGas: safeParseUnits('1'),
 }
 
-const renderForm = (onSubmit = jest.fn()) =>
+const renderForm = (onSubmit = vi.fn()) =>
   render(<AdvancedParamsForm params={PARAMS} isExecution isEIP1559 onSubmit={onSubmit} />)
 
 const replaceValue = async (label: string, value: string) => {
@@ -28,7 +27,7 @@ const replaceValue = async (label: string, value: string) => {
 
 describe('AdvancedParamsForm', () => {
   it('submits the edited wallet nonce, gas limit and fees', async () => {
-    const onSubmit = jest.fn()
+    const onSubmit = vi.fn()
     renderForm(onSubmit)
 
     await replaceValue('Wallet nonce', '5')

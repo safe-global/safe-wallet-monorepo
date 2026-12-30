@@ -16,7 +16,7 @@ const confirmation = (overrides: Partial<CurrencyConfirmation> = {}): CurrencyCo
 })
 
 const renderSection = (overrides: Partial<CurrencySectionProps> = {}) => {
-  const onCloseConfirmation = jest.fn()
+  const onCloseConfirmation = vi.fn()
   render(
     <CurrencySection
       isLoading={false}
@@ -28,11 +28,11 @@ const renderSection = (overrides: Partial<CurrencySectionProps> = {}) => {
       selected="EUR"
       currentLabel="USD · US dollar"
       isChanged
-      onSelect={jest.fn()}
-      onCancel={jest.fn()}
-      onSave={jest.fn()}
+      onSelect={vi.fn()}
+      onCancel={vi.fn()}
+      onSave={vi.fn()}
       onCloseConfirmation={onCloseConfirmation}
-      onConfirm={jest.fn()}
+      onConfirm={vi.fn()}
       {...overrides}
     />,
   )

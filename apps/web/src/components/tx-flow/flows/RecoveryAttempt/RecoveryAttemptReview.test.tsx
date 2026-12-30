@@ -18,31 +18,30 @@ import useGasPrice from '@/hooks/useGasPrice'
 import useChains from '@/hooks/useChains'
 import RecoveryAttemptReview from './RecoveryAttemptReview'
 
-jest.mock('@/features/recovery/public/services/recovery-sender', () => ({
-  ...jest.requireActual('@/features/recovery/public/services/recovery-sender'),
-  dispatchRecoveryExecution: jest.fn(),
+vi.mock('@/features/recovery/public/services/recovery-sender', async () => ({
+  ...(await vi.importActual('@/features/recovery/public/services/recovery-sender')),
+  dispatchRecoveryExecution: vi.fn(),
 }))
-jest.mock('@/features/recovery/hooks/useIsValidRecoveryExecution', () => ({
+vi.mock('@/features/recovery/hooks/useIsValidRecoveryExecution', () => ({
   useIsValidRecoveryExecuteNextTx: () => [true, undefined, false],
   useIsValidRecoverySkipExpired: () => [true, undefined, false],
 }))
-jest.mock('@/hooks/useGasPrice')
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/hooks/useIsSafeOwner')
-jest.mock('@/hooks/useIsWrongChain')
-jest.mock('@/hooks/useProposers')
-jest.mock('@/hooks/useIsNestedSafeOwner')
-jest.mock('@/hooks/coreSDK/safeCoreSDK')
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/useChains')
-jest.mock('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary', () => ({
-  ...jest.requireActual('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary'),
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useGasPrice')
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/useIsSafeOwner')
+vi.mock('@/hooks/useIsWrongChain')
+vi.mock('@/hooks/useProposers')
+vi.mock('@/hooks/useIsNestedSafeOwner')
+vi.mock('@/hooks/coreSDK/safeCoreSDK')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useChains')
+vi.mock('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary', async () => ({
+  ...(await vi.importActual('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary')),
+  default: vi.fn(),
 }))
 
 const GAS_PRICE = { maxFeePerGas: BigInt(20), maxPriorityFeePerGas: BigInt(2) }
-const mockDispatch = jest.mocked(dispatchRecoveryExecution)
+const mockDispatch = vi.mocked(dispatchRecoveryExecution)
 
 const ownerAddress = () => checksumAddress(faker.finance.ethereumAddress())
 
@@ -54,8 +53,8 @@ const swapOwnerProposal = (oldOwner: string, newOwner: string): RecoveryQueueIte
 }
 
 const renderReview = (item: RecoveryQueueItem) => {
-  const setTxFlow = jest.fn()
-  const txModal: TxModalContextType = { txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }
+  const setTxFlow = vi.fn()
+  const txModal: TxModalContextType = { txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }
   const safeTxContext = safeTxContextBuilder().build()
 
   const result = renderWithUserEvent(
@@ -70,11 +69,13 @@ const renderReview = (item: RecoveryQueueItem) => {
 }
 
 // Render the components themselves, not the lazy wrappers, so every test sees them on the first render
-jest.mock('@/features/recovery/public/components/RecoveryDescription', () =>
-  jest.requireActual('@/features/recovery/components/RecoveryDescription'),
+vi.mock(
+  '@/features/recovery/public/components/RecoveryDescription',
+  async () => await vi.importActual('@/features/recovery/components/RecoveryDescription'),
 )
-jest.mock('@/features/recovery/public/components/RecoveryValidationErrors', () =>
-  jest.requireActual('@/features/recovery/components/RecoveryValidationErrors'),
+vi.mock(
+  '@/features/recovery/public/components/RecoveryValidationErrors',
+  async () => await vi.importActual('@/features/recovery/components/RecoveryValidationErrors'),
 )
 
 describe('RecoveryAttemptReview', () => {
@@ -83,12 +84,12 @@ describe('RecoveryAttemptReview', () => {
   let chainId: string
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     chainId = mockSafeInfo({ version: '1.4.1', threshold: 1, owners: [{ value: oldOwner }] }).chainId
     const chain = mockCurrentChain({ chainId, features: [FEATURES.EIP1559] })
-    jest.mocked(useChains).mockReturnValue({ configs: [chain], loading: false })
+    vi.mocked(useChains).mockReturnValue({ configs: [chain], loading: false })
     mockHasFeature({ [FEATURES.RECOVERY]: true })
-    jest.mocked(useGasPrice).mockReturnValue([GAS_PRICE, undefined, false])
+    vi.mocked(useGasPrice).mockReturnValue([GAS_PRICE, undefined, false])
     mockDispatch.mockResolvedValue(undefined)
   })
 

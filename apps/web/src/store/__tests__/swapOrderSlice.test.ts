@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import type { TransactionListItem } from '@safe-global/store/gateway/types'
 import { TransactionListItemType, TransactionInfoType, ConflictType } from '@safe-global/store/gateway/types'
 import { listenerMiddlewareInstance } from '@/store'
@@ -10,20 +11,20 @@ import { type RootState, type AppDispatch } from '@/store' // adjust the import 
 
 type StartListeningType = TypedStartListening<RootState, AppDispatch> & {
   withTypes: () => TypedStartListening<RootState, AppDispatch>
-} & jest.Mock
+} & Mock
 const createStartListeningMock = () => {
-  const mock = jest.fn() as unknown as StartListeningType
-  mock.withTypes = jest.fn().mockReturnValue(mock)
+  const mock = vi.fn() as unknown as StartListeningType
+  mock.withTypes = vi.fn().mockReturnValue(mock)
   return mock
 }
 describe('swapOrderSlice', () => {
   describe('swapOrderListener', () => {
     const listenerMiddleware = listenerMiddlewareInstance
-    const mockDispatch = jest.fn()
+    const mockDispatch = vi.fn()
     const startListeningMock = createStartListeningMock()
 
     beforeEach(() => {
-      jest.clearAllMocks()
+      vi.clearAllMocks()
       listenerMiddleware.startListening = startListeningMock
       swapOrderListener(listenerMiddleware)
     })
@@ -172,12 +173,12 @@ describe('swapOrderSlice', () => {
 
   describe('swapOrderStatusListener', () => {
     const listenerMiddleware = listenerMiddlewareInstance
-    const mockDispatch = jest.fn()
-    const showNotificationSpy = jest.spyOn(notificationsSlice, 'showNotification')
+    const mockDispatch = vi.fn()
+    const showNotificationSpy = vi.spyOn(notificationsSlice, 'showNotification')
     const startListeningMock = createStartListeningMock()
 
     beforeEach(() => {
-      jest.clearAllMocks()
+      vi.clearAllMocks()
       listenerMiddleware.startListening = startListeningMock
       swapOrderStatusListener(listenerMiddleware)
     })

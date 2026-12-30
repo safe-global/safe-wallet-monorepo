@@ -3,14 +3,14 @@ import RecoveryStatus from '.'
 import { useClock } from '../../hooks/useClock'
 import { NOW, seedRecoveryScenario, type RecoveryScenarioName } from '../../public/utils/test-helpers'
 
-jest.mock('../../hooks/useClock')
+vi.mock('../../hooks/useClock')
 
 const WARNING_TEXT = 'text-warning-strong'
 const ERROR_TEXT = 'text-destructive'
 
 describe('RecoveryStatus', () => {
   beforeEach(() => {
-    jest.mocked(useClock).mockReturnValue(NOW)
+    vi.mocked(useClock).mockReturnValue(NOW)
   })
 
   it.each<[RecoveryScenarioName, string, string]>([

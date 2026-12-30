@@ -2,13 +2,13 @@ import { renderHook } from '@testing-library/react'
 import { useRegisterServiceWorker } from '@/hooks/useRegisterServiceWorker'
 import { registerServiceWorker } from '@/services/pwa/registerServiceWorker'
 
-jest.mock('@/services/pwa/registerServiceWorker', () => ({
-  registerServiceWorker: jest.fn().mockResolvedValue(undefined),
+vi.mock('@/services/pwa/registerServiceWorker', () => ({
+  registerServiceWorker: vi.fn().mockResolvedValue(undefined),
 }))
 
 describe('useRegisterServiceWorker', () => {
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('registers the service worker once on mount', () => {

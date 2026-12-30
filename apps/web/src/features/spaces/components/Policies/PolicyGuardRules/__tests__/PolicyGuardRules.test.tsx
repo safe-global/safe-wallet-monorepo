@@ -25,11 +25,10 @@ import { firstSetupCalls } from '../../mocks/firstSetupCalls'
 import PolicyGuardRules, { type PolicyGuardRulesProps } from '../index'
 import RequestedConfigurations from '../RequestedConfigurations'
 
-jest.mock('@/hooks/useChainId')
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/useChains')
-jest.mock('@/hooks/useSpendingLimitTokenOptions', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChainId')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useChains')
+vi.mock('@/hooks/useSpendingLimitTokenOptions', () => ({
   default: () => ({ options: [] }),
 }))
 
@@ -101,14 +100,14 @@ describe('PolicyGuardRules', () => {
     )
 
     beforeEach(() => {
-      jest.spyOn(delayRead, 'usePolicyGuardDelayRead').mockImplementation((_, guard) => ({
+      vi.spyOn(delayRead, 'usePolicyGuardDelayRead').mockImplementation((_, guard) => ({
         delaySeconds: guard === GUARD ? 86_400 : undefined,
         isError: false,
-        refetch: jest.fn(),
+        refetch: vi.fn(),
       }))
     })
 
-    afterEach(() => jest.restoreAllMocks())
+    afterEach(() => vi.restoreAllMocks())
 
     it('says how long later changes wait while it is queued', () => {
       renderRules(firstSetup)

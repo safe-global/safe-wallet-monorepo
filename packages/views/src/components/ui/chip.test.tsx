@@ -14,7 +14,7 @@ describe('Chip', () => {
   })
 
   it('fires onDelete when the delete button is clicked', () => {
-    const onDelete = jest.fn()
+    const onDelete = vi.fn()
     render(<Chip onDelete={onDelete}>Removable</Chip>)
     fireEvent.click(screen.getByRole('button', { name: /remove/i }))
     expect(onDelete).toHaveBeenCalledTimes(1)

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { renderHook, waitFor } from '@/tests/test-utils'
 import {
   useSpacesGetV1Query,
@@ -6,18 +7,19 @@ import {
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { useSafeSpaces } from '../useSafeSpaces'
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
-  useSpacesGetV1Query: jest.fn(),
-  useLazySpaceSafesGetV1Query: jest.fn(),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
+  useSpacesGetV1Query: vi.fn(),
+  useLazySpaceSafesGetV1Query: vi.fn(),
 }))
 
-jest.mock('@/store/authSlice', () => ({
-  ...jest.requireActual('@/store/authSlice'),
-  isAuthenticated: jest.fn(() => true),
+vi.mock('@/store/authSlice', async () => ({
+  ...(await vi.importActual('@/store/authSlice')),
+  isAuthenticated: vi.fn(() => true),
 }))
 
-const mockUseSpacesGetV1Query = useSpacesGetV1Query as jest.Mock
-const mockUseLazySpaceSafesGetV1Query = useLazySpaceSafesGetV1Query as jest.Mock
+const mockUseSpacesGetV1Query = useSpacesGetV1Query as Mock
+const mockUseLazySpaceSafesGetV1Query = useLazySpaceSafesGetV1Query as Mock
 
 const spaceAlpha = {
   uuid: 'alpha',
@@ -40,12 +42,12 @@ const spaceBravo = {
 
 const mockSafesResolver = (safesBySpace: Record<string, { safes: Record<string, string[]> }>) =>
   mockUseLazySpaceSafesGetV1Query.mockReturnValue([
-    jest.fn((arg: { spaceId: string }) => ({ unwrap: () => Promise.resolve(safesBySpace[arg.spaceId]) })),
+    vi.fn((arg: { spaceId: string }) => ({ unwrap: () => Promise.resolve(safesBySpace[arg.spaceId]) })),
   ])
 
 describe('useSafeSpaces', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('indexes each safe by a chain-qualified key to the spaces it belongs to', async () => {
@@ -89,7 +91,7 @@ describe('useSafeSpaces', () => {
   })
 
   it('does not fetch any Space safes while skipped', async () => {
-    const trigger = jest.fn()
+    const trigger = vi.fn()
     mockUseLazySpaceSafesGetV1Query.mockReturnValue([trigger])
     mockUseSpacesGetV1Query.mockReturnValue({ data: undefined, isLoading: false })
 

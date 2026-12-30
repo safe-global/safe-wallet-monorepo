@@ -4,17 +4,17 @@ import { getDeterministicColor } from '@/utils/colors'
 import { BackToSpaceButton } from './BackToSpaceButton'
 import type { SafeWorkspaceHeaderBackToSpace } from '@safe-global/views/features/spaces/components/Sidebar/types'
 
-const mockHandleBackToSpace = jest.fn()
+const mockHandleBackToSpace = vi.fn()
 
-jest.mock('@/components/common/SpaceSafeBar/hooks/useSpaceBackLink', () => ({
+vi.mock('@/components/common/SpaceSafeBar/hooks/useSpaceBackLink', () => ({
   useSpaceBackLink: () => ({ handleBackToSpace: mockHandleBackToSpace }),
 }))
 
-jest.mock('@/utils/colors', () => ({
+vi.mock('@/utils/colors', () => ({
   getDeterministicColor: (name: string) => `color-${name}`,
 }))
 
-jest.mock('@safe-global/views/components/ui/sidebar', () => ({
+vi.mock('@safe-global/views/components/ui/sidebar', () => ({
   SidebarMenuButton: ({
     children,
     tooltip,
@@ -34,7 +34,7 @@ jest.mock('@safe-global/views/components/ui/sidebar', () => ({
   ),
 }))
 
-jest.mock('@safe-global/views/components/ui/avatar', () => ({
+vi.mock('@safe-global/views/components/ui/avatar', () => ({
   Avatar: ({ children, className }: { children: ReactNode; className?: string }) => (
     <div className={className}>{children}</div>
   ),
@@ -53,7 +53,7 @@ jest.mock('@safe-global/views/components/ui/avatar', () => ({
   ),
 }))
 
-jest.mock('../config', () => ({
+vi.mock('../config', () => ({
   icons: {
     ChevronLeft: () => <div>ChevronLeft</div>,
   },
@@ -68,7 +68,7 @@ const createProps = (overrides: Partial<SafeWorkspaceHeaderBackToSpace> = {}): S
 
 describe('BackToSpaceButton', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('renders the space name, Workspace subtitle and back chevron', () => {

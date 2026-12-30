@@ -4,9 +4,9 @@ import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
 import { SAFE_PRO_ANNOUNCEMENT_URL } from '@/config/constants'
 import SafeProSidebarBanner from '../../../public/components/SafeProSidebarBanner'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
 describe('SafeProSidebarBanner', () => {
@@ -41,7 +41,7 @@ describe('SafeProSidebarBanner', () => {
   })
 
   it('calls onDismiss from the close button', () => {
-    const onDismiss = jest.fn()
+    const onDismiss = vi.fn()
     render(<SafeProSidebarBanner onDismiss={onDismiss} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))

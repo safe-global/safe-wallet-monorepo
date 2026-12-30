@@ -3,13 +3,13 @@ import QueueGroupByMenu from '../QueueGroupByMenu'
 
 describe('QueueGroupByMenu', () => {
   it('names the current grouping on its button', () => {
-    render(<QueueGroupByMenu value="next" onChange={jest.fn()} />)
+    render(<QueueGroupByMenu value="next" onChange={vi.fn()} />)
 
     expect(screen.getByRole('button', { name: 'Group by Up next' })).toHaveTextContent('Group by: Up next')
   })
 
   it('offers every grouping with its hint', () => {
-    render(<QueueGroupByMenu value="status" onChange={jest.fn()} />)
+    render(<QueueGroupByMenu value="status" onChange={vi.fn()} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Group by Urgency' }))
 
@@ -22,7 +22,7 @@ describe('QueueGroupByMenu', () => {
   })
 
   it('reports the grouping picked', () => {
-    const onChange = jest.fn()
+    const onChange = vi.fn()
     render(<QueueGroupByMenu value="status" onChange={onChange} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Group by Urgency' }))

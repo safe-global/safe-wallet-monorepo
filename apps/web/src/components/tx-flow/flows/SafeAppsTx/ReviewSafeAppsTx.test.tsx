@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import type { ReactNode } from 'react'
 import type Safe from '@safe-global/protocol-kit'
 import type { SafeTransaction } from '@safe-global/types-kit'
@@ -9,38 +10,37 @@ import { useSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 import { createTx } from '@/services/tx/tx-sender/create'
 import ReviewSafeAppsTx from './ReviewSafeAppsTx'
 
-jest.mock('@/hooks/coreSDK/safeCoreSDK')
-jest.mock('@/services/tx/tx-sender/create', () => ({
-  ...jest.requireActual('@/services/tx/tx-sender/create'),
-  createTx: jest.fn(),
-  createMultiSendCallOnlyTx: jest.fn(),
+vi.mock('@/hooks/coreSDK/safeCoreSDK')
+vi.mock('@/services/tx/tx-sender/create', async () => ({
+  ...(await vi.importActual('@/services/tx/tx-sender/create')),
+  createTx: vi.fn(),
+  createMultiSendCallOnlyTx: vi.fn(),
 }))
-jest.mock('@/hooks/useHighlightHiddenTab', () => ({ __esModule: true, default: jest.fn() }))
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useHighlightHiddenTab', () => ({ default: vi.fn() }))
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
-const mockUseSafeSDK = useSafeSDK as jest.MockedFunction<typeof useSafeSDK>
-const mockCreateTx = createTx as jest.MockedFunction<typeof createTx>
+const mockUseSafeSDK = useSafeSDK as MockedFunction<typeof useSafeSDK>
+const mockCreateTx = createTx as MockedFunction<typeof createTx>
 
 const contextValue = (overrides: Partial<SafeTxContextParams>): SafeTxContextParams => ({
-  setSafeTx: jest.fn(),
-  setSafeMessage: jest.fn(),
-  setSafeMessageHash: jest.fn(),
-  setSafeTxError: jest.fn(),
-  setNonce: jest.fn(),
-  setNonceNeeded: jest.fn(),
-  setSafeTxGas: jest.fn(),
-  setTxOrigin: jest.fn(),
+  setSafeTx: vi.fn(),
+  setSafeMessage: vi.fn(),
+  setSafeMessageHash: vi.fn(),
+  setSafeTxError: vi.fn(),
+  setNonce: vi.fn(),
+  setNonceNeeded: vi.fn(),
+  setSafeTxGas: vi.fn(),
+  setTxOrigin: vi.fn(),
   isReadOnly: false,
-  setFeeGasToken: jest.fn(),
+  setFeeGasToken: vi.fn(),
   ...overrides,
 })
 
 describe('ReviewSafeAppsTx', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('waits for the Safe SDK before it creates the transaction', async () => {
@@ -54,7 +54,7 @@ describe('ReviewSafeAppsTx', () => {
     }
     const review = () => (
       <SafeTxContext.Provider value={context}>
-        <ReviewSafeAppsTx safeAppsTx={safeAppsTx} onSubmit={jest.fn()} />
+        <ReviewSafeAppsTx safeAppsTx={safeAppsTx} onSubmit={vi.fn()} />
       </SafeTxContext.Provider>
     )
 

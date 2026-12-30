@@ -24,10 +24,10 @@ describe('useWallet hook', () => {
         value={{
           connectedWallet: mockWallet,
           signer: null,
-          setSignerAddress: jest.fn(),
+          setSignerAddress: vi.fn(),
           getParentSafeNonce: () => undefined,
-          setParentSafeNonce: jest.fn(),
-          clearParentSafeNonce: jest.fn(),
+          setParentSafeNonce: vi.fn(),
+          clearParentSafeNonce: vi.fn(),
           isReady: true,
         }}
       >
@@ -53,10 +53,10 @@ describe('useWallet hook', () => {
         value={{
           connectedWallet: mockWallet,
           signer: null,
-          setSignerAddress: jest.fn(),
+          setSignerAddress: vi.fn(),
           getParentSafeNonce: () => undefined,
-          setParentSafeNonce: jest.fn(),
-          clearParentSafeNonce: jest.fn(),
+          setParentSafeNonce: vi.fn(),
+          clearParentSafeNonce: vi.fn(),
           isReady: true,
         }}
       >
@@ -96,7 +96,7 @@ describe('useSigner hook', () => {
 
   it('should return signer from context', () => {
     const mockSigner = {
-      getAddress: jest.fn().mockResolvedValue('0x1234567890123456789012345678901234567890'),
+      getAddress: vi.fn().mockResolvedValue('0x1234567890123456789012345678901234567890'),
     }
 
     const wrapper = ({ children }: { children: React.ReactNode }) => (
@@ -104,10 +104,10 @@ describe('useSigner hook', () => {
         value={{
           connectedWallet: null,
           signer: mockSigner as any,
-          setSignerAddress: jest.fn(),
+          setSignerAddress: vi.fn(),
           getParentSafeNonce: () => undefined,
-          setParentSafeNonce: jest.fn(),
-          clearParentSafeNonce: jest.fn(),
+          setParentSafeNonce: vi.fn(),
+          clearParentSafeNonce: vi.fn(),
           isReady: true,
         }}
       >
@@ -138,10 +138,10 @@ describe('useSigner hook', () => {
         value={{
           connectedWallet: mockWallet,
           signer: null,
-          setSignerAddress: jest.fn(),
+          setSignerAddress: vi.fn(),
           getParentSafeNonce: () => undefined,
-          setParentSafeNonce: jest.fn(),
-          clearParentSafeNonce: jest.fn(),
+          setParentSafeNonce: vi.fn(),
+          clearParentSafeNonce: vi.fn(),
           isReady: true,
         }}
       >
@@ -169,16 +169,16 @@ describe('useWalletContext hook', () => {
   it('should return full context with wallet and signer', () => {
     const mockWallet = connectedWalletBuilder().build()
     const mockSigner = {
-      getAddress: jest.fn().mockResolvedValue('0x1234567890123456789012345678901234567890'),
+      getAddress: vi.fn().mockResolvedValue('0x1234567890123456789012345678901234567890'),
     }
 
     const mockContext = {
       connectedWallet: mockWallet,
       signer: mockSigner as any,
-      setSignerAddress: jest.fn(),
+      setSignerAddress: vi.fn(),
       getParentSafeNonce: () => undefined,
-      setParentSafeNonce: jest.fn(),
-      clearParentSafeNonce: jest.fn(),
+      setParentSafeNonce: vi.fn(),
+      clearParentSafeNonce: vi.fn(),
       isReady: true,
     }
 
@@ -198,10 +198,10 @@ describe('useWalletContext hook', () => {
     const mockContext = {
       connectedWallet: mockWallet,
       signer: null,
-      setSignerAddress: jest.fn(),
+      setSignerAddress: vi.fn(),
       getParentSafeNonce: () => undefined,
-      setParentSafeNonce: jest.fn(),
-      clearParentSafeNonce: jest.fn(),
+      setParentSafeNonce: vi.fn(),
+      clearParentSafeNonce: vi.fn(),
       isReady: true,
     }
 

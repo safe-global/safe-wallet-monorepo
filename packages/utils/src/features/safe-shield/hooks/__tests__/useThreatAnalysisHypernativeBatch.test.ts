@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
 import { faker } from '@faker-js/faker'
 import { useThreatAnalysisHypernativeBatch } from '../useThreatAnalysisHypernativeBatch'
@@ -8,31 +9,31 @@ import type {
 import { hypernativeApi } from '@safe-global/store/hypernative/hypernativeApi'
 import { StatusGroup } from '@safe-global/utils/features/safe-shield/types'
 
-jest.mock('@safe-global/store/hypernative/hypernativeApi', () => ({
+vi.mock('@safe-global/store/hypernative/hypernativeApi', () => ({
   hypernativeApi: {
-    useGetBatchAssessmentsMutation: jest.fn(),
+    useGetBatchAssessmentsMutation: vi.fn(),
   },
 }))
 
-jest.mock('@safe-global/utils/features/safe-shield/utils/buildHypernativeBatchRequestData', () => ({
-  buildHypernativeBatchRequestData: jest.fn(),
+vi.mock('@safe-global/utils/features/safe-shield/utils/buildHypernativeBatchRequestData', () => ({
+  buildHypernativeBatchRequestData: vi.fn(),
 }))
 
-jest.mock('@safe-global/utils/features/safe-shield/utils/mapHypernativeResponse', () => ({
-  mapHypernativeResponse: jest.fn(),
+vi.mock('@safe-global/utils/features/safe-shield/utils/mapHypernativeResponse', () => ({
+  mapHypernativeResponse: vi.fn(),
 }))
 
-const mockUseGetBatchAssessmentsMutation = hypernativeApi.useGetBatchAssessmentsMutation as jest.MockedFunction<
+const mockUseGetBatchAssessmentsMutation = hypernativeApi.useGetBatchAssessmentsMutation as MockedFunction<
   typeof hypernativeApi.useGetBatchAssessmentsMutation
 >
 
 import { buildHypernativeBatchRequestData } from '@safe-global/utils/features/safe-shield/utils/buildHypernativeBatchRequestData'
 import { mapHypernativeResponse } from '@safe-global/utils/features/safe-shield/utils/mapHypernativeResponse'
 
-const mockBuildHypernativeBatchRequestData = buildHypernativeBatchRequestData as jest.MockedFunction<
+const mockBuildHypernativeBatchRequestData = buildHypernativeBatchRequestData as MockedFunction<
   typeof buildHypernativeBatchRequestData
 >
-const mockMapHypernativeResponse = mapHypernativeResponse as jest.MockedFunction<typeof mapHypernativeResponse>
+const mockMapHypernativeResponse = mapHypernativeResponse as MockedFunction<typeof mapHypernativeResponse>
 
 describe('useThreatAnalysisHypernativeBatch', () => {
   const mockSafeAddress = faker.finance.ethereumAddress() as `0x${string}`
@@ -76,10 +77,10 @@ describe('useThreatAnalysisHypernativeBatch', () => {
     })
   }
 
-  const mockTriggerBatchAssessment = jest.fn()
+  const mockTriggerBatchAssessment = vi.fn()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
     mockBuildHypernativeBatchRequestData.mockReturnValue({
       safeTxHashes: [],

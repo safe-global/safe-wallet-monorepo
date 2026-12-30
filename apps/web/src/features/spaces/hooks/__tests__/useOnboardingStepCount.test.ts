@@ -1,10 +1,11 @@
+import type { MockedFunction } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { useOnboardingStepCount } from '../useOnboardingStepCount'
 import useIsSurveyEnabled from '@/hooks/useIsSurveyEnabled'
 
-jest.mock('@/hooks/useIsSurveyEnabled')
+vi.mock('@/hooks/useIsSurveyEnabled')
 
-const mockedUseIsSurveyEnabled = useIsSurveyEnabled as jest.MockedFunction<typeof useIsSurveyEnabled>
+const mockedUseIsSurveyEnabled = useIsSurveyEnabled as MockedFunction<typeof useIsSurveyEnabled>
 
 describe('useOnboardingStepCount', () => {
   it('counts 4 steps when the survey is enabled', () => {

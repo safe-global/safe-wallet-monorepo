@@ -88,7 +88,7 @@ const withTxInfo = (tx: MultisigTransaction, txInfo: SwapTransferTransactionInfo
 
 describe('BulkTxListGroup', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('titles a group of transactions as bulk transactions and counts them', async () => {
@@ -162,7 +162,7 @@ describe('BulkTxListGroup', () => {
         },
       })
       .build()
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(chain)
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(chain)
 
     render(<BulkTxListGroup groupedListItems={[createTx(11, 'tx-1')]} transactionHash={TX_HASH} />)
 

@@ -12,19 +12,19 @@ import SafesStep from '../steps/SafesStep'
 import WizardReady from '../WizardReady'
 
 let mockIsSafePro = false
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({
   useIsSafeProEnabled: () => mockIsSafePro,
   useSafeProFlag: () => mockIsSafePro,
 }))
-jest.mock('@/hooks/useIsSurveyEnabled', () => ({ __esModule: true, default: () => true }))
+vi.mock('@/hooks/useIsSurveyEnabled', () => ({ default: () => true }))
 
 const CHAIN_ID = '1'
 
 // jsdom has no IntersectionObserver; the Safe rows only use it to defer their overview fetch.
 class NoopIntersectionObserver {
-  observe = jest.fn()
-  unobserve = jest.fn()
-  disconnect = jest.fn()
+  observe = vi.fn()
+  unobserve = vi.fn()
+  disconnect = vi.fn()
 }
 Object.defineProperty(window, 'IntersectionObserver', { configurable: true, value: NoopIntersectionObserver })
 
@@ -57,7 +57,7 @@ const renderSafesStep = ({ draft = {}, addedSafes = {}, addressBook = {} }: Rend
       <SafesStep />
     </WizardReady>,
     {
-      routerProps: { push: jest.fn(() => Promise.resolve(true)) },
+      routerProps: { push: vi.fn(() => Promise.resolve(true)) },
       initialReduxState: { auth: signedInAuthState(), workspaceDraft, addedSafes, addressBook },
     },
   )

@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { combineReducers, configureStore, createListenerMiddleware, type Middleware } from '@reduxjs/toolkit'
 import { http, HttpResponse } from 'msw'
@@ -26,12 +27,12 @@ import { transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
 import { txDispatch, TxEvent } from '@/services/tx/txEvents'
 import { spaceQueueReconciliationListener } from '../spaceQueueReconciliationListener'
 
-jest.mock('@/services/tx/txEvents', () => ({
-  ...jest.requireActual('@/services/tx/txEvents'),
-  txDispatch: jest.fn(),
+vi.mock('@/services/tx/txEvents', async () => ({
+  ...(await vi.importActual('@/services/tx/txEvents')),
+  txDispatch: vi.fn(),
 }))
 
-const mockTxDispatch = txDispatch as jest.MockedFunction<typeof txDispatch>
+const mockTxDispatch = txDispatch as MockedFunction<typeof txDispatch>
 
 const spaceId = faker.string.uuid()
 const chainId = '1'

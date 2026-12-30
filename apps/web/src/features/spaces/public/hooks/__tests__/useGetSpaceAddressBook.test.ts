@@ -4,32 +4,33 @@ import { SPACE_REFRESH_OPTIONS } from '../../../hooks/refreshOptions'
 import { spaceAddressBookItemBuilder, spaceAddressBookTagBuilder } from '@/tests/builders/space'
 const MOCK_SPACE_UUID = '11111111-1111-1111-1111-111111111111'
 
-const mockUseCurrentSpaceId = jest.fn()
-const mockUseAddressBooksGetAddressBookItemsV1Query = jest.fn()
+const mockUseCurrentSpaceId = vi.fn()
+const mockUseAddressBooksGetAddressBookItemsV1Query = vi.fn()
 let mockIsAuthenticated = true
 
-jest.mock('../useCurrentSpaceId', () => ({
+vi.mock('../useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => mockUseCurrentSpaceId(),
 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppSelector: () => mockIsAuthenticated,
 }))
 
-jest.mock('@/store/authSlice', () => ({
+vi.mock('@/store/authSlice', () => ({
   isAuthenticated: 'isAuthenticated',
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useAddressBooksGetAddressBookItemsV1Query: (...args: unknown[]) =>
     mockUseAddressBooksGetAddressBookItemsV1Query(...args),
 }))
 
 describe('useGetSpaceAddressBook', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockIsAuthenticated = true
-    mockUseAddressBooksGetAddressBookItemsV1Query.mockReturnValue({ currentData: undefined, refetch: jest.fn() })
+    mockUseAddressBooksGetAddressBookItemsV1Query.mockReturnValue({ currentData: undefined, refetch: vi.fn() })
   })
 
   it('skips the query when the user is not authenticated', () => {
@@ -80,7 +81,7 @@ describe('useGetSpaceAddressBook', () => {
   it('returns the address book data when the query resolves', () => {
     mockUseCurrentSpaceId.mockReturnValue(MOCK_SPACE_UUID)
     const data = [{ address: '0xabc', name: 'Alice', chainIds: ['1'] }]
-    mockUseAddressBooksGetAddressBookItemsV1Query.mockReturnValue({ currentData: { data }, refetch: jest.fn() })
+    mockUseAddressBooksGetAddressBookItemsV1Query.mockReturnValue({ currentData: { data }, refetch: vi.fn() })
 
     const { result } = renderHook(() => useGetSpaceAddressBook())
 
@@ -98,7 +99,7 @@ describe('useGetSpaceAddressBook', () => {
 
 describe('useSpaceAddressBookState', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockIsAuthenticated = true
     mockUseCurrentSpaceId.mockReturnValue(MOCK_SPACE_UUID)
   })
@@ -107,7 +108,7 @@ describe('useSpaceAddressBookState', () => {
     mockUseAddressBooksGetAddressBookItemsV1Query.mockReturnValue({
       currentData: undefined,
       isLoading: true,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     })
 
     const { result } = renderHook(() => useSpaceAddressBookState())
@@ -120,7 +121,7 @@ describe('useSpaceAddressBookState', () => {
       currentData: undefined,
       isLoading: false,
       isError: true,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     })
 
     const { result } = renderHook(() => useSpaceAddressBookState())
@@ -129,7 +130,7 @@ describe('useSpaceAddressBookState', () => {
   })
 
   it('exposes refetch so a failed read can be retried', () => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     mockUseAddressBooksGetAddressBookItemsV1Query.mockReturnValue({ currentData: undefined, isError: true, refetch })
 
     const { result } = renderHook(() => useSpaceAddressBookState())
@@ -143,7 +144,7 @@ describe('useSpaceAddressBookState', () => {
     mockUseAddressBooksGetAddressBookItemsV1Query.mockReturnValue({
       currentData: { data: items },
       isLoading: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     })
 
     const { result } = renderHook(() => useSpaceAddressBookState())
@@ -159,7 +160,7 @@ describe('useSpaceAddressBookState', () => {
       .build()
     mockUseAddressBooksGetAddressBookItemsV1Query.mockReturnValue({
       currentData: { spaceUuid: MOCK_SPACE_UUID, data: [item], tags: [tag] },
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     })
 
     const { result } = renderHook(() => useSpaceAddressBookState())
@@ -170,7 +171,7 @@ describe('useSpaceAddressBookState', () => {
 
   it('returns no tags before the book is read', () => {
     mockUseCurrentSpaceId.mockReturnValue(MOCK_SPACE_UUID)
-    mockUseAddressBooksGetAddressBookItemsV1Query.mockReturnValue({ currentData: undefined, refetch: jest.fn() })
+    mockUseAddressBooksGetAddressBookItemsV1Query.mockReturnValue({ currentData: undefined, refetch: vi.fn() })
 
     const { result } = renderHook(() => useSpaceAddressBookState())
 

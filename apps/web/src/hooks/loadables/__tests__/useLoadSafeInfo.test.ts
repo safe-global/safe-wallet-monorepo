@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest'
 import { renderHook, waitFor } from '@/tests/test-utils'
 import useLoadSafeInfo from '@/hooks/loadables/useLoadSafeInfo'
 import * as useChainId from '@/hooks/useChainId'
@@ -9,29 +10,29 @@ import * as useSafeAddressFromUrl from '@/hooks/useSafeAddressFromUrl'
 import * as safesQueries from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import { toBeHex } from 'ethers'
 
-jest.mock('@/features/counterfactual/public/services/safeDeployment', () => ({
-  getUndeployedSafeInfo: jest.fn(),
+vi.mock('@/features/counterfactual/public/services/safeDeployment', () => ({
+  getUndeployedSafeInfo: vi.fn(),
 }))
 
 const SAFE_ADDRESS = toBeHex('0x1234', 20)
-const mockGetUndeployedSafeInfo = jest.mocked(getUndeployedSafeInfo)
+const mockGetUndeployedSafeInfo = vi.mocked(getUndeployedSafeInfo)
 
 describe('useLoadSafeInfo', () => {
-  let querySpy: jest.SpyInstance
+  let querySpy: MockInstance
 
   beforeEach(() => {
-    jest.restoreAllMocks()
-    jest.spyOn(useSafeAddressFromUrl, 'useSafeAddressFromUrl').mockReturnValue(SAFE_ADDRESS)
-    querySpy = jest.spyOn(safesQueries, 'useSafesGetSafeV1Query').mockReturnValue({
+    vi.restoreAllMocks()
+    vi.spyOn(useSafeAddressFromUrl, 'useSafeAddressFromUrl').mockReturnValue(SAFE_ADDRESS)
+    querySpy = vi.spyOn(safesQueries, 'useSafesGetSafeV1Query').mockReturnValue({
       currentData: undefined,
       error: undefined,
       isLoading: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     } as unknown as ReturnType<typeof safesQueries.useSafesGetSafeV1Query>)
   })
 
   it('queries the backend for a resolved chain', () => {
-    jest.spyOn(useChainId, 'default').mockReturnValue('1')
+    vi.spyOn(useChainId, 'default').mockReturnValue('1')
 
     renderHook(() => useLoadSafeInfo())
 
@@ -42,7 +43,7 @@ describe('useLoadSafeInfo', () => {
   })
 
   it('makes no request at all when the chain is unresolved, rather than querying a default', () => {
-    jest.spyOn(useChainId, 'default').mockReturnValue('')
+    vi.spyOn(useChainId, 'default').mockReturnValue('')
 
     renderHook(() => useLoadSafeInfo())
 
@@ -50,8 +51,8 @@ describe('useLoadSafeInfo', () => {
   })
 
   it('reports no Safe when chain and address are empty, not the blank defaultSafeInfo', () => {
-    jest.spyOn(useChainId, 'default').mockReturnValue('')
-    jest.spyOn(useSafeAddressFromUrl, 'useSafeAddressFromUrl').mockReturnValue('')
+    vi.spyOn(useChainId, 'default').mockReturnValue('')
+    vi.spyOn(useSafeAddressFromUrl, 'useSafeAddressFromUrl').mockReturnValue('')
 
     const { result } = renderHook(() => useLoadSafeInfo())
 
@@ -74,12 +75,12 @@ describe('useLoadSafeInfo', () => {
     beforeEach(() => {
       mockGetUndeployedSafeInfo.mockReset()
       mockGetUndeployedSafeInfo.mockReturnValue(undeployedSafeInfo)
-      jest.spyOn(useChainId, 'default').mockReturnValue('1')
-      jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(chain)
+      vi.spyOn(useChainId, 'default').mockReturnValue('1')
+      vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(chain)
     })
 
     it('loads the Safe info of an undeployed Safe when the counterfactual flag is on', async () => {
-      jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+      vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
 
       const { result } = renderHook(() => useLoadSafeInfo(), { initialReduxState })
 
@@ -88,7 +89,7 @@ describe('useLoadSafeInfo', () => {
     })
 
     it('does not load the Safe info of an undeployed Safe when the counterfactual flag is off', async () => {
-      jest.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
+      vi.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
 
       renderHook(() => useLoadSafeInfo(), { initialReduxState })
       await new Promise((resolve) => setTimeout(resolve, 50))

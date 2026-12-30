@@ -28,7 +28,7 @@ describe('LimitSummaryRow', () => {
   })
 
   it('renders the amount exactly as typed when it carries more precision than the token holds', () => {
-    const errorSpy = jest.spyOn(console, 'error')
+    const errorSpy = vi.spyOn(console, 'error')
     const token = limitSummaryTokenBuilder().with({ symbol: 'USDC', decimals: 6 }).build()
     const limit = limitSummaryBuilder().with({ token, amount: '1.1234567' }).build()
 

@@ -9,47 +9,46 @@ import type {
   SafeSidebarVariantProps,
 } from '@safe-global/views/features/spaces/components/Sidebar/types'
 
-const mockUseResolvedSidebarNav = jest.fn()
-const mockIsRouteEnabled = jest.fn()
+const mockUseResolvedSidebarNav = vi.fn()
+const mockIsRouteEnabled = vi.fn()
 
 const mockRouterPathname = { current: AppRoutes.home }
 const SPACE_ID = '11111111-1111-1111-1111-111111111111'
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({
     query: { spaceId: SPACE_ID, safe: 'eth:0x1' },
     pathname: mockRouterPathname.current,
-    replace: jest.fn(),
+    replace: vi.fn(),
   }),
 }))
 
-const mockUseQueuedTxsLength = jest.fn()
+const mockUseQueuedTxsLength = vi.fn()
 
-jest.mock('@/hooks/useTxQueue', () => ({
+vi.mock('@/hooks/useTxQueue', () => ({
   useQueuedTxsLength: () => mockUseQueuedTxsLength(),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useCurrentChain: () => ({ chainId: '1' }),
 }))
 
-jest.mock('@/utils/chains', () => ({
+vi.mock('@/utils/chains', () => ({
   isRouteEnabled: (...args: unknown[]) => mockIsRouteEnabled(...args),
 }))
 
-const mockUseSafeInfo = jest.fn()
+const mockUseSafeInfo = vi.fn()
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useSafeInfo', () => ({
   default: () => mockUseSafeInfo(),
 }))
 
-jest.mock('../../../hooks/useResolvedSidebarNav', () => ({
-  useResolvedSidebarNav: jest.fn((main, setup, options) => mockUseResolvedSidebarNav(main, setup, options)),
+vi.mock('../../../hooks/useResolvedSidebarNav', () => ({
+  useResolvedSidebarNav: vi.fn((main, setup, options) => mockUseResolvedSidebarNav(main, setup, options)),
 }))
 
-jest.mock('../../../config', () => {
-  const { AppRoutes } = require('@/config/routes')
+vi.mock('../../../config', async () => {
+  const { AppRoutes } = await import('@/config/routes')
   const Icon = () => null
   return {
     safeMainNavigation: [{ icon: Icon, label: 'Transactions', href: AppRoutes.transactions.history }],
@@ -65,9 +64,9 @@ jest.mock('../../../config', () => {
   }
 })
 
-const mockSafeSidebarVariant = jest.fn()
+const mockSafeSidebarVariant = vi.fn()
 
-jest.mock('../../SafeSidebarVariant/SafeSidebarVariant', () => ({
+vi.mock('../../SafeSidebarVariant/SafeSidebarVariant', () => ({
   SafeSidebarVariant: (props: SafeSidebarVariantProps) => {
     mockSafeSidebarVariant(props)
     return <div>Safe sidebar</div>
@@ -99,7 +98,7 @@ describe('SafeSidebarContent', () => {
   afterEach(() => window.history.replaceState(null, '', '/'))
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockIsRouteEnabled.mockReturnValue(true)
     mockUseQueuedTxsLength.mockReturnValue(2)
     mockUseSafeInfo.mockReturnValue({ safe: { deployed: true } })

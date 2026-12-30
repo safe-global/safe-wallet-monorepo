@@ -3,7 +3,7 @@ import AccountItemButton from '../../../public/components/AccountItemButton'
 
 describe('AccountItemButton', () => {
   it('fires onClick on click', () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
     render(<AccountItemButton onClick={onClick}>row content</AccountItemButton>)
 
     fireEvent.click(screen.getByTestId('safe-list-item'))
@@ -12,7 +12,7 @@ describe('AccountItemButton', () => {
   })
 
   it('fires onClick on Enter', () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
     render(<AccountItemButton onClick={onClick}>row content</AccountItemButton>)
 
     fireEvent.keyDown(screen.getByTestId('safe-list-item'), { key: 'Enter' })
@@ -21,7 +21,7 @@ describe('AccountItemButton', () => {
   })
 
   it('fires onClick on Space', () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
     render(<AccountItemButton onClick={onClick}>row content</AccountItemButton>)
 
     fireEvent.keyDown(screen.getByTestId('safe-list-item'), { key: ' ' })
@@ -30,7 +30,7 @@ describe('AccountItemButton', () => {
   })
 
   it('ignores key presses originating from focusable children', () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
     render(
       <AccountItemButton onClick={onClick}>
         <button>child action</button>

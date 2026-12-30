@@ -1,15 +1,17 @@
+import type { Mock } from 'vitest'
 import { act } from '@testing-library/react'
 import { renderHook } from '@/tests/test-utils'
 import { useSpaceBackLink } from '../useSpaceBackLink'
 
-const mockPush = jest.fn()
+const mockPush = vi.fn()
 
-jest.mock('@/features/spaces/public/hooks/useCurrentSpaceId', () => ({
-  useCurrentSpaceId: jest.fn(),
+vi.mock('@/features/spaces/public/hooks/useCurrentSpaceId', () => ({
+  useCurrentSpaceId: vi.fn(),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
-  useSpacesGetOneV1Query: jest.fn(),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
+  useSpacesGetOneV1Query: vi.fn(),
 }))
 
 import { useCurrentSpaceId } from '@/features/spaces/public/hooks/useCurrentSpaceId'
@@ -22,8 +24,8 @@ const MOCK_SPACE_UUID = '11111111-1111-1111-1111-111111111111'
 const MOCK_SPACE_UUID_ALT = '22222222-2222-2222-2222-222222222222'
 const mockSpace = spaceBuilder().with({ uuid: MOCK_SPACE_UUID, name: 'Acme Corp' }).build()
 
-const mockUseCurrentSpaceId = useCurrentSpaceId as jest.Mock
-const mockUseSpacesGetOneV1Query = useSpacesGetOneV1Query as jest.Mock
+const mockUseCurrentSpaceId = useCurrentSpaceId as Mock
+const mockUseSpacesGetOneV1Query = useSpacesGetOneV1Query as Mock
 
 const SESSION_AHEAD_MS = 1_000_000
 
@@ -61,7 +63,7 @@ function renderBackLink(
 
 describe('useSpaceBackLink', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('returns space data from the query', () => {

@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { useState, type ReactNode } from 'react'
 import type { SpaceTransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
@@ -12,16 +13,15 @@ import { getDrawerLink } from '../utils/link'
 import { trackEvent } from '@/services/analytics'
 import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 
-jest.mock('@/services/analytics', () =>
+vi.mock('@/services/analytics', async () =>
   (
-    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+    (await vi.importActual('@safe-global/test/mocks/analytics')) as { createAnalyticsMock: () => object }
   ).createAnalyticsMock(),
 )
-const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
+const mockTrackEvent = trackEvent as MockedFunction<typeof trackEvent>
 
-const mockContent = jest.fn()
-jest.mock('../components/ScopedQueueTxDrawerContent', () => ({
-  __esModule: true,
+const mockContent = vi.fn()
+vi.mock('../components/ScopedQueueTxDrawerContent', () => ({
   default: function MockContent(props: {
     entry: { item: { transaction: { id: string } } }
     navigation: { position?: string; onNext: () => void; onPrevious: () => void }
@@ -43,16 +43,16 @@ jest.mock('../components/ScopedQueueTxDrawerContent', () => ({
     )
   },
 }))
-jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
+vi.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
   SafeScopeProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
-jest.mock('@/features/hypernative/public/components/HnQueueAssessmentProvider', () => ({
+vi.mock('@/features/hypernative/public/components/HnQueueAssessmentProvider', () => ({
   HnQueueAssessmentProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
-const mockUseSpaceQueue = jest.fn()
-jest.mock('../../../../hooks/useSpaceQueue', () => ({
-  ...jest.requireActual('../../../../hooks/useSpaceQueue'),
+const mockUseSpaceQueue = vi.fn()
+vi.mock('../../../../hooks/useSpaceQueue', async () => ({
+  ...(await vi.importActual('../../../../hooks/useSpaceQueue')),
   useSpaceQueue: (...args: unknown[]) => mockUseSpaceQueue(...args),
 }))
 
@@ -99,7 +99,7 @@ const renderDrawer = (txId?: string, options: DrawerOptions = {}) => {
     isError: false,
     ...options,
   }
-  const refetch = jest.fn()
+  const refetch = vi.fn()
   mockUseSpaceQueue.mockReturnValue({
     queue: loading || isError ? undefined : { sections, isComplete },
     isError,
@@ -107,9 +107,9 @@ const renderDrawer = (txId?: string, options: DrawerOptions = {}) => {
   })
   const bridge = createQueueDrawerBridge()
   bridge.setVisible(visibleRows.filter((row) => visible.includes(row.item.transaction.id)))
-  const reveal = jest.fn()
+  const reveal = vi.fn()
   bridge.setRevealer(reveal)
-  const props = { spaceId: SPACE_ID, openTx: jest.fn(), closeTx: jest.fn() }
+  const props = { spaceId: SPACE_ID, openTx: vi.fn(), closeTx: vi.fn() }
   const result = renderWithUserEvent(
     <QueueDrawerContext.Provider value={bridge}>
       <SpaceQueueTxDrawer txId={txId} {...props} />
@@ -122,7 +122,7 @@ const pressInDrawer = (init: KeyboardEventInit) =>
   fireEvent.keyDown(screen.getByRole('button', { name: /^Showing/ }), init)
 
 describe('SpaceQueueTxDrawer', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('stays closed without a transaction in the URL', () => {
     renderDrawer()

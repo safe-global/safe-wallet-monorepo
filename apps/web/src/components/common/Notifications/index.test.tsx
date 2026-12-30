@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { act, fireEvent, render, screen } from '@/tests/test-utils'
 import { trackEvent } from '@/services/analytics'
@@ -6,12 +7,12 @@ import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import type { Notification } from '@/store/notificationsSlice'
 import Notifications from './index'
 
-jest.mock('@/services/analytics', () =>
+vi.mock('@/services/analytics', async () =>
   (
-    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+    (await vi.importActual('@safe-global/test/mocks/analytics')) as { createAnalyticsMock: () => object }
   ).createAnalyticsMock(),
 )
-const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
+const mockTrackEvent = trackEvent as MockedFunction<typeof trackEvent>
 
 const makeNotification = (overrides: Partial<Notification> = {}): Notification => ({
   id: 'n1',
@@ -26,9 +27,9 @@ const renderNotifications = (notification: Notification) =>
   render(<Notifications />, { initialReduxState: { notifications: [notification] } })
 
 describe('Notifications', () => {
-  beforeEach(() => jest.useFakeTimers({ advanceTimers: false }))
+  beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: false }))
   afterEach(() => {
-    jest.runOnlyPendingTimers()
+    vi.runOnlyPendingTimers()
   })
 
   it('auto-hides an info toast after 5s', () => {
@@ -36,7 +37,7 @@ describe('Notifications', () => {
 
     expect(screen.getByText('Your transaction was submitted')).toBeInTheDocument()
 
-    act(() => jest.advanceTimersByTime(5000))
+    act(() => vi.advanceTimersByTime(5000))
 
     expect(screen.queryByText('Your transaction was submitted')).not.toBeInTheDocument()
   })
@@ -44,11 +45,11 @@ describe('Notifications', () => {
   it('does not extend the countdown when the parent re-renders', () => {
     const { rerender } = renderNotifications(makeNotification())
 
-    act(() => jest.advanceTimersByTime(4000))
+    act(() => vi.advanceTimersByTime(4000))
     // A second toast arriving, a route change, or any parent update re-renders Notifications and hands
     // Toast a brand new `onClose` — that must not restart the countdown.
     rerender(<Notifications />)
-    act(() => jest.advanceTimersByTime(1000))
+    act(() => vi.advanceTimersByTime(1000))
 
     expect(screen.queryByText('Your transaction was submitted')).not.toBeInTheDocument()
   })
@@ -58,26 +59,26 @@ describe('Notifications', () => {
 
     const toast = screen.getByText('Your transaction was submitted')
 
-    act(() => jest.advanceTimersByTime(4000))
+    act(() => vi.advanceTimersByTime(4000))
     act(() => {
       toast.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
     })
 
     // Well past the original 5s: hovering has to hold the toast open.
-    act(() => jest.advanceTimersByTime(10_000))
+    act(() => vi.advanceTimersByTime(10_000))
     expect(screen.getByText('Your transaction was submitted')).toBeInTheDocument()
 
     act(() => {
       toast.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }))
     })
-    act(() => jest.advanceTimersByTime(5000))
+    act(() => vi.advanceTimersByTime(5000))
     expect(screen.queryByText('Your transaction was submitted')).not.toBeInTheDocument()
   })
 
   it('never auto-hides error or warning toasts', () => {
     renderNotifications(makeNotification({ variant: 'error', message: 'Signing failed' }))
 
-    act(() => jest.advanceTimersByTime(60_000))
+    act(() => vi.advanceTimersByTime(60_000))
 
     expect(screen.getByText('Signing failed')).toBeInTheDocument()
   })
@@ -85,7 +86,7 @@ describe('Notifications', () => {
   it('never auto-hides a toast with autoHideDuration: null', () => {
     renderNotifications(makeNotification({ autoHideDuration: null, message: 'Awaiting confirmations' }))
 
-    act(() => jest.advanceTimersByTime(60_000))
+    act(() => vi.advanceTimersByTime(60_000))
 
     expect(screen.getByText('Awaiting confirmations')).toBeInTheDocument()
   })

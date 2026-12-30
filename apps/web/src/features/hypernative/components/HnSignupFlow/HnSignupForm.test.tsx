@@ -2,9 +2,8 @@ import { render, screen } from '@/tests/test-utils'
 import HnSignupForm from './HnSignupForm'
 import * as HubSpotFormModule from '../HubSpotForm/HubSpotForm'
 
-jest.mock('../HubSpotForm/HubSpotForm', () => ({
-  __esModule: true,
-  default: jest.fn(() => <div data-testid="hubspot-form-mock">HubSpot Form</div>),
+vi.mock('../HubSpotForm/HubSpotForm', () => ({
+  default: vi.fn(() => <div data-testid="hubspot-form-mock">HubSpot Form</div>),
 }))
 
 describe('HnSignupForm', () => {
@@ -15,7 +14,7 @@ describe('HnSignupForm', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should render the HubSpotForm component with correct props', () => {
@@ -34,7 +33,7 @@ describe('HnSignupForm', () => {
   })
 
   it('should pass onSubmit callback to HubSpotForm', () => {
-    const onSubmitMock = jest.fn()
+    const onSubmitMock = vi.fn()
 
     render(<HnSignupForm {...defaultProps} onSubmit={onSubmitMock} />)
 
@@ -47,7 +46,7 @@ describe('HnSignupForm', () => {
   })
 
   it('should render Cancel button when onCancel is provided', () => {
-    const onCancelMock = jest.fn()
+    const onCancelMock = vi.fn()
 
     render(<HnSignupForm {...defaultProps} onCancel={onCancelMock} />)
 
@@ -63,7 +62,7 @@ describe('HnSignupForm', () => {
   })
 
   it('should call onCancel when Cancel button is clicked', () => {
-    const onCancelMock = jest.fn()
+    const onCancelMock = vi.fn()
 
     render(<HnSignupForm {...defaultProps} onCancel={onCancelMock} />)
 

@@ -338,7 +338,7 @@ describe('_toMaskedText', () => {
     ['ab01cd01ef2036', '01/01/2036'],
     ['1/1/2036', '01/01/2036'],
     ['9/12/2026', '09/12/2026'],
-  ])('masks %p as %p', (raw, expected) => {
+  ])('masks %o as %o', (raw, expected) => {
     expect(_toMaskedText(raw)).toBe(expected)
   })
 })

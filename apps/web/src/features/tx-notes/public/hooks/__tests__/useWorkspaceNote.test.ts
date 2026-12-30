@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
 import { createElement, type PropsWithChildren } from 'react'
@@ -23,10 +24,10 @@ import type { ExtendedSafeInfo } from '@safe-global/store/slices/SafeInfo/types'
 import { useWorkspaceNote } from '../useWorkspaceNote'
 import * as useChainsHooks from '@/hooks/useChains'
 
-jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: jest.fn() }))
+vi.mock('@/hooks/useChainId', () => ({ default: vi.fn() }))
 
-const mockUseHasFeature = jest.spyOn(useChainsHooks, 'useHasFeature')
-const mockUseChainId = jest.requireMock('@/hooks/useChainId').default as jest.Mock
+const mockUseHasFeature = vi.spyOn(useChainsHooks, 'useHasFeature')
+const mockUseChainId = (await import('@/hooks/useChainId')).default as Mock
 
 const SPACE_ID = faker.string.uuid()
 const CHAIN_ID = faker.string.numeric(3)
@@ -95,7 +96,7 @@ const renderUseWorkspaceNote = (
 
 describe('useWorkspaceNote', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     localStorage.clear()
     mockUseHasFeature.mockReturnValue(true)
     mockUseChainId.mockReturnValue(CHAIN_ID)

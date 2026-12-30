@@ -9,7 +9,7 @@ describe('useAddressPoisoningBatchCheck', () => {
   const initialReduxState = { addressBook: { '1': { [contact]: faker.person.fullName() } } } as Partial<RootState>
 
   beforeEach(() => {
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
   })
 
   const flaggedIn = (addresses: string[]) =>
@@ -54,7 +54,7 @@ describe('useAddressPoisoningBatchCheck', () => {
   })
 
   it('flags nothing when the ADDRESS_POISONING_PROTECTION flag is off', () => {
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
     const address = fakerChecksummedAddress()
 
     expect(flaggedIn([fakerLookalikeAddress(contact), address, fakerLookalikeAddress(address)]).size).toBe(0)

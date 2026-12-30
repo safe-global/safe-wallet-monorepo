@@ -13,11 +13,11 @@ const FlakyChild = () => {
 describe('DelegationErrorBoundary', () => {
   beforeEach(() => {
     shouldThrow = true
-    jest.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(console, 'error').mockImplementation(() => {})
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('renders its children when they do not throw', () => {
@@ -54,7 +54,7 @@ describe('DelegationErrorBoundary', () => {
   })
 
   it('retries and renders the children again on Try again', () => {
-    const onRetry = jest.fn()
+    const onRetry = vi.fn()
     render(
       <DelegationErrorBoundary onRetry={onRetry}>
         <FlakyChild />

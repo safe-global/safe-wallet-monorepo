@@ -2,24 +2,23 @@ import { render, screen } from '@/tests/test-utils'
 import PkModulePopup from './PkModulePopup'
 import pkStore from './pk-popup-store'
 
-jest.mock('@safe-global/views/hooks/use-mobile', () => ({
-  useIsMobile: jest.fn(() => false),
+vi.mock('@safe-global/views/hooks/use-mobile', () => ({
+  useIsMobile: vi.fn(() => false),
 }))
 
-jest.mock('./pk-popup-store', () => ({
-  __esModule: true,
+vi.mock('./pk-popup-store', () => ({
   default: {
-    useStore: jest.fn(),
-    setStore: jest.fn(),
+    useStore: vi.fn(),
+    setStore: vi.fn(),
   },
 }))
 
-const mockUseStore = jest.mocked(pkStore.useStore)
-const mockSetStore = jest.mocked(pkStore.setStore)
+const mockUseStore = vi.mocked(pkStore.useStore)
+const mockSetStore = vi.mocked(pkStore.setStore)
 
 describe('PkModulePopup', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseStore.mockReturnValue({ isOpen: true, privateKey: '' })
   })
 

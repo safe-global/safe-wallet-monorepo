@@ -37,7 +37,7 @@ describe('buildDeclared', () => {
   })
 
   it.each(['javascript:alert(1)', 'data:text/html,hi', 'ftp://files.example', 'not a url', ''])(
-    'should drop the app URL %p',
+    'should drop the app URL %o',
     (url) => {
       expect(buildDeclared('SAFE_APP', { name: 'App', url })).toEqual({ channel: 'SAFE_APP', appName: 'App' })
     },

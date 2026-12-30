@@ -9,7 +9,7 @@ const vendor = spaceAddressBookTagBuilder().with({ id: 1, name: 'Vendor' }).buil
 const internal = spaceAddressBookTagBuilder().with({ id: 2, name: 'Internal' }).build()
 
 const renderDropdown = (props: Partial<TagFilterDropdownProps> = {}) => {
-  const onChange = jest.fn()
+  const onChange = vi.fn()
   const result = render(<TagFilterDropdown tags={[vendor, internal]} value={[]} onChange={onChange} {...props} />)
   return { ...result, onChange }
 }
@@ -42,9 +42,9 @@ describe('TagFilterDropdown', () => {
 
   it('creates a tag at once and leaves the filters alone', async () => {
     const actions: TagActions = {
-      onCreate: jest.fn().mockResolvedValue({ tag: spaceAddressBookTagBuilder().with({ id: 3 }).build() }),
-      onRename: jest.fn(),
-      onDelete: jest.fn(),
+      onCreate: vi.fn().mockResolvedValue({ tag: spaceAddressBookTagBuilder().with({ id: 3 }).build() }),
+      onRename: vi.fn(),
+      onDelete: vi.fn(),
     }
     const { onChange } = renderDropdown({ actions })
 
@@ -57,7 +57,7 @@ describe('TagFilterDropdown', () => {
   })
 
   it('reports the filters once it closes after the user changed them', async () => {
-    const onFiltersChanged = jest.fn()
+    const onFiltersChanged = vi.fn()
     const Controlled = () => {
       const [value, setValue] = useState<number[]>([])
       return (
@@ -80,7 +80,7 @@ describe('TagFilterDropdown', () => {
   })
 
   it('reports nothing when the user ticks and unticks the same tag', async () => {
-    const onFiltersChanged = jest.fn()
+    const onFiltersChanged = vi.fn()
     const Controlled = () => {
       const [value, setValue] = useState<number[]>([])
       return (
@@ -103,7 +103,7 @@ describe('TagFilterDropdown', () => {
   })
 
   it('reports nothing when a rename or delete changed the filters', async () => {
-    const onFiltersChanged = jest.fn()
+    const onFiltersChanged = vi.fn()
     const { rerender, onChange } = renderDropdown({ value: [1], onFiltersChanged })
 
     await open()

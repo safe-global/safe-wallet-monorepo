@@ -1,60 +1,31 @@
+import type * as UseSpaceMembersModule from '../../../public/hooks/useSpaceMembers'
 import { render, screen, fireEvent } from '@/tests/test-utils'
 import AddAccountsChooser from '../index'
 
 let mockIsAdmin = true
 let mockIsAtSafeLimit = false
 let mockSafeCount = 40
-jest.mock('../../../public/hooks/useCurrentSpaceId', () => ({
+vi.mock('../../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => '1',
 }))
-jest.mock('../../../public/hooks/useSpaceMembers', () => ({
-  get MemberStatus() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').MemberStatus
-  },
-  get MEMBER_ALIAS_MAX_LENGTH() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').MEMBER_ALIAS_MAX_LENGTH
-  },
-  get getMemberDisplayName() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').getMemberDisplayName
-  },
-  get sanitizeMemberAlias() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').sanitizeMemberAlias
-  },
-  get isAdmin() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isAdmin
-  },
-  get isActiveAdmin() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isActiveAdmin
-  },
-  get isInviteExpired() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isInviteExpired
-  },
-  get useSpaceMembersByStatus() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useSpaceMembersByStatus
-  },
-  get useCurrentMembership() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useCurrentMembership
-  },
-  get useCurrentMemberProfile() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useCurrentMemberProfile
-  },
-  get useIsActiveMember() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useIsActiveMember
-  },
-  get useIsInvited() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useIsInvited
-  },
-  useIsAdmin: () => mockIsAdmin,
-}))
-jest.mock('../../../public/hooks/useIsCurrentSpaceAtSafeLimit', () => ({
-  ...jest.requireActual('../../../public/hooks/useIsCurrentSpaceAtSafeLimit'),
+vi.mock('../../../public/hooks/useSpaceMembers', async () => {
+  const actualUseSpaceMembers = await vi.importActual<typeof UseSpaceMembersModule>(
+    '../../../public/hooks/useSpaceMembers',
+  )
+  return {
+    ...actualUseSpaceMembers,
+    useIsAdmin: () => mockIsAdmin,
+  }
+})
+vi.mock('../../../public/hooks/useIsCurrentSpaceAtSafeLimit', async () => ({
+  ...(await vi.importActual('../../../public/hooks/useIsCurrentSpaceAtSafeLimit')),
   useIsCurrentSpaceAtSafeLimit: () => mockIsAtSafeLimit,
   useCurrentSpaceSafeCount: () => mockSafeCount,
 }))
-jest.mock('../../../public/hooks/useSpaceSafeLimit', () => ({
+vi.mock('../../../public/hooks/useSpaceSafeLimit', () => ({
   useSpaceSafeLimit: () => ({ limit: 40, isLoading: false }),
 }))
-jest.mock('../../../hooks/useSeatUpsell', () => ({
+vi.mock('../../../hooks/useSeatUpsell', () => ({
   useSeatUpsell: () => ({
     isSafePro: true,
     tierName: 'Business',
@@ -64,19 +35,18 @@ jest.mock('../../../hooks/useSeatUpsell', () => ({
   }),
 }))
 
-const mockTrackEvent = jest.fn()
-jest.mock('@/services/analytics', () => ({
+const mockTrackEvent = vi.fn()
+vi.mock('@/services/analytics', () => ({
   trackEvent: (...args: unknown[]) => mockTrackEvent(...args),
 }))
 
-const mockPush = jest.fn()
-jest.mock('next/router', () => ({
+const mockPush = vi.fn()
+vi.mock('next/router', () => ({
   useRouter: () => ({ push: mockPush, pathname: '/spaces', query: { spaceId: '1' } }),
 }))
 
-const mockAddAccountsMount = jest.fn()
-jest.mock('../../AddAccounts', () => ({
-  __esModule: true,
+const mockAddAccountsMount = vi.fn()
+vi.mock('../../AddAccounts', () => ({
   default: ({ externalOpen }: { externalOpen?: boolean }) => {
     mockAddAccountsMount()
     return externalOpen ? <div data-testid="add-accounts-picker" /> : null

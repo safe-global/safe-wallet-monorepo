@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./FiatValue.stories Default 1`] = `
+exports[`./FiatValue.stories > Default 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -31,7 +31,7 @@ exports[`./FiatValue.stories Default 1`] = `
 </div>
 `;
 
-exports[`./FiatValue.stories LargeValue 1`] = `
+exports[`./FiatValue.stories > LargeValue 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -62,7 +62,7 @@ exports[`./FiatValue.stories LargeValue 1`] = `
 </div>
 `;
 
-exports[`./FiatValue.stories NullValue 1`] = `
+exports[`./FiatValue.stories > NullValue 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -82,7 +82,7 @@ exports[`./FiatValue.stories NullValue 1`] = `
 </div>
 `;
 
-exports[`./FiatValue.stories NumberValue 1`] = `
+exports[`./FiatValue.stories > NumberValue 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -95,7 +95,7 @@ exports[`./FiatValue.stories NumberValue 1`] = `
       <span
         class="whitespace-nowrap"
         data-slot="tooltip-trigger"
-        id="base-ui-_r_5_"
+        id="base-ui-_r_9_"
       >
         <span
           aria-hidden="true"
@@ -113,7 +113,7 @@ exports[`./FiatValue.stories NumberValue 1`] = `
 </div>
 `;
 
-exports[`./FiatValue.stories Precise 1`] = `
+exports[`./FiatValue.stories > Precise 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -138,7 +138,29 @@ exports[`./FiatValue.stories Precise 1`] = `
 </div>
 `;
 
-exports[`./FiatValue.stories SmallValue 1`] = `
+exports[`./FiatValue.stories > SmallValue 1`] = `
+<div
+  style="background-color: rgb(255, 255, 255); padding: 1rem;"
+>
+  <div
+    class="shadcn-scope"
+  >
+    <div
+      class="rounded-lg bg-[var(--color-background-paper)] p-4"
+    >
+      <span
+        class="whitespace-nowrap"
+        data-slot="tooltip-trigger"
+        id="base-ui-_r_5_"
+      >
+        $ 0.00
+      </span>
+    </div>
+  </div>
+</div>
+`;
+
+exports[`./FiatValue.stories > WithMaxLength 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -152,28 +174,6 @@ exports[`./FiatValue.stories SmallValue 1`] = `
         class="whitespace-nowrap"
         data-slot="tooltip-trigger"
         id="base-ui-_r_7_"
-      >
-        $ 0.00
-      </span>
-    </div>
-  </div>
-</div>
-`;
-
-exports[`./FiatValue.stories WithMaxLength 1`] = `
-<div
-  style="background-color: rgb(255, 255, 255); padding: 1rem;"
->
-  <div
-    class="shadcn-scope"
-  >
-    <div
-      class="rounded-lg bg-[var(--color-background-paper)] p-4"
-    >
-      <span
-        class="whitespace-nowrap"
-        data-slot="tooltip-trigger"
-        id="base-ui-_r_9_"
       >
         <span
           aria-hidden="true"
@@ -191,7 +191,7 @@ exports[`./FiatValue.stories WithMaxLength 1`] = `
 </div>
 `;
 
-exports[`./FiatValue.stories ZeroValue 1`] = `
+exports[`./FiatValue.stories > ZeroValue 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

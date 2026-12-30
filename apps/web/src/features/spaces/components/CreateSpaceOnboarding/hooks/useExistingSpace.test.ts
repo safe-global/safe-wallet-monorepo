@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react'
 import useExistingSpace from './useExistingSpace'
 
-const mockSetValue = jest.fn()
+const mockSetValue = vi.fn()
 
 let mockRouterQuery: Record<string, string | undefined> = {}
 let mockQueryResult: {
@@ -10,12 +10,13 @@ let mockQueryResult: {
   isFetching: boolean
 } = { data: undefined, isLoading: false, isFetching: false }
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({ query: mockRouterQuery }),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
-  useSpacesGetOneV1Query: jest.fn(() => mockQueryResult),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
+  useSpacesGetOneV1Query: vi.fn(() => mockQueryResult),
 }))
 
 import { useSpacesGetOneV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
@@ -26,7 +27,7 @@ const setQueryResult = (result: Partial<typeof mockQueryResult>): void => {
 
 describe('useExistingSpace', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockRouterQuery = {}
     setQueryResult({})
   })

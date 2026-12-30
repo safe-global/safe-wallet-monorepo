@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import ModalDialog from './index'
 
-jest.mock('@safe-global/views/hooks/use-mobile', () => ({
-  useIsMobile: jest.fn(() => false),
+vi.mock('@safe-global/views/hooks/use-mobile', () => ({
+  useIsMobile: vi.fn(() => false),
 }))
 
 describe('ModalDialog', () => {

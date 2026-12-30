@@ -8,8 +8,7 @@ import NameAccountsFields from '../NameAccountsFields'
 import { touchNames } from '../utils'
 
 // The table has its own suite; here it only has to hand each row to the name cell.
-jest.mock('@/features/myAccounts/public/components/SafeAccountsTable', () => ({
-  __esModule: true,
+vi.mock('@/features/myAccounts/public/components/SafeAccountsTable', () => ({
   default: ({
     items,
     renderName,
@@ -24,8 +23,7 @@ jest.mock('@/features/myAccounts/public/components/SafeAccountsTable', () => ({
     </div>
   ),
 }))
-jest.mock('@safe-global/views/components/common/Identicon', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/components/common/Identicon', () => ({
   default: () => <div data-testid="identicon" />,
 }))
 

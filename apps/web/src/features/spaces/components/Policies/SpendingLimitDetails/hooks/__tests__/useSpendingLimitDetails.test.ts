@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { usePolicyDetailsBase } from '../../../hooks/usePolicyDetailsBase'
 import {
@@ -10,9 +11,9 @@ import {
 } from '../../../../../public/utils/policies'
 import { useSpendingLimitDetails } from '../useSpendingLimitDetails'
 
-jest.mock('../../../hooks/usePolicyDetailsBase')
+vi.mock('../../../hooks/usePolicyDetailsBase')
 
-const mockUsePolicyDetailsBase = usePolicyDetailsBase as jest.MockedFunction<typeof usePolicyDetailsBase>
+const mockUsePolicyDetailsBase = usePolicyDetailsBase as MockedFunction<typeof usePolicyDetailsBase>
 
 const active = mockActiveSpendingLimit()
 
@@ -20,7 +21,7 @@ const base = {
   viewer: { address: MOCK_ADDRESSES.bob, isSigner: true },
   safe: { address: active.safe.address, name: 'Treasury' },
   names: { [MOCK_ADDRESSES.alice]: 'Alice' },
-  onConnectWallet: jest.fn(),
+  onConnectWallet: vi.fn(),
 }
 
 describe('useSpendingLimitDetails', () => {

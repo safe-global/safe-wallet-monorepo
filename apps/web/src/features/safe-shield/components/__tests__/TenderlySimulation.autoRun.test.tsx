@@ -5,29 +5,27 @@ import { TxInfoContext } from '@/components/tx-flow/TxInfoProvider'
 import { TenderlySimulation } from '../TenderlySimulation'
 
 // Explicit stubs: spreading the real module here pulls a circular import chain into the mock factory.
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useCurrentChain: () => ({ chainId: '1', features: ['TX_SIMULATION'] }),
   useHasFeature: () => true,
 }))
-jest.mock('@safe-global/utils/components/tx/security/tenderly/utils', () => ({
-  ...jest.requireActual('@safe-global/utils/components/tx/security/tenderly/utils'),
+vi.mock('@safe-global/utils/components/tx/security/tenderly/utils', async () => ({
+  ...(await vi.importActual('@safe-global/utils/components/tx/security/tenderly/utils')),
   isTxSimulationEnabled: () => true,
 }))
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useSafeInfo', () => ({
   default: () => ({ safe: { chainId: '1', owners: [{ value: '0x00000000000000000000000000000000000000f1' }] } }),
 }))
-jest.mock('@/hooks/wallets/useWallet', () => ({ useSigner: () => undefined }))
-jest.mock('@/hooks/useIsSafeOwner', () => ({ __esModule: true, default: () => false }))
-jest.mock('@/hooks/useSafeAddress', () => ({
-  __esModule: true,
+vi.mock('@/hooks/wallets/useWallet', () => ({ useSigner: () => undefined }))
+vi.mock('@/hooks/useIsSafeOwner', () => ({ default: () => false }))
+vi.mock('@/hooks/useSafeAddress', () => ({
   default: () => '0x1234567890123456789012345678901234567890',
 }))
-const mockUseNestedTransaction = jest.fn()
-jest.mock('../useNestedTransaction', () => ({ useNestedTransaction: () => mockUseNestedTransaction() }))
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+const mockUseNestedTransaction = vi.fn()
+vi.mock('../useNestedTransaction', () => ({ useNestedTransaction: () => mockUseNestedTransaction() }))
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
 const safeTx = {
@@ -36,10 +34,10 @@ const safeTx = {
 
 const idle = { isLoading: false, isFinished: false, isSuccess: false, isCallTraceError: false, isError: false }
 
-const renderWithContext = (ui: React.ReactElement, simulateTransaction = jest.fn()) => {
+const renderWithContext = (ui: React.ReactElement, simulateTransaction = vi.fn()) => {
   const simulation = {
     simulateTransaction,
-    resetSimulation: jest.fn(),
+    resetSimulation: vi.fn(),
     simulationLink: '',
     simulationData: undefined,
     requestError: undefined,
@@ -56,7 +54,7 @@ const renderWithContext = (ui: React.ReactElement, simulateTransaction = jest.fn
 
 describe('TenderlySimulation auto-run', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseNestedTransaction.mockReturnValue({ isNested: false, isNestedLoading: false })
   })
 

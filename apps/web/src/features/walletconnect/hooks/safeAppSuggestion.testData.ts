@@ -8,6 +8,6 @@ export const safeAppSuggestionBuilder = (): IBuilder<SafeAppSuggestion> =>
     isShown: false,
     blocksAutoApprove: false,
     remember: false,
-    setRemember: jest.fn(),
-    rememberChoice: jest.fn(),
+    setRemember: vi.fn(),
+    rememberChoice: vi.fn(),
   })

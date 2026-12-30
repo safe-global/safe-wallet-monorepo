@@ -8,9 +8,9 @@ import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import { spaceAddressBookItemBuilder, spaceAddressBookTagBuilder } from '@/tests/builders/space'
 import { countTagChanges, workspaceTrackingListener } from '../workspaceTrackingListener'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
 const spaceId = 'space-1'
@@ -30,19 +30,19 @@ const mutation = (
 describe('workspaceTrackingListener', () => {
   const listenerMiddleware = createListenerMiddleware<RootState>()
   const run = (action: ReturnType<typeof mutation>) =>
-    listenerMiddleware.middleware({ getState: () => ({}) as RootState, dispatch: jest.fn() })(jest.fn())(action)
+    listenerMiddleware.middleware({ getState: () => ({}) as RootState, dispatch: vi.fn() })(vi.fn())(action)
 
   beforeEach(() => {
     listenerMiddleware.clearListeners()
     workspaceTrackingListener(listenerMiddleware)
-    jest.clearAllMocks()
-    jest.spyOn(usersApi.endpoints.usersGetWithWalletsV1, 'select').mockReturnValue(() => ({ data: { id: 7 } }) as never)
-    jest
-      .spyOn(spacesApi.endpoints.membersGetMembershipV1, 'select')
-      .mockReturnValue(() => ({ data: { role: 'ADMIN' } }) as never)
-    jest
-      .spyOn(spacesApi.endpoints.membersGetUsersV1, 'select')
-      .mockReturnValue(() => ({ data: { members: [{ user: { id: 9 }, role: 'MEMBER' }] } }) as never)
+    vi.clearAllMocks()
+    vi.spyOn(usersApi.endpoints.usersGetWithWalletsV1, 'select').mockReturnValue(() => ({ data: { id: 7 } }) as never)
+    vi.spyOn(spacesApi.endpoints.membersGetMembershipV1, 'select').mockReturnValue(
+      () => ({ data: { role: 'ADMIN' } }) as never,
+    )
+    vi.spyOn(spacesApi.endpoints.membersGetUsersV1, 'select').mockReturnValue(
+      () => ({ data: { members: [{ user: { id: 9 }, role: 'MEMBER' }] } }) as never,
+    )
   })
 
   it.each([
@@ -148,7 +148,7 @@ describe('workspaceTrackingListener', () => {
   ])('tracks a successful %s', (_, action, calls) => {
     run(action)
 
-    expect(jest.mocked(trackEvent).mock.calls).toEqual(calls)
+    expect(vi.mocked(trackEvent).mock.calls).toEqual(calls)
   })
 
   it('does not track a failed request', () => {
@@ -167,7 +167,7 @@ describe('workspaceTrackingListener', () => {
       ),
     )
 
-    expect(jest.mocked(trackEvent).mock.calls).toEqual([
+    expect(vi.mocked(trackEvent).mock.calls).toEqual([
       [{ ...SPACE_EVENTS.WORKSPACE_CREATED, label: spaceId }, { workspace_id: spaceId }],
     ])
   })
@@ -211,9 +211,9 @@ describe('workspaceTrackingListener', () => {
       .build()
 
     beforeEach(() => {
-      jest
-        .spyOn(spacesApi.endpoints.addressBooksGetAddressBookItemsV1, 'select')
-        .mockReturnValue(() => ({ data: { spaceUuid: spaceId, data: [contact], tags: [vendor, internal] } }) as never)
+      vi.spyOn(spacesApi.endpoints.addressBooksGetAddressBookItemsV1, 'select').mockReturnValue(
+        () => ({ data: { spaceUuid: spaceId, data: [contact], tags: [vendor, internal] } }) as never,
+      )
     })
 
     it('tracks tags saved from the row menu against the book before the change', () => {
@@ -224,7 +224,7 @@ describe('workspaceTrackingListener', () => {
         }),
       )
 
-      expect(jest.mocked(trackEvent).mock.calls).toEqual([
+      expect(vi.mocked(trackEvent).mock.calls).toEqual([
         [
           SPACE_EVENTS.CONTACT_TAGS_UPDATED,
           {
@@ -277,7 +277,7 @@ describe('workspaceTrackingListener', () => {
         ),
       )
 
-      expect(jest.mocked(trackEvent).mock.calls).toEqual([
+      expect(vi.mocked(trackEvent).mock.calls).toEqual([
         [
           SPACE_EVENTS.TAG_RENAMED,
           { [MixpanelEventParams.MERGED]: merged, [MixpanelEventParams.MEMBER_ROLE]: 'ADMIN' },
@@ -288,7 +288,7 @@ describe('workspaceTrackingListener', () => {
     it('tracks a created tag', () => {
       run(mutation('addressBooksCreateTagV1', { spaceId, createTagDto: { name: 'EU' } }))
 
-      expect(jest.mocked(trackEvent).mock.calls).toEqual([
+      expect(vi.mocked(trackEvent).mock.calls).toEqual([
         [SPACE_EVENTS.TAG_CREATED, { [MixpanelEventParams.MEMBER_ROLE]: 'ADMIN' }],
       ])
     })
@@ -296,7 +296,7 @@ describe('workspaceTrackingListener', () => {
     it('tracks a delete with how many contacts had the tag', () => {
       run(mutation('addressBooksDeleteTagV1', { spaceId, tagId: vendor.id }))
 
-      expect(jest.mocked(trackEvent).mock.calls).toEqual([
+      expect(vi.mocked(trackEvent).mock.calls).toEqual([
         [
           SPACE_EVENTS.TAG_DELETED,
           { [MixpanelEventParams.CONTACT_COUNT]: 4, [MixpanelEventParams.MEMBER_ROLE]: 'ADMIN' },

@@ -8,11 +8,11 @@ const PLANS_HREF = { pathname: '/spaces/plans', query: { spaceId: SPACE_ID } }
 let mockFlags: FEATURES[] = []
 let mockCurrentSpaceId: string | null = SPACE_ID
 let mockIsSignedIn = true
-const mockUseSpaceEntitlements = jest.fn()
-jest.mock('@/hooks/useChains', () => ({ useHasFeature: (feature: FEATURES) => mockFlags.includes(feature) }))
-jest.mock('@/store', () => ({ useAppSelector: () => mockIsSignedIn }))
-jest.mock('../useCurrentSpaceId', () => ({ useCurrentSpaceId: () => mockCurrentSpaceId }))
-jest.mock('../../../hooks/billing/useSpaceEntitlements', () => ({
+const mockUseSpaceEntitlements = vi.fn()
+vi.mock('@/hooks/useChains', () => ({ useHasFeature: (feature: FEATURES) => mockFlags.includes(feature) }))
+vi.mock('@/store', () => ({ useAppSelector: () => mockIsSignedIn }))
+vi.mock('../useCurrentSpaceId', () => ({ useCurrentSpaceId: () => mockCurrentSpaceId }))
+vi.mock('../../../hooks/billing/useSpaceEntitlements', () => ({
   useSpaceEntitlements: (spaceId: string | null) => mockUseSpaceEntitlements(spaceId),
 }))
 
@@ -23,7 +23,7 @@ const entitlements = (granted: string[], isLoading = false) => ({
 
 describe('usePlanGate', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockFlags = [FEATURES.SAFE_PRO, FEATURES.PROPOSER_GATING]
     mockCurrentSpaceId = SPACE_ID
     mockIsSignedIn = true

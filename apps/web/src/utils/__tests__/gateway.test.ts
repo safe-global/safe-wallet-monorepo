@@ -6,12 +6,12 @@ import { chainBuilder } from '@/tests/builders/chains'
 import { deleteTransaction } from '../transactions'
 import { deleteTx, signTxServiceMessage } from '../gateway'
 
-jest.mock('@safe-global/utils/utils/web3', () => ({
-  signTypedData: jest.fn(),
+vi.mock('@safe-global/utils/utils/web3', () => ({
+  signTypedData: vi.fn(),
 }))
 
-jest.mock('../transactions', () => ({
-  deleteTransaction: jest.fn(),
+vi.mock('../transactions', () => ({
+  deleteTransaction: vi.fn(),
 }))
 
 const featuresWithout = (feature: FEATURES) =>
@@ -21,7 +21,7 @@ describe('signTxServiceMessage', () => {
   const signer = {} as JsonRpcSigner
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it.each([
@@ -29,12 +29,12 @@ describe('signTxServiceMessage', () => {
     ['with', 'Safe Queue Service', [...featuresWithout(FEATURES.QUEUE_SERVICE), FEATURES.QUEUE_SERVICE]],
   ])('signs a DeleteRequest on a chain %s QUEUE_SERVICE for the %s domain', async (_, domainName, features) => {
     const signature = faker.string.hexadecimal({ length: 130 })
-    jest.mocked(signTypedData).mockResolvedValue(signature)
+    vi.mocked(signTypedData).mockResolvedValue(signature)
     const chain = chainBuilder().with({ features }).build()
     const safeAddress = faker.finance.ethereumAddress()
     const safeTxHash = faker.string.hexadecimal({ length: 64 })
     const now = Date.now()
-    jest.spyOn(Date, 'now').mockReturnValue(now)
+    vi.spyOn(Date, 'now').mockReturnValue(now)
 
     const result = await signTxServiceMessage(chain, safeAddress, safeTxHash, signer)
 
@@ -64,7 +64,7 @@ describe('signTxServiceMessage', () => {
 describe('deleteTx', () => {
   it('deletes the transaction on the chain with the DeleteRequest signature', async () => {
     const signature = faker.string.hexadecimal({ length: 130 })
-    jest.mocked(signTypedData).mockResolvedValue(signature)
+    vi.mocked(signTypedData).mockResolvedValue(signature)
     const chain = chainBuilder().build()
     const safeTxHash = faker.string.hexadecimal({ length: 64 })
 

@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
@@ -5,9 +6,9 @@ import useWallet from '@/hooks/wallets/useWallet'
 import { renderHook } from '@/tests/test-utils'
 import { useSignerNameResolver } from './useSignerNameResolver'
 
-jest.mock('@/hooks/wallets/useWallet', () => ({ __esModule: true, default: jest.fn() }))
+vi.mock('@/hooks/wallets/useWallet', () => ({ default: vi.fn() }))
 
-const mockUseWallet = useWallet as jest.MockedFunction<typeof useWallet>
+const mockUseWallet = useWallet as MockedFunction<typeof useWallet>
 
 const walletAddress = checksumAddress(faker.finance.ethereumAddress())
 const signer = checksumAddress(faker.finance.ethereumAddress())

@@ -31,21 +31,21 @@ describe('useCalendly', () => {
     window.Calendly = undefined
 
     // Spy on addEventListener to capture the handler
-    jest
-      .spyOn(window, 'addEventListener')
-      .mockImplementation((type: string, handler: EventListenerOrEventListenerObject) => {
+    vi.spyOn(window, 'addEventListener').mockImplementation(
+      (type: string, handler: EventListenerOrEventListenerObject) => {
         if (type === 'message' && typeof handler === 'function') {
           messageHandler = handler as (event: MessageEvent) => void
         }
-      })
+      },
+    )
 
-    jest.spyOn(window, 'removeEventListener').mockImplementation(() => {})
+    vi.spyOn(window, 'removeEventListener').mockImplementation(() => {})
 
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     messageHandler = null
     const existingScript = document.querySelector('script[src*="calendly"]')
     if (existingScript) {
@@ -56,7 +56,7 @@ describe('useCalendly', () => {
 
   describe('message handling', () => {
     it('should call callback when valid Calendly event_scheduled message is received', async () => {
-      const mockCallback = jest.fn()
+      const mockCallback = vi.fn()
       const initialReduxState: Partial<RootState> = {
         calendly: {
           isLoaded: false,
@@ -98,7 +98,7 @@ describe('useCalendly', () => {
     })
 
     it('should call callback when message comes from www.calendly.com', async () => {
-      const mockCallback = jest.fn()
+      const mockCallback = vi.fn()
       const initialReduxState: Partial<RootState> = {
         calendly: {
           isLoaded: false,
@@ -139,7 +139,7 @@ describe('useCalendly', () => {
     })
 
     it('should not call callback for invalid origin', async () => {
-      const mockCallback = jest.fn()
+      const mockCallback = vi.fn()
       const initialReduxState: Partial<RootState> = {
         calendly: {
           isLoaded: false,
@@ -174,7 +174,7 @@ describe('useCalendly', () => {
     })
 
     it('should reject malicious origins that start with calendly.com', async () => {
-      const mockCallback = jest.fn()
+      const mockCallback = vi.fn()
       const initialReduxState: Partial<RootState> = {
         calendly: {
           isLoaded: false,
@@ -218,7 +218,7 @@ describe('useCalendly', () => {
     })
 
     it('should not call callback for different event type', async () => {
-      const mockCallback = jest.fn()
+      const mockCallback = vi.fn()
       const initialReduxState: Partial<RootState> = {
         calendly: {
           isLoaded: false,
@@ -253,7 +253,7 @@ describe('useCalendly', () => {
     })
 
     it('should only call callback once even if multiple events are received', async () => {
-      const mockCallback = jest.fn()
+      const mockCallback = vi.fn()
       const initialReduxState: Partial<RootState> = {
         calendly: {
           isLoaded: false,
@@ -340,7 +340,7 @@ describe('useCalendly', () => {
     })
 
     it('should handle messages without data property', async () => {
-      const mockCallback = jest.fn()
+      const mockCallback = vi.fn()
       const initialReduxState: Partial<RootState> = {
         calendly: {
           isLoaded: false,
@@ -549,7 +549,7 @@ describe('useCalendly', () => {
 
   describe('script loading', () => {
     it('should initialize widget when script and API are ready', () => {
-      const mockInitInlineWidget = jest.fn()
+      const mockInitInlineWidget = vi.fn()
       window.Calendly = {
         initInlineWidget: mockInitInlineWidget,
       }
@@ -580,7 +580,7 @@ describe('useCalendly', () => {
     })
 
     it('should not initialize if widgetRef.current is null', () => {
-      const mockInitInlineWidget = jest.fn()
+      const mockInitInlineWidget = vi.fn()
       window.Calendly = {
         initInlineWidget: mockInitInlineWidget,
       }
@@ -611,7 +611,7 @@ describe('useCalendly', () => {
 
   describe('cleanup', () => {
     it('should clean up event listener on unmount', () => {
-      const removeEventListenerSpy = jest.spyOn(window, 'removeEventListener')
+      const removeEventListenerSpy = vi.spyOn(window, 'removeEventListener')
       const initialReduxState: Partial<RootState> = {
         calendly: {
           isLoaded: false,
@@ -795,7 +795,7 @@ describe('useCalendly', () => {
 
       // Set window.Calendly
       const mockCalendly = {
-        initInlineWidget: jest.fn(),
+        initInlineWidget: vi.fn(),
       }
       window.Calendly = mockCalendly as unknown as typeof window.Calendly
 
@@ -862,7 +862,7 @@ describe('useCalendly', () => {
         } as CalendlyState,
       }
 
-      const appendChildSpy = jest.spyOn(document.body, 'appendChild')
+      const appendChildSpy = vi.spyOn(document.body, 'appendChild')
       const { result } = renderHook(() => useCalendly(widgetRef, calendlyUrl), {
         initialReduxState,
       })
@@ -895,7 +895,7 @@ describe('useCalendly', () => {
 
   describe('error handling', () => {
     afterEach(() => {
-      jest.runOnlyPendingTimers()
+      vi.runOnlyPendingTimers()
     })
 
     it('should set error when script onerror is triggered', async () => {
@@ -914,7 +914,7 @@ describe('useCalendly', () => {
 
       // Advance timers to allow script creation
       act(() => {
-        jest.advanceTimersByTime(10)
+        vi.advanceTimersByTime(10)
       })
 
       // Find the script element
@@ -930,7 +930,7 @@ describe('useCalendly', () => {
 
       // Advance timers to process state updates
       act(() => {
-        jest.advanceTimersByTime(10)
+        vi.advanceTimersByTime(10)
       })
 
       expect(result.current.hasError).toBe(true)
@@ -952,12 +952,12 @@ describe('useCalendly', () => {
 
       // Advance timers to allow script creation and timeout setup
       act(() => {
-        jest.advanceTimersByTime(10)
+        vi.advanceTimersByTime(10)
       })
 
       // Fast-forward past SCRIPT_LOAD_TIMEOUT_MS (5000ms)
       act(() => {
-        jest.advanceTimersByTime(5000)
+        vi.advanceTimersByTime(5000)
       })
 
       expect(result.current.hasError).toBe(true)
@@ -965,7 +965,7 @@ describe('useCalendly', () => {
 
     it('should set error when iframe error event is triggered', async () => {
       let iframe: HTMLIFrameElement | null = null
-      const mockInitInlineWidget = jest.fn(() => {
+      const mockInitInlineWidget = vi.fn(() => {
         // Create a mock iframe after init is called
         setTimeout(() => {
           iframe = document.createElement('iframe')
@@ -997,12 +997,12 @@ describe('useCalendly', () => {
 
       // Advance timers to allow widget initialization
       act(() => {
-        jest.advanceTimersByTime(10)
+        vi.advanceTimersByTime(10)
       })
 
       // Advance timers to create iframe
       act(() => {
-        jest.advanceTimersByTime(10)
+        vi.advanceTimersByTime(10)
       })
 
       expect(iframe).toBeTruthy()
@@ -1010,7 +1010,7 @@ describe('useCalendly', () => {
       // Advance timers to allow polling interval to find the iframe and attach listeners
       // IFRAME_CHECK_INTERVAL_MS is 100ms, so advance at least that much
       act(() => {
-        jest.advanceTimersByTime(100)
+        vi.advanceTimersByTime(100)
       })
 
       // Now dispatch the error event - listeners should be attached by now
@@ -1026,7 +1026,7 @@ describe('useCalendly', () => {
     })
 
     it('should set error when iframe creation timeout expires', async () => {
-      const mockInitInlineWidget = jest.fn()
+      const mockInitInlineWidget = vi.fn()
       // Don't create iframe - simulate timeout scenario
       window.Calendly = {
         initInlineWidget: mockInitInlineWidget,
@@ -1051,13 +1051,13 @@ describe('useCalendly', () => {
 
       // Advance timers to allow widget initialization
       act(() => {
-        jest.advanceTimersByTime(10)
+        vi.advanceTimersByTime(10)
       })
 
       // Fast-forward past IFRAME_CREATION_TIMEOUT_MS (2000ms)
       // Plus some buffer for the polling interval checks
       act(() => {
-        jest.advanceTimersByTime(2100)
+        vi.advanceTimersByTime(2100)
       })
 
       expect(result.current.hasError).toBe(true)
@@ -1067,7 +1067,7 @@ describe('useCalendly', () => {
 
     it('should set error when postMessage timeout expires after iframe load', async () => {
       let iframe: HTMLIFrameElement | null = null
-      const mockInitInlineWidget = jest.fn(() => {
+      const mockInitInlineWidget = vi.fn(() => {
         // Create iframe after init - use setTimeout so it's created asynchronously
         setTimeout(() => {
           iframe = document.createElement('iframe')
@@ -1099,12 +1099,12 @@ describe('useCalendly', () => {
 
       // Advance timers to allow widget initialization (initWidget is called)
       act(() => {
-        jest.advanceTimersByTime(10)
+        vi.advanceTimersByTime(10)
       })
 
       // Advance timers to create iframe (setTimeout fires)
       act(() => {
-        jest.advanceTimersByTime(10)
+        vi.advanceTimersByTime(10)
       })
 
       expect(iframe).toBeTruthy()
@@ -1112,7 +1112,7 @@ describe('useCalendly', () => {
       // Advance timers to allow polling interval to find the iframe and attach listeners
       // IFRAME_CHECK_INTERVAL_MS is 100ms, so advance at least that much
       act(() => {
-        jest.advanceTimersByTime(100)
+        vi.advanceTimersByTime(100)
       })
 
       // Now dispatch the load event - listeners should be attached by now
@@ -1124,7 +1124,7 @@ describe('useCalendly', () => {
 
       // Fast-forward past POST_LOAD_TIMEOUT_MS (1000ms) to trigger the timeout
       act(() => {
-        jest.advanceTimersByTime(1000)
+        vi.advanceTimersByTime(1000)
       })
 
       expect(result.current.hasError).toBe(true)
@@ -1134,7 +1134,7 @@ describe('useCalendly', () => {
 
     it('should not set error when postMessage arrives before timeout', async () => {
       let iframe: HTMLIFrameElement | null = null
-      const mockInitInlineWidget = jest.fn(() => {
+      const mockInitInlineWidget = vi.fn(() => {
         // Create iframe after init
         setTimeout(() => {
           iframe = document.createElement('iframe')
@@ -1170,22 +1170,22 @@ describe('useCalendly', () => {
 
       // Advance timers to allow widget initialization
       act(() => {
-        jest.advanceTimersByTime(10)
+        vi.advanceTimersByTime(10)
       })
 
       // Advance timers to create iframe
       act(() => {
-        jest.advanceTimersByTime(10)
+        vi.advanceTimersByTime(10)
       })
 
       // Advance timers to allow polling interval to find the iframe and attach listeners
       act(() => {
-        jest.advanceTimersByTime(100)
+        vi.advanceTimersByTime(100)
       })
 
       // Advance timers to trigger the load event
       act(() => {
-        jest.advanceTimersByTime(10)
+        vi.advanceTimersByTime(10)
       })
 
       // Send a postMessage before timeout expires
@@ -1206,7 +1206,7 @@ describe('useCalendly', () => {
       }
 
       act(() => {
-        jest.advanceTimersByTime(1000)
+        vi.advanceTimersByTime(1000)
       })
 
       // Error should not be set because postMessage arrived
@@ -1232,7 +1232,7 @@ describe('useCalendly', () => {
 
       // Advance timers to allow script creation
       act(() => {
-        jest.advanceTimersByTime(10)
+        vi.advanceTimersByTime(10)
       })
 
       // Find the script element
@@ -1248,7 +1248,7 @@ describe('useCalendly', () => {
 
       // Fast-forward time - timeouts should have been cleared
       act(() => {
-        jest.advanceTimersByTime(10000)
+        vi.advanceTimersByTime(10000)
       })
 
       // Error should be set, but no additional errors from timeouts
@@ -1256,7 +1256,7 @@ describe('useCalendly', () => {
     })
 
     it('should set error when initWidget throws an error', async () => {
-      const mockInitInlineWidget = jest.fn(() => {
+      const mockInitInlineWidget = vi.fn(() => {
         throw new Error('Initialization failed')
       })
 
@@ -1277,7 +1277,7 @@ describe('useCalendly', () => {
       script.src = 'https://assets.calendly.com/assets/external/widget.js'
       document.body.appendChild(script)
 
-      const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
       const { result } = renderHook(() => useCalendly(widgetRef, calendlyUrl), {
         initialReduxState,
@@ -1285,7 +1285,7 @@ describe('useCalendly', () => {
 
       // Advance timers to allow widget initialization attempt
       act(() => {
-        jest.advanceTimersByTime(10)
+        vi.advanceTimersByTime(10)
       })
 
       expect(result.current.hasError).toBe(true)
@@ -1317,12 +1317,12 @@ describe('useCalendly', () => {
 
       // Advance timers to allow polling to start
       act(() => {
-        jest.advanceTimersByTime(10)
+        vi.advanceTimersByTime(10)
       })
 
       // Fast-forward past POLL_TIMEOUT_MS (5000ms)
       act(() => {
-        jest.advanceTimersByTime(5000)
+        vi.advanceTimersByTime(5000)
       })
 
       expect(result.current.hasError).toBe(true)
@@ -1333,7 +1333,7 @@ describe('useCalendly', () => {
     describe('monitorIframeLoad edge cases', () => {
       it('should clear existing loadTimeout when iframe load event fires', async () => {
         let iframe: HTMLIFrameElement | null = null
-        const mockInitInlineWidget = jest.fn(() => {
+        const mockInitInlineWidget = vi.fn(() => {
           setTimeout(() => {
             iframe = document.createElement('iframe')
             iframe.src = 'https://calendly.com/test'
@@ -1364,17 +1364,17 @@ describe('useCalendly', () => {
 
         // Initialize widget
         act(() => {
-          jest.advanceTimersByTime(10)
+          vi.advanceTimersByTime(10)
         })
 
         // Create iframe
         act(() => {
-          jest.advanceTimersByTime(10)
+          vi.advanceTimersByTime(10)
         })
 
         // Polling finds iframe and attaches listeners
         act(() => {
-          jest.advanceTimersByTime(100)
+          vi.advanceTimersByTime(100)
         })
 
         // First load event - sets up timeout
@@ -1386,7 +1386,7 @@ describe('useCalendly', () => {
 
         // Advance time but not enough to trigger timeout
         act(() => {
-          jest.advanceTimersByTime(500)
+          vi.advanceTimersByTime(500)
         })
 
         // Second load event - should clear previous timeout and set new one
@@ -1398,7 +1398,7 @@ describe('useCalendly', () => {
 
         // Advance past the new timeout (1000ms from second load)
         act(() => {
-          jest.advanceTimersByTime(1000)
+          vi.advanceTimersByTime(1000)
         })
 
         // Should have error because no postMessage arrived
@@ -1409,7 +1409,7 @@ describe('useCalendly', () => {
 
       it('should clear loadTimeout when iframe error event fires after load', async () => {
         let iframe: HTMLIFrameElement | null = null
-        const mockInitInlineWidget = jest.fn(() => {
+        const mockInitInlineWidget = vi.fn(() => {
           setTimeout(() => {
             iframe = document.createElement('iframe')
             iframe.src = 'https://calendly.com/test'
@@ -1440,17 +1440,17 @@ describe('useCalendly', () => {
 
         // Initialize widget
         act(() => {
-          jest.advanceTimersByTime(10)
+          vi.advanceTimersByTime(10)
         })
 
         // Create iframe
         act(() => {
-          jest.advanceTimersByTime(10)
+          vi.advanceTimersByTime(10)
         })
 
         // Polling finds iframe and attaches listeners
         act(() => {
-          jest.advanceTimersByTime(100)
+          vi.advanceTimersByTime(100)
         })
 
         // Load event fires - sets up timeout
@@ -1469,7 +1469,7 @@ describe('useCalendly', () => {
 
         // Advance time - timeout should have been cleared, error already set
         act(() => {
-          jest.advanceTimersByTime(2000)
+          vi.advanceTimersByTime(2000)
         })
 
         expect(result.current.hasError).toBe(true)
@@ -1479,7 +1479,7 @@ describe('useCalendly', () => {
 
       it('should not set error when postMessage arrives after iframe load but before timeout', async () => {
         let iframe: HTMLIFrameElement | null = null
-        const mockInitInlineWidget = jest.fn(() => {
+        const mockInitInlineWidget = vi.fn(() => {
           setTimeout(() => {
             iframe = document.createElement('iframe')
             iframe.src = 'https://calendly.com/test'
@@ -1510,17 +1510,17 @@ describe('useCalendly', () => {
 
         // Initialize widget
         act(() => {
-          jest.advanceTimersByTime(10)
+          vi.advanceTimersByTime(10)
         })
 
         // Create iframe
         act(() => {
-          jest.advanceTimersByTime(10)
+          vi.advanceTimersByTime(10)
         })
 
         // Polling finds iframe and attaches listeners
         act(() => {
-          jest.advanceTimersByTime(100)
+          vi.advanceTimersByTime(100)
         })
 
         // Load event fires - sets up timeout
@@ -1532,7 +1532,7 @@ describe('useCalendly', () => {
 
         // Advance time partway through timeout
         act(() => {
-          jest.advanceTimersByTime(500)
+          vi.advanceTimersByTime(500)
         })
 
         // PostMessage arrives - should prevent error
@@ -1554,7 +1554,7 @@ describe('useCalendly', () => {
 
         // Advance past the timeout - error should not be set because postMessage arrived
         act(() => {
-          jest.advanceTimersByTime(1000)
+          vi.advanceTimersByTime(1000)
         })
 
         expect(result.current.hasError).toBe(false)
@@ -1565,7 +1565,7 @@ describe('useCalendly', () => {
 
       it('should handle iframe being removed before listeners are attached', async () => {
         let iframe: HTMLIFrameElement | null = null
-        const mockInitInlineWidget = jest.fn(() => {
+        const mockInitInlineWidget = vi.fn(() => {
           setTimeout(() => {
             iframe = document.createElement('iframe')
             iframe.src = 'https://calendly.com/test'
@@ -1602,23 +1602,23 @@ describe('useCalendly', () => {
 
         // Initialize widget
         act(() => {
-          jest.advanceTimersByTime(10)
+          vi.advanceTimersByTime(10)
         })
 
         // Create iframe
         act(() => {
-          jest.advanceTimersByTime(10)
+          vi.advanceTimersByTime(10)
         })
 
         // Remove iframe
         act(() => {
-          jest.advanceTimersByTime(10)
+          vi.advanceTimersByTime(10)
         })
 
         // Polling should not find iframe (it was removed)
         // Advance past IFRAME_CREATION_TIMEOUT_MS
         act(() => {
-          jest.advanceTimersByTime(2100)
+          vi.advanceTimersByTime(2100)
         })
 
         // Should set error because iframe never appeared (or was removed)
@@ -1630,7 +1630,7 @@ describe('useCalendly', () => {
       it('should handle multiple iframes being created', async () => {
         let iframe1: HTMLIFrameElement | null = null
         let iframe2: HTMLIFrameElement | null = null
-        const mockInitInlineWidget = jest.fn(() => {
+        const mockInitInlineWidget = vi.fn(() => {
           setTimeout(() => {
             iframe1 = document.createElement('iframe')
             iframe1.src = 'https://calendly.com/test1'
@@ -1667,22 +1667,22 @@ describe('useCalendly', () => {
 
         // Initialize widget
         act(() => {
-          jest.advanceTimersByTime(10)
+          vi.advanceTimersByTime(10)
         })
 
         // Create first iframe
         act(() => {
-          jest.advanceTimersByTime(10)
+          vi.advanceTimersByTime(10)
         })
 
         // Create second iframe
         act(() => {
-          jest.advanceTimersByTime(10)
+          vi.advanceTimersByTime(10)
         })
 
         // Polling finds first iframe and attaches listeners
         act(() => {
-          jest.advanceTimersByTime(100)
+          vi.advanceTimersByTime(100)
         })
 
         // Error event on first iframe
@@ -1701,7 +1701,7 @@ describe('useCalendly', () => {
 
   describe('origin validation edge cases', () => {
     it('should reject origin with invalid URL format', async () => {
-      const mockCallback = jest.fn()
+      const mockCallback = vi.fn()
       const initialReduxState: Partial<RootState> = {
         calendly: {
           isLoaded: false,
@@ -1740,7 +1740,7 @@ describe('useCalendly', () => {
     })
 
     it('should reject origin with subdomain that is not www', async () => {
-      const mockCallback = jest.fn()
+      const mockCallback = vi.fn()
       const initialReduxState: Partial<RootState> = {
         calendly: {
           isLoaded: false,
@@ -1784,7 +1784,7 @@ describe('useCalendly', () => {
     })
 
     it('should reject malicious domains that start with www but are not www.calendly.com', async () => {
-      const mockCallback = jest.fn()
+      const mockCallback = vi.fn()
       const initialReduxState: Partial<RootState> = {
         calendly: {
           isLoaded: false,
@@ -1833,7 +1833,7 @@ describe('useCalendly', () => {
 
   describe('race conditions', () => {
     afterEach(() => {
-      jest.runOnlyPendingTimers()
+      vi.runOnlyPendingTimers()
     })
 
     it('should handle script onload firing after component unmount', async () => {
@@ -1852,7 +1852,7 @@ describe('useCalendly', () => {
 
       // Advance timers to allow script creation
       act(() => {
-        jest.advanceTimersByTime(10)
+        vi.advanceTimersByTime(10)
       })
 
       // Find the script element before unmount
@@ -1873,7 +1873,7 @@ describe('useCalendly', () => {
     })
 
     it('should handle postMessage arriving during cleanup', async () => {
-      const mockCallback = jest.fn()
+      const mockCallback = vi.fn()
       const initialReduxState: Partial<RootState> = {
         calendly: {
           isLoaded: false,
@@ -1930,7 +1930,7 @@ describe('useCalendly', () => {
 
       // Advance timers to allow initial setup
       act(() => {
-        jest.advanceTimersByTime(10)
+        vi.advanceTimersByTime(10)
       })
 
       // Call refresh multiple times in rapid succession
@@ -1944,7 +1944,7 @@ describe('useCalendly', () => {
 
       // Advance timers to process all refreshes
       act(() => {
-        jest.advanceTimersByTime(100)
+        vi.advanceTimersByTime(100)
       })
 
       // State should be reset
@@ -1969,7 +1969,7 @@ describe('useCalendly', () => {
 
       // Advance timers to allow script creation
       act(() => {
-        jest.advanceTimersByTime(10)
+        vi.advanceTimersByTime(10)
       })
 
       // Call refresh before script loads (before SCRIPT_LOAD_TIMEOUT_MS)
@@ -1979,7 +1979,7 @@ describe('useCalendly', () => {
 
       // Advance past the original script timeout
       act(() => {
-        jest.advanceTimersByTime(5000)
+        vi.advanceTimersByTime(5000)
       })
 
       // Should not have error from the cancelled timeout
@@ -2006,7 +2006,7 @@ describe('useCalendly', () => {
       })
 
       act(() => {
-        jest.advanceTimersByTime(10)
+        vi.advanceTimersByTime(10)
       })
 
       // Quick unmount
@@ -2018,7 +2018,7 @@ describe('useCalendly', () => {
       })
 
       act(() => {
-        jest.advanceTimersByTime(10)
+        vi.advanceTimersByTime(10)
       })
 
       // Should only have one Calendly script
@@ -2047,7 +2047,7 @@ describe('useCalendly', () => {
 
       // Advance timers to start polling
       act(() => {
-        jest.advanceTimersByTime(50)
+        vi.advanceTimersByTime(50)
       })
 
       // Unmount during polling
@@ -2056,7 +2056,7 @@ describe('useCalendly', () => {
       // Advance past poll timeout - should not throw
       expect(() => {
         act(() => {
-          jest.advanceTimersByTime(5000)
+          vi.advanceTimersByTime(5000)
         })
       }).not.toThrow()
 
@@ -2066,8 +2066,8 @@ describe('useCalendly', () => {
 
   describe('memory leak prevention', () => {
     it('should not accumulate event listeners on re-renders', async () => {
-      const addEventListenerSpy = jest.spyOn(window, 'addEventListener')
-      const removeEventListenerSpy = jest.spyOn(window, 'removeEventListener')
+      const addEventListenerSpy = vi.spyOn(window, 'addEventListener')
+      const removeEventListenerSpy = vi.spyOn(window, 'removeEventListener')
 
       const initialReduxState: Partial<RootState> = {
         calendly: {
@@ -2129,8 +2129,8 @@ describe('useCalendly', () => {
 
     it('should cleanup iframe event listeners on unmount', async () => {
       let iframe: HTMLIFrameElement | null = null
-      const removeEventListenerSpy = jest.fn()
-      const mockInitInlineWidget = jest.fn(() => {
+      const removeEventListenerSpy = vi.fn()
+      const mockInitInlineWidget = vi.fn(() => {
         setTimeout(() => {
           iframe = document.createElement('iframe')
           iframe.src = 'https://calendly.com/test'
@@ -2162,17 +2162,17 @@ describe('useCalendly', () => {
 
       // Initialize widget
       act(() => {
-        jest.advanceTimersByTime(10)
+        vi.advanceTimersByTime(10)
       })
 
       // Create iframe
       act(() => {
-        jest.advanceTimersByTime(10)
+        vi.advanceTimersByTime(10)
       })
 
       // Polling finds iframe and attaches listeners
       act(() => {
-        jest.advanceTimersByTime(100)
+        vi.advanceTimersByTime(100)
       })
 
       expect(iframe).toBeTruthy()
@@ -2188,7 +2188,7 @@ describe('useCalendly', () => {
     })
 
     it('should clear all timeouts on unmount', async () => {
-      const clearTimeoutSpy = jest.spyOn(global, 'clearTimeout')
+      const clearTimeoutSpy = vi.spyOn(global, 'clearTimeout')
 
       const initialReduxState: Partial<RootState> = {
         calendly: {
@@ -2205,7 +2205,7 @@ describe('useCalendly', () => {
 
       // Advance timers to allow script creation and timeout setup
       act(() => {
-        jest.advanceTimersByTime(10)
+        vi.advanceTimersByTime(10)
       })
 
       // Unmount before timeout fires
@@ -2218,7 +2218,7 @@ describe('useCalendly', () => {
     })
 
     it('should clear all intervals on unmount during polling', async () => {
-      const clearIntervalSpy = jest.spyOn(global, 'clearInterval')
+      const clearIntervalSpy = vi.spyOn(global, 'clearInterval')
 
       // Script exists but window.Calendly is not yet available
       const script = document.createElement('script')
@@ -2240,7 +2240,7 @@ describe('useCalendly', () => {
 
       // Advance timers to start polling
       act(() => {
-        jest.advanceTimersByTime(50)
+        vi.advanceTimersByTime(50)
       })
 
       // Unmount during polling
@@ -2254,7 +2254,7 @@ describe('useCalendly', () => {
     })
 
     it('should not leave orphaned DOM elements after unmount', async () => {
-      const mockInitInlineWidget = jest.fn(() => {
+      const mockInitInlineWidget = vi.fn(() => {
         const iframe = document.createElement('iframe')
         iframe.src = 'https://calendly.com/test'
         mockWidgetElement.appendChild(iframe)
@@ -2283,7 +2283,7 @@ describe('useCalendly', () => {
 
       // Initialize widget
       act(() => {
-        jest.advanceTimersByTime(10)
+        vi.advanceTimersByTime(10)
       })
 
       expect(mockWidgetElement.querySelector('iframe')).toBeTruthy()

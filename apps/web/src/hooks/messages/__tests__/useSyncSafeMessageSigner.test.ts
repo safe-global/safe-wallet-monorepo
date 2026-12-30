@@ -18,9 +18,9 @@ import * as sender from '@/services/safe-messages/safeMsgSender'
 import * as notifications from '@/services/safe-messages/safeMsgNotifications'
 import type { ConnectedWallet } from '@/hooks/wallets/useOnboard'
 
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
-  logError: jest.fn(),
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
 }))
 
 const HASH = '0x0123'
@@ -44,7 +44,7 @@ const mockMessageReads = (...statuses: number[]) => {
 describe('fetchSafeMessage', () => {
   beforeEach(() => {
     setStoreInstance(makeStore())
-    jest.mocked(logError).mockClear()
+    vi.mocked(logError).mockClear()
   })
 
   const mockResponse = (status: number) =>
@@ -89,7 +89,7 @@ describe('useSyncSafeMessageSigner', () => {
   const pendingMessage = { ...safeMsgBuilder().build(), messageHash: HASH }
 
   const mockSafeInfo = (threshold: number) =>
-    jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
       safe: { ...defaultSafeInfo, chainId: CHAIN_ID, threshold },
       safeAddress: defaultSafeInfo.address.value,
       safeLoaded: true,
@@ -98,19 +98,19 @@ describe('useSyncSafeMessageSigner', () => {
     })
 
   beforeEach(() => {
-    jest.mocked(logError).mockClear()
-    jest.spyOn(useWalletHook, 'default').mockReturnValue({ provider: {} } as unknown as ConnectedWallet)
-    jest.spyOn(useSafeSignerAddressHook, 'default').mockReturnValue(undefined)
+    vi.mocked(logError).mockClear()
+    vi.spyOn(useWalletHook, 'default').mockReturnValue({ provider: {} } as unknown as ConnectedWallet)
+    vi.spyOn(useSafeSignerAddressHook, 'default').mockReturnValue(undefined)
     mockSafeInfo(2)
-    jest.spyOn(sender, 'dispatchSafeMsgProposal').mockResolvedValue()
-    jest.spyOn(sender, 'dispatchSafeMsgConfirmation').mockResolvedValue()
+    vi.spyOn(sender, 'dispatchSafeMsgProposal').mockResolvedValue()
+    vi.spyOn(sender, 'dispatchSafeMsgConfirmation').mockResolvedValue()
   })
 
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   const startSigning = (
     message: MessageItem | undefined,
-    onClose: () => void = jest.fn(),
+    onClose: () => void = vi.fn(),
     requestId: string | null = 'request-id',
   ) => {
     const { result, unmount } = renderHook(() =>
@@ -131,7 +131,7 @@ describe('useSyncSafeMessageSigner', () => {
     return { result, unmount, signed }
   }
 
-  const elapse = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms))
+  const elapse = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 
   it.each([
     ['proposes', undefined],
@@ -214,7 +214,7 @@ describe('useSyncSafeMessageSigner', () => {
       server.use(
         http.get(`${GATEWAY_URL}/v1/chains/:chainId/messages/:messageHash`, () => HttpResponse.json(signedMessage)),
       )
-      const onClose = jest.fn()
+      const onClose = vi.fn()
 
       startSigning(undefined, onClose)
       await elapse(5_000)
@@ -243,8 +243,8 @@ describe('useSyncSafeMessageSigner', () => {
             return HttpResponse.json(signedMessage)
           }),
         )
-        const dispatchSpy = jest.spyOn(notifications, 'dispatchPreparedSignature')
-        const onClose = jest.fn()
+        const dispatchSpy = vi.spyOn(notifications, 'dispatchPreparedSignature')
+        const onClose = vi.fn()
 
         const { unmount, signed } = startSigning(message, onClose)
         await elapse(2_000)
@@ -264,7 +264,7 @@ describe('useSyncSafeMessageSigner', () => {
 
   describe('without a request id', () => {
     it('closes the flow once the confirmation is sent', async () => {
-      const onClose = jest.fn()
+      const onClose = vi.fn()
 
       const { signed } = startSigning(pendingMessage, onClose, null)
 
@@ -274,13 +274,13 @@ describe('useSyncSafeMessageSigner', () => {
 
     it('does not close the flow when the hook unmounts before the confirmation is sent', async () => {
       let releaseConfirmation: () => void = () => {}
-      jest.spyOn(sender, 'dispatchSafeMsgConfirmation').mockImplementation(
+      vi.spyOn(sender, 'dispatchSafeMsgConfirmation').mockImplementation(
         () =>
           new Promise<void>((resolve) => {
             releaseConfirmation = resolve
           }),
       )
-      const onClose = jest.fn()
+      const onClose = vi.fn()
 
       const { unmount, signed } = startSigning(pendingMessage, onClose, null)
       unmount()

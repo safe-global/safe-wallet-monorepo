@@ -3,10 +3,10 @@ import userEvent from '@testing-library/user-event'
 import SafeRowStats from '../SafeRowStats'
 import type { SafeItemDataChain } from '@safe-global/views/features/spaces/components/SafeSelectorDropdown/types'
 
-jest.mock('../ChainLogo', () => {
+vi.mock('../ChainLogo', () => {
   const Mock = ({ chainId }: { chainId: string }) => <div data-testid={`chain-logo-${chainId}`} />
   Mock.displayName = 'ChainLogo'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
 
 const chain = (chainId: string, chainName: string): SafeItemDataChain => ({

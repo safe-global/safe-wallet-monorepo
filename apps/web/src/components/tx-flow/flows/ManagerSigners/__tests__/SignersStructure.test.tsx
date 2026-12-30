@@ -11,15 +11,14 @@ import { TxFlowContext, initialContext, type TxFlowContextType } from '@/compone
 import { SignersStructure } from '../SignersStructure'
 import type { ManageSignersForm } from '..'
 
-jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
-  ...jest.requireActual('@/features/safe-shield/public/hooks/useSafeShield'),
+vi.mock('@/features/safe-shield/public/hooks/useSafeShield', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/public/hooks/useSafeShield')),
   useSafeShieldForAddressPoisoning: () => undefined,
 }))
 
 const mockResolvedNames: Record<string, string> = {}
 
-jest.mock('@/hooks/useAddressResolver', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useAddressResolver', () => ({
   useAddressResolver: (address?: string) => ({
     name: address ? mockResolvedNames[address] : undefined,
     ens: undefined,
@@ -28,7 +27,7 @@ jest.mock('@/hooks/useAddressResolver', () => ({
 }))
 
 // A plain input that runs the row's validator, so the signer rules are checked without driving the autocomplete
-jest.mock('@/components/common/AddressBookInput', () => {
+vi.mock('@/components/common/AddressBookInput', () => {
   const MockAddressBookInput = ({
     name,
     label,
@@ -46,14 +45,14 @@ jest.mock('@/components/common/AddressBookInput', () => {
       </>
     )
   }
-  return { __esModule: true, default: MockAddressBookInput }
+  return { default: MockAddressBookInput }
 })
 
 const OWNER = faker.finance.ethereumAddress()
 const SAFE_ADDRESS = faker.finance.ethereumAddress()
 
 const renderSignersStructure = () => {
-  jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+  vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
     safe: {
       ...extendedSafeInfoBuilder().build(),
       owners: [{ value: OWNER }],
@@ -68,7 +67,7 @@ const renderSignersStructure = () => {
   const context: TxFlowContextType<ManageSignersForm> = {
     ...initialContext,
     data: { threshold: 1, owners: [{ address: OWNER, name: '' }] },
-    onNext: jest.fn(),
+    onNext: vi.fn(),
   }
   render(
     <TxFlowContext.Provider value={context as TxFlowContextType}>
@@ -84,7 +83,7 @@ const addSigner = async (address: string) => {
 
 describe('SignersStructure', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     Object.keys(mockResolvedNames).forEach((address) => delete mockResolvedNames[address])
   })
 

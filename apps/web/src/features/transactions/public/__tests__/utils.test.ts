@@ -1,14 +1,15 @@
+import type { Mock } from 'vitest'
 import { getTxStatus, formatTxDate, getActionableTransactions, _getTransactionsToDisplay } from '../utils'
 import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type { SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import type { RecoveryQueueItem } from '@/features/recovery/public/types'
 import * as guards from '@/utils/transaction-guards'
 
-jest.mock('@/utils/transaction-guards')
+vi.mock('@/utils/transaction-guards')
 
-const mockIsMultisigExecutionInfo = guards.isMultisigExecutionInfo as unknown as jest.Mock
-const mockIsSignableBy = guards.isSignableBy as jest.Mock
-const mockIsExecutable = guards.isExecutable as jest.Mock
+const mockIsMultisigExecutionInfo = guards.isMultisigExecutionInfo as unknown as Mock
+const mockIsSignableBy = guards.isSignableBy as Mock
+const mockIsExecutable = guards.isExecutable as Mock
 
 const createTxItem = (executionInfo?: Record<string, unknown>): TransactionQueuedItem => ({
   type: 'TRANSACTION',
@@ -35,7 +36,7 @@ const createSafe = (nonce = 0): SafeState =>
   }) as SafeState
 
 describe('getTxStatus', () => {
-  afterEach(() => jest.clearAllMocks())
+  afterEach(() => vi.clearAllMocks())
 
   it('returns empty string when execution info is not multisig', () => {
     mockIsMultisigExecutionInfo.mockReturnValue(false)
@@ -107,7 +108,7 @@ describe('formatTxDate', () => {
 })
 
 describe('getActionableTransactions', () => {
-  afterEach(() => jest.clearAllMocks())
+  afterEach(() => vi.clearAllMocks())
 
   const safe = createSafe()
 
@@ -150,7 +151,7 @@ describe('getActionableTransactions', () => {
 })
 
 describe('_getTransactionsToDisplay', () => {
-  afterEach(() => jest.clearAllMocks())
+  afterEach(() => vi.clearAllMocks())
 
   const safe = createSafe()
   const recoveryItem = { transactionHash: '0xrecovery' } as unknown as RecoveryQueueItem

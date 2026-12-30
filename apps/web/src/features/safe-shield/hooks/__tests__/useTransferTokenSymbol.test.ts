@@ -23,7 +23,7 @@ const transferOf = (token: string, method: TransferMethod = 'transfer'): Guarded
 })
 
 const serveBalances = () => {
-  const onRequest = jest.fn()
+  const onRequest = vi.fn()
   server.use(
     http.get(`${GATEWAY_URL}/v1/chains/:chainId/safes/:safeAddress/balances/:fiatCode`, () => {
       onRequest()
@@ -46,12 +46,12 @@ const renderSymbolLookup = (transfer: GuardedTransfer, deployed = true) =>
 
 describe('useTransferTokenSymbol', () => {
   beforeEach(() => {
-    jest.spyOn(chainHooks, 'useCurrentChain').mockReturnValue(chain)
-    jest.spyOn(chainHooks, 'useHasFeature').mockReturnValue(false)
+    vi.spyOn(chainHooks, 'useCurrentChain').mockReturnValue(chain)
+    vi.spyOn(chainHooks, 'useHasFeature').mockReturnValue(false)
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('finds the symbol of a token the Safe holds, in any letter case', async () => {
@@ -81,7 +81,7 @@ describe('useTransferTokenSymbol', () => {
   })
 
   it('names the native currency for a Safe that is not deployed without reading its balance', () => {
-    const readBalance = jest.spyOn(counterfactualBalance, 'getCounterfactualBalance').mockResolvedValue(undefined)
+    const readBalance = vi.spyOn(counterfactualBalance, 'getCounterfactualBalance').mockResolvedValue(undefined)
 
     const { result } = renderSymbolLookup(transferOf(ZERO_ADDRESS, 'native'), false)
 

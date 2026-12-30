@@ -14,10 +14,10 @@ const renderSession = () =>
 
 describe('useInitSession', () => {
   beforeEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     // sessionSlice is persisted, so makeStore would preload the previous test's lastChainId
     localStorage.clear()
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe: extendedSafeInfoBuilder().build(),
       safeAddress: '',
       safeLoaded: false,
@@ -27,7 +27,7 @@ describe('useInitSession', () => {
   })
 
   it('remembers the chain named by a resolved URL prefix', () => {
-    jest.spyOn(useChainId, 'useUrlChain').mockReturnValue({ status: 'resolved', chainId: '4663' })
+    vi.spyOn(useChainId, 'useUrlChain').mockReturnValue({ status: 'resolved', chainId: '4663' })
 
     const { result } = renderSession()
 
@@ -35,7 +35,7 @@ describe('useInitSession', () => {
   })
 
   it.each(['unknown', 'pending'] as const)('does not persist a %s URL prefix as the last chain', (status) => {
-    jest.spyOn(useChainId, 'useUrlChain').mockReturnValue({ status, shortName: 'rhood' })
+    vi.spyOn(useChainId, 'useUrlChain').mockReturnValue({ status, shortName: 'rhood' })
 
     const { result } = renderSession()
 

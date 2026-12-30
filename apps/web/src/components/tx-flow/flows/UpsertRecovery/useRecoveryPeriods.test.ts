@@ -3,7 +3,7 @@ import chains from '@safe-global/utils/config/chains'
 import { mockCurrentChain } from '@/tests/mocks/hooks'
 import { useRecoveryPeriods } from './useRecoveryPeriods'
 
-jest.mock('@/hooks/useChains')
+vi.mock('@/hooks/useChains')
 
 const labels = (periods: Array<{ label: string }>) => periods.map(({ label }) => label)
 

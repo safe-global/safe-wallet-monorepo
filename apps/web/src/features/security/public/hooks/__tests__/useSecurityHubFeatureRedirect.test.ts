@@ -2,20 +2,20 @@ import { renderHook } from '@testing-library/react'
 import useSecurityHubFeatureRedirect from '../useSecurityHubFeatureRedirect'
 import { AppRoutes } from '@/config/routes'
 
-const mockPush = jest.fn()
+const mockPush = vi.fn()
 let mockQuery: Record<string, string> = {}
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({ push: mockPush, query: mockQuery }),
 }))
 
-const mockUseHasFeature = jest.fn()
-jest.mock('@/hooks/useChains', () => ({
+const mockUseHasFeature = vi.fn()
+vi.mock('@/hooks/useChains', () => ({
   useHasFeature: () => mockUseHasFeature(),
 }))
 
 describe('useSecurityHubFeatureRedirect', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockQuery = {}
   })
 

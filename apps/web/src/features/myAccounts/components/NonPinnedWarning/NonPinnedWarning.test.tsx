@@ -1,22 +1,23 @@
+import type { MockedFunction } from 'vitest'
 import { screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { render } from '@/tests/test-utils'
 import NonPinnedWarning from './index'
 import useNonPinnedSafeWarning from '../../hooks/useNonPinnedSafeWarning'
 import * as analytics from '@/services/analytics'
 
-jest.mock('../../hooks/useNonPinnedSafeWarning')
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('../../hooks/useNonPinnedSafeWarning')
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
-type MockedHook = jest.MockedFunction<typeof useNonPinnedSafeWarning>
+type MockedHook = MockedFunction<typeof useNonPinnedSafeWarning>
 const mockUseNonPinnedSafeWarning = useNonPinnedSafeWarning as MockedHook
 
 describe('NonPinnedWarning', () => {
-  const mockOpenConfirmDialog = jest.fn()
-  const mockCloseConfirmDialog = jest.fn()
-  const mockConfirmAndAddToPinnedList = jest.fn()
+  const mockOpenConfirmDialog = vi.fn()
+  const mockCloseConfirmDialog = vi.fn()
+  const mockConfirmAndAddToPinnedList = vi.fn()
 
   const defaultHookReturn = {
     shouldShowWarning: true,
@@ -33,7 +34,7 @@ describe('NonPinnedWarning', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseNonPinnedSafeWarning.mockReturnValue(defaultHookReturn)
   })
 

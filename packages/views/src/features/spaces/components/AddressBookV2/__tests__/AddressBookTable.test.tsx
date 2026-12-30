@@ -17,13 +17,15 @@ const treasury = byAddress(ADDRESSES.treasury)
 const payroll = byAddress(ADDRESSES.payroll)
 const atlas = byAddress(ADDRESSES.atlas)
 
-const mockIsMobile = jest.fn(() => false)
-jest.mock('@safe-global/views/hooks/use-mobile', () => ({ useIsMobile: () => mockIsMobile() }))
+const mockIsMobile = vi.fn(() => false)
+vi.mock('@safe-global/views/hooks/use-mobile', () => ({ useIsMobile: () => mockIsMobile() }))
 
 const columnHeaders = () => screen.getAllByRole('columnheader').map((header) => header.textContent)
 
 describe('AddressBookTable', () => {
-  beforeEach(() => mockIsMobile.mockReturnValue(false))
+  beforeEach(() => {
+    mockIsMobile.mockReturnValue(false)
+  })
 
   it('shows Contact, Chains, Tags and Added by for the workspace book', () => {
     render(<AddressBookTable contacts={[treasury]} />)
@@ -109,8 +111,8 @@ describe('AddressBookTable', () => {
   })
 
   it('hands the row contact to the menu actions', async () => {
-    const onEdit = jest.fn()
-    const onDelete = jest.fn()
+    const onEdit = vi.fn()
+    const onDelete = vi.fn()
     render(
       <AddressBookTable
         contacts={[treasury, payroll]}
@@ -129,7 +131,7 @@ describe('AddressBookTable', () => {
   })
 
   it('hands the row contact to Edit tags', async () => {
-    const onEditTags = jest.fn()
+    const onEditTags = vi.fn()
     render(<AddressBookTable contacts={[treasury, payroll]} onEditTags={onEditTags} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Actions for Payroll' }))
@@ -140,7 +142,7 @@ describe('AddressBookTable', () => {
   })
 
   it('offers Add tag on an untagged contact and hands it to Edit tags', async () => {
-    const onEditTags = jest.fn()
+    const onEditTags = vi.fn()
     const untagged = { ...treasury, address: ADDRESSES.usdc, tags: [] }
     render(<AddressBookTable contacts={[payroll, untagged]} onEditTags={onEditTags} />)
 

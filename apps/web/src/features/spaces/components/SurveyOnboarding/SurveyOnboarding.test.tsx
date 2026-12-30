@@ -2,10 +2,10 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import type { SurveyStateDto } from '@safe-global/store/gateway/AUTO_GENERATED/surveys'
 import SurveyOnboarding from '.'
 
-const mockReplace = jest.fn()
-const mockPush = jest.fn()
-const mockSubmit = jest.fn()
-const mockUnwrap = jest.fn()
+const mockReplace = vi.fn()
+const mockPush = vi.fn()
+const mockSubmit = vi.fn()
+const mockUnwrap = vi.fn()
 
 let routerQuery: Record<string, string | undefined> = { spaceId: '11111111-1111-1111-1111-111111111111' }
 let routerIsReady = true
@@ -41,7 +41,7 @@ const surveyFixture: SurveyStateDto = {
   surveyResponse: null,
 }
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({
     query: routerQuery,
     isReady: routerIsReady,
@@ -50,16 +50,17 @@ jest.mock('next/router', () => ({
   }),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/surveys', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/surveys', () => ({
   useSurveysGetStateV1Query: () => queryResult,
   useSurveysSubmitResponseV1Mutation: () => [mockSubmit, mutationState],
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useSpacesGetOneV1Query: () => ({ data: undefined }),
 }))
 
-jest.mock('@/config/routes', () => ({
+vi.mock('@/config/routes', () => ({
   AppRoutes: {
     welcome: {
       createSpace: '/welcome/create-space',
@@ -69,8 +70,7 @@ jest.mock('@/config/routes', () => ({
   },
 }))
 
-jest.mock('../OnboardingLayout/OnboardingLayout', () => ({
-  __esModule: true,
+vi.mock('../OnboardingLayout/OnboardingLayout', () => ({
   default: ({ main, footer }: { main: React.ReactNode; footer?: React.ReactNode }) => (
     <div>
       {main}
@@ -78,31 +78,29 @@ jest.mock('../OnboardingLayout/OnboardingLayout', () => ({
     </div>
   ),
 }))
-jest.mock('../OnboardingLayout/StepCounter', () => ({
-  __esModule: true,
+vi.mock('../OnboardingLayout/StepCounter', () => ({
   default: () => <div data-testid="step-counter" />,
 }))
-jest.mock('../OnboardingLayout/mockup/SafeAppMockup', () => ({
-  __esModule: true,
+vi.mock('../OnboardingLayout/mockup/SafeAppMockup', () => ({
   default: () => <div data-testid="safe-app-mockup" />,
 }))
-jest.mock('../OnboardingLayout/mockup/deriveSidePanelAccountsFromSpace', () => ({
+vi.mock('../OnboardingLayout/mockup/deriveSidePanelAccountsFromSpace', () => ({
   deriveSidePanelAccountsFromSpace: () => [],
 }))
-jest.mock('../OnboardingLayout/mockup/useSafeNameLookup', () => ({
+vi.mock('../OnboardingLayout/mockup/useSafeNameLookup', () => ({
   useSafeNameLookup: () => new Map<string, string>(),
 }))
 
-jest.mock('@/hooks/safes/useAllSafesGrouped', () => ({
-  ...jest.requireActual('@/hooks/safes/useAllSafesGrouped'),
+vi.mock('@/hooks/safes/useAllSafesGrouped', async () => ({
+  ...(await vi.importActual('@/hooks/safes/useAllSafesGrouped')),
   flattenSafeItems: () => [],
 }))
-jest.mock('@/hooks/safes/isMultiChainSafeItem', () => ({
+vi.mock('@/hooks/safes/isMultiChainSafeItem', () => ({
   isMultiChainSafeItem: () => false,
 }))
 
-jest.mock('../../public/hooks/useSpaceSafes', () => ({
-  useSpaceSafes: () => ({ allSafes: [], isLoading: false, isError: false, error: undefined, refetch: jest.fn() }),
+vi.mock('../../public/hooks/useSpaceSafes', () => ({
+  useSpaceSafes: () => ({ allSafes: [], isLoading: false, isError: false, error: undefined, refetch: vi.fn() }),
 }))
 
 function setQueryResult(result: Partial<typeof queryResult>): void {
@@ -111,7 +109,7 @@ function setQueryResult(result: Partial<typeof queryResult>): void {
 
 describe('SurveyOnboarding', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     routerQuery = { spaceId: '11111111-1111-1111-1111-111111111111' }
     routerIsReady = true
     setQueryResult({ data: surveyFixture })

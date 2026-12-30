@@ -3,31 +3,28 @@ import SafeSelectorTriggerContent from '../components/SafeSelectorTriggerContent
 import * as useIsHypernativeGuard from '@/features/hypernative/public/hooks/useIsHypernativeGuard'
 import type { SafeItemData } from '@safe-global/views/features/spaces/components/SafeSelectorDropdown/types'
 
-jest.mock('@/features/hypernative/public/hooks/useIsHypernativeGuard')
+vi.mock('@/features/hypernative/public/hooks/useIsHypernativeGuard')
 // Render the real tooltip, not the lazy wrapper
-jest.mock('@/features/hypernative/public/components/SafeHeaderHnTooltip', () => ({
-  __esModule: true,
-  default: jest.requireActual('@/features/hypernative/components/SafeHeaderHnTooltip/SafeHeaderHnTooltip')
+vi.mock('@/features/hypernative/public/components/SafeHeaderHnTooltip', async () => ({
+  default: (await vi.importActual('@/features/hypernative/components/SafeHeaderHnTooltip/SafeHeaderHnTooltip'))
     .SafeHeaderHnTooltip,
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ configs: [] })),
-  useChain: jest.fn(() => undefined),
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(() => ({ configs: [] })),
+  useChain: vi.fn(() => undefined),
 }))
 
-jest.mock('@/hooks/useSafeDisplayName', () => ({
-  useSafeDisplayName: jest.fn(() => ''),
+vi.mock('@/hooks/useSafeDisplayName', () => ({
+  useSafeDisplayName: vi.fn(() => ''),
 }))
 
-jest.mock('../components/SafeBalanceBlock', () => ({ __esModule: true, default: () => null }))
-jest.mock('@/components/common/AccountRow/CopyAddressButton', () => ({ __esModule: true, default: () => null }))
-jest.mock('@safe-global/views/components/common/AccountRow/ExplorerLinkButton', () => ({
-  __esModule: true,
+vi.mock('../components/SafeBalanceBlock', () => ({ default: () => null }))
+vi.mock('@/components/common/AccountRow/CopyAddressButton', () => ({ default: () => null }))
+vi.mock('@safe-global/views/components/common/AccountRow/ExplorerLinkButton', () => ({
   default: () => null,
 }))
-jest.mock('@/components/settings/EnvironmentVariables/EnvHintButton', () => ({ __esModule: true, default: () => null }))
+vi.mock('@/components/settings/EnvironmentVariables/EnvHintButton', () => ({ default: () => null }))
 
 const SELECTED_CHAIN_ID = '1'
 
@@ -43,16 +40,16 @@ const selectedItem: SafeItemData = {
 
 describe('SafeSelectorTriggerContent', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
-    jest.spyOn(useIsHypernativeGuard, 'useIsHypernativeGuard').mockReturnValue({
+    vi.spyOn(useIsHypernativeGuard, 'useIsHypernativeGuard').mockReturnValue({
       isHypernativeGuard: false,
       loading: false,
     })
   })
 
   it('renders the Hypernative shield icon when the active Safe has a Hypernative guard', () => {
-    jest.spyOn(useIsHypernativeGuard, 'useIsHypernativeGuard').mockReturnValue({
+    vi.spyOn(useIsHypernativeGuard, 'useIsHypernativeGuard').mockReturnValue({
       isHypernativeGuard: true,
       loading: false,
     })

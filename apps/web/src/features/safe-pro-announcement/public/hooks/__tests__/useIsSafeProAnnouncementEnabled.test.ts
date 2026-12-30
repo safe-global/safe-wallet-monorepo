@@ -1,15 +1,16 @@
+import type { MockedFunction } from 'vitest'
 import { renderHook } from '@/tests/test-utils'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { useHasFeature } from '@/hooks/useChains'
 import { useIsSafeProAnnouncementEnabled } from '../useIsSafeProAnnouncementEnabled'
 
-jest.mock('@/hooks/useChains')
+vi.mock('@/hooks/useChains')
 
-const mockUseHasFeature = useHasFeature as jest.MockedFunction<typeof useHasFeature>
+const mockUseHasFeature = useHasFeature as MockedFunction<typeof useHasFeature>
 
 describe('useIsSafeProAnnouncementEnabled', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('reads the SAFE_PRO_ANNOUNCEMENT flag', () => {

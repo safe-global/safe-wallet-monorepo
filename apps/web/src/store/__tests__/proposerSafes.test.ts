@@ -5,8 +5,8 @@ import { DELEGATE_PAGE_CURSOR, MAX_DELEGATE_PAGES } from '../api/gateway/propose
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { chainBuilder } from '@/tests/builders/chains'
 
-const mockedInitiate = jest.spyOn(cgwApi.endpoints.delegatesGetDelegatesV2, 'initiate')
-const mockedInitiateV3 = jest.spyOn(cgwApi.endpoints.delegatesGetDelegatesV3, 'initiate')
+const mockedInitiate = vi.spyOn(cgwApi.endpoints.delegatesGetDelegatesV2, 'initiate')
+const mockedInitiateV3 = vi.spyOn(cgwApi.endpoints.delegatesGetDelegatesV3, 'initiate')
 
 const chain = (chainId: string, features: FEATURES[] = []) => chainBuilder().with({ chainId, features }).build()
 
@@ -23,11 +23,11 @@ const mockDelegates = (byChain: Record<string, DelegatePageFixture[] | Error>) =
   const initiate = (arg: { chainId: string; cursor?: string }) => {
     const entry = byChain[arg.chainId]
     const queryAction = {
-      unsubscribe: jest.fn(),
+      unsubscribe: vi.fn(),
       unwrap:
         entry instanceof Error
-          ? jest.fn().mockRejectedValue(entry)
-          : jest.fn().mockResolvedValue(entry?.[pageIndex(arg.cursor)] ?? { results: [], next: null }),
+          ? vi.fn().mockRejectedValue(entry)
+          : vi.fn().mockResolvedValue(entry?.[pageIndex(arg.cursor)] ?? { results: [], next: null }),
     }
     return (() => queryAction) as never
   }

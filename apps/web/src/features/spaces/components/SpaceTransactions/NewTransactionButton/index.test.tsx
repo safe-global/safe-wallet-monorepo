@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { fireEvent, render, screen } from '@/tests/test-utils'
 import { getStoreInstance } from '@/store'
@@ -10,12 +11,12 @@ import {
 } from '../../../public/store/safeActionsModalSlice'
 import NewTransactionButton from '.'
 
-jest.mock('@/services/analytics', () =>
+vi.mock('@/services/analytics', async () =>
   (
-    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+    (await vi.importActual('@safe-global/test/mocks/analytics')) as { createAnalyticsMock: () => object }
   ).createAnalyticsMock(),
 )
-const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
+const mockTrackEvent = trackEvent as MockedFunction<typeof trackEvent>
 
 describe('NewTransactionButton', () => {
   const spaceId = faker.string.uuid()

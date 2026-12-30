@@ -237,7 +237,7 @@ export const makeStore = (initialState?: Partial<RootState>) => {
     reducer: _hydrationReducer,
     middleware: (getDefaultMiddleware) => {
       listeners.forEach((listener) => listener(listenerMiddlewareInstance))
-      // Parallel Jest workers push the check past its 32 ms timing warning; the mutation check itself stays on
+      // Parallel Vitest workers push the check past its 32 ms timing warning; the mutation check itself stays on
       const immutableCheck = APP_ENV === 'test' ? { warnAfter: 1000 } : true
       return getDefaultMiddleware({ serializableCheck: false, immutableCheck })
         .concat(cgwClient.middleware)

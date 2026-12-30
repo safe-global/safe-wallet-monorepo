@@ -6,11 +6,11 @@ import { AppRoutes } from '@/config/routes'
 import { ESafeAction } from '../../../public/store/safeActionsModalSlice'
 import type { SafeItem } from '@safe-global/views/hooks/safes/types'
 
-const mockReplace = jest.fn()
-const mockPush = jest.fn()
-const mockQuery = jest.fn<Record<string, string>, []>(() => ({ foo: 'bar' }))
+const mockReplace = vi.fn()
+const mockPush = vi.fn()
+const mockQuery = vi.fn<(...args: []) => Record<string, string>>(() => ({ foo: 'bar' }))
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({
     pathname: '/current/path',
     query: mockQuery(),
@@ -19,8 +19,7 @@ jest.mock('next/router', () => ({
   }),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({
     configs: [
       { chainId: '1', shortName: 'eth' },
@@ -29,7 +28,7 @@ jest.mock('@/hooks/useChains', () => ({
   }),
 }))
 
-jest.mock('@/hooks/safe-apps/useTxBuilderApp', () => ({
+vi.mock('@/hooks/safe-apps/useTxBuilderApp', () => ({
   useTxBuilderApp: () => ({
     link: {
       pathname: '/apps/open',
@@ -38,15 +37,15 @@ jest.mock('@/hooks/safe-apps/useTxBuilderApp', () => ({
   }),
 }))
 
-jest.mock('@/components/tx-flow/flows/TokenTransferFlow', () => ({
+vi.mock('@/components/tx-flow/flows/TokenTransferFlow', () => ({
   TokenTransferFlow: () => null,
 }))
-jest.mock('@/components/tx-flow/flows/NewTxFlow', () => ({
+vi.mock('@/components/tx-flow/flows/NewTxFlow', () => ({
   NewTxFlow: () => null,
 }))
 
-const mockOpenUrlSafeTxFlow = jest.fn()
-jest.mock('../../SpaceTransactions/UrlSafeTxFlowOpener', () => ({
+const mockOpenUrlSafeTxFlow = vi.fn()
+vi.mock('../../SpaceTransactions/UrlSafeTxFlowOpener', () => ({
   useUrlSafeTxFlow: () => mockOpenUrlSafeTxFlow,
 }))
 
@@ -59,11 +58,11 @@ const mockSafe: SafeItem = {
   name: undefined,
 }
 
-const renderMapper = (onReceiveComplete = jest.fn(), setTxFlow = jest.fn()) => {
+const renderMapper = (onReceiveComplete = vi.fn(), setTxFlow = vi.fn()) => {
   const contextValue: TxModalContextType = {
     txFlow: undefined,
     setTxFlow,
-    setFullWidth: jest.fn(),
+    setFullWidth: vi.fn(),
     fullWidth: false,
   } as unknown as TxModalContextType
 
@@ -80,7 +79,7 @@ const renderMapper = (onReceiveComplete = jest.fn(), setTxFlow = jest.fn()) => {
 
 describe('useSafeActionMapper', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockReplace.mockResolvedValue(true)
     mockPush.mockResolvedValue(true)
     mockQuery.mockReturnValue({ foo: 'bar' })
@@ -118,11 +117,11 @@ describe('useSafeActionMapper', () => {
         callOrder.push('replace')
         return Promise.resolve(true)
       })
-      const setTxFlow = jest.fn(() => {
+      const setTxFlow = vi.fn(() => {
         callOrder.push('setTxFlow')
       })
 
-      const { result } = renderMapper(jest.fn(), setTxFlow)
+      const { result } = renderMapper(vi.fn(), setTxFlow)
 
       await act(async () => {
         await result.current.actionMapper[ESafeAction.Send](mockSafe)
@@ -227,7 +226,7 @@ describe('useSafeActionMapper', () => {
       expect(mockOpenUrlSafeTxFlow).toHaveBeenCalledTimes(1)
       const [target, txFlow, onClose, shouldWarn] = mockOpenUrlSafeTxFlow.mock.calls[0]
       expect(target).toEqual({ chainId: '137', safeAddress: mockSafe.address })
-      expect(txFlow.type).toBe(jest.requireMock('@/components/tx-flow/flows/NewTxFlow').NewTxFlow)
+      expect(txFlow.type).toBe((await import('@/components/tx-flow/flows/NewTxFlow')).NewTxFlow)
       expect(onClose).toBeUndefined()
       expect(shouldWarn).toBe(false)
     })

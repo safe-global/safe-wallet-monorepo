@@ -28,9 +28,9 @@ import { POLICY_GUARD, mockActiveAllowlist } from '../../../../../public/utils/a
 import type { AllowlistRow } from '../../../utils/allowlistStatus'
 import { useQueuedApplyOfExpiredChange } from '../useQueuedApplyOfExpiredChange'
 
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
-  logError: jest.fn(),
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
 }))
 
 const QUEUE_URL = `${GATEWAY_URL}/v1/chains/:chainId/safes/:safeAddress/transactions/queued`
@@ -116,7 +116,7 @@ const renderQueuedApply = (policy: AllowlistRow, isExpired: boolean, candidateId
 }
 
 describe('useQueuedApplyOfExpiredChange', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('should, while the change has not expired, not read the queue of the Safe', async () => {
     const configurations = configurationsOf()

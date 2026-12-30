@@ -26,11 +26,11 @@ const reportRow = (overrides: Partial<ReportRow> = {}): ReportRow => ({
 
 const renderTable = (props: Partial<ComponentProps<typeof ReportsTable>> = {}) => {
   const handlers = {
-    onToggleRow: jest.fn(),
-    onBreakdownViewChange: jest.fn(),
-    onToggleSafeLine: jest.fn(),
-    onExport: jest.fn(),
-    onCopy: jest.fn(),
+    onToggleRow: vi.fn(),
+    onBreakdownViewChange: vi.fn(),
+    onToggleSafeLine: vi.fn(),
+    onExport: vi.fn(),
+    onCopy: vi.fn(),
   }
   render(
     <ReportsTable rows={[reportRow()]} breakdownView="safeAccount" openSafeLineIds={[]} {...handlers} {...props} />,

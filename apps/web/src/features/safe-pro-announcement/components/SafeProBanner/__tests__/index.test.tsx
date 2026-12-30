@@ -5,10 +5,10 @@ import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
 import { SAFE_PRO_INTRO_URL } from '@/config/constants'
 import SafeProBanner from '../index'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
-  trackMixpanelEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
+  trackMixpanelEvent: vi.fn(),
 }))
 
 describe('SafeProBanner', () => {

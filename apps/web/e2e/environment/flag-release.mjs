@@ -81,7 +81,7 @@ export function releaseComment(released, { registry = playwrightSpecs, reasons =
     'Before you approve, confirm:',
     '',
     '- [ ] QA tested the feature on staging.',
-    '- [ ] Jest covers the state with the flag off.',
+    '- [ ] Vitest covers the state with the flag off.',
     '- [ ] The feature sends the analytics events it needs.',
     '- [ ] The plan to remove the flag after the rollout is written down.',
   )

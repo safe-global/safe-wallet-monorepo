@@ -3,7 +3,7 @@ import TransactionDetailsError, { TX_DETAILS_LOAD_ERROR } from './TransactionDet
 
 describe('TransactionDetailsError', () => {
   it('renders the default load failure copy with a reload CTA', async () => {
-    const onReload = jest.fn()
+    const onReload = vi.fn()
     const screen = render(<TransactionDetailsError onReload={onReload} />)
 
     expect(screen.getByText(TX_DETAILS_LOAD_ERROR)).toBeInTheDocument()
@@ -15,7 +15,7 @@ describe('TransactionDetailsError', () => {
   })
 
   it('renders a custom message', () => {
-    const screen = render(<TransactionDetailsError message="Nothing here." onReload={jest.fn()} />)
+    const screen = render(<TransactionDetailsError message="Nothing here." onReload={vi.fn()} />)
 
     expect(screen.getByText('Nothing here.')).toBeInTheDocument()
     expect(screen.queryByText(TX_DETAILS_LOAD_ERROR)).not.toBeInTheDocument()

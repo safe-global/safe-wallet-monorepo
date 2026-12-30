@@ -22,12 +22,11 @@ import { firstSetupCalls } from '../../mocks/firstSetupCalls'
 import type { CancelAllowlistRequest } from '../../utils/cancelAllowlistRequest'
 import ReviewQueuedAllowlist from '../ReviewQueuedAllowlist'
 
-jest.mock('@/components/tx-flow/flows/ConfirmTx/ConfirmProposedTx', () => ({
-  __esModule: true,
+vi.mock('@/components/tx-flow/flows/ConfirmTx/ConfirmProposedTx', () => ({
   default: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
 }))
-jest.mock('@/hooks/useChainId')
-jest.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useChainId')
+vi.mock('@/hooks/useSafeInfo')
 
 const CHAIN_ID = '11155111'
 const GUARD = getPolicyGuardAddress(CHAIN_ID)!
@@ -52,7 +51,7 @@ const queuedRequest = () => {
 const renderReview = (requestedConfigurations?: PolicyConfiguration[]) =>
   render(
     <SafeTxContext.Provider value={{ safeTx: queuedRequest() } as unknown as SafeTxContextParams}>
-      <ReviewQueuedAllowlist onSubmit={jest.fn()} requestedConfigurations={requestedConfigurations} />
+      <ReviewQueuedAllowlist onSubmit={vi.fn()} requestedConfigurations={requestedConfigurations} />
     </SafeTxContext.Provider>,
   )
 
@@ -66,13 +65,13 @@ const queuedCancel = (root: string) => {
 const renderCancelReview = (root: string, cancelled?: CancelAllowlistRequest) =>
   render(
     <SafeTxContext.Provider value={{ safeTx: queuedCancel(root) } as unknown as SafeTxContextParams}>
-      <ReviewQueuedAllowlist onSubmit={jest.fn()} cancelled={cancelled} />
+      <ReviewQueuedAllowlist onSubmit={vi.fn()} cancelled={cancelled} />
     </SafeTxContext.Provider>,
   )
 
 describe('ReviewQueuedAllowlist', () => {
   beforeEach(() => {
-    jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
     mockChainId(CHAIN_ID)
     mockSafeInfo()
   })
@@ -148,9 +147,9 @@ describe('ReviewQueuedAllowlist', () => {
   it('should, when it confirms a queued first setup, say how long later changes wait on its guard', () => {
     const safeAddress = fakerChecksummedAddress()
     mockSafeInfo({ address: { value: safeAddress } })
-    const read = jest
+    const read = vi
       .spyOn(delayRead, 'usePolicyGuardDelayRead')
-      .mockReturnValue({ delaySeconds: 86_400, isError: false, refetch: jest.fn() })
+      .mockReturnValue({ delaySeconds: 86_400, isError: false, refetch: vi.fn() })
     const setup = multiSendBatchOf(CHAIN_ID, firstSetupCalls({ chainId: CHAIN_ID, safeAddress, guardAddress: GUARD }))
     const safeTx = safeTxBuilder()
       .with({ data: safeTxDataBuilder().with(setup).build() })
@@ -158,7 +157,7 @@ describe('ReviewQueuedAllowlist', () => {
 
     render(
       <SafeTxContext.Provider value={{ safeTx } as unknown as SafeTxContextParams}>
-        <ReviewQueuedAllowlist onSubmit={jest.fn()} />
+        <ReviewQueuedAllowlist onSubmit={vi.fn()} />
       </SafeTxContext.Provider>,
     )
 

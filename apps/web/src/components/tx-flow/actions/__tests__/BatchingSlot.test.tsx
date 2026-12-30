@@ -12,49 +12,45 @@ import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import useIsSafeOwner from '@/hooks/useIsSafeOwner'
 
-jest.mock('@/components/tx-flow/actions/ExecuteThroughRole/ExecuteThroughRoleForm/hooks', () => ({
-  ...jest.requireActual('@/components/tx-flow/actions/ExecuteThroughRole/ExecuteThroughRoleForm/hooks'),
-  useRoles: jest.fn(() => []),
+vi.mock('@/components/tx-flow/actions/ExecuteThroughRole/ExecuteThroughRoleForm/hooks', async () => ({
+  ...(await vi.importActual('@/components/tx-flow/actions/ExecuteThroughRole/ExecuteThroughRoleForm/hooks')),
+  useRoles: vi.fn(() => []),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ configs: [] })),
-  useCurrentChain: jest.fn(() => ({ chainId: '1', features: [] })),
-  useHasFeature: jest.fn((feature: string) => feature === 'BATCHING'),
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(() => ({ configs: [] })),
+  useCurrentChain: vi.fn(() => ({ chainId: '1', features: [] })),
+  useHasFeature: vi.fn((feature: string) => feature === 'BATCHING'),
 }))
 
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ address: '0x1234567890000000000000000000000000000009', chainId: '1' })),
-  useSigner: jest.fn(() => ({ address: '0x1234567890000000000000000000000000000009' })),
+vi.mock('@/hooks/wallets/useWallet', () => ({
+  default: vi.fn(() => ({ address: '0x1234567890000000000000000000000000000009', chainId: '1' })),
+  useSigner: vi.fn(() => ({ address: '0x1234567890000000000000000000000000000009' })),
 }))
 
-jest.mock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe', () => ({
-  __esModule: true,
-  default: jest.fn(() => false),
+vi.mock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe', () => ({
+  default: vi.fn(() => false),
 }))
 
-jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
-  ...jest.requireActual('@/features/safe-shield/public/hooks/useSafeShield'),
-  useSafeShield: jest.fn(() => ({ needsRiskConfirmation: false, isRiskConfirmed: false })),
+vi.mock('@/features/safe-shield/public/hooks/useSafeShield', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/public/hooks/useSafeShield')),
+  useSafeShield: vi.fn(() => ({ needsRiskConfirmation: false, isRiskConfirmed: false })),
 }))
 
-jest.mock('@/hooks/useTxDetails', () => ({ __esModule: true, default: jest.fn(() => [undefined, undefined, false]) }))
+vi.mock('@/hooks/useTxDetails', () => ({ default: vi.fn(() => [undefined, undefined, false]) }))
 
-jest.mock('@/hooks/useIsSafeOwner', () => ({ __esModule: true, default: jest.fn() }))
+vi.mock('@/hooks/useIsSafeOwner', () => ({ default: vi.fn() }))
 
-jest.mock('@/hooks/useProposers', () => ({ __esModule: true, default: jest.fn(), useIsWalletProposer: jest.fn() }))
+vi.mock('@/hooks/useProposers', () => ({ default: vi.fn(), useIsWalletProposer: vi.fn() }))
 
-jest.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useSafeInfo')
 
-jest.mock('@/components/tx/shared/hooks', () => ({
-  __esModule: true,
-  useAlreadySigned: jest.fn(() => false),
-  useImmediatelyExecutable: jest.fn(() => false),
-  useValidateNonce: jest.fn(() => true),
-  useIsExecutionLoop: jest.fn(() => false),
-  useTxActions: jest.fn(),
+vi.mock('@/components/tx/shared/hooks', () => ({
+  useAlreadySigned: vi.fn(() => false),
+  useImmediatelyExecutable: vi.fn(() => false),
+  useValidateNonce: vi.fn(() => true),
+  useIsExecutionLoop: vi.fn(() => false),
+  useTxActions: vi.fn(),
 }))
 
 const safeTx = createMockSafeTransaction({ to: '0x1', data: '0x', operation: OperationType.Call })
@@ -62,22 +58,22 @@ const safeInfo = extendedSafeInfoBuilder().build()
 
 const safeTxContext: SafeTxContextParams = {
   safeTx,
-  setSafeTx: jest.fn(),
-  setSafeMessage: jest.fn(),
-  setSafeMessageHash: jest.fn(),
-  setSafeTxError: jest.fn(),
-  setNonce: jest.fn(),
-  setNonceNeeded: jest.fn(),
-  setSafeTxGas: jest.fn(),
-  setTxOrigin: jest.fn(),
+  setSafeTx: vi.fn(),
+  setSafeMessage: vi.fn(),
+  setSafeMessageHash: vi.fn(),
+  setSafeTxError: vi.fn(),
+  setNonce: vi.fn(),
+  setNonceNeeded: vi.fn(),
+  setSafeTxGas: vi.fn(),
+  setTxOrigin: vi.fn(),
   isReadOnly: false,
-  setFeeGasToken: jest.fn(),
+  setFeeGasToken: vi.fn(),
 }
 
 const renderComboSubmitIds = ({ isBatch }: { isBatch: boolean }) => {
   const Wrapper = ({ children }: PropsWithChildren) => (
     <SafeTxContext.Provider value={safeTxContext}>
-      <TxFlowProvider step={0} data={undefined} prevStep={jest.fn()} nextStep={jest.fn()} isBatch={isBatch}>
+      <TxFlowProvider step={0} data={undefined} prevStep={vi.fn()} nextStep={vi.fn()} isBatch={isBatch}>
         <SlotProvider>
           <BatchingSlot />
           {children}
@@ -91,15 +87,15 @@ const renderComboSubmitIds = ({ isBatch }: { isBatch: boolean }) => {
 
 describe('Batching slot', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.mocked(useSafeInfo).mockReturnValue({
+    vi.clearAllMocks()
+    vi.mocked(useSafeInfo).mockReturnValue({
       safe: safeInfo,
       safeAddress: safeInfo.address.value,
       safeLoading: false,
       safeLoaded: true,
       safeError: undefined,
     })
-    jest.mocked(useIsSafeOwner).mockReturnValue(true)
+    vi.mocked(useIsSafeOwner).mockReturnValue(true)
   })
 
   it('offers Add to batch to an owner creating a transaction', () => {

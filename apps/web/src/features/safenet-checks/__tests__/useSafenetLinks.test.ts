@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { renderHook } from '@/tests/test-utils'
 import { useChain } from '@/hooks/useChains'
@@ -7,11 +8,11 @@ import { attestedEvent, buildBenignSnapshot, buildSnapshot } from '@safe-global/
 import { getSafenetExplorerUrl } from '../statusPresentation'
 import { useSafenetLinks } from '../useSafenetLinks'
 
-jest.mock('@/hooks/useChains', () => ({
-  useChain: jest.fn(),
+vi.mock('@/hooks/useChains', () => ({
+  useChain: vi.fn(),
 }))
 
-const mockUseChain = useChain as jest.MockedFunction<typeof useChain>
+const mockUseChain = useChain as MockedFunction<typeof useChain>
 
 const safenetChain = () =>
   chainBuilder()
@@ -30,7 +31,7 @@ describe('useSafenetLinks', () => {
   const safeTxHash = faker.string.hexadecimal({ length: 64, prefix: '0x', casing: 'lower' }) as Hex
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('links the attestation on the Safenet chain and the explorer by the Safe chain', () => {

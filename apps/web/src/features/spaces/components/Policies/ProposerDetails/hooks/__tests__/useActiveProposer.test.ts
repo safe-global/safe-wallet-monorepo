@@ -3,22 +3,20 @@ import { asActivePolicy, MOCK_ADDRESSES, MOCK_SAFES, mockProposerPolicy } from '
 import { ProposerStatus } from '@safe-global/views/features/spaces/components/Policies/ProposerDrawer/variants/types'
 import { REMOVE_NESTED_PROPOSER_HINT, useActiveProposer } from '../useActiveProposer'
 
-const mockUseWallet = jest.fn()
-const mockConnectWallet = jest.fn()
-const mockUseNestedSafeGrantor = jest.fn()
+const mockUseWallet = vi.fn()
+const mockConnectWallet = vi.fn()
+const mockUseNestedSafeGrantor = vi.fn()
 const PARENT_SAFE = '0x2222222222222222222222222222222222222222'
 
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
+vi.mock('@/hooks/wallets/useWallet', () => ({
   default: () => mockUseWallet(),
 }))
 
-jest.mock('@/components/common/ConnectWallet/useConnectWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/ConnectWallet/useConnectWallet', () => ({
   default: () => mockConnectWallet,
 }))
 
-jest.mock('@/hooks/useAllAddressBooks', () => ({
+vi.mock('@/hooks/useAllAddressBooks', () => ({
   useAddressBookItem: (address: string) => {
     if (address === MOCK_SAFES.treasury.address) {
       return { name: 'Treasury' }
@@ -30,25 +28,25 @@ jest.mock('@/hooks/useAllAddressBooks', () => ({
   },
 }))
 
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useChain: () => ({ shortName: 'eth' }),
 }))
 
-jest.mock('../useNestedSafeGrantor', () => ({
+vi.mock('../useNestedSafeGrantor', () => ({
   useNestedSafeGrantor: () => mockUseNestedSafeGrantor(),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useChain: () => ({ shortName: 'eth' }),
 }))
 
 const policy = asActivePolicy(mockProposerPolicy())
-const onRemove = jest.fn()
+const onRemove = vi.fn()
 const args = { policy, proposer: policy.data.proposers[0], onRemove }
 
 describe('useActiveProposer', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseWallet.mockReturnValue({ address: MOCK_ADDRESSES.alice })
     mockUseNestedSafeGrantor.mockReturnValue(undefined)
   })

@@ -2,9 +2,9 @@ import { render, screen } from '@testing-library/react'
 import AddLocalContact from '../AddLocalContact'
 import { upsertAddressBookEntries } from '@/store/addressBookSlice'
 
-const mockDispatch = jest.fn()
+const mockDispatch = vi.fn()
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppDispatch: () => mockDispatch,
 }))
 
@@ -19,8 +19,7 @@ type CapturedProps = {
 
 let lastProps: CapturedProps | undefined
 
-jest.mock('../AddContactDialog', () => ({
-  __esModule: true,
+vi.mock('../AddContactDialog', () => ({
   default: (props: CapturedProps) => {
     lastProps = props
     return <div data-testid="dialog-stub">{props.triggerLabel}</div>
@@ -29,7 +28,7 @@ jest.mock('../AddContactDialog', () => ({
 
 describe('AddLocalContact', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     lastProps = undefined
   })
 

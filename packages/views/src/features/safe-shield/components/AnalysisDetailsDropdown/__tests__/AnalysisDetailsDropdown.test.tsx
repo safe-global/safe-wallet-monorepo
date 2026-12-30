@@ -4,7 +4,7 @@ import { AnalysisDetailsDropdown } from '../AnalysisDetailsDropdown'
 
 describe('AnalysisDetailsDropdown', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('Basic Rendering', () => {

@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import type { ReactNode } from 'react'
 import { Provider } from 'react-redux'
 import { renderHook, waitFor } from '@testing-library/react'
@@ -14,8 +15,8 @@ import { getReadOnlyProvider } from '@/hooks/wallets/getReadOnlyProvider'
 import { makeStore } from '@/store'
 import { chainBuilder } from '@/tests/builders/chains'
 
-jest.mock('@/hooks/wallets/getReadOnlyProvider', () => ({ getReadOnlyProvider: jest.fn() }))
-jest.mock('@/services/exceptions', () => ({ logError: jest.fn() }))
+vi.mock('@/hooks/wallets/getReadOnlyProvider', () => ({ getReadOnlyProvider: vi.fn() }))
+vi.mock('@/services/exceptions', () => ({ logError: vi.fn() }))
 
 const ADDRESS = zeroPadValue('0x01', 20)
 const OTHER_ADDRESS = zeroPadValue('0x02', 20)
@@ -28,8 +29,8 @@ const sepolia = chainBuilder()
   .build()
 const base = chainBuilder().with({ chainId: '8453', isTestnet: false, features: [] }).build()
 
-const mockGetProvider = getReadOnlyProvider as jest.MockedFunction<typeof getReadOnlyProvider>
-const lookupAddress = jest.fn()
+const mockGetProvider = getReadOnlyProvider as MockedFunction<typeof getReadOnlyProvider>
+const lookupAddress = vi.fn()
 
 let currentChain: Chain = mainnet
 let knownChains: Chain[] = [mainnet, sepolia, base]
@@ -53,20 +54,20 @@ const renderResolver = (store: Awaited<ReturnType<typeof setupStore>>, address?:
 
 describe('useAddressResolver', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     currentChain = mainnet
     knownChains = [mainnet, sepolia, base]
-    jest.spyOn(addressBook, 'default').mockReturnValue({})
-    jest.spyOn(useChains, 'useCurrentChain').mockImplementation(() => currentChain)
-    jest
-      .spyOn(useChains, 'useChain')
-      .mockImplementation((chainId: string) => knownChains.find((chain) => chain.chainId === chainId))
+    vi.spyOn(addressBook, 'default').mockReturnValue({})
+    vi.spyOn(useChains, 'useCurrentChain').mockImplementation(() => currentChain)
+    vi.spyOn(useChains, 'useChain').mockImplementation((chainId: string) =>
+      knownChains.find((chain) => chain.chainId === chainId),
+    )
     mockGetProvider.mockResolvedValue({ lookupAddress } as unknown as JsonRpcProvider)
     lookupAddress.mockResolvedValue('test.eth')
   })
 
   it('returns the address book name without an ENS lookup', async () => {
-    jest.spyOn(addressBook, 'default').mockReturnValue({ [ADDRESS]: 'Testname' })
+    vi.spyOn(addressBook, 'default').mockReturnValue({ [ADDRESS]: 'Testname' })
 
     const { result } = renderResolver(await setupStore(), ADDRESS)
 

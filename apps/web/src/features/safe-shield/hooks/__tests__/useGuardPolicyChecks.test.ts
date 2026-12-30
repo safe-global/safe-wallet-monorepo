@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { id, Interface, ZeroAddress } from 'ethers'
 import { encodeMultiSendData } from '@safe-global/protocol-kit'
@@ -14,7 +15,7 @@ import * as chains from '@/hooks/useChains'
 import { logError } from '@/services/exceptions'
 import { useGuardPolicyChecks } from '../useGuardPolicyChecks'
 
-jest.mock('@/services/exceptions', () => ({ logError: jest.fn() }))
+vi.mock('@/services/exceptions', () => ({ logError: vi.fn() }))
 
 const SAFE = '0xB4117948d9977ad44b4dadBA5D6E7e3793b78e97'
 const SEPOLIA = '11155111'
@@ -50,7 +51,7 @@ const batchTo = (recipients: string[]) => {
 }
 
 const refusingCallsWith = (addresses: string[], error: unknown) =>
-  jest.fn(async ({ data }: { data: string }) => {
+  vi.fn(async ({ data }: { data: string }) => {
     if (addresses.some((address) => data.toLowerCase().includes(address.slice(2).toLowerCase()))) {
       throw error
     }
@@ -58,23 +59,23 @@ const refusingCallsWith = (addresses: string[], error: unknown) =>
   })
 
 const mockSafe = (guard: string | null, chainId = SEPOLIA) =>
-  jest.spyOn(safeInfo, 'default').mockReturnValue({
+  vi.spyOn(safeInfo, 'default').mockReturnValue({
     safeAddress: SAFE,
     safe: { chainId, guard: guard ? { value: guard } : null },
   } as never)
 
-const mockProvider = (call: jest.Mock) => {
+const mockProvider = (call: Mock) => {
   const provider = { call }
-  jest.spyOn(web3, 'useWeb3ReadOnly').mockReturnValue(provider as never)
+  vi.spyOn(web3, 'useWeb3ReadOnly').mockReturnValue(provider as never)
   return provider
 }
 
 describe('useGuardPolicyChecks', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(chains, 'useHasFeature').mockReturnValue(true)
+    vi.clearAllMocks()
+    vi.spyOn(chains, 'useHasFeature').mockReturnValue(true)
   })
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it.each([
     ['no guard', null],
@@ -82,7 +83,7 @@ describe('useGuardPolicyChecks', () => {
   ])('asks nothing when the Safe has %s', async (_label, guard) => {
     mockSafe(guard)
     const safeTx = nativeTransfer()
-    const call = jest.fn()
+    const call = vi.fn()
     mockProvider(call)
 
     const { result } = renderHook(() => useGuardPolicyChecks(safeTx, true))
@@ -94,7 +95,7 @@ describe('useGuardPolicyChecks', () => {
   it('should, when the guard is a policy guard deployed only on other chains, ask nothing', async () => {
     mockSafe(POLICY_GUARD_DELAY_5MIN_EXPIRY_7D, '84532')
     const safeTx = nativeTransfer()
-    const call = jest.fn()
+    const call = vi.fn()
     mockProvider(call)
 
     const { result } = renderHook(() => useGuardPolicyChecks(safeTx, true))
@@ -104,10 +105,10 @@ describe('useGuardPolicyChecks', () => {
   })
 
   it('asks nothing while the policy feature is off', async () => {
-    jest.spyOn(chains, 'useHasFeature').mockReturnValue(false)
+    vi.spyOn(chains, 'useHasFeature').mockReturnValue(false)
     mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
     const safeTx = nativeTransfer()
-    const call = jest.fn()
+    const call = vi.fn()
     mockProvider(call)
 
     renderHook(() => useGuardPolicyChecks(safeTx, true))
@@ -118,7 +119,7 @@ describe('useGuardPolicyChecks', () => {
   it('asks the guard as the Safe and reports a permitted transaction', async () => {
     mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
     const safeTx = nativeTransfer()
-    const call = jest.fn().mockResolvedValue('0x')
+    const call = vi.fn().mockResolvedValue('0x')
     mockProvider(call)
 
     const { result } = renderHook(() => useGuardPolicyChecks(safeTx, true))
@@ -138,7 +139,7 @@ describe('useGuardPolicyChecks', () => {
   it('should, when another guard is given, ask it instead of the transaction guard of the Safe', async () => {
     mockSafe(null)
     const safeTx = nativeTransfer()
-    const call = jest.fn().mockResolvedValue('0x')
+    const call = vi.fn().mockResolvedValue('0x')
     mockProvider(call)
 
     const { result } = renderHook(() => useGuardPolicyChecks(safeTx, true, POLICY_GUARD_DELAY_5MIN_EXPIRY_7D))
@@ -150,7 +151,7 @@ describe('useGuardPolicyChecks', () => {
   it('is pending and gives no verdict before the guard has answered', () => {
     mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
     const safeTx = nativeTransfer()
-    mockProvider(jest.fn().mockReturnValue(new Promise(() => {})))
+    mockProvider(vi.fn().mockReturnValue(new Promise(() => {})))
 
     const { result } = renderHook(() => useGuardPolicyChecks(safeTx, true))
 
@@ -159,7 +160,7 @@ describe('useGuardPolicyChecks', () => {
 
   it('should, when the transaction changes after a pass, drop the pass before the new one is checked', async () => {
     mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
-    const call = jest.fn().mockResolvedValueOnce('0x')
+    const call = vi.fn().mockResolvedValueOnce('0x')
     mockProvider(call.mockReturnValue(new Promise(() => {})))
     const { result, rerender } = renderHook(({ safeTx }) => useGuardPolicyChecks(safeTx, true), {
       initialProps: { safeTx: nativeTransfer() },
@@ -173,7 +174,7 @@ describe('useGuardPolicyChecks', () => {
 
   it('should, when only the nonce changes, keep the verdict and not ask the guard again', async () => {
     mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
-    const call = jest.fn().mockResolvedValue('0x')
+    const call = vi.fn().mockResolvedValue('0x')
     mockProvider(call)
     const first = nativeTransfer()
     const { result, rerender } = renderHook(({ safeTx }) => useGuardPolicyChecks(safeTx, true), {
@@ -191,11 +192,11 @@ describe('useGuardPolicyChecks', () => {
   it('checks the transaction once a provider that was not ready becomes available', async () => {
     mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
     const safeTx = nativeTransfer()
-    jest.spyOn(web3, 'useWeb3ReadOnly').mockReturnValue(undefined)
+    vi.spyOn(web3, 'useWeb3ReadOnly').mockReturnValue(undefined)
     const { result, rerender } = renderHook(() => useGuardPolicyChecks(safeTx, true))
     expect(result.current).toEqual(NOTHING_CHECKED)
 
-    mockProvider(jest.fn().mockResolvedValue('0x'))
+    mockProvider(vi.fn().mockResolvedValue('0x'))
     rerender()
 
     await waitFor(() => expect(result.current.verdict).toEqual({ status: 'allowed' }))
@@ -204,7 +205,7 @@ describe('useGuardPolicyChecks', () => {
   it('never shows the verdict of the previous guard after the guard changes', async () => {
     mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
     const safeTx = nativeTransfer()
-    mockProvider(jest.fn().mockResolvedValueOnce('0x').mockRejectedValue(ACCESS_DENIED))
+    mockProvider(vi.fn().mockResolvedValueOnce('0x').mockRejectedValue(ACCESS_DENIED))
     const shown: (string | undefined)[] = []
     const { result, rerender } = renderHook(() => {
       const check = useGuardPolicyChecks(safeTx, true)
@@ -227,7 +228,7 @@ describe('useGuardPolicyChecks', () => {
     let running = 0
     let mostRunning = 0
     mockProvider(
-      jest.fn(async () => {
+      vi.fn(async () => {
         running += 1
         mostRunning = Math.max(mostRunning, running)
         await Promise.resolve()
@@ -294,7 +295,7 @@ describe('useGuardPolicyChecks', () => {
       },
     }
     mockProvider(
-      jest.fn(async ({ data }: { data: string }) => {
+      vi.fn(async ({ data }: { data: string }) => {
         const answer = answers[data]
         if (answer) {
           return answer()
@@ -319,7 +320,7 @@ describe('useGuardPolicyChecks', () => {
     mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
     const recipients = [fakerChecksummedAddress(), fakerChecksummedAddress()]
     const safeTx = batchTo(recipients)
-    mockProvider(jest.fn().mockRejectedValueOnce(ACCESS_DENIED).mockRejectedValue(new Error('network error')))
+    mockProvider(vi.fn().mockRejectedValueOnce(ACCESS_DENIED).mockRejectedValue(new Error('network error')))
 
     const { result } = renderHook(() => useGuardPolicyChecks(safeTx, true))
 
@@ -337,7 +338,7 @@ describe('useGuardPolicyChecks', () => {
   it('asks the guard only once about a refused batch without Safe Pro', async () => {
     mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
     const safeTx = batchTo(Array.from({ length: 25 }, () => fakerChecksummedAddress()))
-    const call = jest.fn().mockRejectedValue(ACCESS_DENIED)
+    const call = vi.fn().mockRejectedValue(ACCESS_DENIED)
     mockProvider(call)
 
     const { result } = renderHook(() => useGuardPolicyChecks(safeTx, false))
@@ -352,7 +353,7 @@ describe('useGuardPolicyChecks', () => {
   ])('reports a failed check and logs %s with the RPC it came from', async (_label, error) => {
     mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
     const safeTx = nativeTransfer()
-    const provider = mockProvider(jest.fn().mockRejectedValue(error))
+    const provider = mockProvider(vi.fn().mockRejectedValue(error))
 
     const { result } = renderHook(() => useGuardPolicyChecks(safeTx, true))
 
@@ -363,7 +364,7 @@ describe('useGuardPolicyChecks', () => {
   it('should, when the RPC rate-limits the guard check, report a failed check and log nothing', async () => {
     mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
     const safeTx = nativeTransfer()
-    mockProvider(jest.fn().mockRejectedValue(RATE_LIMIT))
+    mockProvider(vi.fn().mockRejectedValue(RATE_LIMIT))
 
     const { result } = renderHook(() => useGuardPolicyChecks(safeTx, true))
 
@@ -373,7 +374,7 @@ describe('useGuardPolicyChecks', () => {
 
   it('claims nothing when there is nothing to check', async () => {
     mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
-    const call = jest.fn()
+    const call = vi.fn()
     mockProvider(call)
 
     const { result } = renderHook(() => useGuardPolicyChecks(undefined, true))

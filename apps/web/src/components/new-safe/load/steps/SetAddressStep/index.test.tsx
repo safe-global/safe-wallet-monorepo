@@ -17,22 +17,20 @@ const mockChain = chainBuilder()
   .with({ chainId: CHAIN_ID, shortName: 'sep', features: [FEATURES.DOMAIN_LOOKUP] })
   .build()
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: [mockChain] }),
   useCurrentChain: () => mockChain,
   useChain: () => mockChain,
   useHasFeature: () => false,
 }))
 
-jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: () => CHAIN_ID }))
+vi.mock('@/hooks/useChainId', () => ({ default: () => CHAIN_ID }))
 
-jest.mock('@/components/common/NetworkSelector', () => ({ __esModule: true, default: () => null }))
+vi.mock('@/components/common/NetworkSelector', () => ({ default: () => null }))
 
-jest.mock('@/hooks/useMnemonicName', () => ({ useMnemonicSafeName: () => GENERATED_NAME }))
+vi.mock('@/hooks/useMnemonicName', () => ({ useMnemonicSafeName: () => GENERATED_NAME }))
 
-jest.mock('@/components/common/AddressInput/useNameResolver', () => ({
-  __esModule: true,
+vi.mock('@/components/common/AddressInput/useNameResolver', () => ({
   getEnsNotAvailableError: () => 'ENS name not available',
   default: (value: string) => ({
     address: value === ENS_NAME ? ensAddress : undefined,
@@ -59,7 +57,7 @@ const serveSafe = (isSafe: boolean) =>
 
 const renderStep = (initialReduxState?: Parameters<typeof render>[1]) => {
   const utils = render(
-    <SetAddressStep data={EMPTY_DATA} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />,
+    <SetAddressStep data={EMPTY_DATA} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />,
     initialReduxState,
   )
   const addressInput = screen.getByLabelText('Safe account', { exact: false }) as HTMLInputElement

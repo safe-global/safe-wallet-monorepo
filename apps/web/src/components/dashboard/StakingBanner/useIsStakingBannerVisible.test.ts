@@ -1,27 +1,26 @@
+import type * as EthersModule from 'ethers'
+import type { MockedFunction } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import useIsStakingBannerVisible from './useIsStakingBannerVisible'
 
-jest.mock('@/features/stake/public/hooks/useIsStakingBannerEnabled', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/features/stake/public/hooks/useIsStakingBannerEnabled', () => ({
+  default: vi.fn(),
 }))
 import useIsStakingBannerEnabled from '@/features/stake/public/hooks/useIsStakingBannerEnabled'
 
-jest.mock('@/hooks/useBalances', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useBalances', () => ({
+  default: vi.fn(),
 }))
 import useBalances from '@/hooks/useBalances'
 
-jest.mock('@/hooks/useSanctionedAddress', () => ({
-  __esModule: true,
-  useSanctionedAddress: jest.fn(),
+vi.mock('@/hooks/useSanctionedAddress', () => ({
+  useSanctionedAddress: vi.fn(),
 }))
 import { useSanctionedAddress } from '@/hooks/useSanctionedAddress'
 
-// `ethers/formatUnits` is used unchanged – we just re‑export it so Jest can spy if you ever need to
-jest.mock('ethers', () => {
-  const real = jest.requireActual('ethers')
+// `ethers/formatUnits` is used unchanged – we just re‑export it so Vitest can spy if you ever need to
+vi.mock('ethers', async () => {
+  const real = await vi.importActual<typeof EthersModule>('ethers')
   return { ...real }
 })
 
@@ -33,13 +32,13 @@ const nativeBalance = (
   tokenInfo: { type: 'NATIVE_TOKEN', decimals },
 })
 
-const mockIsEnabled = useIsStakingBannerEnabled as jest.MockedFunction<typeof useIsStakingBannerEnabled>
-const mockBalances = useBalances as jest.MockedFunction<any>
-const mockSanctions = useSanctionedAddress as jest.MockedFunction<(f: boolean) => string | undefined>
+const mockIsEnabled = useIsStakingBannerEnabled as MockedFunction<typeof useIsStakingBannerEnabled>
+const mockBalances = useBalances as MockedFunction<any>
+const mockSanctions = useSanctionedAddress as MockedFunction<(f: boolean) => string | undefined>
 
 describe('useIsStakingBannerVisible', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
 
     // sensible happy‑path defaults for every test
     mockIsEnabled.mockReturnValue(true)

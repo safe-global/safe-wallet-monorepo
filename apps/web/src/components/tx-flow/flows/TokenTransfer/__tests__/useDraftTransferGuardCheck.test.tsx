@@ -22,11 +22,14 @@ import * as moduleGuardHook from '@/features/policy-guard/public/hooks/useModule
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import { useDraftTransferGuardCheck } from '../useDraftTransferGuardCheck'
 
-jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
-  ...jest.requireActual('@/features/safe-shield/public/hooks/useSafeShield'),
-  useSafeShieldForDraftTx: jest.fn(),
+vi.mock('@/features/safe-shield/public/hooks/useSafeShield', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/public/hooks/useSafeShield')),
+  useSafeShieldForDraftTx: vi.fn(),
 }))
-jest.mock('@/services/exceptions', () => ({ ...jest.requireActual('@/services/exceptions'), logError: jest.fn() }))
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
+}))
 
 const CHAIN_ID = '11155111'
 const POLICY_GUARD = getPolicyGuardAddress(CHAIN_ID) ?? ''
@@ -37,7 +40,7 @@ const built = (safeTx: SafeTransaction) => ({ status: 'built', safeTx, guardAddr
 
 const balance = balanceBuilder().build()
 const tokens = [balance]
-const createMultiSendCallOnlyTxSpy = jest.spyOn(txSender, 'createMultiSendCallOnlyTx')
+const createMultiSendCallOnlyTxSpy = vi.spyOn(txSender, 'createMultiSendCallOnlyTx')
 
 const guardedScope = (sdk?: Safe, { chainId = CHAIN_ID, guard = POLICY_GUARD } = {}): SafeScopeContextValue => {
   const context = safeScopeContextFor({ chainId, safeAddress: fakerChecksummedAddress() })
@@ -70,9 +73,9 @@ const renderDraftInScope = (scope: SafeScopeContextValue, recipients: TokenTrans
   })
 
 const mockModuleGuard = (moduleGuard?: string, error?: Error, isLoading = false) =>
-  jest
+  vi
     .spyOn(moduleGuardHook, 'useModuleGuard')
-    .mockReturnValue({ isSupported: true, moduleGuard, isLoading, error, refetch: jest.fn() })
+    .mockReturnValue({ isSupported: true, moduleGuard, isLoading, error, refetch: vi.fn() })
 
 const renderSpendingLimitDraft = (guard: string, recipients: TokenTransferParams[] = [transferRow()]) =>
   renderHook(() => useDraftTransferGuardCheck(recipients, tokens, TokenTransferType.spendingLimit), {
@@ -81,10 +84,10 @@ const renderSpendingLimitDraft = (guard: string, recipients: TokenTransferParams
 
 describe('useDraftTransferGuardCheck', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest
-      .spyOn(chainHooks, 'useHasFeature')
-      .mockImplementation((feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST)
+    vi.clearAllMocks()
+    vi.spyOn(chainHooks, 'useHasFeature').mockImplementation(
+      (feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST,
+    )
     createMultiSendCallOnlyTxSpy.mockResolvedValue(safeTxBuilder().build())
   })
 

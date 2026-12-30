@@ -1,12 +1,12 @@
+import type { Mock } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
 import { render } from '@/tests/test-utils'
 import { initialState as settingsInitialState } from '@/store/settingsSlice'
 import { AppRoutes } from '@/config/routes'
 import EnvHintButton from '..'
 
-jest.mock('@/hooks/useChainId', () => ({
-  __esModule: true,
-  default: jest.fn(() => '1'),
+vi.mock('@/hooks/useChainId', () => ({
+  default: vi.fn(() => '1'),
 }))
 
 const renderButton = (
@@ -14,11 +14,11 @@ const renderButton = (
     chainId?: string
     rpc?: Record<string, string>
     tenderly?: { url: string; accessToken: string }
-    routerPush?: jest.Mock
+    routerPush?: Mock
     routerQuery?: Record<string, string>
   } = {},
 ) => {
-  const push = options.routerPush ?? jest.fn()
+  const push = options.routerPush ?? vi.fn()
   const result = render(<EnvHintButton chainId={options.chainId} />, {
     routerProps: {
       push,
@@ -66,7 +66,7 @@ describe('EnvHintButton', () => {
   })
 
   it('navigates to the environment variables settings page on click', () => {
-    const push = jest.fn()
+    const push = vi.fn()
     renderButton({ rpc: { '1': 'https://my-rpc.example.com' }, routerPush: push })
 
     fireEvent.click(screen.getByRole('button', { name: 'Default environment has been changed' }))
@@ -78,7 +78,7 @@ describe('EnvHintButton', () => {
   })
 
   it('preserves the current router query (e.g. safe) when navigating', () => {
-    const push = jest.fn()
+    const push = vi.fn()
     const query = { safe: 'eth:0x1234567890123456789012345678901234567890' }
     renderButton({ rpc: { '1': 'https://my-rpc.example.com' }, routerPush: push, routerQuery: query })
 
@@ -91,7 +91,7 @@ describe('EnvHintButton', () => {
   })
 
   it('navigates on Enter key', () => {
-    const push = jest.fn()
+    const push = vi.fn()
     renderButton({ rpc: { '1': 'https://my-rpc.example.com' }, routerPush: push })
 
     fireEvent.keyDown(screen.getByRole('button', { name: 'Default environment has been changed' }), { key: 'Enter' })
@@ -100,7 +100,7 @@ describe('EnvHintButton', () => {
   })
 
   it('navigates on Space key', () => {
-    const push = jest.fn()
+    const push = vi.fn()
     renderButton({ rpc: { '1': 'https://my-rpc.example.com' }, routerPush: push })
 
     fireEvent.keyDown(screen.getByRole('button', { name: 'Default environment has been changed' }), { key: ' ' })
@@ -109,7 +109,7 @@ describe('EnvHintButton', () => {
   })
 
   it('does not navigate on other keys', () => {
-    const push = jest.fn()
+    const push = vi.fn()
     renderButton({ rpc: { '1': 'https://my-rpc.example.com' }, routerPush: push })
 
     fireEvent.keyDown(screen.getByRole('button', { name: 'Default environment has been changed' }), { key: 'a' })
@@ -118,8 +118,8 @@ describe('EnvHintButton', () => {
   })
 
   it('stops click propagation so the surrounding dropdown trigger does not open', () => {
-    const push = jest.fn()
-    const parentClick = jest.fn()
+    const push = vi.fn()
+    const parentClick = vi.fn()
     render(
       <div onClick={parentClick} data-testid="parent">
         <EnvHintButton chainId="1" />

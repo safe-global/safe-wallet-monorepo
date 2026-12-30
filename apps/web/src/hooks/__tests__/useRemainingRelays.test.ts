@@ -18,9 +18,9 @@ describe('fetch remaining relays hooks', () => {
     .build()
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(dailyChain)
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.clearAllMocks()
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(dailyChain)
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe: {
         txHistoryTag: '0',
       },
@@ -38,7 +38,7 @@ describe('fetch remaining relays hooks', () => {
           .build(),
       ],
     ])('should not do a network request if the chain %s', async (_, chain) => {
-      jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(chain)
+      vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(chain)
 
       const { result } = renderHook(() => useRelaysBySafe())
 
@@ -68,7 +68,7 @@ describe('fetch remaining relays hooks', () => {
       })
 
       // Change the safe address to trigger a new query
-      jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfo, 'default').mockReturnValue({
         safe: {
           txHistoryTag: 'new',
         },
@@ -91,7 +91,7 @@ describe('fetch remaining relays hooks', () => {
     const ownerAddresses = ['0x00', '0x01', '0x02']
 
     beforeEach(() => {
-      jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(creationChain)
+      vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(creationChain)
     })
 
     it('should return the minimum number of relays among owners', async () => {
@@ -172,7 +172,7 @@ describe('fetch remaining relays hooks', () => {
           .build(),
       ],
     ])('should not do a network request if the chain %s', async (_, chain) => {
-      jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(chain)
+      vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(chain)
 
       const { result } = renderHook(() => useLeastRemainingRelays(ownerAddresses))
 
@@ -191,7 +191,7 @@ describe('fetch remaining relays hooks', () => {
         expect(result.current[2]).toBe(false) // First load complete
       })
 
-      jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfo, 'default').mockReturnValue({
         safe: {
           txHistoryTag: 'new',
         },

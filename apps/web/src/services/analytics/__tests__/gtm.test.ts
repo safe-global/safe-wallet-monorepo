@@ -1,16 +1,16 @@
-import GA from '@next/third-parties/google'
+import * as GA from '@next/third-parties/google'
 import * as gtm from '../gtm'
 import { EventType, DeviceType } from '../types'
 
-jest.mock('@next/third-parties/google', () => ({
-  sendGAEvent: jest.fn(),
+vi.mock('@next/third-parties/google', () => ({
+  sendGAEvent: vi.fn(),
 }))
 
 describe('gtm', () => {
   // Reset mocks before each test
   beforeEach(() => {
-    jest.clearAllMocks()
-    window.gtag = jest.fn()
+    vi.clearAllMocks()
+    window.gtag = vi.fn()
   })
 
   describe('gtmTrack', () => {

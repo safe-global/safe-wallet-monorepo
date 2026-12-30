@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { useTransferTokenInfo } from './useTransferTokenInfo'
 import { useNativeTokenInfo } from '@/hooks/useNativeTokenInfo'
 import { renderHook } from '@/tests/test-utils'
@@ -5,8 +6,8 @@ import { faker } from '@faker-js/faker'
 import { ERC20__factory } from '@safe-global/utils/types/contracts'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 
-jest.mock('@/hooks/useNativeTokenInfo', () => ({
-  useNativeTokenInfo: jest.fn(),
+vi.mock('@/hooks/useNativeTokenInfo', () => ({
+  useNativeTokenInfo: vi.fn(),
 }))
 
 const ERC20_INTERFACE = ERC20__factory.createInterface()
@@ -22,8 +23,8 @@ describe('useTransferTokenInfo', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(useNativeTokenInfo as jest.Mock).mockReturnValue(mockNativeTokenInfo)
+    vi.clearAllMocks()
+    ;(useNativeTokenInfo as Mock).mockReturnValue(mockNativeTokenInfo)
   })
 
   it('should return undefined for non-transfer transactions', () => {

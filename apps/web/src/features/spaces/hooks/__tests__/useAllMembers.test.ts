@@ -4,38 +4,39 @@ import { SPACE_REFRESH_OPTIONS } from '../refreshOptions'
 const MOCK_SPACE_UUID = '11111111-1111-1111-1111-111111111111'
 const MOCK_SPACE_UUID_ALT = '22222222-2222-2222-2222-222222222222'
 
-const mockUseCurrentSpaceId = jest.fn()
-const mockUseMembersGetUsersV1Query = jest.fn()
+const mockUseCurrentSpaceId = vi.fn()
+const mockUseMembersGetUsersV1Query = vi.fn()
 let mockIsAuthenticated = true
 
-jest.mock('../../public/hooks/useCurrentSpaceId', () => ({
+vi.mock('../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => mockUseCurrentSpaceId(),
 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppSelector: () => mockIsAuthenticated,
 }))
 
-jest.mock('@/store/authSlice', () => ({
+vi.mock('@/store/authSlice', () => ({
   isAuthenticated: 'isAuthenticated',
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useMembersGetUsersV1Query: (...args: unknown[]) => mockUseMembersGetUsersV1Query(...args),
-  useMembersGetMembershipV1Query: jest.fn(() => ({ currentData: undefined, isLoading: false })),
+  useMembersGetMembershipV1Query: vi.fn(() => ({ currentData: undefined, isLoading: false })),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/auth', () => ({
-  useAuthGetMeV1Query: jest.fn(() => ({ data: undefined, isLoading: false })),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/auth', () => ({
+  useAuthGetMeV1Query: vi.fn(() => ({ data: undefined, isLoading: false })),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
-  useUsersGetWithWalletsV1Query: jest.fn(() => ({ currentData: undefined })),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
+  useUsersGetWithWalletsV1Query: vi.fn(() => ({ currentData: undefined })),
 }))
 
 describe('useAllMembers (via useSpaceMembersByStatus / useCurrentMembership)', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockIsAuthenticated = true
     mockUseMembersGetUsersV1Query.mockReturnValue({ data: undefined })
   })

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@/tests/test-utils'
 import TrustedSafesModal from './index'
 import type { UseTrustedSafesModalReturn } from './useTrustedSafesModal'
@@ -6,21 +7,19 @@ import useIsQualifiedSafe from '@/features/spaces/public/hooks/useIsQualifiedSaf
 import { OrderByOption, ORDER_BY_RESET_VERSION, TRUSTED_ORDER_SCOPE } from '@/store/orderByPreferenceSlice'
 import { getStoreInstance } from '@/store'
 
-jest.mock('next/router', () => ({
-  useRouter: jest.fn(),
+vi.mock('next/router', () => ({
+  useRouter: vi.fn(),
 }))
 
-jest.mock('@/features/spaces/public/hooks/useIsQualifiedSafe', () => ({
-  __esModule: true,
-  default: jest.fn(() => false),
+vi.mock('@/features/spaces/public/hooks/useIsQualifiedSafe', () => ({
+  default: vi.fn(() => false),
 }))
 
-const mockUseIsQualifiedSafe = useIsQualifiedSafe as jest.Mock
+const mockUseIsQualifiedSafe = useIsQualifiedSafe as Mock
 
 // The list is rendered by the shared accounts table (covered by its own suite). Stub it to a row per
 // item that surfaces the selection toggle so we can assert the modal wiring.
-jest.mock('@/features/myAccounts/public/components/SafeAccountsTable', () => ({
-  __esModule: true,
+vi.mock('@/features/myAccounts/public/components/SafeAccountsTable', () => ({
   default: ({
     items,
     selection,
@@ -46,21 +45,19 @@ jest.mock('@/features/myAccounts/public/components/SafeAccountsTable', () => ({
 }))
 
 let mockWalletValue: { address: string } | null = null
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
+vi.mock('@/hooks/wallets/useWallet', () => ({
   default: () => mockWalletValue,
 }))
 
-const mockConnectWallet = jest.fn()
-jest.mock('@/components/common/ConnectWallet/useConnectWallet', () => ({
-  __esModule: true,
+const mockConnectWallet = vi.fn()
+vi.mock('@/components/common/ConnectWallet/useConnectWallet', () => ({
   default: () => mockConnectWallet,
 }))
 
 const mockRouter = {
   query: { safe: 'eth:0x1234567890abcdef1234567890abcdef12345678' },
   pathname: '/home',
-  push: jest.fn(),
+  push: vi.fn(),
 }
 
 const mockModal: UseTrustedSafesModalReturn = {
@@ -100,18 +97,18 @@ const mockModal: UseTrustedSafesModalReturn = {
   totalSafesCount: 2,
   selectedCount: 1,
   allSelected: false,
-  open: jest.fn(),
-  close: jest.fn(),
-  toggleSelection: jest.fn(),
-  selectAll: jest.fn(),
-  deselectAll: jest.fn(),
-  confirmSimilarAddress: jest.fn(),
-  cancelSimilarAddress: jest.fn(),
-  confirmSelectAll: jest.fn(),
-  skipSimilarSelectAll: jest.fn(),
-  cancelSelectAll: jest.fn(),
-  submitSelection: jest.fn(),
-  setSearchQuery: jest.fn(),
+  open: vi.fn(),
+  close: vi.fn(),
+  toggleSelection: vi.fn(),
+  selectAll: vi.fn(),
+  deselectAll: vi.fn(),
+  confirmSimilarAddress: vi.fn(),
+  cancelSimilarAddress: vi.fn(),
+  confirmSelectAll: vi.fn(),
+  skipSimilarSelectAll: vi.fn(),
+  cancelSelectAll: vi.fn(),
+  submitSelection: vi.fn(),
+  setSearchQuery: vi.fn(),
 }
 
 const confirmationDialogHasFocus = (title: string) =>
@@ -119,17 +116,17 @@ const confirmationDialogHasFocus = (title: string) =>
 
 describe('TrustedSafesModal', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(useRouter as jest.Mock).mockReturnValue(mockRouter)
+    vi.clearAllMocks()
+    ;(useRouter as Mock).mockReturnValue(mockRouter)
     mockUseIsQualifiedSafe.mockReturnValue(false)
     mockWalletValue = null
     // The content defers its table mount past two animation frames; run them synchronously so the
     // table renders in the same tick and the assertions below don't need to await frames.
-    jest.spyOn(window, 'requestAnimationFrame').mockImplementation((cb: FrameRequestCallback) => {
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb: FrameRequestCallback) => {
       cb(0)
       return 0
     })
-    jest.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {})
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {})
   })
 
   it('should render modal when open', () => {
@@ -170,8 +167,8 @@ describe('TrustedSafesModal', () => {
 
   it('renders the dialog shell before the accounts table (deferred mount)', () => {
     // Use real rAF (won't fire during the synchronous render) so the table stays deferred.
-    jest.restoreAllMocks()
-    ;(useRouter as jest.Mock).mockReturnValue(mockRouter)
+    vi.restoreAllMocks()
+    ;(useRouter as Mock).mockReturnValue(mockRouter)
     render(<TrustedSafesModal modal={mockModal} />)
     // Shell is present immediately…
     expect(screen.getByText('Manage my account list')).toBeInTheDocument()

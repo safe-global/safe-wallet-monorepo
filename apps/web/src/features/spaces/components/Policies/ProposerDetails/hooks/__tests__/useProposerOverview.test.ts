@@ -2,14 +2,14 @@ import { renderHook } from '@testing-library/react'
 import { asActivePolicy, MOCK_ADDRESSES, MOCK_SAFES, mockProposerPolicy } from '../../../../../public/utils/policies'
 import { useProposerOverview } from '../useProposerOverview'
 
-const mockUseAddressBookItem = jest.fn()
-const mockUseChain = jest.fn()
+const mockUseAddressBookItem = vi.fn()
+const mockUseChain = vi.fn()
 
-jest.mock('@/hooks/useAllAddressBooks', () => ({
+vi.mock('@/hooks/useAllAddressBooks', () => ({
   useAddressBookItem: (address: string, chainId: string) => mockUseAddressBookItem(address, chainId),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useChain: (chainId: string) => mockUseChain(chainId),
 }))
 

@@ -3,16 +3,16 @@ import ChangePlanDialog from '../ChangePlanDialog'
 import { trackEvent } from '@/services/analytics'
 import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 import type { PlanPick } from '@safe-global/views/features/spaces/components/Plans/types'
 
-const mockPreviewChange = jest.fn()
-const mockChangePlan = jest.fn()
+const mockPreviewChange = vi.fn()
+const mockChangePlan = vi.fn()
 let mockState: Record<string, unknown> = {}
-jest.mock('../../../hooks/billing/useChangePlan', () => ({
+vi.mock('../../../hooks/billing/useChangePlan', () => ({
   useChangePlan: () => ({
     previewChange: mockPreviewChange,
     changePlan: mockChangePlan,
@@ -38,7 +38,7 @@ const mockAllSafes: unknown[] = [
   { address: '0xB', name: 'Payroll', isPinned: false, lastVisited: 0, safes: [leaf('1', '0xB'), leaf('10', '0xB')] },
   leaf('1', '0xC'),
 ]
-jest.mock('../../../public/hooks/useSpaceSafes', () => ({
+vi.mock('../../../public/hooks/useSpaceSafes', () => ({
   useSpaceSafes: () => ({ allSafes: mockAllSafes, isLoading: false }),
 }))
 
@@ -84,7 +84,7 @@ const preview = {
 
 describe('ChangePlanDialog', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockState = {}
   })
 
@@ -95,8 +95,8 @@ describe('ChangePlanDialog', () => {
         entry={ENTRY}
         pick={pick}
         currentPlan={currentPlan}
-        onClose={jest.fn()}
-        onChanged={jest.fn()}
+        onClose={vi.fn()}
+        onChanged={vi.fn()}
       />,
     )
 
@@ -108,8 +108,8 @@ describe('ChangePlanDialog', () => {
   it('renders the prorated breakdown and hands over once the change is applied', async () => {
     mockState = { preview }
     mockChangePlan.mockResolvedValue(true)
-    const onClose = jest.fn()
-    const onChanged = jest.fn()
+    const onClose = vi.fn()
+    const onChanged = vi.fn()
     render(
       <ChangePlanDialog
         spaceId="space-1"
@@ -156,8 +156,8 @@ describe('ChangePlanDialog', () => {
         pick={pick}
         currentPlan={currentPlan}
         removed={removed}
-        onClose={jest.fn()}
-        onChanged={jest.fn()}
+        onClose={vi.fn()}
+        onChanged={vi.fn()}
       />,
     )
 
@@ -184,8 +184,8 @@ describe('ChangePlanDialog', () => {
           { chainId: '10', address: '0xB' },
           { chainId: '1', address: '0xC' },
         ]}
-        onClose={jest.fn()}
-        onChanged={jest.fn()}
+        onClose={vi.fn()}
+        onChanged={vi.fn()}
       />,
     )
 
@@ -206,8 +206,8 @@ describe('ChangePlanDialog', () => {
           { chainId: '10', address: '0xB' },
           { chainId: '1', address: '0xC' },
         ]}
-        onClose={jest.fn()}
-        onChanged={jest.fn()}
+        onClose={vi.fn()}
+        onChanged={vi.fn()}
       />,
     )
 
@@ -220,7 +220,7 @@ describe('ChangePlanDialog', () => {
     const message = 'Your Safes were removed, but the plan change failed. Please try again.'
     mockState = { preview, changeError: { status: 502, data: { message } } }
     mockChangePlan.mockResolvedValue(false)
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     render(
       <ChangePlanDialog
         spaceId="space-1"
@@ -229,7 +229,7 @@ describe('ChangePlanDialog', () => {
         currentPlan={currentPlan}
         removed={[{ chainId: '1', address: '0xB' }]}
         onClose={onClose}
-        onChanged={jest.fn()}
+        onChanged={vi.fn()}
       />,
     )
 
@@ -244,7 +244,7 @@ describe('ChangePlanDialog', () => {
   it('keeps the dialog open and shows the error when the change is rejected', async () => {
     mockState = { preview, changeError: { status: 409, data: { message: 'The workspace is already on this plan' } } }
     mockChangePlan.mockResolvedValue(false)
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     render(
       <ChangePlanDialog
         spaceId="space-1"
@@ -252,7 +252,7 @@ describe('ChangePlanDialog', () => {
         pick={pick}
         currentPlan={currentPlan}
         onClose={onClose}
-        onChanged={jest.fn()}
+        onChanged={vi.fn()}
       />,
     )
 
@@ -271,8 +271,8 @@ describe('ChangePlanDialog', () => {
         entry={ENTRY}
         pick={pick}
         currentPlan={{ ...currentPlan, price: 49 }}
-        onClose={jest.fn()}
-        onChanged={jest.fn()}
+        onClose={vi.fn()}
+        onChanged={vi.fn()}
       />,
     )
 
@@ -289,8 +289,8 @@ describe('ChangePlanDialog', () => {
         entry={ENTRY}
         pick={pick}
         currentPlan={{ ...currentPlan, isTrialing: true }}
-        onClose={jest.fn()}
-        onChanged={jest.fn()}
+        onClose={vi.fn()}
+        onChanged={vi.fn()}
       />,
     )
 
@@ -313,8 +313,8 @@ describe('ChangePlanDialog', () => {
         entry={ENTRY}
         pick={pick}
         currentPlan={currentPlan}
-        onClose={jest.fn()}
-        onChanged={jest.fn()}
+        onClose={vi.fn()}
+        onChanged={vi.fn()}
       />,
     )
 
@@ -331,8 +331,8 @@ describe('ChangePlanDialog', () => {
         entry={ENTRY}
         pick={pick}
         currentPlan={currentPlan}
-        onClose={jest.fn()}
-        onChanged={jest.fn()}
+        onClose={vi.fn()}
+        onChanged={vi.fn()}
       />,
     )
 

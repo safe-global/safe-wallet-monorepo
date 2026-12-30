@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { renderHook } from '@/tests/test-utils'
 import { useThreatAnalysisHypernativeBatch } from '../useThreatAnalysisHypernativeBatch'
@@ -9,14 +10,14 @@ import * as useThreatAnalysisHypernativeBatchHook from '@safe-global/utils/featu
 import { hnQueueAssessmentsSlice } from '../../public/store/hnQueueAssessmentsSlice'
 import type { RootState } from '@/store'
 
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('../../public/hooks/useAuthToken')
-jest.mock('@safe-global/utils/features/safe-shield/hooks/useThreatAnalysisHypernativeBatch')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('../../public/hooks/useAuthToken')
+vi.mock('@safe-global/utils/features/safe-shield/hooks/useThreatAnalysisHypernativeBatch')
 
-const mockUseSafeInfo = useSafeInfoHook.default as jest.MockedFunction<typeof useSafeInfoHook.default>
-const mockUseAuthToken = useAuthTokenHook.useAuthToken as jest.MockedFunction<typeof useAuthTokenHook.useAuthToken>
+const mockUseSafeInfo = useSafeInfoHook.default as MockedFunction<typeof useSafeInfoHook.default>
+const mockUseAuthToken = useAuthTokenHook.useAuthToken as MockedFunction<typeof useAuthTokenHook.useAuthToken>
 const mockUseThreatAnalysisHypernativeBatch =
-  useThreatAnalysisHypernativeBatchHook.useThreatAnalysisHypernativeBatch as jest.MockedFunction<
+  useThreatAnalysisHypernativeBatchHook.useThreatAnalysisHypernativeBatch as MockedFunction<
     typeof useThreatAnalysisHypernativeBatchHook.useThreatAnalysisHypernativeBatch
   >
 
@@ -25,7 +26,7 @@ describe('useThreatAnalysisHypernativeBatch', () => {
   const mockAuthToken = 'Bearer test-token-123'
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
     mockUseSafeInfo.mockReturnValue({
       safe: {
@@ -44,8 +45,8 @@ describe('useThreatAnalysisHypernativeBatch', () => {
         isAuthenticated: true,
         isExpired: false,
       },
-      jest.fn(),
-      jest.fn(),
+      vi.fn(),
+      vi.fn(),
     ])
 
     mockUseThreatAnalysisHypernativeBatch.mockReturnValue({})
@@ -355,8 +356,8 @@ describe('useThreatAnalysisHypernativeBatch', () => {
           isAuthenticated: true,
           isExpired: false,
         },
-        jest.fn(),
-        jest.fn(),
+        vi.fn(),
+        vi.fn(),
       ])
 
       const pages: QueuedItemPage[] = [
@@ -387,8 +388,8 @@ describe('useThreatAnalysisHypernativeBatch', () => {
           isAuthenticated: false,
           isExpired: false,
         },
-        jest.fn(),
-        jest.fn(),
+        vi.fn(),
+        vi.fn(),
       ])
 
       const pages: QueuedItemPage[] = [
@@ -427,8 +428,8 @@ describe('useThreatAnalysisHypernativeBatch', () => {
           isAuthenticated: false,
           isExpired: false,
         },
-        jest.fn(),
-        jest.fn(),
+        vi.fn(),
+        vi.fn(),
       ])
 
       renderHook(() => useThreatAnalysisHypernativeBatch({ pages }), {
@@ -461,8 +462,8 @@ describe('useThreatAnalysisHypernativeBatch', () => {
 
       mockUseAuthToken.mockReturnValue([
         { token: `Bearer ${faker.string.alphanumeric(32)}`, isAuthenticated: true, isExpired: false },
-        jest.fn(),
-        jest.fn(),
+        vi.fn(),
+        vi.fn(),
       ])
       rerender()
 

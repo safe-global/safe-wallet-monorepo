@@ -1,8 +1,10 @@
+import type * as UtilsModule from '@/features/multichain/public/utils/utils'
+import type { Mock } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import useSafeScanContext from '../useSafeScanContext'
 import type { SelectedSafe, SpaceSafeEntry } from '../../components/SecurityHub'
 
-jest.mock('@/hooks/useCurrency')
+vi.mock('@/hooks/useCurrency')
 
 // ── mocks ──────────────────────────────────────────────────────────────
 
@@ -21,57 +23,45 @@ const mockSafeInfo = {
   nonce: 5,
 }
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/safes', () => ({
-  useSafesGetSafeV1Query: jest.fn(),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/safes', () => ({
+  useSafesGetSafeV1Query: vi.fn(),
 }))
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/chains', () => ({
-  useChainsGetMasterCopiesV1Query: jest.fn(),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/chains', () => ({
+  useChainsGetMasterCopiesV1Query: vi.fn(),
 }))
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/transactions', () => ({
-  useTransactionsGetCreationTransactionV1Query: jest.fn(),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/transactions', () => ({
+  useTransactionsGetCreationTransactionV1Query: vi.fn(),
 }))
-jest.mock('@/store/api/gateway', () => ({
-  useGetSafeOverviewQuery: jest.fn(),
-  useGetMultipleSafeOverviewsQuery: jest.fn(),
+vi.mock('@/store/api/gateway', () => ({
+  useGetSafeOverviewQuery: vi.fn(),
+  useGetMultipleSafeOverviewsQuery: vi.fn(),
 }))
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(),
-  useChain: jest.fn(),
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(),
+  useChain: vi.fn(),
 }))
-jest.mock('@/store', () => ({ useAppSelector: jest.fn() }))
-jest.mock('@/store/settingsSlice', () => ({
-  ...jest.requireActual('@/store/settingsSlice'),
-  selectCurrency: jest.fn(),
+vi.mock('@/store', () => ({ useAppSelector: vi.fn() }))
+vi.mock('@/store/settingsSlice', async () => ({
+  ...(await vi.importActual('@/store/settingsSlice')),
+  selectCurrency: vi.fn(),
 }))
-jest.mock('@/features/counterfactual/public/store/undeployedSafesSlice', () => ({
-  ...jest.requireActual('@/features/counterfactual/public/store/undeployedSafesSlice'),
-  selectUndeployedSafes: jest.fn(),
+vi.mock('@/features/counterfactual/public/store/undeployedSafesSlice', async () => ({
+  ...(await vi.importActual('@/features/counterfactual/public/store/undeployedSafesSlice')),
+  selectUndeployedSafes: vi.fn(),
 }))
-jest.mock('@/features/multichain/public/utils/utils', () => ({
-  get isMultiChainSafeItem() {
-    return jest.requireActual('@/features/multichain/public/utils/utils').isMultiChainSafeItem
-  },
-  get predictSafeAddress() {
-    return jest.requireActual('@/features/multichain/public/utils/utils').predictSafeAddress
-  },
-  get predictAddressBasedOnReplayData() {
-    return jest.requireActual('@/features/multichain/public/utils/utils').predictAddressBasedOnReplayData
-  },
-  get hasMultiChainCreationFeatures() {
-    return jest.requireActual('@/features/multichain/public/utils/utils').hasMultiChainCreationFeatures
-  },
-  get hasMultiChainAddNetworkFeature() {
-    return jest.requireActual('@/features/multichain/public/utils/utils').hasMultiChainAddNetworkFeature
-  },
-  getSafeSetups: jest.fn(),
-  getSharedSetup: jest.fn(),
-  getDeviatingSetups: jest.fn(),
-}))
-jest.mock('@safe-global/utils/utils/chains', () => ({
-  getLatestSafeVersion: jest.fn(() => '1.4.1'),
-  isNonCriticalUpdate: jest.fn(() => false),
-  hasFeature: jest.fn(() => false),
+vi.mock('@/features/multichain/public/utils/utils', async () => {
+  const actualUtils = await vi.importActual<typeof UtilsModule>('@/features/multichain/public/utils/utils')
+  return {
+    ...actualUtils,
+    getSafeSetups: vi.fn(),
+    getSharedSetup: vi.fn(),
+    getDeviatingSetups: vi.fn(),
+  }
+})
+vi.mock('@safe-global/utils/utils/chains', () => ({
+  getLatestSafeVersion: vi.fn(() => '1.4.1'),
+  isNonCriticalUpdate: vi.fn(() => false),
+  hasFeature: vi.fn(() => false),
   FEATURES: { RECOVERY: 'RECOVERY', HYPERNATIVE: 'HYPERNATIVE', RISK_MITIGATION: 'RISK_MITIGATION' },
 }))
 
@@ -93,30 +83,30 @@ const defaultEntry: SpaceSafeEntry = {
 }
 
 function setupDefaults() {
-  ;(useSafesGetSafeV1Query as jest.Mock).mockReturnValue({
+  ;(useSafesGetSafeV1Query as Mock).mockReturnValue({
     currentData: mockSafeInfo,
     isFetching: false,
   })
-  ;(useChainsGetMasterCopiesV1Query as jest.Mock).mockReturnValue({
+  ;(useChainsGetMasterCopiesV1Query as Mock).mockReturnValue({
     currentData: [],
     isFetching: false,
     isError: false,
   })
   // Default creation tx to "errored" so the gate accepts a null creationInfo.
   // Tests that want creation data populated override `currentData` explicitly.
-  ;(useTransactionsGetCreationTransactionV1Query as jest.Mock).mockReturnValue({
+  ;(useTransactionsGetCreationTransactionV1Query as Mock).mockReturnValue({
     currentData: undefined,
     isFetching: false,
     isError: true,
   })
-  ;(useGetSafeOverviewQuery as jest.Mock).mockReturnValue({
+  ;(useGetSafeOverviewQuery as Mock).mockReturnValue({
     currentData: { fiatTotal: '1000', queued: 2 },
     isFetching: false,
   })
-  ;(useGetMultipleSafeOverviewsQuery as jest.Mock).mockReturnValue({ currentData: undefined, isFetching: false })
-  ;(useChain as jest.Mock).mockReturnValue({ chainId: CHAIN_ID, features: [] })
-  ;(useChains as jest.Mock).mockReturnValue({ configs: [] })
-  ;(useAppSelector as jest.Mock).mockReturnValue({})
+  ;(useGetMultipleSafeOverviewsQuery as Mock).mockReturnValue({ currentData: undefined, isFetching: false })
+  ;(useChain as Mock).mockReturnValue({ chainId: CHAIN_ID, features: [] })
+  ;(useChains as Mock).mockReturnValue({ configs: [] })
+  ;(useAppSelector as Mock).mockReturnValue({})
 }
 
 // ── tests ──────────────────────────────────────────────────────────────
@@ -146,7 +136,7 @@ describe('useSafeScanContext', () => {
   })
 
   it('returns null when Safe data is still loading', () => {
-    ;(useSafesGetSafeV1Query as jest.Mock).mockReturnValue({
+    ;(useSafesGetSafeV1Query as Mock).mockReturnValue({
       currentData: undefined,
       isFetching: true,
     })
@@ -160,7 +150,7 @@ describe('useSafeScanContext', () => {
       chainEntries: [{ chainId: CHAIN_ID, isDeployed: false }],
     }
     // useSafesGetSafeV1Query will skip and return no data
-    ;(useSafesGetSafeV1Query as jest.Mock).mockReturnValue({
+    ;(useSafesGetSafeV1Query as Mock).mockReturnValue({
       currentData: undefined,
       isFetching: false,
     })
@@ -169,7 +159,7 @@ describe('useSafeScanContext', () => {
   })
 
   it('includes correct balanceUsd from safeOverview.fiatTotal', () => {
-    ;(useGetSafeOverviewQuery as jest.Mock).mockReturnValue({
+    ;(useGetSafeOverviewQuery as Mock).mockReturnValue({
       currentData: { fiatTotal: '50000.5', queued: 0 },
       isFetching: false,
     })
@@ -178,7 +168,7 @@ describe('useSafeScanContext', () => {
   })
 
   it('includes correct queuedTxCount from safeOverview.queued', () => {
-    ;(useGetSafeOverviewQuery as jest.Mock).mockReturnValue({
+    ;(useGetSafeOverviewQuery as Mock).mockReturnValue({
       currentData: { fiatTotal: '0', queued: 7 },
       isFetching: false,
     })
@@ -198,7 +188,7 @@ describe('useSafeScanContext', () => {
     // Multichain path also requires safeOverviews to settle so signer-integrity can
     // compare setups across chains. Provide a settled (but empty) response so the
     // gate proceeds.
-    ;(useGetMultipleSafeOverviewsQuery as jest.Mock).mockReturnValue({
+    ;(useGetMultipleSafeOverviewsQuery as Mock).mockReturnValue({
       currentData: [],
       isFetching: false,
     })
@@ -207,7 +197,7 @@ describe('useSafeScanContext', () => {
   })
 
   it('handles creation info when available', () => {
-    ;(useTransactionsGetCreationTransactionV1Query as jest.Mock).mockReturnValue({
+    ;(useTransactionsGetCreationTransactionV1Query as Mock).mockReturnValue({
       currentData: {
         factoryAddress: '0xFactory',
         creator: '0xCreator',
@@ -231,7 +221,7 @@ describe('useSafeScanContext', () => {
 
   it('uses overviewData when provided instead of querying the API', () => {
     // Override the query mock to return different values — these should be ignored
-    ;(useGetSafeOverviewQuery as jest.Mock).mockReturnValue({
+    ;(useGetSafeOverviewQuery as Mock).mockReturnValue({
       currentData: { fiatTotal: '999999', queued: 99 },
       isFetching: false,
     })
@@ -247,7 +237,7 @@ describe('useSafeScanContext', () => {
     // alone and would let the scan run with creationInfo=null, producing the
     // misleading "creation data not yet available" result that flips on rescan.
     // The new gate also requires either data presence or a definitive error.
-    ;(useTransactionsGetCreationTransactionV1Query as jest.Mock).mockReturnValue({
+    ;(useTransactionsGetCreationTransactionV1Query as Mock).mockReturnValue({
       currentData: undefined,
       isFetching: false,
       isError: false,
@@ -260,7 +250,7 @@ describe('useSafeScanContext', () => {
     // If the gateway definitively cannot provide the creation tx (404/error), we
     // proceed and let the scanner emit `inconclusive`. Otherwise users would be
     // stuck in a permanent "loading" state for Safes whose creation isn't indexed.
-    ;(useTransactionsGetCreationTransactionV1Query as jest.Mock).mockReturnValue({
+    ;(useTransactionsGetCreationTransactionV1Query as Mock).mockReturnValue({
       currentData: undefined,
       isFetching: false,
       isError: true,
@@ -272,7 +262,7 @@ describe('useSafeScanContext', () => {
 
   it('skips overview loading guard when overviewData is provided', () => {
     // Simulate the overview query still loading — should NOT block context creation
-    ;(useGetSafeOverviewQuery as jest.Mock).mockReturnValue({
+    ;(useGetSafeOverviewQuery as Mock).mockReturnValue({
       currentData: undefined,
       isFetching: true,
     })

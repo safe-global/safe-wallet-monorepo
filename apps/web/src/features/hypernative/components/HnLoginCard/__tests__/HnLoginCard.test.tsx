@@ -1,3 +1,4 @@
+import type * as HypernativeModule from '@/services/analytics/events/hypernative'
 import { render, screen } from '@/tests/test-utils'
 import userEvent from '@testing-library/user-event'
 import { HnLoginCard } from '../HnLoginCard'
@@ -6,14 +7,13 @@ import { HYPERNATIVE_EVENTS } from '@/services/analytics/events/hypernative'
 import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import { HYPERNATIVE_SOURCE } from '@/services/analytics/events/hypernative'
 
-const mockInitiateLogin = jest.fn()
+const mockInitiateLogin = vi.fn()
 
-jest.mock('@/hooks/useIsSafeOwner', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useIsSafeOwner', () => ({
   default: () => true,
 }))
 
-jest.mock('../../../public/hooks/useHypernativeOAuth', () => ({
+vi.mock('../../../public/hooks/useHypernativeOAuth', () => ({
   useHypernativeOAuth: () => ({
     isAuthenticated: false,
     isTokenExpired: false,
@@ -22,17 +22,18 @@ jest.mock('../../../public/hooks/useHypernativeOAuth', () => ({
   }),
 }))
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
-jest.mock('@/services/analytics/events/hypernative', () => ({
-  ...jest.requireActual('@/services/analytics/events/hypernative'),
-  HYPERNATIVE_EVENTS: jest.requireActual('@/services/analytics/events/hypernative').HYPERNATIVE_EVENTS,
+vi.mock('@/services/analytics/events/hypernative', async () => ({
+  ...(await vi.importActual('@/services/analytics/events/hypernative')),
+  HYPERNATIVE_EVENTS: (await vi.importActual<typeof HypernativeModule>('@/services/analytics/events/hypernative'))
+    .HYPERNATIVE_EVENTS,
 }))
 
 describe('HnLoginCard', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should track HYPERNATIVE_LOGIN_CLICKED with Queue source when login is clicked', async () => {

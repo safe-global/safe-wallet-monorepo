@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import NetworkLogosTooltip from './index'
 
-jest.mock('@safe-global/views/components/ui/tooltip', () => ({
+vi.mock('@safe-global/views/components/ui/tooltip', () => ({
   Tooltip: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   TooltipTrigger: ({ children }: { children: React.ReactNode }) => <div data-testid="trigger">{children}</div>,
   TooltipContent: ({ children, className }: { children: React.ReactNode; className?: string }) => (
@@ -10,17 +10,17 @@ jest.mock('@safe-global/views/components/ui/tooltip', () => ({
     </div>
   ),
 }))
-jest.mock('@/components/common/NetworkLogosList', () => {
+vi.mock('@/components/common/NetworkLogosList', () => {
   const NetworkLogosList = ({ maxVisible }: { maxVisible?: number }) => (
     <span data-testid="network-logos" data-max-visible={maxVisible} />
   )
-  return NetworkLogosList
+  return { default: NetworkLogosList }
 })
-jest.mock('@/components/common/ChainIndicator', () => {
+vi.mock('@/components/common/ChainIndicator', () => {
   const ChainIndicator = ({ chainId }: { chainId: string }) => (
     <span data-testid="chain-indicator" data-chain-id={chainId} />
   )
-  return ChainIndicator
+  return { default: ChainIndicator }
 })
 
 const networks = (ids: string[]) => ids.map((chainId) => ({ chainId }))

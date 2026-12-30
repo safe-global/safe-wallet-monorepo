@@ -8,14 +8,14 @@ import { signedInAuthState } from '@/tests/builders/authState'
 import CurrencySection from './CurrencySection'
 
 const SPACE_ID = faker.string.uuid()
-const mockUseIsAdmin = jest.fn()
+const mockUseIsAdmin = vi.fn()
 
-jest.mock('../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: () => SPACE_ID }))
-jest.mock('../../../../public/hooks/useSpaceMembers', () => ({ useIsAdmin: () => mockUseIsAdmin() }))
-jest.mock('../../../../public/hooks/useSpaceSafes', () => ({
+vi.mock('../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: () => SPACE_ID }))
+vi.mock('../../../../public/hooks/useSpaceMembers', () => ({ useIsAdmin: () => mockUseIsAdmin() }))
+vi.mock('../../../../public/hooks/useSpaceSafes', () => ({
   useSpaceSafes: () => ({ allSafes: [], isLoading: false }),
 }))
-jest.mock('../../../Dashboard/useWorkspaceTotal', () => ({
+vi.mock('../../../Dashboard/useWorkspaceTotal', () => ({
   useWorkspaceTotal: () => ({ total: 1234.5, isLoading: false, isError: false }),
 }))
 

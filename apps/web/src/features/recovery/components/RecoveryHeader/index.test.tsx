@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 
 import { InternalRecoveryHeader, useIsProposalInProgress } from '.'
@@ -6,9 +7,9 @@ import store from '../RecoveryContext'
 import { RecoveryEvent, recoveryDispatch, RecoveryTxType } from '../../services/recoveryEvents'
 import { useRecoveryQueue } from '../../public/hooks/useRecoveryQueue'
 
-jest.mock('../../public/hooks/useRecoveryQueue')
+vi.mock('../../public/hooks/useRecoveryQueue')
 
-const mockUseRecoveryQueue = useRecoveryQueue as jest.MockedFunction<typeof useRecoveryQueue>
+const mockUseRecoveryQueue = useRecoveryQueue as MockedFunction<typeof useRecoveryQueue>
 
 describe('RecoveryHeader', () => {
   beforeEach(() => {

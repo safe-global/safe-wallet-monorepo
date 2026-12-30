@@ -1,3 +1,5 @@
+import type * as ContractsModule from '@safe-global/utils/types/contracts'
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { renderHook, waitFor } from '@testing-library/react'
 import { encodeMultiSendData } from '@safe-global/protocol-kit'
@@ -8,23 +10,23 @@ import { ERC721__factory, Multi_send__factory, Safe__factory } from '@safe-globa
 import { decodeSetGuardTargets, useGuardCheck } from '../useGuardCheck'
 import { Severity, ThreatStatus } from '../../types'
 
-jest.mock('@safe-global/utils/types/contracts', () => {
-  const actual = jest.requireActual('@safe-global/utils/types/contracts')
+vi.mock('@safe-global/utils/types/contracts', async () => {
+  const actual = await vi.importActual<typeof ContractsModule>('@safe-global/utils/types/contracts')
   return {
     ...actual,
     ERC721__factory: {
       ...actual.ERC721__factory,
-      connect: jest.fn(),
+      connect: vi.fn(),
     },
   }
 })
 
 const safeInterface = Safe__factory.createInterface()
 const multiSendInterface = Multi_send__factory.createInterface()
-const mockedConnect = ERC721__factory.connect as jest.Mock
+const mockedConnect = ERC721__factory.connect as Mock
 
 const mockSupportsInterface = (impl: () => Promise<boolean>) => {
-  mockedConnect.mockReturnValue({ supportsInterface: jest.fn().mockImplementation(impl) })
+  mockedConnect.mockReturnValue({ supportsInterface: vi.fn().mockImplementation(impl) })
 }
 
 const encodeSetGuard = (guard: string) => safeInterface.encodeFunctionData('setGuard', [guard])
@@ -97,7 +99,7 @@ describe('useGuardCheck', () => {
   const guard = getAddress(faker.finance.ethereumAddress())
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   const renderGuardCheck = (props: Parameters<typeof useGuardCheck>[0]) => renderHook(() => useGuardCheck(props))

@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { useHasFeature } from '@/hooks/useChains'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { useWeb3ReadOnly } from '@/hooks/wallets/web3ReadOnly'
@@ -6,22 +7,22 @@ import { addressExBuilder, safeInfoBuilder } from '@/tests/builders/safe'
 import { act, renderHook } from '@/tests/test-utils'
 import { useRecoveryDelayModifiers } from '../useRecoveryDelayModifiers'
 
-jest.mock('../../../services/delay-modifier')
+vi.mock('../../../services/delay-modifier')
 
-const mockGetRecoveryDelayModifiers = getRecoveryDelayModifiers as jest.MockedFunction<typeof getRecoveryDelayModifiers>
+const mockGetRecoveryDelayModifiers = getRecoveryDelayModifiers as MockedFunction<typeof getRecoveryDelayModifiers>
 
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/wallets/web3ReadOnly')
-jest.mock('@/hooks/useChains')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/wallets/web3ReadOnly')
+vi.mock('@/hooks/useChains')
 
-const mockUseSafeInfo = useSafeInfo as jest.MockedFunction<typeof useSafeInfo>
-const mockUseWeb3ReadOnly = useWeb3ReadOnly as jest.MockedFunction<typeof useWeb3ReadOnly>
-const mockUseHasFeature = useHasFeature as jest.MockedFunction<typeof useHasFeature>
+const mockUseSafeInfo = useSafeInfo as MockedFunction<typeof useSafeInfo>
+const mockUseWeb3ReadOnly = useWeb3ReadOnly as MockedFunction<typeof useWeb3ReadOnly>
+const mockUseHasFeature = useHasFeature as MockedFunction<typeof useHasFeature>
 
 describe('useRecoveryDelayModifiers', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false })
-    jest.clearAllMocks()
+    vi.useFakeTimers({ shouldAdvanceTime: false })
+    vi.clearAllMocks()
   })
 
   it('should not fetch if the current chain does not support Delay Modifiers', async () => {
@@ -36,7 +37,7 @@ describe('useRecoveryDelayModifiers', () => {
 
     // Give enough time for loading to occur, if it will
     await act(async () => {
-      jest.advanceTimersByTime(10)
+      vi.advanceTimersByTime(10)
     })
 
     expect(result.current).toEqual([undefined, undefined, false])
@@ -54,7 +55,7 @@ describe('useRecoveryDelayModifiers', () => {
 
     // Give enough time for loading to occur, if it will
     await act(async () => {
-      jest.advanceTimersByTime(10)
+      vi.advanceTimersByTime(10)
     })
 
     expect(result.current).toEqual([undefined, undefined, false])
@@ -73,7 +74,7 @@ describe('useRecoveryDelayModifiers', () => {
 
     // Give enough time for loading to occur, if it will
     await act(async () => {
-      jest.advanceTimersByTime(10)
+      vi.advanceTimersByTime(10)
     })
 
     expect(result.current).toEqual([undefined, undefined, false])
@@ -95,7 +96,7 @@ describe('useRecoveryDelayModifiers', () => {
 
     // Give enough time for loading to occur, if it will
     await act(async () => {
-      jest.advanceTimersByTime(10)
+      vi.advanceTimersByTime(10)
     })
 
     expect(result.current).toEqual([undefined, undefined, false])

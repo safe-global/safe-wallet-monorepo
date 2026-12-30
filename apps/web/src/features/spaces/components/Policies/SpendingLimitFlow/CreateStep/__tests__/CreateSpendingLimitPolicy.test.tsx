@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { render, screen, fireEvent } from '@/tests/test-utils'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { TxFlowContext, initialContext, type TxFlowContextType } from '@/components/tx-flow/TxFlowProvider'
@@ -17,19 +18,18 @@ import CreateSpendingLimitPolicy from '..'
 const SAFE_A = '0xAAAAaaaaAAaaaaAAAaAAaaaAaAaaaaaAAAaaAAaA'
 const SPENDER = '0x1234567890123456789012345678901234567890'
 
-jest.mock('../../hooks/useSpendingLimitSafeAccounts', () => ({ useSpendingLimitSafeAccounts: jest.fn() }))
-jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
-  ...jest.requireActual('@/features/safe-shield/public/hooks/useSafeShield'),
-  useSafeShieldForAddressPoisoning: jest.fn(),
+vi.mock('../../hooks/useSpendingLimitSafeAccounts', () => ({ useSpendingLimitSafeAccounts: vi.fn() }))
+vi.mock('@/features/safe-shield/public/hooks/useSafeShield', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/public/hooks/useSafeShield')),
+  useSafeShieldForAddressPoisoning: vi.fn(),
 }))
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
 // The form has its own suite; here only the wiring between flow context, scope and form is under test.
-jest.mock('../SpendingLimitPolicyForm', () => ({
-  __esModule: true,
+vi.mock('../SpendingLimitPolicyForm', () => ({
   default: (props: SpendingLimitPolicyFormProps) => (
     <div
       data-testid="form"
@@ -65,12 +65,12 @@ jest.mock('../SpendingLimitPolicyForm', () => ({
   ),
 }))
 
-const mockUseAccounts = useSpendingLimitSafeAccounts as jest.MockedFunction<typeof useSpendingLimitSafeAccounts>
-const mockPoisoning = useSafeShieldForAddressPoisoning as jest.MockedFunction<typeof useSafeShieldForAddressPoisoning>
+const mockUseAccounts = useSpendingLimitSafeAccounts as MockedFunction<typeof useSpendingLimitSafeAccounts>
+const mockPoisoning = useSafeShieldForAddressPoisoning as MockedFunction<typeof useSafeShieldForAddressPoisoning>
 
 const renderStep = ({ data, scopeKey }: { data?: SpendingLimitPolicyFormValues; scopeKey?: string } = {}) => {
-  const onNext = jest.fn()
-  const setScope = jest.fn()
+  const onNext = vi.fn()
+  const setScope = vi.fn()
   const context: TxFlowContextType<SpendingLimitPolicyFormValues> = { ...initialContext, data, onNext }
   render(
     <SafeScopeContext.Provider
@@ -85,11 +85,11 @@ const renderStep = ({ data, scopeKey }: { data?: SpendingLimitPolicyFormValues; 
             }
           : undefined,
         setScope,
-        clearScope: jest.fn(),
+        clearScope: vi.fn(),
       }}
     >
       <TxFlowContext.Provider value={context as TxFlowContextType}>
-        <CreateSpendingLimitPolicy isCalloutDismissed={false} onDismissCallout={jest.fn()} />
+        <CreateSpendingLimitPolicy isCalloutDismissed={false} onDismissCallout={vi.fn()} />
       </TxFlowContext.Provider>
     </SafeScopeContext.Provider>,
   )
@@ -98,14 +98,14 @@ const renderStep = ({ data, scopeKey }: { data?: SpendingLimitPolicyFormValues; 
 
 describe('CreateSpendingLimitPolicy', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseAccounts.mockReturnValue({
       accounts: [],
       isLoading: false,
       isError: false,
       hasWallet: true,
       signersOnly: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     })
   })
 

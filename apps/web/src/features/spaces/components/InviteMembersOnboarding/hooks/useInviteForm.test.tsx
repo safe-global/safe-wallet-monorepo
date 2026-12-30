@@ -3,10 +3,11 @@ import { MemberRole } from '../../../memberRole'
 import useInviteForm, { toInviteName } from './useInviteForm'
 
 const mockSpaceId = '11111111-1111-1111-1111-111111111111'
-const mockInviteMembers = jest.fn()
-const mockOnSuccess = jest.fn()
+const mockInviteMembers = vi.fn()
+const mockOnSuccess = vi.fn()
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useMembersInviteUserV1Mutation: () => [mockInviteMembers],
 }))
 
@@ -64,7 +65,7 @@ describe('toInviteName', () => {
 
 describe('useInviteForm payload', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('builds an email invite payload with a lowercased email and a name derived from the local part', async () => {
@@ -171,7 +172,7 @@ describe('useInviteForm payload', () => {
 
 describe('useInviteForm isSubmitting state', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('keeps isSubmitting true after a successful invite so the spinner persists through navigation', async () => {
@@ -221,7 +222,7 @@ describe('useInviteForm isSubmitting state', () => {
 
 describe('useInviteForm verification cancel', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('stays on the form without moving on when the user cancels the verification', async () => {

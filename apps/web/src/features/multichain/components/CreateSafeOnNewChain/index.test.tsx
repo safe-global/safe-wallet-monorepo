@@ -1,3 +1,5 @@
+import type * as UtilsModule from '../../public/utils/utils'
+import type { Mock, MockedFunction } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@/tests/test-utils'
 import { getStoreInstance } from '@/store'
 import * as useChains from '@/hooks/useChains'
@@ -22,60 +24,46 @@ import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
 import type { NextRouter } from 'next/router'
 import { useState } from 'react'
 
-jest.mock('@/features/counterfactual/public/services/persistCounterfactualSafe', () => ({
-  persistCounterfactualSafe: jest.fn(),
+vi.mock('@/features/counterfactual/public/services/persistCounterfactualSafe', () => ({
+  persistCounterfactualSafe: vi.fn(),
 }))
 
-jest.mock('../../public/utils/utils', () => ({
-  get isMultiChainSafeItem() {
-    return jest.requireActual('../../public/utils/utils').isMultiChainSafeItem
-  },
-  get getSafeSetups() {
-    return jest.requireActual('../../public/utils/utils').getSafeSetups
-  },
-  get getSharedSetup() {
-    return jest.requireActual('../../public/utils/utils').getSharedSetup
-  },
-  get getDeviatingSetups() {
-    return jest.requireActual('../../public/utils/utils').getDeviatingSetups
-  },
-  get predictSafeAddress() {
-    return jest.requireActual('../../public/utils/utils').predictSafeAddress
-  },
-  get hasMultiChainCreationFeatures() {
-    return jest.requireActual('../../public/utils/utils').hasMultiChainCreationFeatures
-  },
-  predictAddressBasedOnReplayData: jest.fn(),
-  hasMultiChainAddNetworkFeature: jest.fn(() => true),
-}))
+vi.mock('../../public/utils/utils', async () => {
+  const actualUtils = await vi.importActual<typeof UtilsModule>('../../public/utils/utils')
+  return {
+    ...actualUtils,
+    predictAddressBasedOnReplayData: vi.fn(),
+    hasMultiChainAddNetworkFeature: vi.fn(() => true),
+  }
+})
 
-jest.mock('@/hooks/wallets/web3', () => ({
-  createWeb3ReadOnly: jest.fn(),
+vi.mock('@/hooks/wallets/web3', () => ({
+  createWeb3ReadOnly: vi.fn(),
 }))
 
 // The feature barrel cannot be spread (circular import at init), so the source hook modules are mocked instead.
-jest.mock('@/features/spaces/public/hooks/useSpaceMembers', () => ({
-  ...jest.requireActual('@/features/spaces/public/hooks/useSpaceMembers'),
-  useIsAdmin: jest.fn(),
+vi.mock('@/features/spaces/public/hooks/useSpaceMembers', async () => ({
+  ...(await vi.importActual('@/features/spaces/public/hooks/useSpaceMembers')),
+  useIsAdmin: vi.fn(),
 }))
-jest.mock('@/features/spaces/public/hooks/useIsCurrentSpaceAtSafeLimit', () => ({
-  ...jest.requireActual('@/features/spaces/public/hooks/useIsCurrentSpaceAtSafeLimit'),
-  useSpaceSafeCount: jest.fn(),
+vi.mock('@/features/spaces/public/hooks/useIsCurrentSpaceAtSafeLimit', async () => ({
+  ...(await vi.importActual('@/features/spaces/public/hooks/useIsCurrentSpaceAtSafeLimit')),
+  useSpaceSafeCount: vi.fn(),
 }))
-jest.mock('@/features/spaces/public/hooks/useSpaceSafeLimit', () => ({
-  useSpaceSafeLimit: jest.fn(),
-}))
-
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/spaces'),
-  useSpaceSafesGetV1Query: jest.fn(),
+vi.mock('@/features/spaces/public/hooks/useSpaceSafeLimit', () => ({
+  useSpaceSafeLimit: vi.fn(),
 }))
 
-const mockPersist = persistCounterfactualSafe as jest.MockedFunction<typeof persistCounterfactualSafe>
-const mockUseIsAdmin = useIsAdmin as jest.Mock
-const mockUseSpaceSafeCount = useSpaceSafeCount as jest.Mock
-const mockUseSpaceSafeLimit = useSpaceSafeLimit as jest.Mock
-const mockUseSpaceSafes = useSpaceSafesGetV1Query as jest.Mock
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/spaces')),
+  useSpaceSafesGetV1Query: vi.fn(),
+}))
+
+const mockPersist = persistCounterfactualSafe as MockedFunction<typeof persistCounterfactualSafe>
+const mockUseIsAdmin = useIsAdmin as Mock
+const mockUseSpaceSafeCount = useSpaceSafeCount as Mock
+const mockUseSpaceSafeLimit = useSpaceSafeLimit as Mock
+const mockUseSpaceSafes = useSpaceSafesGetV1Query as Mock
 const MOCK_SPACE_UUID = '11111111-1111-1111-1111-111111111111'
 const signedInState = {
   auth: {
@@ -87,8 +75,8 @@ const signedInState = {
     isSessionCheckPending: false,
   },
 }
-const mockPredict = predictAddressBasedOnReplayData as jest.MockedFunction<typeof predictAddressBasedOnReplayData>
-const mockCreateProvider = createWeb3ReadOnly as jest.MockedFunction<typeof createWeb3ReadOnly>
+const mockPredict = predictAddressBasedOnReplayData as MockedFunction<typeof predictAddressBasedOnReplayData>
+const mockCreateProvider = createWeb3ReadOnly as MockedFunction<typeof createWeb3ReadOnly>
 
 const SAFE_ADDRESS = '0x0000000000000000000000000000000000001234'
 
@@ -124,13 +112,13 @@ const renderDialog = (
     { initialReduxState, routerProps },
   )
 
-const renderInSpace = () => renderDialog(jest.fn(), { initialReduxState: signedInState, urlSpaceId: MOCK_SPACE_UUID })
+const renderInSpace = () => renderDialog(vi.fn(), { initialReduxState: signedInState, urlSpaceId: MOCK_SPACE_UUID })
 
 describe('CreateSafeOnSpecificChain', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(useChains, 'default').mockReturnValue({ configs: [chain] })
-    jest.spyOn(useChains, 'useChain').mockReturnValue(chain)
+    vi.clearAllMocks()
+    vi.spyOn(useChains, 'default').mockReturnValue({ configs: [chain] })
+    vi.spyOn(useChains, 'useChain').mockReturnValue(chain)
     mockCreateProvider.mockReturnValue({} as ReturnType<typeof createWeb3ReadOnly>)
     mockPredict.mockResolvedValue(SAFE_ADDRESS)
     mockUseIsAdmin.mockReturnValue(false)
@@ -146,7 +134,7 @@ describe('CreateSafeOnSpecificChain', () => {
         chain={chain}
         currentName="My Safe"
         open
-        onClose={jest.fn()}
+        onClose={vi.fn()}
         safeCreationResult={creationResult}
       />
     )
@@ -159,7 +147,7 @@ describe('CreateSafeOnSpecificChain', () => {
   })
 
   it('keeps the dialog open and shows the inline backend error when persisting fails', async () => {
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     mockPersist.mockResolvedValue({ ok: false, error: new Error('Network already added by another member') })
 
     renderDialog(onClose)
@@ -173,7 +161,7 @@ describe('CreateSafeOnSpecificChain', () => {
   })
 
   it('closes the dialog when persisting succeeds', async () => {
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     mockPersist.mockResolvedValue({ ok: true })
 
     renderDialog(onClose)
@@ -184,17 +172,17 @@ describe('CreateSafeOnSpecificChain', () => {
   })
 
   it('shows the chosen network as fixed instead of a network picker', () => {
-    renderDialog(jest.fn())
+    renderDialog(vi.fn())
 
     expect(screen.getByTestId('added-network')).toHaveTextContent('Gnosis Chain')
     expect(screen.queryByLabelText('Network')).not.toBeInTheDocument()
   })
 
   it('opens the Safe on the new network and gives it the same name there', async () => {
-    const push = jest.fn(() => Promise.resolve(true))
+    const push = vi.fn(() => Promise.resolve(true))
     mockPersist.mockResolvedValue({ ok: true })
 
-    renderDialog(jest.fn(), { routerProps: { pathname: '/home', push } })
+    renderDialog(vi.fn(), { routerProps: { pathname: '/home', push } })
 
     fireEvent.submit(screen.getByTestId('add-chain-dialog').closest('form')!)
 
@@ -211,7 +199,7 @@ describe('CreateSafeOnSpecificChain', () => {
   })
 
   it('keeps the dialog open and shows an inline error when the predicted address mismatches', async () => {
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     mockPredict.mockResolvedValue('0x0000000000000000000000000000000000009999')
 
     renderDialog(onClose)
@@ -278,7 +266,7 @@ describe('CreateSafeOnSpecificChain', () => {
     mockUseIsAdmin.mockReturnValue(true)
     mockPersist.mockResolvedValue({ ok: true })
 
-    renderDialog(jest.fn(), {
+    renderDialog(vi.fn(), {
       initialReduxState: { auth: { ...signedInState.auth, landingSpaceHint: MOCK_SPACE_UUID } },
     })
 
@@ -322,16 +310,16 @@ describe('CreateSafeOnNewChain', () => {
           defaultChainId={chain.chainId}
           currentName="My Safe"
           open
-          onClose={jest.fn()}
+          onClose={vi.fn()}
         />
       </>
     )
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(useChains, 'default').mockReturnValue({ configs: [deployedChain, chain] })
-    jest.spyOn(useChains, 'useChain').mockReturnValue(chain)
+    vi.clearAllMocks()
+    vi.spyOn(useChains, 'default').mockReturnValue({ configs: [deployedChain, chain] })
+    vi.spyOn(useChains, 'useChain').mockReturnValue(chain)
     mockUseIsAdmin.mockReturnValue(false)
     mockUseSpaceSafeCount.mockReturnValue(undefined)
     mockUseSpaceSafeLimit.mockReturnValue({ limit: 40, isLoading: false })
@@ -353,7 +341,7 @@ describe('CreateSafeOnNewChain', () => {
 
   it('offers Cancel and a disabled Add network instead of Got it while the creation data loads', async () => {
     const pendingCreation = new Promise<never>(() => {})
-    const getCreation = jest.spyOn(transactions, 'getCreationTransaction').mockReturnValue(pendingCreation)
+    const getCreation = vi.spyOn(transactions, 'getCreationTransaction').mockReturnValue(pendingCreation)
 
     render(
       <CreateSafeOnNewChain
@@ -361,7 +349,7 @@ describe('CreateSafeOnNewChain', () => {
         deployedChainIds={[deployedChain.chainId]}
         currentName="My Safe"
         open
-        onClose={jest.fn()}
+        onClose={vi.fn()}
       />,
     )
 

@@ -2,21 +2,21 @@ import { act, renderHook } from '@/tests/test-utils'
 import useLocalStorage from '@/services/local-storage/useLocalStorage'
 import { usePolicyIntro } from '../usePolicyIntro'
 
-jest.mock('@/services/local-storage/useLocalStorage', () => ({ __esModule: true, default: jest.fn() }))
+vi.mock('@/services/local-storage/useLocalStorage', () => ({ default: vi.fn() }))
 
-const mockUseLocalStorage = jest.mocked(useLocalStorage)
+const mockUseLocalStorage = vi.mocked(useLocalStorage)
 const SEEN_KEY = 'somePolicyIntroSeen'
 
 const renderIntro = (hasSeen: boolean | undefined) => {
-  const setHasSeen = jest.fn()
+  const setHasSeen = vi.fn()
   mockUseLocalStorage.mockReturnValue([hasSeen, setHasSeen])
-  const startFlow = jest.fn()
+  const startFlow = vi.fn()
   const { result } = renderHook(() => usePolicyIntro(SEEN_KEY, startFlow))
   return { result, startFlow, setHasSeen }
 }
 
 describe('usePolicyIntro', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('remembers the intro under the given key', () => {
     renderIntro(false)
@@ -43,8 +43,8 @@ describe('usePolicyIntro', () => {
   })
 
   it('should open the intro again, when it must be shown every time and has been seen', () => {
-    mockUseLocalStorage.mockReturnValue([true, jest.fn()])
-    const startFlow = jest.fn()
+    mockUseLocalStorage.mockReturnValue([true, vi.fn()])
+    const startFlow = vi.fn()
     const { result } = renderHook(() => usePolicyIntro(SEEN_KEY, startFlow, { everyTime: true }))
 
     act(() => result.current.request())

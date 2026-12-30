@@ -1,10 +1,17 @@
 import type { BaseQueryApi } from '@reduxjs/toolkit/query/react'
 import * as cgwClient from '../cgwClient'
 
+const mockRawBaseQuery = vi.hoisted(() => vi.fn())
+
+vi.mock('@reduxjs/toolkit/query/react', async () => ({
+  ...(await vi.importActual('@reduxjs/toolkit/query/react')),
+  fetchBaseQuery: () => mockRawBaseQuery,
+}))
+
 const api: BaseQueryApi = {
-  dispatch: jest.fn(),
-  getState: jest.fn(),
-  abort: jest.fn(),
+  dispatch: vi.fn(),
+  getState: vi.fn(),
+  abort: vi.fn(),
   signal: new AbortController().signal,
   extra: {},
   endpoint: 'testEndpoint',
@@ -15,10 +22,8 @@ const forbidden = { error: { status: 403, data: { message: 'elevation_required' 
 const ok = { data: { id: 1 } }
 
 describe('cgwClient recover error hook', () => {
-  const mockRawBaseQuery = jest.spyOn(cgwClient, 'rawBaseQuery')
-
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     cgwClient.setBaseUrl('http://example.com')
   })
 
@@ -27,7 +32,7 @@ describe('cgwClient recover error hook', () => {
   })
 
   it('sends the request again once when the hook recovers the error', async () => {
-    const hook = jest.fn().mockResolvedValue(true)
+    const hook = vi.fn().mockResolvedValue(true)
     cgwClient.setRecoverErrorHook(hook)
     mockRawBaseQuery.mockResolvedValueOnce(forbidden as never).mockResolvedValueOnce(ok as never)
 
@@ -40,7 +45,7 @@ describe('cgwClient recover error hook', () => {
   })
 
   it('returns the error of the second attempt without a third attempt', async () => {
-    cgwClient.setRecoverErrorHook(jest.fn().mockResolvedValue(true))
+    cgwClient.setRecoverErrorHook(vi.fn().mockResolvedValue(true))
     mockRawBaseQuery.mockResolvedValue(forbidden as never)
 
     const result = await cgwClient.dynamicBaseQuery('/v1/spaces/1', api, {})
@@ -50,7 +55,7 @@ describe('cgwClient recover error hook', () => {
   })
 
   it('returns the original error when the hook does not recover it', async () => {
-    cgwClient.setRecoverErrorHook(jest.fn().mockResolvedValue(false))
+    cgwClient.setRecoverErrorHook(vi.fn().mockResolvedValue(false))
     mockRawBaseQuery.mockResolvedValue(forbidden as never)
 
     const result = await cgwClient.dynamicBaseQuery('/v1/spaces/1', api, {})
@@ -60,7 +65,7 @@ describe('cgwClient recover error hook', () => {
   })
 
   it('does not call the hook for a successful response', async () => {
-    const hook = jest.fn().mockResolvedValue(true)
+    const hook = vi.fn().mockResolvedValue(true)
     cgwClient.setRecoverErrorHook(hook)
     mockRawBaseQuery.mockResolvedValue(ok as never)
 

@@ -1,27 +1,27 @@
+import type { MockedFunction } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import useGetSafeInfo from './useGetSafeInfo'
 import { mockChainId, mockCurrentChain, mockIsSafeOwner, mockSafeInfo } from '@/tests/mocks/hooks'
 import { useNestedSafeOwners } from '@/hooks/useNestedSafeOwners'
 import { useGetIsWalletProposer } from '@/hooks/useProposers'
 
-jest.mock('@/hooks/useSafeInfo', () => ({ __esModule: true, default: jest.fn() }))
-jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: jest.fn() }))
-jest.mock('@/hooks/useChains', () => ({ __esModule: true, useCurrentChain: jest.fn() }))
-jest.mock('@/hooks/useIsSafeOwner', () => ({ __esModule: true, default: jest.fn() }))
-jest.mock('@/hooks/useNestedSafeOwners', () => ({ __esModule: true, useNestedSafeOwners: jest.fn() }))
-jest.mock('@/hooks/useProposers', () => ({
-  __esModule: true,
-  default: jest.fn(),
-  useGetIsWalletProposer: jest.fn(),
+vi.mock('@/hooks/useSafeInfo', () => ({ default: vi.fn() }))
+vi.mock('@/hooks/useChainId', () => ({ default: vi.fn() }))
+vi.mock('@/hooks/useChains', () => ({ useCurrentChain: vi.fn() }))
+vi.mock('@/hooks/useIsSafeOwner', () => ({ default: vi.fn() }))
+vi.mock('@/hooks/useNestedSafeOwners', () => ({ useNestedSafeOwners: vi.fn() }))
+vi.mock('@/hooks/useProposers', () => ({
+  default: vi.fn(),
+  useGetIsWalletProposer: vi.fn(),
 }))
 
-const mockUseNestedSafeOwners = useNestedSafeOwners as jest.MockedFunction<typeof useNestedSafeOwners>
-const mockUseGetIsWalletProposer = useGetIsWalletProposer as jest.MockedFunction<typeof useGetIsWalletProposer>
-const mockGetIsWalletProposer = jest.fn<Promise<boolean>, []>()
+const mockUseNestedSafeOwners = useNestedSafeOwners as MockedFunction<typeof useNestedSafeOwners>
+const mockUseGetIsWalletProposer = useGetIsWalletProposer as MockedFunction<typeof useGetIsWalletProposer>
+const mockGetIsWalletProposer = vi.fn<(...args: []) => Promise<boolean>>()
 
 describe('useGetSafeInfo', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockSafeInfo({ implementation: { value: '0x41675C099F32341bf84BFc5382aF534df5C7461a' } })
     mockChainId('1')
     mockCurrentChain({ chainName: 'Ethereum' })

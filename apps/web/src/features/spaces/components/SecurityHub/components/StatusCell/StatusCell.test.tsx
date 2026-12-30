@@ -43,7 +43,7 @@ describe('StatusCell', () => {
       // Should never happen in production (computeSummary and getSafeGrade agree), but the
       // guard prevents a nonsense "At risk · 0 issues found" reading if they ever desync.
       // The dev-only console.warn surfaces the underlying bug instead of silently degrading.
-      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
       render(<StatusCell grade="at_risk" count={0} />)
       expect(screen.getByLabelText('Healthy')).toBeInTheDocument()
       expect(screen.queryByText(/At risk/)).not.toBeInTheDocument()

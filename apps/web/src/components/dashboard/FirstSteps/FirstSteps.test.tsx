@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import userEvent from '@testing-library/user-event'
 import { render, screen, within } from '@/tests/test-utils'
 import * as useBalancesModule from '@/hooks/useBalances'
@@ -9,41 +10,39 @@ import { chainBuilder } from '@/tests/builders/chains'
 import { balancesBuilder, balanceBuilder } from '@/tests/builders/balances'
 import FirstSteps from '.'
 
-jest.mock('@/hooks/useBalances')
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn().mockReturnValue({ configs: [], loading: false, error: undefined }),
-  useCurrentChain: jest.fn(),
-  useHasFeature: jest.fn(),
-  useChain: jest.fn(),
+vi.mock('@/hooks/useBalances')
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn().mockReturnValue({ configs: [], loading: false, error: undefined }),
+  useCurrentChain: vi.fn(),
+  useHasFeature: vi.fn(),
+  useChain: vi.fn(),
 }))
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/services/analytics')
-jest.mock('@/features/hypernative/public/hooks/useBannerVisibility', () => ({
-  ...jest.requireActual('@/features/hypernative/public/hooks/useBannerVisibility'),
-  useBannerVisibility: jest.fn(),
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/services/analytics')
+vi.mock('@/features/hypernative/public/hooks/useBannerVisibility', async () => ({
+  ...(await vi.importActual('@/features/hypernative/public/hooks/useBannerVisibility')),
+  useBannerVisibility: vi.fn(),
 }))
-jest.mock('@/features/hypernative/public/components/HnDashboardBanner', () => ({
-  ...jest.requireActual('@/features/hypernative/public/components/HnDashboardBanner'),
+vi.mock('@/features/hypernative/public/components/HnDashboardBanner', async () => ({
+  ...(await vi.importActual('@/features/hypernative/public/components/HnDashboardBanner')),
   HnDashboardBannerWithNoBalanceCheck: () => <div data-testid="hn-banner" />,
 }))
 // jsdom has no canvas, so the QR code shows the value it encodes as an attribute
-jest.mock('qrcode.react', () => ({
-  __esModule: true,
+vi.mock('qrcode.react', () => ({
   QRCodeCanvas: ({ value }: { value: string }) => <canvas role="img" aria-label="QR code" data-value={value} />,
 }))
 
-const mockUseBalances = useBalancesModule.default as jest.Mock
-const mockUseCurrentChain = useChains.useCurrentChain as jest.Mock
-const mockUseSafeInfo = useSafeInfoModule.default as jest.Mock
-const mockUseBannerVisibility = hypernative.useBannerVisibility as jest.Mock
+const mockUseBalances = useBalancesModule.default as Mock
+const mockUseCurrentChain = useChains.useCurrentChain as Mock
+const mockUseSafeInfo = useSafeInfoModule.default as Mock
+const mockUseBannerVisibility = hypernative.useBannerVisibility as Mock
 
 const SAFE_ADDRESS = '0x0000000000000000000000000000000000005AFE'
 const CHAIN = chainBuilder().with({ chainId: '1', chainName: 'Ethereum' }).build()
 
 describe('FirstSteps', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     // The QR prefix setting is persisted, so the switch test would leak into later tests
     window.localStorage.clear()
 

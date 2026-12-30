@@ -99,23 +99,23 @@ describe('usePendingDelegations', () => {
     timestamp: Date.now(),
   })
 
-  const mockRefetch = jest.fn()
+  const mockRefetch = vi.fn()
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(useChainIdModule, 'default').mockReturnValue(chainId)
-    jest.spyOn(useSafeAddressModule, 'default').mockReturnValue(safeAddress)
-    jest.spyOn(totpModule, 'isTotpValid').mockReturnValue(true)
-    jest.spyOn(useProposersModule, 'default').mockReturnValue({
+    vi.clearAllMocks()
+    vi.spyOn(useChainIdModule, 'default').mockReturnValue(chainId)
+    vi.spyOn(useSafeAddressModule, 'default').mockReturnValue(safeAddress)
+    vi.spyOn(totpModule, 'isTotpValid').mockReturnValue(true)
+    vi.spyOn(useProposersModule, 'default').mockReturnValue({
       data: { results: [] },
       isLoading: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     } as unknown as ReturnType<typeof useProposersModule.default>)
   })
 
   it('should return empty array when no parent safe address', () => {
-    jest.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue(null)
-    jest.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
+    vi.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue(null)
+    vi.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
       data: undefined,
       isLoading: false,
       refetch: mockRefetch,
@@ -128,8 +128,8 @@ describe('usePendingDelegations', () => {
   })
 
   it('should return empty array when no messages', () => {
-    jest.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
-    jest.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
+    vi.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
+    vi.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
       data: { results: [] },
       isLoading: false,
       refetch: mockRefetch,
@@ -141,11 +141,11 @@ describe('usePendingDelegations', () => {
   })
 
   it('should filter out non-MESSAGE type items', () => {
-    jest.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
+    vi.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
     const messageItem = createMessageItem()
     const dateLabel = createDateLabel()
 
-    jest.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
+    vi.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
       data: { results: [dateLabel, messageItem] },
       isLoading: false,
       refetch: mockRefetch,
@@ -158,12 +158,12 @@ describe('usePendingDelegations', () => {
   })
 
   it('should filter out messages for different nested safes', () => {
-    jest.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
+    vi.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
     const otherNestedSafe = checksumAddress(faker.finance.ethereumAddress())
     const messageForOtherSafe = createMessageItem({ nestedSafe: otherNestedSafe })
     const messageForCurrentSafe = createMessageItem()
 
-    jest.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
+    vi.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
       data: { results: [messageForOtherSafe, messageForCurrentSafe] },
       isLoading: false,
       refetch: mockRefetch,
@@ -176,13 +176,13 @@ describe('usePendingDelegations', () => {
   })
 
   it('should filter out expired delegations (invalid TOTP)', () => {
-    jest.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
+    vi.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
     const expiredMessage = createMessageItem({ totp: currentTotp - 10 })
     const validMessage = createMessageItem()
 
-    jest.spyOn(totpModule, 'isTotpValid').mockImplementation((totp) => totp === currentTotp)
+    vi.spyOn(totpModule, 'isTotpValid').mockImplementation((totp) => totp === currentTotp)
 
-    jest.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
+    vi.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
       data: { results: [expiredMessage, validMessage] },
       isLoading: false,
       refetch: mockRefetch,
@@ -195,18 +195,18 @@ describe('usePendingDelegations', () => {
   })
 
   it('should correctly parse delegation origin from message', () => {
-    jest.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
+    vi.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
     const delegate = checksumAddress(faker.finance.ethereumAddress())
     const messageItem = createMessageItem({ delegate, action: 'remove' })
 
     // For remove action, the delegate must exist in proposers list (otherwise it's filtered out)
-    jest.spyOn(useProposersModule, 'default').mockReturnValue({
+    vi.spyOn(useProposersModule, 'default').mockReturnValue({
       data: { results: [{ delegate, label: 'Existing Label' }] },
       isLoading: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     } as unknown as ReturnType<typeof useProposersModule.default>)
 
-    jest.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
+    vi.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
       data: { results: [messageItem] },
       isLoading: false,
       refetch: mockRefetch,
@@ -227,15 +227,15 @@ describe('usePendingDelegations', () => {
   ] as const)(
     'should read a queue service delegation from its typed data when the origin is dropped (%s)',
     (delegateAction, expectedAction) => {
-      jest.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
-      jest.spyOn(useProposersModule, 'default').mockReturnValue({
+      vi.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
+      vi.spyOn(useProposersModule, 'default').mockReturnValue({
         data: { results: expectedAction === 'remove' ? [{ delegate: delegateAddress }] : [] },
         isLoading: false,
-        refetch: jest.fn(),
+        refetch: vi.fn(),
       } as unknown as ReturnType<typeof useProposersModule.default>)
       const message = createQueueServiceMessageItem({ action: delegateAction })
 
-      jest.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
+      vi.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
         data: { results: [message] },
         isLoading: false,
         refetch: mockRefetch,
@@ -256,10 +256,10 @@ describe('usePendingDelegations', () => {
   )
 
   it('should filter out a queue service delegation for a different nested safe', () => {
-    jest.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
+    vi.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
     const message = createQueueServiceMessageItem({ nestedSafe: checksumAddress(faker.finance.ethereumAddress()) })
 
-    jest.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
+    vi.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
       data: { results: [message] },
       isLoading: false,
       refetch: mockRefetch,
@@ -271,13 +271,13 @@ describe('usePendingDelegations', () => {
   })
 
   it('should derive pending status when confirmations < required', () => {
-    jest.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
+    vi.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
     const messageItem = createMessageItem({
       confirmationsSubmitted: 1,
       confirmationsRequired: 2,
     })
 
-    jest.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
+    vi.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
       data: { results: [messageItem] },
       isLoading: false,
       refetch: mockRefetch,
@@ -289,13 +289,13 @@ describe('usePendingDelegations', () => {
   })
 
   it('should derive ready status when confirmations >= required', () => {
-    jest.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
+    vi.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
     const messageItem = createMessageItem({
       confirmationsSubmitted: 2,
       confirmationsRequired: 2,
     })
 
-    jest.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
+    vi.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
       data: { results: [messageItem] },
       isLoading: false,
       refetch: mockRefetch,
@@ -307,7 +307,7 @@ describe('usePendingDelegations', () => {
   })
 
   it('should keep only the latest delegation per delegate', () => {
-    jest.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
+    vi.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
     const olderMessage = createMessageItem({
       delegate: delegateAddress,
       creationTimestamp: 1000,
@@ -319,7 +319,7 @@ describe('usePendingDelegations', () => {
       messageHash: '0xnewer',
     })
 
-    jest.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
+    vi.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
       data: { results: [olderMessage, newerMessage] },
       isLoading: false,
       refetch: mockRefetch,
@@ -333,16 +333,16 @@ describe('usePendingDelegations', () => {
 
   it('should filter out add delegation when delegate already exists', () => {
     const existingDelegate = checksumAddress(faker.finance.ethereumAddress())
-    jest.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
-    jest.spyOn(useProposersModule, 'default').mockReturnValue({
+    vi.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
+    vi.spyOn(useProposersModule, 'default').mockReturnValue({
       data: { results: [{ delegate: existingDelegate, label: 'Existing Label' }] },
       isLoading: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     } as unknown as ReturnType<typeof useProposersModule.default>)
 
     const addMessage = createMessageItem({ delegate: existingDelegate, action: 'add' })
 
-    jest.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
+    vi.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
       data: { results: [addMessage] },
       isLoading: false,
       refetch: mockRefetch,
@@ -355,16 +355,16 @@ describe('usePendingDelegations', () => {
 
   it('should filter out remove delegation when delegate does not exist', () => {
     const nonExistentDelegate = checksumAddress(faker.finance.ethereumAddress())
-    jest.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
-    jest.spyOn(useProposersModule, 'default').mockReturnValue({
+    vi.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
+    vi.spyOn(useProposersModule, 'default').mockReturnValue({
       data: { results: [] },
       isLoading: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     } as unknown as ReturnType<typeof useProposersModule.default>)
 
     const removeMessage = createMessageItem({ delegate: nonExistentDelegate, action: 'remove' })
 
-    jest.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
+    vi.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
       data: { results: [removeMessage] },
       isLoading: false,
       refetch: mockRefetch,
@@ -377,16 +377,16 @@ describe('usePendingDelegations', () => {
 
   it('should keep add delegation when delegate does not exist yet', () => {
     const newDelegate = checksumAddress(faker.finance.ethereumAddress())
-    jest.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
-    jest.spyOn(useProposersModule, 'default').mockReturnValue({
+    vi.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
+    vi.spyOn(useProposersModule, 'default').mockReturnValue({
       data: { results: [] },
       isLoading: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     } as unknown as ReturnType<typeof useProposersModule.default>)
 
     const addMessage = createMessageItem({ delegate: newDelegate, action: 'add' })
 
-    jest.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
+    vi.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
       data: { results: [addMessage] },
       isLoading: false,
       refetch: mockRefetch,
@@ -400,16 +400,16 @@ describe('usePendingDelegations', () => {
 
   it('should keep remove delegation when delegate exists', () => {
     const existingDelegate = checksumAddress(faker.finance.ethereumAddress())
-    jest.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
-    jest.spyOn(useProposersModule, 'default').mockReturnValue({
+    vi.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
+    vi.spyOn(useProposersModule, 'default').mockReturnValue({
       data: { results: [{ delegate: existingDelegate, label: 'Existing Label' }] },
       isLoading: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     } as unknown as ReturnType<typeof useProposersModule.default>)
 
     const removeMessage = createMessageItem({ delegate: existingDelegate, action: 'remove' })
 
-    jest.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
+    vi.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
       data: { results: [removeMessage] },
       isLoading: false,
       refetch: mockRefetch,
@@ -422,8 +422,8 @@ describe('usePendingDelegations', () => {
   })
 
   it('should skip query when no parent safe address', () => {
-    jest.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue(null)
-    const mockQuery = jest.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
+    vi.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue(null)
+    const mockQuery = vi.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
       data: undefined,
       isLoading: false,
       refetch: mockRefetch,
@@ -435,8 +435,8 @@ describe('usePendingDelegations', () => {
   })
 
   it('should return refetch function', () => {
-    jest.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
-    jest.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
+    vi.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
+    vi.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
       data: { results: [] },
       isLoading: false,
       refetch: mockRefetch,
@@ -448,7 +448,7 @@ describe('usePendingDelegations', () => {
   })
 
   it('should filter out messages with invalid origin', () => {
-    jest.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
+    vi.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
     const validMessage = createMessageItem()
     const invalidOriginMessage: MessageItem = {
       ...createMessageItem(),
@@ -461,7 +461,7 @@ describe('usePendingDelegations', () => {
       origin: JSON.stringify({ type: 'other-type', action: 'add' }),
     }
 
-    jest.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
+    vi.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
       data: { results: [validMessage, invalidOriginMessage, wrongTypeOriginMessage] },
       isLoading: false,
       refetch: mockRefetch,
@@ -475,16 +475,16 @@ describe('usePendingDelegations', () => {
 
   it('should still parse an in-flight origin created before names became device-local', () => {
     const newDelegate = checksumAddress(faker.finance.ethereumAddress())
-    jest.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
-    jest.spyOn(useProposersModule, 'default').mockReturnValue({
+    vi.spyOn(useNestedSafeOwnersModule, 'useNestedSafeOwners').mockReturnValue([parentSafeAddress])
+    vi.spyOn(useProposersModule, 'default').mockReturnValue({
       data: { results: [] },
       isLoading: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     } as unknown as ReturnType<typeof useProposersModule.default>)
 
     const legacyMessage = createMessageItem({ delegate: newDelegate, action: 'add', label: 'Old Label' })
 
-    jest.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
+    vi.spyOn(messagesQueries, 'useMessagesGetMessagesBySafeV1Query').mockReturnValue({
       data: { results: [legacyMessage] },
       isLoading: false,
       refetch: mockRefetch,

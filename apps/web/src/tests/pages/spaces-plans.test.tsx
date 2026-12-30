@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import SpacePlansPage from '../../pages/spaces/plans'
 import { AppRoutes } from '@/config/routes'
@@ -6,32 +7,31 @@ import * as spacesFeature from '@/features/spaces/public/hooks/useFeatureRedirec
 import { chainBuilder } from '@/tests/builders/chains'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 
-const mockUseIsSafeProAnnouncementEnabled = jest.fn<boolean, []>()
-const mockUseIsSafeProEnabled = jest.fn<boolean, []>()
-const mockUseCurrentChain = jest.fn<Chain | undefined, []>()
+const mockUseIsSafeProAnnouncementEnabled = vi.fn<(...args: []) => boolean>()
+const mockUseIsSafeProEnabled = vi.fn<(...args: []) => boolean>()
+const mockUseCurrentChain = vi.fn<(...args: []) => Chain | undefined>()
 
-jest.mock('next/router', () => ({
-  useRouter: jest.fn(),
+vi.mock('next/router', () => ({
+  useRouter: vi.fn(),
 }))
 
-jest.mock('@/features/spaces/public/components/SpacePlansPage', () => ({
-  __esModule: true,
+vi.mock('@/features/spaces/public/components/SpacePlansPage', () => ({
   default: ({ spaceId }: { spaceId: string }) => <div data-testid="plans">plans {spaceId}</div>,
 }))
-jest.mock('@/features/spaces/public/hooks/useFeatureRedirect', () => ({
-  ...jest.requireActual('@/features/spaces/public/hooks/useFeatureRedirect'),
-  useRedirectWhenOff: jest.fn(),
+vi.mock('@/features/spaces/public/hooks/useFeatureRedirect', async () => ({
+  ...(await vi.importActual('@/features/spaces/public/hooks/useFeatureRedirect')),
+  useRedirectWhenOff: vi.fn(),
 }))
 
-jest.mock('@/features/safe-pro-announcement/public/hooks/useIsSafeProAnnouncementEnabled', () => ({
+vi.mock('@/features/safe-pro-announcement/public/hooks/useIsSafeProAnnouncementEnabled', () => ({
   useIsSafeProAnnouncementEnabled: () => mockUseIsSafeProAnnouncementEnabled(),
 }))
 
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({
   useIsSafeProEnabled: () => mockUseIsSafeProEnabled(),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useCurrentChain: () => mockUseCurrentChain(),
 }))
 
@@ -46,7 +46,7 @@ const setup = ({
   isSafePro: boolean
   isChainLoaded?: boolean
 }) => {
-  ;(router.useRouter as jest.Mock).mockReturnValue({ isReady: true, query: { spaceId: SPACE_ID } })
+  ;(router.useRouter as Mock).mockReturnValue({ isReady: true, query: { spaceId: SPACE_ID } })
   mockUseIsSafeProAnnouncementEnabled.mockReturnValue(isAnnounced)
   mockUseIsSafeProEnabled.mockReturnValue(isSafePro)
   mockUseCurrentChain.mockReturnValue(isChainLoaded ? chainBuilder().build() : undefined)
@@ -54,7 +54,7 @@ const setup = ({
 
 describe('SpacePlansPage (/spaces/plans)', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it.each([

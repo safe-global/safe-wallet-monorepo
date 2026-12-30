@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./SafeGradeChip.stories ActiveFilter 1`] = `
+exports[`./SafeGradeChip.stories > ActiveFilter 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -24,7 +24,7 @@ exports[`./SafeGradeChip.stories ActiveFilter 1`] = `
 </div>
 `;
 
-exports[`./SafeGradeChip.stories AtRisk 1`] = `
+exports[`./SafeGradeChip.stories > AtRisk 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -46,7 +46,7 @@ exports[`./SafeGradeChip.stories AtRisk 1`] = `
 </div>
 `;
 
-exports[`./SafeGradeChip.stories Critical 1`] = `
+exports[`./SafeGradeChip.stories > Critical 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -68,7 +68,7 @@ exports[`./SafeGradeChip.stories Critical 1`] = `
 </div>
 `;
 
-exports[`./SafeGradeChip.stories NeedsAttention 1`] = `
+exports[`./SafeGradeChip.stories > NeedsAttention 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -90,7 +90,7 @@ exports[`./SafeGradeChip.stories NeedsAttention 1`] = `
 </div>
 `;
 
-exports[`./SafeGradeChip.stories Passing 1`] = `
+exports[`./SafeGradeChip.stories > Passing 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

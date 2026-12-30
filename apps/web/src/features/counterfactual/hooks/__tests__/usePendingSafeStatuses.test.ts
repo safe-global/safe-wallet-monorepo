@@ -1,3 +1,5 @@
+import type * as SafeCreationEventsModule from '../../public/services/safeCreationEvents'
+import type { Mock } from 'vitest'
 import { renderHook, waitFor } from '@/tests/test-utils'
 import usePendingSafeStatus from '../usePendingSafeStatuses'
 import {
@@ -9,58 +11,56 @@ import { pollSafeInfo } from '@/components/new-safe/create/logic'
 import { defaultSafeInfo } from '@safe-global/store/slices/SafeInfo/utils'
 import { PayMethod } from '@safe-global/utils/features/counterfactual/types'
 
-jest.mock('../../public/services/safeCreationEvents', () => {
-  const actual = jest.requireActual('../../public/services/safeCreationEvents')
+vi.mock('../../public/services/safeCreationEvents', async () => {
+  const actual = await vi.importActual<typeof SafeCreationEventsModule>('../../public/services/safeCreationEvents')
   return {
     ...actual,
-    safeCreationSubscribe: jest.fn(),
-    safeCreationDispatch: jest.fn(),
+    safeCreationSubscribe: vi.fn(),
+    safeCreationDispatch: vi.fn(),
   }
 })
 
-jest.mock('@/components/new-safe/create/logic', () => ({
-  pollSafeInfo: jest.fn(),
+vi.mock('@/components/new-safe/create/logic', () => ({
+  pollSafeInfo: vi.fn(),
 }))
 
-jest.mock('@/hooks/useChainId', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useChainId', () => ({
+  default: vi.fn(),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  useCurrentChain: jest.fn(),
+vi.mock('@/hooks/useChains', () => ({
+  useCurrentChain: vi.fn(),
 }))
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useSafeInfo', () => ({
+  default: vi.fn(),
 }))
 
-jest.mock('@/hooks/wallets/web3ReadOnly', () => ({
-  useWeb3ReadOnly: jest.fn(),
+vi.mock('@/hooks/wallets/web3ReadOnly', () => ({
+  useWeb3ReadOnly: vi.fn(),
 }))
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
-jest.mock('@/services/analytics/events/createLoadSafe', () => ({
-  ...jest.requireActual('@/services/analytics/events/createLoadSafe'),
+vi.mock('@/services/analytics/events/createLoadSafe', async () => ({
+  ...(await vi.importActual('@/services/analytics/events/createLoadSafe')),
   CREATE_SAFE_EVENTS: {},
 }))
-jest.mock('@/services/analytics/mixpanel-events', () => ({
-  ...jest.requireActual('@/services/analytics/mixpanel-events'),
+vi.mock('@/services/analytics/mixpanel-events', async () => ({
+  ...(await vi.importActual('@/services/analytics/mixpanel-events')),
   MixpanelEventParams: {},
 }))
 
-jest.mock('@/utils/wallets', () => ({
-  isSmartContract: jest.fn(),
+vi.mock('@/utils/wallets', () => ({
+  isSmartContract: vi.fn(),
 }))
 
-const mockUseChainId = jest.requireMock('@/hooks/useChainId').default as jest.Mock
-const mockUseCurrentChain = jest.requireMock('@/hooks/useChains').useCurrentChain as jest.Mock
-const mockUseSafeInfo = jest.requireMock('@/hooks/useSafeInfo').default as jest.Mock
-const mockUseWeb3ReadOnly = jest.requireMock('@/hooks/wallets/web3ReadOnly').useWeb3ReadOnly as jest.Mock
-const mockIsSmartContract = jest.requireMock('@/utils/wallets').isSmartContract as jest.Mock
+const mockUseChainId = (await import('@/hooks/useChainId')).default as Mock
+const mockUseCurrentChain = (await import('@/hooks/useChains')).useCurrentChain as Mock
+const mockUseSafeInfo = (await import('@/hooks/useSafeInfo')).default as Mock
+const mockUseWeb3ReadOnly = (await import('@/hooks/wallets/web3ReadOnly')).useWeb3ReadOnly as Mock
+const mockIsSmartContract = (await import('@/utils/wallets')).isSmartContract as Mock
 
 describe('usePendingSafeStatuses', () => {
   const chainId = '1'
@@ -76,24 +76,24 @@ describe('usePendingSafeStatuses', () => {
       safeLoading: false,
     })
     mockUseWeb3ReadOnly.mockReturnValue({
-      getBlockNumber: jest.fn().mockResolvedValue(123),
-      getNetwork: jest.fn().mockResolvedValue({ chainId: BigInt(chainId) }),
+      getBlockNumber: vi.fn().mockResolvedValue(123),
+      getNetwork: vi.fn().mockResolvedValue({ chainId: BigInt(chainId) }),
     })
     mockIsSmartContract.mockResolvedValue(false)
   }
 
   beforeEach(() => {
-    jest.resetAllMocks()
-    ;(pollSafeInfo as jest.Mock).mockResolvedValue(undefined)
+    vi.resetAllMocks()
+    ;(pollSafeInfo as Mock).mockResolvedValue(undefined)
   })
 
   it('polls CGW and dispatches INDEXED on SUCCESS', async () => {
     setupMocks()
 
     const subscriptions: Record<string, (detail: unknown) => void> = {}
-    ;(safeCreationSubscribe as jest.Mock).mockImplementation((event, callback) => {
+    ;(safeCreationSubscribe as Mock).mockImplementation((event, callback) => {
       subscriptions[event] = callback
-      return jest.fn()
+      return vi.fn()
     })
 
     renderHook(() => usePendingSafeStatus(), { initialReduxState: { undeployedSafes: {} } })

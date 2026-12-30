@@ -5,27 +5,23 @@ import { useVisibleBalances } from '@/hooks/useVisibleBalances'
 import useSafeTotalBalance from '@/hooks/useSafeTotalBalance'
 import { TOKEN_LISTS } from '@/store/settingsSlice'
 
-jest.mock('@/hooks/useVisibleBalances', () => ({
-  useVisibleBalances: jest.fn(),
+vi.mock('@/hooks/useVisibleBalances', () => ({
+  useVisibleBalances: vi.fn(),
 }))
 
-jest.mock('@/hooks/useSafeTotalBalance', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useSafeTotalBalance', () => ({
+  default: vi.fn(),
 }))
 
-jest.mock('@/components/balances/AssetsHeader', () => ({
-  __esModule: true,
+vi.mock('@/components/balances/AssetsHeader', () => ({
   default: () => <div data-testid="assets-header" />,
 }))
 
-jest.mock('@/components/balances/AssetsTable', () => ({
-  __esModule: true,
+vi.mock('@/components/balances/AssetsTable', () => ({
   default: () => <div data-testid="assets-table" />,
 }))
 
-jest.mock('@/components/balances/TotalAssetValue', () => ({
-  __esModule: true,
+vi.mock('@/components/balances/TotalAssetValue', () => ({
   default: ({
     fiatTotal,
     title,
@@ -43,40 +39,33 @@ jest.mock('@/components/balances/TotalAssetValue', () => ({
   ),
 }))
 
-jest.mock('@/components/balances/ManageTokensButton', () => ({
-  __esModule: true,
+vi.mock('@/components/balances/ManageTokensButton', () => ({
   default: () => <button data-testid="manage-tokens-button">Manage tokens</button>,
 }))
 
-jest.mock('@/components/balances/CurrencySelect', () => ({
-  __esModule: true,
+vi.mock('@/components/balances/CurrencySelect', () => ({
   default: () => <button data-testid="currency-select">Currency</button>,
 }))
 
-jest.mock('@/services/local-storage/useLocalStorage', () => ({
-  __esModule: true,
-  default: () => [false, jest.fn()],
+vi.mock('@/services/local-storage/useLocalStorage', () => ({
+  default: () => [false, vi.fn()],
 }))
 
-jest.mock('@/features/no-fee-campaign/public/components/NoFeeCampaignBanner', () => ({
-  __esModule: true,
+vi.mock('@/features/no-fee-campaign/public/components/NoFeeCampaignBanner', () => ({
   default: () => <div data-testid="no-fee-campaign-banner" />,
 }))
-jest.mock('@/features/no-fee-campaign/public/hooks/useIsNoFeeCampaignEnabled', () => ({
+vi.mock('@/features/no-fee-campaign/public/hooks/useIsNoFeeCampaignEnabled', () => ({
   useIsNoFeeCampaignEnabled: () => false,
 }))
 
-jest.mock('@/features/portfolio/public/components/PortfolioRefreshHint', () => ({
-  __esModule: true,
+vi.mock('@/features/portfolio/public/components/PortfolioRefreshHint', () => ({
   default: () => <div data-testid="portfolio-refresh-hint" />,
 }))
 
-jest.mock('@/features/stake/public/components/StakingPromoBanner', () => ({
-  __esModule: true,
+vi.mock('@/features/stake/public/components/StakingPromoBanner', () => ({
   default: () => <div data-testid="staking-promo-banner" />,
 }))
-jest.mock('@/features/stake/public/hooks/useIsStakingPromoBannerVisible', () => ({
-  __esModule: true,
+vi.mock('@/features/stake/public/hooks/useIsStakingPromoBannerVisible', () => ({
   default: () => false,
   STAKING_PROMO_BANNER_HIDE_KEY: 'hideStakingPromoBanner_v2',
 }))
@@ -95,7 +84,7 @@ const DEFAULT_SETTINGS = {
 
 describe('Balances page', () => {
   beforeEach(() => {
-    jest.mocked(useVisibleBalances).mockReturnValue({
+    vi.mocked(useVisibleBalances).mockReturnValue({
       balances: {
         items: [],
         fiatTotal: '',
@@ -107,7 +96,7 @@ describe('Balances page', () => {
   })
 
   it('keeps token management controls visible when assets fail to load', () => {
-    jest.mocked(useVisibleBalances).mockReturnValue({
+    vi.mocked(useVisibleBalances).mockReturnValue({
       balances: {
         items: [],
         fiatTotal: '',
@@ -126,7 +115,7 @@ describe('Balances page', () => {
   })
 
   it('hides the total tokens value when assets fail to load', () => {
-    jest.mocked(useVisibleBalances).mockReturnValue({
+    vi.mocked(useVisibleBalances).mockReturnValue({
       balances: { items: [], fiatTotal: '' },
       loaded: true,
       loading: false,
@@ -168,8 +157,8 @@ describe('Balances page', () => {
     const summaryTotal = faker.finance.amount({ min: 1000, max: 9999 })
 
     beforeEach(() => {
-      jest.mocked(useSafeTotalBalance).mockReturnValue({ fiatTotal: summaryTotal, noAssets: false })
-      jest.mocked(useVisibleBalances).mockReturnValue({
+      vi.mocked(useSafeTotalBalance).mockReturnValue({ fiatTotal: summaryTotal, noAssets: false })
+      vi.mocked(useVisibleBalances).mockReturnValue({
         balances: { items: [], fiatTotal: faker.finance.amount(), tokensFiatTotal },
         loaded: true,
         loading: false,

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import type { ReactNode } from 'react'
 import { renderHook } from '@testing-library/react'
 import { useRouter } from 'next/router'
@@ -6,15 +7,15 @@ import { AppRoutes } from '@/config/routes'
 import { useSafeAppUrl } from '@/hooks/safe-apps/useSafeAppUrl'
 import { useIsSafeBarControlDisabled } from '../useIsSafeBarControlDisabled'
 
-jest.mock('next/router', () => ({
-  useRouter: jest.fn(),
+vi.mock('next/router', () => ({
+  useRouter: vi.fn(),
 }))
-jest.mock('@/hooks/safe-apps/useSafeAppUrl', () => ({
-  useSafeAppUrl: jest.fn(),
+vi.mock('@/hooks/safe-apps/useSafeAppUrl', () => ({
+  useSafeAppUrl: vi.fn(),
 }))
 
-const mockUseRouter = useRouter as jest.Mock
-const mockUseSafeAppUrl = useSafeAppUrl as jest.Mock
+const mockUseRouter = useRouter as Mock
+const mockUseSafeAppUrl = useSafeAppUrl as Mock
 
 function setRoute(pathname: string) {
   mockUseRouter.mockReturnValue({ pathname })
@@ -23,8 +24,8 @@ function setRoute(pathname: string) {
 function wrapperWithTxFlow(txFlow: TxModalContextType['txFlow']) {
   const value: TxModalContextType = {
     txFlow,
-    setTxFlow: jest.fn(),
-    setFullWidth: jest.fn(),
+    setTxFlow: vi.fn(),
+    setFullWidth: vi.fn(),
   }
   return function Wrapper({ children }: { children: ReactNode }) {
     return <TxModalContext.Provider value={value}>{children}</TxModalContext.Provider>

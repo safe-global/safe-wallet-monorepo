@@ -5,8 +5,7 @@ import AccountsWidget from '../../../public/components/AccountsWidget'
 
 // The widget delegates row rendering to the shared SafeAccountsTable (covered by its own tests).
 // Here we stub it to a lightweight list so we can assert the widget's own chrome and wiring.
-jest.mock('../../../public/components/SafeAccountsTable', () => ({
-  __esModule: true,
+vi.mock('../../../public/components/SafeAccountsTable', () => ({
   default: ({
     items,
     onLinkClick,
@@ -64,14 +63,14 @@ describe('AccountsWidget', () => {
 
   it('renders the "View all" action with the overflow count (+N) when accounts are hidden', () => {
     // 3 accounts displayed out of 17 total → 14 hidden.
-    render(<AccountsWidget items={mockItems} totalCount={17} onViewAll={jest.fn()} />)
+    render(<AccountsWidget items={mockItems} totalCount={17} onViewAll={vi.fn()} />)
 
     expect(screen.getByText('View all')).toBeInTheDocument()
     expect(screen.getByText('+14')).toBeInTheDocument()
   })
 
   it('renders "View all" without an overflow badge when all accounts are displayed', () => {
-    render(<AccountsWidget items={mockItems} totalCount={mockItems.length} onViewAll={jest.fn()} />)
+    render(<AccountsWidget items={mockItems} totalCount={mockItems.length} onViewAll={vi.fn()} />)
 
     expect(screen.getByText('View all')).toBeInTheDocument()
     expect(screen.queryByText(/^\+\d+$/)).not.toBeInTheDocument()
@@ -84,13 +83,13 @@ describe('AccountsWidget', () => {
   })
 
   it('does not render "View all" in the empty state even when onViewAll is provided', () => {
-    render(<AccountsWidget items={[]} onViewAll={jest.fn()} />)
+    render(<AccountsWidget items={[]} onViewAll={vi.fn()} />)
 
     expect(screen.queryByText('View all')).not.toBeInTheDocument()
   })
 
   it('calls onViewAll when the "View all" action is clicked', async () => {
-    const onViewAll = jest.fn()
+    const onViewAll = vi.fn()
     render(<AccountsWidget items={mockItems} totalCount={17} onViewAll={onViewAll} />)
 
     await userEvent.click(screen.getByText('View all'))
@@ -99,7 +98,7 @@ describe('AccountsWidget', () => {
   })
 
   it('calls onItemClick with the safe address when a row is clicked', async () => {
-    const onItemClick = jest.fn()
+    const onItemClick = vi.fn()
     render(<AccountsWidget items={mockItems} onItemClick={onItemClick} />)
 
     await userEvent.click(screen.getByText('Treasury'))
@@ -131,7 +130,7 @@ describe('AccountsWidget', () => {
   })
 
   it('renders the refresh button in error state and calls onRefresh when clicked', async () => {
-    const onRefresh = jest.fn()
+    const onRefresh = vi.fn()
     render(<AccountsWidget items={[]} error="Something went wrong" onRefresh={onRefresh} />)
 
     await userEvent.click(screen.getByRole('button', { name: /reload page/i }))

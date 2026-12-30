@@ -9,7 +9,7 @@ describe('isSafeSignerMessageSupported', () => {
     expect(isSafeSignerMessageSupported(version)).toBe(false)
   })
 
-  it.each([null, undefined, ''])('does not block a Safe of unknown version (%p)', (version) => {
+  it.each([null, undefined, ''])('does not block a Safe of unknown version (%o)', (version) => {
     expect(isSafeSignerMessageSupported(version)).toBe(true)
   })
 })

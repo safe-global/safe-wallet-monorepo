@@ -68,10 +68,10 @@ describe('predictSafeAddress', () => {
   })
 
   it('derives the EVM CREATE2 address for a canonical factory, even on a zk chain', async () => {
-    const call = jest.fn().mockResolvedValue(AbiCoder.defaultAbiCoder().encode(['bytes'], [MOCK_PROXY_CREATION_CODE]))
+    const call = vi.fn().mockResolvedValue(AbiCoder.defaultAbiCoder().encode(['bytes'], [MOCK_PROXY_CREATION_CODE]))
     const provider = {
       call,
-      getNetwork: jest.fn().mockResolvedValue({ chainId: 324n }),
+      getNetwork: vi.fn().mockResolvedValue({ chainId: 324n }),
     } as unknown as Provider
 
     const setupData = {

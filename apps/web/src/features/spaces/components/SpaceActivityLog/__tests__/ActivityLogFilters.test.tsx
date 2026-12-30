@@ -1,20 +1,21 @@
+import type { MockedFunction } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import ActivityLogFilters, { EMPTY_FILTERS, type ActivityLogFilterState } from '../ActivityLogFilters'
 import useGetSpaceAuditLogActors from '../../../hooks/useGetSpaceAuditLogActors'
 
-jest.mock('../../../hooks/useGetSpaceAuditLogActors')
+vi.mock('../../../hooks/useGetSpaceAuditLogActors')
 
-const mockResolveMemberName = jest.fn()
-jest.mock('../../../public/hooks/useMemberNameResolver', () => ({
+const mockResolveMemberName = vi.fn()
+vi.mock('../../../public/hooks/useMemberNameResolver', () => ({
   useMemberNameResolver: () => mockResolveMemberName,
 }))
 
-const mockUseActors = useGetSpaceAuditLogActors as jest.MockedFunction<typeof useGetSpaceAuditLogActors>
+const mockUseActors = useGetSpaceAuditLogActors as MockedFunction<typeof useGetSpaceAuditLogActors>
 
 describe('ActivityLogFilters', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.useFakeTimers({ advanceTimers: false }).setSystemTime(new Date('2026-06-24T12:00:00'))
+    vi.clearAllMocks()
+    vi.useFakeTimers({ shouldAdvanceTime: false }).setSystemTime(new Date('2026-06-24T12:00:00'))
 
     mockResolveMemberName.mockReturnValue(undefined)
     // Includes a former/deleted member — the dropdown is fed from the audit
@@ -26,23 +27,23 @@ describe('ActivityLogFilters', () => {
   })
 
   it('emits an inclusive ISO lower bound for the from date', () => {
-    const onFiltersChange = jest.fn()
+    const onFiltersChange = vi.fn()
     render(<ActivityLogFilters filters={EMPTY_FILTERS} onFiltersChange={onFiltersChange} />)
 
     fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-06-01' } })
 
-    const [filters] = onFiltersChange.mock.lastCall
+    const [filters] = onFiltersChange.mock.lastCall ?? []
     expect(new Date(filters.createdAtGte).getDate()).toBe(1)
     expect(filters.createdAtLte).toBeUndefined()
   })
 
   it('emits an end-of-day ISO upper bound for the to date', () => {
-    const onFiltersChange = jest.fn()
+    const onFiltersChange = vi.fn()
     render(<ActivityLogFilters filters={EMPTY_FILTERS} onFiltersChange={onFiltersChange} />)
 
     fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-06-10' } })
 
-    const [filters] = onFiltersChange.mock.lastCall
+    const [filters] = onFiltersChange.mock.lastCall ?? []
     const upperBound = new Date(filters.createdAtLte)
     expect(upperBound.getHours()).toBe(23)
     expect(upperBound.getMinutes()).toBe(59)
@@ -50,7 +51,7 @@ describe('ActivityLogFilters', () => {
   })
 
   it('shows the controlled value and clears the bound when the input is emptied', () => {
-    const onFiltersChange = jest.fn()
+    const onFiltersChange = vi.fn()
     render(
       <ActivityLogFilters
         filters={{ createdAtGte: new Date('2026-06-01T00:00:00').toISOString() }}
@@ -62,7 +63,7 @@ describe('ActivityLogFilters', () => {
 
     fireEvent.change(screen.getByLabelText('From'), { target: { value: '' } })
 
-    const [filters] = onFiltersChange.mock.lastCall
+    const [filters] = onFiltersChange.mock.lastCall ?? []
     expect(filters.createdAtGte).toBeUndefined()
   })
 
@@ -73,7 +74,7 @@ describe('ActivityLogFilters', () => {
           createdAtGte: new Date('2026-06-10T00:00:00').toISOString(),
           createdAtLte: new Date('2026-06-01T23:59:59').toISOString(),
         }}
-        onFiltersChange={jest.fn()}
+        onFiltersChange={vi.fn()}
       />,
     )
 
@@ -102,7 +103,7 @@ describe('ActivityLogFilters', () => {
     // Nothing to compare against when only one bound is set.
     ['a single bound', { createdAtGte: new Date('2026-06-10T00:00:00').toISOString() }],
   ])('does not show a validation error for %s', (_label, filters) => {
-    render(<ActivityLogFilters filters={filters} onFiltersChange={jest.fn()} />)
+    render(<ActivityLogFilters filters={filters} onFiltersChange={vi.fn()} />)
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
@@ -114,7 +115,7 @@ describe('ActivityLogFilters', () => {
           createdAtGte: new Date('2026-06-01T00:00:00').toISOString(),
           createdAtLte: new Date('2026-06-10T23:59:59').toISOString(),
         }}
-        onFiltersChange={jest.fn()}
+        onFiltersChange={vi.fn()}
       />,
     )
 
@@ -123,7 +124,7 @@ describe('ActivityLogFilters', () => {
   })
 
   it('caps both date pickers at today when no opposite bound is set', () => {
-    render(<ActivityLogFilters filters={EMPTY_FILTERS} onFiltersChange={jest.fn()} />)
+    render(<ActivityLogFilters filters={EMPTY_FILTERS} onFiltersChange={vi.fn()} />)
 
     expect(screen.getByLabelText('From')).toHaveAttribute('max', '2026-06-24')
     expect(screen.getByLabelText('To')).toHaveAttribute('max', '2026-06-24')
@@ -133,7 +134,7 @@ describe('ActivityLogFilters', () => {
     render(
       <ActivityLogFilters
         filters={{ createdAtLte: new Date('2027-01-01T23:59:59').toISOString() }}
-        onFiltersChange={jest.fn()}
+        onFiltersChange={vi.fn()}
       />,
     )
 
@@ -144,7 +145,7 @@ describe('ActivityLogFilters', () => {
     render(
       <ActivityLogFilters
         filters={{ createdAtLte: new Date('2027-01-01T23:59:59').toISOString() }}
-        onFiltersChange={jest.fn()}
+        onFiltersChange={vi.fn()}
       />,
     )
 
@@ -157,7 +158,7 @@ describe('ActivityLogFilters', () => {
     render(
       <ActivityLogFilters
         filters={{ createdAtGte: new Date('2027-01-01T00:00:00').toISOString() }}
-        onFiltersChange={jest.fn()}
+        onFiltersChange={vi.fn()}
       />,
     )
 
@@ -173,7 +174,7 @@ describe('ActivityLogFilters', () => {
           createdAtGte: new Date('2027-01-01T00:00:00').toISOString(),
           createdAtLte: new Date('2026-06-01T23:59:59').toISOString(),
         }}
-        onFiltersChange={jest.fn()}
+        onFiltersChange={vi.fn()}
       />,
     )
 
@@ -183,7 +184,7 @@ describe('ActivityLogFilters', () => {
   })
 
   it('sources the member dropdown from the audit log actors endpoint', () => {
-    render(<ActivityLogFilters filters={EMPTY_FILTERS} onFiltersChange={jest.fn()} />)
+    render(<ActivityLogFilters filters={EMPTY_FILTERS} onFiltersChange={vi.fn()} />)
 
     expect(mockUseActors).toHaveBeenCalled()
     expect(screen.getByLabelText('Member')).toBeInTheDocument()
@@ -193,14 +194,14 @@ describe('ActivityLogFilters', () => {
   it('shows the Team-page display name for a wallet member instead of the address', () => {
     mockResolveMemberName.mockImplementation((userId) => (userId === 1 ? 'Liliya (wallet)' : undefined))
 
-    render(<ActivityLogFilters filters={{ actorUserId: 1 }} onFiltersChange={jest.fn()} />)
+    render(<ActivityLogFilters filters={{ actorUserId: 1 }} onFiltersChange={vi.fn()} />)
 
     expect(screen.getByText('Liliya (wallet)')).toBeInTheDocument()
     expect(screen.queryByText('0x1234567890abcdef1234567890abcdef12345678')).not.toBeInTheDocument()
   })
 
   it('falls back to the server label when no member name resolves', () => {
-    render(<ActivityLogFilters filters={{ actorUserId: 2 }} onFiltersChange={jest.fn()} />)
+    render(<ActivityLogFilters filters={{ actorUserId: 2 }} onFiltersChange={vi.fn()} />)
 
     expect(screen.getByText('Former member')).toBeInTheDocument()
   })

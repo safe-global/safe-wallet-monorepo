@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest'
 import { toBeHex } from 'ethers'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import {
@@ -240,12 +241,12 @@ describe('getSimulation', () => {
   beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
   afterEach(() => {
     server.resetHandlers()
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
   afterAll(() => server.close())
 
   // Node's fetch adds text/plain to a string body by itself, so read the headers the code sends.
-  const sentHeaders = (fetchSpy: jest.SpyInstance) => fetchSpy.mock.calls[0][1].headers
+  const sentHeaders = (fetchSpy: MockInstance) => fetchSpy.mock.calls[0][1].headers
 
   it('sends the JSON body with a text/plain content type when there is no access token', async () => {
     let receivedBody: unknown
@@ -255,7 +256,7 @@ describe('getSimulation', () => {
         return HttpResponse.json({ simulation: { id: '1' } })
       }),
     )
-    const fetchSpy = jest.spyOn(global, 'fetch')
+    const fetchSpy = vi.spyOn(global, 'fetch')
 
     const result = await getSimulation(payload, { url: SIMULATE_URL, accessToken: '' })
 
@@ -272,7 +273,7 @@ describe('getSimulation', () => {
         return HttpResponse.json({ simulation: { id: '1' } })
       }),
     )
-    const fetchSpy = jest.spyOn(global, 'fetch')
+    const fetchSpy = vi.spyOn(global, 'fetch')
 
     await getSimulation(payload, { url: SIMULATE_URL, accessToken: 'secret' })
 

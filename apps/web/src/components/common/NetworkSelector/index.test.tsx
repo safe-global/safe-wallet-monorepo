@@ -1,3 +1,4 @@
+import type * as UtilsModule from '@/features/multichain/public/utils/utils'
 import type { ReactNode } from 'react'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { render, screen, fireEvent } from '@/tests/test-utils'
@@ -24,8 +25,7 @@ const mockChains = [
 // base-ui keeps the popup in a portal that synthetic clicks do not reliably open under jsdom, so the
 // popup parts render inline here. The data-slot attributes match the real primitive because the
 // component finds its rows by them.
-jest.mock('@safe-global/views/components/ui/select', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/components/ui/select', () => ({
   Select: ({
     children,
     open,
@@ -57,53 +57,34 @@ jest.mock('@safe-global/views/components/ui/select', () => ({
   ),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: mockChains, error: undefined, loading: false }),
   useChain: (chainId: string) => mockChains.find((chain) => chain.chainId === chainId),
   useCurrentChain: () => mockChains[0],
 }))
 
-jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: () => '1' }))
+vi.mock('@/hooks/useChainId', () => ({ default: () => '1' }))
 
-jest.mock('@/hooks/useSafeAddress', () => ({ __esModule: true, default: () => '' }))
+vi.mock('@/hooks/useSafeAddress', () => ({ default: () => '' }))
 
-jest.mock('@/hooks/safes/useAllSafesGrouped', () => ({
-  ...jest.requireActual('@/hooks/safes/useAllSafesGrouped'),
+vi.mock('@/hooks/safes/useAllSafesGrouped', async () => ({
+  ...(await vi.importActual('@/hooks/safes/useAllSafesGrouped')),
   useAllSafesGrouped: () => ({ allMultiChainSafes: [], allSingleSafes: [] }),
 }))
 
-jest.mock('@/hooks/useAddressBook', () => ({ __esModule: true, default: () => ({}) }))
+vi.mock('@/hooks/useAddressBook', () => ({ default: () => ({}) }))
 
-jest.mock('@/features/multichain/public/utils/utils', () => ({
-  get isMultiChainSafeItem() {
-    return jest.requireActual('@/features/multichain/public/utils/utils').isMultiChainSafeItem
-  },
-  get getSafeSetups() {
-    return jest.requireActual('@/features/multichain/public/utils/utils').getSafeSetups
-  },
-  get getSharedSetup() {
-    return jest.requireActual('@/features/multichain/public/utils/utils').getSharedSetup
-  },
-  get getDeviatingSetups() {
-    return jest.requireActual('@/features/multichain/public/utils/utils').getDeviatingSetups
-  },
-  get predictSafeAddress() {
-    return jest.requireActual('@/features/multichain/public/utils/utils').predictSafeAddress
-  },
-  get predictAddressBasedOnReplayData() {
-    return jest.requireActual('@/features/multichain/public/utils/utils').predictAddressBasedOnReplayData
-  },
-  get hasMultiChainCreationFeatures() {
-    return jest.requireActual('@/features/multichain/public/utils/utils').hasMultiChainCreationFeatures
-  },
-  hasMultiChainAddNetworkFeature: () => false,
-}))
-jest.mock('@/features/multichain/public/hooks/useSafeCreationData', () => ({
+vi.mock('@/features/multichain/public/utils/utils', async () => {
+  const actualUtils = await vi.importActual<typeof UtilsModule>('@/features/multichain/public/utils/utils')
+  return {
+    ...actualUtils,
+    hasMultiChainAddNetworkFeature: () => false,
+  }
+})
+vi.mock('@/features/multichain/public/hooks/useSafeCreationData', () => ({
   useSafeCreationData: () => [undefined, undefined, false],
 }))
-jest.mock('@/features/multichain/public/components/CreateSafeOnSpecificChain', () => ({
-  __esModule: true,
+vi.mock('@/features/multichain/public/components/CreateSafeOnSpecificChain', () => ({
   default: () => null,
 }))
 
@@ -224,7 +205,7 @@ describe('NetworkSelector', () => {
   })
 
   it('should, when a letter is typed, keep it from the select that reads letters as typeahead', () => {
-    const onSelectKeyDown = jest.fn()
+    const onSelectKeyDown = vi.fn()
     render(
       <div onKeyDown={onSelectKeyDown}>
         <NetworkSelector />
@@ -237,7 +218,7 @@ describe('NetworkSelector', () => {
   })
 
   it('should, when Enter is pressed, keep it from the select so no unseen row is committed', () => {
-    const onSelectKeyDown = jest.fn()
+    const onSelectKeyDown = vi.fn()
     render(
       <div onKeyDown={onSelectKeyDown}>
         <NetworkSelector />
@@ -250,7 +231,7 @@ describe('NetworkSelector', () => {
   })
 
   it('should, when Escape is pressed, pass it to the select so the popup can close', () => {
-    const onSelectKeyDown = jest.fn()
+    const onSelectKeyDown = vi.fn()
     render(
       <div onKeyDown={onSelectKeyDown}>
         <NetworkSelector />

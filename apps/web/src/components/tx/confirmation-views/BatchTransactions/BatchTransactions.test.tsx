@@ -52,9 +52,9 @@ const randomAddresses = (count: number) =>
   Array.from({ length: count }, () => checksumAddress(faker.finance.ethereumAddress()))
 
 const renderBatch = (recipients: string[], { isDecoded = true } = {}) => {
-  jest.spyOn(batching, 'useDraftBatch').mockReturnValue(recipients.map(draftItem))
+  vi.spyOn(batching, 'useDraftBatch').mockReturnValue(recipients.map(draftItem))
   const decoded = isDecoded ? preview(recipients) : undefined
-  jest.spyOn(useTxPreview, 'default').mockReturnValue([decoded, undefined, !isDecoded])
+  vi.spyOn(useTxPreview, 'default').mockReturnValue([decoded, undefined, !isDecoded])
   render(<BatchTransactions />)
 }
 
@@ -62,7 +62,7 @@ const rowsOf = () => screen.getAllByRole('listitem')
 
 describe('BatchTransactions', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('numbers each draft row and shows its decoded amount and recipient', async () => {

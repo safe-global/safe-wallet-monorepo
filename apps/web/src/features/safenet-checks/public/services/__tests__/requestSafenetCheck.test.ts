@@ -1,3 +1,4 @@
+import type * as HelpersModule from '@safe-global/utils/utils/helpers'
 import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
 import { apiSliceWithChainsConfig, chainsAdapter, chainsInitialState } from '@safe-global/store/gateway'
@@ -16,14 +17,17 @@ import { SAFENET_EVENTS } from '@/services/analytics/events/safenet'
 import { trackEvent } from '@/services/analytics'
 import { requestSafenetCheck as requestCheck } from '../requestSafenetCheck'
 
-jest.mock('@/services/exceptions', () => ({ ...jest.requireActual('@/services/exceptions'), logError: jest.fn() }))
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
 }))
-jest.mock('@safe-global/utils/utils/helpers', () => {
-  const actual = jest.requireActual('@safe-global/utils/utils/helpers')
-  return { ...actual, delay: jest.fn(actual.delay) }
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
+}))
+vi.mock('@safe-global/utils/utils/helpers', async () => {
+  const actual = await vi.importActual<typeof HelpersModule>('@safe-global/utils/utils/helpers')
+  return { ...actual, delay: vi.fn(actual.delay) }
 })
 
 const safeAddress = faker.finance.ethereumAddress()
@@ -67,7 +71,7 @@ const dailyLimitReached = () =>
 // The nth request gets the nth reply; the last reply repeats.
 const mockCheckRoute = (chainId: string, ...replies: Reply[]) => {
   const sequence = replies.length > 0 ? replies : [202]
-  const received = jest.fn()
+  const received = vi.fn()
   server.use(
     http.post(
       `${GATEWAY_URL}/v1/spaces/:spaceId/chains/${chainId}/safes/${safeAddress}/safenet/checks`,
@@ -94,8 +98,8 @@ const notSubmitted = (reason: SafenetNotSubmittedReason) =>
 
 describe('requestSafenetCheck', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
-    jest.clearAllMocks()
+    vi.useFakeTimers({ shouldAdvanceTime: false, toNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
+    vi.clearAllMocks()
     openPage(`safe=gno:${safeAddress}&spaceId=${spaceId}`)
   })
 
@@ -228,7 +232,7 @@ describe('requestSafenetCheck', () => {
         isSettled = true
       })
       while (!isSettled) {
-        await jest.advanceTimersByTimeAsync(1_000)
+        await vi.advanceTimersByTimeAsync(1_000)
       }
     }
 
@@ -255,7 +259,7 @@ describe('requestSafenetCheck', () => {
       const parseError = expect.objectContaining({ status: 'PARSING_ERROR', originalStatus: 429 })
 
       expect(received).toHaveBeenCalledTimes(4)
-      expect(jest.mocked(delay).mock.calls).toEqual([[2_000], [5_000], [15_000]])
+      expect(vi.mocked(delay).mock.calls).toEqual([[2_000], [5_000], [15_000]])
       expect(logError).toHaveBeenCalledTimes(1)
       expect(logError).toHaveBeenCalledWith(Errors._652, parseError)
       expect(trackEvent).toHaveBeenCalledWith(...notSubmitted(SafenetNotSubmittedReason.FAILED))

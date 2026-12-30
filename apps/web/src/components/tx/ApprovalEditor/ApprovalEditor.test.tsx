@@ -13,9 +13,9 @@ import { parseUnits } from 'ethers'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { type Balances } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
 import * as useBalances from '@/hooks/useBalances'
-jest.mock('@/services/tx/tx-sender/sdk', () => ({
-  getAndValidateSafeSDK: jest.fn().mockReturnValue({
-    createTransaction: jest.fn(),
+vi.mock('@/services/tx/tx-sender/sdk', () => ({
+  getAndValidateSafeSDK: vi.fn().mockReturnValue({
+    createTransaction: vi.fn(),
   }),
 }))
 
@@ -24,7 +24,7 @@ const MULTISEND_INTERFACE = Multi_send__factory.createInterface()
 
 describe('ApprovalEditor', () => {
   beforeEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('returns null if there is no safe transaction', () => {
@@ -45,9 +45,11 @@ describe('ApprovalEditor', () => {
   })
 
   it('renders an error', async () => {
-    jest
-      .spyOn(approvalInfos, 'useApprovalInfos')
-      .mockReturnValue([undefined, new Error('Error parsing approvals'), false])
+    vi.spyOn(approvalInfos, 'useApprovalInfos').mockReturnValue([
+      undefined,
+      new Error('Error parsing approvals'),
+      false,
+    ])
     const mockSafeTx = createMockSafeTransaction({
       to: faker.finance.ethereumAddress(),
       data: '0x',
@@ -60,7 +62,7 @@ describe('ApprovalEditor', () => {
   })
 
   it('renders a loading skeleton', async () => {
-    jest.spyOn(approvalInfos, 'useApprovalInfos').mockReturnValue([undefined, undefined, true])
+    vi.spyOn(approvalInfos, 'useApprovalInfos').mockReturnValue([undefined, undefined, true])
     const mockSafeTx = createMockSafeTransaction({ to: '0x1', data: '0x', operation: OperationType.DelegateCall })
 
     const result = render(<ApprovalEditor safeTransaction={mockSafeTx} />)
@@ -80,7 +82,7 @@ describe('ApprovalEditor', () => {
       method: 'approve',
       transactionIndex: 0,
     } as const
-    jest.spyOn(approvalInfos, 'useApprovalInfos').mockReturnValue([[mockApprovalInfo], undefined, false])
+    vi.spyOn(approvalInfos, 'useApprovalInfos').mockReturnValue([[mockApprovalInfo], undefined, false])
     const mockSafeTx = safeTxBuilder()
       .with({
         signatures: new Map().set(faker.finance.ethereumAddress(), safeSignatureBuilder().build()),
@@ -109,7 +111,7 @@ describe('ApprovalEditor', () => {
       method: 'approve',
       transactionIndex: 0,
     } as const
-    jest.spyOn(approvalInfos, 'useApprovalInfos').mockReturnValue([[mockApprovalInfo], undefined, false])
+    vi.spyOn(approvalInfos, 'useApprovalInfos').mockReturnValue([[mockApprovalInfo], undefined, false])
     const mockSafeTx = createMockSafeTransaction({
       to: tokenAddress,
       data: '0x',
@@ -178,9 +180,12 @@ describe('ApprovalEditor', () => {
       ],
     }
 
-    jest
-      .spyOn(useBalances, 'default')
-      .mockReturnValue({ balances: mockBalances, loaded: true, loading: false, error: undefined })
+    vi.spyOn(useBalances, 'default').mockReturnValue({
+      balances: mockBalances,
+      loaded: true,
+      loading: false,
+      error: undefined,
+    })
 
     const result = render(<ApprovalEditor safeTransaction={mockSafeTx} />)
 
@@ -285,9 +290,12 @@ describe('ApprovalEditor', () => {
       ],
     }
 
-    jest
-      .spyOn(useBalances, 'default')
-      .mockReturnValue({ balances: mockBalances, loaded: true, loading: false, error: undefined })
+    vi.spyOn(useBalances, 'default').mockReturnValue({
+      balances: mockBalances,
+      loaded: true,
+      loading: false,
+      error: undefined,
+    })
 
     const result = render(<ApprovalEditor safeTransaction={mockSafeTx} />)
 

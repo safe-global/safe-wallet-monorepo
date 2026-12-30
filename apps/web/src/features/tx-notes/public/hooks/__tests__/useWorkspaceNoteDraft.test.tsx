@@ -5,7 +5,7 @@ import WorkspaceNoteDraftProvider from '../../components/WorkspaceNoteDraftProvi
 import { useGetWorkspaceNoteProposal, useWorkspaceNoteDraft } from '../useWorkspaceNoteDraft'
 import * as useChainsHooks from '@/hooks/useChains'
 
-const mockUseHasFeature = jest.spyOn(useChainsHooks, 'useHasFeature')
+const mockUseHasFeature = vi.spyOn(useChainsHooks, 'useHasFeature')
 
 const SPACE_ID = faker.string.uuid()
 
@@ -24,7 +24,7 @@ const renderDraft = ({
 
 describe('useWorkspaceNoteDraft', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseHasFeature.mockReturnValue(true)
   })
 

@@ -7,10 +7,10 @@ import { FEATURES } from '@safe-global/utils/utils/chains'
 import { initialState } from '@/store/settingsSlice'
 import TrustedToggle from '.'
 
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/services/transactions')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/services/transactions')
 
-const mockGetTxHistory = jest.mocked(getTxHistory)
+const mockGetTxHistory = vi.mocked(getTxHistory)
 
 const HistoryLoader = () => {
   useLoadTxHistory()
@@ -28,16 +28,16 @@ const renderToggle = (hideSuspiciousTransactions: boolean) =>
 
 describe('TrustedToggle', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockGetTxHistory.mockResolvedValue({ results: [] })
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('loads only trusted transactions after the user hides suspicious ones', async () => {
-    jest.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => feature === FEATURES.DEFAULT_TOKENLIST)
+    vi.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => feature === FEATURES.DEFAULT_TOKENLIST)
     const safe = mockSafeInfo({ deployed: true })
     const { user } = renderToggle(false)
     await waitFor(() =>
@@ -50,7 +50,7 @@ describe('TrustedToggle', () => {
   })
 
   it('is not shown on a chain without the default token list', () => {
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
     mockSafeInfo({ deployed: true })
 
     renderToggle(false)

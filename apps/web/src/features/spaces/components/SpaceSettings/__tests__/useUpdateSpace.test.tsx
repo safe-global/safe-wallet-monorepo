@@ -6,17 +6,18 @@ import type { GetSpaceResponse } from '@safe-global/store/gateway/AUTO_GENERATED
 import { trackEvent } from '@/services/analytics'
 import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 const MOCK_SPACE_UUID = '11111111-1111-1111-1111-111111111111'
 
-const mockUnwrap = jest.fn()
-const mockUpdateSpace = jest.fn(() => ({ unwrap: mockUnwrap }))
+const mockUnwrap = vi.fn()
+const mockUpdateSpace = vi.fn(() => ({ unwrap: mockUnwrap }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
-  useSpacesUpdateV1Mutation: jest.fn(() => [mockUpdateSpace]),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
+  useSpacesUpdateV1Mutation: vi.fn(() => [mockUpdateSpace]),
 }))
 
 const mockSpace: GetSpaceResponse = {
@@ -37,7 +38,7 @@ const renderWithStore = (onSuccess?: () => void) => {
 
 describe('useUpdateSpace', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUnwrap.mockReset()
   })
 
@@ -76,7 +77,7 @@ describe('useUpdateSpace', () => {
 
   it('calls onSuccess after a successful update', async () => {
     mockUnwrap.mockResolvedValue({})
-    const onSuccess = jest.fn()
+    const onSuccess = vi.fn()
     const { result } = renderWithStore(onSuccess)
 
     await act(async () => {
@@ -88,7 +89,7 @@ describe('useUpdateSpace', () => {
 
   it('does not call onSuccess when the mutation rejects', async () => {
     mockUnwrap.mockRejectedValue({ status: 422, data: { message: 'Name contains invalid characters' } })
-    const onSuccess = jest.fn()
+    const onSuccess = vi.fn()
     const { result } = renderWithStore(onSuccess)
 
     await act(async () => {

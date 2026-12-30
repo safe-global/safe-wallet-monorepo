@@ -5,15 +5,15 @@ import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import { HYPERNATIVE_SOURCE } from '@/services/analytics/events/hypernative'
 import { HypernativeLoginLine } from '../HypernativeLoginLine'
 
-const mockTrackEvent = jest.fn()
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
+const mockTrackEvent = vi.fn()
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
   trackEvent: (...args: unknown[]) => mockTrackEvent(...args),
 }))
 
 describe('HypernativeLoginLine', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('renders nothing without Hypernative auth', () => {

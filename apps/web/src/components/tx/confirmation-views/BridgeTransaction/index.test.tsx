@@ -5,7 +5,7 @@ import { render } from '@/tests/test-utils'
 import BridgeTransaction from '.'
 import { mockPendingBridgeTxInfo } from './BridgeTransaction.storyData'
 
-jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: () => '1' }))
+vi.mock('@/hooks/useChainId', () => ({ default: () => '1' }))
 
 describe('BridgeTransaction', () => {
   it('shows the total fee', () => {

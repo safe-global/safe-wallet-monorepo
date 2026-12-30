@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import type Safe from '@safe-global/protocol-kit'
 import type { JsonRpcProvider } from 'ethers'
 import * as safeCoreSDK from '@/hooks/coreSDK/safeCoreSDK'
@@ -14,26 +15,22 @@ import { multisigExecutionDetailsBuilder, transactionDetailsBuilder } from '@/te
 import { getReadOnlyCurrentGnosisSafeContract } from '@/services/contracts/safeContracts'
 import { safeInfoBuilder } from '@/tests/builders/safe'
 
-// `jest.spyOn(exceptions, 'logError')` throws "Cannot redefine property" under the
-// Next.js/SWC jest transform for this module (reproduced standalone), so this file
-// follows the repo's established `jest.mock` convention for `@/services/exceptions`
-// (see e.g. hypernativeGuardCheck.test.ts) instead of spying on the real module.
-jest.mock('@/services/exceptions', () => ({
-  logError: jest.fn(),
+vi.mock('@/services/exceptions', () => ({
+  logError: vi.fn(),
 }))
 
 // `getReadOnlyCurrentGnosisSafeContract` builds a real ethers contract from the SDK's
 // SafeProvider; only its choice of *which* SDK to read matters here, so the actual
 // contract construction is stubbed out.
-jest.mock('@safe-global/protocol-kit', () => ({
-  ...jest.requireActual('@safe-global/protocol-kit'),
-  getSafeContract: jest.fn().mockResolvedValue({}),
+vi.mock('@safe-global/protocol-kit', async () => ({
+  ...(await vi.importActual('@safe-global/protocol-kit')),
+  getSafeContract: vi.fn().mockResolvedValue({}),
 }))
 
-const mockLogError = logError as jest.MockedFunction<typeof logError>
+const mockLogError = logError as MockedFunction<typeof logError>
 
-const singletonSdk = { createTransaction: jest.fn(), connect: jest.fn() } as unknown as Safe
-const scopedSdk = { createTransaction: jest.fn(), connect: jest.fn() } as unknown as Safe
+const singletonSdk = { createTransaction: vi.fn(), connect: vi.fn() } as unknown as Safe
+const scopedSdk = { createTransaction: vi.fn(), connect: vi.fn() } as unknown as Safe
 const scopedProvider = { _getConnection: () => ({ url: 'https://rpc.scoped' }) } as unknown as JsonRpcProvider
 
 const scope: TxSenderScope = {
@@ -45,10 +42,10 @@ const scope: TxSenderScope = {
 
 describe('tx-sender scope handling', () => {
   beforeEach(() => {
-    jest.spyOn(safeCoreSDK, 'getSafeSDK').mockReturnValue(singletonSdk)
+    vi.spyOn(safeCoreSDK, 'getSafeSDK').mockReturnValue(singletonSdk)
     mockLogError.mockClear()
   })
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   describe('getAndValidateSafeSDK', () => {
     it('returns the singleton without a scope and does not log (regression baseline)', () => {
@@ -81,7 +78,7 @@ describe('tx-sender scope handling', () => {
   })
 
   it('getSafeProvider uses the scoped provider URL', () => {
-    jest.spyOn(web3ReadOnly, 'getWeb3ReadOnly').mockReturnValue(undefined)
+    vi.spyOn(web3ReadOnly, 'getWeb3ReadOnly').mockReturnValue(undefined)
     expect(() => getSafeProvider()).toThrow('Provider not found.')
     expect(getSafeProvider(scope)).toBeDefined()
   })
@@ -93,7 +90,7 @@ describe('tx-sender scope handling', () => {
   })
 
   it('getSafeSDKWithSigner connects the scoped SDK', async () => {
-    const eip1193 = { request: jest.fn() }
+    const eip1193 = { request: vi.fn() }
     await getSafeSDKWithSigner(eip1193, scope)
     expect(scopedSdk.connect).toHaveBeenCalledWith({ provider: eip1193 })
     expect(singletonSdk.connect).not.toHaveBeenCalled()
@@ -123,9 +120,9 @@ describe('tx-sender scope handling', () => {
   it('createExistingTx builds on the scoped SDK while a SafeScope is mounted', async () => {
     const executionInfo = multisigExecutionDetailsBuilder().build()
     const txDetails = transactionDetailsBuilder().with({ detailedExecutionInfo: executionInfo }).build()
-    jest
-      .mocked(scopedSdk.createTransaction)
-      .mockResolvedValueOnce(createMockSafeTransaction({ to: scope.safeAddress, data: '0x' }))
+    vi.mocked(scopedSdk.createTransaction).mockResolvedValueOnce(
+      createMockSafeTransaction({ to: scope.safeAddress, data: '0x' }),
+    )
 
     const unregister = registerActiveScope()
     try {
@@ -146,7 +143,7 @@ describe('tx-sender scope handling', () => {
   })
 
   it('getReadOnlyCurrentGnosisSafeContract (relay path) uses the scoped SDK and never touches the singleton', async () => {
-    const scopedGetSafeProvider = jest.fn().mockReturnValue({})
+    const scopedGetSafeProvider = vi.fn().mockReturnValue({})
     const scopedSdkWithProvider = { ...scopedSdk, getSafeProvider: scopedGetSafeProvider } as unknown as Safe
     const safe = safeInfoBuilder().with({ version: '1.4.1' }).build()
 

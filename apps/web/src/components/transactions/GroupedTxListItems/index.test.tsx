@@ -24,8 +24,7 @@ const MockTxRow = ({ item }: { item: TransactionQueuedItem }) => {
   )
 }
 
-jest.mock('@/components/transactions/TxListItem/ExpandableTransactionItem', () => ({
-  __esModule: true,
+vi.mock('@/components/transactions/TxListItem/ExpandableTransactionItem', () => ({
   default: (props: { item: TransactionQueuedItem }) => <MockTxRow {...props} />,
 }))
 

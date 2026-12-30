@@ -5,29 +5,29 @@ import { useAddressBookItem } from '@/hooks/useAllAddressBooks'
 import { SellOrder } from '.'
 import { mockSwapOrderTxInfo } from '@/components/tx/confirmation-views/SwapOrder/SwapOrder.storyData'
 
-jest.mock('@/hooks/useAllAddressBooks', () => ({
-  ...jest.requireActual('@/hooks/useAllAddressBooks'),
-  useAddressBookItem: jest.fn(),
+vi.mock('@/hooks/useAllAddressBooks', async () => ({
+  ...(await vi.importActual('@/hooks/useAllAddressBooks')),
+  useAddressBookItem: vi.fn(),
 }))
-jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: () => '1' }))
-jest.mock('@/hooks/useSafeAddress', () => ({ __esModule: true, default: () => mockSafeAddress }))
-jest.mock('@/utils/wallets', () => ({ isSmartContract: jest.fn().mockResolvedValue(true) }))
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/contracts', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/contracts'),
+vi.mock('@/hooks/useChainId', () => ({ default: () => '1' }))
+vi.mock('@/hooks/useSafeAddress', () => ({ default: () => mockSafeAddress }))
+vi.mock('@/utils/wallets', () => ({ isSmartContract: vi.fn().mockResolvedValue(true) }))
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/contracts', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/contracts')),
   useContractsGetContractV1Query: () => ({ data: { name: 'GnosisSafeProxy' } }),
 }))
 
 const mockSafeAddress = faker.finance.ethereumAddress()
 
 afterEach(() => {
-  jest.mocked(useAddressBookItem).mockReset()
+  vi.mocked(useAddressBookItem).mockReset()
 })
 
 it.each([true, false])('shows the CoW receiver with a saved contact: %s', async (saved) => {
   const receiver = faker.finance.ethereumAddress()
   const name = faker.person.fullName()
   if (saved) {
-    jest.mocked(useAddressBookItem).mockReturnValue({ name } as ReturnType<typeof useAddressBookItem>)
+    vi.mocked(useAddressBookItem).mockReturnValue({ name } as ReturnType<typeof useAddressBookItem>)
   }
 
   const { getByTestId } = render(<SellOrder order={{ ...mockSwapOrderTxInfo, receiver }} />)

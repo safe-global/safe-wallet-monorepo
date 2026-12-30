@@ -38,8 +38,8 @@ import * as moduleGuardHook from '@/features/policy-guard/public/hooks/useModule
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import TokenTransferFlow from '..'
 
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({ __esModule: true, default: () => null }))
-jest.mock('@/features/ledger/public/components/LedgerHashComparison', () => ({ __esModule: true, default: () => null }))
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({ default: () => null }))
+vi.mock('@/features/ledger/public/components/LedgerHashComparison', () => ({ default: () => null }))
 
 const SEPOLIA = '11155111'
 const POLICY_GUARD = getPolicyGuardAddress(SEPOLIA) ?? ''
@@ -121,21 +121,21 @@ const mockSpendingLimitWallet = () => {
   const limit = spendingLimitStateBuilder()
     .with({ beneficiary: wallet.address, token: eth.tokenInfo, amount: eth.balance, spent: '0' })
     .build()
-  jest
-    .spyOn(permissions, 'useHasPermission')
-    .mockImplementation((...[permission]) => permission === Permission.CreateSpendingLimitTransaction)
-  jest.spyOn(walletHook, 'default').mockReturnValue(wallet)
-  jest.spyOn(spendingLimitsHook, 'default').mockReturnValue({ spendingLimits: [limit], loading: false })
+  vi.spyOn(permissions, 'useHasPermission').mockImplementation(
+    (...[permission]) => permission === Permission.CreateSpendingLimitTransaction,
+  )
+  vi.spyOn(walletHook, 'default').mockReturnValue(wallet)
+  vi.spyOn(spendingLimitsHook, 'default').mockReturnValue({ spendingLimits: [limit], loading: false })
 }
 
 const mockModuleGuard = (moduleGuard: string | undefined) =>
-  jest
+  vi
     .spyOn(moduleGuardHook, 'useModuleGuard')
-    .mockReturnValue({ isSupported: true, moduleGuard, isLoading: false, refetch: jest.fn() })
+    .mockReturnValue({ isSupported: true, moduleGuard, isLoading: false, refetch: vi.fn() })
 
 /** Every mount reads the module guard anew, which takes a second. */
 const mockSlowModuleGuard = (moduleGuard: string) =>
-  jest.spyOn(moduleGuardHook, 'useModuleGuard').mockImplementation(() => {
+  vi.spyOn(moduleGuardHook, 'useModuleGuard').mockImplementation(() => {
     const [isRead, setIsRead] = useState(false)
     useEffect(() => {
       const timer = setTimeout(() => setIsRead(true), 1_000)
@@ -145,7 +145,7 @@ const mockSlowModuleGuard = (moduleGuard: string) =>
       isSupported: true,
       moduleGuard: isRead ? moduleGuard : undefined,
       isLoading: !isRead,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     }
   })
 
@@ -210,23 +210,26 @@ const changes = [
 describe('TokenTransferFlow policy guard check', () => {
   beforeEach(() => {
     serveUnrelatedChecks()
-    jest
-      .spyOn(chainHooks, 'useHasFeature')
-      .mockImplementation((feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST)
-    jest
-      .spyOn(safeProAccess, 'useSafeProAccess')
-      .mockReturnValue({ hasProFeatures: true, isSafePro: true, isLoading: false, spaceId: null })
-    jest.spyOn(trustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([balances, undefined, false])
-    jest.spyOn(sharedTxHooks, 'useRecommendedNonce').mockReturnValue(undefined)
-    jest.spyOn(sharedTxHooks, 'useSafeTxGas').mockReturnValue(undefined)
-    jest.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(guardAllowingOnly(allowed) as never)
-    jest.spyOn(txSender, 'createMultiSendCallOnlyTx').mockImplementation(async (calls) => builtTx(calls))
+    vi.spyOn(chainHooks, 'useHasFeature').mockImplementation(
+      (feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST,
+    )
+    vi.spyOn(safeProAccess, 'useSafeProAccess').mockReturnValue({
+      hasProFeatures: true,
+      isSafePro: true,
+      isLoading: false,
+      spaceId: null,
+    })
+    vi.spyOn(trustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([balances, undefined, false])
+    vi.spyOn(sharedTxHooks, 'useRecommendedNonce').mockReturnValue(undefined)
+    vi.spyOn(sharedTxHooks, 'useSafeTxGas').mockReturnValue(undefined)
+    vi.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(guardAllowingOnly(allowed) as never)
+    vi.spyOn(txSender, 'createMultiSendCallOnlyTx').mockImplementation(async (calls) => builtTx(calls))
     setSafeSDK({} as Safe)
   })
 
   afterEach(() => {
     act(() => setSafeSDK(undefined))
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it.each(changes)(
@@ -287,16 +290,13 @@ describe('TokenTransferFlow policy guard check', () => {
     await waitForChecks()
     expect(isPassShown()).toBe(true)
     await next(user)
-    await waitForChecks()
 
-    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument()
-    expect(isPassShown()).toBe(true)
+    expect(await screen.findByRole('button', { name: 'Back' })).toBeInTheDocument()
+    expect(await safeShield().findByText(PASS, undefined, { timeout: CHECK_TIMEOUT_MS })).toBeInTheDocument()
   })
 
   it('should, when the RPC cannot check the allowlist, warn on the form', async () => {
-    jest
-      .spyOn(web3ReadOnly, 'useWeb3ReadOnly')
-      .mockReturnValue({ call: jest.fn().mockRejectedValue(RPC_FAILURE) } as never)
+    vi.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue({ call: vi.fn().mockRejectedValue(RPC_FAILURE) } as never)
 
     renderTransferFlow(allowed)
 
@@ -306,7 +306,7 @@ describe('TokenTransferFlow policy guard check', () => {
   })
 
   it('should, when the draft of the transfer cannot be built, warn on the form and never claim passed checks', async () => {
-    jest.spyOn(txSender, 'createMultiSendCallOnlyTx').mockRejectedValue(new Error('Build failed'))
+    vi.spyOn(txSender, 'createMultiSendCallOnlyTx').mockRejectedValue(new Error('Build failed'))
 
     renderTransferFlow(notAllowed)
     const wasPassClaimed = watchForText('checks passed')

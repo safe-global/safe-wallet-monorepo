@@ -6,38 +6,35 @@ import { REMEMBER_CHOICE_DAYS, useSafeAppSuggestion } from '../useSafeAppSuggest
 
 const safeApp = safeAppBuilder().build()
 
-const mockMatch = jest.fn()
-jest.mock('../useMatchingSafeApp', () => ({
+const mockMatch = vi.fn()
+vi.mock('../useMatchingSafeApp', () => ({
   useMatchingSafeApp: (url?: string) => mockMatch(url),
 }))
 
-const mockHasFeature = jest.fn()
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+const mockHasFeature = vi.fn()
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: [chainBuilder().with({ chainId: '1' }).build()] }),
   useHasFeature: () => mockHasFeature(),
 }))
 
-const mockSafeInfo = jest.fn()
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
+const mockSafeInfo = vi.fn()
+vi.mock('@/hooks/useSafeInfo', () => ({
   default: () => mockSafeInfo(),
 }))
 
-const mockSanctioned = jest.fn()
-jest.mock('@/hooks/useSanctionedAddress', () => ({
+const mockSanctioned = vi.fn()
+vi.mock('@/hooks/useSanctionedAddress', () => ({
   useSanctionedAddress: () => mockSanctioned(),
 }))
 
-const mockCounterfactual = jest.fn()
-jest.mock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe', () => ({
-  __esModule: true,
+const mockCounterfactual = vi.fn()
+vi.mock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe', () => ({
   default: () => mockCounterfactual(),
 }))
 
 describe('useSafeAppSuggestion', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockHasFeature.mockReturnValue(true)
     mockMatch.mockReturnValue({ safeApp, isLoading: false })
     mockSafeInfo.mockReturnValue({ safe: { chainId: '1' }, safeLoaded: true })
@@ -180,14 +177,14 @@ describe('useSafeAppSuggestion', () => {
       const savedAt = new Date('2026-01-01T00:00:00Z').getTime()
       const daysLater = (days: number) => savedAt + days * 24 * 60 * 60 * 1000
 
-      afterEach(() => jest.restoreAllMocks())
+      afterEach(() => vi.restoreAllMocks())
 
       it.each([
         [REMEMBER_CHOICE_DAYS - 1, 'redirect'],
         [REMEMBER_CHOICE_DAYS, 'shown'],
       ])('after %s days the suggestion status is %s', (days, status) => {
         const origin = faker.internet.url({ appendSlash: false })
-        const now = jest.spyOn(Date, 'now').mockReturnValue(savedAt)
+        const now = vi.spyOn(Date, 'now').mockReturnValue(savedAt)
         rememberFor(origin, 'safeApp')
 
         now.mockReturnValue(daysLater(days))

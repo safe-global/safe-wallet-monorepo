@@ -28,24 +28,23 @@ import {
 } from '../../../../public/utils/allowlistPolicies'
 import PoliciesTable from '../index'
 
-const mockResolveSafeName = jest.fn()
+const mockResolveSafeName = vi.fn()
 
-jest.mock('@/hooks/useAllAddressBooks', () => ({
+vi.mock('@/hooks/useAllAddressBooks', () => ({
   useAddressBookItem: () => undefined,
   useSafeNameResolver: () => mockResolveSafeName,
 }))
 
-jest.mock('@/hooks/useCurrency')
+vi.mock('@/hooks/useCurrency')
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: [{ chainId: '1', shortName: 'eth' }] }),
   useChain: () => undefined,
 }))
 
 describe('PoliciesTable', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.useFakeTimers({ shouldAdvanceTime: false })
     mockResolveSafeName.mockReturnValue('')
   })
 
@@ -149,21 +148,21 @@ describe('PoliciesTable', () => {
   })
 
   it('should, when hovering a pending status, say how many signatures are in', async () => {
-    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime.bind(jest) })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     render(<PoliciesTable policies={[mockPendingPolicy()]} />)
 
     await user.hover(screen.getByTestId('policy-status-pending'))
-    act(() => jest.runOnlyPendingTimers())
+    act(() => vi.runOnlyPendingTimers())
 
     expect(screen.getByTestId('policy-status-detail')).toHaveTextContent('1 of 2 signatures')
   })
 
   it('should, when the recipient allowlist blocks every token of a spending limit, show it as blocked and name them', async () => {
-    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime.bind(jest) })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     render(<PoliciesTable policies={[mockBlockedSpendingLimit()]} />)
 
     await user.hover(screen.getByTestId('policy-status-blocked'))
-    act(() => jest.runOnlyPendingTimers())
+    act(() => vi.runOnlyPendingTimers())
 
     expect(screen.getByTestId('policy-status-blocked')).toHaveTextContent('Blocked')
     expect(screen.getByTestId('policy-status-detail')).toHaveTextContent(
@@ -179,11 +178,11 @@ describe('PoliciesTable', () => {
   })
 
   it('should, when an allowlist edit waits out the delay, show edit and in delay and say from when it can be applied', async () => {
-    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime.bind(jest) })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     render(<PoliciesTable policies={[mockAllowlistChangePending()]} />)
 
     await user.hover(screen.getByTestId('policy-status-edit-in-delay'))
-    act(() => jest.runOnlyPendingTimers())
+    act(() => vi.runOnlyPendingTimers())
 
     expect(within(screen.getByTestId('policy-cell-rule')).getByTestId(/^policy-change-/)).toHaveTextContent('Edit')
     expect(screen.getByTestId('policy-status-edit-in-delay')).toHaveTextContent('In delay')
@@ -193,11 +192,11 @@ describe('PoliciesTable', () => {
   })
 
   it('should, when an allowlist edit waits for signatures, show edit and pending with the signatures it has', async () => {
-    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime.bind(jest) })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     render(<PoliciesTable policies={[mockPendingAllowlistUpdate()]} />)
 
     await user.hover(screen.getByTestId('policy-status-edit-pending'))
-    act(() => jest.runOnlyPendingTimers())
+    act(() => vi.runOnlyPendingTimers())
 
     expect(within(screen.getByTestId('policy-cell-rule')).getByTestId(/^policy-change-/)).toHaveTextContent('Edit')
     expect(screen.getByTestId('policy-status-edit-pending')).toHaveTextContent('Pending · 1/2')
@@ -292,7 +291,7 @@ describe('PoliciesTable', () => {
   })
 
   it('should, when a row is clicked, report the policy it belongs to', () => {
-    const onSelect = jest.fn()
+    const onSelect = vi.fn()
     const policy = asActivePolicy(mockProposerPolicy())
 
     render(<PoliciesTable policies={[policy]} onSelect={onSelect} />)
@@ -303,7 +302,7 @@ describe('PoliciesTable', () => {
   })
 
   it('should, when the open button is used, report the policy it belongs to once', () => {
-    const onSelect = jest.fn()
+    const onSelect = vi.fn()
     const policy = asActivePolicy(mockProposerPolicy())
 
     render(<PoliciesTable policies={[policy]} onSelect={onSelect} />)
@@ -317,7 +316,7 @@ describe('PoliciesTable', () => {
     render(
       <PoliciesTable
         policies={[asActivePolicy(mockProposerPolicy()), asActivePolicy(mockMultiSpenderPolicy())]}
-        onSelect={jest.fn()}
+        onSelect={vi.fn()}
       />,
     )
 
@@ -328,7 +327,7 @@ describe('PoliciesTable', () => {
   it('should, when an edit changes an active allowlist, show the rules in force and the edit on two rows, each opened by its own button', () => {
     const active = mockActiveAllowlist()
     const edit = asAllowlistChangeRow(active, mockPendingAllowlistUpdate())
-    const onSelect = jest.fn()
+    const onSelect = vi.fn()
     render(<PoliciesTable policies={[active, edit]} onSelect={onSelect} />)
 
     const [activeRule, editRule] = screen.getAllByTestId('policy-cell-rule')
@@ -345,7 +344,7 @@ describe('PoliciesTable', () => {
   })
 
   it('should, when rows are selectable, keep them table rows rather than buttons', () => {
-    render(<PoliciesTable policies={[asActivePolicy(mockProposerPolicy())]} onSelect={jest.fn()} />)
+    render(<PoliciesTable policies={[asActivePolicy(mockProposerPolicy())]} onSelect={vi.fn()} />)
 
     expect(screen.getAllByRole('row')[1]).not.toHaveAttribute('role', 'button')
   })
@@ -380,7 +379,7 @@ describe('PoliciesTable', () => {
 
   it('should, when the Safe link is clicked, not open the policy', () => {
     mockResolveSafeName.mockReturnValue('Treasury')
-    const onSelect = jest.fn()
+    const onSelect = vi.fn()
 
     render(<PoliciesTable policies={[asActivePolicy(mockProposerPolicy())]} onSelect={onSelect} />)
     fireEvent.click(within(screen.getByTestId('policy-cell-applies-to')).getByRole('link', { name: 'Treasury' }))

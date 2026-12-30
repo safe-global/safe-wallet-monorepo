@@ -59,7 +59,7 @@ const renderField = ({
   excluded?: string[]
   disabled?: boolean
 } = {}) => {
-  const onChange = jest.fn()
+  const onChange = vi.fn()
   const rendered = renderWithUserEvent(
     <TokenField
       token={token}
