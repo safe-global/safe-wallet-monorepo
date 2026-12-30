@@ -183,19 +183,21 @@ const CASES: RuleCase[] = [
     rule: 'hookOwner',
     file: `${WEB}/a.tsx`,
     invalid: 'export async function Panel() { useRouter() }',
-    valid: 'export function Panel() { useRouter() }',
+    valid: 'export function Panel() { useRouter() }\nit("loads", async () => { useRouter() })',
   },
   {
     rule: 'arrayType',
     file: `${MOBILE}/a.ts`,
     invalid: 'export type A = Array<string | number>',
-    valid: 'export type A = (string | number)[]\nexport type B = Set<string | number>',
+    valid:
+      'export type A = (string | number)[]\nexport type B = Set<string | number>\nexport interface Items extends Array<string | number> { total: number }\nexport declare class List implements Array<string | number> { a: 1 }',
   },
   {
     rule: 'noInferrableConstType',
     file: `${MOBILE}/a.ts`,
     invalid: 'export const a: number = 5',
-    valid: 'export const a = 5\nexport const b: number = Math.max(1, 2)\nexport const c: string | number = 5',
+    valid:
+      'export const a = 5\nexport const b: number = Math.max(1, 2)\nexport const c: string | number = 5\nexport const run = (d: any) => { const e: boolean = !d && d.e; const f: number = Number(d) || d.f; return [e, f] }',
   },
   {
     rule: 'noRawColorAttributes',

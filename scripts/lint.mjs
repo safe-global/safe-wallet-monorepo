@@ -26,7 +26,7 @@ const HEADER_RULES = [
   { rule: 'lint/plugin/banTsComment', pattern: /@ts-(?:ignore|nocheck)\b|@ts-expect-error(?![ \t:-]*[^\s:-][^\n]{9})/ },
   { rule: 'lint/plugin/noJsdocTypes', pattern: /@(?:param|arg|argument|returns?|prop|property)\s+\{/ },
 ]
-const IGNORE_COMMENTS = /\/[/*][/*\s]*biome-ignore(?:-all|-start)?\s+([^:\n]+)/g
+const IGNORE_COMMENTS = /\/[/*][/*\s]*biome-ignore(?:-all|-start)?\s+((?:\([^)\n]*\)|[^:(\n])+)/g
 const PROTECTED_RULES = [
   'lint/suspicious/noExplicitAny',
   'lint/plugin/complexity',
@@ -63,7 +63,7 @@ async function runBiome(args) {
 
 const runReport = async (...args) => parseReport(await runBiome(['--reporter=json', '--max-diagnostics=none', ...args]))
 
-/** Biome reads only the first overload of React's `act()`, and rejects an optional call that returns a promise. */
+/** Biome misreads `act()` and optional calls, so every `await` of one is accepted, also one that returns a plain value. */
 function isFalseAwaitReport({ location }) {
   const { line, column } = location.start
   const lines = readFileSync(location.path, 'utf-8').split('\n')
@@ -90,8 +90,8 @@ const isProtected = (category) => PROTECTED_RULES.some((rule) => `${rule}/`.star
 function findRestrictedIgnores(source) {
   return [...source.matchAll(IGNORE_COMMENTS)].flatMap(({ index, 1: categories }) =>
     categories
+      .replace(/\([^)]*\)/g, ' ')
       .split(/[\s,]+/)
-      .map((category) => category.replace(/\(.*$/, ''))
       .filter(isProtected)
       .map((category) => ({
         line: source.slice(0, index).split('\n').length,
