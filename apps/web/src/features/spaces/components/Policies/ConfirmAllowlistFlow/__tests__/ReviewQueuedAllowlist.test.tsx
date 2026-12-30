@@ -2,9 +2,8 @@ import { useContext, useState, type ReactNode } from 'react'
 import { fakerChecksummedAddress, fireEvent, render, screen } from '@/tests/test-utils'
 import { TxFlowContext, initialContext } from '@/components/tx-flow/TxFlowProvider'
 import { safeTxBuilder, safeTxDataBuilder } from '@/tests/builders/safeTx'
-import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
-import type { SafeScopeContextValue } from '@safe-global/views/components/tx-flow/safe-scope/types'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
+import { useRecoveryCheck } from '@/features/recovery/public/hooks/useRecoveryCheck'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import { encodeErc20TransferPolicyData } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import {
@@ -19,16 +18,14 @@ import {
 import * as useChainsModule from '@/hooks/useChains'
 import { mockChainId, mockSafeInfo } from '@/tests/mocks/hooks'
 import { mockConfigurationRoot } from '../../mocks/configurationRoot'
-import type { AllowlistTokens } from '../../RecipientAllowlistFlow/utils/blockedModules'
 import type { CancelAllowlistRequest } from '../../utils/cancelAllowlistRequest'
-import { useBlockedModules } from '../../RecipientAllowlistFlow/hooks/useBlockedModules'
 import ReviewQueuedAllowlist from '../ReviewQueuedAllowlist'
 
 jest.mock('@/components/tx-flow/flows/ConfirmTx/ConfirmProposedTx', () => ({
   __esModule: true,
   default: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
 }))
-jest.mock('../../RecipientAllowlistFlow/hooks/useBlockedModules', () => ({ useBlockedModules: jest.fn() }))
+jest.mock('@/features/recovery/public/hooks/useRecoveryCheck')
 jest.mock('@/hooks/useChainId')
 jest.mock('@/hooks/useSafeInfo')
 
@@ -73,8 +70,6 @@ const renderCancelReview = (root: string, cancelled?: CancelAllowlistRequest) =>
     </SafeTxContext.Provider>,
   )
 
-const NO_TOKENS: AllowlistTokens = { spendingLimitTokens: [], allowedTokens: [] }
-
 const SubmitButton = () => {
   const { isSubmitDisabled } = useContext(TxFlowContext)
   return <button disabled={isSubmitDisabled}>Continue</button>
@@ -90,15 +85,16 @@ const TxFlowState = ({ children }: { children: ReactNode }) => {
   )
 }
 
-const renderSetupReview = (allowlistTokens?: AllowlistTokens) =>
+const readRecovery = (read: Partial<ReturnType<typeof useRecoveryCheck>>) =>
+  jest.mocked(useRecoveryCheck).mockReturnValue({ isError: false, refetch: jest.fn(), ...read })
+
+const renderInTxFlow = ({ isSetup }: { isSetup: boolean }) =>
   render(
-    <SafeScopeContext.Provider value={{ scope: { chainId: CHAIN_ID } } as unknown as SafeScopeContextValue}>
-      <SafeTxContext.Provider value={{ safeTx: queuedRequest() } as unknown as SafeTxContextParams}>
-        <TxFlowState>
-          <ReviewQueuedAllowlist onSubmit={jest.fn()} allowlistTokens={allowlistTokens} />
-        </TxFlowState>
-      </SafeTxContext.Provider>
-    </SafeScopeContext.Provider>,
+    <SafeTxContext.Provider value={{ safeTx: queuedRequest() } as unknown as SafeTxContextParams}>
+      <TxFlowState>
+        <ReviewQueuedAllowlist onSubmit={jest.fn()} isSetup={isSetup} />
+      </TxFlowState>
+    </SafeTxContext.Provider>,
   )
 
 describe('ReviewQueuedAllowlist', () => {
@@ -117,43 +113,34 @@ describe('ReviewQueuedAllowlist', () => {
     expect(screen.getAllByTestId('allowlist-rule')).toHaveLength(configurations.length)
   })
 
-  it('should, when the queued setup blocks account recovery, name it', () => {
-    jest.mocked(useBlockedModules).mockReturnValue({
-      blockedModules: { hasRecovery: true, spendingLimitTokens: [], otherModules: [] },
-      isError: false,
-      refetch: jest.fn(),
-    })
+  it.each([
+    ['warn when the Safe has account recovery', true, 1],
+    ['not warn when the Safe has no account recovery', false, 0],
+  ])('should, on a queued setup, %s', (_, hasRecovery, warnings) => {
+    readRecovery({ hasRecovery })
 
-    renderSetupReview(NO_TOKENS)
+    renderInTxFlow({ isSetup: true })
 
-    expect(screen.getByTestId('blocked-modules-warning')).toHaveTextContent('Account recovery')
+    expect(screen.queryAllByTestId('recovery-blocked-warning')).toHaveLength(warnings)
     expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled()
   })
 
-  it('should, when the modules of a queued setup could not be read, say so', () => {
-    jest.mocked(useBlockedModules).mockReturnValue({ isError: true, refetch: jest.fn() })
+  it.each([
+    ['is being read', 'recovery-check-loading', false],
+    ['could not be read', 'recovery-check-error', true],
+  ])('should, while account recovery %s, keep the signer of a setup from continuing', (_, testId, isError) => {
+    readRecovery({ isError })
 
-    renderSetupReview(NO_TOKENS)
+    renderInTxFlow({ isSetup: true })
 
-    expect(screen.getByTestId('allowlist-modules-error')).toHaveTextContent(
-      'Could not check the modules of this account.',
-    )
+    expect(screen.getByTestId(testId)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled()
   })
 
-  it('should, while the modules of a queued setup are being read, keep the signer from continuing', () => {
-    jest.mocked(useBlockedModules).mockReturnValue({ isError: false, refetch: jest.fn() })
+  it('should, when the queued transaction is no setup, not check account recovery', () => {
+    renderInTxFlow({ isSetup: false })
 
-    renderSetupReview(NO_TOKENS)
-
-    expect(screen.getByTestId('allowlist-modules-loading')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled()
-  })
-
-  it('should, when the queued transaction blocks nothing new, not check the modules', () => {
-    renderSetupReview(undefined)
-
-    expect(useBlockedModules).not.toHaveBeenCalled()
+    expect(useRecoveryCheck).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled()
   })
 

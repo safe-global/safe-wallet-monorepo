@@ -90,12 +90,3 @@ export async function getRecoveryDelayModifiers(
 
   return recoveryDelayModifiers
 }
-
-export async function getRecoveryModuleAddresses(
-  chainId: string,
-  modules: SafeState['modules'],
-  provider: JsonRpcProvider,
-): Promise<Array<string>> {
-  const delayModifiers = await getRecoveryDelayModifiers(chainId, modules, provider)
-  return Promise.all(delayModifiers.map((delayModifier) => delayModifier.getAddress()))
-}

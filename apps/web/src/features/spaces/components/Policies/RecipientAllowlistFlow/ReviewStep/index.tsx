@@ -4,6 +4,7 @@ import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxConte
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import AllowlistSummary from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/AllowlistSummary'
+import RecoveryBlockedWarning from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/RecoveryBlockedWarning'
 import ReplacedFallbackHandlerWarning from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ReplacedFallbackHandlerWarning'
 import {
   EDIT_SUMMARY_DETAILS,
@@ -38,7 +39,6 @@ import useSpendingLimitTokenOptions from '@/hooks/useSpendingLimitTokenOptions'
 import { useAllowlistAddressInfo } from '../hooks/useAllowlistAddressInfo'
 import { useRecipientAllowlistSafeAccounts } from '../hooks/useRecipientAllowlistSafeAccounts'
 import { useContinueWithRequests } from '../../hooks/useContinueWithRequests'
-import BlockedModulesNotice from '../BlockedModulesNotice'
 import AllowlistPolicyDetails from './AllowlistPolicyDetails'
 import AllowlistSetupActions from './AllowlistSetupActions'
 import { getInstalledFallback } from './ruleKind'
@@ -164,9 +164,7 @@ const ReviewRecipientAllowlist = ({ children, ...props }: ReviewTransactionProps
         />
       )}
 
-      {data?.blockedModules && chainId && (
-        <BlockedModulesNotice chainId={chainId} blockedModules={data.blockedModules} />
-      )}
+      {data?.blocksRecovery && <RecoveryBlockedWarning />}
 
       {hasSummary && selected && (
         <AllowlistPolicyDetails

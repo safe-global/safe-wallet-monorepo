@@ -125,11 +125,21 @@ describe('PendingAllowlistDetails', () => {
       safeAddress: policy.safe.address,
       txSummary,
       requestedConfigurations,
-      allowlistTokens: {
-        spendingLimitTokens: [],
-        allowedTokens: policy.data.entries.map(({ token }) => token.address),
-      },
+      isSetup: true,
     })
+  })
+
+  it.each([
+    ['edit', mockPendingAllowlist({ operation: 'update' })],
+    ['removal', mockPendingAllowlist({ operation: 'remove' })],
+    ['cancel of a setup', mockPendingAllowlist({ operation: 'create', step: 'cancel' })],
+  ])('should not open the review of a queued %s as a setup', async (_, policy) => {
+    const { user, setTxFlow } = renderDetails(false, policy)
+
+    await user.click(screen.getByRole('button', { name: 'Review transaction' }))
+
+    const [[flow]] = setTxFlow.mock.calls as [[ReactElement<Record<string, unknown>>]]
+    expect(flow.props.isSetup).toBe(false)
   })
 
   it('should, when the queued transaction applies the change, open its review without the stored configurations', async () => {
@@ -418,6 +428,7 @@ describe('PendingAllowlistDetails of a queued cancel', () => {
       safeAddress: cancel.safe.address,
       txSummary,
       cancelled: { change: 'edit', root: MOCK_CHANGE_ROOT, configurations: requestedConfigurations },
+      isSetup: false,
     })
   })
 

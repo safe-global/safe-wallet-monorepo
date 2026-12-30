@@ -5,7 +5,6 @@ import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { fireEvent, render, screen, within } from '@/tests/test-utils'
 import { chainBuilder } from '@/tests/builders/chains'
-import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
 import * as useChainsModule from '@/hooks/useChains'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
@@ -153,7 +152,6 @@ const scopeValue = {
     chainId: SEPOLIA,
     safeAddress: SAFE,
     scopeKey: SCOPE_KEY,
-    safe: extendedSafeInfoBuilder().with({ fallbackHandler: null, modules: null }).build(),
     safeLoaded: true,
     safeLoading: false,
   },
@@ -262,15 +260,12 @@ beforeEach(() => {
 })
 
 describe('ReviewRecipientAllowlist', () => {
-  it('should, when the setup blocks account recovery, name it without asking for the confirmation again', () => {
+  it('should, when the setup blocks account recovery, say so without asking for the confirmation again', () => {
     built({ status: 'none' })
 
-    renderReview({}, recipients, {
-      rules,
-      blockedModules: { hasRecovery: true, spendingLimitTokens: [], otherModules: [] },
-    })
+    renderReview({}, recipients, { rules, blocksRecovery: true })
 
-    expect(screen.getByTestId('blocked-modules-warning')).toHaveTextContent('Account recovery')
+    expect(screen.getByTestId('recovery-blocked-warning')).toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
 

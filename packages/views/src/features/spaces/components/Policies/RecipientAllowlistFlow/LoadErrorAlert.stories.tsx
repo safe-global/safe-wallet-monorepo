@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { fn } from 'storybook/test'
-import { MODULES_LOAD_ERROR_TEXT } from './constants'
+import { RECOVERY_LOAD_ERROR_TEXT } from './constants'
 import LoadErrorAlert from './LoadErrorAlert'
 
 const meta = {
@@ -8,7 +8,7 @@ const meta = {
   component: LoadErrorAlert,
   parameters: { layout: 'padded' },
   tags: ['autodocs'],
-  args: { message: MODULES_LOAD_ERROR_TEXT, onRetry: fn(), 'data-testid': 'allowlist-modules-error' },
+  args: { message: RECOVERY_LOAD_ERROR_TEXT, onRetry: fn(), 'data-testid': 'recovery-check-error' },
 } satisfies Meta<typeof LoadErrorAlert>
 
 export default meta

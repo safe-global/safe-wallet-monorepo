@@ -4,7 +4,7 @@ import { HelpCenterArticle } from '@safe-global/utils/config/constants'
 import ExternalLink from '@safe-global/views/components/common/ExternalLink'
 import { Badge } from '@safe-global/views/components/ui/badge'
 import { Typography } from '@safe-global/views/components/ui/typography'
-import type { Acknowledgement } from '@safe-global/views/features/spaces/components/Policies/components/AcknowledgementBox'
+import type { PolicyIntroAcknowledgement } from '@safe-global/views/features/spaces/components/Policies/PolicyIntroDialog'
 import { BlockedBadge } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/BlockedBadge'
 import { REVIEW_FALLBACK_LABEL } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 
@@ -30,7 +30,7 @@ const ConsequenceRow = ({
   </div>
 )
 
-export const RECIPIENT_ALLOWLIST_ACKNOWLEDGEMENT: Acknowledgement = {
+export const RECIPIENT_ALLOWLIST_ACKNOWLEDGEMENT: PolicyIntroAcknowledgement = {
   summary: (
     <div className="flex flex-col gap-2">
       <ConsequenceRow title={REVIEW_FALLBACK_LABEL} badge={<BlockedBadge />} />

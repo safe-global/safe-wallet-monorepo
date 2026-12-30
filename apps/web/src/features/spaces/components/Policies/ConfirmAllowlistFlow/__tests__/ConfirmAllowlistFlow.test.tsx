@@ -83,12 +83,11 @@ describe('ConfirmAllowlistFlow', () => {
     expect(mockReview.mock.calls[0][0]).toMatchObject({ cancelled })
   })
 
-  it('should, on a queued setup, hand the review the tokens that tell what it blocks', () => {
-    const allowlistTokens = { spendingLimitTokens: [], allowedTokens: [fakerChecksummedAddress()] }
-    render(<ConfirmAllowlistFlow {...flowProps()} allowlistTokens={allowlistTokens} />)
+  it('should, on a queued setup, tell the review that it is one', () => {
+    render(<ConfirmAllowlistFlow {...flowProps()} isSetup />)
 
     renderReviewStep()
 
-    expect(mockReview.mock.calls[0][0]).toMatchObject({ allowlistTokens })
+    expect(mockReview.mock.calls[0][0]).toMatchObject({ isSetup: true })
   })
 })

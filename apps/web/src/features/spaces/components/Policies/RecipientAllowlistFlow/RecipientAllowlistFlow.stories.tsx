@@ -72,7 +72,6 @@ const RPC_URL = 'https://rpc.recipient-allowlist.story'
 const LOAD = { timeout: 30000 }
 /** The official Delay Modifier on Sepolia, which a Recoverer turns into a recovery module. */
 const RECOVERY_MODULE = '0xd54895B1121A2eE3f37b502F507631FA1331BED6'
-const OTHER_MODULE = '0x3c9D5E6f708192A3B4c5D6E7f8091a2b3C4D5E6f'
 const FOREIGN_GUARD = '0x1a4F7b8C9d0E1f2a3B4c5D6e7F8091A2b3C4c802'
 const POLICY_GUARD = getPolicyGuardAddress(CHAIN_ID)!
 
@@ -447,31 +446,26 @@ export const Review: Story = {
   },
 }
 
-const blockedModulesHandlers = handlers({
-  modules: [
-    { value: RECOVERY_MODULE, name: null, logoUri: null },
-    { value: OTHER_MODULE, name: 'Payroll module', logoUri: null },
-  ],
-})
+const recoveryHandlers = handlers({ modules: [{ value: RECOVERY_MODULE, name: null, logoUri: null }] })
 
-/** The Safe has recovery and another module: Next stays disabled until the user confirms that recovery stops working. */
-export const CreateBlocksModules: Story = {
-  parameters: { msw: { handlers: blockedModulesHandlers } },
+/** The Safe has account recovery: Next stays disabled until the user confirms that it stops working. */
+export const CreateBlocksRecovery: Story = {
+  parameters: { msw: { handlers: recoveryHandlers } },
   play: async ({ canvasElement }) => {
     await createAllowlist(canvasElement)
-    await within(canvasElement).findByTestId('blocked-modules-warning', {}, LOAD)
+    await within(canvasElement).findByTestId('recovery-blocked-warning', {}, LOAD)
     await expect(within(canvasElement).getByTestId('next-btn')).toBeDisabled()
   },
 }
 
-/** The review names the blocked modules again, without the confirmation. */
-export const ReviewBlocksModules: Story = {
-  parameters: { msw: { handlers: blockedModulesHandlers } },
+/** The review warns about account recovery again, without the confirmation. */
+export const ReviewBlocksRecovery: Story = {
+  parameters: { msw: { handlers: recoveryHandlers } },
   play: async ({ canvasElement }) => {
     await createAllowlist(canvasElement)
     await userEvent.click(await within(canvasElement).findByRole('checkbox', { name: /account recovery/ }, LOAD))
     await goToReview(canvasElement)
-    await expect(within(canvasElement).getByTestId('blocked-modules-warning')).toBeVisible()
+    await expect(within(canvasElement).getByTestId('recovery-blocked-warning')).toBeVisible()
   },
 }
 
@@ -954,21 +948,21 @@ export const ConfirmQueuedReview: Story = {
   play: ({ canvasElement }) => expectSetupActions(canvasElement),
 }
 
-/** A queued setup opened from the allowlist panel: the other signers see which modules it blocks. */
-export const ConfirmQueuedSetupBlocksModules: Story = {
+/** A queued setup opened from the allowlist panel: the other signers see that it blocks account recovery. */
+export const ConfirmQueuedSetupBlocksRecovery: Story = {
   render: () => (
     <ConfirmAllowlistFlow
       chainId={CHAIN_ID}
       safeAddress={EF_SAFE}
       txSummary={queuedTxSummary}
       requestedConfigurations={allowlistConfigurations}
-      allowlistTokens={{ spendingLimitTokens: [], allowedTokens: [] }}
+      isSetup
     />
   ),
-  parameters: { msw: { handlers: [queuedTxDetailsHandler, ...blockedModulesHandlers] } },
+  parameters: { msw: { handlers: [queuedTxDetailsHandler, ...recoveryHandlers] } },
   play: async ({ canvasElement }) => {
     await expectSetupActions(canvasElement)
-    await expect(await within(canvasElement).findByTestId('blocked-modules-warning', {}, LOAD)).toBeVisible()
+    await expect(await within(canvasElement).findByTestId('recovery-blocked-warning', {}, LOAD)).toBeVisible()
   },
 }
 

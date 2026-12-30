@@ -1,7 +1,8 @@
-import { useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { ArrowRight, Info, type LucideIcon } from 'lucide-react'
 import ExternalLink from '@safe-global/views/components/common/ExternalLink'
 import { Button } from '@safe-global/views/components/ui/button'
+import { Checkbox } from '@safe-global/views/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -10,13 +11,16 @@ import {
   DialogTitle,
 } from '@safe-global/views/components/ui/dialog'
 import { Typography } from '@safe-global/views/components/ui/typography'
-import AcknowledgementBox, {
-  type Acknowledgement,
-} from '@safe-global/views/features/spaces/components/Policies/components/AcknowledgementBox'
 
 export interface PolicyIntroExplainer {
   Icon: LucideIcon
   text: string
+}
+
+/** What the owner must confirm before they can proceed: `summary` above a checkbox labelled `label` */
+export interface PolicyIntroAcknowledgement {
+  summary: ReactNode
+  label: ReactNode
 }
 
 export interface PolicyIntroDialogProps {
@@ -29,9 +33,40 @@ export interface PolicyIntroDialogProps {
   helpLabel?: string
   explainers: PolicyIntroExplainer[]
   preview: ReactNode
-  acknowledgement?: Acknowledgement
+  acknowledgement?: PolicyIntroAcknowledgement
   proceedLabel: string
   testId: string
+}
+
+export const AcknowledgementBox = ({
+  acknowledgement,
+  isAcknowledged,
+  onAcknowledgedChange,
+}: {
+  acknowledgement: PolicyIntroAcknowledgement
+  isAcknowledged: boolean
+  onAcknowledgedChange: (isAcknowledged: boolean) => void
+}): ReactElement => {
+  const checkboxId = useId()
+  const labelId = useId()
+
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-border p-3">
+      {acknowledgement.summary}
+      <label htmlFor={checkboxId} className="flex cursor-pointer items-start gap-3 px-1">
+        <Checkbox
+          id={checkboxId}
+          aria-labelledby={labelId}
+          checked={isAcknowledged}
+          onCheckedChange={(checked) => onAcknowledgedChange(checked === true)}
+          className="mt-0.5"
+        />
+        <Typography id={labelId} variant="paragraph-small">
+          {acknowledgement.label}
+        </Typography>
+      </label>
+    </div>
+  )
 }
 
 const PolicyIntroDialog = ({

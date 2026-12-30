@@ -3,10 +3,7 @@ import { KnownContracts } from '@gnosis.pm/zodiac'
 import type { Delay } from '@gnosis.pm/zodiac'
 import type { JsonRpcProvider } from 'ethers'
 
-import { AbiCoder } from 'ethers'
-import { SENTINEL_ADDRESS } from '@safe-global/utils/utils/constants'
-import { fakerChecksummedAddress } from '@/tests/test-utils'
-import { _getZodiacContract, _isOfficialRecoveryDelayModifier, getRecoveryModuleAddresses } from '../delay-modifier'
+import { _getZodiacContract, _isOfficialRecoveryDelayModifier } from '../delay-modifier'
 import * as proxies from '../proxies'
 
 const DELAY_MODULE = {
@@ -145,34 +142,6 @@ describe('delay-modifier', () => {
         const isRecoveryDelayModifier = await _isOfficialRecoveryDelayModifier(chainId, delayModifier, provider)
         expect(isRecoveryDelayModifier).toBe(false)
       })
-    })
-  })
-
-  describe('getRecoveryModuleAddresses', () => {
-    const recoveryModule = DELAY_MODULE['1.0.1']
-    const providerWithRecoverers = (recoverers: string[]) =>
-      ({
-        getCode: () => Promise.resolve('0x6080'),
-        call: () =>
-          Promise.resolve(AbiCoder.defaultAbiCoder().encode(['address[]', 'address'], [recoverers, SENTINEL_ADDRESS])),
-      }) as unknown as JsonRpcProvider
-
-    it('returns only the modules that recover the Safe', async () => {
-      const modules = [{ value: fakerChecksummedAddress() }, { value: recoveryModule }]
-
-      const addresses = await getRecoveryModuleAddresses(
-        '5',
-        modules,
-        providerWithRecoverers([fakerChecksummedAddress()]),
-      )
-
-      expect(addresses).toEqual([recoveryModule])
-    })
-
-    it('returns none for a Delay Modifier without a Recoverer', async () => {
-      const addresses = await getRecoveryModuleAddresses('5', [{ value: recoveryModule }], providerWithRecoverers([]))
-
-      expect(addresses).toEqual([])
     })
   })
 })
