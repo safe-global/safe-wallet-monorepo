@@ -1,4 +1,5 @@
 import { redirectSystemPath } from '../+native-intent'
+import { generateTxId } from '@/src/tests/factories/transaction'
 
 jest.mock('@/src/services/analytics', () => ({ trackEvent: jest.fn() }))
 jest.mock('@/src/services/analytics/events/nativeIntent', () => ({
@@ -58,6 +59,12 @@ describe('redirectSystemPath', () => {
 
   it('redirects protected routes to home', () => {
     expect(redirectSystemPath({ path: '/sign-transaction', initial: false })).toBe('/')
+  })
+
+  it('redirects a review-and-confirm deep link carrying a txId to home', () => {
+    const path = `safe://review-and-confirm?txId=${generateTxId()}`
+
+    expect(redirectSystemPath({ path, initial: true })).toBe('/')
   })
 
   it('passes through a regular route unchanged', () => {

@@ -8,12 +8,14 @@ import extractTxInfo from '../tx/extractTx'
 import logger from '@/src/utils/logger'
 import type { SafeInfo } from '@/src/types/address'
 import { fetchTransactionDetails } from '../tx/fetchTransactionDetails'
+import { assertSafeTxHashMatchesReview } from '../tx/signingBinding'
 import type { Provider } from '@reown/appkit-common-react-native'
 
 export interface WalletConnectSigningParams {
   chain: ChainInfo
   activeSafe: SafeInfo
   txId: string
+  expectedSafeTxHash: string
   signerAddress: string
   safeVersion: SafeVersion
   provider: Provider
@@ -45,7 +47,7 @@ export const stringifyTypedData = (typedData: { domain: { chainId?: bigint | num
 }
 
 export const signWithWalletConnect = async (params: WalletConnectSigningParams): Promise<SigningResponse> => {
-  const { chain, activeSafe, txId, signerAddress, safeVersion, provider, prebuiltSafeTx } = params
+  const { chain, activeSafe, txId, expectedSafeTxHash, signerAddress, safeVersion, provider, prebuiltSafeTx } = params
 
   let safeTx: SafeTransaction
   if (prebuiltSafeTx) {
@@ -75,6 +77,7 @@ export const signWithWalletConnect = async (params: WalletConnectSigningParams):
     types as Record<string, { name: string; type: string }[]>,
     typedData.message,
   )
+  assertSafeTxHashMatchesReview(expectedSafeTxHash, safeTransactionHash)
 
   const signature = await provider.request({
     method: SigningMethod.ETH_SIGN_TYPED_DATA_V4,

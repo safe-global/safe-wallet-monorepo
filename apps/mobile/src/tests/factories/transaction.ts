@@ -1,4 +1,11 @@
 import { faker } from '@faker-js/faker'
+import type {
+  AddressInfo,
+  CustomTransactionInfo,
+  MultisigExecutionDetails,
+  TransactionDetails,
+} from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 
 /**
  * Generates a mock transaction signature (hex-encoded)
@@ -69,4 +76,56 @@ export function generateMockSigner(type: 'seed' | 'private_key' | 'ledger' = 'se
   }
 
   return signer
+}
+
+export function generateMultisigTxId(safeAddress: string, safeTxHash: string): string {
+  return `multisig_${safeAddress}_${safeTxHash}`
+}
+
+const generateAddressInfo = (value: string = faker.finance.ethereumAddress()): AddressInfo => ({
+  value,
+  name: null,
+  logoUri: null,
+})
+
+export function generateMultisigTxDetails({
+  safeAddress,
+  safeTxHash,
+}: {
+  safeAddress: string
+  safeTxHash: string
+}): TransactionDetails {
+  const txInfo: CustomTransactionInfo = {
+    type: 'Custom',
+    to: generateAddressInfo(),
+    dataSize: '0',
+    value: '0',
+    isCancellation: false,
+  }
+  const detailedExecutionInfo: MultisigExecutionDetails = {
+    type: 'MULTISIG',
+    submittedAt: faker.date.past().getTime(),
+    nonce: faker.number.int({ min: 0, max: 100 }),
+    safeTxGas: '0',
+    baseGas: '0',
+    gasPrice: '0',
+    gasToken: ZERO_ADDRESS,
+    fee: '0',
+    payment: '0',
+    refundReceiver: generateAddressInfo(ZERO_ADDRESS),
+    safeTxHash,
+    signers: [generateAddressInfo(), generateAddressInfo()],
+    confirmationsRequired: 2,
+    confirmations: [],
+    rejectors: [],
+    trusted: true,
+  }
+
+  return {
+    safeAddress,
+    txId: generateMultisigTxId(safeAddress, safeTxHash),
+    txStatus: 'AWAITING_CONFIRMATIONS',
+    txInfo,
+    detailedExecutionInfo,
+  }
 }

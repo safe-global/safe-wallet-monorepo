@@ -23,6 +23,7 @@ const baseParams = {
   chain: { chainId: '1' } as ChainInfo,
   activeSafe: { chainId: '1', address: faker.string.hexadecimal({ length: 40 }) } as SafeInfo,
   txId: faker.string.uuid(),
+  expectedSafeTxHash: faker.string.hexadecimal({ length: 64 }),
   signerAddress: faker.string.hexadecimal({ length: 40 }),
 }
 
