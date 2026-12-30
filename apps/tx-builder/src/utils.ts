@@ -17,6 +17,7 @@ export const enum FETCH_STATUS {
   LOADING = 'LOADING',
   SUCCESS = 'SUCCESS',
   ERROR = 'ERROR',
+  NOT_AVAILABLE = 'NOT_AVAILABLE',
 }
 export class SoliditySyntaxError extends Error {}
 

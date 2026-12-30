@@ -39,7 +39,7 @@ export const canUpgradeInPlace = (safe: MastercopySafe, targetVersion: string): 
   // and eip155 are both EVM bytecode, only the zksync variant is EraVM. Unrecognised
   // implementations on an EraVM chain conservatively default to EraVM.
   const isEraVmSafe =
-    isEraVmChain(safe.chainId, safe.version) &&
+    isEraVmChain(safe.chainId, safe.version ?? null) &&
     getDeploymentTypeForMasterCopy(safe.implementation?.value, safe.version ?? '', {
       deploymentType: 'zksync',
       isL1: false,

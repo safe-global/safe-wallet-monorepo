@@ -3,14 +3,23 @@ import chains from '@safe-global/utils/config/chains'
 import Safe from '@safe-global/protocol-kit'
 import type { SafeCoreSDKProps } from '@safe-global/utils/hooks/coreSDK/types'
 import { generateChecksummedAddress, createMockProvider } from '@safe-global/test'
+import type * as SafeDeployments from '@safe-global/safe-deployments'
 
 const mockGetSafeSingletonDeployments = jest.fn()
 const mockGetSafeL2SingletonDeployments = jest.fn()
 
 jest.mock('@safe-global/safe-deployments', () => ({
+  ...jest.requireActual('@safe-global/safe-deployments'),
   getSafeSingletonDeployments: (...args: unknown[]) => mockGetSafeSingletonDeployments(...args),
   getSafeL2SingletonDeployments: (...args: unknown[]) => mockGetSafeL2SingletonDeployments(...args),
 }))
+
+const actualDeployments = jest.requireActual<typeof SafeDeployments>('@safe-global/safe-deployments')
+
+const mockRealSingletonDeployments = (): void => {
+  mockGetSafeSingletonDeployments.mockImplementation(actualDeployments.getSafeSingletonDeployments)
+  mockGetSafeL2SingletonDeployments.mockImplementation(actualDeployments.getSafeL2SingletonDeployments)
+}
 
 jest.mock('@safe-global/protocol-kit', () => ({
   ...jest.requireActual('@safe-global/protocol-kit'),
@@ -47,6 +56,9 @@ describe('initSafeSDK', () => {
   const mockAddress = generateChecksummedAddress()
   const mockImplementation = generateChecksummedAddress()
   const mockChainId = '1'
+  const L1_MASTER_COPY_130 = '0xd9Db270c1B5E3Bd161E8c8503c55cEABeE709552'
+  const MULTI_SEND_CALL_ONLY_130 = '0x40A2aCCbd92BCA938b02010E17A5b8929b49130D'
+  const EIP155_MULTI_SEND_CALL_ONLY_130 = '0xA1dabEF33b3B82c7814B6D82A79e50F4AC44102B'
 
   beforeEach(() => {
     jest.clearAllMocks()
@@ -86,7 +98,8 @@ describe('initSafeSDK', () => {
   it('initializes Safe SDK with correct parameters for valid master copy', async () => {
     const mockSafe = { address: mockAddress }
     ;(Safe.init as jest.Mock).mockResolvedValue(mockSafe)
-    const props = createDefaultProps()
+    mockRealSingletonDeployments()
+    const props = createDefaultProps({ implementation: L1_MASTER_COPY_130 })
 
     const result = await initSafeSDK(props)
 
@@ -94,8 +107,40 @@ describe('initSafeSDK', () => {
       provider: 'https://rpc.example.com',
       safeAddress: mockAddress,
       isL1SafeSingleton: true,
+      contractNetworks: { [mockChainId]: { multiSendCallOnlyAddress: MULTI_SEND_CALL_ONLY_130 } },
     })
     expect(result).toBe(mockSafe)
+  })
+
+  it('passes the MultiSendCallOnly that Sepolia lists first for a 1.3.0 Safe', async () => {
+    const sepolia = '11155111'
+    mockRealSingletonDeployments()
+    const props = createDefaultProps({
+      chainId: sepolia,
+      provider: createMockProvider({ chainId: sepolia }) as unknown as SafeCoreSDKProps['provider'],
+      implementation: L1_MASTER_COPY_130,
+    })
+
+    await initSafeSDK(props)
+
+    expect(Safe.init).toHaveBeenCalledWith(
+      expect.objectContaining({
+        contractNetworks: { [sepolia]: { multiSendCallOnlyAddress: EIP155_MULTI_SEND_CALL_ONLY_130 } },
+      }),
+    )
+  })
+
+  it('adds no MultiSendCallOnly for an unknown 1.4.1 master copy', async () => {
+    mockRealSingletonDeployments()
+    const props = createDefaultProps({ version: '1.4.1', implementation: mockImplementation })
+
+    await initSafeSDK(props)
+
+    expect(Safe.init).toHaveBeenCalledWith({
+      provider: 'https://rpc.example.com',
+      safeAddress: mockAddress,
+      isL1SafeSingleton: true,
+    })
   })
 
   it('uses isL1SafeSingleton=true for Ethereum mainnet', async () => {

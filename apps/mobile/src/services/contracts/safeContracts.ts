@@ -44,8 +44,8 @@ export const getReadOnlyMultiSendCallOnlyContract = async (
   // we must use canonical auxiliary contracts because EVM contracts
   // cannot delegatecall to EraVM contracts.
   let customContractAddress: string | undefined
-  if (chainId && implementationAddress && isCanonicalDeployment(implementationAddress, chainId, safeVersion)) {
-    customContractAddress = getCanonicalMultiSendCallOnlyAddress(safeVersion)
+  if (chainId && implementationAddress && isCanonicalDeployment(implementationAddress, chainId, safeVersion ?? null)) {
+    customContractAddress = getCanonicalMultiSendCallOnlyAddress(safeVersion ?? null)
   }
 
   return getMultiSendCallOnlyContract({

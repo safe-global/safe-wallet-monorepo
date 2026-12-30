@@ -303,11 +303,6 @@
       "count": 20
     }
   },
-  "src/services/contracts/deployments.ts": {
-    "complexity": {
-      "count": 2
-    }
-  },
   "src/services/contracts/safeContracts.ts": {
     "complexity": {
       "count": 1

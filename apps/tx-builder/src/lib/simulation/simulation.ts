@@ -3,7 +3,7 @@ import { Interface } from 'ethers'
 import type { BaseTransaction } from '@safe-global/safe-apps-sdk'
 
 import type { TenderlySimulatePayload, TenderlySimulation, StateObject } from './types'
-import { encodeMultiSendCall, getMultiSendCallOnlyAddress } from './multisend'
+import { encodeMultiSendCall } from './multisend'
 import { getChainConfig, FEATURES } from '@safe-global/safe-gateway-typescript-sdk'
 import { getTenderlyConfig } from '../../utils/env'
 
@@ -59,7 +59,6 @@ interface SafeTransaction {
   gasPrice: string
   gasToken: string
   refundReceiver: string
-  nonce: string
   operation: string
 }
 
@@ -88,7 +87,7 @@ const EXEC_TRANSACTION_ABI = [
   },
 ]
 
-const buildSafeTransaction = (template: OptionalExceptFor<SafeTransaction, 'to' | 'nonce'>): SafeTransaction => {
+const buildSafeTransaction = (template: OptionalExceptFor<SafeTransaction, 'to'>): SafeTransaction => {
   return {
     to: template.to,
     value: template.value || '0',
@@ -99,7 +98,6 @@ const buildSafeTransaction = (template: OptionalExceptFor<SafeTransaction, 'to' 
     gasPrice: template.gasPrice || '0',
     gasToken: template.gasToken || ZERO_ADDRESS,
     refundReceiver: template.refundReceiver || ZERO_ADDRESS,
-    nonce: template.nonce,
   }
 }
 
@@ -131,11 +129,12 @@ const getPreValidatedSignature = (address: string): string => {
 
 type SimulationTxParams = {
   safeAddress: string
-  safeNonce: string
   executionOwner: string
   transactions: BaseTransaction[]
   chainId: string
   gasLimit: number
+  /** Required for two or more transactions: the DELEGATECALL target that Safe Wallet proposes */
+  multiSendCallOnlyAddress?: string
 }
 
 const getSingleTransactionExecutionData = (tx: SimulationTxParams): string => {
@@ -143,7 +142,6 @@ const getSingleTransactionExecutionData = (tx: SimulationTxParams): string => {
     to: tx.transactions[0].to,
     value: tx.transactions[0].value,
     data: tx.transactions[0].data,
-    nonce: tx.safeNonce,
     operation: '0',
   })
   const signedSafeTransaction: SignedSafeTransaction = {
@@ -157,13 +155,14 @@ const getSingleTransactionExecutionData = (tx: SimulationTxParams): string => {
 }
 
 const getMultiSendExecutionData = (tx: SimulationTxParams): string => {
-  const safeTransactionData = encodeMultiSendCall(tx.transactions)
-  const multiSendAddress = getMultiSendCallOnlyAddress(tx.chainId)
+  if (!tx.multiSendCallOnlyAddress) {
+    throw new Error('A batch simulation needs the MultiSendCallOnly address of the Safe')
+  }
+
   const safeTransaction = buildSafeTransaction({
-    to: multiSendAddress,
+    to: tx.multiSendCallOnlyAddress,
     value: '0',
-    data: safeTransactionData,
-    nonce: tx.safeNonce,
+    data: encodeMultiSendCall(tx.transactions),
     operation: '1',
   })
   const signedSafeTransaction: SignedSafeTransaction = {
