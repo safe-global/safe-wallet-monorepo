@@ -37,7 +37,10 @@ const signedOutAuthState = () => ({ ...signedInAuthState(), sessionExpiresAt: nu
 const renderAccess = ({
   spaceId = SPACE_ID,
   auth = signedInAuthState(),
-}: { spaceId?: string | null; auth?: ReturnType<typeof signedInAuthState> } = {}) =>
+}: {
+  spaceId?: string | null
+  auth?: ReturnType<typeof signedInAuthState>
+} = {}) =>
   renderHook(() => useWorkspaceNoteAccess(), {
     initialReduxState: { auth },
     routerProps: { query: spaceId ? { spaceId } : {} },

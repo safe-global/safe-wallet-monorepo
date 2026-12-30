@@ -38,7 +38,11 @@ const renderNestedTransaction = async ({
   txData = approveHashTxData,
   isConfirmationView,
   spaceId,
-}: { txData?: TransactionData | null; isConfirmationView?: boolean; spaceId?: string } = {}) => {
+}: {
+  txData?: TransactionData | null
+  isConfirmationView?: boolean
+  spaceId?: string
+} = {}) => {
   render(
     <NestedTransaction txData={txData} isConfirmationView={isConfirmationView}>
       <div>Child transaction</div>

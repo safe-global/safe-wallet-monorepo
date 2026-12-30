@@ -22,7 +22,10 @@ const LEARN_MORE_LINK = 'https://help.safe.global/articles/7497206492-Safe{Staki
 
 const StakingBanner = ({
   hideLocalStorageKey = 'hideStakingBanner',
-}: { large?: boolean; hideLocalStorageKey?: string } = {}) => {
+}: {
+  large?: boolean
+  hideLocalStorageKey?: string
+} = {}) => {
   const isDarkMode = useDarkMode()
   const router = useRouter()
   const safeLinkQuery = useSafeLinkQuery()

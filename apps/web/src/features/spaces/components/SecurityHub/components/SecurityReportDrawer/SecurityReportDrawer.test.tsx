@@ -7,15 +7,17 @@ import type useSecurityScan from '@/features/security/public/hooks/useSecuritySc
 
 jest.mock('@/features/security/public/hooks/useSecurityScan', () => ({
   __esModule: true,
-  default: jest.fn((): ReturnType<typeof useSecurityScan> => ({
-    results: {},
-    loading: {},
-    errors: {},
-    isComplete: false,
-    lastScannedAt: null,
-    progress: 0,
-    rescan: jest.fn(),
-  })),
+  default: jest.fn(
+    (): ReturnType<typeof useSecurityScan> => ({
+      results: {},
+      loading: {},
+      errors: {},
+      isComplete: false,
+      lastScannedAt: null,
+      progress: 0,
+      rescan: jest.fn(),
+    }),
+  ),
 }))
 
 const { OpenWithContext } = composeStories(stories)

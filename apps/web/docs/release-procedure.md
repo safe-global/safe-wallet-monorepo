@@ -29,7 +29,7 @@ The workflow takes the next minor version after the highest `web-v*` tag or `rel
 
 The cut and every later push to the release branch start **Web release 2: Test (automatic)**:
 
-- lint, Prettier, type-check and unused exports;
+- lint, format, type-check and unused exports;
 - unit tests;
 - the isolated E2E suite against the service versions that production runs;
 - the preview deploy at `https://release-X-Y-Z-web--walletweb.review.5afe.dev`.

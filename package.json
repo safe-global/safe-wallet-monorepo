@@ -13,8 +13,8 @@
     "type-check": "yarn workspaces foreach --all -pt run type-check",
     "test": "yarn workspaces foreach --all -pt run test",
     "test:scripts": "yarn workspace @safe-global/web jest --config ../../scripts/jest.config.cjs",
-    "prettier": "prettier --check . --config ./.prettierrc --ignore-path ./.prettierignore",
-    "prettier:fix": "prettier --write . --config ./.prettierrc --ignore-path ./.prettierignore",
+    "format-check": "biome format .",
+    "format": "biome format --write .",
     "verify": "node scripts/verify.mjs",
     "verify:web": "node scripts/verify.mjs --workspace=web",
     "verify:changed": "node scripts/verify.mjs --changed",
@@ -63,7 +63,6 @@
     "knip": "^6.50.0",
     "lint-staged": "^16.2.7",
     "msw": "^2.7.3",
-    "prettier": "^3.9.10",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "storybook": "^10.6.6"

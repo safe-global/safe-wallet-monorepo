@@ -24,7 +24,12 @@ const setup = ({
   result = {},
   isLoading = false,
   isError = false,
-}: { addressBook?: unknown[]; result?: unknown; isLoading?: boolean; isError?: boolean } = {}) => {
+}: {
+  addressBook?: unknown[]
+  result?: unknown
+  isLoading?: boolean
+  isError?: boolean
+} = {}) => {
   const upsert = jest.fn().mockResolvedValue(result)
   ;(useAddressBooksUpsertAddressBookItemsV1Mutation as jest.Mock).mockReturnValue([upsert])
   ;(useCurrentSpaceId as jest.Mock).mockReturnValue(SPACE_ID)

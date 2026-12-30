@@ -2,7 +2,7 @@ import type { ConfigFile } from '@rtk-query/codegen-openapi'
 
 const config: ConfigFile = {
   schemaFile: './api-schema/schema.json',
-  prettierConfigFile: '../../../.prettierrc',
+  prettierConfigFile: './.prettierrc',
   apiFile: '../src/gateway/cgwClient.ts',
   apiImport: 'cgwClient',
   exportName: 'cgwApi',

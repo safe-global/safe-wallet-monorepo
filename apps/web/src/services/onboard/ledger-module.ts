@@ -170,8 +170,9 @@ export function ledgerModule(): WalletInit {
               const { keccak256 } = await import('ethers')
               const txHash = keccak256(transaction.unsignedSerialized)
 
-              const { showLedgerHashComparison, hideLedgerHashComparison } =
-                await import('@/features/ledger/public/store/ledgerHashStore')
+              const { showLedgerHashComparison, hideLedgerHashComparison } = await import(
+                '@/features/ledger/public/store/ledgerHashStore'
+              )
               showLedgerHashComparison(txHash)
 
               try {
@@ -408,8 +409,9 @@ async function waitForAction<
   { observable }: ExecuteDeviceActionReturnType<Output, Error, IntermediateValue>,
   { rejectWhenLocked = false }: WaitForActionOptions = {},
 ): Promise<Output> {
-  const { DeviceActionStatus, DeviceLockedError, UserInteractionRequired } =
-    await import('@ledgerhq/device-management-kit')
+  const { DeviceActionStatus, DeviceLockedError, UserInteractionRequired } = await import(
+    '@ledgerhq/device-management-kit'
+  )
 
   let subscription: Subscription | undefined
 

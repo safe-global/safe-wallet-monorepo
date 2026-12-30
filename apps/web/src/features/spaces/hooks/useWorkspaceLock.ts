@@ -58,8 +58,8 @@ export const useWorkspaceLock = (spaceId?: string | null) => {
     !isResolving &&
     Boolean(
       (subscription.isError && !subscription.hasData) ||
-      (!isLive && offers.isError && !offers.hasData) ||
-      (readsSetup && space.isError && space.currentData === undefined),
+        (!isLive && offers.isError && !offers.hasData) ||
+        (readsSetup && space.isError && space.currentData === undefined),
     )
   const reason = lockReason({
     isSetupPending: readsSetup && space.currentData?.setupStatus === 'pending',

@@ -1,11 +1,24 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true, "defaultBranch": "dev" },
-  "files": {
-    "includes": ["**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}", "!**/coverage", "!**/node_modules"],
+  "files": { "includes": ["**", "!**/coverage", "!**/node_modules", "!**/build", "!**/.yarn"], "ignoreUnknown": true },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 120,
+    "includes": [
+      "**",
+      "!apps/web/public",
+      "!packages/store/scripts/api-schema/schema.json",
+      "!**/AUTO_GENERATED",
+      "!**/src/types/contracts"
+    ]
   },
-  // Prettier formats the code and leaves the import order alone.
-  "formatter": { "enabled": false },
+  "javascript": { "formatter": { "quoteStyle": "single", "semicolons": "asNeeded", "trailingCommas": "all" } },
+  "json": { "formatter": { "trailingCommas": "none" } },
+  "css": { "parser": { "cssModules": true, "tailwindDirectives": true }, "formatter": { "quoteStyle": "single" } },
+  "markdown": { "formatter": { "enabled": false } },
+  "yaml": { "formatter": { "enabled": false } },
   "assist": { "enabled": false },
   "plugins": [
     "./config/biome/plugins/language.js",
@@ -13,16 +26,16 @@
     {
       // A story calls hooks in `render`.
       "path": "./config/biome/plugins/hook-owner.js",
-      "includes": ["**", "!**/*.{stories,story}.*"],
+      "includes": ["**", "!**/*.{stories,story}.*"]
     },
     { "path": "./config/biome/plugins/no-builtin-redeclare.js", "includes": ["**/*.cjs"] },
     {
       "path": "./config/biome/plugins/comments.js",
-      "includes": ["**/*.{ts,tsx,mts,cts}"],
+      "includes": ["**/*.{ts,tsx,mts,cts}"]
     },
     {
       "path": "./config/biome/plugins/complexity.js",
-      "includes": ["**/*.{ts,tsx,mts,cts}"],
+      "includes": ["**/*.{ts,tsx,mts,cts}"]
     },
     {
       // A `describe` callback or a story holds many cases, so its length says nothing about one function.
@@ -34,11 +47,12 @@
         "!**/*.stories.tsx",
         "!**/__tests__/**",
         "!**/__mocks__/**",
-        "!**/tests/**",
-      ],
-    },
+        "!**/tests/**"
+      ]
+    }
   ],
   "linter": {
+    "includes": ["**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
     "rules": {
       "preset": "none",
       "complexity": {
@@ -48,7 +62,7 @@
         "noUselessCatch": "error",
         "noUselessConstructor": "error",
         "noUselessEscapeInRegex": "error",
-        "noUselessTypeConstraint": "error",
+        "noUselessTypeConstraint": "error"
       },
       "correctness": {
         "noChildrenProp": "error",
@@ -79,27 +93,27 @@
             "reportUnnecessaryDependencies": false,
             "hooks": [
               { "name": "useAsync", "closureIndex": 0, "dependenciesIndex": 1 },
-              { "name": "useAsyncDeepCompare", "closureIndex": 0, "dependenciesIndex": 1 },
-            ],
-          },
+              { "name": "useAsyncDeepCompare", "closureIndex": 0, "dependenciesIndex": 1 }
+            ]
+          }
         },
         "useHookAtTopLevel": "error",
         "useIsNan": "error",
         "useJsxKeyInIterable": "error",
         "useValidForDirection": "error",
         "useValidTypeof": "error",
-        "useYield": "error",
+        "useYield": "error"
       },
       // useAwaitThenable is in config/biome/type-aware.jsonc, which `lint --type-aware` runs.
       "nursery": {
         "noDynamicDelete": "error",
         "noOctal": "error",
         "noReactDirectStateMutation": "error",
-        "noTripleSlashReference": "error",
+        "noTripleSlashReference": "error"
       },
       "security": {
         "noBlankTarget": "error",
-        "noDangerouslySetInnerHtmlWithChildren": "error",
+        "noDangerouslySetInnerHtmlWithChildren": "error"
       },
       "style": {
         "noNamespace": "error",
@@ -108,7 +122,7 @@
         "useAsConstAssertion": "error",
         "useBlockStatements": "error",
         "useLiteralEnumMembers": "error",
-        "useUnifiedTypeSignatures": "error",
+        "useUnifiedTypeSignatures": "error"
       },
       "suspicious": {
         "noAsyncPromiseExecutor": "error",
@@ -147,9 +161,9 @@
         "noUselessRegexBackrefs": "error",
         "noWith": "error",
         "useGetterReturn": "error",
-        "useNamespaceKeyword": "error",
-      },
-    },
+        "useNamespaceKeyword": "error"
+      }
+    }
   },
   "overrides": [
     {
@@ -158,13 +172,13 @@
         "rules": {
           "complexity": {
             "noArguments": "error",
-            "useMaxParams": { "level": "error", "options": { "max": 5 } },
+            "useMaxParams": { "level": "error", "options": { "max": 5 } }
           },
           "nursery": { "noExcessiveNestedBlocks": { "level": "error", "options": { "max": 3 } } },
           "style": { "useConst": "error", "useSpreadOverApply": "error" },
-          "suspicious": { "noExplicitAny": "error", "noVar": "error" },
-        },
-      },
+          "suspicious": { "noExplicitAny": "error", "noVar": "error" }
+        }
+      }
     },
     {
       // TypeScript checks these in its own files.
@@ -172,15 +186,15 @@
       "linter": {
         "rules": {
           "correctness": { "noUndeclaredVariables": "error" },
-          "suspicious": { "noRedeclare": "error" },
-        },
-      },
+          "suspicious": { "noRedeclare": "error" }
+        }
+      }
     },
     {
       "includes": ["**/jest.*.{js,cjs,mjs}"],
       "javascript": {
-        "globals": ["jest", "describe", "it", "test", "expect", "beforeAll", "afterAll", "beforeEach", "afterEach"],
-      },
-    },
-  ],
+        "globals": ["jest", "describe", "it", "test", "expect", "beforeAll", "afterAll", "beforeEach", "afterEach"]
+      }
+    }
+  ]
 }

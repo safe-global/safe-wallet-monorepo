@@ -221,13 +221,15 @@ export const buildAllowlistChangeConfigurations = (
 
   const nativeAdds = uniqueRecipients(desired, ZERO_ADDRESS)
     .filter((recipient) => !baselineKeys.has(pairKey(ZERO_ADDRESS, recipient)))
-    .map((recipient): PolicyConfiguration => ({
-      target: getAddress(recipient),
-      selector: NATIVE_TRANSFER_SELECTOR,
-      operation: OperationType.Call,
-      policy: requirePolicy(chainId, 'NativeTransferPolicy'),
-      data: '0x',
-    }))
+    .map(
+      (recipient): PolicyConfiguration => ({
+        target: getAddress(recipient),
+        selector: NATIVE_TRANSFER_SELECTOR,
+        operation: OperationType.Call,
+        policy: requirePolicy(chainId, 'NativeTransferPolicy'),
+        data: '0x',
+      }),
+    )
   const nativeRemovals = uniqueRecipients(baseline, ZERO_ADDRESS)
     .filter((recipient) => !desiredKeys.has(pairKey(ZERO_ADDRESS, recipient)))
     .map((recipient) => unbind(getAddress(recipient), NATIVE_TRANSFER_SELECTOR))

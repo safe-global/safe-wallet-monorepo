@@ -149,12 +149,7 @@ export type SafeAnalysisResult = {
 }
 
 export type AnyStatus =
-  | RecipientStatus
-  | BridgeStatus
-  | ContractStatus
-  | ThreatStatus
-  | DeadlockStatus
-  | CommonSharedStatus
+  RecipientStatus | BridgeStatus | ContractStatus | ThreatStatus | DeadlockStatus | CommonSharedStatus
 
 export type AnalysisResult<T extends AnyStatus = AnyStatus> = {
   severity: Severity
@@ -211,8 +206,7 @@ export type UnofficialFallbackHandlerAnalysisResult = AnalysisResult<ContractSta
 }
 
 export type FallbackHandlerAnalysisResult =
-  | UnofficialFallbackHandlerAnalysisResult
-  | AnalysisResult<CommonSharedStatus.FAILED>
+  UnofficialFallbackHandlerAnalysisResult | AnalysisResult<CommonSharedStatus.FAILED>
 
 export type GroupedAnalysisResults<G extends StatusGroup = StatusGroup> = {
   [K in Exclude<G, StatusGroup.THREAT | StatusGroup.FALLBACK_HANDLER | StatusGroup.CUSTOM_CHECKS>]?: AnalysisResult<

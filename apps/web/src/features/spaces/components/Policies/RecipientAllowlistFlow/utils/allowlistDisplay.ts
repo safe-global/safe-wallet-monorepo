@@ -81,10 +81,12 @@ export const toAllowlistRuleDisplays = (
 
   const removed = (baseline ?? [])
     .filter((live) => !rules.some((rule) => sameAddress(rule.tokenAddress, live.tokenAddress)))
-    .map((live): AllowlistRuleDisplay => ({
-      token: { ...toToken(live.tokenAddress), change: 'removed' },
-      recipients: live.recipients.map((address) => ({ ...toRecipient(address), change: 'removed' })),
-    }))
+    .map(
+      (live): AllowlistRuleDisplay => ({
+        token: { ...toToken(live.tokenAddress), change: 'removed' },
+        recipients: live.recipients.map((address) => ({ ...toRecipient(address), change: 'removed' })),
+      }),
+    )
 
   return [...current, ...removed]
 }

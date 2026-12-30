@@ -31,7 +31,11 @@ const LOCAL_MAINNET = { name: 'Local Mainnet', address: '0x222222222222222222222
 
 const WORKSPACE_CONTACTS = [
   { name: 'WS Sepolia Only', address: '0x4444444444444444444444444444444444444444', chainIds: [CHAIN_IDS.sepolia] },
-  { name: 'WS Multichain', address: '0x5555555555555555555555555555555555555555', chainIds: [CHAIN_IDS.sepolia, CHAIN_IDS.ethereum] }, // prettier-ignore
+  {
+    name: 'WS Multichain',
+    address: '0x5555555555555555555555555555555555555555',
+    chainIds: [CHAIN_IDS.sepolia, CHAIN_IDS.ethereum],
+  },
   { name: 'WS Mainnet Only', address: '0x6666666666666666666666666666666666666666', chainIds: [CHAIN_IDS.ethereum] },
   { name: 'WS Polygon Only', address: '0x9999999999999999999999999999999999999999', chainIds: [CHAIN_IDS.polygon] },
 ]

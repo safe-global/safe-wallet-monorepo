@@ -38,7 +38,10 @@ const tokens = [nativeTokenBuilder().build(), erc20TokenBuilder().build(), erc20
 const renderAssetsWidget = ({
   assets = tokens,
   isBlockedCountry = false,
-}: { assets?: Array<Balance['tokenInfo']>; isBlockedCountry?: boolean } = {}) => {
+}: {
+  assets?: Array<Balance['tokenInfo']>
+  isBlockedCountry?: boolean
+} = {}) => {
   const items = assets.map((tokenInfo) => balanceBuilder().with({ tokenInfo, fiatBalance: '100' }).build())
   const balances = balancesBuilder().with({ items }).build()
   jest.spyOn(useBalancesModule, 'default').mockReturnValue({ balances, loading: false, loaded: true, error: undefined })

@@ -48,10 +48,10 @@ The root `lint`, `type-check` and `test` scripts run in all workspaces:
 yarn lint
 yarn type-check
 yarn test
-yarn prettier       # check formatting; yarn prettier:fix writes the changes
+yarn format-check   # check formatting; yarn format writes the changes
 ```
 
-Before you commit, run `yarn verify:changed` (web) or `yarn verify:web`. They run type-check, lint, the format check and the tests for the changed files. The pre-commit hook runs Prettier only.
+Before you commit, run `yarn verify:changed` (web) or `yarn verify:web`. They run type-check, lint, the format check and the tests for the changed files. The pre-commit hook runs the formatter only.
 
 The web E2E tests run with Playwright on an isolated local stack: [apps/web/e2e/docs/ISOLATED_ENVIRONMENT.md](apps/web/e2e/docs/ISOLATED_ENVIRONMENT.md).
 

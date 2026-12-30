@@ -208,9 +208,9 @@ function buildChecks() {
 
     if (changedFiles.length > 0) {
       checks.push({
-        label: 'prettier',
+        label: 'format',
         cmd: 'yarn',
-        args: ['workspace', workspacePkg, 'prettier', '--check', ...changedFiles],
+        args: ['workspace', workspacePkg, 'run', '-T', 'biome', 'format', '--no-errors-on-unmatched', ...changedFiles],
       })
     }
 
@@ -250,9 +250,9 @@ function buildFullChecks() {
       args: ['workspace', workspacePkg, 'lint'],
     },
     {
-      label: 'prettier',
+      label: 'format',
       cmd: 'yarn',
-      args: ['workspace', workspacePkg, 'prettier'],
+      args: ['workspace', workspacePkg, 'format-check'],
     },
     {
       label: 'tests',

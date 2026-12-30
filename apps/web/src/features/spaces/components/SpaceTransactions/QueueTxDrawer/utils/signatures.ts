@@ -56,19 +56,23 @@ const getRows = (args: {
   const confirmations = [...execution.confirmations].sort((a, b) => a.submittedAt - b.submittedAt)
   return [
     { id: 'created', status: 'created', name: getCreator(execution, resolveName) },
-    ...confirmations.map(({ signer, submittedAt }): QueueTxSignatureRow => ({
-      id: signer.value,
-      status: 'signed',
-      signer: party(signer.value, signer.name),
-      time: formatDateTime(submittedAt),
-      you: isYou(signer.value),
-    })),
-    ...args.unsigned.map((signer): QueueTxSignatureRow => ({
-      id: signer.value,
-      status: args.missing > 0 ? 'needed' : 'not-needed',
-      signer: party(signer.value, signer.name),
-      you: isYou(signer.value),
-    })),
+    ...confirmations.map(
+      ({ signer, submittedAt }): QueueTxSignatureRow => ({
+        id: signer.value,
+        status: 'signed',
+        signer: party(signer.value, signer.name),
+        time: formatDateTime(submittedAt),
+        you: isYou(signer.value),
+      }),
+    ),
+    ...args.unsigned.map(
+      (signer): QueueTxSignatureRow => ({
+        id: signer.value,
+        status: args.missing > 0 ? 'needed' : 'not-needed',
+        signer: party(signer.value, signer.name),
+        you: isYou(signer.value),
+      }),
+    ),
   ]
 }
 

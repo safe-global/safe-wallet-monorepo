@@ -45,8 +45,7 @@ jobs:
             .yarn/patches/**
             config/**
             yarn.config.cjs
-            .prettierrc
-            .prettierignore
+            biome.jsonc
             scripts/verify.mjs
             .github/workflows/web-tanstack-checks.yml
             .github/actions/yarn/**

@@ -59,13 +59,7 @@ const TestWrapper = ({ showHiddenAssets = false }: { showHiddenAssets?: boolean 
   return <AssetsTable showHiddenAssets={showHidden} setShowHiddenAssets={setShowHidden} />
 }
 
-const renderAssetsTable = (
-  options: {
-    balances?: Balances
-    loading?: boolean
-    showHiddenAssets?: boolean
-  } = {},
-) => {
+const renderAssetsTable = (options: { balances?: Balances; loading?: boolean; showHiddenAssets?: boolean } = {}) => {
   const { balances, loading = false, showHiddenAssets = false } = options
 
   if (balances !== undefined) {
