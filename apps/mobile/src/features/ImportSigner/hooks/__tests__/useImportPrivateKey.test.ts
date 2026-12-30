@@ -1,4 +1,3 @@
-import type { Mock, Mocked, MockedFunction } from 'vitest'
 import { Alert } from 'react-native'
 import { renderHook, act } from '@/src/tests/test-utils'
 import { useImportPrivateKey } from '../useImportPrivateKey'
@@ -9,27 +8,27 @@ import { storePrivateKey } from '@/src/hooks/useSign/useSign'
 import useDelegate from '@/src/hooks/useDelegate'
 import type { Signer } from '@/src/store/signersSlice'
 
-vi.mock('@react-native-clipboard/clipboard')
-vi.mock('@/src/hooks/useSign/useSign')
-vi.mock('@/src/hooks/useDelegate')
-vi.mock('expo-router', () => ({
-  useRouter: vi.fn(),
+jest.mock('@react-native-clipboard/clipboard')
+jest.mock('@/src/hooks/useSign/useSign')
+jest.mock('@/src/hooks/useDelegate')
+jest.mock('expo-router', () => ({
+  useRouter: jest.fn(),
 }))
 
-vi.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
 
-const mockClipboard = Clipboard as Mocked<typeof Clipboard>
-const mockStorePrivateKey = storePrivateKey as MockedFunction<typeof storePrivateKey>
-const mockUseDelegate = useDelegate as MockedFunction<typeof useDelegate>
+const mockClipboard = Clipboard as jest.Mocked<typeof Clipboard>
+const mockStorePrivateKey = storePrivateKey as jest.MockedFunction<typeof storePrivateKey>
+const mockUseDelegate = useDelegate as jest.MockedFunction<typeof useDelegate>
 
-const { useRouter } = await import('expo-router')
+const { useRouter } = require('expo-router')
 
 describe('useImportPrivateKey', () => {
   const mockRouter = {
-    push: vi.fn(),
+    push: jest.fn(),
   }
 
-  const mockCreateDelegate = vi.fn()
+  const mockCreateDelegate = jest.fn()
 
   // Real test private keys from hardhat/foundry
   const VALID_PRIVATE_KEY = '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
@@ -37,9 +36,9 @@ describe('useImportPrivateKey', () => {
   const VALID_SEED_PHRASE = 'test test test test test test test test test test test junk'
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
 
-    ;(useRouter as Mock).mockReturnValue(mockRouter)
+    useRouter.mockReturnValue(mockRouter)
 
     mockUseDelegate.mockReturnValue({
       createDelegate: mockCreateDelegate,

@@ -3,26 +3,26 @@ import { useScannedAddressToSend } from './useScannedAddressToSend'
 
 const VALID_ADDRESS = '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045'
 
-const mockReplace = vi.fn()
-const mockDismissTo = vi.fn()
-vi.mock('expo-router', () => ({
+const mockReplace = jest.fn()
+const mockDismissTo = jest.fn()
+jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: mockReplace, dismissTo: mockDismissTo }),
 }))
 
-const mockShow = vi.fn()
-vi.mock('@tamagui/toast', () => ({
+const mockShow = jest.fn()
+jest.mock('@tamagui/toast', () => ({
   useToastController: () => ({ show: mockShow }),
 }))
 
-const mockActiveChain = vi.fn()
-vi.mock('@/src/store/chains', async () => ({
-  ...(await vi.importActual('@/src/store/chains')),
+const mockActiveChain = jest.fn()
+jest.mock('@/src/store/chains', () => ({
+  ...jest.requireActual('@/src/store/chains'),
   selectActiveChain: () => mockActiveChain(),
 }))
 
 describe('useScannedAddressToSend', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     mockActiveChain.mockReturnValue(undefined)
   })
 

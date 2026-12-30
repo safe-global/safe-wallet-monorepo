@@ -1,26 +1,26 @@
-import type { MockInstance } from 'vitest'
 import { Text } from 'tamagui'
 import { DdRum } from 'expo-datadog'
 import { render, fireEvent } from '@/src/tests/test-utils'
 import { ScreenErrorBoundary } from './ScreenErrorBoundary'
 import Logger from '@/src/utils/logger'
 
-vi.mock('@/src/utils/logger', () => ({
-  default: { error: vi.fn() },
+jest.mock('@/src/utils/logger', () => ({
+  __esModule: true,
+  default: { error: jest.fn() },
   LogLevel: { TRACE: 0, INFO: 1, WARN: 2, ERROR: 3 },
 }))
 
 describe('ScreenErrorBoundary', () => {
-  let consoleErrorSpy: MockInstance
+  let consoleErrorSpy: jest.SpyInstance
 
   beforeEach(() => {
     // React logs caught render errors to console.error; silence the expected noise.
-    consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined)
   })
 
   afterEach(() => {
     consoleErrorSpy.mockRestore()
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   it('renders children when there is no error', () => {
@@ -51,7 +51,7 @@ describe('ScreenErrorBoundary', () => {
   })
 
   it('shows a dismiss action only when onDismiss is provided and calls it', () => {
-    const onDismiss = vi.fn()
+    const onDismiss = jest.fn()
     const Boom = () => {
       throw new Error('boom')
     }

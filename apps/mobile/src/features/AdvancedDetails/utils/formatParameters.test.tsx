@@ -2,39 +2,39 @@ import type { Operation, TransactionData } from '@safe-global/store/gateway/AUTO
 import { formatParameters } from './formatParameters'
 
 // Mock dependencies with minimal implementation
-vi.mock('@/src/utils/transaction-guards', () => ({
-  isArrayParameter: vi.fn(),
+jest.mock('@/src/utils/transaction-guards', () => ({
+  isArrayParameter: jest.fn(),
 }))
 
-vi.mock('@safe-global/utils/utils/formatters', () => ({
-  shortenText: vi.fn((text: string) => text.slice(0, 15) + '...'),
+jest.mock('@safe-global/utils/utils/formatters', () => ({
+  shortenText: jest.fn((text: string) => text.slice(0, 15) + '...'),
 }))
 
-vi.mock('../formatters/singleValue', () => ({
+jest.mock('../formatters/singleValue', () => ({
   characterDisplayLimit: 15,
-  formatValueTemplate: vi.fn((param) => ({
+  formatValueTemplate: jest.fn((param) => ({
     label: param.name,
     value: param.value,
   })),
 }))
 
-vi.mock('../formatters/arrayValue', () => ({
-  formatArrayValue: vi.fn((param) => ({
+jest.mock('../formatters/arrayValue', () => ({
+  formatArrayValue: jest.fn((param) => ({
     label: `${param.name} (array)`,
     value: String(param.value),
   })),
 }))
 
-const { isArrayParameter } = await import('@/src/utils/transaction-guards')
-const { formatValueTemplate } = await import('../formatters/singleValue')
-const { formatArrayValue } = await import('../formatters/arrayValue')
+const { isArrayParameter } = require('@/src/utils/transaction-guards')
+const { formatValueTemplate } = require('../formatters/singleValue')
+const { formatArrayValue } = require('../formatters/arrayValue')
 
 // Mock data helper to bypass strict typing for tests
 const createMockTxData = (data: unknown) => data as TransactionData
 
 describe('formatParameters', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   it('should return empty array when txData is undefined', () => {
@@ -80,7 +80,7 @@ describe('formatParameters', () => {
       operation: 0 as Operation,
     })
 
-    vi.mocked(isArrayParameter).mockImplementation(() => false)
+    isArrayParameter.mockImplementation(() => false)
 
     const result = formatParameters({ txData })
 
@@ -100,7 +100,7 @@ describe('formatParameters', () => {
       operation: 0 as Operation,
     }
 
-    vi.mocked(isArrayParameter).mockImplementation((type: string) => type.endsWith('[]'))
+    isArrayParameter.mockImplementation((type: string) => type.endsWith('[]'))
 
     const result = formatParameters({ txData })
 
@@ -139,7 +139,7 @@ describe('formatParameters', () => {
       operation: 0 as Operation,
     })
 
-    vi.mocked(isArrayParameter).mockImplementation((type: string) => type.endsWith('[]'))
+    isArrayParameter.mockImplementation((type: string) => type.endsWith('[]'))
 
     const result = formatParameters({ txData })
 

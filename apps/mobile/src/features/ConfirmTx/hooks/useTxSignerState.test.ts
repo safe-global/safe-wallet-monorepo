@@ -1,4 +1,3 @@
-import type { Mock } from 'vitest'
 import { renderHook } from '@/src/tests/test-utils'
 import { useTxSignerState } from './useTxSignerState'
 import { faker } from '@faker-js/faker'
@@ -6,16 +5,16 @@ import type { MultisigExecutionDetails } from '@safe-global/store/gateway/AUTO_G
 import type { SignerInfo } from '@/src/types/address'
 import type { RootState } from '@/src/tests/test-utils'
 
-vi.mock('@/src/store/hooks/activeSafe', () => ({
-  useDefinedActiveSafe: vi.fn(),
+jest.mock('@/src/store/hooks/activeSafe', () => ({
+  useDefinedActiveSafe: jest.fn(),
 }))
 
-vi.mock('../utils', () => ({
-  extractAppSigners: vi.fn(),
+jest.mock('../utils', () => ({
+  extractAppSigners: jest.fn(),
 }))
 
-const mockUseDefinedActiveSafe = (await import('@/src/store/hooks/activeSafe')).useDefinedActiveSafe as Mock
-const mockExtractAppSigners = (await import('../utils')).extractAppSigners
+const mockUseDefinedActiveSafe = require('@/src/store/hooks/activeSafe').useDefinedActiveSafe
+const mockExtractAppSigners = require('../utils').extractAppSigners
 
 // Define types for our mock data
 interface MockActiveSafe {
@@ -83,7 +82,7 @@ describe('useTxSignerState', () => {
   let mockSignerC: SignerInfo
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
 
     mockActiveSafe = createMockActiveSafe()
     mockSignerA = createMockSigner()
@@ -91,7 +90,7 @@ describe('useTxSignerState', () => {
     mockSignerC = createMockSigner()
 
     mockUseDefinedActiveSafe.mockReturnValue(mockActiveSafe)
-    vi.mocked(mockExtractAppSigners).mockReturnValue([])
+    mockExtractAppSigners.mockReturnValue([])
   })
 
   describe('basic state reading', () => {
@@ -122,7 +121,7 @@ describe('useTxSignerState', () => {
     it('should return signers from extractAppSigners utility', () => {
       const mockAppSigners = [mockSignerA, mockSignerB]
       const mockExecutionDetails = createMockExecutionDetails()
-      vi.mocked(mockExtractAppSigners).mockReturnValue(mockAppSigners)
+      mockExtractAppSigners.mockReturnValue(mockAppSigners)
 
       const initialStore: Partial<RootState> = {
         activeSigner: { [mockActiveSafe.address]: mockSignerA },
@@ -139,7 +138,7 @@ describe('useTxSignerState', () => {
   describe('activeTxSigner calculation', () => {
     it('should find activeTxSigner when activeSigner is in appSigners', () => {
       const mockAppSigners = [mockSignerA, mockSignerB]
-      vi.mocked(mockExtractAppSigners).mockReturnValue(mockAppSigners)
+      mockExtractAppSigners.mockReturnValue(mockAppSigners)
 
       const initialStore: Partial<RootState> = {
         activeSigner: { [mockActiveSafe.address]: mockSignerA },
@@ -153,7 +152,7 @@ describe('useTxSignerState', () => {
 
     it('should return undefined when activeSigner is not in appSigners', () => {
       const mockAppSigners = [mockSignerB, mockSignerC]
-      vi.mocked(mockExtractAppSigners).mockReturnValue(mockAppSigners)
+      mockExtractAppSigners.mockReturnValue(mockAppSigners)
 
       const initialStore: Partial<RootState> = {
         activeSigner: { [mockActiveSafe.address]: mockSignerA },
@@ -167,7 +166,7 @@ describe('useTxSignerState', () => {
 
     it('should return undefined when no activeSigner', () => {
       const mockAppSigners = [mockSignerA, mockSignerB]
-      vi.mocked(mockExtractAppSigners).mockReturnValue(mockAppSigners)
+      mockExtractAppSigners.mockReturnValue(mockAppSigners)
 
       const { result } = renderHook(() => useTxSignerState(createMockExecutionDetails()))
 
@@ -238,7 +237,7 @@ describe('useTxSignerState', () => {
       const mockExecutionDetails = createMockExecutionDetails({
         confirmations: [createMockConfirmation(mockSignerA.value)], // Only A has signed
       })
-      vi.mocked(mockExtractAppSigners).mockReturnValue(mockAppSigners)
+      mockExtractAppSigners.mockReturnValue(mockAppSigners)
 
       const initialStore: Partial<RootState> = {
         activeSigner: { [mockActiveSafe.address]: mockSignerA },
@@ -255,7 +254,7 @@ describe('useTxSignerState', () => {
       const mockExecutionDetails = createMockExecutionDetails({
         confirmations: [],
       })
-      vi.mocked(mockExtractAppSigners).mockReturnValue(mockAppSigners)
+      mockExtractAppSigners.mockReturnValue(mockAppSigners)
 
       const initialStore: Partial<RootState> = {
         activeSigner: { [mockActiveSafe.address]: mockSignerA },
@@ -272,7 +271,7 @@ describe('useTxSignerState', () => {
       const mockExecutionDetails = createMockExecutionDetails({
         confirmations: [createMockConfirmation(mockSignerA.value), createMockConfirmation(mockSignerB.value)],
       })
-      vi.mocked(mockExtractAppSigners).mockReturnValue(mockAppSigners)
+      mockExtractAppSigners.mockReturnValue(mockAppSigners)
 
       const initialStore: Partial<RootState> = {
         activeSigner: { [mockActiveSafe.address]: mockSignerA },
@@ -295,7 +294,7 @@ describe('useTxSignerState', () => {
         ],
         confirmations: [createMockConfirmation(mockSignerA.value)], // A has signed, so available = [B, C]
       })
-      vi.mocked(mockExtractAppSigners).mockReturnValue(mockAppSigners)
+      mockExtractAppSigners.mockReturnValue(mockAppSigners)
 
       const initialStore: Partial<RootState> = {
         activeSigner: { [mockActiveSafe.address]: mockSignerA },
@@ -316,7 +315,7 @@ describe('useTxSignerState', () => {
         ],
         confirmations: [],
       })
-      vi.mocked(mockExtractAppSigners).mockReturnValue(mockAppSigners)
+      mockExtractAppSigners.mockReturnValue(mockAppSigners)
 
       const initialStore: Partial<RootState> = {
         activeSigner: { [mockActiveSafe.address]: mockSignerA },
@@ -337,7 +336,7 @@ describe('useTxSignerState', () => {
         ],
         confirmations: [createMockConfirmation(mockSignerA.value), createMockConfirmation(mockSignerB.value)], // All have signed
       })
-      vi.mocked(mockExtractAppSigners).mockReturnValue(mockAppSigners)
+      mockExtractAppSigners.mockReturnValue(mockAppSigners)
 
       const initialStore: Partial<RootState> = {
         activeSigner: { [mockActiveSafe.address]: mockSignerA },
@@ -360,7 +359,7 @@ describe('useTxSignerState', () => {
         ],
         confirmations: [], // No one has signed yet
       })
-      vi.mocked(mockExtractAppSigners).mockReturnValue(mockAppSigners)
+      mockExtractAppSigners.mockReturnValue(mockAppSigners)
 
       const initialStore: Partial<RootState> = {
         activeSigner: { [mockActiveSafe.address]: mockSignerA },
@@ -383,7 +382,7 @@ describe('useTxSignerState', () => {
         ],
         confirmations: [createMockConfirmation(mockSignerA.value)], // A has signed
       })
-      vi.mocked(mockExtractAppSigners).mockReturnValue(mockAppSigners)
+      mockExtractAppSigners.mockReturnValue(mockAppSigners)
 
       const initialStore: Partial<RootState> = {
         activeSigner: { [mockActiveSafe.address]: mockSignerA },
@@ -404,7 +403,7 @@ describe('useTxSignerState', () => {
         ],
         confirmations: [],
       })
-      vi.mocked(mockExtractAppSigners).mockReturnValue(mockAppSigners)
+      mockExtractAppSigners.mockReturnValue(mockAppSigners)
 
       const initialStore: Partial<RootState> = {
         activeSigner: { [mockActiveSafe.address]: mockSignerA },
@@ -432,7 +431,7 @@ describe('useTxSignerState', () => {
         ],
         confirmationsRequired: 2,
       })
-      vi.mocked(mockExtractAppSigners).mockReturnValue(mockAppSigners)
+      mockExtractAppSigners.mockReturnValue(mockAppSigners)
 
       const initialStore: Partial<RootState> = {
         activeSigner: { [mockActiveSafe.address]: mockSignerA },
@@ -459,7 +458,7 @@ describe('useTxSignerState', () => {
         ], // A is not in execution signers list
         confirmations: [],
       })
-      vi.mocked(mockExtractAppSigners).mockReturnValue(mockAppSigners)
+      mockExtractAppSigners.mockReturnValue(mockAppSigners)
 
       const initialStore: Partial<RootState> = {
         activeSigner: { [mockActiveSafe.address]: mockSignerA },

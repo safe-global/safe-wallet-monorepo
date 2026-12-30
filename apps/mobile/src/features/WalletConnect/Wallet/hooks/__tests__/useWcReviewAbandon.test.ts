@@ -6,26 +6,26 @@ const HASH = '0xabc'
 // Capture usePreventRemove's args so the test can drive the back-out callback.
 let mockPreventArg: boolean | undefined
 let mockPreventCb: ((options: { repeat: () => void }) => void) | undefined
-vi.mock('expo-router/react-navigation', () => ({
+jest.mock('expo-router/react-navigation', () => ({
   usePreventRemove: (prevent: boolean, cb: (options: { repeat: () => void }) => void) => {
     mockPreventArg = prevent
     mockPreventCb = cb
   },
 }))
 
-const mockDispatch = vi.fn()
+const mockDispatch = jest.fn()
 let mockOutstanding: unknown
-vi.mock('@/src/store/hooks', () => ({
+jest.mock('@/src/store/hooks', () => ({
   useAppDispatch: () => mockDispatch,
   useAppSelector: (selector: (state: unknown) => unknown) => selector({}),
 }))
-vi.mock('../../store/walletKitSlice', async () => ({
-  ...(await vi.importActual('../../store/walletKitSlice')),
+jest.mock('../../store/walletKitSlice', () => ({
+  ...jest.requireActual('../../store/walletKitSlice'),
   selectOutstandingRequestByHash: () => mockOutstanding,
 }))
 
 beforeEach(() => {
-  vi.clearAllMocks()
+  jest.clearAllMocks()
   mockPreventArg = undefined
   mockPreventCb = undefined
   mockOutstanding = undefined
@@ -47,7 +47,7 @@ describe('useWcReviewAbandon', () => {
   it('dispatches markReviewAbandoned and repeats the blocked navigation on back-out', () => {
     mockOutstanding = { topic: 't', id: 1 }
     renderHook(() => useWcReviewAbandon(HASH))
-    const repeat = vi.fn()
+    const repeat = jest.fn()
 
     mockPreventCb?.({ repeat })
 

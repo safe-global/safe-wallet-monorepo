@@ -13,8 +13,8 @@ type CapturedQrProps = {
 let qrProps: CapturedQrProps | undefined
 let focusCb: (() => undefined | (() => void)) | null = null
 
-vi.mock('expo-router', async () => {
-  const React = await import('react')
+jest.mock('expo-router', () => {
+  const React = require('react')
   return {
     // Run the focus callback once on mount (so the camera activates) and keep a handle so tests can
     // simulate a blur → refocus.
@@ -25,9 +25,9 @@ vi.mock('expo-router', async () => {
   }
 })
 
-vi.mock('@/src/components/Camera', async () => {
-  const React = await import('react')
-  const { View, Text, Pressable } = await import('react-native')
+jest.mock('@/src/components/Camera', () => {
+  const React = require('react')
+  const { View, Text, Pressable } = require('react-native')
   return {
     QrCamera: (props: CapturedQrProps) => {
       qrProps = props
@@ -56,20 +56,20 @@ vi.mock('@/src/components/Camera', async () => {
     ),
     resolveScannedAddress: (raw: string) => mockResolve(raw),
     INVALID_ADDRESS_MESSAGE: 'Not a valid address',
-    useCameraPermissionFlow: () => ({ permission: 'granted', requestPermission: vi.fn(), openSettings: vi.fn() }),
+    useCameraPermissionFlow: () => ({ permission: 'granted', requestPermission: jest.fn(), openSettings: jest.fn() }),
   }
 })
 
-const mockResolve = vi.fn()
-const mockWarn = vi.fn()
-const mockNavigate = vi.fn()
-vi.mock('./hooks/useScannedAddressToSend', () => ({
+const mockResolve = jest.fn()
+const mockWarn = jest.fn()
+const mockNavigate = jest.fn()
+jest.mock('./hooks/useScannedAddressToSend', () => ({
   useScannedAddressToSend: () => ({ warnChainMismatch: mockWarn, navigateToRecipient: mockNavigate }),
 }))
 
 describe('ScanQrSendContainer', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     qrProps = undefined
     focusCb = null
   })

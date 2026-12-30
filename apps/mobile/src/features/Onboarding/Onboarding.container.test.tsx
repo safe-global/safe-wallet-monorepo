@@ -1,9 +1,9 @@
 import { fireEvent, render } from '@/src/tests/test-utils'
 import { Onboarding } from './Onboarding.container'
 
-const mockNavigate = vi.fn()
+const mockNavigate = jest.fn()
 
-vi.mock('expo-router', () => ({
+jest.mock('expo-router', () => ({
   useRouter: () => ({
     navigate: mockNavigate,
   }),

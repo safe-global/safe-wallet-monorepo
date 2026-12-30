@@ -1,4 +1,3 @@
-import type { Mock, MockedFunction } from 'vitest'
 import { renderHook } from '@/src/tests/test-utils'
 import useGasFee from './useGasFee'
 import { useFeeParams } from '@/src/hooks/useFeeParams/useFeeParams'
@@ -7,17 +6,17 @@ import { faker } from '@faker-js/faker'
 import * as chainsSelectors from '@/src/store/chains'
 import { generateChecksummedAddress, createMockChain } from '@safe-global/test'
 
-vi.mock('@/src/hooks/useFeeParams/useFeeParams', () => ({
-  useFeeParams: vi.fn(),
+jest.mock('@/src/hooks/useFeeParams/useFeeParams', () => ({
+  useFeeParams: jest.fn(),
 }))
 
-vi.mock('@/src/store/chains', async () => ({
-  ...(await vi.importActual('@/src/store/chains')),
-  selectActiveChain: vi.fn(),
+jest.mock('@/src/store/chains', () => ({
+  ...jest.requireActual('@/src/store/chains'),
+  selectActiveChain: jest.fn(),
 }))
 
-const mockUseFeeParams = useFeeParams as MockedFunction<typeof useFeeParams>
-const mockSelectActiveChain = chainsSelectors.selectActiveChain as unknown as Mock
+const mockUseFeeParams = useFeeParams as jest.MockedFunction<typeof useFeeParams>
+const mockSelectActiveChain = chainsSelectors.selectActiveChain as unknown as jest.Mock
 
 const createMockTxDetails = (): TransactionDetails =>
   ({
@@ -37,7 +36,7 @@ const createMockTxDetails = (): TransactionDetails =>
 
 describe('useGasFee', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     mockSelectActiveChain.mockReturnValue(createMockChain())
   })
 
@@ -263,7 +262,7 @@ describe('useGasFee', () => {
       })
 
       const txDetails = createMockTxDetails()
-      const settings = { pooling: false, logError: vi.fn() }
+      const settings = { pooling: false, logError: jest.fn() }
 
       renderHook(() => useGasFee(txDetails, null, settings), {
         activeSafe: { chainId: '1', address: generateChecksummedAddress() },

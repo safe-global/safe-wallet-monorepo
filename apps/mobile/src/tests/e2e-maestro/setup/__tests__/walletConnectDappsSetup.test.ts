@@ -1,4 +1,3 @@
-import type { MockInstance } from 'vitest'
 import type { SessionTypes } from '@walletconnect/types'
 import type { ImperativeRouter } from 'expo-router'
 import type { WalletKitTypes } from '@reown/walletkit'
@@ -34,20 +33,20 @@ import {
 } from '../walletConnectDappsSetup'
 
 // Stub the network (chains re-fetch) and navigation pieces of the base setup.
-vi.mock('../setupHelpers', async () => ({
-  ...(await vi.importActual('../setupHelpers')),
-  resetReduxForE2E: vi.fn(),
-  onboardAndNavigate: vi.fn(),
+jest.mock('../setupHelpers', () => ({
+  ...jest.requireActual('../setupHelpers'),
+  resetReduxForE2E: jest.fn(),
+  onboardAndNavigate: jest.fn(),
 }))
 
 // useSign.ts binds keyStorageService methods at module load — the mock must provide them all.
-vi.mock('@/src/services/key-storage', () => ({
+jest.mock('@/src/services/key-storage', () => ({
   keyStorageService: {
-    storePrivateKey: vi.fn().mockResolvedValue(undefined),
-    getPrivateKey: vi.fn(),
-    removePrivateKey: vi.fn(),
+    storePrivateKey: jest.fn().mockResolvedValue(undefined),
+    getPrivateKey: jest.fn(),
+    removePrivateKey: jest.fn(),
   },
-  walletService: { createMnemonicAccount: vi.fn(), createWallet: vi.fn() },
+  walletService: { createMnemonicAccount: jest.fn(), createWallet: jest.fn() },
 }))
 
 const getProposals = () =>
@@ -115,7 +114,7 @@ describe('walletConnectDappsSetup synthesis', () => {
 })
 
 describe('walletConnectDappsSetup tx requests', () => {
-  const findSessionRequest = (dispatchSpy: MockInstance): WalletKitTypes.SessionRequest => {
+  const findSessionRequest = (dispatchSpy: jest.SpyInstance): WalletKitTypes.SessionRequest => {
     const action = dispatchSpy.mock.calls.map(([a]) => a).find((a) => sessionRequestReceived.match(a))
     if (!action) {
       throw new Error('sessionRequestReceived was not dispatched')
@@ -123,12 +122,12 @@ describe('walletConnectDappsSetup tx requests', () => {
     return action.payload
   }
 
-  let dispatchSpy: MockInstance
+  let dispatchSpy: jest.SpyInstance
 
   beforeEach(() => {
     store.dispatch(clearWalletKitState())
     walletKitE2eState.reset()
-    dispatchSpy = vi.spyOn(store, 'dispatch')
+    dispatchSpy = jest.spyOn(store, 'dispatch')
   })
 
   afterEach(() => {
@@ -176,15 +175,15 @@ describe('walletConnectDappsSetup tx requests', () => {
   })
 
   it('setupWcDappsTx reports failed setup when the keychain write rejects', async () => {
-    const router = { replace: vi.fn() } as unknown as ImperativeRouter
-    vi.mocked(keyStorageService.storePrivateKey).mockRejectedValueOnce(new Error('keychain unavailable'))
+    const router = { replace: jest.fn() } as unknown as ImperativeRouter
+    jest.mocked(keyStorageService.storePrivateKey).mockRejectedValueOnce(new Error('keychain unavailable'))
 
     await expect(setupWcDappsTx(store.dispatch, router)).rejects.toThrow('keychain unavailable')
     expect(walletKitE2eState.get().txSetupStatus).toBe('failed')
   })
 
   it('setupWcDappsTx seeds an owner signer with a keychain key and enables biometrics', async () => {
-    const router = { replace: vi.fn() } as unknown as ImperativeRouter
+    const router = { replace: jest.fn() } as unknown as ImperativeRouter
     await setupWcDappsTx(store.dispatch, router)
 
     const state = store.getState()

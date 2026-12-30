@@ -1,18 +1,16 @@
-import type * as BloModule from 'blo'
-import type { MockedFunction } from 'vitest'
 import { render } from '@/src/tests/test-utils'
 import { Identicon } from './index'
 import { bloSvg } from 'blo'
 
-vi.mock('blo', async () => {
-  const actual = await vi.importActual<typeof BloModule>('blo')
+jest.mock('blo', () => {
+  const actual = jest.requireActual('blo')
   return {
     ...actual,
-    bloSvg: vi.fn(actual.bloSvg),
+    bloSvg: jest.fn(actual.bloSvg),
   }
 })
 
-const mockedBloSvg = bloSvg as MockedFunction<typeof bloSvg>
+const mockedBloSvg = bloSvg as jest.MockedFunction<typeof bloSvg>
 
 const ADDR_A = '0xA77DE01e157f9f57C7c4A326eeE9C4874D0598b6'
 const ADDR_A_LOWER = '0xa77de01e157f9f57c7c4a326eee9c4874d0598b6'

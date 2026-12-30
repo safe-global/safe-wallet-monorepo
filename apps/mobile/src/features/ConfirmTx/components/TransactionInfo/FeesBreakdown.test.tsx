@@ -4,39 +4,39 @@ import config from '@/src/theme/tamagui.config'
 import { FeesBreakdown } from './FeesBreakdown'
 import type { MultisigExecutionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
-const mockHasFeature = vi.fn()
+const mockHasFeature = jest.fn()
 
-vi.mock('@/src/store/hooks/activeSafe', () => ({
+jest.mock('@/src/store/hooks/activeSafe', () => ({
   useDefinedActiveSafe: () => ({ address: '0xSafe', chainId: '137' }),
 }))
 
-vi.mock('@/src/store/hooks', () => ({
+jest.mock('@/src/store/hooks', () => ({
   useAppSelector: (selector: unknown) => (typeof selector === 'function' ? selector() : selector),
 }))
 
-vi.mock('@/src/store/chains', () => ({
+jest.mock('@/src/store/chains', () => ({
   selectChainById: () => ({ chainId: '137', features: [] }),
   selectActiveChainCurrency: () => ({ symbol: 'MATIC', decimals: 18 }),
 }))
 
-vi.mock('@/src/store/settingsSlice', () => ({
+jest.mock('@/src/store/settingsSlice', () => ({
   selectCurrency: () => 'usd',
 }))
 
-vi.mock('@safe-global/utils/utils/chains', async () => ({
-  ...(await vi.importActual('@safe-global/utils/utils/chains')),
+jest.mock('@safe-global/utils/utils/chains', () => ({
+  ...jest.requireActual('@safe-global/utils/utils/chains'),
   hasFeature: (...args: unknown[]) => mockHasFeature(...args),
 }))
 
-vi.mock('@/src/hooks/useBalances', () => ({
+jest.mock('@/src/hooks/useBalances', () => ({
   useBalances: () => ({ balances: undefined }),
 }))
 
-vi.mock('@/src/hooks/useTokenDetails/useTokenDetails', () => ({
+jest.mock('@/src/hooks/useTokenDetails/useTokenDetails', () => ({
   useTokenDetails: () => ({ value: '0', decimals: undefined }),
 }))
 
-vi.mock('./useFeesBreakdown', () => ({
+jest.mock('./useFeesBreakdown', () => ({
   useFeesBreakdown: () => ({
     paidFromSafe: true,
     gasNotYetKnown: false,
@@ -57,7 +57,7 @@ const renderWithTheme = () =>
   )
 
 describe('FeesBreakdown — GTF gating', () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => jest.clearAllMocks())
 
   it('renders nothing when the Pay from Safe feature is disabled', () => {
     mockHasFeature.mockReturnValue(false)

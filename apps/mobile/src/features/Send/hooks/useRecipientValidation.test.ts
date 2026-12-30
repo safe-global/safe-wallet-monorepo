@@ -1,13 +1,12 @@
-import type { Mock } from 'vitest'
 import { renderHook } from '@testing-library/react-native'
 import { useRecipientValidation } from './useRecipientValidation'
 import { useAppSelector } from '@/src/store/hooks'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
 import { generateChecksummedAddress, createMockSafeInfo } from '@safe-global/test'
 
-vi.mock('@/src/store/hooks')
-vi.mock('@/src/store/hooks/activeSafe')
-vi.mock('./useSuspiciousAddressDetection', () => ({
+jest.mock('@/src/store/hooks')
+jest.mock('@/src/store/hooks/activeSafe')
+jest.mock('./useSuspiciousAddressDetection', () => ({
   useSuspiciousAddressDetection: () => ({
     isSuspicious: false,
     match: undefined,
@@ -18,9 +17,9 @@ const mockActiveSafe = createMockSafeInfo()
 
 describe('useRecipientValidation', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
-    ;(useDefinedActiveSafe as Mock).mockReturnValue(mockActiveSafe)
-    ;(useAppSelector as unknown as Mock).mockImplementation((selector) => {
+    jest.clearAllMocks()
+    ;(useDefinedActiveSafe as jest.Mock).mockReturnValue(mockActiveSafe)
+    ;(useAppSelector as unknown as jest.Mock).mockImplementation((selector) => {
       if (selector.name?.includes('AddressBook') || selector.toString().includes('addressBook')) {
         return { contacts: {} }
       }
@@ -67,7 +66,7 @@ describe('useRecipientValidation', () => {
 
   it('returns known state for address in address book', () => {
     const knownAddress = generateChecksummedAddress()
-    ;(useAppSelector as unknown as Mock).mockImplementation((selector) => {
+    ;(useAppSelector as unknown as jest.Mock).mockImplementation((selector) => {
       if (selector.name?.includes('AddressBook') || selector.toString().includes('addressBook')) {
         return {
           contacts: {
@@ -90,7 +89,7 @@ describe('useRecipientValidation', () => {
 
   it('returns known state for signer address', () => {
     const signerAddress = generateChecksummedAddress()
-    ;(useAppSelector as unknown as Mock).mockImplementation((selector) => {
+    ;(useAppSelector as unknown as jest.Mock).mockImplementation((selector) => {
       if (selector.name?.includes('AddressBook') || selector.toString().includes('addressBook')) {
         return { contacts: {} }
       }

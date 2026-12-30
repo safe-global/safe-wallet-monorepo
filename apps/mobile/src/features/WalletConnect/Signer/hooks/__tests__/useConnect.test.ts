@@ -3,16 +3,17 @@ import { renderHook, act } from '@/src/tests/test-utils'
 import { useConnect, ConnectError, isProposalExpiredMessage } from '../useConnect'
 import Logger from '@/src/utils/logger'
 
-vi.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
 
-vi.mock('@/src/utils/logger', () => ({
-  default: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
+jest.mock('@/src/utils/logger', () => ({
+  __esModule: true,
+  default: { error: jest.fn(), warn: jest.fn(), info: jest.fn() },
 }))
 
-const mockOpen = vi.fn()
-const mockClose = vi.fn()
-const mockDisconnect = vi.fn().mockResolvedValue(undefined)
-const mockSwitchNetwork = vi.fn().mockResolvedValue(undefined)
+const mockOpen = jest.fn()
+const mockClose = jest.fn()
+const mockDisconnect = jest.fn().mockResolvedValue(undefined)
+const mockSwitchNetwork = jest.fn().mockResolvedValue(undefined)
 
 const mockWalletState = {
   address: undefined as string | undefined,
@@ -21,7 +22,7 @@ const mockWalletState = {
   chain: undefined as { caipNetworkId: string } | undefined,
 }
 
-vi.mock('@reown/appkit-react-native', () => ({
+jest.mock('@reown/appkit-react-native', () => ({
   useAppKit: () => ({
     open: mockOpen,
     close: mockClose,
@@ -41,7 +42,7 @@ type EventCallback = (state?: {
 }) => void
 const eventCallbacks: Record<string, EventCallback | undefined> = {}
 
-vi.mock('../useStableAppKitEvent', () => ({
+jest.mock('../useStableAppKitEvent', () => ({
   useStableAppKitEvent: (event: string, callback: EventCallback) => {
     eventCallbacks[event] = callback
   },
@@ -71,7 +72,7 @@ const setDisconnected = () => {
 
 describe('useConnect', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     setDisconnected()
 
     Object.keys(eventCallbacks).forEach((key) => {
@@ -483,7 +484,7 @@ describe('useConnect', () => {
     })
 
     it('resolves null and alerts via timeout when switchNetwork resolves but chain never settles', async () => {
-      vi.useFakeTimers()
+      jest.useFakeTimers()
 
       const { result } = renderUseConnect(activeSafeStore)
 
@@ -510,7 +511,7 @@ describe('useConnect', () => {
       expect(resolved).toBe('unset')
 
       await act(async () => {
-        vi.advanceTimersByTime(8000)
+        jest.advanceTimersByTime(8000)
       })
 
       // Allow the IIFE disconnect to settle.
@@ -524,7 +525,7 @@ describe('useConnect', () => {
       expect(mockDisconnect).toHaveBeenCalled()
       expect(Alert.alert).toHaveBeenCalledWith('Unsupported network', expect.any(String), expect.any(Array))
 
-      vi.useRealTimers()
+      jest.useRealTimers()
     })
 
     it('resolves after switchNetwork succeeds and state settles on the correct chain', async () => {

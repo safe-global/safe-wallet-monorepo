@@ -1,18 +1,17 @@
-import type { Mock } from 'vitest'
 import { renderHook } from '@testing-library/react-native'
 import { useDisplayName } from '../useDisplayName'
 import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
-vi.mock('@/src/store/hooks', () => ({
-  useAppSelector: vi.fn(),
+jest.mock('@/src/store/hooks', () => ({
+  useAppSelector: jest.fn(),
 }))
 
-vi.mock('@/src/store/addressBookSlice', () => ({
-  selectContactByAddress: vi.fn(),
+jest.mock('@/src/store/addressBookSlice', () => ({
+  selectContactByAddress: jest.fn(),
 }))
 
-const { useAppSelector } = await import('@/src/store/hooks')
-const { selectContactByAddress } = await import('@/src/store/addressBookSlice')
+const { useAppSelector } = require('@/src/store/hooks')
+const { selectContactByAddress } = require('@/src/store/addressBookSlice')
 
 const mockContact = { name: 'Alice Wallet', value: '0x123', chainIds: ['1'] }
 
@@ -21,12 +20,12 @@ describe('useDisplayName', () => {
   const addressBookAddress = '0x123'
 
   beforeEach(() => {
-    vi.clearAllMocks()
-    ;(selectContactByAddress as Mock).mockReturnValue(() => null)
+    jest.clearAllMocks()
+    selectContactByAddress.mockReturnValue(() => null)
   })
 
   it('should return address when value is a string', () => {
-    vi.mocked(useAppSelector).mockReturnValue(null)
+    useAppSelector.mockReturnValue(null)
     const { result } = renderHook(() => useDisplayName({ value: testAddress }))
 
     expect(result.current.address).toBe(testAddress)
@@ -36,7 +35,7 @@ describe('useDisplayName', () => {
   })
 
   it('should prioritize address book name over CGW name', () => {
-    vi.mocked(useAppSelector).mockReturnValue(mockContact)
+    useAppSelector.mockReturnValue(mockContact)
 
     const addressInfo: AddressInfo = {
       value: addressBookAddress,
@@ -53,7 +52,7 @@ describe('useDisplayName', () => {
   })
 
   it('should use CGW name when no address book entry exists', () => {
-    vi.mocked(useAppSelector).mockReturnValue(null)
+    useAppSelector.mockReturnValue(null)
 
     const addressInfo: AddressInfo = {
       value: testAddress,
@@ -70,7 +69,7 @@ describe('useDisplayName', () => {
   })
 
   it('should return null when no name is available', () => {
-    vi.mocked(useAppSelector).mockReturnValue(null)
+    useAppSelector.mockReturnValue(null)
 
     const { result } = renderHook(() =>
       useDisplayName({
@@ -85,7 +84,7 @@ describe('useDisplayName', () => {
   })
 
   it('should handle AddressInfo without name', () => {
-    vi.mocked(useAppSelector).mockReturnValue(null)
+    useAppSelector.mockReturnValue(null)
 
     const addressInfo: AddressInfo = {
       value: testAddress,

@@ -1,4 +1,3 @@
-import type { Mock } from 'vitest'
 import { router } from 'expo-router'
 import { render, screen, fireEvent } from '@/src/tests/test-utils'
 import { TxActionsList } from './TxActionsList'
@@ -8,18 +7,18 @@ import { faker } from '@faker-js/faker'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { multiSendDefaultsToSelf } from '@safe-global/utils/utils/multiSend'
 
-vi.mock('expo-router', () => ({
+jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ txId: 'multisig_0x_0x' }),
-  router: { push: vi.fn() },
+  router: { push: jest.fn() },
 }))
 
-vi.mock('@/src/store/hooks/activeSafe', () => ({
+jest.mock('@/src/store/hooks/activeSafe', () => ({
   useDefinedActiveSafe: () => ({ address: '0x0000000000000000000000000000000000000001', chainId: '1' }),
 }))
 
-vi.mock('@safe-global/utils/utils/multiSend', async () => ({
-  ...(await vi.importActual('@safe-global/utils/utils/multiSend')),
-  multiSendDefaultsToSelf: vi.fn(),
+jest.mock('@safe-global/utils/utils/multiSend', () => ({
+  ...jest.requireActual('@safe-global/utils/utils/multiSend'),
+  multiSendDefaultsToSelf: jest.fn(),
 }))
 
 const buildTxDetails = (safeAddress: string, to: string): TransactionDetails =>
@@ -54,11 +53,11 @@ const buildTxDetails = (safeAddress: string, to: string): TransactionDetails =>
 describe('TxActionsList', () => {
   beforeEach(() => {
     // Default: the batch's MultiSend version defaults a zero `to` to the Safe (v1.5.0+)
-    ;(multiSendDefaultsToSelf as Mock).mockReturnValue(true)
+    ;(multiSendDefaultsToSelf as jest.Mock).mockReturnValue(true)
   })
 
   afterEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   it('resolves a zero-address sub-transaction to the executing Safe', () => {
@@ -68,7 +67,7 @@ describe('TxActionsList', () => {
     fireEvent.press(screen.getByTestId('tx-action-item-0'))
 
     // The action handed to the details screen targets the Safe, not the zero address
-    const pushArg = (router.push as Mock).mock.calls[0][0]
+    const pushArg = (router.push as jest.Mock).mock.calls[0][0]
     expect(pushArg.params.action).toContain(safeAddress)
     expect(pushArg.params.action).not.toContain(ZERO_ADDRESS)
   })
@@ -81,20 +80,20 @@ describe('TxActionsList', () => {
     fireEvent.press(screen.getByTestId('tx-action-item-0'))
 
     // A real target is passed through verbatim, not rewritten to the Safe
-    const pushArg = (router.push as Mock).mock.calls[0][0]
+    const pushArg = (router.push as jest.Mock).mock.calls[0][0]
     expect(pushArg.params.action).toContain(contract)
     expect(pushArg.params.action).not.toContain(safeAddress)
   })
 
   it('does NOT resolve the zero address for a pre-1.5.0 MultiSend', () => {
-    ;(multiSendDefaultsToSelf as Mock).mockReturnValue(false)
+    ;(multiSendDefaultsToSelf as jest.Mock).mockReturnValue(false)
     const safeAddress = faker.finance.ethereumAddress()
     render(<TxActionsList txDetails={buildTxDetails(safeAddress, ZERO_ADDRESS)} />)
 
     fireEvent.press(screen.getByTestId('tx-action-item-0'))
 
     // The raw zero address is preserved (older MultiSend does not default it to the Safe)
-    const pushArg = (router.push as Mock).mock.calls[0][0]
+    const pushArg = (router.push as jest.Mock).mock.calls[0][0]
     expect(pushArg.params.action).toContain(ZERO_ADDRESS)
     expect(pushArg.params.action).not.toContain(safeAddress)
   })

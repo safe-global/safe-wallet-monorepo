@@ -4,40 +4,40 @@ import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERAT
 import { Operation } from '@safe-global/store/gateway/types'
 
 // Mock dependencies
-vi.mock('@safe-global/utils/utils/formatters', () => ({
-  shortenText: vi.fn((text: string, limit: number) => text.slice(0, limit) + '...'),
+jest.mock('@safe-global/utils/utils/formatters', () => ({
+  shortenText: jest.fn((text: string, limit: number) => text.slice(0, limit) + '...'),
 }))
 
-vi.mock('@/src/utils/transaction-guards', () => ({
-  isMultisigDetailedExecutionInfo: vi.fn(),
+jest.mock('@/src/utils/transaction-guards', () => ({
+  isMultisigDetailedExecutionInfo: jest.fn(),
 }))
 
 // Mock all UI components to return simple objects
-vi.mock('../components/Receiver', () => ({
+jest.mock('../components/Receiver', () => ({
   Receiver: () => 'MockReceiver',
 }))
 
-vi.mock('@/src/components/Badge', () => ({
+jest.mock('@/src/components/Badge', () => ({
   Badge: () => 'MockBadge',
 }))
 
-vi.mock('@/src/components/CopyButton', () => ({
+jest.mock('@/src/components/CopyButton', () => ({
   CopyButton: () => 'MockCopyButton',
 }))
 
-vi.mock('@/src/components/EthAddress', () => ({
+jest.mock('@/src/components/EthAddress', () => ({
   EthAddress: () => 'MockEthAddress',
 }))
 
-vi.mock('@/src/components/Identicon', () => ({
+jest.mock('@/src/components/Identicon', () => ({
   Identicon: () => 'MockIdenticon',
 }))
 
-vi.mock('@/src/components/SafeFontIcon', () => ({
+jest.mock('@/src/components/SafeFontIcon', () => ({
   SafeFontIcon: () => 'MockSafeFontIcon',
 }))
 
-const { isMultisigDetailedExecutionInfo } = await import('@/src/utils/transaction-guards')
+const { isMultisigDetailedExecutionInfo } = require('@/src/utils/transaction-guards')
 
 // Helper to create minimal transaction details
 const createMockTxDetails = (overrides: Partial<TransactionDetails> = {}): TransactionDetails => {
@@ -62,10 +62,10 @@ const createMockTxDetails = (overrides: Partial<TransactionDetails> = {}): Trans
 
 describe('formatTxDetails', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
-  const viewOnExplorer = vi.fn()
+  const viewOnExplorer = jest.fn()
 
   it('should return empty array when txDetails is undefined', () => {
     const result = formatTxDetails({ txDetails: undefined, viewOnExplorer })
@@ -179,7 +179,7 @@ describe('formatTxDetails', () => {
       detailedExecutionInfo: mockExecutionInfo as unknown as TransactionDetails['detailedExecutionInfo'],
     })
 
-    vi.mocked(isMultisigDetailedExecutionInfo).mockReturnValue(true)
+    isMultisigDetailedExecutionInfo.mockReturnValue(true)
 
     const result = formatTxDetails({ txDetails, viewOnExplorer })
 
@@ -200,7 +200,7 @@ describe('formatTxDetails', () => {
     })
 
     // Ensure multisig check returns false for this test
-    vi.mocked(isMultisigDetailedExecutionInfo).mockReturnValue(false)
+    isMultisigDetailedExecutionInfo.mockReturnValue(false)
 
     const result = formatTxDetails({ txDetails, viewOnExplorer })
 
@@ -219,7 +219,7 @@ describe('formatTxDetails', () => {
       },
     } as unknown as TransactionDetails)
 
-    vi.mocked(isMultisigDetailedExecutionInfo).mockReturnValue(false)
+    isMultisigDetailedExecutionInfo.mockReturnValue(false)
 
     const result = formatTxDetails({ txDetails, viewOnExplorer })
 
@@ -253,7 +253,7 @@ describe('formatTxDetails', () => {
       detailedExecutionInfo: mockExecutionInfo as unknown as TransactionDetails['detailedExecutionInfo'],
     })
 
-    vi.mocked(isMultisigDetailedExecutionInfo).mockReturnValue(true)
+    isMultisigDetailedExecutionInfo.mockReturnValue(true)
 
     const result = formatTxDetails({ txDetails, viewOnExplorer })
 
@@ -291,7 +291,7 @@ describe('formatTxDetails', () => {
       txHash: faker.string.hexadecimal({ length: 64 }),
     })
 
-    vi.mocked(isMultisigDetailedExecutionInfo).mockReturnValue(true)
+    isMultisigDetailedExecutionInfo.mockReturnValue(true)
 
     const result = formatTxDetails({ txDetails, viewOnExplorer })
 

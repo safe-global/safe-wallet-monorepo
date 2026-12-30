@@ -1,6 +1,6 @@
-// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`PositionsError > renders correctly 1`] = `
+exports[`PositionsError renders correctly 1`] = `
 <View>
   <View
     style={
@@ -21,7 +21,6 @@ exports[`PositionsError > renders correctly 1`] = `
       testID="positions-error"
     >
       <Text
-        accessible={true}
         role="heading"
         style={
           {
@@ -34,22 +33,21 @@ exports[`PositionsError > renders correctly 1`] = `
             "marginLeft": 0,
             "marginRight": 0,
             "marginTop": 0,
-            "overflow": "hidden",
           }
         }
+        suppressHighlighting={true}
       >
         Couldn't load positions
       </Text>
       <Text
-        accessible={true}
         style={
           {
             "color": "#A1A3A7",
-            "overflow": "hidden",
             "textAlign": "center",
             "width": "80%",
           }
         }
+        suppressHighlighting={true}
       >
         Something went wrong. Please try to load the page again.
       </Text>
@@ -61,7 +59,15 @@ exports[`PositionsError > renders correctly 1`] = `
             "outlineWidth": 2,
           }
         }
-        focusable={true}
+        onBlur={[Function]}
+        onClick={[Function]}
+        onFocus={[Function]}
+        onResponderGrant={[Function]}
+        onResponderMove={[Function]}
+        onResponderRelease={[Function]}
+        onResponderTerminate={[Function]}
+        onResponderTerminationRequest={[Function]}
+        onStartShouldSetResponder={[Function]}
         role="button"
         style={
           {
@@ -96,26 +102,30 @@ exports[`PositionsError > renders correctly 1`] = `
             "paddingTop": 14,
           }
         }
+        tabIndex={0}
       >
         <Text
-          accessible={true}
           allowFontScaling={false}
           selectable={false}
           style={
-            {
-              "color": "$colorPrimary",
-              "fontFamily": "SafeIcons",
-              "fontSize": 16,
-              "fontStyle": "normal",
-              "fontWeight": "normal",
-              "overflow": "hidden",
-            }
+            [
+              {
+                "color": "$colorPrimary",
+                "fontSize": 16,
+              },
+              undefined,
+              {
+                "fontFamily": "SafeIcons",
+                "fontStyle": "normal",
+                "fontWeight": "normal",
+              },
+              {},
+            ]
           }
         >
           
         </Text>
         <Text
-          accessible={true}
           lineBreakMode="clip"
           numberOfLines={1}
           style={
@@ -128,9 +138,9 @@ exports[`PositionsError > renders correctly 1`] = `
               "fontSize": 14,
               "letterSpacing": 0,
               "lineHeight": 15.400000000000002,
-              "overflow": "hidden",
             }
           }
+          suppressHighlighting={true}
         >
           Retry
         </Text>

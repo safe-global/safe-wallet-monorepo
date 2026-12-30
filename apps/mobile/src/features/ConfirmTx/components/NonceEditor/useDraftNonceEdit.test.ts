@@ -1,4 +1,3 @@
-import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import type { BottomSheetModal } from '@gorhom/bottom-sheet'
 import type {
@@ -11,23 +10,23 @@ import { selectToastQueue } from '@/src/store/toastSlice'
 import { rebuildDraftWithNonce } from '@/src/services/tx/rebuildDraftWithNonce'
 import { useDraftNonceEdit } from './useDraftNonceEdit'
 
-vi.mock('@/src/services/tx/rebuildDraftWithNonce', () => ({
-  rebuildDraftWithNonce: vi.fn(),
+jest.mock('@/src/services/tx/rebuildDraftWithNonce', () => ({
+  rebuildDraftWithNonce: jest.fn(),
 }))
 
-vi.mock('@/src/features/Send/hooks/useNonce', () => ({
-  useNonce: vi.fn(() => ({
+jest.mock('@/src/features/Send/hooks/useNonce', () => ({
+  useNonce: jest.fn(() => ({
     recommendedNonce: 10,
     currentNonce: 5,
     queuedNonces: [],
-    fetchMore: vi.fn(),
+    fetchMore: jest.fn(),
     isFetchingMore: false,
     isLoading: false,
     hasMore: false,
   })),
 }))
 
-const mockRebuildDraftWithNonce = rebuildDraftWithNonce as MockedFunction<typeof rebuildDraftWithNonce>
+const mockRebuildDraftWithNonce = rebuildDraftWithNonce as jest.MockedFunction<typeof rebuildDraftWithNonce>
 
 const DRAFT_HASH = '0xdrafthash'
 const owners = [{ value: faker.finance.ethereumAddress(), name: null, logoUri: null }]
@@ -56,7 +55,7 @@ const renderDraftNonceEdit = () => {
 
 describe('useDraftNonceEdit', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     mockRebuildDraftWithNonce.mockResolvedValue('0xnewhash')
   })
 
@@ -76,10 +75,10 @@ describe('useDraftNonceEdit', () => {
   })
 
   it('dismisses the sheet before opening the custom nonce modal, collapsing rapid taps', () => {
-    vi.useFakeTimers()
+    jest.useFakeTimers()
     try {
       const { result } = renderDraftNonceEdit()
-      const dismiss = vi.fn()
+      const dismiss = jest.fn()
       result.current.nonceSheetRef.current = { dismiss } as unknown as BottomSheetModal
 
       act(() => result.current.handleAddCustomNonce())
@@ -87,10 +86,10 @@ describe('useDraftNonceEdit', () => {
       expect(dismiss).toHaveBeenCalledTimes(2)
       expect(result.current.showCustomNonceModal).toBe(false)
 
-      act(() => vi.advanceTimersByTime(300))
+      act(() => jest.advanceTimersByTime(300))
       expect(result.current.showCustomNonceModal).toBe(true)
     } finally {
-      vi.useRealTimers()
+      jest.useRealTimers()
     }
   })
 

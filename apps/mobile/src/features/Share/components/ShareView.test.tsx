@@ -1,4 +1,3 @@
-import type { Mock } from 'vitest'
 import { render, fireEvent, waitFor } from '@/src/tests/test-utils'
 import { ShareView } from './ShareView'
 import Share from 'react-native-share'
@@ -7,34 +6,32 @@ import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import type { SafeInfo } from '@/src/types/address'
 
 // Mock react-native-share
-vi.mock('react-native-share', () => ({
-  default: {
-    open: vi.fn().mockResolvedValue({}),
-  },
+jest.mock('react-native-share', () => ({
+  open: jest.fn().mockResolvedValue({}),
 }))
 
 // Mock the copy hook
-vi.mock('@/src/hooks/useCopyAndDispatchToast', () => ({
-  useCopyAndDispatchToast: vi.fn(),
+jest.mock('@/src/hooks/useCopyAndDispatchToast', () => ({
+  useCopyAndDispatchToast: jest.fn(),
 }))
 
-vi.mock('@tamagui/toast', () => ({
+jest.mock('@tamagui/toast', () => ({
   ToastViewport: () => null,
 }))
 
-const mockPush = vi.fn()
-const mockBack = vi.fn()
-vi.mock('expo-router', () => ({ router: { push: (path: string) => mockPush(path), back: () => mockBack() } }))
+const mockPush = jest.fn()
+const mockBack = jest.fn()
+jest.mock('expo-router', () => ({ router: { push: (path: string) => mockPush(path), back: () => mockBack() } }))
 
-const mockCopyAndDispatchToast = vi.fn()
+const mockCopyAndDispatchToast = jest.fn()
 
 describe('ShareView', () => {
   beforeEach(() => {
-    ;(useCopyAndDispatchToast as Mock).mockReturnValue(mockCopyAndDispatchToast)
+    ;(useCopyAndDispatchToast as jest.Mock).mockReturnValue(mockCopyAndDispatchToast)
   })
 
   afterEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   it('renders the safe address and contact name when activeSafe is provided', () => {

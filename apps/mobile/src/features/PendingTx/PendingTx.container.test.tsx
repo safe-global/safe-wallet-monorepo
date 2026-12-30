@@ -15,7 +15,7 @@ const mockSafeState = {
 }
 
 // Mock active safe selector to use the mutable state
-vi.mock('@/src/store/hooks/activeSafe', () => ({
+jest.mock('@/src/store/hooks/activeSafe', () => ({
   useDefinedActiveSafe: () => mockSafeState.safe,
 }))
 

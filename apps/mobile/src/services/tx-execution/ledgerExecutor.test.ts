@@ -6,33 +6,33 @@ import type { SafeInfo } from '@/src/types/address'
 import { executeLedgerTx } from './ledgerExecutor'
 
 // Mock dependencies
-const mockGetState = vi.fn(() => ({}))
-const mockSelectSignerByAddress = vi.fn()
-const mockExecuteTransaction = vi.fn()
-const mockGetUserNonce = vi.fn()
-const mockDisconnect = vi.fn()
+const mockGetState = jest.fn(() => ({}))
+const mockSelectSignerByAddress = jest.fn()
+const mockExecuteTransaction = jest.fn()
+const mockGetUserNonce = jest.fn()
+const mockDisconnect = jest.fn()
 
-vi.mock('@/src/store', () => ({
+jest.mock('@/src/store', () => ({
   store: {
     getState: () => mockGetState(),
   },
 }))
 
-vi.mock('@/src/store/signersSlice', () => ({
+jest.mock('@/src/store/signersSlice', () => ({
   selectSignerByAddress: (...args: unknown[]) => mockSelectSignerByAddress(...args),
 }))
 
-vi.mock('@/src/services/ledger/ledger-execution.service', () => ({
+jest.mock('@/src/services/ledger/ledger-execution.service', () => ({
   ledgerExecutionService: {
     executeTransaction: (...args: unknown[]) => mockExecuteTransaction(...args),
   },
 }))
 
-vi.mock('@/src/services/web3', () => ({
+jest.mock('@/src/services/web3', () => ({
   getUserNonce: (...args: unknown[]) => mockGetUserNonce(...args),
 }))
 
-vi.mock('@/src/services/ledger/ledger-dmk.service', () => ({
+jest.mock('@/src/services/ledger/ledger-dmk.service', () => ({
   ledgerDMKService: {
     disconnect: (...args: unknown[]) => mockDisconnect(...args),
   },
@@ -81,7 +81,7 @@ describe('executeLedgerTx', () => {
   }
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     mockGetUserNonce.mockResolvedValue(10)
     mockExecuteTransaction.mockResolvedValue({ hash: '0xTransactionHash' })
     mockDisconnect.mockResolvedValue(undefined)

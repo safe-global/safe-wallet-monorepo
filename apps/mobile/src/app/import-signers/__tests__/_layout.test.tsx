@@ -1,33 +1,35 @@
 import type React from 'react'
 import { render } from '@/src/tests/test-utils'
 
-vi.mock('@/src/hooks/useScreenProtection', () => ({
-  useScreenProtection: vi.fn(),
+jest.mock('@/src/hooks/useScreenProtection', () => ({
+  useScreenProtection: jest.fn(),
 }))
 
-const mockUseScreenProtection = (await import('@/src/hooks/useScreenProtection')).useScreenProtection
+const mockUseScreenProtection = jest.requireMock('@/src/hooks/useScreenProtection').useScreenProtection
 
-vi.mock('expo-router', async () => {
-  const React = await import('react')
+jest.mock('expo-router', () => {
+  const React = require('react')
   return {
+    __esModule: true,
+    // Provide a simple Stack stub that just renders children
     Stack: Object.assign(({ children }: { children: React.ReactNode }) => <>{children}</>, {
       Screen: ({ children }: { children: React.ReactNode }) => <>{children}</>,
     }),
   }
 })
 
-vi.mock('@/src/features/ImportSigner', async () => {
-  const { View } = await import('react-native')
+jest.mock('@/src/features/ImportSigner', () => {
+  const { View } = require('react-native')
   return {
     ImportSigner: () => <View testID="import-signer" />,
   }
 })
 
-vi.mock('@/src/features/WalletConnect/Signer/context/WalletConnectContext', () => ({
-  useWalletConnectContext: () => ({ disconnect: vi.fn(), initiateConnection: vi.fn() }),
+jest.mock('@/src/features/WalletConnect/Signer/context/WalletConnectContext', () => ({
+  useWalletConnectContext: () => ({ disconnect: jest.fn(), initiateConnection: jest.fn() }),
 }))
 
-vi.mock('react-native-safe-area-context', () => ({
+jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ bottom: 0 }),
 }))
 
@@ -35,7 +37,7 @@ import ImportSignersLayout from '@/src/app/import-signers/_layout'
 
 describe('ImportSignersLayout - Screen Protection', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   it('should use the useScreenProtection hook', () => {

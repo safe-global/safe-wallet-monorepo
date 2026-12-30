@@ -3,24 +3,24 @@ import { ReviewData } from '../ReviewData.container'
 import { useDataImportContext } from '../context/DataImportProvider'
 import { useRouter } from 'expo-router'
 
-vi.mock('../context/DataImportProvider', () => ({
-  useDataImportContext: vi.fn(),
+jest.mock('../context/DataImportProvider', () => ({
+  useDataImportContext: jest.fn(),
 }))
 
-vi.mock('expo-router', () => ({
-  useRouter: vi.fn(),
+jest.mock('expo-router', () => ({
+  useRouter: jest.fn(),
 }))
 
 describe('ReviewData', () => {
-  const pushMock = vi.fn()
+  const pushMock = jest.fn()
 
   beforeEach(() => {
-    vi.clearAllMocks()
-    vi.mocked(useRouter).mockReturnValue({ push: pushMock } as unknown as ReturnType<typeof useRouter>)
+    jest.clearAllMocks()
+    jest.mocked(useRouter).mockReturnValue({ push: pushMock } as unknown as ReturnType<typeof useRouter>)
   })
 
   it('summarizes imported counts correctly', () => {
-    vi.mocked(useDataImportContext).mockReturnValue({
+    jest.mocked(useDataImportContext).mockReturnValue({
       importedData: {
         data: {
           safes: [
@@ -44,7 +44,7 @@ describe('ReviewData', () => {
   })
 
   it('navigates to progress screen on continue', () => {
-    vi.mocked(useDataImportContext).mockReturnValue({
+    jest.mocked(useDataImportContext).mockReturnValue({
       importedData: { data: {} },
     } as unknown as ReturnType<typeof useDataImportContext>)
 

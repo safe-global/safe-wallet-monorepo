@@ -25,7 +25,7 @@ describe('SessionProposalSheet', () => {
   })
 
   it('asks the host to open the permissions panel when the domain pill is pressed', () => {
-    const onOpenPermissions = vi.fn()
+    const onOpenPermissions = jest.fn()
     const { getByTestId } = renderWithStore(
       <SessionProposalSheet pending={makePending()} onOpenPermissions={onOpenPermissions} />,
       createTestStore(),

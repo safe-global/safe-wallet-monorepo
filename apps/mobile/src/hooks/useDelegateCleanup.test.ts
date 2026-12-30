@@ -6,28 +6,29 @@ import { chainBuilder } from '@safe-global/utils/tests/builders/chains'
 import { type Address } from '@/src/types/address'
 import Logger from '@/src/utils/logger'
 
-const mockDeleteDelegate = vi.fn()
+const mockDeleteDelegate = jest.fn()
 
-vi.mock('@safe-global/utils/hooks/useDelegateMutations', () => ({
+jest.mock('@safe-global/utils/hooks/useDelegateMutations', () => ({
   useDelegateMutations: () => ({ deleteDelegate: mockDeleteDelegate }),
 }))
 
-vi.mock('@/src/hooks/useNotificationCleanup', () => ({
+jest.mock('@/src/hooks/useNotificationCleanup', () => ({
   useNotificationCleanup: () => ({
-    cleanupNotificationsForDelegate: vi.fn(),
+    cleanupNotificationsForDelegate: jest.fn(),
   }),
 }))
 
-vi.mock('@/src/services/delegate-cleanup', async () => ({
-  ...(await vi.importActual('@/src/services/delegate-cleanup')),
-  DelegateCleanupService: vi.fn(),
+jest.mock('@/src/services/delegate-cleanup', () => ({
+  ...jest.requireActual('@/src/services/delegate-cleanup'),
+  DelegateCleanupService: jest.fn(),
 }))
 
-vi.mock('@/src/utils/logger', () => ({
-  default: { warn: vi.fn() },
+jest.mock('@/src/utils/logger', () => ({
+  __esModule: true,
+  default: { warn: jest.fn() },
 }))
 
-const mockDelegateCleanupService = vi.mocked(DelegateCleanupService)
+const mockDelegateCleanupService = jest.mocked(DelegateCleanupService)
 
 const randomAddress = (): Address => `0x${faker.string.hexadecimal({ length: 40, prefix: '' })}`
 
@@ -40,7 +41,7 @@ describe('useDelegateCleanup', () => {
   const deleteDelegateDto = { delegator: randomAddress(), signature: faker.string.hexadecimal({ length: 130 }) }
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     mockDeleteDelegate.mockResolvedValue(undefined)
   })
 

@@ -1,6 +1,6 @@
-// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`StakingDeposit > matches snapshot 1`] = `
+exports[`StakingDeposit matches snapshot 1`] = `
 <View>
   <View
     style={
@@ -76,18 +76,22 @@ exports[`StakingDeposit > matches snapshot 1`] = `
               }
             >
               <Text
-                accessible={true}
                 allowFontScaling={false}
                 selectable={false}
                 style={
-                  {
-                    "color": "#A1A3A7",
-                    "fontFamily": "SafeIcons",
-                    "fontSize": 12,
-                    "fontStyle": "normal",
-                    "fontWeight": "normal",
-                    "overflow": "hidden",
-                  }
+                  [
+                    {
+                      "color": "#A1A3A7",
+                      "fontSize": 12,
+                    },
+                    undefined,
+                    {
+                      "fontFamily": "SafeIcons",
+                      "fontStyle": "normal",
+                      "fontWeight": "normal",
+                    },
+                    {},
+                  ]
                 }
               >
                 
@@ -109,6 +113,7 @@ exports[`StakingDeposit > matches snapshot 1`] = `
           >
             <ViewManagerAdapter_ExpoImage
               borderRadius={50}
+              containerViewRef={"[React.ref]"}
               contentFit="cover"
               contentPosition={
                 {
@@ -117,6 +122,11 @@ exports[`StakingDeposit > matches snapshot 1`] = `
                 }
               }
               flex={1}
+              nativeViewRef={"[React.ref]"}
+              onError={[Function]}
+              onLoad={[Function]}
+              onLoadStart={[Function]}
+              onProgress={[Function]}
               placeholder={[]}
               sfEffect={null}
               source={
@@ -157,14 +167,13 @@ exports[`StakingDeposit > matches snapshot 1`] = `
             }
           >
             <Text
-              accessible={true}
               style={
                 {
                   "color": "#121312",
-                  "fontWeight": "700",
-                  "overflow": "hidden",
+                  "fontWeight": 700,
                 }
               }
+              suppressHighlighting={true}
             >
               32
                
@@ -172,15 +181,14 @@ exports[`StakingDeposit > matches snapshot 1`] = `
             </Text>
           </View>
           <Text
-            accessible={true}
             style={
               {
                 "color": "#A1A3A7",
                 "fontSize": 12,
                 "lineHeight": 16,
-                "overflow": "hidden",
               }
             }
+            suppressHighlighting={true}
           >
             15 Jan 1970
             , 
@@ -206,6 +214,7 @@ exports[`StakingDeposit > matches snapshot 1`] = `
         }
       >
         <View
+          collapsable={false}
           style={
             {
               "alignItems": "center",
@@ -217,34 +226,33 @@ exports[`StakingDeposit > matches snapshot 1`] = `
           }
         >
           <Text
-            accessible={true}
             style={
               {
                 "color": "#A1A3A7",
                 "flex": 1,
                 "fontSize": 14,
-                "overflow": "hidden",
               }
             }
+            suppressHighlighting={true}
           >
             Rewards rate
           </Text>
           <Text
-            accessible={true}
             style={
               {
                 "color": "#121312",
                 "flex": 2,
                 "fontSize": 14,
-                "overflow": "hidden",
                 "textAlign": "right",
               }
             }
+            suppressHighlighting={true}
           >
             50.400%
           </Text>
         </View>
         <View
+          collapsable={false}
           style={
             {
               "alignItems": "center",
@@ -256,15 +264,14 @@ exports[`StakingDeposit > matches snapshot 1`] = `
           }
         >
           <Text
-            accessible={true}
             style={
               {
                 "color": "#A1A3A7",
                 "flex": 1,
                 "fontSize": 14,
-                "overflow": "hidden",
               }
             }
+            suppressHighlighting={true}
           >
             Net annual rewards
           </Text>
@@ -278,27 +285,25 @@ exports[`StakingDeposit > matches snapshot 1`] = `
             }
           >
             <Text
-              accessible={true}
               style={
                 {
                   "color": "#121312",
-                  "fontWeight": "400",
-                  "overflow": "hidden",
+                  "fontWeight": 400,
                 }
               }
+              suppressHighlighting={true}
             >
               1.6128
                
               ETH
             </Text>
             <Text
-              accessible={true}
               style={
                 {
                   "color": "#A1A3A7",
-                  "overflow": "hidden",
                 }
               }
+              suppressHighlighting={true}
             >
               (
               $ 4,838
@@ -307,6 +312,7 @@ exports[`StakingDeposit > matches snapshot 1`] = `
           </View>
         </View>
         <View
+          collapsable={false}
           style={
             {
               "alignItems": "center",
@@ -318,15 +324,14 @@ exports[`StakingDeposit > matches snapshot 1`] = `
           }
         >
           <Text
-            accessible={true}
             style={
               {
                 "color": "#A1A3A7",
                 "flex": 1,
                 "fontSize": 14,
-                "overflow": "hidden",
               }
             }
+            suppressHighlighting={true}
           >
             Net monthly rewards
           </Text>
@@ -340,27 +345,25 @@ exports[`StakingDeposit > matches snapshot 1`] = `
             }
           >
             <Text
-              accessible={true}
               style={
                 {
                   "color": "#121312",
-                  "fontWeight": "400",
-                  "overflow": "hidden",
+                  "fontWeight": 400,
                 }
               }
+              suppressHighlighting={true}
             >
               0.1344
                
               ETH
             </Text>
             <Text
-              accessible={true}
               style={
                 {
                   "color": "#A1A3A7",
-                  "overflow": "hidden",
                 }
               }
+              suppressHighlighting={true}
             >
               (
               $ 403
@@ -369,6 +372,7 @@ exports[`StakingDeposit > matches snapshot 1`] = `
           </View>
         </View>
         <View
+          collapsable={false}
           style={
             {
               "alignItems": "center",
@@ -380,34 +384,33 @@ exports[`StakingDeposit > matches snapshot 1`] = `
           }
         >
           <Text
-            accessible={true}
             style={
               {
                 "color": "#A1A3A7",
                 "flex": 1,
                 "fontSize": 14,
-                "overflow": "hidden",
               }
             }
+            suppressHighlighting={true}
           >
             Widget fee
           </Text>
           <Text
-            accessible={true}
             style={
               {
                 "color": "#121312",
                 "flex": 2,
                 "fontSize": 14,
-                "overflow": "hidden",
                 "textAlign": "right",
               }
             }
+            suppressHighlighting={true}
           >
             5.00%
           </Text>
         </View>
         <View
+          collapsable={false}
           style={
             {
               "alignItems": "center",
@@ -419,15 +422,14 @@ exports[`StakingDeposit > matches snapshot 1`] = `
           }
         >
           <Text
-            accessible={true}
             style={
               {
                 "color": "#A1A3A7",
                 "flex": 1,
                 "fontSize": 14,
-                "overflow": "hidden",
               }
             }
+            suppressHighlighting={true}
           >
             Contract
           </Text>
@@ -458,12 +460,88 @@ exports[`StakingDeposit > matches snapshot 1`] = `
                 }
                 testID="identicon-image-container"
               >
-                <SvgXml
+                <RNSVGSvgView
+                  align="xMidYMid"
+                  bbHeight={24}
+                  bbWidth={24}
+                  focusable={false}
                   height={24}
+                  meetOrSlice={0}
+                  minX={0}
+                  minY={0}
+                  shapeRendering="optimizeSpeed"
+                  style={
+                    [
+                      {
+                        "backgroundColor": "transparent",
+                        "borderWidth": 0,
+                      },
+                      {
+                        "flex": 0,
+                        "height": 24,
+                        "width": 24,
+                      },
+                    ]
+                  }
                   testID="identicon-image"
+                  vbHeight={8}
+                  vbWidth={8}
                   width={24}
                   xml="<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" shape-rendering="optimizeSpeed" width="64" height="64"><path fill="hsl(174 70% 60%)" d="M0,0H8V8H0z"/><path fill="hsl(25 81% 40%)" d="M0,0h1v1h-1zM7,0h1v1h-1zM0,1h1v1h-1zM7,1h1v1h-1zM1,1h1v1h-1zM6,1h1v1h-1zM3,1h1v1h-1zM4,1h1v1h-1zM3,2h1v1h-1zM4,2h1v1h-1zM0,3h1v1h-1zM7,3h1v1h-1zM2,3h1v1h-1zM5,3h1v1h-1zM3,3h1v1h-1zM4,3h1v1h-1zM2,4h1v1h-1zM5,4h1v1h-1zM3,4h1v1h-1zM4,4h1v1h-1zM2,5h1v1h-1zM5,5h1v1h-1zM0,6h1v1h-1zM7,6h1v1h-1zM1,6h1v1h-1zM6,6h1v1h-1zM3,6h1v1h-1zM4,6h1v1h-1zM3,7h1v1h-1zM4,7h1v1h-1z"/><path fill="hsl(209 90% 27%)" d="M1,2h1v1h-1zM6,2h1v1h-1zM2,2h1v1h-1zM5,2h1v1h-1zM1,3h1v1h-1zM6,3h1v1h-1zM0,4h1v1h-1zM7,4h1v1h-1zM1,7h1v1h-1zM6,7h1v1h-1z"/></svg>"
-                />
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <RNSVGGroup
+                    fill={
+                      {
+                        "payload": 4278190080,
+                        "type": 0,
+                      }
+                    }
+                  >
+                    <RNSVGPath
+                      d="M0,0H8V8H0z"
+                      fill={
+                        {
+                          "payload": 4283621586,
+                          "type": 0,
+                        }
+                      }
+                      propList={
+                        [
+                          "fill",
+                        ]
+                      }
+                    />
+                    <RNSVGPath
+                      d="M0,0h1v1h-1zM7,0h1v1h-1zM0,1h1v1h-1zM7,1h1v1h-1zM1,1h1v1h-1zM6,1h1v1h-1zM3,1h1v1h-1zM4,1h1v1h-1zM3,2h1v1h-1zM4,2h1v1h-1zM0,3h1v1h-1zM7,3h1v1h-1zM2,3h1v1h-1zM5,3h1v1h-1zM3,3h1v1h-1zM4,3h1v1h-1zM2,4h1v1h-1zM5,4h1v1h-1zM3,4h1v1h-1zM4,4h1v1h-1zM2,5h1v1h-1zM5,5h1v1h-1zM0,6h1v1h-1zM7,6h1v1h-1zM1,6h1v1h-1zM6,6h1v1h-1zM3,6h1v1h-1zM4,6h1v1h-1zM3,7h1v1h-1zM4,7h1v1h-1z"
+                      fill={
+                        {
+                          "payload": 4290336787,
+                          "type": 0,
+                        }
+                      }
+                      propList={
+                        [
+                          "fill",
+                        ]
+                      }
+                    />
+                    <RNSVGPath
+                      d="M1,2h1v1h-1zM6,2h1v1h-1zM2,2h1v1h-1zM5,2h1v1h-1zM1,3h1v1h-1zM6,3h1v1h-1zM0,4h1v1h-1zM7,4h1v1h-1zM1,7h1v1h-1zM6,7h1v1h-1z"
+                      fill={
+                        {
+                          "payload": 4278667139,
+                          "type": 0,
+                        }
+                      }
+                      propList={
+                        [
+                          "fill",
+                        ]
+                      }
+                    />
+                  </RNSVGGroup>
+                </RNSVGSvgView>
               </View>
             </View>
             <View
@@ -476,23 +554,48 @@ exports[`StakingDeposit > matches snapshot 1`] = `
               }
             >
               <Text
-                accessible={true}
+                ellipsizeMode="tail"
                 numberOfLines={1}
                 style={
                   {
                     "color": "#121312",
                     "maxWidth": 150,
-                    "overflow": "hidden",
                   }
                 }
+                suppressHighlighting={true}
                 testID="hash-display-name-or-address"
               >
                 Staking Contract
               </Text>
               <View
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessibilityValue={
+                  {
+                    "max": undefined,
+                    "min": undefined,
+                    "now": undefined,
+                    "text": undefined,
+                  }
+                }
                 accessible={true}
+                collapsable={false}
                 focusable={true}
                 hitSlop={0}
+                onClick={[Function]}
+                onResponderGrant={[Function]}
+                onResponderMove={[Function]}
+                onResponderRelease={[Function]}
+                onResponderTerminate={[Function]}
+                onResponderTerminationRequest={[Function]}
+                onStartShouldSetResponder={[Function]}
                 style={
                   {
                     "opacity": 1,
@@ -501,18 +604,22 @@ exports[`StakingDeposit > matches snapshot 1`] = `
                 testID="copy-button"
               >
                 <Text
-                  accessible={true}
                   allowFontScaling={false}
                   selectable={false}
                   style={
-                    {
-                      "color": "#A1A3A7",
-                      "fontFamily": "SafeIcons",
-                      "fontSize": 16,
-                      "fontStyle": "normal",
-                      "fontWeight": "normal",
-                      "overflow": "hidden",
-                    }
+                    [
+                      {
+                        "color": "#A1A3A7",
+                        "fontSize": 16,
+                      },
+                      undefined,
+                      {
+                        "fontFamily": "SafeIcons",
+                        "fontStyle": "normal",
+                        "fontWeight": "normal",
+                      },
+                      {},
+                    ]
                   }
                 >
                   
@@ -520,8 +627,33 @@ exports[`StakingDeposit > matches snapshot 1`] = `
               </View>
             </View>
             <View
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": undefined,
+                  "selected": undefined,
+                }
+              }
+              accessibilityValue={
+                {
+                  "max": undefined,
+                  "min": undefined,
+                  "now": undefined,
+                  "text": undefined,
+                }
+              }
               accessible={true}
+              collapsable={false}
               focusable={true}
+              onClick={[Function]}
+              onResponderGrant={[Function]}
+              onResponderMove={[Function]}
+              onResponderRelease={[Function]}
+              onResponderTerminate={[Function]}
+              onResponderTerminationRequest={[Function]}
+              onStartShouldSetResponder={[Function]}
               style={
                 {
                   "opacity": 1,
@@ -530,18 +662,22 @@ exports[`StakingDeposit > matches snapshot 1`] = `
               testID="hash-display-external-link-button"
             >
               <Text
-                accessible={true}
                 allowFontScaling={false}
                 selectable={false}
                 style={
-                  {
-                    "color": "#A1A3A7",
-                    "fontFamily": "SafeIcons",
-                    "fontSize": 16,
-                    "fontStyle": "normal",
-                    "fontWeight": "normal",
-                    "overflow": "hidden",
-                  }
+                  [
+                    {
+                      "color": "#A1A3A7",
+                      "fontSize": 16,
+                    },
+                    undefined,
+                    {
+                      "fontFamily": "SafeIcons",
+                      "fontStyle": "normal",
+                      "fontWeight": "normal",
+                    },
+                    {},
+                  ]
                 }
               >
                 
@@ -550,6 +686,7 @@ exports[`StakingDeposit > matches snapshot 1`] = `
           </View>
         </View>
         <View
+          collapsable={false}
           style={
             {
               "alignItems": "center",
@@ -561,15 +698,14 @@ exports[`StakingDeposit > matches snapshot 1`] = `
           }
         >
           <Text
-            accessible={true}
             style={
               {
                 "color": "#A1A3A7",
                 "flex": 1,
                 "fontSize": 14,
-                "overflow": "hidden",
               }
             }
+            suppressHighlighting={true}
           >
             Network
           </Text>
@@ -583,7 +719,15 @@ exports[`StakingDeposit > matches snapshot 1`] = `
                 "outlineWidth": 2,
               }
             }
-            focusable={true}
+            onBlur={[Function]}
+            onClick={[Function]}
+            onFocus={[Function]}
+            onResponderGrant={[Function]}
+            onResponderMove={[Function]}
+            onResponderRelease={[Function]}
+            onResponderTerminate={[Function]}
+            onResponderTerminationRequest={[Function]}
+            onStartShouldSetResponder={[Function]}
             role="button"
             style={
               {
@@ -614,10 +758,10 @@ exports[`StakingDeposit > matches snapshot 1`] = `
                 "paddingTop": 8,
               }
             }
+            tabIndex={0}
             testID="transaction-details-button"
           >
             <Text
-              accessible={true}
               lineBreakMode="clip"
               numberOfLines={1}
               style={
@@ -630,9 +774,9 @@ exports[`StakingDeposit > matches snapshot 1`] = `
                   "fontSize": 14,
                   "letterSpacing": -0.1,
                   "lineHeight": 20,
-                  "overflow": "hidden",
                 }
               }
+              suppressHighlighting={true}
             >
               Transaction details
             </Text>
@@ -657,6 +801,7 @@ exports[`StakingDeposit > matches snapshot 1`] = `
         }
       >
         <View
+          collapsable={false}
           style={
             {
               "alignItems": "center",
@@ -668,34 +813,33 @@ exports[`StakingDeposit > matches snapshot 1`] = `
           }
         >
           <Text
-            accessible={true}
             style={
               {
                 "color": "#A1A3A7",
                 "flex": 1,
                 "fontSize": 14,
-                "overflow": "hidden",
               }
             }
+            suppressHighlighting={true}
           >
             Validator
           </Text>
           <Text
-            accessible={true}
             style={
               {
                 "color": "#121312",
                 "flex": 2,
                 "fontSize": 14,
-                "overflow": "hidden",
                 "textAlign": "right",
               }
             }
+            suppressHighlighting={true}
           >
             1
           </Text>
         </View>
         <View
+          collapsable={false}
           style={
             {
               "alignItems": "center",
@@ -707,32 +851,31 @@ exports[`StakingDeposit > matches snapshot 1`] = `
           }
         >
           <Text
-            accessible={true}
             style={
               {
                 "color": "#A1A3A7",
                 "flex": 1,
                 "fontSize": 14,
-                "overflow": "hidden",
               }
             }
+            suppressHighlighting={true}
           >
             Activation time
           </Text>
           <Text
-            accessible={true}
             style={
               {
                 "color": "#121312",
                 "flex": 2,
                 "fontSize": 14,
-                "overflow": "hidden",
                 "textAlign": "right",
               }
             }
+            suppressHighlighting={true}
           />
         </View>
         <View
+          collapsable={false}
           style={
             {
               "alignItems": "center",
@@ -744,34 +887,33 @@ exports[`StakingDeposit > matches snapshot 1`] = `
           }
         >
           <Text
-            accessible={true}
             style={
               {
                 "color": "#A1A3A7",
                 "flex": 1,
                 "fontSize": 14,
-                "overflow": "hidden",
               }
             }
+            suppressHighlighting={true}
           >
             Rewards
           </Text>
           <Text
-            accessible={true}
             style={
               {
                 "color": "#121312",
                 "flex": 2,
                 "fontSize": 14,
-                "overflow": "hidden",
                 "textAlign": "right",
               }
             }
+            suppressHighlighting={true}
           >
             Approx. every 5 days after activation
           </Text>
         </View>
         <View
+          collapsable={false}
           style={
             {
               "alignItems": "center",
@@ -783,15 +925,14 @@ exports[`StakingDeposit > matches snapshot 1`] = `
           }
         >
           <Text
-            accessible={true}
             style={
               {
                 "color": "#A1A3A7",
                 "flex": 1,
                 "fontSize": 14,
-                "overflow": "hidden",
               }
             }
+            suppressHighlighting={true}
           >
             Validator status
           </Text>
@@ -822,31 +963,34 @@ exports[`StakingDeposit > matches snapshot 1`] = `
               }
             >
               <Text
-                accessible={true}
                 allowFontScaling={false}
                 selectable={false}
                 style={
-                  {
-                    "color": "#00B460",
-                    "fontFamily": "SafeIcons",
-                    "fontSize": 12,
-                    "fontStyle": "normal",
-                    "fontWeight": "normal",
-                    "overflow": "hidden",
-                  }
+                  [
+                    {
+                      "color": "#00B460",
+                      "fontSize": 12,
+                    },
+                    undefined,
+                    {
+                      "fontFamily": "SafeIcons",
+                      "fontStyle": "normal",
+                      "fontWeight": "normal",
+                    },
+                    {},
+                  ]
                 }
               >
                 
               </Text>
               <Text
-                accessible={true}
                 style={
                   {
                     "color": "#00B460",
                     "fontSize": 12,
-                    "overflow": "hidden",
                   }
                 }
+                suppressHighlighting={true}
               >
                 Validating
               </Text>
@@ -854,15 +998,14 @@ exports[`StakingDeposit > matches snapshot 1`] = `
           </View>
         </View>
         <Text
-          accessible={true}
           style={
             {
               "color": "#A1A3A7",
               "fontSize": 13,
               "marginTop": 8,
-              "overflow": "hidden",
             }
           }
+          suppressHighlighting={true}
         >
           Earn ETH rewards with dedicated validators. Rewards must be withdrawn manually, and you can request a withdrawal at any time.
         </Text>

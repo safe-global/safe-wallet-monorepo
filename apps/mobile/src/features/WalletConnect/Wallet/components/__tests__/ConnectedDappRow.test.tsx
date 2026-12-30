@@ -1,5 +1,3 @@
-import type * as ReactModule from 'react'
-import type * as ReactNativeModule from 'react-native'
 import type React from 'react'
 import type { SessionTypes } from '@walletconnect/types'
 import { render, fireEvent } from '@/src/tests/test-utils'
@@ -8,9 +6,9 @@ import { ConnectedDappRow } from '../ConnectedDappRow'
 // ReanimatedSwipeable renders its primary child inline and exposes renderRightActions; render
 // both so the trash action is queryable without driving a real gesture. Pressables stand in for
 // the open-drag gesture (a 'left' drag reveals the right-side actions; 'right' reveals nothing).
-vi.mock('react-native-gesture-handler/ReanimatedSwipeable', async () => {
-  const react = await vi.importActual<typeof ReactModule>('react')
-  const { View, Pressable } = await vi.importActual<typeof ReactNativeModule>('react-native')
+jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
+  const react = jest.requireActual('react')
+  const { View, Pressable } = jest.requireActual('react-native')
   const Swipeable = react.forwardRef(
     (
       {
@@ -24,7 +22,7 @@ vi.mock('react-native-gesture-handler/ReanimatedSwipeable', async () => {
       },
       ref: React.Ref<unknown>,
     ) => {
-      react.useImperativeHandle(ref, () => ({ close: vi.fn() }))
+      react.useImperativeHandle(ref, () => ({ close: jest.fn() }))
       return (
         <View>
           {children}
@@ -35,13 +33,13 @@ vi.mock('react-native-gesture-handler/ReanimatedSwipeable', async () => {
       )
     },
   )
-  return { default: Swipeable, SwipeDirection: { LEFT: 'left', RIGHT: 'right' } }
+  return { __esModule: true, default: Swipeable, SwipeDirection: { LEFT: 'left', RIGHT: 'right' } }
 })
 
 // Stub the native menu: render the trigger plus a pressable per action so the disconnect action
 // is selectable without the native menu internals.
-vi.mock('@react-native-menu/menu', async () => {
-  const { Pressable } = await vi.importActual<typeof ReactNativeModule>('react-native')
+jest.mock('@react-native-menu/menu', () => {
+  const { Pressable } = jest.requireActual('react-native')
   return {
     MenuView: ({
       children,
@@ -71,12 +69,14 @@ const session = (topic: string, name: string): SessionTypes.Struct =>
 
 describe('ConnectedDappRow', () => {
   it('renders the dApp name', () => {
-    const { getByText } = render(<ConnectedDappRow session={session('t1', 'Uniswap')} onRequestDisconnect={vi.fn()} />)
+    const { getByText } = render(
+      <ConnectedDappRow session={session('t1', 'Uniswap')} onRequestDisconnect={jest.fn()} />,
+    )
     expect(getByText('Uniswap')).toBeTruthy()
   })
 
   it('requests disconnect from the overflow menu', () => {
-    const onRequest = vi.fn()
+    const onRequest = jest.fn()
     const { getByTestId } = render(
       <ConnectedDappRow session={session('t1', 'Uniswap')} onRequestDisconnect={onRequest} />,
     )
@@ -86,18 +86,18 @@ describe('ConnectedDappRow', () => {
   })
 
   it('requests disconnect from the swipe-left trash action', () => {
-    const onRequest = vi.fn()
+    const onRequest = jest.fn()
     const { getByTestId } = render(<ConnectedDappRow session={session('t2', 'Aave')} onRequestDisconnect={onRequest} />)
     fireEvent.press(getByTestId('connected-dapp-trash-t2'))
     expect(onRequest).toHaveBeenCalledWith(expect.objectContaining({ topic: 't2' }))
   })
 
   it('notifies onSwipeOpenStart with its swipeable handle when a left drag starts to reveal the trash', () => {
-    const onSwipeOpenStart = vi.fn()
+    const onSwipeOpenStart = jest.fn()
     const { getByTestId } = render(
       <ConnectedDappRow
         session={session('t3', 'Curve')}
-        onRequestDisconnect={vi.fn()}
+        onRequestDisconnect={jest.fn()}
         onSwipeOpenStart={onSwipeOpenStart}
       />,
     )
@@ -106,11 +106,11 @@ describe('ConnectedDappRow', () => {
   })
 
   it('ignores a right drag — there are no left-side actions to reveal', () => {
-    const onSwipeOpenStart = vi.fn()
+    const onSwipeOpenStart = jest.fn()
     const { getByTestId } = render(
       <ConnectedDappRow
         session={session('t3', 'Curve')}
-        onRequestDisconnect={vi.fn()}
+        onRequestDisconnect={jest.fn()}
         onSwipeOpenStart={onSwipeOpenStart}
       />,
     )
@@ -119,11 +119,11 @@ describe('ConnectedDappRow', () => {
   })
 
   it('notifies onSwipeCleanup with its swipeable handle when the row unmounts', () => {
-    const onSwipeCleanup = vi.fn()
+    const onSwipeCleanup = jest.fn()
     const { unmount } = render(
       <ConnectedDappRow
         session={session('t4', 'Balancer')}
-        onRequestDisconnect={vi.fn()}
+        onRequestDisconnect={jest.fn()}
         onSwipeCleanup={onSwipeCleanup}
       />,
     )

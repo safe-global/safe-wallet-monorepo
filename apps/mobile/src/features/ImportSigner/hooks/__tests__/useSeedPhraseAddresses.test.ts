@@ -32,7 +32,7 @@ describe('useSeedPhraseAddresses', () => {
   ]
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   describe('initial state', () => {

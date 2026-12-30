@@ -1,4 +1,3 @@
-import type { MockedFunction } from 'vitest'
 import { render } from '@testing-library/react-native'
 import { Provider } from 'react-redux'
 import { configureStore } from '@reduxjs/toolkit'
@@ -8,21 +7,21 @@ import { useToastController } from '@tamagui/toast'
 import signingStateReducer from '@/src/store/signingStateSlice'
 
 // Mock dependencies
-vi.mock('expo-router', () => ({
-  usePathname: vi.fn(),
+jest.mock('expo-router', () => ({
+  usePathname: jest.fn(),
 }))
 
-vi.mock('@tamagui/toast', () => ({
-  useToastController: vi.fn(),
+jest.mock('@tamagui/toast', () => ({
+  useToastController: jest.fn(),
 }))
 
-const mockUsePathname = usePathname as MockedFunction<typeof usePathname>
-const mockUseToastController = useToastController as MockedFunction<typeof useToastController>
+const mockUsePathname = usePathname as jest.MockedFunction<typeof usePathname>
+const mockUseToastController = useToastController as jest.MockedFunction<typeof useToastController>
 
 describe('SigningMonitor', () => {
   const mockToast = {
-    show: vi.fn(),
-    hide: vi.fn(),
+    show: jest.fn(),
+    hide: jest.fn(),
     nativeToast: null,
   }
 
@@ -36,7 +35,7 @@ describe('SigningMonitor', () => {
   }
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     mockUseToastController.mockReturnValue(mockToast)
   })
 

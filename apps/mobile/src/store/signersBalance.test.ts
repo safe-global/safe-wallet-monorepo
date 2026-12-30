@@ -4,14 +4,14 @@ import { TokenType } from '@safe-global/store/gateway/types'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { web3API } from './signersBalance'
 
-const mockCreateWeb3ReadOnly = vi.fn()
-vi.mock('../services/web3', () => ({
+const mockCreateWeb3ReadOnly = jest.fn()
+jest.mock('../services/web3', () => ({
   createWeb3ReadOnly: (...args: unknown[]) => mockCreateWeb3ReadOnly(...args),
 }))
 
-const mockErc20Connect = vi.fn()
-const mockErc721Connect = vi.fn()
-vi.mock('@safe-global/utils/types/contracts', () => ({
+const mockErc20Connect = jest.fn()
+const mockErc721Connect = jest.fn()
+jest.mock('@safe-global/utils/types/contracts', () => ({
   ERC20__factory: { connect: (...args: unknown[]) => mockErc20Connect(...args) },
   ERC721__factory: { connect: (...args: unknown[]) => mockErc721Connect(...args) },
 }))
@@ -29,7 +29,7 @@ const fetchTokenInfos = (addresses: string[]) =>
 
 describe('getErc20TokenInfos', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     mockCreateWeb3ReadOnly.mockReturnValue({})
   })
 

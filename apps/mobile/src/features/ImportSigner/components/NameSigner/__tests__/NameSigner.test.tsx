@@ -3,13 +3,13 @@ import { render, screen, fireEvent, act, waitFor } from '@/src/tests/test-utils'
 import { NameSignerContainer } from '../NameSigner.container'
 
 const mockAddress = faker.finance.ethereumAddress() as `0x${string}`
-const mockRouterPush = vi.fn()
-const mockRouterReplace = vi.fn()
-const mockRouterBack = vi.fn()
-const mockRouterDismissAll = vi.fn()
-const mockDispatch = vi.fn()
+const mockRouterPush = jest.fn()
+const mockRouterReplace = jest.fn()
+const mockRouterBack = jest.fn()
+const mockRouterDismissAll = jest.fn()
+const mockDispatch = jest.fn()
 
-vi.mock('expo-router', () => ({
+jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({
     address: mockAddress,
     walletName: 'MetaMask',
@@ -22,14 +22,14 @@ vi.mock('expo-router', () => ({
   }),
 }))
 
-vi.mock('@/src/store/hooks', async () => ({
-  ...(await vi.importActual('@/src/store/hooks')),
+jest.mock('@/src/store/hooks', () => ({
+  ...jest.requireActual('@/src/store/hooks'),
   useAppDispatch: () => mockDispatch,
 }))
 
-const mockUseWalletConnectContext = vi.fn()
+const mockUseWalletConnectContext = jest.fn()
 
-vi.mock('@/src/features/WalletConnect/Signer/context/WalletConnectContext', () => ({
+jest.mock('@/src/features/WalletConnect/Signer/context/WalletConnectContext', () => ({
   useWalletConnectContext: () => mockUseWalletConnectContext(),
 }))
 
@@ -37,12 +37,12 @@ const expectedDefaultName = `MetaMask - ${mockAddress.slice(-4)}`
 
 describe('NameSignerContainer', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     mockUseWalletConnectContext.mockReturnValue({
       isConnected: true,
       walletInfo: { name: 'MetaMask', icon: 'https://example.com/icon.png' },
-      disconnect: vi.fn(),
-      initiateConnection: vi.fn(),
+      disconnect: jest.fn(),
+      initiateConnection: jest.fn(),
     })
   })
 

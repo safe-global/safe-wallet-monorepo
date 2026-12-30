@@ -1,6 +1,6 @@
-// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`PositionItem > renders correctly 1`] = `
+exports[`PositionItem renders correctly 1`] = `
 <View>
   <View
     style={
@@ -11,6 +11,7 @@ exports[`PositionItem > renders correctly 1`] = `
     testID="theme-light"
   >
     <View
+      collapsable={false}
       style={
         {
           "alignItems": "flex-start",
@@ -90,6 +91,7 @@ exports[`PositionItem > renders correctly 1`] = `
               <ViewManagerAdapter_ExpoImage
                 accessibilityLabel="USD Coin"
                 borderRadius={50}
+                containerViewRef={"[React.ref]"}
                 contentFit="cover"
                 contentPosition={
                   {
@@ -98,6 +100,11 @@ exports[`PositionItem > renders correctly 1`] = `
                   }
                 }
                 flex={1}
+                nativeViewRef={"[React.ref]"}
+                onError={[Function]}
+                onLoad={[Function]}
+                onLoadStart={[Function]}
+                onProgress={[Function]}
                 placeholder={[]}
                 sfEffect={null}
                 source={
@@ -124,16 +131,15 @@ exports[`PositionItem > renders correctly 1`] = `
           <View>
             <View>
               <Text
-                accessible={true}
                 style={
                   {
                     "color": "#121312",
                     "fontSize": 14,
-                    "fontWeight": "600",
+                    "fontWeight": 600,
                     "lineHeight": 20,
-                    "overflow": "hidden",
                   }
                 }
+                suppressHighlighting={true}
               >
                 USD Coin
               </Text>
@@ -147,42 +153,39 @@ exports[`PositionItem > renders correctly 1`] = `
                 }
               >
                 <Text
-                  accessible={true}
                   style={
                     {
                       "color": "#A1A3A7",
                       "fontSize": 13,
-                      "fontWeight": "400",
+                      "fontWeight": 400,
                       "lineHeight": 16,
-                      "overflow": "hidden",
                     }
                   }
+                  suppressHighlighting={true}
                 >
                   1 USDC
                 </Text>
                 <Text
-                  accessible={true}
                   style={
                     {
                       "color": "#A1A3A7",
                       "fontSize": 13,
-                      "fontWeight": "400",
-                      "overflow": "hidden",
+                      "fontWeight": 400,
                     }
                   }
+                  suppressHighlighting={true}
                 >
                   •
                 </Text>
                 <Text
-                  accessible={true}
                   style={
                     {
                       "color": "#A1A3A7",
                       "fontSize": 13,
-                      "fontWeight": "400",
-                      "overflow": "hidden",
+                      "fontWeight": 400,
                     }
                   }
+                  suppressHighlighting={true}
                 >
                   Deposited
                 </Text>
@@ -206,15 +209,14 @@ exports[`PositionItem > renders correctly 1`] = `
             }
           >
             <Text
-              accessible={true}
               style={
                 {
                   "color": "#121312",
                   "fontSize": 14,
-                  "fontWeight": "400",
-                  "overflow": "hidden",
+                  "fontWeight": 400,
                 }
               }
+              suppressHighlighting={true}
               testID="position-USDC-fiat-balance"
             >
               $ 1,500.00
@@ -226,7 +228,17 @@ exports[`PositionItem > renders correctly 1`] = `
                 }
               }
             >
-              <View>
+              <View
+                onBlur={[Function]}
+                onClick={[Function]}
+                onFocus={[Function]}
+                onResponderGrant={[Function]}
+                onResponderMove={[Function]}
+                onResponderRelease={[Function]}
+                onResponderTerminate={[Function]}
+                onResponderTerminationRequest={[Function]}
+                onStartShouldSetResponder={[Function]}
+              >
                 <View
                   style={
                     {
@@ -237,15 +249,14 @@ exports[`PositionItem > renders correctly 1`] = `
                   }
                 >
                   <Text
-                    accessible={true}
                     style={
                       {
                         "color": "#00B460",
                         "fontSize": 13,
-                        "fontWeight": "400",
-                        "overflow": "hidden",
+                        "fontWeight": 400,
                       }
                     }
+                    suppressHighlighting={true}
                   >
                     +
                     2.50%

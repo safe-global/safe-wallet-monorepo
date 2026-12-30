@@ -1,27 +1,27 @@
-import type { Mock } from 'vitest'
 import { AuthorizationStatus, EventType } from '@notifee/react-native'
 import { Linking, Platform } from 'react-native'
 import type { ChannelId } from '@/src/utils/notifications'
 
-vi.mock('./notificationParser', () => ({
-  parseNotification: vi.fn(() => ({ title: 'Test Title', body: 'Test Body' })),
+jest.mock('./notificationParser', () => ({
+  parseNotification: jest.fn(() => ({ title: 'Test Title', body: 'Test Body' })),
 }))
 
-vi.mock('./notificationNavigationHandler', () => ({
+jest.mock('./notificationNavigationHandler', () => ({
   NotificationNavigationHandler: {
-    handleNotificationPress: vi.fn(() => Promise.resolve()),
+    handleNotificationPress: jest.fn(() => Promise.resolve()),
   },
 }))
 
-vi.mock('./BadgeManager', () => ({
+jest.mock('./BadgeManager', () => ({
+  __esModule: true,
   default: {
-    incrementBadgeCount: vi.fn(),
+    incrementBadgeCount: jest.fn(),
   },
 }))
 
-vi.mock('@/src/store/utils/singletonStore', () => ({
-  getStore: vi.fn(() => ({
-    dispatch: vi.fn(),
+jest.mock('@/src/store/utils/singletonStore', () => ({
+  getStore: jest.fn(() => ({
+    dispatch: jest.fn(),
   })),
 }))
 
@@ -30,15 +30,15 @@ import NotificationsService from './NotificationService'
 
 describe('NotificationsService', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   describe('getBlockedNotifications', () => {
     it('returns blocked channels when permission is denied', async () => {
-      ;(notifee.getNotificationSettings as Mock).mockResolvedValue({
+      ;(notifee.getNotificationSettings as jest.Mock).mockResolvedValue({
         authorizationStatus: AuthorizationStatus.DENIED,
       })
-      ;(notifee.getChannels as Mock).mockResolvedValue([])
+      ;(notifee.getChannels as jest.Mock).mockResolvedValue([])
 
       const result = await NotificationsService.getBlockedNotifications()
 
@@ -46,10 +46,10 @@ describe('NotificationsService', () => {
     })
 
     it('returns blocked channels when status is NOT_DETERMINED', async () => {
-      ;(notifee.getNotificationSettings as Mock).mockResolvedValue({
+      ;(notifee.getNotificationSettings as jest.Mock).mockResolvedValue({
         authorizationStatus: AuthorizationStatus.NOT_DETERMINED,
       })
-      ;(notifee.getChannels as Mock).mockResolvedValue([])
+      ;(notifee.getChannels as jest.Mock).mockResolvedValue([])
 
       const result = await NotificationsService.getBlockedNotifications()
 
@@ -57,10 +57,10 @@ describe('NotificationsService', () => {
     })
 
     it('returns blocked channels from channel list when authorized', async () => {
-      ;(notifee.getNotificationSettings as Mock).mockResolvedValue({
+      ;(notifee.getNotificationSettings as jest.Mock).mockResolvedValue({
         authorizationStatus: AuthorizationStatus.AUTHORIZED,
       })
-      ;(notifee.getChannels as Mock).mockResolvedValue([
+      ;(notifee.getChannels as jest.Mock).mockResolvedValue([
         { id: 'DEFAULT_NOTIFICATION_CHANNEL_ID', blocked: true },
         { id: 'ANNOUNCEMENT_NOTIFICATION_CHANNEL_ID', blocked: false },
       ])
@@ -72,7 +72,7 @@ describe('NotificationsService', () => {
     })
 
     it('returns empty map on error', async () => {
-      ;(notifee.getNotificationSettings as Mock).mockRejectedValue(new Error('Test error'))
+      ;(notifee.getNotificationSettings as jest.Mock).mockRejectedValue(new Error('Test error'))
 
       const result = await NotificationsService.getBlockedNotifications()
 
@@ -81,10 +81,10 @@ describe('NotificationsService', () => {
   })
 
   describe('enableNotifications', () => {
-    it('dispatches actions to enable notifications', async () => {
-      const { getStore } = await import('@/src/store/utils/singletonStore')
-      const mockDispatch = vi.fn()
-      ;(getStore as Mock).mockReturnValue({ dispatch: mockDispatch })
+    it('dispatches actions to enable notifications', () => {
+      const { getStore } = jest.requireMock('@/src/store/utils/singletonStore')
+      const mockDispatch = jest.fn()
+      getStore.mockReturnValue({ dispatch: mockDispatch })
 
       NotificationsService.enableNotifications()
 
@@ -94,14 +94,14 @@ describe('NotificationsService', () => {
 
   describe('getAllPermissions', () => {
     it('returns permission and blocked notifications when authorized', async () => {
-      ;(notifee.createChannel as Mock).mockResolvedValue('channel-id')
-      ;(notifee.requestPermission as Mock).mockResolvedValue({
+      ;(notifee.createChannel as jest.Mock).mockResolvedValue('channel-id')
+      ;(notifee.requestPermission as jest.Mock).mockResolvedValue({
         authorizationStatus: AuthorizationStatus.AUTHORIZED,
       })
-      ;(notifee.getNotificationSettings as Mock).mockResolvedValue({
+      ;(notifee.getNotificationSettings as jest.Mock).mockResolvedValue({
         authorizationStatus: AuthorizationStatus.AUTHORIZED,
       })
-      ;(notifee.getChannels as Mock).mockResolvedValue([])
+      ;(notifee.getChannels as jest.Mock).mockResolvedValue([])
 
       const result = await NotificationsService.getAllPermissions()
 
@@ -110,12 +110,12 @@ describe('NotificationsService', () => {
     })
 
     it('returns denied permission when authorization is denied', async () => {
-      ;(notifee.createChannel as Mock).mockResolvedValue('channel-id')
-      ;(notifee.requestPermission as Mock).mockResolvedValue({ authorizationStatus: AuthorizationStatus.DENIED })
-      ;(notifee.getNotificationSettings as Mock).mockResolvedValue({
+      ;(notifee.createChannel as jest.Mock).mockResolvedValue('channel-id')
+      ;(notifee.requestPermission as jest.Mock).mockResolvedValue({ authorizationStatus: AuthorizationStatus.DENIED })
+      ;(notifee.getNotificationSettings as jest.Mock).mockResolvedValue({
         authorizationStatus: AuthorizationStatus.DENIED,
       })
-      ;(notifee.getChannels as Mock).mockResolvedValue([])
+      ;(notifee.getChannels as jest.Mock).mockResolvedValue([])
 
       const result = await NotificationsService.getAllPermissions()
 
@@ -125,14 +125,14 @@ describe('NotificationsService', () => {
     // Apple App Store guideline 5.1.1(iv): denial of an OS permission prompt must NOT chain into a
     // Settings redirect. See WA-2238 / WA-2229 (camera fix #7810).
     it('does not open device Settings when permission is denied', async () => {
-      ;(notifee.createChannel as Mock).mockResolvedValue('channel-id')
-      ;(notifee.requestPermission as Mock).mockResolvedValue({ authorizationStatus: AuthorizationStatus.DENIED })
-      ;(notifee.getNotificationSettings as Mock).mockResolvedValue({
+      ;(notifee.createChannel as jest.Mock).mockResolvedValue('channel-id')
+      ;(notifee.requestPermission as jest.Mock).mockResolvedValue({ authorizationStatus: AuthorizationStatus.DENIED })
+      ;(notifee.getNotificationSettings as jest.Mock).mockResolvedValue({
         authorizationStatus: AuthorizationStatus.DENIED,
       })
-      ;(notifee.getChannels as Mock).mockResolvedValue([])
-      const openURLSpy = vi.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
-      const openSettingsSpy = vi.spyOn(Linking, 'openSettings').mockResolvedValue(undefined)
+      ;(notifee.getChannels as jest.Mock).mockResolvedValue([])
+      const openURLSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
+      const openSettingsSpy = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined)
 
       await NotificationsService.getAllPermissions()
 
@@ -144,9 +144,9 @@ describe('NotificationsService', () => {
     })
 
     it('returns denied on error', async () => {
-      ;(notifee.createChannel as Mock).mockRejectedValue(new Error('Channel error'))
-      ;(notifee.requestPermission as Mock).mockRejectedValue(new Error('Permission error'))
-      ;(notifee.getNotificationSettings as Mock).mockRejectedValue(new Error('Settings error'))
+      ;(notifee.createChannel as jest.Mock).mockRejectedValue(new Error('Channel error'))
+      ;(notifee.requestPermission as jest.Mock).mockRejectedValue(new Error('Permission error'))
+      ;(notifee.getNotificationSettings as jest.Mock).mockRejectedValue(new Error('Settings error'))
 
       const result = await NotificationsService.getAllPermissions()
 
@@ -156,14 +156,14 @@ describe('NotificationsService', () => {
 
   describe('openDeviceSettings', () => {
     afterEach(() => {
-      vi.restoreAllMocks()
+      jest.restoreAllMocks()
     })
 
     // Apple 5.1.1(iv): openDeviceSettings is a pure side-effect — it must not re-request the
     // permission, otherwise a denial of that prompt would chain into a Settings redirect.
     it('does not re-request notification permission', async () => {
       Platform.OS = 'ios'
-      vi.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
+      jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
 
       await NotificationsService.openDeviceSettings()
 
@@ -172,7 +172,7 @@ describe('NotificationsService', () => {
 
     it('opens iOS app settings via Linking.openURL', async () => {
       Platform.OS = 'ios'
-      const openURLSpy = vi.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
+      const openURLSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
 
       await NotificationsService.openDeviceSettings()
 
@@ -181,7 +181,7 @@ describe('NotificationsService', () => {
 
     it('opens Android settings via Linking.openSettings', async () => {
       Platform.OS = 'android'
-      const openSettingsSpy = vi.spyOn(Linking, 'openSettings').mockResolvedValue(undefined)
+      const openSettingsSpy = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined)
 
       await NotificationsService.openDeviceSettings()
 
@@ -191,7 +191,7 @@ describe('NotificationsService', () => {
 
   describe('isDeviceNotificationEnabled', () => {
     it('returns true when authorized', async () => {
-      ;(notifee.getNotificationSettings as Mock).mockResolvedValue({
+      ;(notifee.getNotificationSettings as jest.Mock).mockResolvedValue({
         authorizationStatus: AuthorizationStatus.AUTHORIZED,
       })
 
@@ -201,7 +201,7 @@ describe('NotificationsService', () => {
     })
 
     it('returns true when provisional', async () => {
-      ;(notifee.getNotificationSettings as Mock).mockResolvedValue({
+      ;(notifee.getNotificationSettings as jest.Mock).mockResolvedValue({
         authorizationStatus: AuthorizationStatus.PROVISIONAL,
       })
 
@@ -211,7 +211,7 @@ describe('NotificationsService', () => {
     })
 
     it('returns false when denied', async () => {
-      ;(notifee.getNotificationSettings as Mock).mockResolvedValue({
+      ;(notifee.getNotificationSettings as jest.Mock).mockResolvedValue({
         authorizationStatus: AuthorizationStatus.DENIED,
       })
 
@@ -223,7 +223,7 @@ describe('NotificationsService', () => {
 
   describe('getAuthorizationStatus', () => {
     it('returns the authorization status', async () => {
-      ;(notifee.getNotificationSettings as Mock).mockResolvedValue({
+      ;(notifee.getNotificationSettings as jest.Mock).mockResolvedValue({
         authorizationStatus: AuthorizationStatus.AUTHORIZED,
       })
 
@@ -235,7 +235,7 @@ describe('NotificationsService', () => {
 
   describe('isAuthorizationDenied', () => {
     it('returns true when denied', async () => {
-      ;(notifee.getNotificationSettings as Mock).mockResolvedValue({
+      ;(notifee.getNotificationSettings as jest.Mock).mockResolvedValue({
         authorizationStatus: AuthorizationStatus.DENIED,
       })
 
@@ -245,7 +245,7 @@ describe('NotificationsService', () => {
     })
 
     it('returns false when authorized', async () => {
-      ;(notifee.getNotificationSettings as Mock).mockResolvedValue({
+      ;(notifee.getNotificationSettings as jest.Mock).mockResolvedValue({
         authorizationStatus: AuthorizationStatus.AUTHORIZED,
       })
 
@@ -257,7 +257,7 @@ describe('NotificationsService', () => {
 
   describe('checkCurrentPermissions', () => {
     it('returns granted when authorized', async () => {
-      ;(notifee.getNotificationSettings as Mock).mockResolvedValue({
+      ;(notifee.getNotificationSettings as jest.Mock).mockResolvedValue({
         authorizationStatus: AuthorizationStatus.AUTHORIZED,
       })
 
@@ -267,7 +267,7 @@ describe('NotificationsService', () => {
     })
 
     it('returns granted when provisional', async () => {
-      ;(notifee.getNotificationSettings as Mock).mockResolvedValue({
+      ;(notifee.getNotificationSettings as jest.Mock).mockResolvedValue({
         authorizationStatus: AuthorizationStatus.PROVISIONAL,
       })
 
@@ -277,7 +277,7 @@ describe('NotificationsService', () => {
     })
 
     it('returns denied when not authorized', async () => {
-      ;(notifee.getNotificationSettings as Mock).mockResolvedValue({
+      ;(notifee.getNotificationSettings as jest.Mock).mockResolvedValue({
         authorizationStatus: AuthorizationStatus.DENIED,
       })
 
@@ -289,7 +289,7 @@ describe('NotificationsService', () => {
 
   describe('onForegroundEvent', () => {
     it('registers foreground event observer', () => {
-      const observer = vi.fn()
+      const observer = jest.fn()
 
       NotificationsService.onForegroundEvent(observer)
 
@@ -299,7 +299,7 @@ describe('NotificationsService', () => {
 
   describe('onBackgroundEvent', () => {
     it('registers background event observer', () => {
-      const observer = vi.fn()
+      const observer = jest.fn()
 
       NotificationsService.onBackgroundEvent(observer)
 
@@ -309,7 +309,7 @@ describe('NotificationsService', () => {
 
   describe('handleNotificationEvent', () => {
     it('increments badge count on DELIVERED event', async () => {
-      const BadgeManager = (await import('./BadgeManager')).default
+      const BadgeManager = jest.requireMock('./BadgeManager').default
 
       await NotificationsService.handleNotificationEvent({
         type: EventType.DELIVERED,
@@ -320,8 +320,8 @@ describe('NotificationsService', () => {
     })
 
     it('handles notification press on PRESS event with data', async () => {
-      const { NotificationNavigationHandler } = await import('./notificationNavigationHandler')
-      ;(notifee.cancelTriggerNotification as Mock).mockResolvedValue(undefined)
+      const { NotificationNavigationHandler } = jest.requireMock('./notificationNavigationHandler')
+      ;(notifee.cancelTriggerNotification as jest.Mock).mockResolvedValue(undefined)
 
       await NotificationsService.handleNotificationPress({
         detail: {
@@ -339,7 +339,7 @@ describe('NotificationsService', () => {
 
   describe('cancelTriggerNotification', () => {
     it('cancels notification with id', async () => {
-      ;(notifee.cancelTriggerNotification as Mock).mockResolvedValue(undefined)
+      ;(notifee.cancelTriggerNotification as jest.Mock).mockResolvedValue(undefined)
 
       await NotificationsService.cancelTriggerNotification('test-id')
 
@@ -355,8 +355,8 @@ describe('NotificationsService', () => {
 
   describe('getInitialNotification', () => {
     it('calls callback with notification data when present', async () => {
-      const callback = vi.fn()
-      ;(notifee.getInitialNotification as Mock).mockResolvedValue({
+      const callback = jest.fn()
+      ;(notifee.getInitialNotification as jest.Mock).mockResolvedValue({
         notification: { data: { type: 'test' } },
       })
 
@@ -366,8 +366,8 @@ describe('NotificationsService', () => {
     })
 
     it('does not call callback when no initial notification', async () => {
-      const callback = vi.fn()
-      ;(notifee.getInitialNotification as Mock).mockResolvedValue(null)
+      const callback = jest.fn()
+      ;(notifee.getInitialNotification as jest.Mock).mockResolvedValue(null)
 
       await NotificationsService.getInitialNotification(callback)
 
@@ -377,7 +377,7 @@ describe('NotificationsService', () => {
 
   describe('cancelAllNotifications', () => {
     it('cancels all notifications', async () => {
-      ;(notifee.cancelAllNotifications as Mock).mockResolvedValue(undefined)
+      ;(notifee.cancelAllNotifications as jest.Mock).mockResolvedValue(undefined)
 
       await NotificationsService.cancelAllNotifications()
 
@@ -387,7 +387,7 @@ describe('NotificationsService', () => {
 
   describe('createChannel', () => {
     it('creates notification channel', async () => {
-      ;(notifee.createChannel as Mock).mockResolvedValue('channel-id')
+      ;(notifee.createChannel as jest.Mock).mockResolvedValue('channel-id')
 
       const result = await NotificationsService.createChannel({
         id: 'test',
@@ -404,7 +404,7 @@ describe('NotificationsService', () => {
 
   describe('displayNotification', () => {
     it('displays notification with provided params', async () => {
-      ;(notifee.displayNotification as Mock).mockResolvedValue('notification-id')
+      ;(notifee.displayNotification as jest.Mock).mockResolvedValue('notification-id')
 
       await NotificationsService.displayNotification({
         channelId: 'default' as never,
@@ -423,7 +423,7 @@ describe('NotificationsService', () => {
     })
 
     it('handles display error gracefully', async () => {
-      ;(notifee.displayNotification as Mock).mockRejectedValue(new Error('Display error'))
+      ;(notifee.displayNotification as jest.Mock).mockRejectedValue(new Error('Display error'))
 
       await expect(
         NotificationsService.displayNotification({

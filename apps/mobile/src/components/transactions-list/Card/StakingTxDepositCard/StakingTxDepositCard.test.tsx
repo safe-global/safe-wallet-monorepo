@@ -3,7 +3,7 @@ import { StakingTxDepositCard } from './StakingTxDepositCard'
 import type { NativeStakingDepositTransactionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 describe('StakingTxDepositCard', () => {
-  const mockOnPress = vi.fn()
+  const mockOnPress = jest.fn()
 
   const mockInfo = {
     value: '1000000000000000000',

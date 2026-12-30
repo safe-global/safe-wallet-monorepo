@@ -7,20 +7,20 @@ import type { RootState } from '@/src/store'
 import type { ActionWithPayload } from '@/src/store/utils/strategy/Strategy'
 import type { MiddlewareAPI, Dispatch } from '@reduxjs/toolkit'
 
-vi.mock('@/src/services/analytics', () => ({
-  trackEvent: vi.fn(),
+jest.mock('@/src/services/analytics', () => ({
+  trackEvent: jest.fn(),
 }))
 
-vi.mock('@/src/services/analytics/events/transactions', () => ({
-  createTxConfirmEvent: vi.fn(),
+jest.mock('@/src/services/analytics/events/transactions', () => ({
+  createTxConfirmEvent: jest.fn(),
 }))
 
-vi.mock('@/src/services/analytics/types', async () => ({
-  ...(await vi.importActual('@/src/services/analytics/types')),
+jest.mock('@/src/services/analytics/types', () => ({
+  ...jest.requireActual('@/src/services/analytics/types'),
 }))
 
-const mockTrackEvent = vi.mocked(trackEvent)
-const mockCreateTxConfirmEvent = vi.mocked(createTxConfirmEvent)
+const mockTrackEvent = jest.mocked(trackEvent)
+const mockCreateTxConfirmEvent = jest.mocked(createTxConfirmEvent)
 
 describe('TransactionConfirmationStrategy', () => {
   let strategy: TransactionConfirmationStrategy
@@ -29,11 +29,11 @@ describe('TransactionConfirmationStrategy', () => {
   beforeEach(() => {
     strategy = new TransactionConfirmationStrategy()
     mockStore = {
-      dispatch: vi.fn(),
-      getState: vi.fn(),
+      dispatch: jest.fn(),
+      getState: jest.fn(),
     } as unknown as MiddlewareAPI<Dispatch, RootState>
 
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   describe('transaction confirmation', () => {

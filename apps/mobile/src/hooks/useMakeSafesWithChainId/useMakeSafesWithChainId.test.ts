@@ -1,19 +1,19 @@
 import { renderHook } from '@testing-library/react-native'
 import { useMakeSafesWithChainId } from './useMakeSafesWithChainId'
 
-const mockSelectAllChainsIds = vi.fn()
+const mockSelectAllChainsIds = jest.fn()
 
-vi.mock('@/src/store/hooks', () => ({
+jest.mock('@/src/store/hooks', () => ({
   useAppSelector: (selector: () => unknown) => selector(),
 }))
 
-vi.mock('@/src/store/chains', () => ({
+jest.mock('@/src/store/chains', () => ({
   selectAllChainsIds: () => mockSelectAllChainsIds(),
 }))
 
 describe('useMakeSafesWithChainId', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   it('should return comma-separated safe IDs for all chains', () => {

@@ -1,6 +1,6 @@
-// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`PositionFiatChange > renders negative change with minus sign 1`] = `
+exports[`PositionFiatChange renders negative change with minus sign 1`] = `
 <View>
   <View
     style={
@@ -10,7 +10,17 @@ exports[`PositionFiatChange > renders negative change with minus sign 1`] = `
     }
     testID="theme-light"
   >
-    <View>
+    <View
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
+    >
       <View
         style={
           {
@@ -21,15 +31,14 @@ exports[`PositionFiatChange > renders negative change with minus sign 1`] = `
         }
       >
         <Text
-          accessible={true}
           style={
             {
               "color": "#FF5F72",
               "fontSize": 13,
-              "fontWeight": "400",
-              "overflow": "hidden",
+              "fontWeight": 400,
             }
           }
+          suppressHighlighting={true}
         >
           -
           3.50%
@@ -43,7 +52,7 @@ exports[`PositionFiatChange > renders negative change with minus sign 1`] = `
 </View>
 `;
 
-exports[`PositionFiatChange > renders positive change with plus sign 1`] = `
+exports[`PositionFiatChange renders positive change with plus sign 1`] = `
 <View>
   <View
     style={
@@ -53,7 +62,17 @@ exports[`PositionFiatChange > renders positive change with plus sign 1`] = `
     }
     testID="theme-light"
   >
-    <View>
+    <View
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
+    >
       <View
         style={
           {
@@ -64,15 +83,14 @@ exports[`PositionFiatChange > renders positive change with plus sign 1`] = `
         }
       >
         <Text
-          accessible={true}
           style={
             {
               "color": "#00B460",
               "fontSize": 13,
-              "fontWeight": "400",
-              "overflow": "hidden",
+              "fontWeight": 400,
             }
           }
+          suppressHighlighting={true}
         >
           +
           5.00%

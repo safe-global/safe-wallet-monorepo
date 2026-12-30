@@ -4,9 +4,9 @@ import type { FeeParams } from '@/src/hooks/useFeeParams/useFeeParams'
 import type { Signer } from '@/src/store/signersSlice'
 
 // Mock expo-router
-const mockPush = vi.fn()
-const mockReplace = vi.fn()
-vi.mock('expo-router', () => ({
+const mockPush = jest.fn()
+const mockReplace = jest.fn()
+jest.mock('expo-router', () => ({
   router: {
     push: (...args: unknown[]) => mockPush(...args),
     replace: (...args: unknown[]) => mockReplace(...args),
@@ -17,7 +17,7 @@ import { useExecutionFlow } from './useExecutionFlow'
 import { RelaySimulationError } from '@safe-global/utils/services/relayErrors'
 
 describe('useExecutionFlow', () => {
-  const mockExecute = vi.fn()
+  const mockExecute = jest.fn()
 
   const mockPrivateKeySigner: Signer = {
     value: '0x123',
@@ -58,7 +58,7 @@ describe('useExecutionFlow', () => {
   }
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     mockExecute.mockResolvedValue(undefined)
   })
 

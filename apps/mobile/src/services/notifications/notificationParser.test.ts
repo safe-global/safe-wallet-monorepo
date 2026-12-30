@@ -1,9 +1,9 @@
 import { faker } from '@faker-js/faker'
 import { parseNotification } from './notificationParser'
 
-vi.mock('@/src/store/utils/singletonStore', () => ({
-  getStore: vi.fn(() => ({
-    getState: vi.fn(() => ({
+jest.mock('@/src/store/utils/singletonStore', () => ({
+  getStore: jest.fn(() => ({
+    getState: jest.fn(() => ({
       chains: {
         data: {
           '1': {
@@ -22,23 +22,24 @@ vi.mock('@/src/store/utils/singletonStore', () => ({
   })),
 }))
 
-vi.mock('@/src/store/chains', () => ({
-  selectChainById: vi.fn((state, chainId) => state.chains.data[chainId] || null),
+jest.mock('@/src/store/chains', () => ({
+  selectChainById: jest.fn((state, chainId) => state.chains.data[chainId] || null),
 }))
 
-vi.mock('@/src/store/addressBookSlice', () => ({
-  selectContactByAddress: vi.fn(() => () => null),
+jest.mock('@/src/store/addressBookSlice', () => ({
+  selectContactByAddress: jest.fn(() => () => null),
 }))
 
-vi.mock('./store-sync/read', () => ({
-  getExtensionData: vi.fn(() => null),
+jest.mock('./store-sync/read', () => ({
+  getExtensionData: jest.fn(() => null),
 }))
 
-vi.mock('@/src/utils/logger', () => ({
+jest.mock('@/src/utils/logger', () => ({
+  __esModule: true,
   default: {
-    info: vi.fn(),
-    error: vi.fn(),
-    warn: vi.fn(),
+    info: jest.fn(),
+    error: jest.fn(),
+    warn: jest.fn(),
   },
 }))
 

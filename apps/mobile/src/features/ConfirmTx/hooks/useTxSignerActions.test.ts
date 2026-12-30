@@ -6,11 +6,11 @@ import type { SignerInfo } from '@/src/types/address'
 import type { RootState } from '@/src/tests/test-utils'
 import * as reduxHooks from '@/src/store/hooks'
 
-vi.mock('@/src/store/hooks/activeSafe', () => ({
-  useDefinedActiveSafe: vi.fn(),
+jest.mock('@/src/store/hooks/activeSafe', () => ({
+  useDefinedActiveSafe: jest.fn(),
 }))
 
-const mockUseDefinedActiveSafe = (await import('@/src/store/hooks/activeSafe')).useDefinedActiveSafe
+const mockUseDefinedActiveSafe = require('@/src/store/hooks/activeSafe').useDefinedActiveSafe
 
 const createMockSigner = (overrides: Partial<Omit<SignerInfo, 'type' | 'derivationPath'>> = {}): SignerInfo => ({
   value: faker.finance.ethereumAddress() as `0x${string}`,
@@ -32,12 +32,12 @@ describe('useTxSignerActions', () => {
   let mockSigner: SignerInfo
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
 
     mockActiveSafe = createMockActiveSafe()
     mockSigner = createMockSigner()
 
-    vi.mocked(mockUseDefinedActiveSafe).mockReturnValue(mockActiveSafe)
+    mockUseDefinedActiveSafe.mockReturnValue(mockActiveSafe)
   })
 
   describe('hook behavior', () => {
@@ -49,8 +49,8 @@ describe('useTxSignerActions', () => {
     })
 
     it('should call dispatch with correct action when setTxSigner is called', () => {
-      const mockDispatch = vi.fn()
-      const useAppDispatchSpy = vi.spyOn(reduxHooks, 'useAppDispatch').mockReturnValue(mockDispatch)
+      const mockDispatch = jest.fn()
+      const useAppDispatchSpy = jest.spyOn(reduxHooks, 'useAppDispatch').mockReturnValue(mockDispatch)
 
       const { result } = renderHook(() => useTxSignerActions())
 
@@ -68,8 +68,8 @@ describe('useTxSignerActions', () => {
     })
 
     it('should work with different signers', () => {
-      const mockDispatch = vi.fn()
-      const useAppDispatchSpy = vi.spyOn(reduxHooks, 'useAppDispatch').mockReturnValue(mockDispatch)
+      const mockDispatch = jest.fn()
+      const useAppDispatchSpy = jest.spyOn(reduxHooks, 'useAppDispatch').mockReturnValue(mockDispatch)
 
       const { result } = renderHook(() => useTxSignerActions())
 
@@ -102,11 +102,11 @@ describe('useTxSignerActions', () => {
 
   describe('integration scenarios', () => {
     it('should work correctly with different safe addresses', () => {
-      const mockDispatch = vi.fn()
-      const useAppDispatchSpy = vi.spyOn(reduxHooks, 'useAppDispatch').mockReturnValue(mockDispatch)
+      const mockDispatch = jest.fn()
+      const useAppDispatchSpy = jest.spyOn(reduxHooks, 'useAppDispatch').mockReturnValue(mockDispatch)
 
       const safe1 = createMockActiveSafe()
-      vi.mocked(mockUseDefinedActiveSafe).mockReturnValue(safe1)
+      mockUseDefinedActiveSafe.mockReturnValue(safe1)
 
       const { result: result1 } = renderHook(() => useTxSignerActions())
       result1.current.setTxSigner(mockSigner)
@@ -119,7 +119,7 @@ describe('useTxSignerActions', () => {
       )
 
       const safe2 = createMockActiveSafe()
-      vi.mocked(mockUseDefinedActiveSafe).mockReturnValue(safe2)
+      mockUseDefinedActiveSafe.mockReturnValue(safe2)
 
       const { result: result2 } = renderHook(() => useTxSignerActions())
       result2.current.setTxSigner(mockSigner)
@@ -137,8 +137,8 @@ describe('useTxSignerActions', () => {
     })
 
     it('should handle signer with minimal data', () => {
-      const mockDispatch = vi.fn()
-      const useAppDispatchSpy = vi.spyOn(reduxHooks, 'useAppDispatch').mockReturnValue(mockDispatch)
+      const mockDispatch = jest.fn()
+      const useAppDispatchSpy = jest.spyOn(reduxHooks, 'useAppDispatch').mockReturnValue(mockDispatch)
 
       const minimalSigner: SignerInfo = {
         value: faker.finance.ethereumAddress() as `0x${string}`,
@@ -161,8 +161,8 @@ describe('useTxSignerActions', () => {
     })
 
     it('should handle signer with complete data', () => {
-      const mockDispatch = vi.fn()
-      const useAppDispatchSpy = vi.spyOn(reduxHooks, 'useAppDispatch').mockReturnValue(mockDispatch)
+      const mockDispatch = jest.fn()
+      const useAppDispatchSpy = jest.spyOn(reduxHooks, 'useAppDispatch').mockReturnValue(mockDispatch)
 
       const completeSigner: SignerInfo = {
         value: faker.finance.ethereumAddress() as `0x${string}`,
@@ -205,10 +205,10 @@ describe('useTxSignerActions', () => {
       const safe1 = createMockActiveSafe()
       const safe2 = createMockActiveSafe()
 
-      vi.mocked(mockUseDefinedActiveSafe).mockReturnValue(safe1)
+      mockUseDefinedActiveSafe.mockReturnValue(safe1)
       const { result: result1 } = renderHook(() => useTxSignerActions())
 
-      vi.mocked(mockUseDefinedActiveSafe).mockReturnValue(safe2)
+      mockUseDefinedActiveSafe.mockReturnValue(safe2)
       const { result: result2 } = renderHook(() => useTxSignerActions())
 
       // Both should work without throwing
@@ -225,7 +225,7 @@ describe('useTxSignerActions', () => {
 
       // Change the activeSafe address
       const newActiveSafe = createMockActiveSafe()
-      vi.mocked(mockUseDefinedActiveSafe).mockReturnValue(newActiveSafe)
+      mockUseDefinedActiveSafe.mockReturnValue(newActiveSafe)
 
       rerender({})
 

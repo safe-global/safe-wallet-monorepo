@@ -7,13 +7,13 @@ import { GATEWAY_URL } from '@/src/config/constants'
 import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import type { Address } from '@/src/types/address'
 
-const mockTrackEvent = vi.fn()
-vi.mock('@/src/services/analytics', () => ({
+const mockTrackEvent = jest.fn()
+jest.mock('@/src/services/analytics', () => ({
   trackEvent: (...args: unknown[]) => mockTrackEvent(...args),
 }))
 
 const mockChainIds = ['1', '137', '42161']
-vi.mock('@/src/store/chains', () => ({
+jest.mock('@/src/store/chains', () => ({
   selectAllChainsIds: () => mockChainIds,
 }))
 

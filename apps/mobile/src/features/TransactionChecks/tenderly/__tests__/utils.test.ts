@@ -7,9 +7,9 @@ import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { getReadOnlyCurrentGnosisSafeContract } from '@/src/services/contracts/safeContracts'
 import { getSimulationPayload } from '../utils'
 
-vi.mock('@/src/services/contracts/safeContracts', () => ({
-  getReadOnlyCurrentGnosisSafeContract: vi.fn(),
-  getReadOnlyMultiSendCallOnlyContract: vi.fn(),
+jest.mock('@/src/services/contracts/safeContracts', () => ({
+  getReadOnlyCurrentGnosisSafeContract: jest.fn(),
+  getReadOnlyMultiSendCallOnlyContract: jest.fn(),
 }))
 
 const SEPOLIA_CHAIN_ID = '11155111'
@@ -44,7 +44,7 @@ const simulateWithGuard = (guard: string) => {
 
 describe('getSimulationPayload', () => {
   beforeEach(() => {
-    vi.mocked(getReadOnlyCurrentGnosisSafeContract).mockResolvedValue({
+    jest.mocked(getReadOnlyCurrentGnosisSafeContract).mockResolvedValue({
       encode: () => '0x',
       getAddress: () => SAFE_ADDRESS,
     } as unknown as Awaited<ReturnType<typeof getReadOnlyCurrentGnosisSafeContract>>)

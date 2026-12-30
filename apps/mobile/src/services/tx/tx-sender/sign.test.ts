@@ -1,4 +1,3 @@
-import type { Mock } from 'vitest'
 import { signTx } from './sign'
 import { proposeTx } from './create'
 import { createConnectedWallet } from '@/src/services/web3'
@@ -16,8 +15,8 @@ import {
   createMockProtocolKit,
 } from '@safe-global/test'
 
-vi.mock('./create')
-vi.mock('@/src/services/web3')
+jest.mock('./create')
+jest.mock('@/src/services/web3')
 
 describe('signTx', () => {
   const mockChain = createMockChain()
@@ -31,8 +30,8 @@ describe('signTx', () => {
   const mockProtocolKit = createMockProtocolKit()
 
   beforeEach(() => {
-    vi.clearAllMocks()
-    ;(createConnectedWallet as Mock).mockResolvedValue({
+    jest.clearAllMocks()
+    ;(createConnectedWallet as jest.Mock).mockResolvedValue({
       wallet: { address: mockWalletAddress },
       protocolKit: mockProtocolKit,
     })
@@ -61,7 +60,7 @@ describe('signTx', () => {
   })
 
   it('throws error when safeTx is not found', async () => {
-    ;(proposeTx as Mock).mockResolvedValue({ safeTx: null, signatures: {} })
+    ;(proposeTx as jest.Mock).mockResolvedValue({ safeTx: null, signatures: {} })
 
     await expect(
       signTx({
@@ -76,8 +75,8 @@ describe('signTx', () => {
   it('throws error when signature is not found after signing', async () => {
     const mockTx = createMockSafeTxWithSigner('different-address', mockSignature)
     const mockSignedTx = createMockSafeTxWithSigner('different-address', mockSignature)
-    mockSignedTx.getSignature = vi.fn().mockReturnValue(undefined)
-    ;(proposeTx as Mock).mockResolvedValue({ safeTx: mockTx, signatures: {} })
+    mockSignedTx.getSignature = jest.fn().mockReturnValue(undefined)
+    ;(proposeTx as jest.Mock).mockResolvedValue({ safeTx: mockTx, signatures: {} })
     mockProtocolKit.signTransaction.mockResolvedValue(mockSignedTx)
     mockProtocolKit.getTransactionHash.mockResolvedValue(mockSafeTxHash)
 
@@ -95,7 +94,7 @@ describe('signTx', () => {
     const mockTx = createMockSafeTxWithSigner(mockWalletAddress, '')
     const mockSignedTx = createMockSafeTxWithSigner(mockWalletAddress, mockSignature)
 
-    ;(proposeTx as Mock).mockResolvedValue({ safeTx: mockTx, signatures: {} })
+    ;(proposeTx as jest.Mock).mockResolvedValue({ safeTx: mockTx, signatures: {} })
     mockProtocolKit.signTransaction.mockResolvedValue(mockSignedTx)
     mockProtocolKit.getTransactionHash.mockResolvedValue(mockSafeTxHash)
 
@@ -116,7 +115,7 @@ describe('signTx', () => {
     const mockTx = createMockSafeTxWithSigner(mockWalletAddress, '')
     const mockSignedTx = createMockSafeTxWithSigner(mockWalletAddress, mockSignature)
 
-    ;(proposeTx as Mock).mockResolvedValue({ safeTx: mockTx, signatures: {} })
+    ;(proposeTx as jest.Mock).mockResolvedValue({ safeTx: mockTx, signatures: {} })
     mockProtocolKit.signTransaction.mockResolvedValue(mockSignedTx)
     mockProtocolKit.getTransactionHash.mockResolvedValue(mockSafeTxHash)
 
@@ -134,7 +133,7 @@ describe('signTx', () => {
     const mockTx = createMockSafeTxWithSigner(mockWalletAddress, '')
     const mockSignedTx = createMockSafeTxWithSigner(mockWalletAddress, mockSignature)
 
-    ;(proposeTx as Mock).mockResolvedValue({ safeTx: mockTx, signatures: {} })
+    ;(proposeTx as jest.Mock).mockResolvedValue({ safeTx: mockTx, signatures: {} })
     mockProtocolKit.signTransaction.mockResolvedValue(mockSignedTx)
     mockProtocolKit.getTransactionHash.mockResolvedValue(mockSafeTxHash)
 
@@ -152,7 +151,7 @@ describe('signTx', () => {
     const mockTx = createMockSafeTxWithSigner(mockWalletAddress, '')
     const mockSignedTx = createMockSafeTxWithSigner(mockWalletAddress, mockSignature)
 
-    ;(proposeTx as Mock).mockResolvedValue({ safeTx: mockTx, signatures: {} })
+    ;(proposeTx as jest.Mock).mockResolvedValue({ safeTx: mockTx, signatures: {} })
     mockProtocolKit.signTransaction.mockResolvedValue(mockSignedTx)
     mockProtocolKit.getTransactionHash.mockResolvedValue(mockSafeTxHash)
 
@@ -170,7 +169,7 @@ describe('signTx', () => {
     const mockTx = createMockSafeTxWithSigner(mockWalletAddress, '')
     const mockSignedTx = createMockSafeTxWithSigner(mockWalletAddress, mockSignature)
 
-    ;(proposeTx as Mock).mockResolvedValue({ safeTx: mockTx, signatures: {} })
+    ;(proposeTx as jest.Mock).mockResolvedValue({ safeTx: mockTx, signatures: {} })
     mockProtocolKit.signTransaction.mockResolvedValue(mockSignedTx)
     mockProtocolKit.getTransactionHash.mockResolvedValue(mockSafeTxHash)
 

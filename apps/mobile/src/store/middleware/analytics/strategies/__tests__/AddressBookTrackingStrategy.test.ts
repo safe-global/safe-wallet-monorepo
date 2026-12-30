@@ -1,23 +1,22 @@
-import type { Mock, MockedFunction } from 'vitest'
 import { AddressBookTrackingStrategy } from '../AddressBookTrackingStrategy'
 import { trackEvent } from '@/src/services/analytics'
 import { selectTotalContactCount } from '@/src/store/addressBookSlice'
 import type { RootState } from '@/src/store'
 
-vi.mock('@/src/services/analytics', () => ({
-  trackEvent: vi.fn(),
+jest.mock('@/src/services/analytics', () => ({
+  trackEvent: jest.fn(),
 }))
 
-vi.mock('@/src/store/addressBookSlice', () => ({
-  selectTotalContactCount: vi.fn(),
+jest.mock('@/src/store/addressBookSlice', () => ({
+  selectTotalContactCount: jest.fn(),
 }))
 
-const mockTrackEvent = trackEvent as MockedFunction<typeof trackEvent>
-const mockSelectTotalContactCount = selectTotalContactCount as MockedFunction<typeof selectTotalContactCount>
+const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
+const mockSelectTotalContactCount = selectTotalContactCount as jest.MockedFunction<typeof selectTotalContactCount>
 
 describe('AddressBookTrackingStrategy', () => {
   let strategy: AddressBookTrackingStrategy
-  let mockStore: { getState: Mock; dispatch: Mock }
+  let mockStore: { getState: jest.Mock; dispatch: jest.Mock }
   let mockState: RootState
 
   beforeEach(() => {
@@ -33,17 +32,17 @@ describe('AddressBookTrackingStrategy', () => {
     } as unknown as RootState
 
     mockStore = {
-      getState: vi.fn().mockReturnValue(mockState),
-      dispatch: vi.fn(),
+      getState: jest.fn().mockReturnValue(mockState),
+      dispatch: jest.fn(),
     }
 
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     mockSelectTotalContactCount.mockReturnValue(2)
     mockTrackEvent.mockResolvedValue(undefined)
   })
 
   afterEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   it('should track contact added event', () => {
@@ -86,7 +85,7 @@ describe('AddressBookTrackingStrategy', () => {
   })
 
   it('should handle errors gracefully', () => {
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const consoleSpy = jest.spyOn(console, 'error').mockImplementation()
     mockSelectTotalContactCount.mockImplementation(() => {
       throw new Error('Selector error')
     })

@@ -6,9 +6,9 @@ import { createConnectedWallet } from '@/src/services/web3'
 const createReadOnlySDK = (address: string, chainId: string) => {
   const signerSDK = { signer: true } as unknown as Safe
   const readOnlySDK = {
-    getAddress: vi.fn().mockResolvedValue(address),
-    getChainId: vi.fn().mockResolvedValue(BigInt(chainId)),
-    connect: vi.fn().mockResolvedValue(signerSDK),
+    getAddress: jest.fn().mockResolvedValue(address),
+    getChainId: jest.fn().mockResolvedValue(BigInt(chainId)),
+    connect: jest.fn().mockResolvedValue(signerSDK),
   }
   return { readOnlySDK, signerSDK }
 }

@@ -1,4 +1,3 @@
-import type { Mock } from 'vitest'
 import { act, renderHook } from '@/src/tests/test-utils'
 import { useNotificationPayload } from './useNotificationPayload'
 import { useSiwe } from '@/src/hooks/useSiwe'
@@ -8,14 +7,14 @@ import type { RootState } from '@/src/store'
 import type { SettingsState } from '@/src/store/settingsSlice'
 
 // Keep these mocks as they're not part of the store
-vi.mock('@/src/hooks/useSiwe')
-vi.mock('@/src/store/hooks/activeSafe')
-vi.mock('@/src/utils/logger')
+jest.mock('@/src/hooks/useSiwe')
+jest.mock('@/src/store/hooks/activeSafe')
+jest.mock('@/src/utils/logger')
 
 describe('useNotificationPayload', () => {
-  const mockCreateSiweMessage = vi.fn()
-  const mockUseSiwe = useSiwe as Mock
-  const mockUseDefinedActiveSafe = useDefinedActiveSafe as Mock
+  const mockCreateSiweMessage = jest.fn()
+  const mockUseSiwe = useSiwe as jest.Mock
+  const mockUseDefinedActiveSafe = useDefinedActiveSafe as jest.Mock
 
   // Create a proper initial store state for testing
   const initialStoreState: Partial<RootState> = {
@@ -39,7 +38,7 @@ describe('useNotificationPayload', () => {
   })
 
   afterEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   it('throws an error if signer is missing', async () => {

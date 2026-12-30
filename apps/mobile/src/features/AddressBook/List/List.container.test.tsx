@@ -5,56 +5,53 @@ import * as router from 'expo-router'
 import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 // Mock expo-router
-vi.mock('expo-router', () => ({
+jest.mock('expo-router', () => ({
   router: {
-    push: vi.fn(),
+    push: jest.fn(),
   },
 }))
 
 // Mock the AddressBookListView component
-vi.mock('./components/AddressBookListView', async () => {
-  const mockedReact = await import('react')
-  return {
-    AddressBookListView: ({
-      contacts,
-      filteredContacts,
-      onSearch,
-      onSelectContact,
-      onAddContact,
-    }: {
-      contacts: AddressInfo[]
-      filteredContacts: AddressInfo[]
-      onSearch: (query: string) => void
-      onSelectContact: (contact: AddressInfo) => void
-      onAddContact: () => void
-    }) => {
-      const React = mockedReact
-      return React.createElement(
-        'View',
-        { testID: 'address-book-view' },
-        React.createElement('Text', { testID: 'total-contacts' }, contacts.length),
-        React.createElement('Text', { testID: 'filtered-contacts' }, filteredContacts.length),
-        React.createElement('TextInput', { testID: 'search-input', onChangeText: onSearch }),
+jest.mock('./components/AddressBookListView', () => ({
+  AddressBookListView: ({
+    contacts,
+    filteredContacts,
+    onSearch,
+    onSelectContact,
+    onAddContact,
+  }: {
+    contacts: AddressInfo[]
+    filteredContacts: AddressInfo[]
+    onSearch: (query: string) => void
+    onSelectContact: (contact: AddressInfo) => void
+    onAddContact: () => void
+  }) => {
+    const React = require('react')
+    return React.createElement(
+      'View',
+      { testID: 'address-book-view' },
+      React.createElement('Text', { testID: 'total-contacts' }, contacts.length),
+      React.createElement('Text', { testID: 'filtered-contacts' }, filteredContacts.length),
+      React.createElement('TextInput', { testID: 'search-input', onChangeText: onSearch }),
+      React.createElement(
+        'Pressable',
+        { testID: 'add-contact-btn', onPress: onAddContact },
+        React.createElement('Text', null, 'Add Contact'),
+      ),
+      filteredContacts.map((contact: AddressInfo) =>
         React.createElement(
           'Pressable',
-          { testID: 'add-contact-btn', onPress: onAddContact },
-          React.createElement('Text', null, 'Add Contact'),
+          {
+            key: contact.value,
+            testID: `select-contact-${contact.value}`,
+            onPress: () => onSelectContact(contact),
+          },
+          React.createElement('Text', null, contact.name),
         ),
-        filteredContacts.map((contact: AddressInfo) =>
-          React.createElement(
-            'Pressable',
-            {
-              key: contact.value,
-              testID: `select-contact-${contact.value}`,
-              onPress: () => onSelectContact(contact),
-            },
-            React.createElement('Text', null, contact.name),
-          ),
-        ),
-      )
-    },
-  }
-})
+      ),
+    )
+  },
+}))
 
 describe('AddressBookListContainer', () => {
   const mockContacts: Contact[] = [
@@ -87,7 +84,7 @@ describe('AddressBookListContainer', () => {
   }
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   it('should render with contacts from Redux store', () => {
@@ -153,7 +150,7 @@ describe('AddressBookListContainer', () => {
 
   it('should navigate to contact view when selecting a contact', async () => {
     const user = userEvent.setup()
-    const mockPush = vi.spyOn(router.router, 'push')
+    const mockPush = jest.spyOn(router.router, 'push')
     const container = render(<AddressBookListContainer />, { initialStore: mockStore })
 
     const selectContactBtn = container.getByTestId('select-contact-0x1234567890123456789012345678901234567890')
@@ -170,7 +167,7 @@ describe('AddressBookListContainer', () => {
 
   it('should navigate to add contact when pressing add contact button', async () => {
     const user = userEvent.setup()
-    const mockPush = vi.spyOn(router.router, 'push')
+    const mockPush = jest.spyOn(router.router, 'push')
     const container = render(<AddressBookListContainer />, { initialStore: mockStore })
 
     const addContactBtn = container.getByTestId('add-contact-btn')

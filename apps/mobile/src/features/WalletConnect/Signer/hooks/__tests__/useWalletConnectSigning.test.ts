@@ -1,4 +1,3 @@
-import type { MockedFunction } from 'vitest'
 import { renderHook } from '@/src/tests/test-utils'
 import { useWalletConnectSigning } from '../useWalletConnectSigning'
 import { signWithWalletConnect } from '@/src/services/walletconnect/walletconnect-signing.service'
@@ -7,18 +6,18 @@ import type { SafeInfo } from '@/src/types/address'
 import { faker } from '@faker-js/faker'
 import { act } from '@testing-library/react-native'
 
-const mockProvider = { request: vi.fn() }
-const mockUseProvider = vi.fn()
+const mockProvider = { request: jest.fn() }
+const mockUseProvider = jest.fn()
 
-vi.mock('@reown/appkit-react-native', () => ({
+jest.mock('@reown/appkit-react-native', () => ({
   useProvider: () => mockUseProvider(),
 }))
 
-vi.mock('@/src/services/walletconnect/walletconnect-signing.service', () => ({
-  signWithWalletConnect: vi.fn(),
+jest.mock('@/src/services/walletconnect/walletconnect-signing.service', () => ({
+  signWithWalletConnect: jest.fn(),
 }))
 
-const mockSignWithWalletConnect = signWithWalletConnect as MockedFunction<typeof signWithWalletConnect>
+const mockSignWithWalletConnect = signWithWalletConnect as jest.MockedFunction<typeof signWithWalletConnect>
 
 const baseParams = {
   chain: { chainId: '1' } as ChainInfo,
@@ -29,7 +28,7 @@ const baseParams = {
 
 describe('useWalletConnectSigning', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     mockUseProvider.mockReturnValue({ provider: mockProvider })
   })
 

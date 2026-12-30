@@ -1,4 +1,3 @@
-import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { OperationType } from '@safe-global/types-kit'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
@@ -8,16 +7,16 @@ import { getVerifiedSafeSDK, previewAndStashDraft } from './draft'
 import { rebuildDraftWithNonce } from './rebuildDraftWithNonce'
 import { generateDeclaredAttribution } from '@/src/tests/factories/declaredAttribution'
 
-vi.mock('./draft', () => ({
-  getVerifiedSafeSDK: vi.fn(),
-  previewAndStashDraft: vi.fn(),
+jest.mock('./draft', () => ({
+  getVerifiedSafeSDK: jest.fn(),
+  previewAndStashDraft: jest.fn(),
 }))
 
-const mockGetVerifiedSafeSDK = getVerifiedSafeSDK as MockedFunction<typeof getVerifiedSafeSDK>
-const mockPreviewAndStashDraft = previewAndStashDraft as MockedFunction<typeof previewAndStashDraft>
+const mockGetVerifiedSafeSDK = getVerifiedSafeSDK as jest.MockedFunction<typeof getVerifiedSafeSDK>
+const mockPreviewAndStashDraft = previewAndStashDraft as jest.MockedFunction<typeof previewAndStashDraft>
 
 const safe = { owners: [], threshold: 1 }
-const dispatch = vi.fn() as unknown as AppDispatch
+const dispatch = jest.fn() as unknown as AppDispatch
 
 const buildDraft = (buildParams: Partial<DraftTx['buildParams']>): DraftTx => ({
   chainId: '1',
@@ -29,10 +28,10 @@ const buildDraft = (buildParams: Partial<DraftTx['buildParams']>): DraftTx => ({
 })
 
 describe('rebuildDraftWithNonce', () => {
-  const createTransaction = vi.fn()
+  const createTransaction = jest.fn()
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     createTransaction.mockResolvedValue({ data: {} })
     mockGetVerifiedSafeSDK.mockResolvedValue({ createTransaction } as unknown as Awaited<
       ReturnType<typeof getVerifiedSafeSDK>

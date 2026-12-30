@@ -2,23 +2,24 @@ import { renderHook, act } from '@/src/tests/test-utils'
 import { faker } from '@faker-js/faker'
 import { useSwitchNetwork } from '../useSwitchNetwork'
 
-const mockAppKitSwitchNetwork = vi.fn().mockResolvedValue(undefined)
+const mockAppKitSwitchNetwork = jest.fn().mockResolvedValue(undefined)
 let mockWalletChainId: number | undefined = 1
 
-vi.mock('@reown/appkit-react-native', () => ({
+jest.mock('@reown/appkit-react-native', () => ({
   useAppKit: () => ({ switchNetwork: mockAppKitSwitchNetwork }),
   useAccount: () => ({ chainId: mockWalletChainId }),
 }))
 
-vi.mock('@/src/utils/logger', () => ({
-  default: { warn: vi.fn() },
+jest.mock('@/src/utils/logger', () => ({
+  __esModule: true,
+  default: { warn: jest.fn() },
 }))
 
 const activeSafeState = { address: faker.finance.ethereumAddress() as `0x${string}`, chainId: '1' }
 
 describe('useSwitchNetwork', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     mockWalletChainId = 1
   })
 

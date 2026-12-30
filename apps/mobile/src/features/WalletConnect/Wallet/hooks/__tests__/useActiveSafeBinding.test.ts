@@ -1,4 +1,3 @@
-import type { Mock } from 'vitest'
 import { getAddress } from 'ethers'
 import { faker } from '@faker-js/faker'
 import { renderHookWithStore, createTestStore, waitFor } from '@/src/tests/test-utils'
@@ -18,13 +17,13 @@ const makeSession = (topic: string, chains: string[]): SessionTypes.Struct =>
 
 const makeWalletKit = (live: Record<string, SessionTypes.Struct>) =>
   ({
-    getActiveSessions: vi.fn(() => live),
-    updateSession: vi.fn().mockResolvedValue(undefined),
-    emitSessionEvent: vi.fn().mockResolvedValue(undefined),
+    getActiveSessions: jest.fn(() => live),
+    updateSession: jest.fn().mockResolvedValue(undefined),
+    emitSessionEvent: jest.fn().mockResolvedValue(undefined),
   }) as unknown as IWalletKit & {
-    updateSession: Mock
-    emitSessionEvent: Mock
-    getActiveSessions: Mock
+    updateSession: jest.Mock
+    emitSessionEvent: jest.Mock
+    getActiveSessions: jest.Mock
   }
 
 describe('useActiveSafeBinding', () => {
@@ -87,7 +86,7 @@ describe('useActiveSafeBinding', () => {
 
     // The effect reads the live snapshot synchronously; once it has, an uncovered chain
     // means updateSession must never fire. (Avoids a raw setTimeout, which hangs under the
-    // global vi.useFakeTimers().)
+    // global jest.useFakeTimers().)
     await waitFor(() => expect(wk.getActiveSessions).toHaveBeenCalled())
     expect(wk.updateSession).not.toHaveBeenCalled()
   })

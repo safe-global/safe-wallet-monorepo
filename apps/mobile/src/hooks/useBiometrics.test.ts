@@ -1,18 +1,17 @@
-import type { Mock } from 'vitest'
 import { act, waitFor } from '@testing-library/react-native'
 import { renderHook, type TestStore } from '@/src/tests/test-utils'
 import { useBiometrics } from './useBiometrics'
 import * as Keychain from 'react-native-keychain'
 import { Alert, Linking, Platform } from 'react-native'
 
-const mockGetSupportedBiometryType = Keychain.getSupportedBiometryType as Mock
-const mockSetGenericPassword = Keychain.setGenericPassword as Mock
-const mockGetGenericPassword = Keychain.getGenericPassword as Mock
-const mockResetGenericPassword = Keychain.resetGenericPassword as Mock
+const mockGetSupportedBiometryType = Keychain.getSupportedBiometryType as jest.Mock
+const mockSetGenericPassword = Keychain.setGenericPassword as jest.Mock
+const mockGetGenericPassword = Keychain.getGenericPassword as jest.Mock
+const mockResetGenericPassword = Keychain.resetGenericPassword as jest.Mock
 
 describe('useBiometrics', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     mockGetSupportedBiometryType.mockResolvedValue(null)
   })
 
@@ -216,8 +215,8 @@ describe('useBiometrics', () => {
       // Linking.openSettings as a side effect. The caller renders an in-app explainer
       // with an explicit "Open Settings" button.
       mockGetSupportedBiometryType.mockResolvedValue(null)
-      const openURLSpy = vi.spyOn(Linking, 'openURL').mockImplementation(vi.fn())
-      const openSettingsSpy = vi.spyOn(Linking, 'openSettings').mockImplementation(vi.fn())
+      const openURLSpy = jest.spyOn(Linking, 'openURL').mockImplementation(jest.fn())
+      const openSettingsSpy = jest.spyOn(Linking, 'openSettings').mockImplementation(jest.fn())
 
       const hookResult = renderHook(() => useBiometrics())
       const store = hookResult.store as TestStore
@@ -296,7 +295,7 @@ describe('useBiometrics', () => {
     })
 
     it('shows Cancel + Open settings buttons', () => {
-      const alertSpy = vi.spyOn(Alert, 'alert').mockImplementation(vi.fn())
+      const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
       const { result } = renderHook(() => useBiometrics())
 
       result.current.promptBiometricsSetup()
@@ -311,8 +310,8 @@ describe('useBiometrics', () => {
 
     it('routes iOS Open settings tap to app-settings:', async () => {
       Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true })
-      const alertSpy = vi.spyOn(Alert, 'alert').mockImplementation(vi.fn())
-      const openURLSpy = vi.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
+      const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
+      const openURLSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
       const { result } = renderHook(() => useBiometrics())
 
       result.current.promptBiometricsSetup()
@@ -326,8 +325,8 @@ describe('useBiometrics', () => {
 
     it('routes Android Open settings tap through BIOMETRIC_ENROLL intent', async () => {
       Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true })
-      const alertSpy = vi.spyOn(Alert, 'alert').mockImplementation(vi.fn())
-      const sendIntentSpy = vi.spyOn(Linking, 'sendIntent').mockResolvedValue(undefined)
+      const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn())
+      const sendIntentSpy = jest.spyOn(Linking, 'sendIntent').mockResolvedValue(undefined)
       const { result } = renderHook(() => useBiometrics())
 
       result.current.promptBiometricsSetup()
@@ -348,7 +347,7 @@ describe('useBiometrics', () => {
 
     it('opens app-settings: on iOS', async () => {
       Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true })
-      const openURLSpy = vi.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
+      const openURLSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
       const { result } = renderHook(() => useBiometrics())
 
       await result.current.openBiometricSettings()
@@ -359,7 +358,7 @@ describe('useBiometrics', () => {
 
     it('uses BIOMETRIC_ENROLL intent on Android', async () => {
       Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true })
-      const sendIntentSpy = vi.spyOn(Linking, 'sendIntent').mockResolvedValue(undefined)
+      const sendIntentSpy = jest.spyOn(Linking, 'sendIntent').mockResolvedValue(undefined)
       const { result } = renderHook(() => useBiometrics())
 
       await result.current.openBiometricSettings()
@@ -370,8 +369,8 @@ describe('useBiometrics', () => {
 
     it('falls back to openSettings on Android when the intent throws', async () => {
       Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true })
-      const sendIntentSpy = vi.spyOn(Linking, 'sendIntent').mockRejectedValue(new Error('no activity'))
-      const openSettingsSpy = vi.spyOn(Linking, 'openSettings').mockResolvedValue(undefined)
+      const sendIntentSpy = jest.spyOn(Linking, 'sendIntent').mockRejectedValue(new Error('no activity'))
+      const openSettingsSpy = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined)
       const { result } = renderHook(() => useBiometrics())
 
       await result.current.openBiometricSettings()
@@ -401,8 +400,8 @@ describe('useBiometrics', () => {
       // Background re-evaluation must not auto-redirect either.
       mockGetSupportedBiometryType.mockResolvedValue(null)
       mockResetGenericPassword.mockResolvedValue(true)
-      const openURLSpy = vi.spyOn(Linking, 'openURL').mockImplementation(vi.fn())
-      const openSettingsSpy = vi.spyOn(Linking, 'openSettings').mockImplementation(vi.fn())
+      const openURLSpy = jest.spyOn(Linking, 'openURL').mockImplementation(jest.fn())
+      const openSettingsSpy = jest.spyOn(Linking, 'openSettings').mockImplementation(jest.fn())
 
       renderHook(() => useBiometrics(), {
         biometrics: { isEnabled: true, isSupported: true, type: 'FACE_ID', userAttempts: 0 },

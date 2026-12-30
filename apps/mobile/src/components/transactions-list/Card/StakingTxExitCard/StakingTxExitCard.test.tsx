@@ -21,7 +21,7 @@ const mockInfo: NativeStakingValidatorsExitTransactionInfo = {
   validators: ['0x123...abc'],
 }
 
-const mockOnPress = vi.fn()
+const mockOnPress = jest.fn()
 
 describe('StakingTxExitCard', () => {
   beforeEach(() => {

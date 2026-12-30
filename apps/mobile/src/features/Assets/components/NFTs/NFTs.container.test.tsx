@@ -7,8 +7,8 @@ import { GATEWAY_URL } from '@/src/config/constants'
 // Mock active safe selector with memoized object
 const mockActiveSafe = { chainId: '1', address: '0x123' }
 
-vi.mock('@/src/store/activeSafeSlice', async () => ({
-  ...(await vi.importActual('@/src/store/activeSafeSlice')),
+jest.mock('@/src/store/activeSafeSlice', () => ({
+  ...jest.requireActual('@/src/store/activeSafeSlice'),
   selectActiveSafe: () => mockActiveSafe,
 }))
 

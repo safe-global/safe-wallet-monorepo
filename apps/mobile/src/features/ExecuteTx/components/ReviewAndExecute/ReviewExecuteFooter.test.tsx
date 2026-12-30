@@ -1,4 +1,3 @@
-import type * as TamaguiModule from 'tamagui'
 import type React from 'react'
 import { render, screen } from '@testing-library/react-native'
 import { TamaguiProvider } from 'tamagui'
@@ -8,20 +7,20 @@ import { ExecutionMethod } from '@/src/features/HowToExecuteSheet/types'
 
 // Stub the child fee/executor components — they carry their own store/relay hooks and are not part
 // of the GTF gate under test.
-vi.mock('@/src/components/SelectExecutor', () => ({ SelectExecutor: () => null }))
-vi.mock('../EstimatedNetworkFee', async () => {
-  const { Text: T } = await vi.importActual<typeof TamaguiModule>('tamagui')
+jest.mock('@/src/components/SelectExecutor', () => ({ SelectExecutor: () => null }))
+jest.mock('../EstimatedNetworkFee', () => {
+  const { Text: T } = jest.requireActual('tamagui')
   return { EstimatedNetworkFee: () => <T>Est. network fee</T> }
 })
-vi.mock('@/src/features/WalletConnect/Signer/components/WalletConnectGate', () => ({
+jest.mock('@/src/features/WalletConnect/Signer/components/WalletConnectGate', () => ({
   WalletConnectGate: ({ children }: { children: React.ReactNode }) => children,
 }))
 
-vi.mock('@/src/store/hooks', () => ({
+jest.mock('@/src/store/hooks', () => ({
   useAppSelector: () => 'usd',
 }))
 
-vi.mock('@/src/features/ConfirmTx/components/TransactionInfo/useFeesBreakdown', () => ({
+jest.mock('@/src/features/ConfirmTx/components/TransactionInfo/useFeesBreakdown', () => ({
   useFeesBreakdown: () => undefined,
 }))
 
@@ -37,7 +36,7 @@ const baseProps = {
   hasSufficientFunds: true,
   isCheckingFunds: false,
   isExecuting: false,
-  onConfirmPress: vi.fn(),
+  onConfirmPress: jest.fn(),
 }
 
 const renderFooter = (isPayFromSafeEnabled: boolean) =>

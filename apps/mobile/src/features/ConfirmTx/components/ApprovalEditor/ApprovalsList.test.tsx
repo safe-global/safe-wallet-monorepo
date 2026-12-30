@@ -58,7 +58,7 @@ describe('ApprovalsList', () => {
 
   it('calls onEdit with the approval when the edit button is pressed', () => {
     const approval = buildApproval()
-    const onEdit = vi.fn()
+    const onEdit = jest.fn()
     const { getByTestId } = renderList(<ApprovalsList approvals={[approval]} onEdit={onEdit} />)
 
     fireEvent.press(getByTestId('edit-approval-button'))
@@ -81,7 +81,7 @@ describe('ApprovalsList', () => {
 
   it('keeps the edit button for tokens without metadata, like web', () => {
     const approval = buildApproval({ tokenInfo: undefined })
-    const { queryByTestId } = renderList(<ApprovalsList approvals={[approval]} onEdit={vi.fn()} />)
+    const { queryByTestId } = renderList(<ApprovalsList approvals={[approval]} onEdit={jest.fn()} />)
 
     expect(queryByTestId('edit-approval-button')).toBeTruthy()
   })
@@ -100,7 +100,7 @@ describe('ApprovalsList', () => {
       transactionIndex: 1,
     })
     const { getByText, queryByTestId } = renderList(
-      <ApprovalsList approvals={[erc20Approval, erc721Approval]} onEdit={vi.fn()} />,
+      <ApprovalsList approvals={[erc20Approval, erc721Approval]} onEdit={jest.fn()} />,
     )
 
     expect(getByText('This allows the spender to transfer the specified token.')).toBeTruthy()

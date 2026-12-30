@@ -3,7 +3,7 @@ import { useWalletConnectStatus } from '../useWalletConnectStatus'
 
 let mockContextValue: { address?: string } | null = null
 
-vi.mock('../../context/WalletConnectContext', () => ({
+jest.mock('../../context/WalletConnectContext', () => ({
   useOptionalWalletConnectContext: () => mockContextValue,
 }))
 
@@ -11,7 +11,7 @@ const signerAddress = '0x1234567890abcdef1234567890abcdef12345678'
 
 describe('useWalletConnectStatus', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     mockContextValue = null
   })
 

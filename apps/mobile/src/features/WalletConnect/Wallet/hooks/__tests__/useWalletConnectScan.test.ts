@@ -4,30 +4,27 @@ import { useWalletConnectScan } from '../useWalletConnectScan'
 
 const VALID_URI = 'wc:7f6e9a3c@2?relay-protocol=irn&symKey=abc'
 
-const mockBack = vi.fn()
-const mockPair = vi.fn()
+const mockBack = jest.fn()
+const mockPair = jest.fn()
 
-vi.mock('expo-router', async () => {
-  const mockedReact = await import('react')
-  return {
-    useRouter: () => ({ back: mockBack }),
-    // Run the focus callback once on mount, run its cleanup on unmount.
-    useFocusEffect: (cb: () => undefined | (() => void)) => {
-      const React = mockedReact
-      React.useEffect(cb, [])
-    },
-  }
-})
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ back: mockBack }),
+  // Run the focus callback once on mount, run its cleanup on unmount.
+  useFocusEffect: (cb: () => undefined | (() => void)) => {
+    const React = require('react')
+    React.useEffect(cb, [])
+  },
+}))
 
-vi.mock('@/src/components/Camera', () => ({
+jest.mock('@/src/components/Camera', () => ({
   useCameraPermissionFlow: () => ({
     permission: 'granted',
-    requestPermission: vi.fn(),
-    openSettings: vi.fn(),
+    requestPermission: jest.fn(),
+    openSettings: jest.fn(),
   }),
 }))
 
-vi.mock('../../walletKit', () => ({
+jest.mock('../../walletKit', () => ({
   getWalletKit: () => Promise.resolve({ pair: mockPair }),
 }))
 
@@ -35,7 +32,7 @@ const codes = (value?: string): Code[] => [{ value } as Code]
 
 describe('useWalletConnectScan', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     mockPair.mockResolvedValue(undefined)
   })
 
@@ -72,7 +69,7 @@ describe('useWalletConnectScan', () => {
   })
 
   it('delegates a non-wc code to onAddressScanned and stays scanning when handled', () => {
-    const onAddressScanned = vi.fn(() => true)
+    const onAddressScanned = jest.fn(() => true)
     const { result } = renderHook(() => useWalletConnectScan({ onAddressScanned }))
 
     act(() => {
@@ -86,7 +83,7 @@ describe('useWalletConnectScan', () => {
   })
 
   it('ignores follow-up frames once an address scan has been handed off', () => {
-    const onAddressScanned = vi.fn(() => true)
+    const onAddressScanned = jest.fn(() => true)
     const { result } = renderHook(() => useWalletConnectScan({ onAddressScanned }))
     const address = codes('eth:0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045')
 
@@ -101,7 +98,7 @@ describe('useWalletConnectScan', () => {
   })
 
   it('shows "Unrecognised QR code" when onAddressScanned does not handle the code', () => {
-    const onAddressScanned = vi.fn(() => false)
+    const onAddressScanned = jest.fn(() => false)
     const { result } = renderHook(() => useWalletConnectScan({ onAddressScanned }))
 
     act(() => {
@@ -114,7 +111,7 @@ describe('useWalletConnectScan', () => {
   })
 
   it('does not consult onAddressScanned for a wc: URI', () => {
-    const onAddressScanned = vi.fn(() => true)
+    const onAddressScanned = jest.fn(() => true)
     const { result } = renderHook(() => useWalletConnectScan({ onAddressScanned }))
 
     act(() => {
@@ -127,7 +124,7 @@ describe('useWalletConnectScan', () => {
 
   it('shows a friendly error message on failure instead of the raw pair() error', async () => {
     // eslint-disable-next-line @typescript-eslint/no-empty-function
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
     mockPair.mockRejectedValueOnce(new Error("No matching key. session topic doesn't exist"))
     const { result } = renderHook(() => useWalletConnectScan())
 
@@ -142,7 +139,7 @@ describe('useWalletConnectScan', () => {
   })
 
   it('goes to error on the 10s timeout and ignores a late pair() resolve', async () => {
-    vi.useFakeTimers()
+    jest.useFakeTimers()
     let resolvePair: () => void = () => undefined
     mockPair.mockImplementationOnce(() => new Promise<void>((res) => (resolvePair = res)))
 
@@ -153,7 +150,7 @@ describe('useWalletConnectScan', () => {
     expect(result.current.status).toBe('connecting')
 
     act(() => {
-      vi.advanceTimersByTime(10_000)
+      jest.advanceTimersByTime(10_000)
     })
     expect(result.current.status).toBe('error')
     expect(result.current.errorMessage).toBe('Connection timed out. Try again.')
@@ -164,7 +161,7 @@ describe('useWalletConnectScan', () => {
       await Promise.resolve()
     })
     expect(mockBack).not.toHaveBeenCalled()
-    vi.useRealTimers()
+    jest.useRealTimers()
   })
 
   it('resets to scanning on Try again', () => {

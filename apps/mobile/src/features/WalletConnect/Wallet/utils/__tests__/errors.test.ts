@@ -30,19 +30,19 @@ describe('getPairErrorMessage', () => {
 })
 
 describe('logWalletKitError', () => {
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => jest.restoreAllMocks())
 
   it('logs benign errors at console.log level', () => {
-    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined)
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined)
+    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined)
     logWalletKitError('ctx', new Error('No matching key'))
     expect(log).toHaveBeenCalled()
     expect(error).not.toHaveBeenCalled()
   })
 
   it('logs real errors at console.error level', () => {
-    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined)
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined)
+    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined)
     logWalletKitError('ctx', new Error('boom'))
     expect(error).toHaveBeenCalled()
     expect(log).not.toHaveBeenCalled()

@@ -2,33 +2,33 @@ import { renderHook } from '@testing-library/react-native'
 import { useScreenProtection } from '../useScreenProtection'
 
 // Mock dependencies
-vi.mock('expo-router', () => ({
-  useFocusEffect: vi.fn(),
+jest.mock('expo-router', () => ({
+  useFocusEffect: jest.fn(),
 }))
 
-vi.mock('react-native-capture-protection', () => ({
+jest.mock('react-native-capture-protection', () => ({
   CaptureProtection: {
-    prevent: vi.fn(),
-    allow: vi.fn(),
+    prevent: jest.fn(),
+    allow: jest.fn(),
   },
 }))
 
-vi.mock('@/src/store/hooks', () => ({
-  useAppSelector: vi.fn(),
+jest.mock('@/src/store/hooks', () => ({
+  useAppSelector: jest.fn(),
 }))
 
-vi.mock('@/src/store/settingsSlice', () => ({
-  selectScreenProtectionDisabled: vi.fn(),
+jest.mock('@/src/store/settingsSlice', () => ({
+  selectScreenProtectionDisabled: jest.fn(),
 }))
 
-const mockUseFocusEffect = (await import('expo-router')).useFocusEffect
-const mockCaptureProtection = (await import('react-native-capture-protection')).CaptureProtection
-const { useAppSelector } = await import('@/src/store/hooks')
+const mockUseFocusEffect = jest.requireMock('expo-router').useFocusEffect
+const mockCaptureProtection = jest.requireMock('react-native-capture-protection').CaptureProtection
+const { useAppSelector } = require('@/src/store/hooks')
 
 describe('useScreenProtection', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
-    vi.mocked(useAppSelector).mockReturnValue(false)
+    jest.clearAllMocks()
+    useAppSelector.mockReturnValue(false)
   })
 
   it('should call useFocusEffect with correct parameters', () => {
@@ -42,7 +42,7 @@ describe('useScreenProtection', () => {
     renderHook(() => useScreenProtection())
 
     // Get the focus effect callback
-    const focusEffectCallback = vi.mocked(mockUseFocusEffect).mock.calls[0][0]
+    const focusEffectCallback = mockUseFocusEffect.mock.calls[0][0]
 
     // Execute the focus effect callback
     focusEffectCallback()
@@ -59,13 +59,13 @@ describe('useScreenProtection', () => {
     renderHook(() => useScreenProtection())
 
     // Get the focus effect callback
-    const focusEffectCallback = vi.mocked(mockUseFocusEffect).mock.calls[0][0]
+    const focusEffectCallback = mockUseFocusEffect.mock.calls[0][0]
 
     // Execute the focus effect callback and get cleanup function
     const cleanup = focusEffectCallback()
 
     // Execute cleanup
-    cleanup?.()
+    cleanup()
 
     expect(mockCaptureProtection.allow).toHaveBeenCalledTimes(1)
   })
@@ -80,7 +80,7 @@ describe('useScreenProtection', () => {
     renderHook(() => useScreenProtection(customOptions))
 
     // Get the focus effect callback
-    const focusEffectCallback = vi.mocked(mockUseFocusEffect).mock.calls[0][0]
+    const focusEffectCallback = mockUseFocusEffect.mock.calls[0][0]
 
     // Execute the focus effect callback
     focusEffectCallback()
@@ -90,11 +90,11 @@ describe('useScreenProtection', () => {
   })
 
   it('should skip screen protection when screenProtectionDisabled is true', () => {
-    vi.mocked(useAppSelector).mockReturnValue(true)
+    useAppSelector.mockReturnValue(true)
 
     renderHook(() => useScreenProtection())
 
-    const focusEffectCallback = vi.mocked(mockUseFocusEffect).mock.calls[0][0]
+    const focusEffectCallback = mockUseFocusEffect.mock.calls[0][0]
     const cleanup = focusEffectCallback()
 
     expect(mockCaptureProtection.prevent).not.toHaveBeenCalled()

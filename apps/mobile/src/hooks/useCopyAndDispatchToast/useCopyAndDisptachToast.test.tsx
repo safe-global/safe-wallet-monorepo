@@ -1,30 +1,27 @@
-import type { Mock } from 'vitest'
 import { renderHook, act } from '@/src/tests/test-utils'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { useToastController } from '@tamagui/toast'
 import { useCopyAndDispatchToast } from './index'
 
-vi.mock('@react-native-clipboard/clipboard', () => ({
-  default: {
-    setString: vi.fn(),
-  },
+jest.mock('@react-native-clipboard/clipboard', () => ({
+  setString: jest.fn(),
 }))
 
-vi.mock('@tamagui/toast', () => ({
-  useToastController: vi.fn(),
+jest.mock('@tamagui/toast', () => ({
+  useToastController: jest.fn(),
 }))
 
 describe('useCopyAndDispatchToast', () => {
-  const mockShow = vi.fn()
+  const mockShow = jest.fn()
 
   beforeEach(() => {
-    ;(useToastController as Mock).mockReturnValue({
+    ;(useToastController as jest.Mock).mockReturnValue({
       show: mockShow,
     })
   })
 
   afterEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   it('copies the provided value to the clipboard', () => {

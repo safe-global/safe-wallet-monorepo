@@ -48,7 +48,7 @@ describe('SendTransactionSheet', () => {
   })
 
   it('asks the host to open the permissions panel when the domain pill is pressed', () => {
-    const onOpenPermissions = vi.fn()
+    const onOpenPermissions = jest.fn()
     const store = storeWith({ name: 'Uniswap', url: 'https://uniswap.org/', icons: [] })
     const { getByTestId } = renderWithStore(
       <SendTransactionSheet pending={makePending()} onOpenPermissions={onOpenPermissions} />,

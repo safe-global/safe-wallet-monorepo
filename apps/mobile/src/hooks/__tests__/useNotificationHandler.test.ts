@@ -16,23 +16,22 @@ interface TestNotificationEvent {
 }
 
 // Mock dependencies
-vi.mock('@/src/services/notifications/NotificationService', () => ({
-  default: {
-    onForegroundEvent: vi.fn(),
-    handleNotificationPress: vi.fn(),
-  },
+jest.mock('@/src/services/notifications/NotificationService', () => ({
+  onForegroundEvent: jest.fn(),
+  handleNotificationPress: jest.fn(),
 }))
 
-vi.mock('@/src/services/notifications/BadgeManager', () => ({
-  default: { incrementBadgeCount: vi.fn() },
+jest.mock('@/src/services/notifications/BadgeManager', () => ({
+  incrementBadgeCount: jest.fn(),
 }))
 
-vi.mock('@/src/utils/logger', () => ({
-  default: { info: vi.fn(), error: vi.fn() },
+jest.mock('@/src/utils/logger', () => ({
+  info: jest.fn(),
+  error: jest.fn(),
 }))
 
 // Mock Notifee EventType
-vi.mock('@notifee/react-native', () => ({
+jest.mock('@notifee/react-native', () => ({
   EventType: {
     PRESS: 'press',
     DELIVERED: 'delivered',
@@ -40,16 +39,16 @@ vi.mock('@notifee/react-native', () => ({
   },
 }))
 
-const mockNotificationsService = vi.mocked(NotificationsService)
-const mockBadgeManager = vi.mocked(BadgeManager)
-const mockLogger = vi.mocked(Logger)
+const mockNotificationsService = jest.mocked(NotificationsService)
+const mockBadgeManager = jest.mocked(BadgeManager)
+const mockLogger = jest.mocked(Logger)
 
 describe('useNotificationHandler', () => {
-  const mockUnsubscribe = vi.fn()
+  const mockUnsubscribe = jest.fn()
   let mockEventHandler: ((event: TestNotificationEvent) => Promise<void>) | undefined
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
 
     // Mock onForegroundEvent to capture the event handler
     mockNotificationsService.onForegroundEvent.mockImplementation((handler) => {

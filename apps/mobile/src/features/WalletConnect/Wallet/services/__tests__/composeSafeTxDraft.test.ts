@@ -1,4 +1,3 @@
-import type { Mock } from 'vitest'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import type { SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import { composeSafeTxDraft, type DappCall } from '../composeSafeTxDraft'
@@ -8,13 +7,13 @@ import { getCreateCallContractDeployment } from '@safe-global/utils/services/con
 import { setDraft } from '@/src/store/draftTxSlice'
 import { generateDeclaredAttribution } from '@/src/tests/factories/declaredAttribution'
 
-vi.mock('@/src/hooks/coreSDK/safeCoreSDK')
-vi.mock('@/src/features/ConfirmTx/utils/synthesizeDraftTxDetails')
-vi.mock('@safe-global/utils/services/contracts/deployments')
+jest.mock('@/src/hooks/coreSDK/safeCoreSDK')
+jest.mock('@/src/features/ConfirmTx/utils/synthesizeDraftTxDetails')
+jest.mock('@safe-global/utils/services/contracts/deployments')
 
-const mockGetSafeSDK = getSafeSDK as Mock
-const mockSynthesize = synthesizeDraftTxDetails as Mock
-const mockGetCreateCall = getCreateCallContractDeployment as Mock
+const mockGetSafeSDK = getSafeSDK as jest.Mock
+const mockSynthesize = synthesizeDraftTxDetails as jest.Mock
+const mockGetCreateCall = getCreateCallContractDeployment as jest.Mock
 
 const SAFE_ADDRESS = '0x1111111111111111111111111111111111111111'
 const CHAIN_ID = '1'
@@ -27,26 +26,26 @@ const safe = {
   threshold: 1,
 } as unknown as SafeState
 
-let createTransaction: Mock
+let createTransaction: jest.Mock
 
 const makeSdk = () => {
-  createTransaction = vi.fn(async ({ transactions }: { transactions: unknown[] }) => ({
+  createTransaction = jest.fn(async ({ transactions }: { transactions: unknown[] }) => ({
     data: { to: '0xto', value: '0', data: '0x', operation: 0, nonce: 0, transactions },
   }))
   return {
-    getChainId: vi.fn(async () => BigInt(CHAIN_ID)),
+    getChainId: jest.fn(async () => BigInt(CHAIN_ID)),
     createTransaction,
-    getTransactionHash: vi.fn(async () => SAFE_TX_HASH),
+    getTransactionHash: jest.fn(async () => SAFE_TX_HASH),
   }
 }
 
 // dispatch: RTK Query initiate returns a thunk (function); plain actions are objects.
 // The preview thunk resolves to { data } / { error } and carries a .reset() method.
 const makeDispatch = (previewResult: unknown) => {
-  const reset = vi.fn()
-  const dispatch = vi.fn((action: unknown) => {
+  const reset = jest.fn()
+  const dispatch = jest.fn((action: unknown) => {
     if (typeof action === 'function') {
-      const p = Promise.resolve(previewResult) as Promise<unknown> & { reset: Mock }
+      const p = Promise.resolve(previewResult) as Promise<unknown> & { reset: jest.Mock }
       p.reset = reset
       return p
     }
@@ -75,7 +74,7 @@ const run = (calls: DappCall[], previewResult: unknown = { data: { txInfo: {} } 
 }
 
 beforeEach(() => {
-  vi.clearAllMocks()
+  jest.clearAllMocks()
   mockGetSafeSDK.mockReturnValue(makeSdk())
   mockSynthesize.mockReturnValue({ txId: SAFE_TX_HASH })
 })
@@ -137,7 +136,7 @@ describe('composeSafeTxDraft', () => {
   })
 
   it('throws when the SDK is on a different chain', async () => {
-    mockGetSafeSDK.mockReturnValue({ ...makeSdk(), getChainId: vi.fn(async () => BigInt(137)) })
+    mockGetSafeSDK.mockReturnValue({ ...makeSdk(), getChainId: jest.fn(async () => BigInt(137)) })
     await expect(run([{ to: '0xabc' }]).promise).rejects.toThrow(/Chain mismatch/)
   })
 

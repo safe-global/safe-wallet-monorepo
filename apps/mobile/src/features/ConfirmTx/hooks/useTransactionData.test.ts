@@ -1,4 +1,3 @@
-import type { Mock } from 'vitest'
 import { renderHook, waitFor, type RootState } from '@/src/tests/test-utils'
 import { useTransactionData } from './useTransactionData'
 import { server } from '@/src/tests/server'
@@ -8,11 +7,11 @@ import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERAT
 import { faker } from '@faker-js/faker'
 
 // Mock the useDefinedActiveSafe hook
-vi.mock('@/src/store/hooks/activeSafe', () => ({
-  useDefinedActiveSafe: vi.fn(),
+jest.mock('@/src/store/hooks/activeSafe', () => ({
+  useDefinedActiveSafe: jest.fn(),
 }))
 
-const mockUseDefinedActiveSafe = (await import('@/src/store/hooks/activeSafe')).useDefinedActiveSafe as Mock
+const mockUseDefinedActiveSafe = require('@/src/store/hooks/activeSafe').useDefinedActiveSafe
 
 // Helper to create minimal transaction data with faker
 const createMockTransactionDetails = (overrides: Partial<TransactionDetails> = {}): TransactionDetails => {
@@ -79,7 +78,7 @@ describe('useTransactionData', () => {
 
   beforeEach(() => {
     // Reset all mocks before each test
-    vi.clearAllMocks()
+    jest.clearAllMocks()
 
     // Generate fresh mock data for each test
     mockTransactionDetails = createMockTransactionDetails()

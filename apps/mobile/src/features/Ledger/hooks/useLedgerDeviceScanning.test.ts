@@ -1,4 +1,3 @@
-import type { Mock, Mocked } from 'vitest'
 import { renderHook, act } from '@/src/tests/test-utils'
 import { useLedgerDeviceScanning } from './useLedgerDeviceScanning'
 import { ledgerDMKService } from '@/src/services/ledger/ledger-dmk.service'
@@ -7,35 +6,33 @@ import type { DiscoveredDevice } from '@ledgerhq/device-management-kit'
 import logger from '@/src/utils/logger'
 
 // Mock the dependencies
-vi.mock('@/src/services/ledger/ledger-dmk.service', () => ({
+jest.mock('@/src/services/ledger/ledger-dmk.service', () => ({
   ledgerDMKService: {
-    startScanning: vi.fn(),
+    startScanning: jest.fn(),
   },
 }))
 
-vi.mock('@/src/utils/logger', () => ({
-  default: {
-    info: vi.fn(),
-    error: vi.fn(),
-  },
+jest.mock('@/src/utils/logger', () => ({
+  info: jest.fn(),
+  error: jest.fn(),
 }))
 
-const mockLedgerDMKService = ledgerDMKService as Mocked<typeof ledgerDMKService>
-const mockLogger = logger as Mocked<typeof logger>
+const mockLedgerDMKService = ledgerDMKService as jest.Mocked<typeof ledgerDMKService>
+const mockLogger = logger as jest.Mocked<typeof logger>
 
 describe('useLedgerDeviceScanning', () => {
-  let mockCleanupFunction: Mock
+  let mockCleanupFunction: jest.Mock
 
   beforeEach(() => {
-    vi.clearAllMocks()
-    vi.clearAllTimers()
-    vi.useFakeTimers()
+    jest.clearAllMocks()
+    jest.clearAllTimers()
+    jest.useFakeTimers()
 
-    mockCleanupFunction = vi.fn()
+    mockCleanupFunction = jest.fn()
 
     // Default mock for startScanning - return a cleanup function
     mockLedgerDMKService.startScanning.mockImplementation(() => {
-      const cleanup = vi.fn()
+      const cleanup = jest.fn()
       // Copy the calls to the global mock for tracking
       cleanup.mockImplementation(() => {
         mockCleanupFunction()
@@ -46,9 +43,9 @@ describe('useLedgerDeviceScanning', () => {
 
   afterEach(() => {
     act(() => {
-      vi.runOnlyPendingTimers()
+      jest.runOnlyPendingTimers()
     })
-    vi.useRealTimers()
+    jest.useRealTimers()
   })
 
   const createMockDevice = (overrides?: Partial<DiscoveredDevice>): DiscoveredDevice =>
@@ -235,14 +232,14 @@ describe('useLedgerDeviceScanning', () => {
 
       // Fast-forward 9 seconds - should still be scanning
       act(() => {
-        vi.advanceTimersByTime(9000)
+        jest.advanceTimersByTime(9000)
       })
 
       expect(result.current.isScanning).toBe(true)
 
       // Fast-forward to 10 seconds - should stop scanning
       act(() => {
-        vi.advanceTimersByTime(1000)
+        jest.advanceTimersByTime(1000)
       })
 
       expect(result.current.isScanning).toBe(false)
@@ -268,7 +265,7 @@ describe('useLedgerDeviceScanning', () => {
 
       // Manually stop scanning after 5 seconds
       act(() => {
-        vi.advanceTimersByTime(5000)
+        jest.advanceTimersByTime(5000)
         result.current.stopScanning()
       })
 
@@ -276,7 +273,7 @@ describe('useLedgerDeviceScanning', () => {
 
       // Fast-forward past the 10-second mark
       act(() => {
-        vi.advanceTimersByTime(6000)
+        jest.advanceTimersByTime(6000)
       })
 
       // Should still be stopped
@@ -302,7 +299,7 @@ describe('useLedgerDeviceScanning', () => {
 
       // Wait 5 seconds
       act(() => {
-        vi.advanceTimersByTime(5000)
+        jest.advanceTimersByTime(5000)
       })
 
       // Restart scanning
@@ -312,7 +309,7 @@ describe('useLedgerDeviceScanning', () => {
 
       // Fast-forward past original 10-second mark
       act(() => {
-        vi.advanceTimersByTime(6000)
+        jest.advanceTimersByTime(6000)
       })
 
       // Should still be scanning (timeout was cleared)

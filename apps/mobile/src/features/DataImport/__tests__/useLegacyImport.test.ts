@@ -9,12 +9,12 @@ import {
   LegacyDataCorruptedError,
 } from '@/src/utils/legacyData'
 
-vi.mock('expo-document-picker')
-vi.mock('expo-file-system', () => ({
-  File: vi.fn(),
+jest.mock('expo-document-picker')
+jest.mock('expo-file-system', () => ({
+  File: jest.fn(),
 }))
-vi.mock('@/src/utils/legacyData', () => ({
-  decodeLegacyData: vi.fn(),
+jest.mock('@/src/utils/legacyData', () => ({
+  decodeLegacyData: jest.fn(),
   LegacyDataPasswordError: class LegacyDataPasswordError extends Error {
     constructor() {
       super('Invalid password for legacy data')
@@ -35,25 +35,28 @@ vi.mock('@/src/utils/legacyData', () => ({
   },
 }))
 
-const mockFileText = vi.fn()
+const mockFileText = jest.fn()
 
 describe('useLegacyImport', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
-    vi.mocked(File).mockImplementation(function () {
-      return { text: mockFileText } as unknown as File
-    })
+    jest.clearAllMocks()
+    jest.mocked(File).mockImplementation(
+      () =>
+        ({
+          text: mockFileText,
+        }) as unknown as File,
+    )
   })
 
   it('imports a valid file', async () => {
-    vi.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({
+    jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({
       canceled: false,
       assets: [{ uri: 'uri', name: 'file.json' }],
     } as unknown as DocumentPicker.DocumentPickerResult)
 
     const fileContent = JSON.stringify({ version: '1.0', data: { hello: 'world' } })
     mockFileText.mockResolvedValue(fileContent)
-    vi.mocked(decodeLegacyData).mockReturnValue({
+    jest.mocked(decodeLegacyData).mockReturnValue({
       version: '1.0',
       data: { hello: 'world' },
     })
@@ -79,7 +82,7 @@ describe('useLegacyImport', () => {
   })
 
   it('sets error on invalid JSON', async () => {
-    vi.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({
+    jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({
       canceled: false,
       assets: [{ uri: 'uri', name: 'file.json' }],
     } as unknown as DocumentPicker.DocumentPickerResult)
@@ -103,12 +106,12 @@ describe('useLegacyImport', () => {
   })
 
   it('sets error on wrong password', async () => {
-    vi.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({
+    jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({
       canceled: false,
       assets: [{ uri: 'uri', name: 'file.json' }],
     } as unknown as DocumentPicker.DocumentPickerResult)
     mockFileText.mockResolvedValue('{}')
-    vi.mocked(decodeLegacyData).mockImplementation(() => {
+    jest.mocked(decodeLegacyData).mockImplementation(() => {
       throw new LegacyDataPasswordError()
     })
 
@@ -130,12 +133,12 @@ describe('useLegacyImport', () => {
   })
 
   it('sets error on format error', async () => {
-    vi.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({
+    jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({
       canceled: false,
       assets: [{ uri: 'uri', name: 'file.json' }],
     } as unknown as DocumentPicker.DocumentPickerResult)
     mockFileText.mockResolvedValue('{}')
-    vi.mocked(decodeLegacyData).mockImplementation(() => {
+    jest.mocked(decodeLegacyData).mockImplementation(() => {
       throw new LegacyDataFormatError()
     })
 
@@ -157,12 +160,12 @@ describe('useLegacyImport', () => {
   })
 
   it('sets error on corrupted data error', async () => {
-    vi.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({
+    jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({
       canceled: false,
       assets: [{ uri: 'uri', name: 'file.json' }],
     } as unknown as DocumentPicker.DocumentPickerResult)
     mockFileText.mockResolvedValue('{}')
-    vi.mocked(decodeLegacyData).mockImplementation(() => {
+    jest.mocked(decodeLegacyData).mockImplementation(() => {
       throw new LegacyDataCorruptedError()
     })
 
@@ -184,12 +187,12 @@ describe('useLegacyImport', () => {
   })
 
   it('sets generic error for unknown errors', async () => {
-    vi.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({
+    jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({
       canceled: false,
       assets: [{ uri: 'uri', name: 'file.json' }],
     } as unknown as DocumentPicker.DocumentPickerResult)
     mockFileText.mockResolvedValue('{}')
-    vi.mocked(decodeLegacyData).mockImplementation(() => {
+    jest.mocked(decodeLegacyData).mockImplementation(() => {
       throw new Error('Unknown error')
     })
 

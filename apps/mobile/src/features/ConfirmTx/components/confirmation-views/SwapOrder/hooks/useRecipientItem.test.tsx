@@ -3,40 +3,40 @@ import { useRecipientItem } from './useRecipientItem'
 import type { OrderTransactionInfo } from '@safe-global/store/gateway/types'
 
 // Mock the useOpenExplorer hook
-const mockViewOnExplorer = vi.fn()
-vi.mock('@/src/features/ConfirmTx/hooks/useOpenExplorer', () => ({
-  useOpenExplorer: vi.fn(() => mockViewOnExplorer),
+const mockViewOnExplorer = jest.fn()
+jest.mock('@/src/features/ConfirmTx/hooks/useOpenExplorer', () => ({
+  useOpenExplorer: jest.fn(() => mockViewOnExplorer),
 }))
 
 // Mock React hooks
-const mockUseMemo = vi.fn()
-vi.mock('react', async () => ({
-  ...(await vi.importActual('react')),
+const mockUseMemo = jest.fn()
+jest.mock('react', () => ({
+  ...jest.requireActual('react'),
   useMemo: (fn: () => unknown, deps: unknown[]) => mockUseMemo(fn, deps),
 }))
 
 // Mock the components used in the hook
-vi.mock('@/src/components/Identicon', () => ({
+jest.mock('@/src/components/Identicon', () => ({
   Identicon: 'Identicon',
 }))
 
-vi.mock('@/src/components/EthAddress', () => ({
+jest.mock('@/src/components/EthAddress', () => ({
   EthAddress: 'EthAddress',
 }))
 
-vi.mock('@/src/components/SafeFontIcon', () => ({
+jest.mock('@/src/components/SafeFontIcon', () => ({
   SafeFontIcon: 'SafeFontIcon',
 }))
 
-vi.mock('react-native', () => ({
+jest.mock('react-native', () => ({
   TouchableOpacity: 'TouchableOpacity',
 }))
 
-vi.mock('tamagui', () => ({
+jest.mock('tamagui', () => ({
   View: 'View',
 }))
 
-vi.mock('@/src/components/HashDisplay', () => ({
+jest.mock('@/src/components/HashDisplay', () => ({
   HashDisplay: 'HashDisplay',
 }))
 
@@ -92,7 +92,7 @@ const createMockOrder = (
 
 describe('useRecipientItem', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     // Mock useMemo to return the result of the callback immediately
     mockUseMemo.mockImplementation((fn) => fn())
   })
@@ -129,22 +129,22 @@ describe('useRecipientItem', () => {
     expect(item.label).toBe('Recipient')
   })
 
-  it('should call useOpenExplorer with correct receiver address', async () => {
+  it('should call useOpenExplorer with correct receiver address', () => {
     const owner = '0x1234567890123456789012345678901234567890'
     const receiver = '0x9876543210987654321098765432109876543210'
     const mockOrder = createMockOrder(receiver, owner)
 
-    const { useOpenExplorer } = await import('@/src/features/ConfirmTx/hooks/useOpenExplorer')
+    const { useOpenExplorer } = require('@/src/features/ConfirmTx/hooks/useOpenExplorer')
 
     useRecipientItem(mockOrder)
 
     expect(useOpenExplorer).toHaveBeenCalledWith(receiver)
   })
 
-  it('should call useOpenExplorer with empty string when receiver is undefined', async () => {
+  it('should call useOpenExplorer with empty string when receiver is undefined', () => {
     const mockOrder = createMockOrder()
 
-    const { useOpenExplorer } = await import('@/src/features/ConfirmTx/hooks/useOpenExplorer')
+    const { useOpenExplorer } = require('@/src/features/ConfirmTx/hooks/useOpenExplorer')
 
     useRecipientItem(mockOrder)
 

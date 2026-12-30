@@ -3,18 +3,18 @@ import { Text } from 'react-native'
 import { fireEvent, render } from '@/src/tests/test-utils'
 import { QrCamera } from './QrCamera'
 
-vi.mock('react-native-vision-camera', () => ({
-  Camera: vi.fn(() => null),
-  useCodeScanner: vi.fn(() => ({})),
-  useCameraDevice: vi.fn(() => null),
+jest.mock('react-native-vision-camera', () => ({
+  Camera: jest.fn(() => null),
+  useCodeScanner: jest.fn(() => ({})),
+  useCameraDevice: jest.fn(() => null),
 }))
 
-vi.mock('expo-blur', () => ({
+jest.mock('expo-blur', () => ({
   BlurView: ({ children }: { children?: React.ReactNode }) => children,
 }))
 
-vi.mock('expo-router', () => ({
-  useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ back: jest.fn(), push: jest.fn() }),
 }))
 
 const renderQrCamera = (overrides: Partial<React.ComponentProps<typeof QrCamera>> = {}) =>
@@ -22,10 +22,10 @@ const renderQrCamera = (overrides: Partial<React.ComponentProps<typeof QrCamera>
     <QrCamera
       permission="denied"
       isCameraActive={false}
-      onScan={vi.fn()}
-      onActivateCamera={vi.fn()}
-      onRequestPermission={vi.fn()}
-      onPressSettings={vi.fn()}
+      onScan={jest.fn()}
+      onActivateCamera={jest.fn()}
+      onRequestPermission={jest.fn()}
+      onPressSettings={jest.fn()}
       footer={null}
       {...overrides}
     />,
@@ -33,7 +33,7 @@ const renderQrCamera = (overrides: Partial<React.ComponentProps<typeof QrCamera>
 
 describe('QrCamera', () => {
   it('does NOT call onPressSettings when the user taps the lens wrapper while permission is denied', () => {
-    const onPressSettings = vi.fn()
+    const onPressSettings = jest.fn()
     const { getByTestId } = renderQrCamera({ permission: 'denied', onPressSettings })
 
     fireEvent.press(getByTestId('camera-lens-wrapper'))
@@ -42,7 +42,7 @@ describe('QrCamera', () => {
   })
 
   it('does NOT call onPressSettings when the user taps the lens wrapper while permission is restricted', () => {
-    const onPressSettings = vi.fn()
+    const onPressSettings = jest.fn()
     const { getByTestId } = renderQrCamera({ permission: 'restricted', onPressSettings })
 
     fireEvent.press(getByTestId('camera-lens-wrapper'))
@@ -51,7 +51,7 @@ describe('QrCamera', () => {
   })
 
   it('does NOT call onRequestPermission when the user taps the lens wrapper while permission is not-determined', () => {
-    const onRequestPermission = vi.fn()
+    const onRequestPermission = jest.fn()
     const { getByTestId } = renderQrCamera({ permission: 'not-determined', onRequestPermission })
 
     fireEvent.press(getByTestId('camera-lens-wrapper'))
@@ -60,7 +60,7 @@ describe('QrCamera', () => {
   })
 
   it('calls onPressSettings only when the explicit "Open Settings" button is tapped while denied', () => {
-    const onPressSettings = vi.fn()
+    const onPressSettings = jest.fn()
     const { getByTestId } = renderQrCamera({ permission: 'denied', onPressSettings })
 
     fireEvent.press(getByTestId('camera-open-settings'))
@@ -69,7 +69,7 @@ describe('QrCamera', () => {
   })
 
   it('calls onActivateCamera when the user taps the lens wrapper while permission is granted but camera inactive', () => {
-    const onActivateCamera = vi.fn()
+    const onActivateCamera = jest.fn()
     const { getByTestId } = renderQrCamera({
       permission: 'granted',
       isCameraActive: false,
@@ -82,7 +82,7 @@ describe('QrCamera', () => {
   })
 
   it('renders centerOverlay instead of the permission CTA when provided (granted)', () => {
-    const onActivateCamera = vi.fn()
+    const onActivateCamera = jest.fn()
     const { getByText, queryByTestId } = renderQrCamera({
       permission: 'granted',
       isCameraActive: false,
@@ -96,7 +96,7 @@ describe('QrCamera', () => {
   })
 
   it('does not activate the camera when tapping the lens while centerOverlay owns it', () => {
-    const onActivateCamera = vi.fn()
+    const onActivateCamera = jest.fn()
     const { getByTestId } = renderQrCamera({
       permission: 'granted',
       isCameraActive: false,

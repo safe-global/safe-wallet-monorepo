@@ -17,7 +17,7 @@ const mockInfo: NativeStakingWithdrawTransactionInfo = {
   validators: ['0x123...abc'],
 }
 
-const mockOnPress = vi.fn()
+const mockOnPress = jest.fn()
 
 describe('StakingTxWithdrawCard', () => {
   beforeEach(() => {

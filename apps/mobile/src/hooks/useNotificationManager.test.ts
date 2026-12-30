@@ -2,17 +2,16 @@ import type { RootState } from '@/src/tests/test-utils'
 import { renderHook, act } from '@/src/tests/test-utils'
 import { useNotificationManager } from './useNotificationManager'
 import NotificationsService from '@/src/services/notifications/NotificationService'
-const mockRegisterForNotifications = vi.fn()
-const mockUnregisterForNotifications = vi.fn()
-vi.mock('@/src/services/notifications/NotificationService', () => ({
-  default: {
-    isDeviceNotificationEnabled: vi.fn(),
-    isAuthorizationDenied: vi.fn().mockResolvedValue(false),
-    getAllPermissions: vi.fn(),
-    requestPushNotificationsPermission: vi.fn(),
-  },
+const mockRegisterForNotifications = jest.fn()
+const mockUnregisterForNotifications = jest.fn()
+jest.mock('@/src/services/notifications/NotificationService', () => ({
+  isDeviceNotificationEnabled: jest.fn(),
+  isAuthorizationDenied: jest.fn().mockResolvedValue(false),
+  getAllPermissions: jest.fn(),
+  requestPushNotificationsPermission: jest.fn(),
 }))
-vi.mock('@/src/hooks/useRegisterForNotifications', () => ({
+jest.mock('@/src/hooks/useRegisterForNotifications', () => ({
+  __esModule: true,
   default: () => ({
     registerForNotifications: mockRegisterForNotifications,
     unregisterForNotifications: mockUnregisterForNotifications,
@@ -56,7 +55,7 @@ const mockState = {
 } as unknown as RootState
 describe('useNotificationManager', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   it('returns the correct notification status', () => {
@@ -64,7 +63,7 @@ describe('useNotificationManager', () => {
     expect(result.current.isAppNotificationEnabled).toBe(true)
   })
   it('handles errors when enabling notifications', async () => {
-    vi.mocked(NotificationsService.isDeviceNotificationEnabled).mockRejectedValueOnce(new Error('Test error'))
+    jest.mocked(NotificationsService.isDeviceNotificationEnabled).mockRejectedValueOnce(new Error('Test error'))
     const { result } = renderHook(() => useNotificationManager())
     await act(async () => {
       const success = await result.current.enableNotification()
@@ -76,8 +75,8 @@ describe('useNotificationManager', () => {
   // "Turn on" button) instead of auto-opening Settings. See WA-2238.
   describe('Apple 5.1.1(iv) compliance', () => {
     it('toggleNotificationState shows the in-app explainer when permission is denied', async () => {
-      vi.mocked(NotificationsService.isDeviceNotificationEnabled).mockResolvedValue(false)
-      vi.mocked(NotificationsService.getAllPermissions).mockResolvedValue({
+      jest.mocked(NotificationsService.isDeviceNotificationEnabled).mockResolvedValue(false)
+      jest.mocked(NotificationsService.getAllPermissions).mockResolvedValue({
         permission: 'denied',
         blockedNotifications: new Map(),
       })
@@ -97,8 +96,8 @@ describe('useNotificationManager', () => {
     // Registration can fail with a granted permission (network, backend); pushing the user to
     // Settings in that case is misleading and leaves pendingPermissionRequestRef stuck true.
     it('toggleNotificationState does NOT show the explainer when registration fails with permission granted', async () => {
-      vi.mocked(NotificationsService.isDeviceNotificationEnabled).mockResolvedValue(false)
-      vi.mocked(NotificationsService.getAllPermissions).mockResolvedValue({
+      jest.mocked(NotificationsService.isDeviceNotificationEnabled).mockResolvedValue(false)
+      jest.mocked(NotificationsService.getAllPermissions).mockResolvedValue({
         permission: 'granted',
         blockedNotifications: new Map(),
       })
@@ -117,7 +116,7 @@ describe('useNotificationManager', () => {
     })
 
     it('enableNotification shows the in-app explainer once promptThreshold is reached', async () => {
-      vi.mocked(NotificationsService.isDeviceNotificationEnabled).mockResolvedValue(false)
+      jest.mocked(NotificationsService.isDeviceNotificationEnabled).mockResolvedValue(false)
       const stateAtThreshold = {
         ...mockState,
         notifications: { ...mockState.notifications, promptAttempts: 5 },
@@ -137,8 +136,8 @@ describe('useNotificationManager', () => {
     // (a silent no-op once OS auth is DENIED) and the user would have to tap multiple times before
     // the explainer Alert appeared.
     it('enableNotification shows the explainer immediately when OS auth is DENIED, regardless of promptAttempts', async () => {
-      vi.mocked(NotificationsService.isDeviceNotificationEnabled).mockResolvedValue(false)
-      vi.mocked(NotificationsService.isAuthorizationDenied).mockResolvedValueOnce(true)
+      jest.mocked(NotificationsService.isDeviceNotificationEnabled).mockResolvedValue(false)
+      jest.mocked(NotificationsService.isAuthorizationDenied).mockResolvedValueOnce(true)
       const stateBelowThreshold = {
         ...mockState,
         notifications: { ...mockState.notifications, promptAttempts: 0 },

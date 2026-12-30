@@ -6,7 +6,7 @@ const MOCKED_TIMESTAMP = 1729506116962
 describe('Date utils', () => {
   beforeAll(() => {
     timezoneMock.register('Etc/GMT-2')
-    vi.spyOn(Date, 'now').mockImplementation(() => MOCKED_TIMESTAMP)
+    jest.spyOn(Date, 'now').mockImplementation(() => MOCKED_TIMESTAMP)
   })
 
   it('should show the date in minutes', () => {

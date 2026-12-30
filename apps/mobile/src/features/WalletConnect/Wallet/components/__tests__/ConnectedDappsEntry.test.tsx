@@ -2,13 +2,13 @@ import type { SessionTypes } from '@walletconnect/types'
 import { renderWithStore, createTestStore, fireEvent } from '@/src/tests/test-utils'
 import { ConnectedDappsEntry } from '../ConnectedDappsEntry'
 
-const mockPush = vi.fn()
-vi.mock('expo-router', () => ({
+const mockPush = jest.fn()
+jest.mock('expo-router', () => ({
   router: { push: (path: string) => mockPush(path) },
 }))
 
-const mockUseHasFeature = vi.fn()
-vi.mock('@/src/hooks/useHasFeature', () => ({
+const mockUseHasFeature = jest.fn()
+jest.mock('@/src/hooks/useHasFeature', () => ({
   useHasFeature: () => mockUseHasFeature(),
 }))
 
@@ -26,7 +26,7 @@ const storeWith = (topics: string[]) =>
   } as never)
 
 describe('ConnectedDappsEntry', () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => jest.clearAllMocks())
 
   it('renders nothing when the feature flag is off', () => {
     mockUseHasFeature.mockReturnValue(false)

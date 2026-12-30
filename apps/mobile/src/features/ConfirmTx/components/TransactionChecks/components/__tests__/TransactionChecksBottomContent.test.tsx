@@ -10,9 +10,9 @@ interface MockAlertProps {
 }
 
 // Mock the Alert component
-vi.mock('@/src/components/Alert', async () => {
-  const React = await import('react')
-  const { View, Text } = await import('react-native')
+jest.mock('@/src/components/Alert', () => {
+  const React = require('react')
+  const { View, Text } = require('react-native')
   return {
     Alert: ({ type, info, message }: MockAlertProps) =>
       React.createElement(

@@ -2,12 +2,12 @@ import { render, screen, fireEvent } from '@/src/tests/test-utils'
 import { Text } from 'tamagui'
 import { WalletConnectGate } from '../WalletConnectGate'
 
-const mockReconnect = vi.fn()
-const mockSwitchNetworkIfNeeded = vi.fn()
-const mockIsWalletConnectSigner = vi.fn()
-const mockUseWalletConnectStatus = vi.fn()
+const mockReconnect = jest.fn()
+const mockSwitchNetworkIfNeeded = jest.fn()
+const mockIsWalletConnectSigner = jest.fn()
+const mockUseWalletConnectStatus = jest.fn()
 
-vi.mock('@/src/features/WalletConnect/Signer/context/WalletConnectContext', () => ({
+jest.mock('@/src/features/WalletConnect/Signer/context/WalletConnectContext', () => ({
   useWalletConnectContext: () => ({
     reconnect: mockReconnect,
     switchNetworkIfNeeded: mockSwitchNetworkIfNeeded,
@@ -16,7 +16,7 @@ vi.mock('@/src/features/WalletConnect/Signer/context/WalletConnectContext', () =
   }),
 }))
 
-vi.mock('@/src/features/WalletConnect/Signer/hooks/useWalletConnectStatus', () => ({
+jest.mock('@/src/features/WalletConnect/Signer/hooks/useWalletConnectStatus', () => ({
   useWalletConnectStatus: (...args: unknown[]) => mockUseWalletConnectStatus(...args),
 }))
 
@@ -33,7 +33,7 @@ const renderGate = () =>
 
 describe('WalletConnectGate', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     mockIsWrongNetwork = false
     mockIsWalletConnectSigner.mockReturnValue(false)
     mockUseWalletConnectStatus.mockReturnValue(true)

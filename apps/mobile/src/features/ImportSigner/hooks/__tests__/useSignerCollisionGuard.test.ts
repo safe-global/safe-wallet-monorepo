@@ -4,7 +4,7 @@ import { renderHook } from '@/src/tests/test-utils'
 import { useSignerCollisionGuard } from '../useSignerCollisionGuard'
 import type { Signer } from '@/src/store/signersSlice'
 
-vi.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
 
 const ADDRESS_A = faker.finance.ethereumAddress()
 const ADDRESS_B = faker.finance.ethereumAddress()
@@ -30,7 +30,7 @@ const preloadSigners = (signers: Record<string, Signer>) => ({ signers })
 
 describe('useSignerCollisionGuard', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   describe('returns false (no block) when', () => {

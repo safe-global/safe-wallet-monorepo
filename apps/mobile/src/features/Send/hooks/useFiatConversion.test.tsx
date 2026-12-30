@@ -4,7 +4,7 @@ import { useFiatConversion, getCurrencySymbol, truncateToDecimals } from './useF
 import { selectPreferFiatInput } from '@/src/store/settingsSlice'
 
 // Mock formatCurrency to keep tests focused on this hook's logic
-vi.mock('@safe-global/utils/utils/formatNumber', () => ({
+jest.mock('@safe-global/utils/utils/formatNumber', () => ({
   formatCurrencyPrecise: (value: string, currency: string) => `${currency} ${value}`,
 }))
 
@@ -42,7 +42,7 @@ describe('truncateToDecimals', () => {
 })
 
 describe('useFiatConversion', () => {
-  const mockOnRawInputChange = vi.fn()
+  const mockOnRawInputChange = jest.fn()
 
   beforeEach(() => {
     mockOnRawInputChange.mockClear()

@@ -1,4 +1,3 @@
-import type { MockedFunction } from 'vitest'
 import { renderHook, waitFor, act } from '@/src/tests/test-utils'
 import { CONFIG_SERVICE_KEY } from '@/src/config/constants'
 import { useTransactionSigning } from './useTransactionSigning'
@@ -13,14 +12,14 @@ import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERAT
 import { generateDeclaredAttribution } from '@/src/tests/factories/declaredAttribution'
 
 // Mock only external dependencies that can't be mocked through Redux state
-vi.mock('@/src/hooks/useSign/useSign')
-vi.mock('@/src/services/tx/tx-sender/sign')
-vi.mock('@safe-global/store/gateway/AUTO_GENERATED/transactions', () => ({
-  useTransactionsAddConfirmationV1Mutation: vi.fn(),
+jest.mock('@/src/hooks/useSign/useSign')
+jest.mock('@/src/services/tx/tx-sender/sign')
+jest.mock('@safe-global/store/gateway/AUTO_GENERATED/transactions', () => ({
+  useTransactionsAddConfirmationV1Mutation: jest.fn(),
   cgwApi: {
     reducerPath: 'cgwApi',
     util: {
-      invalidateTags: vi.fn(() => ({ type: 'cgwApi/invalidateTags' })),
+      invalidateTags: jest.fn(() => ({ type: 'cgwApi/invalidateTags' })),
     },
     endpoints: {
       transactionsGetTransactionByIdV1: {
@@ -34,35 +33,37 @@ vi.mock('@safe-global/store/gateway/AUTO_GENERATED/transactions', () => ({
     },
   },
 }))
-vi.mock('@/src/utils/logger')
-vi.mock('@/src/services/ledger/ledger-safe-signing.service')
-vi.mock('@/src/features/WalletConnect/Signer/context/WalletConnectContext', () => ({
-  useWalletConnectContext: vi.fn(() => ({ sign: vi.fn(), hasProvider: false })),
+jest.mock('@/src/utils/logger')
+jest.mock('@/src/services/ledger/ledger-safe-signing.service')
+jest.mock('@/src/features/WalletConnect/Signer/context/WalletConnectContext', () => ({
+  useWalletConnectContext: jest.fn(() => ({ sign: jest.fn(), hasProvider: false })),
 }))
-vi.mock('@/src/hooks/useSafeInfo', () => ({
-  default: vi.fn(() => ({
+jest.mock('@/src/hooks/useSafeInfo', () => ({
+  __esModule: true,
+  default: jest.fn(() => ({
     safe: {
       version: '1.4.1',
       owners: [{ value: '0x456', name: null, logoUri: null }],
     },
   })),
 }))
-vi.mock('@/src/services/tx/tx-sender/create', () => ({
-  createTx: vi.fn(),
-  addSignaturesToTx: vi.fn(),
+jest.mock('@/src/services/tx/tx-sender/create', () => ({
+  createTx: jest.fn(),
+  addSignaturesToTx: jest.fn(),
 }))
-vi.mock('@/src/services/tx/proposeNewTransaction', () => ({
-  default: vi.fn(),
+jest.mock('@/src/services/tx/proposeNewTransaction', () => ({
+  __esModule: true,
+  default: jest.fn(),
 }))
 
-const mockGetPrivateKey = getPrivateKey as MockedFunction<typeof getPrivateKey>
-const mockSignTx = signTx as MockedFunction<typeof signTx>
-const mockUseTransactionsAddConfirmationV1Mutation = useTransactionsAddConfirmationV1Mutation as MockedFunction<
+const mockGetPrivateKey = getPrivateKey as jest.MockedFunction<typeof getPrivateKey>
+const mockSignTx = signTx as jest.MockedFunction<typeof signTx>
+const mockUseTransactionsAddConfirmationV1Mutation = useTransactionsAddConfirmationV1Mutation as jest.MockedFunction<
   typeof useTransactionsAddConfirmationV1Mutation
 >
 
-const mockAddConfirmation = vi.fn(() => ({
-  unwrap: vi.fn().mockResolvedValue({ data: 'success' }),
+const mockAddConfirmation = jest.fn(() => ({
+  unwrap: jest.fn().mockResolvedValue({ data: 'success' }),
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 })) as any // RTK Query mutation mock
 
@@ -75,7 +76,7 @@ const mockMutationResult = {
   isLoading: false,
   data: null,
   isError: false,
-  reset: vi.fn(),
+  reset: jest.fn(),
 }
 
 // Create initial Redux state for tests
@@ -171,7 +172,7 @@ describe('useTransactionSigning', () => {
   }
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
 
     mockUseTransactionsAddConfirmationV1Mutation.mockReturnValue([mockAddConfirmation, mockMutationResult])
   })
@@ -203,7 +204,7 @@ describe('useTransactionSigning', () => {
       mockGetPrivateKey.mockResolvedValue('private-key')
       mockSignTx.mockResolvedValue(mockSignedTx)
       mockAddConfirmation.mockReturnValue({
-        unwrap: vi.fn().mockResolvedValue({ data: 'success' }),
+        unwrap: jest.fn().mockResolvedValue({ data: 'success' }),
       })
 
       const initialState = createMockState()
@@ -354,9 +355,9 @@ describe('useTransactionSigning', () => {
   })
 
   describe('draft branch (un-proposed transactions)', () => {
-    const mockedCreateTx = createTx as MockedFunction<typeof createTx>
-    const mockedAddSignaturesToTx = addSignaturesToTx as MockedFunction<typeof addSignaturesToTx>
-    const mockedProposeNewTransaction = proposeNewTransaction as MockedFunction<typeof proposeNewTransaction>
+    const mockedCreateTx = createTx as jest.MockedFunction<typeof createTx>
+    const mockedAddSignaturesToTx = addSignaturesToTx as jest.MockedFunction<typeof addSignaturesToTx>
+    const mockedProposeNewTransaction = proposeNewTransaction as jest.MockedFunction<typeof proposeNewTransaction>
 
     const draftSafeTxHash = '0xdraft-hash'
 
@@ -526,7 +527,7 @@ describe('useTransactionSigning', () => {
       mockGetPrivateKey.mockResolvedValue('private-key')
       mockSignTx.mockResolvedValue(mockSignedTx)
       mockAddConfirmation.mockReturnValue({
-        unwrap: vi.fn().mockResolvedValue({ data: 'success' }),
+        unwrap: jest.fn().mockResolvedValue({ data: 'success' }),
       })
 
       const { result } = renderHook(() => useTransactionSigning(defaultProps), createMockState())
@@ -558,7 +559,7 @@ describe('useTransactionSigning', () => {
       mockGetPrivateKey.mockResolvedValue('private-key')
       mockSignTx.mockResolvedValue(mockSignedTx)
       mockAddConfirmation.mockReturnValue({
-        unwrap: vi.fn().mockResolvedValue({ data: 'success' }),
+        unwrap: jest.fn().mockResolvedValue({ data: 'success' }),
       })
 
       const { result } = renderHook(() => useTransactionSigning(defaultProps), createMockState())
@@ -584,7 +585,7 @@ describe('useTransactionSigning', () => {
     it('should forward API loading state', () => {
       mockUseTransactionsAddConfirmationV1Mutation.mockReturnValue([
         mockAddConfirmation,
-        { isLoading: true, data: null, isError: false, reset: vi.fn() },
+        { isLoading: true, data: null, isError: false, reset: jest.fn() },
       ])
 
       const { result } = renderHook(() => useTransactionSigning(defaultProps), createMockState())
@@ -595,7 +596,7 @@ describe('useTransactionSigning', () => {
     it('should forward API error state', () => {
       mockUseTransactionsAddConfirmationV1Mutation.mockReturnValue([
         mockAddConfirmation,
-        { isLoading: false, data: null, isError: true, reset: vi.fn() },
+        { isLoading: false, data: null, isError: true, reset: jest.fn() },
       ])
 
       const { result } = renderHook(() => useTransactionSigning(defaultProps), createMockState())
@@ -607,7 +608,7 @@ describe('useTransactionSigning', () => {
       const mockData = { result: 'success' }
       mockUseTransactionsAddConfirmationV1Mutation.mockReturnValue([
         mockAddConfirmation,
-        { isLoading: false, data: mockData, isError: false, reset: vi.fn() },
+        { isLoading: false, data: mockData, isError: false, reset: jest.fn() },
       ])
 
       const { result } = renderHook(() => useTransactionSigning(defaultProps), createMockState())

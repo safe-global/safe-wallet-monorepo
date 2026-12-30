@@ -11,12 +11,12 @@ const initialStore = {
 
 describe('useMyAccountsAnalytics', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   it('tracks screen view event', async () => {
-    const trackEventSpy = vi.spyOn(firebaseAnalytics, 'trackEvent').mockResolvedValue(undefined)
-    const eventSpy = vi.spyOn(overviewEvents, 'createMyAccountsScreenViewEvent')
+    const trackEventSpy = jest.spyOn(firebaseAnalytics, 'trackEvent').mockResolvedValue(undefined)
+    const eventSpy = jest.spyOn(overviewEvents, 'createMyAccountsScreenViewEvent')
     const { result } = renderHook(() => useMyAccountsAnalytics(), initialStore)
 
     await act(async () => {
@@ -28,8 +28,8 @@ describe('useMyAccountsAnalytics', () => {
   })
 
   it('tracks edit mode change event (enter)', async () => {
-    const trackEventSpy = vi.spyOn(firebaseAnalytics, 'trackEvent').mockResolvedValue(undefined)
-    const eventSpy = vi.spyOn(overviewEvents, 'createMyAccountsEditModeEvent')
+    const trackEventSpy = jest.spyOn(firebaseAnalytics, 'trackEvent').mockResolvedValue(undefined)
+    const eventSpy = jest.spyOn(overviewEvents, 'createMyAccountsEditModeEvent')
     const { result } = renderHook(() => useMyAccountsAnalytics(), initialStore)
 
     await act(async () => {
@@ -41,8 +41,8 @@ describe('useMyAccountsAnalytics', () => {
   })
 
   it('tracks edit mode change event (exit)', async () => {
-    const trackEventSpy = vi.spyOn(firebaseAnalytics, 'trackEvent').mockResolvedValue(undefined)
-    const eventSpy = vi.spyOn(overviewEvents, 'createMyAccountsEditModeEvent')
+    const trackEventSpy = jest.spyOn(firebaseAnalytics, 'trackEvent').mockResolvedValue(undefined)
+    const eventSpy = jest.spyOn(overviewEvents, 'createMyAccountsEditModeEvent')
     const { result } = renderHook(() => useMyAccountsAnalytics(), initialStore)
 
     await act(async () => {
@@ -54,8 +54,8 @@ describe('useMyAccountsAnalytics', () => {
   })
 
   it('tracks reorder event', async () => {
-    const trackEventSpy = vi.spyOn(firebaseAnalytics, 'trackEvent').mockResolvedValue(undefined)
-    const eventSpy = vi.spyOn(overviewEvents, 'createSafeReorderEvent')
+    const trackEventSpy = jest.spyOn(firebaseAnalytics, 'trackEvent').mockResolvedValue(undefined)
+    const eventSpy = jest.spyOn(overviewEvents, 'createSafeReorderEvent')
     const { result } = renderHook(() => useMyAccountsAnalytics(), initialStore)
 
     await act(async () => {
@@ -67,10 +67,10 @@ describe('useMyAccountsAnalytics', () => {
   })
 
   it('logs error if trackEvent throws', async () => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {
       // do nothing
     })
-    vi.spyOn(firebaseAnalytics, 'trackEvent').mockRejectedValue(new Error('fail'))
+    jest.spyOn(firebaseAnalytics, 'trackEvent').mockRejectedValue(new Error('fail'))
     const { result } = renderHook(() => useMyAccountsAnalytics(), initialStore)
 
     await act(async () => {

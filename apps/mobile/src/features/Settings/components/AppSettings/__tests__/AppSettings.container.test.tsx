@@ -1,11 +1,10 @@
-import type * as ReactNativeModule from 'react-native'
 import type React from 'react'
 import { render } from '@/src/tests/test-utils'
 import { AppSettingsContainer } from '../AppSettings.container'
 
 // MenuView is a native component; render its children and expose actions as Pressables.
-vi.mock('@react-native-menu/menu', async () => {
-  const { Pressable, Text: RNText } = await vi.importActual<typeof ReactNativeModule>('react-native')
+jest.mock('@react-native-menu/menu', () => {
+  const { Pressable, Text: RNText } = jest.requireActual('react-native')
   return {
     MenuView: ({
       children,
@@ -32,25 +31,25 @@ vi.mock('@react-native-menu/menu', async () => {
   }
 })
 
-vi.mock('expo-router', () => ({
-  router: { push: vi.fn() },
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn() },
 }))
 
-const mockGetBiometricsUIInfo = vi.fn(() => ({ label: 'Enable biometrics', icon: 'face-id' }))
-vi.mock('@/src/hooks/useBiometrics', () => ({
+const mockGetBiometricsUIInfo = jest.fn(() => ({ label: 'Enable biometrics', icon: 'face-id' }))
+jest.mock('@/src/hooks/useBiometrics', () => ({
   useBiometrics: () => ({
-    toggleBiometrics: vi.fn(),
-    promptBiometricsSetup: vi.fn(),
+    toggleBiometrics: jest.fn(),
+    promptBiometricsSetup: jest.fn(),
     isBiometricsEnabled: false,
     isLoading: false,
     getBiometricsUIInfo: mockGetBiometricsUIInfo,
   }),
 }))
 
-vi.mock('@/src/hooks/useNotificationManager', () => ({
+jest.mock('@/src/hooks/useNotificationManager', () => ({
   useNotificationManager: () => ({
-    enableNotification: vi.fn(),
-    disableNotification: vi.fn(),
+    enableNotification: jest.fn(),
+    disableNotification: jest.fn(),
     isLoading: false,
   }),
 }))

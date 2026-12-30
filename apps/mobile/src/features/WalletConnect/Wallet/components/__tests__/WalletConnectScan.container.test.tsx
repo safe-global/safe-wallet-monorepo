@@ -1,17 +1,16 @@
-import type { Mock } from 'vitest'
 import type React from 'react'
 import { fireEvent, render } from '@/src/tests/test-utils'
 import type { CameraPermissionStatus } from 'react-native-vision-camera'
 import { WalletConnectScanContainer } from '../WalletConnectScan.container'
 import type { ScanStatus } from '../../hooks/useWalletConnectScan'
 
-const mockPush = vi.fn()
-vi.mock('expo-router', () => ({ router: { push: (p: string) => mockPush(p) } }))
+const mockPush = jest.fn()
+jest.mock('expo-router', () => ({ router: { push: (p: string) => mockPush(p) } }))
 
-const mockWarnChainMismatch = vi.fn()
-const mockNavigateToRecipient = vi.fn()
-const mockResolveScannedAddress = vi.fn()
-vi.mock('@/src/features/Send/hooks/useScannedAddressToSend', () => ({
+const mockWarnChainMismatch = jest.fn()
+const mockNavigateToRecipient = jest.fn()
+const mockResolveScannedAddress = jest.fn()
+jest.mock('@/src/features/Send/hooks/useScannedAddressToSend', () => ({
   useScannedAddressToSend: () => ({
     warnChainMismatch: mockWarnChainMismatch,
     navigateToRecipient: mockNavigateToRecipient,
@@ -23,25 +22,25 @@ const baseHook: {
   errorMessage: string
   isCameraActive: boolean
   permission: CameraPermissionStatus
-  requestPermission: Mock
-  openSettings: Mock
-  onScan: Mock
-  onTryAgain: Mock
-  onActivateCamera: Mock
+  requestPermission: jest.Mock
+  openSettings: jest.Mock
+  onScan: jest.Mock
+  onTryAgain: jest.Mock
+  onActivateCamera: jest.Mock
 } = {
   status: 'scanning',
   errorMessage: '',
   isCameraActive: true,
   permission: 'granted' as CameraPermissionStatus,
-  requestPermission: vi.fn(),
-  openSettings: vi.fn(),
-  onScan: vi.fn(),
-  onTryAgain: vi.fn(),
-  onActivateCamera: vi.fn(),
+  requestPermission: jest.fn(),
+  openSettings: jest.fn(),
+  onScan: jest.fn(),
+  onTryAgain: jest.fn(),
+  onActivateCamera: jest.fn(),
 }
 
-const mockUseScan = vi.fn((_opts?: { onAddressScanned?: (raw: string) => boolean }) => baseHook)
-vi.mock('../../hooks/useWalletConnectScan', () => ({
+const mockUseScan = jest.fn((_opts?: { onAddressScanned?: (raw: string) => boolean }) => baseHook)
+jest.mock('../../hooks/useWalletConnectScan', () => ({
   useWalletConnectScan: (opts?: { onAddressScanned?: (raw: string) => boolean }) => mockUseScan(opts),
 }))
 
@@ -50,9 +49,9 @@ const lastOnAddressScanned = () => mockUseScan.mock.calls[mockUseScan.mock.calls
 // QrCamera renders its centerOverlay and footer so we can assert per-status content and dev buttons.
 // The overlay is wrapped in a marker only when actually provided, so tests can distinguish
 // "no overlay passed" (scanning — QrCamera keeps its own CTA) from "overlay renders nothing".
-vi.mock('@/src/components/Camera', async () => {
-  const React = await import('react')
-  const { View, Text, Pressable } = await import('react-native')
+jest.mock('@/src/components/Camera', () => {
+  const React = require('react')
+  const { View, Text, Pressable } = require('react-native')
   return {
     QrCamera: ({ centerOverlay, footer }: { centerOverlay?: React.ReactNode; footer?: React.ReactNode }) => (
       <>
@@ -82,7 +81,7 @@ vi.mock('@/src/components/Camera', async () => {
 
 describe('WalletConnectScanContainer', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     mockUseScan.mockReturnValue(baseHook)
   })
 
@@ -98,7 +97,7 @@ describe('WalletConnectScanContainer', () => {
   })
 
   it('shows the error message and a Try again button in the error state', () => {
-    const onTryAgain = vi.fn()
+    const onTryAgain = jest.fn()
     mockUseScan.mockReturnValue({
       ...baseHook,
       status: 'error',

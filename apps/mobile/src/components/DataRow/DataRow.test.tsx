@@ -1,6 +1,6 @@
 import { render } from '@/src/tests/test-utils'
 import { DataRow } from './index'
-import { StyleSheet, Text } from 'react-native'
+import { Text } from 'react-native'
 import { View } from 'tamagui'
 
 describe('DataRow', () => {
@@ -40,7 +40,7 @@ describe('DataRow.Label', () => {
   it('applies the correct styles', () => {
     const { getByText } = render(<DataRow.Label>Label</DataRow.Label>)
     const label = getByText('Label')
-    expect(StyleSheet.flatten(label.props.style)).toMatchObject({
+    expect(label.props.style).toMatchObject({
       fontWeight: 'bold',
     })
   })
@@ -73,7 +73,7 @@ describe('DataRow.Header', () => {
   it('applies the correct styles', () => {
     const { getByText } = render(<DataRow.Header>Header Child</DataRow.Header>)
     const header = getByText('Header Child')
-    expect(StyleSheet.flatten(header.props.style)).toMatchObject({
+    expect(header.props.style).toMatchObject({
       marginBottom: 8,
       marginTop: 8,
     })

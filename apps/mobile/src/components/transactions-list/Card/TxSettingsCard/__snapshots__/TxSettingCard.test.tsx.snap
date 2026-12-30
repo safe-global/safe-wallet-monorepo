@@ -1,6 +1,6 @@
-// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`TxSettingCard > should render the default markup 1`] = `
+exports[`TxSettingCard should render the default markup 1`] = `
 <View>
   <View
     style={
@@ -11,6 +11,16 @@ exports[`TxSettingCard > should render the default markup 1`] = `
     testID="theme-light"
   >
     <View
+      collapsable={false}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
       style={
         {
           "alignItems": "flex-start",
@@ -67,18 +77,22 @@ exports[`TxSettingCard > should render the default markup 1`] = `
             }
           >
             <Text
-              accessible={true}
               allowFontScaling={false}
               selectable={false}
               style={
-                {
-                  "color": "#121312",
-                  "fontFamily": "SafeIcons",
-                  "fontSize": 16,
-                  "fontStyle": "normal",
-                  "fontWeight": "normal",
-                  "overflow": "hidden",
-                }
+                [
+                  {
+                    "color": "#121312",
+                    "fontSize": 16,
+                  },
+                  undefined,
+                  {
+                    "fontFamily": "SafeIcons",
+                    "fontStyle": "normal",
+                    "fontWeight": "normal",
+                  },
+                  {},
+                ]
               }
             >
               
@@ -95,33 +109,33 @@ exports[`TxSettingCard > should render the default markup 1`] = `
               }
             >
               <Text
-                accessible={true}
+                ellipsizeMode="tail"
                 numberOfLines={1}
                 style={
                   {
                     "color": "#A1A3A7",
                     "fontSize": 12,
                     "lineHeight": 20,
-                    "overflow": "hidden",
                   }
                 }
+                suppressHighlighting={true}
               >
                 Settings change
               </Text>
             </View>
             <Text
-              accessible={true}
+              ellipsizeMode="tail"
               numberOfLines={1}
               style={
                 {
                   "color": "#121312",
                   "fontSize": 14,
-                  "fontWeight": "600",
+                  "fontWeight": 600,
                   "letterSpacing": -0.01,
                   "lineHeight": 20,
-                  "overflow": "hidden",
                 }
               }
+              suppressHighlighting={true}
             >
               mockMethod
             </Text>

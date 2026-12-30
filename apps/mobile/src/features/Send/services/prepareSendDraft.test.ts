@@ -1,4 +1,3 @@
-import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { configureStore } from '@reduxjs/toolkit'
 import { http, HttpResponse } from 'msw'
@@ -10,11 +9,11 @@ import { prepareSendDraft } from './prepareSendDraft'
 import { getSafeSDK } from '@/src/hooks/coreSDK/safeCoreSDK'
 import type { SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 
-vi.mock('@/src/hooks/coreSDK/safeCoreSDK', () => ({
-  getSafeSDK: vi.fn(),
+jest.mock('@/src/hooks/coreSDK/safeCoreSDK', () => ({
+  getSafeSDK: jest.fn(),
 }))
 
-const mockedGetSafeSDK = getSafeSDK as MockedFunction<typeof getSafeSDK>
+const mockedGetSafeSDK = getSafeSDK as jest.MockedFunction<typeof getSafeSDK>
 
 const createTestStore = () => {
   return configureStore({
@@ -66,9 +65,9 @@ describe('prepareSendDraft', () => {
       },
     }
     mockedGetSafeSDK.mockReturnValue({
-      getChainId: vi.fn().mockResolvedValue(BigInt(chainId)),
-      createTransaction: vi.fn().mockResolvedValue(fakeSafeTx),
-      getTransactionHash: vi.fn().mockResolvedValue(safeTxHashReturned),
+      getChainId: jest.fn().mockResolvedValue(BigInt(chainId)),
+      createTransaction: jest.fn().mockResolvedValue(fakeSafeTx),
+      getTransactionHash: jest.fn().mockResolvedValue(safeTxHashReturned),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any)
   })

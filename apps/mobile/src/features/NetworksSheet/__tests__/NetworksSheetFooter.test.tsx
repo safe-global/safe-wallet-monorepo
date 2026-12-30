@@ -5,13 +5,13 @@ import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 const baseProps = {
   errorMessage: null,
   isPressable: true,
-  onScan: vi.fn(),
+  onScan: jest.fn(),
   chains: [{ chainId: '1', chainName: 'Ethereum' } as Chain, { chainId: '137', chainName: 'Polygon' } as Chain],
 }
 
 describe('NetworksSheetFooter', () => {
   beforeEach(() => {
-    baseProps.onScan = vi.fn()
+    baseProps.onScan = jest.fn()
   })
 
   it('renders the idle label and triggers onScan when tapped', () => {

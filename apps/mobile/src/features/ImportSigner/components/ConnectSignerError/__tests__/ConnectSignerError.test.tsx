@@ -1,10 +1,10 @@
 import { render, screen, fireEvent } from '@/src/tests/test-utils'
 import { ConnectSignerError } from '../ConnectSignerError'
 
-const mockInitiateConnection = vi.fn()
-const mockDismiss = vi.fn()
+const mockInitiateConnection = jest.fn()
+const mockDismiss = jest.fn()
 
-vi.mock('expo-router', () => ({
+jest.mock('expo-router', () => ({
   router: {
     dismiss: (...args: unknown[]) => mockDismiss(...args),
   },
@@ -14,17 +14,17 @@ vi.mock('expo-router', () => ({
   }),
 }))
 
-vi.mock('@/src/features/WalletConnect/Signer/context/WalletConnectContext', () => ({
+jest.mock('@/src/features/WalletConnect/Signer/context/WalletConnectContext', () => ({
   useWalletConnectContext: () => ({ initiateConnection: mockInitiateConnection }),
 }))
 
-vi.mock('@/src/features/WalletConnect/Signer/components/WalletConnectBadge', () => ({
+jest.mock('@/src/features/WalletConnect/Signer/components/WalletConnectBadge', () => ({
   WalletConnectBadge: () => null,
 }))
 
 describe('ConnectSignerError', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   it('renders error message and done button', () => {

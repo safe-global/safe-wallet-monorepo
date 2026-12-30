@@ -1,4 +1,3 @@
-import type { Mocked, MockedFunction } from 'vitest'
 import type { Wallet } from 'ethers'
 import { SiweMessage } from 'siwe'
 import DeviceInfo from 'react-native-device-info'
@@ -12,13 +11,13 @@ import {
 } from '../backend'
 
 // Mock modules
-vi.mock('react-native-device-info')
-vi.mock('@/src/utils/uuid')
-vi.mock('@/src/config/constants', () => ({
+jest.mock('react-native-device-info')
+jest.mock('@/src/utils/uuid')
+jest.mock('@/src/config/constants', () => ({
   isAndroid: false,
   GATEWAY_URL: 'https://safe-client.staging.5afe.dev',
 }))
-vi.mock('@/src/utils/logger')
+jest.mock('@/src/utils/logger')
 
 // Add MSW handlers for the API endpoints
 import { server } from '@/src/tests/server'
@@ -26,17 +25,17 @@ import { http, HttpResponse } from 'msw'
 
 // Mock the store
 const mockStore = {
-  dispatch: vi.fn(),
+  dispatch: jest.fn(),
 }
 
-vi.mock('@/src/store/utils/singletonStore', () => ({
+jest.mock('@/src/store/utils/singletonStore', () => ({
   getStore: () => mockStore,
 }))
 
 // Mock SiweMessage
-vi.mock('siwe', () => {
+jest.mock('siwe', () => {
   return {
-    SiweMessage: vi.fn().mockImplementation(function (
+    SiweMessage: jest.fn().mockImplementation(function (
       this: { prepareMessage: () => string },
       params: Record<string, unknown>,
     ) {
@@ -47,16 +46,16 @@ vi.mock('siwe', () => {
 })
 
 // Mock dependencies
-const mockDeviceInfo = DeviceInfo as Mocked<typeof DeviceInfo>
-const mockConvertToUuid = (await import('@/src/utils/uuid')).convertToUuid as MockedFunction<
+const mockDeviceInfo = DeviceInfo as jest.Mocked<typeof DeviceInfo>
+const mockConvertToUuid = require('@/src/utils/uuid').convertToUuid as jest.MockedFunction<
   typeof import('@/src/utils/uuid').convertToUuid
 >
-const mockLogger = (await import('@/src/utils/logger')).default as Mocked<typeof import('@/src/utils/logger').default>
+const mockLogger = require('@/src/utils/logger').default as jest.Mocked<typeof import('@/src/utils/logger').default>
 
 describe('backend notification functions', () => {
   const mockSigner = {
     address: '0x1234567890123456789012345678901234567890',
-    signMessage: vi.fn().mockResolvedValue('signed-message'),
+    signMessage: jest.fn().mockResolvedValue('signed-message'),
   } as unknown as Wallet
 
   const mockChainId = '1'
@@ -66,7 +65,7 @@ describe('backend notification functions', () => {
   const mockFcmToken = 'test-fcm-token'
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
 
     // Setup default mocks
     mockDeviceInfo.getUniqueId.mockResolvedValue(mockDeviceId)
@@ -86,7 +85,7 @@ describe('backend notification functions', () => {
     )
 
     // Mock store dispatch to verify calls
-    const mockUnwrap = vi.fn().mockResolvedValue({})
+    const mockUnwrap = jest.fn().mockResolvedValue({})
     mockStore.dispatch.mockImplementation((action) => ({
       unwrap: mockUnwrap,
       ...action,
@@ -210,7 +209,7 @@ describe('backend notification functions', () => {
     it('should handle 404 errors gracefully', async () => {
       // Mock the store dispatch to simulate RTK Query 404 error for unregister call
       const error404 = { status: 404 }
-      const mockUnwrap = vi
+      const mockUnwrap = jest
         .fn()
         .mockResolvedValueOnce({}) // First call for auth succeeds
         .mockRejectedValue(error404) // Second call returns 404
@@ -235,7 +234,7 @@ describe('backend notification functions', () => {
     it('should throw other errors', async () => {
       // Mock the store dispatch to simulate RTK Query error for unregister call
       const error = new Error('Network error')
-      const mockUnwrap = vi
+      const mockUnwrap = jest
         .fn()
         .mockResolvedValueOnce({}) // First call for auth succeeds
         .mockRejectedValue(error) // Second call throws error

@@ -1,4 +1,3 @@
-import type { Mock } from 'vitest'
 import { Alert } from 'react-native'
 import { faker } from '@faker-js/faker'
 import { getAddress } from 'ethers'
@@ -8,24 +7,25 @@ import { ConnectError } from '../useConnect'
 import type { ConnectResult } from '../useConnect'
 import Logger from '@/src/utils/logger'
 
-vi.mock('@/src/utils/logger', () => ({
-  default: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
+jest.mock('@/src/utils/logger', () => ({
+  __esModule: true,
+  default: { error: jest.fn(), warn: jest.fn(), info: jest.fn() },
 }))
 
-vi.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
 
 const mockAddress = faker.finance.ethereumAddress() as `0x${string}`
 const mockOtherAddress = faker.finance.ethereumAddress() as `0x${string}`
 
-const mockRouterPush = vi.fn()
-const mockDisconnect = vi.fn()
-const mockClose = vi.fn()
-const mockSwitchNetworkIfNeeded = vi.fn().mockResolvedValue(undefined)
+const mockRouterPush = jest.fn()
+const mockDisconnect = jest.fn()
+const mockClose = jest.fn()
+const mockSwitchNetworkIfNeeded = jest.fn().mockResolvedValue(undefined)
 
 let mockConnectResolve: (result: ConnectResult | null) => void
 let mockConnectReject: (error: Error) => void
 
-const mockConnect = vi.fn(
+const mockConnect = jest.fn(
   () =>
     new Promise<ConnectResult | null>((resolve, reject) => {
       mockConnectResolve = resolve
@@ -33,22 +33,22 @@ const mockConnect = vi.fn(
     }),
 )
 
-vi.mock('expo-router', () => ({
+jest.mock('expo-router', () => ({
   router: {
     push: (...args: unknown[]) => mockRouterPush(...args),
   },
 }))
 
-vi.mock('@reown/appkit-react-native', () => ({
+jest.mock('@reown/appkit-react-native', () => ({
   useAppKit: () => ({ disconnect: mockDisconnect, close: mockClose }),
 }))
 
-vi.mock('../useSwitchNetwork', () => ({
+jest.mock('../useSwitchNetwork', () => ({
   useSwitchNetwork: () => ({ switchNetworkIfNeeded: mockSwitchNetworkIfNeeded }),
 }))
 
-vi.mock('../useConnect', async () => ({
-  ...(await vi.importActual('../useConnect')),
+jest.mock('../useConnect', () => ({
+  ...jest.requireActual('../useConnect'),
   useConnect: () => mockConnect,
 }))
 
@@ -56,7 +56,7 @@ const renderReconnectFlow = () => renderHook(() => useReconnectFlow())
 
 describe('useReconnectFlow', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   it('calls connect when reconnect is called', () => {
@@ -149,7 +149,7 @@ describe('useReconnectFlow', () => {
     // Modal must dismiss before the alert renders so the alert isn't hosted by
     // the dismissing modal on iOS.
     const closeOrder = mockClose.mock.invocationCallOrder[0]
-    const alertOrder = (Alert.alert as Mock).mock.invocationCallOrder[0]
+    const alertOrder = (Alert.alert as jest.Mock).mock.invocationCallOrder[0]
     expect(closeOrder).toBeLessThan(alertOrder)
   })
 

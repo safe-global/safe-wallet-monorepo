@@ -1,4 +1,3 @@
-import type { Mock } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react-native'
 import { faker } from '@faker-js/faker'
 import useSafeTx from './useSafeTx'
@@ -11,10 +10,10 @@ import type { SafeTransactionData } from '@safe-global/types-kit'
 import type Safe from '@safe-global/protocol-kit'
 import { generateChecksummedAddress, createMockSafeTx } from '@safe-global/test'
 
-vi.mock('@/src/store/hooks/activeSafe')
-vi.mock('@/src/hooks/coreSDK/safeCoreSDK')
-vi.mock('@/src/services/tx/extractTx')
-vi.mock('@/src/services/tx/tx-sender')
+jest.mock('@/src/store/hooks/activeSafe')
+jest.mock('@/src/hooks/coreSDK/safeCoreSDK')
+jest.mock('@/src/services/tx/extractTx')
+jest.mock('@/src/services/tx/tx-sender')
 
 const createMockTxDetails = (overrides: Partial<TransactionDetails> = {}): TransactionDetails =>
   ({
@@ -63,10 +62,10 @@ const createMockTxDetails = (overrides: Partial<TransactionDetails> = {}): Trans
   }) as TransactionDetails
 
 describe('useSafeTx', () => {
-  const mockUseDefinedActiveSafe = activeSafeHook.useDefinedActiveSafe as Mock
-  const mockUseSafeSDK = safeCoreSDKHook.useSafeSDK as Mock
-  const mockExtractTxInfo = extractTxModule.default as Mock
-  const mockCreateExistingTx = txSenderModule.createExistingTx as Mock
+  const mockUseDefinedActiveSafe = activeSafeHook.useDefinedActiveSafe as jest.Mock
+  const mockUseSafeSDK = safeCoreSDKHook.useSafeSDK as jest.Mock
+  const mockExtractTxInfo = extractTxModule.default as jest.Mock
+  const mockCreateExistingTx = txSenderModule.createExistingTx as jest.Mock
 
   const mockActiveSafe = {
     address: generateChecksummedAddress(),
@@ -89,7 +88,7 @@ describe('useSafeTx', () => {
   const mockSignatures = { [generateChecksummedAddress()]: '0xsignature' }
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     mockUseDefinedActiveSafe.mockReturnValue(mockActiveSafe)
     mockUseSafeSDK.mockReturnValue(undefined)
     mockExtractTxInfo.mockReturnValue({ txParams: mockTxParams, signatures: mockSignatures })
@@ -167,7 +166,7 @@ describe('useSafeTx', () => {
     it('returns undefined when createExistingTx throws an error', async () => {
       const mockSafeSDK = {} as Safe
       const txDetails = createMockTxDetails()
-      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation()
 
       mockUseSafeSDK.mockReturnValue(mockSafeSDK)
       mockCreateExistingTx.mockRejectedValue(new Error('SDK initialization failed'))
@@ -185,7 +184,7 @@ describe('useSafeTx', () => {
     it('returns undefined when extractTxInfo throws an error', async () => {
       const mockSafeSDK = {} as Safe
       const txDetails = createMockTxDetails()
-      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation()
 
       mockUseSafeSDK.mockReturnValue(mockSafeSDK)
       mockExtractTxInfo.mockImplementation(() => {

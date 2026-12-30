@@ -1,4 +1,3 @@
-import type { Mocked } from 'vitest'
 import { renderHook, act } from '@/src/tests/test-utils'
 import { useBluetoothStatus } from './useBluetoothStatus'
 import { bluetoothService } from '@/src/services/bluetooth/bluetooth.service'
@@ -6,23 +5,23 @@ import { RESULTS } from 'react-native-permissions'
 import logger from '@/src/utils/logger'
 
 // Mock the bluetooth service
-vi.mock('@/src/services/bluetooth/bluetooth.service', () => ({
+jest.mock('@/src/services/bluetooth/bluetooth.service', () => ({
   bluetoothService: {
-    checkBluetoothPermission: vi.fn(),
-    requestBluetoothPermissions: vi.fn(),
-    openDeviceSettings: vi.fn(),
+    checkBluetoothPermission: jest.fn(),
+    requestBluetoothPermissions: jest.fn(),
+    openDeviceSettings: jest.fn(),
   },
 }))
 
-const mockBluetoothService = bluetoothService as Mocked<typeof bluetoothService>
+const mockBluetoothService = bluetoothService as jest.Mocked<typeof bluetoothService>
 
 describe('useBluetoothStatus', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   afterEach(() => {
-    vi.restoreAllMocks()
+    jest.restoreAllMocks()
   })
 
   describe('initial state', () => {

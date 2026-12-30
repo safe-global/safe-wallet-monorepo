@@ -111,8 +111,9 @@ const WORKSPACE_NAMES = {
 
 const workspacePkg = WORKSPACE_NAMES[workspace] ?? `@safe-global/${workspace}`
 
-// Vitest defaults to cores - 1 workers, which runs out of memory when agents run verify in parallel
-const VITEST_RESOURCE_ARGS = ['--maxWorkers=25%', '--coverage=false']
+// Vitest and Jest default to cores - 1 workers, which runs out of memory when agents run verify in parallel
+const JEST_MEMORY_ARGS = workspace === 'mobile' ? ['--workerIdleMemoryLimit=1GB'] : []
+const TEST_RESOURCE_ARGS = ['--maxWorkers=25%', '--coverage=false', ...JEST_MEMORY_ARGS]
 
 // ---------------------------------------------------------------------------
 // Missing test detection
@@ -218,14 +219,7 @@ function buildChecks() {
       checks.push({
         label: 'tests',
         cmd: 'yarn',
-        args: [
-          'workspace',
-          workspacePkg,
-          'test:related',
-          ...testableFiles,
-          '--passWithNoTests',
-          ...VITEST_RESOURCE_ARGS,
-        ],
+        args: ['workspace', workspacePkg, 'test:related', ...testableFiles, '--passWithNoTests', ...TEST_RESOURCE_ARGS],
       })
     }
 
@@ -255,7 +249,7 @@ function buildFullChecks() {
     {
       label: 'tests',
       cmd: 'yarn',
-      args: ['workspace', workspacePkg, 'test', ...VITEST_RESOURCE_ARGS],
+      args: ['workspace', workspacePkg, 'test', ...TEST_RESOURCE_ARGS],
     },
   ]
 }
@@ -271,7 +265,7 @@ const children = new Set()
 function stopChildren(signal) {
   for (const child of children) {
     try {
-      // Each child leads its own process group, so this also stops yarn's vitest/tsc/eslint descendants
+      // Each child leads its own process group, so this also stops yarn's test/tsc/eslint descendants
       if (process.platform === 'win32') child.kill(signal)
       else process.kill(-child.pid, signal)
     } catch (err) {

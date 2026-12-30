@@ -2,29 +2,30 @@ import type { DeviceSessionId } from '@ledgerhq/device-management-kit'
 import type { TypedData } from '@ledgerhq/device-signer-kit-ethereum'
 import { LedgerEthereumService } from './ledger-ethereum.service'
 
-const mockSignerBuild = vi.fn()
-const mockGetAddress = vi.fn()
-const mockSignTransaction = vi.fn()
-const mockSignTypedData = vi.fn()
-const mockLoggerError = vi.fn()
+const mockSignerBuild = jest.fn()
+const mockGetAddress = jest.fn()
+const mockSignTransaction = jest.fn()
+const mockSignTypedData = jest.fn()
+const mockLoggerError = jest.fn()
 
-vi.mock('@ledgerhq/device-signer-kit-ethereum', () => ({
-  SignerEthBuilder: vi.fn(function () {
-    return { build: () => mockSignerBuild() }
-  }),
+jest.mock('@ledgerhq/device-signer-kit-ethereum', () => ({
+  SignerEthBuilder: jest.fn().mockImplementation(() => ({
+    build: () => mockSignerBuild(),
+  })),
 }))
 
-vi.mock('ethers', () => ({
+jest.mock('ethers', () => ({
   getAccountPath: (index: number) => `m/44'/60'/${index}'/0/0`,
 }))
 
-vi.mock('./ledger-dmk.service', () => ({
+jest.mock('./ledger-dmk.service', () => ({
   ledgerDMKService: {
     dmk: {},
   },
 }))
 
-vi.mock('@/src/utils/logger', () => ({
+jest.mock('@/src/utils/logger', () => ({
+  __esModule: true,
   default: {
     error: (...args: unknown[]) => mockLoggerError(...args),
   },
@@ -35,7 +36,7 @@ describe('LedgerEthereumService', () => {
   const mockDerivationPath = "44'/60'/0'/0/0"
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
 
     mockSignerBuild.mockReturnValue({
       getAddress: mockGetAddress,

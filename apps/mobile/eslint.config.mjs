@@ -19,9 +19,13 @@ export default [
   ...baseConfig,
   ...tseslint.configs.stylistic,
   {
-    // Expo config plugins and the file mocks run in Node as CommonJS.
+    // Expo config plugins and the Jest file mocks run in Node as CommonJS.
     files: ['expo-plugins/**/*.js', '__mocks__/**/*.js'],
     languageOptions: { globals: globals.node },
+  },
+  {
+    files: ['jest.*.js'],
+    languageOptions: { globals: { ...globals.node, ...globals.jest } },
   },
   {
     rules: {

@@ -6,39 +6,39 @@ import type { Code } from 'react-native-vision-camera'
 let mockFocusCallback: (() => void) | null = null
 
 // Mock react-native-vision-camera
-vi.mock('react-native-vision-camera', () => ({
+jest.mock('react-native-vision-camera', () => ({
   Camera: {
-    getCameraDevice: vi.fn(),
-    requestCameraPermission: vi.fn(),
+    getCameraDevice: jest.fn(),
+    requestCameraPermission: jest.fn(),
   },
-  useCameraPermission: vi.fn(() => ({ hasPermission: true })),
-  useCameraDevice: vi.fn(),
-  useCodeScanner: vi.fn(),
+  useCameraPermission: jest.fn(() => ({ hasPermission: true })),
+  useCameraDevice: jest.fn(),
+  useCodeScanner: jest.fn(),
 }))
 
 // Mock expo-router
-vi.mock('expo-router', () => ({
+jest.mock('expo-router', () => ({
   useRouter: () => ({
     push: mockPush,
   }),
-  useFocusEffect: vi.fn((callback: () => (() => void) | void) => {
+  useFocusEffect: jest.fn((callback: () => (() => void) | void) => {
     mockFocusCallback = callback
     // Don't call the callback immediately - only store it for manual testing
   }),
 }))
 
 // Mock the scanned-address contract directly rather than its internal parse/validate helpers.
-const mockResolveScannedAddress = vi.fn()
-vi.mock('@/src/components/Camera', () => ({
+const mockResolveScannedAddress = jest.fn()
+jest.mock('@/src/components/Camera', () => ({
   resolveScannedAddress: (raw: string) => mockResolveScannedAddress(raw),
   INVALID_ADDRESS_MESSAGE: 'Not a valid address',
 }))
 
-const mockPush = vi.fn()
+const mockPush = jest.fn()
 
 describe('useScan', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
 
     // Reset focus callback
     mockFocusCallback = null
@@ -185,10 +185,10 @@ describe('useScan', () => {
       expect(mockPush).toHaveBeenCalledWith(`/(import-accounts)/form?safeAddress=${validAddress}`)
     })
 
-    it('should handle camera permission properly', async () => {
+    it('should handle camera permission properly', () => {
       // Test with no permission
-      const mockUseCameraPermission = vi.mocked((await import('react-native-vision-camera')).useCameraPermission)
-      mockUseCameraPermission.mockReturnValue({ hasPermission: false, requestPermission: vi.fn() })
+      const mockUseCameraPermission = jest.mocked(require('react-native-vision-camera').useCameraPermission)
+      mockUseCameraPermission.mockReturnValue({ hasPermission: false })
 
       const { result } = renderHook(() => useScan())
 

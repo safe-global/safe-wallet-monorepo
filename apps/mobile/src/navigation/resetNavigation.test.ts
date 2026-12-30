@@ -16,7 +16,7 @@ const makeState = (key: string, routeNames: string[]): NavigationState =>
 const makeNavigation = (state: NavigationState | undefined, parent?: ResettableNavigation) => ({
   getState: () => state,
   getParent: () => parent,
-  dispatch: vi.fn(),
+  dispatch: jest.fn(),
 })
 
 describe('resetNavigation', () => {

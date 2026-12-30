@@ -1,6 +1,6 @@
-// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`PositionsEmpty > renders correctly 1`] = `
+exports[`PositionsEmpty renders correctly 1`] = `
 <View>
   <View
     style={
@@ -21,7 +21,6 @@ exports[`PositionsEmpty > renders correctly 1`] = `
       testID="positions-empty"
     >
       <Text
-        accessible={true}
         role="heading"
         style={
           {
@@ -34,22 +33,21 @@ exports[`PositionsEmpty > renders correctly 1`] = `
             "marginLeft": 0,
             "marginRight": 0,
             "marginTop": 0,
-            "overflow": "hidden",
           }
         }
+        suppressHighlighting={true}
       >
         No positions yet
       </Text>
       <Text
-        accessible={true}
         style={
           {
             "color": "#A1A3A7",
-            "overflow": "hidden",
             "textAlign": "center",
             "width": "80%",
           }
         }
+        suppressHighlighting={true}
       >
         Your DeFi positions will appear here once you have assets deposited in protocols like Aave, Lido, or others.
       </Text>

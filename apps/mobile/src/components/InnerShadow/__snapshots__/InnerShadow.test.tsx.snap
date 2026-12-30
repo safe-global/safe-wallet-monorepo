@@ -1,6 +1,6 @@
-// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`InnerShadow > should render the default markup 1`] = `
+exports[`InnerShadow should render the default markup 1`] = `
 <View>
   <View
     style={

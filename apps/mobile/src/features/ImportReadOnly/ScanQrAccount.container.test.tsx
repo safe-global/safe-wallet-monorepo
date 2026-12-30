@@ -9,13 +9,13 @@ type CapturedQrProps = {
 
 let qrProps: CapturedQrProps | undefined
 
-vi.mock('expo-router', () => ({
-  useRouter: () => ({ push: vi.fn() }),
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: jest.fn() }),
 }))
 
-vi.mock('@/src/components/Camera', async () => {
-  const React = await import('react')
-  const { View, Text, Pressable } = await import('react-native')
+jest.mock('@/src/components/Camera', () => {
+  const React = require('react')
+  const { View, Text, Pressable } = require('react-native')
   return {
     QrCamera: (props: CapturedQrProps) => {
       qrProps = props
@@ -34,27 +34,27 @@ vi.mock('@/src/components/Camera', async () => {
         <Text>{message}</Text>
       </Pressable>
     ),
-    useCameraPermissionFlow: () => ({ permission: 'granted', requestPermission: vi.fn(), openSettings: vi.fn() }),
+    useCameraPermissionFlow: () => ({ permission: 'granted', requestPermission: jest.fn(), openSettings: jest.fn() }),
   }
 })
 
-const mockOnTryAgain = vi.fn()
-const mockUseScan = vi.fn()
-vi.mock('@/src/features/ImportReadOnly/hooks/useScan', () => ({
+const mockOnTryAgain = jest.fn()
+const mockUseScan = jest.fn()
+jest.mock('@/src/features/ImportReadOnly/hooks/useScan', () => ({
   useScan: () => mockUseScan(),
 }))
 
 const baseScan = {
-  onScan: vi.fn(),
+  onScan: jest.fn(),
   isCameraActive: true,
-  setIsCameraActive: vi.fn(),
+  setIsCameraActive: jest.fn(),
   errorMessage: null as string | null,
   onTryAgain: mockOnTryAgain,
 }
 
 describe('ScanQrAccountContainer', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     qrProps = undefined
     mockUseScan.mockReturnValue(baseScan)
   })

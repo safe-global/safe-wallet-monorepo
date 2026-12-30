@@ -1,4 +1,3 @@
-import type { Mock } from 'vitest'
 import { renderHook } from '@testing-library/react-native'
 import type {
   ConflictHeaderQueuedItem,
@@ -7,20 +6,20 @@ import type {
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { collectQueuedNonces, flattenPages, useNonce } from './useNonce'
 
-vi.mock('@safe-global/store/gateway/AUTO_GENERATED/safes', () => ({
-  useSafesGetNoncesV1Query: vi.fn(),
+jest.mock('@safe-global/store/gateway/AUTO_GENERATED/safes', () => ({
+  useSafesGetNoncesV1Query: jest.fn(),
 }))
 
-vi.mock('@safe-global/store/gateway', () => ({
-  useGetPendingTxsInfiniteQuery: vi.fn(),
+jest.mock('@safe-global/store/gateway', () => ({
+  useGetPendingTxsInfiniteQuery: jest.fn(),
 }))
 
-vi.mock('@/src/hooks/useTransactionType', () => ({
+jest.mock('@/src/hooks/useTransactionType', () => ({
   getTransactionType: () => ({ text: 'Send' }),
 }))
 
-const { useSafesGetNoncesV1Query } = await import('@safe-global/store/gateway/AUTO_GENERATED/safes')
-const { useGetPendingTxsInfiniteQuery } = await import('@safe-global/store/gateway')
+const { useSafesGetNoncesV1Query } = jest.requireMock('@safe-global/store/gateway/AUTO_GENERATED/safes')
+const { useGetPendingTxsInfiniteQuery } = jest.requireMock('@safe-global/store/gateway')
 
 function makeTxItem(nonce: number, humanDescription?: string): TransactionQueuedItem {
   return {
@@ -129,19 +128,19 @@ describe('collectQueuedNonces', () => {
 describe('useNonce', () => {
   const defaultQueueMock = {
     currentData: undefined,
-    fetchNextPage: vi.fn(),
+    fetchNextPage: jest.fn(),
     hasNextPage: false,
     isFetching: false,
     isLoading: false,
   }
 
   beforeEach(() => {
-    vi.clearAllMocks()
-    ;(useGetPendingTxsInfiniteQuery as Mock).mockReturnValue(defaultQueueMock)
+    jest.clearAllMocks()
+    useGetPendingTxsInfiniteQuery.mockReturnValue(defaultQueueMock)
   })
 
   it('returns API recommendedNonce when there are no queued transactions', () => {
-    ;(useSafesGetNoncesV1Query as Mock).mockReturnValue({
+    useSafesGetNoncesV1Query.mockReturnValue({
       data: { recommendedNonce: 5, currentNonce: 5 },
       isLoading: false,
     })
@@ -153,7 +152,7 @@ describe('useNonce', () => {
   })
 
   it('returns undefined when nonces data is not loaded', () => {
-    ;(useSafesGetNoncesV1Query as Mock).mockReturnValue({
+    useSafesGetNoncesV1Query.mockReturnValue({
       data: undefined,
       isLoading: true,
     })
@@ -165,12 +164,12 @@ describe('useNonce', () => {
   })
 
   it('passes through API recommendedNonce when queued transactions exist', () => {
-    ;(useSafesGetNoncesV1Query as Mock).mockReturnValue({
+    useSafesGetNoncesV1Query.mockReturnValue({
       data: { recommendedNonce: 8, currentNonce: 5 },
       isLoading: false,
     })
 
-    ;(useGetPendingTxsInfiniteQuery as Mock).mockReturnValue({
+    useGetPendingTxsInfiniteQuery.mockReturnValue({
       ...defaultQueueMock,
       currentData: {
         pages: [{ results: [makeTxItem(5), makeTxItem(6), makeTxItem(7)], count: 3 }],
@@ -184,12 +183,12 @@ describe('useNonce', () => {
   })
 
   it('returns queued nonces sorted ascending (lowest to highest)', () => {
-    ;(useSafesGetNoncesV1Query as Mock).mockReturnValue({
+    useSafesGetNoncesV1Query.mockReturnValue({
       data: { recommendedNonce: 100, currentNonce: 5 },
       isLoading: false,
     })
 
-    ;(useGetPendingTxsInfiniteQuery as Mock).mockReturnValue({
+    useGetPendingTxsInfiniteQuery.mockReturnValue({
       ...defaultQueueMock,
       currentData: {
         pages: [{ results: [makeTxItem(8), makeTxItem(5), makeTxItem(12), makeTxItem(6)], count: 4 }],

@@ -8,7 +8,7 @@ const mockChain2 = mockedChains[1] // Polygon (chainId: "137")
 const mockChain3 = mockedChains[2] // Arbitrum (chainId: "42161")
 
 // Mock the useAppSelector hook
-const mockUseAppSelector = vi.spyOn(storeHooks, 'useAppSelector')
+const mockUseAppSelector = jest.spyOn(storeHooks, 'useAppSelector')
 
 describe('useContactNetworkData', () => {
   beforeEach(() => {
@@ -17,7 +17,7 @@ describe('useContactNetworkData', () => {
   })
 
   afterEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   it('should return "All Networks" when chainIds is empty', () => {

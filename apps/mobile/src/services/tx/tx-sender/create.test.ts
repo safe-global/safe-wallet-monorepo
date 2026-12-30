@@ -1,4 +1,3 @@
-import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { createTx, addSignaturesToTx, createExistingTx, proposeTx } from './create'
 import { getSafeSDK } from '@/src/hooks/coreSDK/safeCoreSDK'
@@ -15,23 +14,23 @@ import {
   createMockProtocolKit,
 } from '@safe-global/test'
 
-vi.mock('@/src/hooks/coreSDK/safeCoreSDK')
-vi.mock('@/src/services/web3')
-vi.mock('@/src/services/tx/fetchTransactionDetails')
-vi.mock('@/src/services/tx/extractTx')
+jest.mock('@/src/hooks/coreSDK/safeCoreSDK')
+jest.mock('@/src/services/web3')
+jest.mock('@/src/services/tx/fetchTransactionDetails')
+jest.mock('@/src/services/tx/extractTx')
 
 describe('create.ts', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   describe('createTx', () => {
     const mockSafeSDK = {
-      createTransaction: vi.fn(),
+      createTransaction: jest.fn(),
     }
 
     beforeEach(() => {
-      ;(getSafeSDK as Mock).mockReturnValue(mockSafeSDK)
+      ;(getSafeSDK as jest.Mock).mockReturnValue(mockSafeSDK)
     })
 
     it('creates a transaction using safe SDK', async () => {
@@ -69,7 +68,7 @@ describe('create.ts', () => {
     })
 
     it('throws error when SDK is not initialized', async () => {
-      ;(getSafeSDK as Mock).mockReturnValue(null)
+      ;(getSafeSDK as jest.Mock).mockReturnValue(null)
       const txParams: SafeTransactionDataPartial = {
         to: generateChecksummedAddress(),
         value: '0',
@@ -221,11 +220,11 @@ describe('create.ts', () => {
 
   describe('createExistingTx', () => {
     const mockSafeSDK = {
-      createTransaction: vi.fn(),
+      createTransaction: jest.fn(),
     }
 
     beforeEach(() => {
-      ;(getSafeSDK as Mock).mockReturnValue(mockSafeSDK)
+      ;(getSafeSDK as jest.Mock).mockReturnValue(mockSafeSDK)
     })
 
     it('creates transaction and adds signatures', async () => {
@@ -262,7 +261,7 @@ describe('create.ts', () => {
     const mockProtocolKit = createMockProtocolKit()
 
     beforeEach(() => {
-      ;(createConnectedWallet as Mock).mockResolvedValue({
+      ;(createConnectedWallet as jest.Mock).mockResolvedValue({
         wallet: { address: generateChecksummedAddress() },
         protocolKit: mockProtocolKit,
       })
@@ -274,8 +273,8 @@ describe('create.ts', () => {
       const mockSignatures = {}
       const mockTx = createMockSafeTx()
 
-      ;(fetchTransactionDetails as Mock).mockResolvedValue(mockTxDetails)
-      ;(extractTxInfo as Mock).mockReturnValue({ txParams: mockTxParams, signatures: mockSignatures })
+      ;(fetchTransactionDetails as jest.Mock).mockResolvedValue(mockTxDetails)
+      ;(extractTxInfo as jest.Mock).mockReturnValue({ txParams: mockTxParams, signatures: mockSignatures })
       mockProtocolKit.createTransaction.mockResolvedValue(mockTx)
 
       await proposeTx({
@@ -295,7 +294,7 @@ describe('create.ts', () => {
       const mockSignatures = {}
       const mockTx = createMockSafeTx()
 
-      ;(extractTxInfo as Mock).mockReturnValue({ txParams: mockTxParams, signatures: mockSignatures })
+      ;(extractTxInfo as jest.Mock).mockReturnValue({ txParams: mockTxParams, signatures: mockSignatures })
       mockProtocolKit.createTransaction.mockResolvedValue(mockTx)
 
       await proposeTx({
@@ -317,8 +316,8 @@ describe('create.ts', () => {
       const mockSignatures = { [signer]: '0xsig' }
       const mockTx = createMockSafeTx()
 
-      ;(fetchTransactionDetails as Mock).mockResolvedValue(mockTxDetails)
-      ;(extractTxInfo as Mock).mockReturnValue({ txParams: mockTxParams, signatures: mockSignatures })
+      ;(fetchTransactionDetails as jest.Mock).mockResolvedValue(mockTxDetails)
+      ;(extractTxInfo as jest.Mock).mockReturnValue({ txParams: mockTxParams, signatures: mockSignatures })
       mockProtocolKit.createTransaction.mockResolvedValue(mockTx)
 
       const result = await proposeTx({
@@ -336,8 +335,8 @@ describe('create.ts', () => {
       const mockTxParams = { to: generateChecksummedAddress(), value: '0', data: '0x' }
       const mockTx = createMockSafeTx()
 
-      ;(fetchTransactionDetails as Mock).mockResolvedValue(mockTxDetails)
-      ;(extractTxInfo as Mock).mockReturnValue({ txParams: mockTxParams, signatures: {} })
+      ;(fetchTransactionDetails as jest.Mock).mockResolvedValue(mockTxDetails)
+      ;(extractTxInfo as jest.Mock).mockReturnValue({ txParams: mockTxParams, signatures: {} })
       mockProtocolKit.createTransaction.mockResolvedValue(mockTx)
 
       await proposeTx({

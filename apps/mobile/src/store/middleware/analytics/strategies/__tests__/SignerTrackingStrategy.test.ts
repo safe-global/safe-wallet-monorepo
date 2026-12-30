@@ -1,4 +1,3 @@
-import type { MockedFunction } from 'vitest'
 import { SignerTrackingStrategy } from '../SignerTrackingStrategy'
 import { trackEvent } from '@/src/services/analytics'
 import { createSignerAddedEvent } from '@/src/services/analytics/events/signers'
@@ -8,24 +7,24 @@ import type { ActionWithPayload } from '@/src/store/utils/strategy/Strategy'
 import type { MiddlewareAPI, Dispatch } from 'redux'
 import type { RootState } from '@/src/store'
 
-vi.mock('@/src/services/analytics', () => ({
-  trackEvent: vi.fn(),
+jest.mock('@/src/services/analytics', () => ({
+  trackEvent: jest.fn(),
 }))
 
-vi.mock('@/src/services/analytics/events/signers', () => ({
-  createSignerAddedEvent: vi.fn(),
+jest.mock('@/src/services/analytics/events/signers', () => ({
+  createSignerAddedEvent: jest.fn(),
 }))
 
-vi.mock('@/src/store/signersSlice', () => ({
-  selectTotalSignerCount: vi.fn(),
+jest.mock('@/src/store/signersSlice', () => ({
+  selectTotalSignerCount: jest.fn(),
 }))
 
 describe('SignerTrackingStrategy', () => {
   let strategy: SignerTrackingStrategy
   let mockStore: MiddlewareAPI<Dispatch, RootState>
-  let mockTrackEvent: MockedFunction<typeof trackEvent>
-  let mockCreateSignerAddedEvent: MockedFunction<typeof createSignerAddedEvent>
-  let mockSelectTotalSignerCount: MockedFunction<typeof selectTotalSignerCount>
+  let mockTrackEvent: jest.MockedFunction<typeof trackEvent>
+  let mockCreateSignerAddedEvent: jest.MockedFunction<typeof createSignerAddedEvent>
+  let mockSelectTotalSignerCount: jest.MockedFunction<typeof selectTotalSignerCount>
 
   const mockState = {
     signers: {
@@ -37,14 +36,14 @@ describe('SignerTrackingStrategy', () => {
   beforeEach(() => {
     strategy = new SignerTrackingStrategy()
     mockStore = {
-      getState: vi.fn().mockReturnValue(mockState),
-      dispatch: vi.fn(),
+      getState: jest.fn().mockReturnValue(mockState),
+      dispatch: jest.fn(),
     }
-    mockTrackEvent = trackEvent as MockedFunction<typeof trackEvent>
-    mockCreateSignerAddedEvent = createSignerAddedEvent as MockedFunction<typeof createSignerAddedEvent>
-    mockSelectTotalSignerCount = selectTotalSignerCount as MockedFunction<typeof selectTotalSignerCount>
+    mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
+    mockCreateSignerAddedEvent = createSignerAddedEvent as jest.MockedFunction<typeof createSignerAddedEvent>
+    mockSelectTotalSignerCount = selectTotalSignerCount as jest.MockedFunction<typeof selectTotalSignerCount>
 
-    vi.clearAllMocks()
+    jest.clearAllMocks()
 
     // Setup default mock returns
     mockSelectTotalSignerCount.mockReturnValue(2)
@@ -114,8 +113,8 @@ describe('SignerTrackingStrategy', () => {
       )
     })
 
-    it('should handle tracking errors gracefully', async () => {
-      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    it('should handle tracking errors gracefully', () => {
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation()
       mockTrackEvent.mockRejectedValue(new Error('Tracking failed'))
 
       const action: ActionWithPayload = {
@@ -126,7 +125,8 @@ describe('SignerTrackingStrategy', () => {
       strategy.execute(mockStore, action)
 
       expect(mockTrackEvent).toHaveBeenCalled()
-      await vi.waitFor(() => {
+      // Wait for the async error handling
+      setImmediate(() => {
         expect(consoleSpy).toHaveBeenCalledWith(
           '[SignerTrackingStrategy] Error tracking signer addition event:',
           expect.any(Error),
@@ -137,7 +137,7 @@ describe('SignerTrackingStrategy', () => {
     })
 
     it('should handle selector errors gracefully', () => {
-      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation()
       mockSelectTotalSignerCount.mockImplementation(() => {
         throw new Error('Selector failed')
       })

@@ -1,7 +1,7 @@
 import { render, fireEvent } from '@/src/tests/test-utils'
 import { ErrorWidget } from './ErrorWidget'
 
-vi.mock('@/src/components/SafeFontIcon', () => ({
+jest.mock('@/src/components/SafeFontIcon', () => ({
   SafeFontIcon: () => 'MockSafeFontIcon',
 }))
 
@@ -20,7 +20,7 @@ describe('ErrorWidget', () => {
   })
 
   it('renders the reload button when onRefresh is provided', () => {
-    const { getByText } = render(<ErrorWidget onRefresh={vi.fn()} />)
+    const { getByText } = render(<ErrorWidget onRefresh={jest.fn()} />)
 
     expect(getByText('Reload page')).toBeTruthy()
   })
@@ -32,7 +32,7 @@ describe('ErrorWidget', () => {
   })
 
   it('calls onRefresh when the reload button is pressed', () => {
-    const onRefresh = vi.fn()
+    const onRefresh = jest.fn()
     const { getByText } = render(<ErrorWidget onRefresh={onRefresh} />)
 
     fireEvent.press(getByText('Reload page'))

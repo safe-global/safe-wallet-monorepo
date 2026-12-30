@@ -1,4 +1,3 @@
-import type { Mocked } from 'vitest'
 import { renderHook, waitFor, act } from '@/src/tests/test-utils'
 import { useLedgerAddresses } from './useLedgerAddresses'
 import { ledgerDMKService } from '@/src/services/ledger/ledger-dmk.service'
@@ -7,28 +6,28 @@ import { faker } from '@faker-js/faker'
 import logger from '@/src/utils/logger'
 
 // Mock the ledger services
-vi.mock('@/src/services/ledger/ledger-dmk.service', () => ({
+jest.mock('@/src/services/ledger/ledger-dmk.service', () => ({
   ledgerDMKService: {
-    getCurrentSession: vi.fn(),
+    getCurrentSession: jest.fn(),
   },
 }))
 
-vi.mock('@/src/services/ledger/ledger-ethereum.service', () => ({
+jest.mock('@/src/services/ledger/ledger-ethereum.service', () => ({
   ledgerEthereumService: {
-    getEthereumAddresses: vi.fn(),
+    getEthereumAddresses: jest.fn(),
   },
 }))
 
-const mockLedgerDMKService = ledgerDMKService as Mocked<typeof ledgerDMKService>
-const mockLedgerEthereumService = ledgerEthereumService as Mocked<typeof ledgerEthereumService>
+const mockLedgerDMKService = ledgerDMKService as jest.Mocked<typeof ledgerDMKService>
+const mockLedgerEthereumService = ledgerEthereumService as jest.Mocked<typeof ledgerEthereumService>
 
 describe('useLedgerAddresses', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   afterEach(() => {
-    vi.restoreAllMocks()
+    jest.restoreAllMocks()
   })
 
   const createMockSessionId = () => faker.string.uuid()

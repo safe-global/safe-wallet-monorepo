@@ -11,23 +11,21 @@ import {
 import { RPC_AUTHENTICATION } from '@safe-global/store/gateway/types'
 import type { Chain, RpcUri } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 
-vi.mock('ethers', () => ({
-  JsonRpcProvider: vi.fn(function () {
-    return { getTransactionCount: vi.fn() }
-  }),
-  BrowserProvider: vi.fn(function () {
-    return {}
-  }),
+jest.mock('ethers', () => ({
+  JsonRpcProvider: jest.fn().mockImplementation(() => ({
+    getTransactionCount: jest.fn(),
+  })),
+  BrowserProvider: jest.fn().mockImplementation(() => ({})),
 }))
 
-vi.mock('@safe-global/utils/config/constants', () => ({
+jest.mock('@safe-global/utils/config/constants', () => ({
   INFURA_TOKEN: 'test-infura-token',
   SAFE_APPS_INFURA_TOKEN: 'test-safe-apps-infura-token',
 }))
 
 describe('web3', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     setWeb3ReadOnly(undefined)
   })
 
@@ -108,7 +106,7 @@ describe('web3', () => {
 
   describe('createWeb3', () => {
     it('should create BrowserProvider with wallet provider', () => {
-      const mockWalletProvider = { request: vi.fn() }
+      const mockWalletProvider = { request: jest.fn() }
 
       const result = createWeb3(mockWalletProvider)
 
@@ -179,7 +177,7 @@ describe('web3', () => {
 
     it('should return transaction count from provider', async () => {
       const mockProvider = {
-        getTransactionCount: vi.fn().mockResolvedValue(42),
+        getTransactionCount: jest.fn().mockResolvedValue(42),
       }
       setWeb3ReadOnly(mockProvider as unknown as JsonRpcProvider)
 
@@ -192,7 +190,7 @@ describe('web3', () => {
     it('should reject when getTransactionCount fails', async () => {
       const mockError = new Error('RPC error')
       const mockProvider = {
-        getTransactionCount: vi.fn().mockRejectedValue(mockError),
+        getTransactionCount: jest.fn().mockRejectedValue(mockError),
       }
       setWeb3ReadOnly(mockProvider as unknown as JsonRpcProvider)
 

@@ -1,4 +1,3 @@
-import type { Mock } from 'vitest'
 import type { LegacyDataStructure, ImportProgressCallback } from './transforms'
 import {
   transformSafeData,
@@ -14,41 +13,41 @@ import { addSignerWithEffects } from '@/src/store/signerThunks'
 import { storePrivateKey } from '@/src/hooks/useSign/useSign'
 import { additionalSafesRtkApi } from '@safe-global/store/gateway/safes'
 
-vi.mock('@/src/hooks/useSign/useSign', () => ({
-  storePrivateKey: vi.fn(),
+jest.mock('@/src/hooks/useSign/useSign', () => ({
+  storePrivateKey: jest.fn(),
 }))
 
-vi.mock('@/src/store/signerThunks', () => ({
-  addSignerWithEffects: vi.fn(),
+jest.mock('@/src/store/signerThunks', () => ({
+  addSignerWithEffects: jest.fn(),
 }))
 
-vi.mock('@safe-global/store/gateway/safes', () => ({
+jest.mock('@safe-global/store/gateway/safes', () => ({
   additionalSafesRtkApi: {
     endpoints: {
       safesGetOverviewForMany: {
-        initiate: vi.fn(),
+        initiate: jest.fn(),
       },
     },
   },
 }))
 
 describe('Data import helpers', () => {
-  const mockCreateDelegate = vi.fn()
-  const mockDispatch = vi.fn()
-  const mockProgressCallback: ImportProgressCallback = vi.fn()
+  const mockCreateDelegate = jest.fn()
+  const mockDispatch = jest.fn()
+  const mockProgressCallback: ImportProgressCallback = jest.fn()
 
   beforeEach(() => {
-    vi.clearAllMocks()
-    vi.useFakeTimers()
+    jest.clearAllMocks()
+    jest.useFakeTimers()
     mockCreateDelegate.mockResolvedValue({ success: true, delegateAddress: '0xDelegate' })
 
     // Ensure all async mocks return resolved promises
-    ;(storePrivateKey as Mock).mockResolvedValue(undefined)
-    ;(addSignerWithEffects as Mock).mockReturnValue({ type: 'addSignerWithEffects' })
+    ;(storePrivateKey as jest.Mock).mockResolvedValue(undefined)
+    ;(addSignerWithEffects as jest.Mock).mockReturnValue({ type: 'addSignerWithEffects' })
 
     // Mock the RTK query
     const mockQueryResult = {
-      unwrap: vi.fn().mockResolvedValue([
+      unwrap: jest.fn().mockResolvedValue([
         {
           address: { value: '0x1', name: 'Test Safe' },
           chainId: '1',
@@ -64,7 +63,7 @@ describe('Data import helpers', () => {
       ]),
     }
     const mockInitiateAction = { type: 'safesGetOverviewForMany' }
-    ;(additionalSafesRtkApi.endpoints.safesGetOverviewForMany.initiate as Mock).mockReturnValue(mockInitiateAction)
+    ;(additionalSafesRtkApi.endpoints.safesGetOverviewForMany.initiate as jest.Mock).mockReturnValue(mockInitiateAction)
 
     // Mock dispatch to return the query result only for the RTK query action
     mockDispatch.mockImplementation((action) => {
@@ -77,10 +76,10 @@ describe('Data import helpers', () => {
 
   afterEach(() => {
     // Only run timer methods if fake timers are active
-    if (vi.isMockFunction(setTimeout)) {
-      vi.runOnlyPendingTimers()
+    if (jest.isMockFunction(setTimeout)) {
+      jest.runOnlyPendingTimers()
     }
-    vi.useRealTimers()
+    jest.useRealTimers()
   })
 
   describe('Pure transformation functions', () => {
@@ -336,7 +335,7 @@ describe('Data import helpers', () => {
       }
 
       const allOwners = new Set(['0x2', '0x3'])
-      const mockUpdateNotImportedKeys = vi.fn()
+      const mockUpdateNotImportedKeys = jest.fn()
 
       // Use runAllTimersAsync to handle the async delay properly
       const storeKeysPromise = storeKeysWithValidation(
@@ -348,7 +347,7 @@ describe('Data import helpers', () => {
         mockProgressCallback,
       )
 
-      await vi.runAllTimersAsync()
+      await jest.runAllTimersAsync()
       await storeKeysPromise
 
       // Should import the owner key
@@ -386,7 +385,7 @@ describe('Data import helpers', () => {
       }
 
       const allOwners = new Set(['0x2', '0x3'])
-      const mockUpdateNotImportedKeys = vi.fn()
+      const mockUpdateNotImportedKeys = jest.fn()
 
       const storeKeysPromise = storeKeysWithValidation(
         data,
@@ -397,7 +396,7 @@ describe('Data import helpers', () => {
         mockProgressCallback,
       )
 
-      await vi.runAllTimersAsync()
+      await jest.runAllTimersAsync()
       await storeKeysPromise
 
       // Should NOT store any private key for ledger
@@ -443,7 +442,7 @@ describe('Data import helpers', () => {
       }
 
       const allOwners = new Set(['0x2', '0x3'])
-      const mockUpdateNotImportedKeys = vi.fn()
+      const mockUpdateNotImportedKeys = jest.fn()
 
       const storeKeysPromise = storeKeysWithValidation(
         data,
@@ -454,7 +453,7 @@ describe('Data import helpers', () => {
         mockProgressCallback,
       )
 
-      await vi.runAllTimersAsync()
+      await jest.runAllTimersAsync()
       await storeKeysPromise
 
       // Private key should be imported with delegate
@@ -503,7 +502,7 @@ describe('Data import helpers', () => {
       }
 
       const allOwners = new Set(['0x2', '0x3'])
-      const mockUpdateNotImportedKeys = vi.fn()
+      const mockUpdateNotImportedKeys = jest.fn()
 
       const storeKeysPromise = storeKeysWithValidation(
         data,
@@ -514,7 +513,7 @@ describe('Data import helpers', () => {
         mockProgressCallback,
       )
 
-      await vi.runAllTimersAsync()
+      await jest.runAllTimersAsync()
       await storeKeysPromise
 
       // No keys should be imported
@@ -553,7 +552,7 @@ describe('Data import helpers', () => {
       }
 
       const allOwners = new Set(['0x2', '0x3'])
-      const mockUpdateNotImportedKeys = vi.fn()
+      const mockUpdateNotImportedKeys = jest.fn()
 
       // First delegate creation fails, second succeeds
       mockCreateDelegate
@@ -569,7 +568,7 @@ describe('Data import helpers', () => {
         mockProgressCallback,
       )
 
-      await vi.runAllTimersAsync()
+      await jest.runAllTimersAsync()
       await storeKeysPromise
 
       // Both keys should still be imported despite first delegate failure

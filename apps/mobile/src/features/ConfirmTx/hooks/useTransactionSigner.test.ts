@@ -1,4 +1,3 @@
-import type { Mock } from 'vitest'
 import { renderHook } from '@/src/tests/test-utils'
 import { useTransactionSigner } from './useTransactionSigner'
 import { faker } from '@faker-js/faker'
@@ -8,16 +7,16 @@ import type {
 } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 // Mock the composed hooks
-vi.mock('./useTransactionData', () => ({
-  useTransactionData: vi.fn(),
+jest.mock('./useTransactionData', () => ({
+  useTransactionData: jest.fn(),
 }))
 
-vi.mock('./useTxSignerState', () => ({
-  useTxSignerState: vi.fn(),
+jest.mock('./useTxSignerState', () => ({
+  useTxSignerState: jest.fn(),
 }))
 
-const mockUseTransactionData = (await import('./useTransactionData')).useTransactionData as Mock
-const mockUseTxSignerState = (await import('./useTxSignerState')).useTxSignerState as Mock
+const mockUseTransactionData = require('./useTransactionData').useTransactionData
+const mockUseTxSignerState = require('./useTxSignerState').useTxSignerState
 
 // Helper functions to create mock data
 const createMockMultisigExecutionDetails = (
@@ -118,7 +117,7 @@ describe('useTransactionSigner', () => {
   let mockTxId: string
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
 
     // Generate fresh mock data for each test
     mockTxDetails = createMockTransactionDetails()

@@ -1,6 +1,6 @@
-// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`StakingExit > matches snapshot 1`] = `
+exports[`StakingExit matches snapshot 1`] = `
 <View>
   <View
     style={
@@ -76,18 +76,22 @@ exports[`StakingExit > matches snapshot 1`] = `
               }
             >
               <Text
-                accessible={true}
                 allowFontScaling={false}
                 selectable={false}
                 style={
-                  {
-                    "color": "#A1A3A7",
-                    "fontFamily": "SafeIcons",
-                    "fontSize": 12,
-                    "fontStyle": "normal",
-                    "fontWeight": "normal",
-                    "overflow": "hidden",
-                  }
+                  [
+                    {
+                      "color": "#A1A3A7",
+                      "fontSize": 12,
+                    },
+                    undefined,
+                    {
+                      "fontFamily": "SafeIcons",
+                      "fontStyle": "normal",
+                      "fontWeight": "normal",
+                    },
+                    {},
+                  ]
                 }
               >
                 
@@ -109,6 +113,7 @@ exports[`StakingExit > matches snapshot 1`] = `
           >
             <ViewManagerAdapter_ExpoImage
               borderRadius={50}
+              containerViewRef={"[React.ref]"}
               contentFit="cover"
               contentPosition={
                 {
@@ -117,6 +122,11 @@ exports[`StakingExit > matches snapshot 1`] = `
                 }
               }
               flex={1}
+              nativeViewRef={"[React.ref]"}
+              onError={[Function]}
+              onLoad={[Function]}
+              onLoadStart={[Function]}
+              onProgress={[Function]}
               placeholder={[]}
               sfEffect={null}
               source={
@@ -157,14 +167,13 @@ exports[`StakingExit > matches snapshot 1`] = `
             }
           >
             <Text
-              accessible={true}
               style={
                 {
                   "color": "#121312",
-                  "fontWeight": "700",
-                  "overflow": "hidden",
+                  "fontWeight": 700,
                 }
               }
+              suppressHighlighting={true}
             >
               32
                
@@ -172,15 +181,14 @@ exports[`StakingExit > matches snapshot 1`] = `
             </Text>
           </View>
           <Text
-            accessible={true}
             style={
               {
                 "color": "#A1A3A7",
                 "fontSize": 12,
                 "lineHeight": 16,
-                "overflow": "hidden",
               }
             }
+            suppressHighlighting={true}
           >
             15 Jan 1970
             , 
@@ -206,6 +214,7 @@ exports[`StakingExit > matches snapshot 1`] = `
         }
       >
         <View
+          collapsable={false}
           style={
             {
               "alignItems": "center",
@@ -217,27 +226,25 @@ exports[`StakingExit > matches snapshot 1`] = `
           }
         >
           <Text
-            accessible={true}
             style={
               {
                 "color": "#A1A3A7",
                 "flex": 1,
                 "fontSize": 14,
-                "overflow": "hidden",
               }
             }
+            suppressHighlighting={true}
           >
             Receive
           </Text>
           <Text
-            accessible={true}
             style={
               {
                 "color": "#121312",
-                "fontWeight": "600",
-                "overflow": "hidden",
+                "fontWeight": 600,
               }
             }
+            suppressHighlighting={true}
           >
             32
              
@@ -253,7 +260,15 @@ exports[`StakingExit > matches snapshot 1`] = `
                 "outlineWidth": 2,
               }
             }
-            focusable={true}
+            onBlur={[Function]}
+            onClick={[Function]}
+            onFocus={[Function]}
+            onResponderGrant={[Function]}
+            onResponderMove={[Function]}
+            onResponderRelease={[Function]}
+            onResponderTerminate={[Function]}
+            onResponderTerminationRequest={[Function]}
+            onStartShouldSetResponder={[Function]}
             role="button"
             style={
               {
@@ -284,10 +299,10 @@ exports[`StakingExit > matches snapshot 1`] = `
                 "paddingTop": 8,
               }
             }
+            tabIndex={0}
             testID="transaction-details-button"
           >
             <Text
-              accessible={true}
               lineBreakMode="clip"
               numberOfLines={1}
               style={
@@ -300,9 +315,9 @@ exports[`StakingExit > matches snapshot 1`] = `
                   "fontSize": 14,
                   "letterSpacing": -0.1,
                   "lineHeight": 20,
-                  "overflow": "hidden",
                 }
               }
+              suppressHighlighting={true}
             >
               Transaction details
             </Text>

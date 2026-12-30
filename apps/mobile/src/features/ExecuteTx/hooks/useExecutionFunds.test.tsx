@@ -4,9 +4,9 @@ import { Provider } from 'react-redux'
 import type React from 'react'
 
 // Mock ethers provider
-const mockGetBalance = vi.fn()
-vi.mock('@/src/services/web3', () => ({
-  createWeb3ReadOnly: vi.fn(() => ({
+const mockGetBalance = jest.fn()
+jest.mock('@/src/services/web3', () => ({
+  createWeb3ReadOnly: jest.fn(() => ({
     getBalance: mockGetBalance,
   })),
 }))
@@ -25,7 +25,7 @@ describe('useExecutionFunds', () => {
   let store: ReturnType<typeof makeStore>
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     store = makeStore()
   })
 

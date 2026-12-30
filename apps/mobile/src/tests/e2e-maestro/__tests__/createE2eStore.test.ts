@@ -34,7 +34,7 @@ describe('createE2eStore', () => {
 
   it('notifies subscribers on set/reset and stops after unsubscribe', () => {
     const store = make()
-    const listener = vi.fn()
+    const listener = jest.fn()
     const unsubscribe = store.subscribe(listener)
 
     store.set({ a: 1 })
@@ -55,7 +55,7 @@ describe('createE2eStore', () => {
 
   it('swallows listener errors so one bad subscriber cannot break notification', () => {
     const store = make()
-    const good = vi.fn()
+    const good = jest.fn()
     store.subscribe(() => {
       throw new Error('boom')
     })

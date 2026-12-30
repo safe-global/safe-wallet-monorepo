@@ -5,8 +5,8 @@ import type { MultisigExecutionDetails } from '@safe-global/store/gateway/AUTO_G
 import type { TokenInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 // Mock the date utils
-vi.mock('@/src/utils/date', () => ({
-  formatWithSchema: vi.fn((timestamp: number, format: string) => {
+jest.mock('@/src/utils/date', () => ({
+  formatWithSchema: jest.fn((timestamp: number, format: string) => {
     const date = new Date(timestamp)
     if (format === 'MMM d yyyy') {
       return 'Dec 25 2023'
@@ -19,42 +19,32 @@ vi.mock('@/src/utils/date', () => ({
 }))
 
 // Mock the formatters
-vi.mock('@/src/utils/formatters', () => ({
-  formatValue: vi.fn((_amount: string, _decimals: number) => '100.5'),
-  ellipsis: vi.fn((text: string, length: number) => (text.length > length ? `${text.slice(0, length)}...` : text)),
+jest.mock('@/src/utils/formatters', () => ({
+  formatValue: jest.fn((_amount: string, _decimals: number) => '100.5'),
+  ellipsis: jest.fn((text: string, length: number) => (text.length > length ? `${text.slice(0, length)}...` : text)),
 }))
 
 // Mock the TokenIcon component
-vi.mock('@/src/components/TokenIcon', async () => {
-  const mockedReactNative = await import('react-native')
-
-  const mockedReact = await import('react')
-  return {
-    TokenIcon: ({ accessibilityLabel }: { logoUri: string; accessibilityLabel: string }) => {
-      const React = mockedReact
-      const { View, Text } = mockedReactNative
-      return React.createElement(
-        View,
-        { testID: `token-icon-${accessibilityLabel}` },
-        React.createElement(Text, null, accessibilityLabel),
-      )
-    },
-  }
-})
+jest.mock('@/src/components/TokenIcon', () => ({
+  TokenIcon: ({ accessibilityLabel }: { logoUri: string; accessibilityLabel: string }) => {
+    const React = require('react')
+    const { View, Text } = require('react-native')
+    return React.createElement(
+      View,
+      { testID: `token-icon-${accessibilityLabel}` },
+      React.createElement(Text, null, accessibilityLabel),
+    )
+  },
+}))
 
 // Mock the SafeFontIcon component
-vi.mock('@/src/components/SafeFontIcon', async () => {
-  const reactNative = await import('react-native')
-
-  const react = await import('react')
-  return {
-    SafeFontIcon: ({ name }: { name: string }) => {
-      const React = react
-      const { View, Text } = reactNative
-      return React.createElement(View, { testID: `safe-font-icon-${name}` }, React.createElement(Text, null, name))
-    },
-  }
-})
+jest.mock('@/src/components/SafeFontIcon', () => ({
+  SafeFontIcon: ({ name }: { name: string }) => {
+    const React = require('react')
+    const { View, Text } = require('react-native')
+    return React.createElement(View, { testID: `safe-font-icon-${name}` }, React.createElement(Text, null, name))
+  },
+}))
 
 describe('SwapOrderHeader', () => {
   const mockSellToken: TokenInfo = {
@@ -134,7 +124,7 @@ describe('SwapOrderHeader', () => {
   })
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   describe('Sell Order', () => {
@@ -211,9 +201,9 @@ describe('SwapOrderHeader', () => {
   })
 
   describe('Formatters Integration', () => {
-    it('should call formatValue with correct parameters', async () => {
+    it('should call formatValue with correct parameters', () => {
       const sellOrderTxInfo = createMockTxInfo('sell')
-      const { formatValue } = await import('@/src/utils/formatters')
+      const { formatValue } = require('@/src/utils/formatters')
 
       render(<SwapOrderHeader txInfo={sellOrderTxInfo} executionInfo={mockExecutionInfo} />)
 
@@ -221,18 +211,18 @@ describe('SwapOrderHeader', () => {
       expect(formatValue).toHaveBeenCalledWith('1500000000', 6) // USDC
     })
 
-    it('should call ellipsis with correct parameters', async () => {
+    it('should call ellipsis with correct parameters', () => {
       const sellOrderTxInfo = createMockTxInfo('sell')
-      const { ellipsis } = await import('@/src/utils/formatters')
+      const { ellipsis } = require('@/src/utils/formatters')
 
       render(<SwapOrderHeader txInfo={sellOrderTxInfo} executionInfo={mockExecutionInfo} />)
 
       expect(ellipsis).toHaveBeenCalledWith('100.5', 9)
     })
 
-    it('should call formatWithSchema with correct parameters', async () => {
+    it('should call formatWithSchema with correct parameters', () => {
       const sellOrderTxInfo = createMockTxInfo('sell')
-      const { formatWithSchema } = await import('@/src/utils/date')
+      const { formatWithSchema } = require('@/src/utils/date')
 
       render(<SwapOrderHeader txInfo={sellOrderTxInfo} executionInfo={mockExecutionInfo} />)
 

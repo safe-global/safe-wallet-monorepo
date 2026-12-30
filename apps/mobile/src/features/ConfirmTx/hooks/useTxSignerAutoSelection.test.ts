@@ -1,23 +1,22 @@
-import type { MockedFunction } from 'vitest'
 import { renderHook } from '@testing-library/react-native'
 import { useTxSignerAutoSelection } from './useTxSignerAutoSelection'
 import { useTxSignerState } from './useTxSignerState'
 import { useTxSignerActions } from './useTxSignerActions'
 
-vi.mock('./useTxSignerState')
-vi.mock('./useTxSignerActions')
+jest.mock('./useTxSignerState')
+jest.mock('./useTxSignerActions')
 
-const mockUseTxSignerState = useTxSignerState as MockedFunction<typeof useTxSignerState>
-const mockUseTxSignerActions = useTxSignerActions as MockedFunction<typeof useTxSignerActions>
+const mockUseTxSignerState = useTxSignerState as jest.MockedFunction<typeof useTxSignerState>
+const mockUseTxSignerActions = useTxSignerActions as jest.MockedFunction<typeof useTxSignerActions>
 
 describe('useTxSignerAutoSelection', () => {
-  const mockSetTxSigner = vi.fn()
+  const mockSetTxSigner = jest.fn()
 
   const mockSignerA = { value: '0x123', type: 'private-key' as const }
   const mockSignerB = { value: '0x456', type: 'private-key' as const }
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
 
     mockUseTxSignerActions.mockReturnValue({
       setTxSigner: mockSetTxSigner,

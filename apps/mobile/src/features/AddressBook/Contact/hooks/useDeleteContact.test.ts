@@ -1,4 +1,3 @@
-import type { Mock } from 'vitest'
 import { renderHook, act } from '@/src/tests/test-utils'
 import { Alert } from 'react-native'
 import { useDeleteContact } from './useDeleteContact'
@@ -6,31 +5,31 @@ import { removeContact, type Contact } from '@/src/store/addressBookSlice'
 import { router } from 'expo-router'
 
 // Mock dependencies
-vi.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+jest.mock('react-native/Libraries/Alert/Alert')
 
-vi.mock('expo-router', () => ({
+jest.mock('expo-router', () => ({
   router: {
-    back: vi.fn(),
+    back: jest.fn(),
   },
 }))
 
-vi.mock('@/src/store/hooks', () => ({
+jest.mock('@/src/store/hooks', () => ({
   useAppDispatch: () => mockDispatch,
-  useAppSelector: vi.fn(),
+  useAppSelector: jest.fn(),
 }))
 
-vi.mock('@/src/store/addressBookSlice', async () => ({
-  ...(await vi.importActual('@/src/store/addressBookSlice')),
-  removeContact: vi.fn(),
+jest.mock('@/src/store/addressBookSlice', () => ({
+  removeContact: jest.fn(),
 }))
 
 // Mock the notification sync middleware to avoid import issues
-vi.mock('@/src/store/middleware/notificationSync', () => ({
+jest.mock('@/src/store/middleware/notificationSync', () => ({
+  __esModule: true,
   default: () => (next: (action: unknown) => unknown) => (action: unknown) => next(action),
 }))
 
-const mockDispatch = vi.fn()
-const mockSetIsEditing = vi.fn()
+const mockDispatch = jest.fn()
+const mockSetIsEditing = jest.fn()
 
 const mockContact: Contact = {
   value: '0x1234567890123456789012345678901234567890',
@@ -40,7 +39,7 @@ const mockContact: Contact = {
 
 describe('useDeleteContact', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   it('should return handleDeletePress function', () => {
@@ -114,7 +113,7 @@ describe('useDeleteContact', () => {
     })
 
     // Get the onPress function from the alert call and trigger it
-    const alertCall = (Alert.alert as Mock).mock.calls[0]
+    const alertCall = (Alert.alert as jest.Mock).mock.calls[0]
     const deleteButton = alertCall[2][1]
     const onPressFunction = deleteButton.onPress
 
@@ -127,7 +126,7 @@ describe('useDeleteContact', () => {
 
     // Fast-forward through setTimeout
     act(() => {
-      vi.advanceTimersByTime(100)
+      jest.advanceTimersByTime(100)
     })
 
     expect(router.back).toHaveBeenCalled()
@@ -165,7 +164,7 @@ describe('useDeleteContact', () => {
     })
 
     // Get the onPress function from the alert call
-    const alertCall = (Alert.alert as Mock).mock.calls[0]
+    const alertCall = (Alert.alert as jest.Mock).mock.calls[0]
     const deleteButton = alertCall[2][1] // Second button (Delete button)
     const onPressFunction = deleteButton.onPress
 
@@ -178,7 +177,7 @@ describe('useDeleteContact', () => {
 
     // Fast-forward through setTimeout
     act(() => {
-      vi.advanceTimersByTime(100)
+      jest.advanceTimersByTime(100)
     })
 
     expect(router.back).toHaveBeenCalled()

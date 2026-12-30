@@ -1,18 +1,17 @@
-import type { Mock } from 'vitest'
 import type { AppDispatch, RootState } from '@/src/store'
 import { switchActiveChain } from '@/src/store/activeSafeSlice'
 import { selectChainById } from '@/src/store/chains'
 import { proxyReadOnlyCall } from '../../services/readRpcProxy'
 import { makeSwitchActiveChainByCaip2, makeGetCallsStatus, navigateToCallsStatus } from '../sessionRequestActions'
 
-vi.mock('../../services/readRpcProxy', () => ({ proxyReadOnlyCall: vi.fn() }))
-vi.mock('@/src/store/chains', () => ({ selectChainById: vi.fn() }))
+jest.mock('../../services/readRpcProxy', () => ({ proxyReadOnlyCall: jest.fn() }))
+jest.mock('@/src/store/chains', () => ({ selectChainById: jest.fn() }))
 
-const mockRouterPush = vi.fn()
-vi.mock('expo-router', () => ({ router: { push: (...args: unknown[]) => mockRouterPush(...args) } }))
+const mockRouterPush = jest.fn()
+jest.mock('expo-router', () => ({ router: { push: (...args: unknown[]) => mockRouterPush(...args) } }))
 
-const mockProxy = proxyReadOnlyCall as Mock
-const mockSelectChainById = selectChainById as Mock
+const mockProxy = proxyReadOnlyCall as jest.Mock
+const mockSelectChainById = selectChainById as jest.Mock
 
 const SAFE = '0x1111111111111111111111111111111111111111'
 
@@ -25,12 +24,12 @@ const stateWith = (overrides: Partial<RootState> = {}): RootState =>
 
 const getStateReturning = (state: RootState) => () => state
 
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => jest.clearAllMocks())
 
 describe('makeSwitchActiveChainByCaip2', () => {
   it('rejects (NOT_DEPLOYED) without dispatching when the chain config is unknown', async () => {
     mockSelectChainById.mockReturnValue(undefined)
-    const dispatch = vi.fn() as unknown as AppDispatch
+    const dispatch = jest.fn() as unknown as AppDispatch
 
     const result = await makeSwitchActiveChainByCaip2(getStateReturning(stateWith()), dispatch)('eip155:137')
 
@@ -40,7 +39,7 @@ describe('makeSwitchActiveChainByCaip2', () => {
 
   it('rejects (NOT_DEPLOYED) without dispatching when the Safe is not deployed on the target chain', async () => {
     mockSelectChainById.mockReturnValue({ chainId: '137' })
-    const dispatch = vi.fn() as unknown as AppDispatch
+    const dispatch = jest.fn() as unknown as AppDispatch
     const result = await makeSwitchActiveChainByCaip2(getStateReturning(stateWith()), dispatch)('eip155:137')
 
     expect(result).toEqual({ ok: false, reason: 'NOT_DEPLOYED' })
@@ -49,7 +48,7 @@ describe('makeSwitchActiveChainByCaip2', () => {
 
   it('switches the active chain and resolves ok when the Safe is deployed there', async () => {
     mockSelectChainById.mockReturnValue({ chainId: '137' })
-    const dispatch = vi.fn() as unknown as AppDispatch
+    const dispatch = jest.fn() as unknown as AppDispatch
     const state = stateWith({ safes: { [SAFE]: { '1': {}, '137': {} } } as never })
 
     const result = await makeSwitchActiveChainByCaip2(getStateReturning(state), dispatch)('eip155:137')
@@ -62,7 +61,7 @@ describe('makeSwitchActiveChainByCaip2', () => {
 describe('makeGetCallsStatus', () => {
   const SAFE_TX_HASH = `0x${'11'.repeat(32)}`
   const dispatchResolving = (tx: unknown) =>
-    vi.fn().mockReturnValue({ unwrap: () => Promise.resolve(tx) }) as unknown as AppDispatch
+    jest.fn().mockReturnValue({ unwrap: () => Promise.resolve(tx) }) as unknown as AppDispatch
 
   const receipt = {
     logs: [],
@@ -82,7 +81,7 @@ describe('makeGetCallsStatus', () => {
   })
 
   it('throws "Transaction not found" when the CGW lookup rejects', async () => {
-    const dispatch = vi
+    const dispatch = jest
       .fn()
       .mockReturnValue({ unwrap: () => Promise.reject(new Error('404')) }) as unknown as AppDispatch
 

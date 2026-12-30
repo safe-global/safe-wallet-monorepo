@@ -1,4 +1,3 @@
-import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { act, createTestStore, fireEvent, renderWithStore, waitFor } from '@/src/tests/test-utils'
@@ -6,18 +5,18 @@ import { selectDraftByHash, selectDraftRedirect, type DraftTx } from '@/src/stor
 import { rebuildDraftWithNonce } from '@/src/services/tx/rebuildDraftWithNonce'
 import { NonceEditor } from './NonceEditor'
 
-vi.mock('@/src/services/tx/rebuildDraftWithNonce', () => ({
-  rebuildDraftWithNonce: vi.fn(),
+jest.mock('@/src/services/tx/rebuildDraftWithNonce', () => ({
+  rebuildDraftWithNonce: jest.fn(),
 }))
 
 // The global @gorhom/bottom-sheet mock lacks useBottomSheet, which the shared backdrop needs
-vi.mock('@/src/components/Dropdown/sheetComponents', () => ({
+jest.mock('@/src/components/Dropdown/sheetComponents', () => ({
   BackdropComponent: () => null,
   BackgroundComponent: () => null,
 }))
 
-const mockUseNonce = vi.fn()
-vi.mock('@/src/features/Send/hooks/useNonce', () => ({
+const mockUseNonce = jest.fn()
+jest.mock('@/src/features/Send/hooks/useNonce', () => ({
   useNonce: () => mockUseNonce(),
 }))
 
@@ -28,13 +27,13 @@ const nonceQueryResult = {
     { nonce: 7, label: 'Send transaction' },
     { nonce: 8, label: 'Swap transaction' },
   ],
-  fetchMore: vi.fn(),
+  fetchMore: jest.fn(),
   isFetchingMore: false,
   isLoading: false,
   hasMore: false,
 }
 
-const mockRebuildDraftWithNonce = rebuildDraftWithNonce as MockedFunction<typeof rebuildDraftWithNonce>
+const mockRebuildDraftWithNonce = rebuildDraftWithNonce as jest.MockedFunction<typeof rebuildDraftWithNonce>
 
 const DRAFT_HASH = '0xdrafthash'
 const owners = [{ value: faker.finance.ethereumAddress(), name: null, logoUri: null }]
@@ -58,7 +57,7 @@ const createStoreWithDraft = () =>
 
 describe('NonceEditor', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     mockUseNonce.mockReturnValue(nonceQueryResult)
     mockRebuildDraftWithNonce.mockResolvedValue('0xnewhash')
   })

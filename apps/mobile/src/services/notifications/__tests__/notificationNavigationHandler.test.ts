@@ -24,52 +24,53 @@ interface TestNotificationData {
 describe('NotificationNavigationHandler', () => {
   // Mock all external dependencies
   const mockRouter = {
-    push: vi.fn(),
-    canGoBack: vi.fn().mockReturnValue(true),
-    dismissAll: vi.fn(),
+    push: jest.fn(),
+    canGoBack: jest.fn().mockReturnValue(true),
+    dismissAll: jest.fn(),
   }
 
   const mockLogger = {
-    info: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
+    info: jest.fn(),
+    warn: jest.fn(),
+    error: jest.fn(),
   }
 
   const mockStore = {
-    getState: vi.fn(),
-    dispatch: vi.fn(),
+    getState: jest.fn(),
+    dispatch: jest.fn(),
   }
 
-  const mockSelectAllSafes = vi.fn()
-  const mockSetActiveSafe = vi.fn((payload: { address: Address; chainId: string }): MockActiveSafeAction => ({
+  const mockSelectAllSafes = jest.fn()
+  const mockSetActiveSafe = jest.fn((payload: { address: Address; chainId: string }): MockActiveSafeAction => ({
     type: 'activeSafe/setActiveSafe',
     payload,
   }))
 
   // Set up mocks before importing the module
   beforeAll(() => {
-    vi.doMock('expo-router', () => ({
+    jest.doMock('expo-router', () => ({
       router: mockRouter,
     }))
 
-    vi.doMock('@/src/utils/logger', () => ({
+    jest.doMock('@/src/utils/logger', () => ({
+      __esModule: true,
       default: mockLogger,
     }))
 
-    vi.doMock('@/src/store/utils/singletonStore', () => ({
+    jest.doMock('@/src/store/utils/singletonStore', () => ({
       getStore: () => mockStore,
     }))
 
-    vi.doMock('@/src/store/activeSafeSlice', () => ({
+    jest.doMock('@/src/store/activeSafeSlice', () => ({
       setActiveSafe: mockSetActiveSafe,
     }))
 
-    vi.doMock('@/src/store/safesSlice', () => ({
+    jest.doMock('@/src/store/safesSlice', () => ({
       selectAllSafes: mockSelectAllSafes,
     }))
 
     // Mock the setTimeout to resolve immediately in tests
-    global.setTimeout = vi.fn((callback: () => void) => {
+    global.setTimeout = jest.fn((callback: () => void) => {
       callback()
       return 1 as unknown as NodeJS.Timeout
     }) as unknown as typeof global.setTimeout
@@ -93,7 +94,7 @@ describe('NotificationNavigationHandler', () => {
   }
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     mockStore.getState.mockReturnValue({})
     mockSelectAllSafes.mockReturnValue(mockSafesState)
     mockRouter.canGoBack.mockReturnValue(true)
@@ -101,8 +102,8 @@ describe('NotificationNavigationHandler', () => {
 
   // Import the handler after mocks are set up
   let NotificationNavigationHandler: typeof import('../notificationNavigationHandler').NotificationNavigationHandler
-  beforeAll(async () => {
-    NotificationNavigationHandler = (await import('../notificationNavigationHandler')).NotificationNavigationHandler
+  beforeAll(() => {
+    NotificationNavigationHandler = require('../notificationNavigationHandler').NotificationNavigationHandler
   })
 
   describe('switchToSafe', () => {
@@ -142,7 +143,7 @@ describe('NotificationNavigationHandler', () => {
     it('should test navigateToTransactionHistory calls safeNavigate with correct path', async () => {
       // Mock safeNavigate to track calls
       const originalSafeNavigate = NotificationNavigationHandler.safeNavigate
-      const safeNavigateMock = vi.fn().mockResolvedValue(undefined)
+      const safeNavigateMock = jest.fn().mockResolvedValue(undefined)
       NotificationNavigationHandler.safeNavigate = safeNavigateMock
 
       await NotificationNavigationHandler.navigateToTransactionHistory()
@@ -158,7 +159,7 @@ describe('NotificationNavigationHandler', () => {
 
     it('should test navigateToConfirmTransaction with safeTxHash', async () => {
       const originalSafeNavigate = NotificationNavigationHandler.safeNavigate
-      const safeNavigateMock = vi.fn().mockResolvedValue(undefined)
+      const safeNavigateMock = jest.fn().mockResolvedValue(undefined)
       NotificationNavigationHandler.safeNavigate = safeNavigateMock
 
       await NotificationNavigationHandler.navigateToConfirmTransaction(mockSafeTxHash)
@@ -173,7 +174,7 @@ describe('NotificationNavigationHandler', () => {
 
     it('should test navigateToConfirmTransaction without safeTxHash', async () => {
       const originalSafeNavigate = NotificationNavigationHandler.safeNavigate
-      const safeNavigateMock = vi.fn().mockResolvedValue(undefined)
+      const safeNavigateMock = jest.fn().mockResolvedValue(undefined)
       NotificationNavigationHandler.safeNavigate = safeNavigateMock
 
       await NotificationNavigationHandler.navigateToConfirmTransaction()
@@ -187,8 +188,8 @@ describe('NotificationNavigationHandler', () => {
   describe('handleNotificationPress with various notification types', () => {
     it('should handle INCOMING_ETHER notification correctly', async () => {
       // Mock the internal methods
-      const switchToSafeMock = vi.fn().mockResolvedValue(undefined)
-      const navigateToTransactionHistoryMock = vi.fn().mockResolvedValue(undefined)
+      const switchToSafeMock = jest.fn().mockResolvedValue(undefined)
+      const navigateToTransactionHistoryMock = jest.fn().mockResolvedValue(undefined)
       NotificationNavigationHandler.switchToSafe = switchToSafeMock
       NotificationNavigationHandler.navigateToTransactionHistory = navigateToTransactionHistoryMock
 
@@ -207,8 +208,8 @@ describe('NotificationNavigationHandler', () => {
     })
 
     it('should handle CONFIRMATION_REQUEST notification correctly', async () => {
-      const switchToSafeMock = vi.fn().mockResolvedValue(undefined)
-      const navigateToConfirmTransactionMock = vi.fn().mockResolvedValue(undefined)
+      const switchToSafeMock = jest.fn().mockResolvedValue(undefined)
+      const navigateToConfirmTransactionMock = jest.fn().mockResolvedValue(undefined)
       NotificationNavigationHandler.switchToSafe = switchToSafeMock
       NotificationNavigationHandler.navigateToConfirmTransaction = navigateToConfirmTransactionMock
 
@@ -228,8 +229,8 @@ describe('NotificationNavigationHandler', () => {
     })
 
     it('should handle unknown notification type with fallback navigation', async () => {
-      const switchToSafeMock = vi.fn().mockResolvedValue(undefined)
-      const safeNavigateMock = vi.fn().mockResolvedValue(undefined)
+      const switchToSafeMock = jest.fn().mockResolvedValue(undefined)
+      const safeNavigateMock = jest.fn().mockResolvedValue(undefined)
       NotificationNavigationHandler.switchToSafe = switchToSafeMock
       NotificationNavigationHandler.safeNavigate = safeNavigateMock
 
@@ -248,8 +249,8 @@ describe('NotificationNavigationHandler', () => {
     })
 
     it('should handle errors during navigation and fallback to home', async () => {
-      const switchToSafeMock = vi.fn().mockRejectedValue(new Error('Switch failed'))
-      const safeNavigateMock = vi.fn().mockResolvedValue(undefined)
+      const switchToSafeMock = jest.fn().mockRejectedValue(new Error('Switch failed'))
+      const safeNavigateMock = jest.fn().mockResolvedValue(undefined)
       NotificationNavigationHandler.switchToSafe = switchToSafeMock
       NotificationNavigationHandler.safeNavigate = safeNavigateMock
 

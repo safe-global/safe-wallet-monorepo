@@ -6,18 +6,18 @@ import { cgwApi } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type { AppStartListening } from '@/src/store'
 import { generateAddress, generateTxId, generateTxHash, generateTaskId } from '@safe-global/test'
 
-vi.mock('@safe-global/utils/services/SimpleTxWatcher', () => ({
+jest.mock('@safe-global/utils/services/SimpleTxWatcher', () => ({
   SimpleTxWatcher: {
-    getInstance: vi.fn(() => ({
-      watchTxHash: vi.fn(() => Promise.resolve()),
+    getInstance: jest.fn(() => ({
+      watchTxHash: jest.fn(() => Promise.resolve()),
     })),
   },
 }))
 
-vi.mock('@safe-global/utils/services/RelayTxWatcher', () => ({
+jest.mock('@safe-global/utils/services/RelayTxWatcher', () => ({
   RelayTxWatcher: {
-    getInstance: vi.fn(() => ({
-      watchTaskId: vi.fn(() =>
+    getInstance: jest.fn(() => ({
+      watchTaskId: jest.fn(() =>
         Promise.resolve({
           status: 200,
           receipt: {
@@ -25,39 +25,39 @@ vi.mock('@safe-global/utils/services/RelayTxWatcher', () => ({
           },
         }),
       ),
-      stopWatchingTaskId: vi.fn(),
+      stopWatchingTaskId: jest.fn(),
     })),
   },
   TIMEOUT_ERROR_CODE: 'TIMEOUT',
 }))
 
-vi.mock('@safe-global/store/gateway/cgwClient', async () => ({
-  ...(await vi.importActual('@safe-global/store/gateway/cgwClient')),
-  getBaseUrl: vi.fn(() => 'https://test-cgw.example.com'),
+jest.mock('@safe-global/store/gateway/cgwClient', () => ({
+  ...jest.requireActual('@safe-global/store/gateway/cgwClient'),
+  getBaseUrl: jest.fn(() => 'https://test-cgw.example.com'),
 }))
 
-vi.mock('@safe-global/utils/services/SimplePoller', () => ({
+jest.mock('@safe-global/utils/services/SimplePoller', () => ({
   SimplePoller: {
-    getInstance: vi.fn(() => ({
-      watch: vi.fn(() => Promise.resolve()),
+    getInstance: jest.fn(() => ({
+      watch: jest.fn(() => Promise.resolve()),
     })),
   },
 }))
 
-vi.mock('@/src/store/chains', () => ({
-  selectChainById: vi.fn(() => ({
+jest.mock('@/src/store/chains', () => ({
+  selectChainById: jest.fn(() => ({
     chainId: '1',
     chainName: 'Ethereum',
     rpcUri: { value: 'https://rpc.example.com' },
   })),
 }))
 
-vi.mock('@/src/services/web3', () => ({
-  createWeb3ReadOnly: vi.fn(() => ({})),
+jest.mock('@/src/services/web3', () => ({
+  createWeb3ReadOnly: jest.fn(() => ({})),
 }))
 
-vi.mock('@safe-global/utils/utils/helpers', () => ({
-  delay: vi.fn(() => Promise.resolve()),
+jest.mock('@safe-global/utils/utils/helpers', () => ({
+  delay: jest.fn(() => Promise.resolve()),
 }))
 
 describe('pendingTxsListeners', () => {
@@ -87,7 +87,7 @@ describe('pendingTxsListeners', () => {
   }
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   describe('addPendingTx listener', () => {
@@ -199,7 +199,7 @@ describe('pendingTxsListeners', () => {
     })
 
     it('should update pending tx status to SUCCESS', async () => {
-      vi.useFakeTimers()
+      jest.useFakeTimers()
       const store = createTestStore()
       const txId = generateTxId()
       const txHash = generateTxHash()
@@ -223,7 +223,7 @@ describe('pendingTxsListeners', () => {
       const stateAfterSuccess = store.getState()
       expect(stateAfterSuccess.pendingTxs[txId].status).toBe(PendingStatus.SUCCESS)
 
-      vi.useRealTimers()
+      jest.useRealTimers()
     })
 
     it('should not update status if tx does not exist', () => {

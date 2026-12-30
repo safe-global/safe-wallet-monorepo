@@ -15,14 +15,14 @@ import { renderHook } from '@/src/tests/test-utils'
 import type { DraftTx } from '@/src/store/draftTxSlice'
 import { useApprovalInfos } from './useApprovalInfos'
 
-const mockUseBalances = vi.fn()
-vi.mock('@/src/hooks/useBalances', () => ({
+const mockUseBalances = jest.fn()
+jest.mock('@/src/hooks/useBalances', () => ({
   useBalances: (...args: unknown[]) => mockUseBalances(...args),
 }))
 
-const mockUseGetErc20TokenInfosQuery = vi.fn()
-vi.mock('@/src/store/signersBalance', async () => ({
-  ...(await vi.importActual('@/src/store/signersBalance')),
+const mockUseGetErc20TokenInfosQuery = jest.fn()
+jest.mock('@/src/store/signersBalance', () => ({
+  ...jest.requireActual('@/src/store/signersBalance'),
   useGetErc20TokenInfosQuery: (...args: unknown[]) => mockUseGetErc20TokenInfosQuery(...args),
 }))
 
@@ -66,7 +66,7 @@ const balancesWithToken = (decimals = 6): { balances: Balances } => ({
 
 describe('useApprovalInfos', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     mockUseBalances.mockReturnValue(balancesWithToken())
     mockUseGetErc20TokenInfosQuery.mockReturnValue({ data: undefined })
   })

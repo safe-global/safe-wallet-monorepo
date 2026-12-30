@@ -1,4 +1,3 @@
-import type { Mock } from 'vitest'
 import type React from 'react'
 import { Text } from 'react-native'
 import { render } from '@testing-library/react-native'
@@ -9,22 +8,22 @@ import { cgwChainsToReownNetworks } from '@/src/features/WalletConnect/Signer/ut
 import { createAppKitInstance } from '@/src/features/WalletConnect/Signer/appKit'
 import { selectAllChains, selectActiveChain } from '@/src/store/chains'
 
-vi.mock('@/src/features/WalletConnect/Signer/utils/chains', () => ({
-  cgwChainsToReownNetworks: vi.fn(),
+jest.mock('@/src/features/WalletConnect/Signer/utils/chains', () => ({
+  cgwChainsToReownNetworks: jest.fn(),
 }))
 
-vi.mock('@/src/features/WalletConnect/Signer/appKit', () => ({
-  createAppKitInstance: vi.fn().mockReturnValue({}),
+jest.mock('@/src/features/WalletConnect/Signer/appKit', () => ({
+  createAppKitInstance: jest.fn().mockReturnValue({}),
 }))
 
-vi.mock('@/src/store/chains', () => ({
-  selectAllChains: vi.fn().mockReturnValue([]),
-  selectActiveChain: vi.fn().mockReturnValue(null),
+jest.mock('@/src/store/chains', () => ({
+  selectAllChains: jest.fn().mockReturnValue([]),
+  selectActiveChain: jest.fn().mockReturnValue(null),
 }))
 
-vi.mock('@/src/features/WalletConnect/Signer/context/WalletConnectContext', async () => {
-  const { Text: RNText } = await import('react-native')
-  const RN = await import('react')
+jest.mock('@/src/features/WalletConnect/Signer/context/WalletConnectContext', () => {
+  const { Text: RNText } = require('react-native')
+  const RN = require('react')
 
   return {
     WalletConnectProvider: ({ children, instance }: { children: React.ReactNode; instance: unknown }) =>
@@ -37,10 +36,10 @@ vi.mock('@/src/features/WalletConnect/Signer/context/WalletConnectContext', asyn
   }
 })
 
-const mockSelectAllChains = selectAllChains as unknown as Mock
-const mockSelectActiveChain = selectActiveChain as unknown as Mock
-const mockCgwChainsToReownNetworks = cgwChainsToReownNetworks as Mock
-const mockCreateAppKitInstance = createAppKitInstance as Mock
+const mockSelectAllChains = selectAllChains as unknown as jest.Mock
+const mockSelectActiveChain = selectActiveChain as unknown as jest.Mock
+const mockCgwChainsToReownNetworks = cgwChainsToReownNetworks as jest.Mock
+const mockCreateAppKitInstance = createAppKitInstance as jest.Mock
 
 const ethereumNetwork = { id: 1, name: 'Ethereum', chainNamespace: 'eip155' as const }
 const polygonNetwork = { id: 137, name: 'Polygon', chainNamespace: 'eip155' as const }
@@ -59,7 +58,7 @@ function renderAppKitInitializer() {
 
 describe('AppKitInitializer', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     mockSelectAllChains.mockReturnValue([])
     mockSelectActiveChain.mockReturnValue(null)
     mockCgwChainsToReownNetworks.mockReturnValue([])

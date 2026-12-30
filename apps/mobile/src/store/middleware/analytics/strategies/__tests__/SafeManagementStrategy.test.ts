@@ -1,4 +1,3 @@
-import type { Mock, MockedFunction } from 'vitest'
 import { SafeManagementStrategy } from '../SafeManagementStrategy'
 import type { RootState } from '@/src/store'
 import type { MiddlewareAPI, Dispatch } from 'redux'
@@ -8,18 +7,18 @@ import type { Address } from '@/src/types/address'
 import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 
 // Mock Firebase Analytics
-vi.mock('@/src/services/analytics/firebaseAnalytics')
-const mockTrackEvent = firebaseAnalytics.trackEvent as MockedFunction<typeof firebaseAnalytics.trackEvent>
+jest.mock('@/src/services/analytics/firebaseAnalytics')
+const mockTrackEvent = firebaseAnalytics.trackEvent as jest.MockedFunction<typeof firebaseAnalytics.trackEvent>
 
 // Mock the event creation functions
-vi.mock('@/src/services/analytics/events/safes')
-const mockCreateSafeAddedEvent = createSafeAddedEvent as MockedFunction<typeof createSafeAddedEvent>
-const mockCreateSafeRemovedEvent = createSafeRemovedEvent as MockedFunction<typeof createSafeRemovedEvent>
+jest.mock('@/src/services/analytics/events/safes')
+const mockCreateSafeAddedEvent = createSafeAddedEvent as jest.MockedFunction<typeof createSafeAddedEvent>
+const mockCreateSafeRemovedEvent = createSafeRemovedEvent as jest.MockedFunction<typeof createSafeRemovedEvent>
 
 describe('SafeManagementStrategy', () => {
   let strategy: SafeManagementStrategy
   let mockStore: MiddlewareAPI<Dispatch, RootState>
-  let mockGetState: Mock
+  let mockGetState: jest.Mock
 
   const mockSafeOverview: SafeOverview = {
     address: { value: '0x123', name: null, logoUri: null },
@@ -33,14 +32,14 @@ describe('SafeManagementStrategy', () => {
 
   beforeEach(() => {
     strategy = new SafeManagementStrategy()
-    mockGetState = vi.fn()
+    mockGetState = jest.fn()
     mockStore = {
       getState: mockGetState,
-      dispatch: vi.fn(),
+      dispatch: jest.fn(),
     }
 
     // Reset all mocks
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   describe('addSafe action tracking', () => {

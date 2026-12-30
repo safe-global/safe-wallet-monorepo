@@ -1,6 +1,6 @@
-// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`StakingTxDepositCard > renders correctly 1`] = `
+exports[`StakingTxDepositCard renders correctly 1`] = `
 <View>
   <View
     style={
@@ -11,6 +11,16 @@ exports[`StakingTxDepositCard > renders correctly 1`] = `
     testID="theme-light"
   >
     <View
+      collapsable={false}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
       style={
         {
           "alignItems": "flex-start",
@@ -84,6 +94,7 @@ exports[`StakingTxDepositCard > renders correctly 1`] = `
               <ViewManagerAdapter_ExpoImage
                 accessibilityLabel="ETH"
                 borderRadius={50}
+                containerViewRef={"[React.ref]"}
                 contentFit="cover"
                 contentPosition={
                   {
@@ -92,6 +103,11 @@ exports[`StakingTxDepositCard > renders correctly 1`] = `
                   }
                 }
                 flex={1}
+                nativeViewRef={"[React.ref]"}
+                onError={[Function]}
+                onLoad={[Function]}
+                onLoadStart={[Function]}
+                onProgress={[Function]}
                 placeholder={[]}
                 sfEffect={null}
                 source={
@@ -126,51 +142,55 @@ exports[`StakingTxDepositCard > renders correctly 1`] = `
               }
             >
               <Text
-                accessible={true}
                 allowFontScaling={false}
                 selectable={false}
                 style={
-                  {
-                    "color": "#A1A3A7",
-                    "fontFamily": "SafeIcons",
-                    "fontSize": 10,
-                    "fontStyle": "normal",
-                    "fontWeight": "normal",
-                    "overflow": "hidden",
-                  }
+                  [
+                    {
+                      "color": "#A1A3A7",
+                      "fontSize": 10,
+                    },
+                    undefined,
+                    {
+                      "fontFamily": "SafeIcons",
+                      "fontStyle": "normal",
+                      "fontWeight": "normal",
+                    },
+                    {},
+                  ]
                 }
                 testID="safe-list-transaction-stake-icon"
               >
                 
               </Text>
               <Text
-                accessible={true}
+                ellipsizeMode="tail"
                 numberOfLines={1}
                 style={
                   {
                     "color": "#A1A3A7",
                     "fontSize": 12,
                     "lineHeight": 20,
-                    "overflow": "hidden",
                   }
                 }
+                suppressHighlighting={true}
               >
                 Stake
               </Text>
             </View>
             <Text
-              accessible={true}
+              ellipsizeMode="tail"
               numberOfLines={1}
               style={
                 {
                   "color": "#121312",
                   "fontSize": 14,
-                  "fontWeight": "600",
+                  "fontWeight": 600,
                   "letterSpacing": -0.01,
                   "lineHeight": 20,
-                  "overflow": "hidden",
                 }
               }
+              suppressHighlighting={true}
             >
               Deposit
             </Text>
@@ -185,14 +205,13 @@ exports[`StakingTxDepositCard > renders correctly 1`] = `
           }
         >
           <Text
-            accessible={true}
             style={
               {
                 "color": "#121312",
-                "fontWeight": "700",
-                "overflow": "hidden",
+                "fontWeight": 700,
               }
             }
+            suppressHighlighting={true}
           >
             1
              

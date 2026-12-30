@@ -1,11 +1,11 @@
 // Mock the required dependencies
-vi.mock('react-native', () => ({
+jest.mock('react-native', () => ({
   Platform: {
     OS: 'ios',
   },
 }))
 
-vi.mock('expo-application', () => ({
+jest.mock('expo-application', () => ({
   nativeApplicationVersion: '1.0.0',
   nativeBuildVersion: '100',
 }))
@@ -19,20 +19,20 @@ describe('fetch global override', () => {
     global.fetch = originalFetch
   })
 
-  beforeEach(async () => {
+  beforeEach(() => {
     // Clear all mocks before each test
-    vi.clearAllMocks()
+    jest.clearAllMocks()
 
     // Reset the fetch override before each test by re-importing
-    vi.resetModules()
-    await import('../fetch')
+    jest.resetModules()
+    require('../fetch')
   })
 
   it('should add User-Agent and Origin headers for domain URL', async () => {
     // Setup a mock implementation that captures the Request for inspection
     let capturedRequest: unknown = null
 
-    const mockFetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    const mockFetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) => {
       if (typeof input === 'string') {
         capturedRequest = new Request(input, init)
       } else if (input instanceof URL) {
@@ -46,8 +46,8 @@ describe('fetch global override', () => {
     global.fetch = mockFetch
 
     // Re-import to override fetch again with our mock
-    vi.resetModules()
-    await import('../fetch')
+    jest.resetModules()
+    require('../fetch')
 
     // Perform the fetch
     const url = 'https://example.com/api'
@@ -69,7 +69,7 @@ describe('fetch global override', () => {
     // Setup a mock implementation that captures the Request for inspection
     let capturedRequest: unknown = null
 
-    const mockFetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    const mockFetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) => {
       if (typeof input === 'string') {
         capturedRequest = new Request(input, init)
       } else if (input instanceof URL) {
@@ -83,8 +83,8 @@ describe('fetch global override', () => {
     global.fetch = mockFetch
 
     // Re-import to override fetch again with our mock
-    vi.resetModules()
-    await import('../fetch')
+    jest.resetModules()
+    require('../fetch')
 
     // Perform the fetch
     const url = 'http://localhost:8081/symbolicate'
@@ -106,7 +106,7 @@ describe('fetch global override', () => {
     // Setup a mock implementation that captures the Request for inspection
     let capturedRequest: unknown = null
 
-    const mockFetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    const mockFetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) => {
       if (typeof input === 'string') {
         capturedRequest = new Request(input, init)
       } else if (input instanceof URL) {
@@ -120,8 +120,8 @@ describe('fetch global override', () => {
     global.fetch = mockFetch
 
     // Re-import to override fetch again with our mock
-    vi.resetModules()
-    await import('../fetch')
+    jest.resetModules()
+    require('../fetch')
 
     // Perform the fetch
     const url = 'http://192.168.0.252:8081/symbolicate'
@@ -143,7 +143,7 @@ describe('fetch global override', () => {
     // Setup a mock implementation that captures the Request for inspection
     let capturedRequest: unknown = null
 
-    const mockFetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    const mockFetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) => {
       if (typeof input === 'string') {
         capturedRequest = new Request(input, init)
       } else if (input instanceof URL) {
@@ -157,8 +157,8 @@ describe('fetch global override', () => {
     global.fetch = mockFetch
 
     // Re-import to override fetch again with our mock
-    vi.resetModules()
-    await import('../fetch')
+    jest.resetModules()
+    require('../fetch')
 
     // Perform the fetch
     const url = 'https://example.com/api'
@@ -187,7 +187,7 @@ describe('fetch global override', () => {
     // Setup a mock implementation that captures the Request for inspection
     let capturedRequest: unknown = null
 
-    const mockFetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    const mockFetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) => {
       if (typeof input === 'string') {
         capturedRequest = new Request(input, init)
       } else if (input instanceof URL) {
@@ -201,8 +201,8 @@ describe('fetch global override', () => {
     global.fetch = mockFetch
 
     // Re-import to override fetch again with our mock
-    vi.resetModules()
-    await import('../fetch')
+    jest.resetModules()
+    require('../fetch')
 
     // Perform the fetch
     const url = 'http://192.168.1.1:8081/api'
@@ -233,10 +233,10 @@ describe('fetch global override', () => {
 
   it('should use Android in User-Agent when on Android', async () => {
     // Mock Platform.OS as Android before importing fetch
-    vi.resetModules()
+    jest.resetModules()
 
     // Mock the modules with Android OS
-    vi.doMock('react-native', () => ({
+    jest.doMock('react-native', () => ({
       Platform: {
         OS: 'android',
       },
@@ -245,7 +245,7 @@ describe('fetch global override', () => {
     // Setup a mock implementation that captures the Request for inspection
     let capturedRequest: unknown = null
 
-    const mockFetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    const mockFetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) => {
       if (typeof input === 'string') {
         capturedRequest = new Request(input, init)
       } else if (input instanceof URL) {
@@ -259,7 +259,7 @@ describe('fetch global override', () => {
     global.fetch = mockFetch
 
     // Now import fetch with the mocked Platform
-    await import('../fetch')
+    require('../fetch')
 
     // Make a fetch call
     const url = 'https://example.com/api'
@@ -277,15 +277,15 @@ describe('fetch global override', () => {
     }
 
     // Reset modules and mock for subsequent tests
-    vi.resetModules()
-    vi.doUnmock('react-native')
+    jest.resetModules()
+    jest.dontMock('react-native')
   })
 
   it('should correctly handle Headers instances in init', async () => {
     // Setup a mock implementation that captures the Request for inspection
     let capturedRequest: unknown = null
 
-    const mockFetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    const mockFetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) => {
       if (typeof input === 'string') {
         capturedRequest = new Request(input, init)
       } else if (input instanceof URL) {
@@ -299,8 +299,8 @@ describe('fetch global override', () => {
     global.fetch = mockFetch
 
     // Re-import to override fetch again with our mock
-    vi.resetModules()
-    await import('../fetch')
+    jest.resetModules()
+    require('../fetch')
 
     // Perform the fetch
     const url = 'https://example.com/api'

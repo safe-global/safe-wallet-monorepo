@@ -11,20 +11,20 @@ import type { ActionWithPayload } from '@/src/store/utils/strategy/Strategy'
 import type { MiddlewareAPI, Dispatch } from '@reduxjs/toolkit'
 
 // Mock the dependencies
-vi.mock('@/src/services/analytics', () => ({
-  trackEvent: vi.fn(),
+jest.mock('@/src/services/analytics', () => ({
+  trackEvent: jest.fn(),
 }))
 
-vi.mock('@/src/services/analytics/events/settings', () => ({
-  createThemeChangeEvent: vi.fn(),
-  createNotificationToggleEvent: vi.fn(),
-  createBiometricsToggleEvent: vi.fn(),
+jest.mock('@/src/services/analytics/events/settings', () => ({
+  createThemeChangeEvent: jest.fn(),
+  createNotificationToggleEvent: jest.fn(),
+  createBiometricsToggleEvent: jest.fn(),
 }))
 
-const mockTrackEvent = vi.mocked(trackEvent)
-const mockCreateThemeChangeEvent = vi.mocked(createThemeChangeEvent)
-const mockCreateNotificationToggleEvent = vi.mocked(createNotificationToggleEvent)
-const mockCreateBiometricsToggleEvent = vi.mocked(createBiometricsToggleEvent)
+const mockTrackEvent = jest.mocked(trackEvent)
+const mockCreateThemeChangeEvent = jest.mocked(createThemeChangeEvent)
+const mockCreateNotificationToggleEvent = jest.mocked(createNotificationToggleEvent)
+const mockCreateBiometricsToggleEvent = jest.mocked(createBiometricsToggleEvent)
 
 describe('SettingsStrategy', () => {
   let strategy: SettingsStrategy
@@ -33,11 +33,11 @@ describe('SettingsStrategy', () => {
   beforeEach(() => {
     strategy = new SettingsStrategy()
     mockStore = {
-      dispatch: vi.fn(),
-      getState: vi.fn(),
+      dispatch: jest.fn(),
+      getState: jest.fn(),
     }
 
-    vi.clearAllMocks()
+    jest.clearAllMocks()
   })
 
   describe('theme change tracking', () => {
@@ -336,7 +336,7 @@ describe('SettingsStrategy', () => {
     })
 
     it('should handle trackEvent errors gracefully', () => {
-      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation()
 
       const action: ActionWithPayload = {
         type: 'settings/updateSettings',

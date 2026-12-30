@@ -2,7 +2,7 @@ import { renderHook, act } from '@testing-library/react-native'
 import { useMaxAmount } from './useMaxAmount'
 
 // Simple mock: parse wei-like string to formatted
-vi.mock('@safe-global/utils/utils/formatters', () => ({
+jest.mock('@safe-global/utils/utils/formatters', () => ({
   safeFormatUnits: (balance: string, decimals: number) => {
     const num = BigInt(balance)
     const divisor = BigInt(10) ** BigInt(decimals)
@@ -23,8 +23,8 @@ describe('useMaxAmount', () => {
     isFiatMode: false,
     hasFiatPrice: false,
     fiatRate: undefined as string | undefined,
-    setRawInput: vi.fn(),
-    setMax: vi.fn(),
+    setRawInput: jest.fn(),
+    setMax: jest.fn(),
     exceedsDecimals: false,
     ...overrides,
   })

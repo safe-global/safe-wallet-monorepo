@@ -5,7 +5,7 @@ import type { FormValues } from '@/src/features/ImportReadOnly/types'
 import SafeAccountInput from './index'
 
 // Stub useImportSafe so the test drives importedSafeResult via setValue.
-vi.mock('./hooks/useImportSafe', () => ({ useImportSafe: vi.fn() }))
+jest.mock('./hooks/useImportSafe', () => ({ useImportSafe: jest.fn() }))
 
 // Derive fixture types from the form contract, not the auto-generated gateway module.
 type ImportedSafeResult = NonNullable<FormValues['importedSafeResult']>

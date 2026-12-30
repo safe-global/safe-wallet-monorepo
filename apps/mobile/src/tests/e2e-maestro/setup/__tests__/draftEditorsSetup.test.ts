@@ -1,4 +1,3 @@
-import type * as SafesModule from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import type { ImperativeRouter } from 'expo-router'
 import { store } from '@/src/store'
 import { composeSafeTxDraft } from '@/src/features/WalletConnect/Wallet/services/composeSafeTxDraft'
@@ -8,29 +7,29 @@ import { mockedActiveAccount } from '../mockData'
 import { onboardAndNavigate } from '../setupHelpers'
 
 // Stub the network (chains re-fetch) and navigation pieces of the base setup.
-vi.mock('../setupHelpers', async () => ({
-  ...(await vi.importActual('../setupHelpers')),
-  resetReduxForE2E: vi.fn(),
-  onboardAndNavigate: vi.fn(),
+jest.mock('../setupHelpers', () => ({
+  ...jest.requireActual('../setupHelpers'),
+  resetReduxForE2E: jest.fn(),
+  onboardAndNavigate: jest.fn(),
 }))
 
-vi.mock('@/src/store/chains', async () => ({
-  ...(await vi.importActual('@/src/store/chains')),
-  selectChainById: vi.fn(() => ({ chainId: '11155111' })),
+jest.mock('@/src/store/chains', () => ({
+  ...jest.requireActual('@/src/store/chains'),
+  selectChainById: jest.fn(() => ({ chainId: '11155111' })),
 }))
 
-vi.mock('@/src/hooks/coreSDK/safeCoreSDK', async () => ({
-  ...(await vi.importActual('@/src/hooks/coreSDK/safeCoreSDK')),
-  getSafeSDK: vi.fn(() => ({})),
+jest.mock('@/src/hooks/coreSDK/safeCoreSDK', () => ({
+  ...jest.requireActual('@/src/hooks/coreSDK/safeCoreSDK'),
+  getSafeSDK: jest.fn(() => ({})),
 }))
 
-vi.mock('@/src/features/WalletConnect/Wallet/services/composeSafeTxDraft', () => ({
-  composeSafeTxDraft: vi.fn().mockResolvedValue('0xdrafthash'),
+jest.mock('@/src/features/WalletConnect/Wallet/services/composeSafeTxDraft', () => ({
+  composeSafeTxDraft: jest.fn().mockResolvedValue('0xdrafthash'),
 }))
 
 const mockSafeState = { owners: [{ value: '0x1' }], threshold: 1, version: '1.4.1' }
-vi.mock('@safe-global/store/gateway/AUTO_GENERATED/safes', async () => {
-  const actual = await vi.importActual<typeof SafesModule>('@safe-global/store/gateway/AUTO_GENERATED/safes')
+jest.mock('@safe-global/store/gateway/AUTO_GENERATED/safes', () => {
+  const actual = jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/safes')
   return {
     ...actual,
     cgwApi: {
@@ -46,12 +45,12 @@ vi.mock('@safe-global/store/gateway/AUTO_GENERATED/safes', async () => {
   }
 })
 
-const makeRouter = () => ({ replace: vi.fn(), push: vi.fn() }) as unknown as ImperativeRouter
+const makeRouter = () => ({ replace: jest.fn(), push: jest.fn() }) as unknown as ImperativeRouter
 
 describe('draftEditorsSetup', () => {
   beforeEach(() => {
     draftEditorsE2eState.reset()
-    vi.mocked(composeSafeTxDraft).mockResolvedValue('0xdrafthash')
+    jest.mocked(composeSafeTxDraft).mockResolvedValue('0xdrafthash')
   })
 
   it('setupSendFlow seeds an owner signer as active signer', () => {
@@ -85,7 +84,7 @@ describe('draftEditorsSetup', () => {
   })
 
   it('setupApprovalDraft reports failure when composing rejects', async () => {
-    vi.mocked(composeSafeTxDraft).mockRejectedValueOnce(new Error('compose failed'))
+    jest.mocked(composeSafeTxDraft).mockRejectedValueOnce(new Error('compose failed'))
 
     await expect(setupApprovalDraft(store.dispatch, makeRouter())).rejects.toThrow('compose failed')
     expect(draftEditorsE2eState.get().setupStatus).toBe('failed')

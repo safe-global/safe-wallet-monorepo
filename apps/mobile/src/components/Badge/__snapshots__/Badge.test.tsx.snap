@@ -1,6 +1,6 @@
-// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`Badge > renders badge with custom size and theme 1`] = `
+exports[`Badge renders badge with custom size and theme 1`] = `
 <View>
   <View
     style={
@@ -32,14 +32,13 @@ exports[`Badge > renders badge with custom size and theme 1`] = `
       testID="badge"
     >
       <Text
-        accessible={true}
         style={
           {
             "color": "#121312",
             "fontSize": 14,
-            "overflow": "hidden",
           }
         }
+        suppressHighlighting={true}
       >
         ok
       </Text>
@@ -48,7 +47,7 @@ exports[`Badge > renders badge with custom size and theme 1`] = `
 </View>
 `;
 
-exports[`Badge > renders circular badge 1`] = `
+exports[`Badge renders circular badge 1`] = `
 <View>
   <View
     style={
@@ -80,14 +79,13 @@ exports[`Badge > renders circular badge 1`] = `
       testID="badge"
     >
       <Text
-        accessible={true}
         style={
           {
             "color": "#FF8C00",
             "fontSize": 14,
-            "overflow": "hidden",
           }
         }
+        suppressHighlighting={true}
       >
         12+
       </Text>
@@ -96,7 +94,7 @@ exports[`Badge > renders circular badge 1`] = `
 </View>
 `;
 
-exports[`Badge > renders non-circular badge 1`] = `
+exports[`Badge renders non-circular badge 1`] = `
 <View>
   <View
     style={
@@ -125,14 +123,13 @@ exports[`Badge > renders non-circular badge 1`] = `
       testID="badge"
     >
       <Text
-        accessible={true}
         style={
           {
             "color": "#FF8C00",
             "fontSize": 14,
-            "overflow": "hidden",
           }
         }
+        suppressHighlighting={true}
       >
         Label
       </Text>

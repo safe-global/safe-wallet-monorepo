@@ -57,7 +57,7 @@ describe('AnalysisDisplay', () => {
     expect(getByText('NEW MASTERCOPY:')).toBeTruthy()
   })
 
-  it('should render addresses when result has addresses', async () => {
+  it('should render addresses when result has addresses', () => {
     const addresses = [{ address: faker.finance.ethereumAddress() }, { address: faker.finance.ethereumAddress() }]
 
     const result = {
@@ -77,7 +77,7 @@ describe('AnalysisDisplay', () => {
       touchableOpacity.props.onPress()
     } else {
       // Fallback: use fireEvent if available
-      const { fireEvent } = await import('@testing-library/react-native')
+      const { fireEvent } = require('@testing-library/react-native')
       fireEvent.press(showAllText.parent?.parent || showAllText)
     }
 

@@ -26,17 +26,17 @@ interface MockTransactionChecksBottomContentProps {
 }
 
 // Mock the dependencies
-vi.mock('../hooks/useTransactionSecurity')
-vi.mock('expo-router')
-vi.mock('@/src/hooks/useHasFeature')
-vi.mock('@safe-global/utils/components/tx/security/tenderly/utils')
-vi.mock('@/src/store/hooks', () => ({
-  useAppSelector: vi.fn(),
-  useAppDispatch: vi.fn(),
+jest.mock('../hooks/useTransactionSecurity')
+jest.mock('expo-router')
+jest.mock('@/src/hooks/useHasFeature')
+jest.mock('@safe-global/utils/components/tx/security/tenderly/utils')
+jest.mock('@/src/store/hooks', () => ({
+  useAppSelector: jest.fn(),
+  useAppDispatch: jest.fn(),
 }))
-vi.mock('@/src/components/SafeListItem', async () => {
-  const React = await import('react')
-  const { Pressable, View, Text } = await import('react-native')
+jest.mock('@/src/components/SafeListItem', () => {
+  const React = require('react')
+  const { Pressable, View, Text } = require('react-native')
   return {
     SafeListItem: ({ onPress, leftNode, label, rightNode, bottomContent }: MockSafeListItemProps) =>
       React.createElement(
@@ -49,9 +49,9 @@ vi.mock('@/src/components/SafeListItem', async () => {
       ),
   }
 })
-vi.mock('../components/TransactionChecksLeftNode', async () => {
-  const React = await import('react')
-  const { View } = await import('react-native')
+jest.mock('../components/TransactionChecksLeftNode', () => {
+  const React = require('react')
+  const { View } = require('react-native')
   return {
     TransactionChecksLeftNode: ({ security }: MockTransactionChecksLeftNodeProps) =>
       React.createElement(View, {
@@ -60,9 +60,9 @@ vi.mock('../components/TransactionChecksLeftNode', async () => {
       }),
   }
 })
-vi.mock('../components/TransactionChecksBottomContent', async () => {
-  const React = await import('react')
-  const { View } = await import('react-native')
+jest.mock('../components/TransactionChecksBottomContent', () => {
+  const React = require('react')
+  const { View } = require('react-native')
   return {
     TransactionChecksBottomContent: ({ security }: MockTransactionChecksBottomContentProps) =>
       security.hasIssues || security.hasContractManagement || security.error
@@ -71,28 +71,28 @@ vi.mock('../components/TransactionChecksBottomContent', async () => {
   }
 })
 
-const mockUseTransactionSecurity = vi.mocked(useTransactionSecurity)
-const mockUseRouter = vi.mocked(useRouter)
-const mockUseHasFeature = vi.mocked(useHasFeature)
-const mockIsTxSimulationEnabled = vi.mocked(isTxSimulationEnabled)
+const mockUseTransactionSecurity = jest.mocked(useTransactionSecurity)
+const mockUseRouter = jest.mocked(useRouter)
+const mockUseHasFeature = jest.mocked(useHasFeature)
+const mockIsTxSimulationEnabled = jest.mocked(isTxSimulationEnabled)
 
 // Import useAppSelector after mocking
-const { useAppSelector, useAppDispatch } = await import('@/src/store/hooks')
-const mockUseAppSelector = vi.mocked(useAppSelector)
-const mockUseAppDispatch = vi.mocked(useAppDispatch)
+const { useAppSelector, useAppDispatch } = require('@/src/store/hooks')
+const mockUseAppSelector = jest.mocked(useAppSelector)
+const mockUseAppDispatch = jest.mocked(useAppDispatch)
 
 describe('TransactionChecks', () => {
-  const mockPush = vi.fn()
+  const mockPush = jest.fn()
   const mockChain = { chainId: '1', chainName: 'Ethereum' }
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    jest.clearAllMocks()
     const mockRouter = {
       push: mockPush,
     }
     mockUseRouter.mockReturnValue(mockRouter as never)
-    mockUseAppDispatch.mockReturnValue(vi.fn() as never)
-    mockUseAppSelector.mockImplementation((selector: unknown) => {
+    mockUseAppDispatch.mockReturnValue(jest.fn() as never)
+    mockUseAppSelector.mockImplementation((selector: typeof selectActiveChain) => {
       if (selector === selectActiveChain) {
         return mockChain
       }
