@@ -43367,11 +43367,11 @@ __metadata:
   linkType: hard
 
 "ua-parser-js@npm:^0.7.33":
-  version: 0.7.41
-  resolution: "ua-parser-js@npm:0.7.41"
+  version: 0.7.42
+  resolution: "ua-parser-js@npm:0.7.42"
   bin:
     ua-parser-js: script/cli.js
-  checksum: 10/e41306332d8ace098d51a644a3ba95522ddfc04243727a3c0419efcdf486c8f868c3af8e6a56f6aa86bdc26e6b893abb0b2bde0c9e1a1625a183dfdf839cac82
+  checksum: 10/5a7b281af8de6ca8e904d8545f7ca80f1a06e6dc9ff20f0bb4f2d12fe162e2f6bca091970e9b2a6a74348fdee5d0e12bec4afd79943f583a485bfb9d1ac5a08a
   languageName: node
   linkType: hard
 
