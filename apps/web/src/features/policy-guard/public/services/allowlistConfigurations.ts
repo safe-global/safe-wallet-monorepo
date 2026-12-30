@@ -1,4 +1,4 @@
-import { AbiCoder, getAddress } from 'ethers'
+import { AbiCoder, getAddress, isAddress } from 'ethers'
 import uniqBy from 'lodash/uniqBy'
 import { OperationType } from '@safe-global/types-kit'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
@@ -9,6 +9,7 @@ import type { AllowlistRecipient } from '@safe-global/views/features/spaces/comp
 import {
   ALLOWLIST_UNAVAILABLE_ERROR,
   EMPTY_ALLOWLIST_ERROR,
+  INVALID_ADDRESS_ERROR,
   TOO_MANY_CONFIGURATIONS_ERROR,
   ZERO_ADDRESS_RECIPIENT_ERROR,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
@@ -111,16 +112,28 @@ export const buildAllowlistRemovalConfigurations = ({
   return configurations
 }
 
+const toCheckedAddress = (address: string): string => {
+  if (!isAddress(address)) {
+    throw new Error(INVALID_ADDRESS_ERROR)
+  }
+  return getAddress(address)
+}
+
 export const buildAllowlistConfigurations = (chainId: string, rules: AllowlistRule[]): PolicyConfiguration[] => {
   if (rules.length === 0 || rules.some(({ recipients }) => recipients.length === 0)) {
     throw new Error(EMPTY_ALLOWLIST_ERROR)
   }
+
+  const checkedRules = rules.map(({ tokenAddress, recipients }) => ({
+    tokenAddress: toCheckedAddress(tokenAddress),
+    recipients: recipients.map(toCheckedAddress),
+  }))
   // A zero-address target with the native selector is the guard's catch-all access, not a recipient
-  if (rules.some(({ recipients }) => recipients.some((recipient) => sameAddress(recipient, ZERO_ADDRESS)))) {
+  if (checkedRules.some(({ recipients }) => recipients.some((recipient) => sameAddress(recipient, ZERO_ADDRESS)))) {
     throw new Error(ZERO_ADDRESS_RECIPIENT_ERROR)
   }
 
-  const configurations = rules.flatMap(({ tokenAddress, recipients }): PolicyConfiguration[] => {
+  const configurations = checkedRules.flatMap(({ tokenAddress, recipients }): PolicyConfiguration[] => {
     if (isNative(tokenAddress)) {
       const policy = requirePolicy(chainId, 'NativeTransferPolicy')
 

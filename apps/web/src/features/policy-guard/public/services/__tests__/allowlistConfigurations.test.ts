@@ -1,9 +1,11 @@
 import { AbiCoder } from 'ethers'
+import { fakerChecksummedAddress } from '@/tests/test-utils'
 import { OperationType } from '@safe-global/types-kit'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import {
   ALLOWLIST_UNAVAILABLE_ERROR,
   EMPTY_ALLOWLIST_ERROR,
+  INVALID_ADDRESS_ERROR,
   TOO_MANY_CONFIGURATIONS_ERROR,
   ZERO_ADDRESS_RECIPIENT_ERROR,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
@@ -22,6 +24,7 @@ import {
 const CHAIN_ID = '11155111'
 const TOKEN = '0x1111111111111111111111111111111111111111'
 const TOKEN_2 = '0x2222222222222222222222222222222222222222'
+const TOKEN_WITH_LETTERS = '0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC'
 const ALICE = '0xaAaAaAaaAaAaAaaAaAAAAAAAAaaaAaAaAaaAaaAa'
 const BOB = '0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB'
 const SAFE = '0x5afe5afE5afE5afE5afE5aFe5afe5Afe5afE5AFe'
@@ -85,6 +88,48 @@ describe('allowlistConfigurations', () => {
   it.each([TOKEN, ZERO_ADDRESS])('throws when a rule for %s lists the zero address as a recipient', (tokenAddress) => {
     expect(() => buildAllowlistConfigurations(CHAIN_ID, [{ tokenAddress, recipients: [ALICE, ZERO_ADDRESS] }])).toThrow(
       ZERO_ADDRESS_RECIPIENT_ERROR,
+    )
+  })
+
+  it('throws when a recipient is the zero address without 0x', () => {
+    const recipients = [ZERO_ADDRESS.slice(2)]
+
+    expect(() => buildAllowlistConfigurations(CHAIN_ID, [{ tokenAddress: ZERO_ADDRESS, recipients }])).toThrow(
+      ZERO_ADDRESS_RECIPIENT_ERROR,
+    )
+  })
+
+  describe.each([
+    ['has 42 hex characters', '0x22222222222222222222222222222222222222c200'],
+    ['is empty', ''],
+    ['is 0x0', '0x0'],
+    ['is too short', '0x1234'],
+    ['is not hex', 'not-an-address'],
+    ['starts with a space', ` ${ALICE}`],
+    ['ends with a space', `${ALICE} `],
+    ['has a bad checksum', ALICE.replace('0xaA', '0xAa')],
+  ])('when an address %s', (_, invalidAddress) => {
+    it.each([
+      ['token', { tokenAddress: invalidAddress, recipients: [fakerChecksummedAddress()] }],
+      ['ERC-20 recipient', { tokenAddress: fakerChecksummedAddress(), recipients: [invalidAddress] }],
+      ['ETH recipient', { tokenAddress: ZERO_ADDRESS, recipients: [invalidAddress] }],
+    ])('throws the readable error for an invalid %s', (_, rule) => {
+      expect(() => buildAllowlistConfigurations(CHAIN_ID, [rule])).toThrow(new Error(INVALID_ADDRESS_ERROR))
+    })
+  })
+
+  it('builds the same configurations for lowercase addresses as for checksummed ones', () => {
+    const rules = [
+      { tokenAddress: TOKEN_WITH_LETTERS, recipients: [ALICE] },
+      { tokenAddress: ZERO_ADDRESS, recipients: [BOB] },
+    ]
+    const lowercaseRules = rules.map(({ tokenAddress, recipients }) => ({
+      tokenAddress: tokenAddress.toLowerCase(),
+      recipients: recipients.map((recipient) => recipient.toLowerCase()),
+    }))
+
+    expect(buildAllowlistConfigurations(CHAIN_ID, lowercaseRules)).toEqual(
+      buildAllowlistConfigurations(CHAIN_ID, rules),
     )
   })
 

@@ -75,6 +75,7 @@ export const getAllowlistAccountLabel = (name: string, chainName: string): strin
 
 export const ALLOWLIST_UNAVAILABLE_ERROR = 'Allowlists are not available on this chain.'
 export const ZERO_ADDRESS_RECIPIENT_ERROR = "The zero address can't be an allowlist recipient."
+export const INVALID_ADDRESS_ERROR = 'A token or recipient address is not valid. Remove it and add it again.'
 export const TOO_MANY_CONFIGURATIONS_ERROR = 'This allowlist is too large. Remove some tokens or recipients.'
 export const TOO_MANY_RECIPIENTS_ERROR = 'A token has too many recipients. Remove some recipients.'
 export const TRANSACTION_TOO_LARGE_ERROR =
