@@ -190,12 +190,31 @@ describe('lint script', () => {
         'declare function act(run: () => void): void\nexport const run = async () => { await act(async () => {}) }\n',
         0,
       ],
+      [
+        'accepts an awaited optional call that returns a promise',
+        'type Save = () => Promise<void>\nexport const run = async (save?: Save) => { await save?.() }\n',
+        0,
+      ],
+      [
+        'rejects an await of an optional property',
+        'export const run = async (a?: { b: number }) => { await a?.b }\n',
+        1,
+      ],
     ])('%s', (_name, source, expectedStatus) => {
       write('a.ts', source)
 
       const { status } = lint('--type-aware')
 
       expect(status).toBe(expectedStatus)
+    })
+
+    it('does not call a recorded violation stale when it runs without type information', () => {
+      write('a.ts', "const read = () => 'a'\nexport const run = async () => { await read() }\n")
+      recordViolations({ 'a.ts': { 'lint/nursery/useAwaitThenable': 1 } })
+
+      const { status } = lint()
+
+      expect(status).toBe(0)
     })
   })
 

@@ -40,6 +40,8 @@ jobs:
           paths: |
             apps/web/**
             apps/web-tanstack/**
+            apps/mobile/.storybook/**
+            apps/mobile/package.json
             packages/**
             yarn.lock
             package.json

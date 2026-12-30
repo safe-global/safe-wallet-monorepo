@@ -12,7 +12,7 @@
     "start": "next dev",
     "build": "node scripts/generate-version.mjs && node scripts/generate-robots.mjs && next build && node scripts/integrity-hashes.cjs && node scripts/build-service-worker.mjs",
     "lint": "node ../../scripts/lint.mjs --type-aware",
-    "lint:fix": "node ../../scripts/lint.mjs --fix",
+    "lint:fix": "node ../../scripts/lint.mjs --type-aware --fix",
     "type-check": "yarn run -T -B tsc --noEmit",
     "format-check": "yarn run -T biome format .",
     "format": "yarn run -T biome format --write .",
