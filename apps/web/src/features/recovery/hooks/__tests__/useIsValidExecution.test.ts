@@ -78,22 +78,18 @@ describe('useIsValidExecution', () => {
 
     const { result } = renderHook(() => useIsValidExecution(mockTx, mockGas))
 
-    var { isValidExecution, executionValidationError, isValidExecutionLoading } = result.current
-
-    expect(isValidExecution).toEqual(undefined)
-    expect(executionValidationError).toBe(undefined)
-    expect(isValidExecutionLoading).toBe(true)
+    expect(result.current.isValidExecution).toEqual(undefined)
+    expect(result.current.executionValidationError).toBe(undefined)
+    expect(result.current.isValidExecutionLoading).toBe(true)
 
     await act(async () => {
       await new Promise(process.nextTick)
     })
 
-    var { isValidExecution, executionValidationError, isValidExecutionLoading } = result.current
-
-    expect(isValidExecution).toBe(undefined)
+    expect(result.current.isValidExecution).toBe(undefined)
     // A reactive GS026 (cause unknown post-broadcast) resolves to the shared fallback.
-    expect((executionValidationError as EthersError)?.reason).toBe(CONTRACT_ERROR_FALLBACK)
-    expect(isValidExecutionLoading).toBe(false)
+    expect((result.current.executionValidationError as EthersError)?.reason).toBe(CONTRACT_ERROR_FALLBACK)
+    expect(result.current.isValidExecutionLoading).toBe(false)
   })
 
   it('resolves the gas token symbol for GS012 (PR review)', async () => {

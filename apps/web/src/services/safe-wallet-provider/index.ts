@@ -465,7 +465,7 @@ export class SafeWalletProvider {
 
     try {
       tx = await this.sdk.getBySafeTxHash(safeTxHash)
-    } catch (e) {}
+    } catch {}
 
     if (!tx) {
       throw new Error('Transaction not found')

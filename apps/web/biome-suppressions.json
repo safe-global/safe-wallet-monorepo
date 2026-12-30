@@ -116,6 +116,7 @@
     "lint/suspicious/noExplicitAny": 1
   },
   "src/components/common/AddressInput/index.tsx": {
+    "lint/nursery/useAwaitThenable": 1,
     "lint/plugin/complexity": 1,
     "lint/plugin/maxLinesPerFunction": 1
   },
@@ -153,9 +154,6 @@
   },
   "src/components/common/CopyAddressButton/__tests__/index.test.tsx": {
     "lint/plugin/banTsComment": 2
-  },
-  "src/components/common/CopyTooltip/index.tsx": {
-    "lint/correctness/noUnusedVariables": 1
   },
   "src/components/common/DatePickerInput/index.tsx": {
     "lint/plugin/complexity": 2,
@@ -374,7 +372,6 @@
     "lint/plugin/maxLinesPerFunction": 1
   },
   "src/components/new-safe/load/steps/SetAddressStep/index.tsx": {
-    "lint/correctness/noUnusedVariables": 1,
     "lint/plugin/complexity": 1,
     "lint/plugin/maxLinesPerFunction": 1
   },
@@ -429,11 +426,7 @@
   "src/components/safe-apps/SafeAppsInfoModal/useSafeAppsInfoModal.ts": {
     "lint/plugin/maxLinesPerFunction": 1
   },
-  "src/components/safe-apps/utils.ts": {
-    "lint/correctness/noUnusedVariables": 1
-  },
   "src/components/safe-messages/MsgDetails/index.tsx": {
-    "lint/correctness/noUnusedVariables": 1,
     "lint/plugin/complexity": 1,
     "lint/plugin/maxLinesPerFunction": 1
   },
@@ -501,12 +494,10 @@
     "lint/plugin/complexity": 1
   },
   "src/components/transactions/CsvTxExportButton/index.tsx": {
-    "lint/correctness/noUnusedVariables": 1,
     "lint/plugin/complexity": 1,
     "lint/plugin/maxLinesPerFunction": 1
   },
   "src/components/transactions/CsvTxExportModal/index.tsx": {
-    "lint/correctness/noUnusedVariables": 1,
     "lint/plugin/complexity": 1,
     "lint/plugin/maxLinesPerFunction": 1
   },
@@ -642,14 +633,12 @@
     "lint/suspicious/noExplicitAny": 1
   },
   "src/components/tx-flow/actions/ExecuteThroughRole/ExecuteThroughRoleForm/hooks.ts": {
-    "lint/correctness/noUnusedVariables": 1,
     "lint/nursery/noExcessiveNestedBlocks": 1,
     "lint/plugin/complexity": 1,
     "lint/plugin/noEmpty": 1,
     "lint/suspicious/noExplicitAny": 2
   },
   "src/components/tx-flow/actions/ExecuteThroughRole/ExecuteThroughRoleForm/index.tsx": {
-    "lint/correctness/noUnusedVariables": 1,
     "lint/plugin/complexity": 2,
     "lint/plugin/maxLinesPerFunction": 1,
     "lint/plugin/noEmpty": 1
@@ -704,7 +693,6 @@
     "lint/plugin/maxLinesPerFunction": 1
   },
   "src/components/tx-flow/flows/CreateNestedSafe/index.tsx": {
-    "lint/correctness/useHookAtTopLevel": 2,
     "lint/plugin/complexity": 1,
     "lint/style/noNonNullAssertion": 1
   },
@@ -781,9 +769,6 @@
   "src/components/tx-flow/safe-scope/__tests__/useSetScopedTxFlow.test.tsx": {
     "lint/plugin/noVoidTypeArgument": 2
   },
-  "src/components/tx-flow/slots/withSlot.tsx": {
-    "lint/correctness/useHookAtTopLevel": 1
-  },
   "src/components/tx-flow/useTxStepper.tsx": {
     "lint/complexity/noUselessTypeConstraint": 1
   },
@@ -808,9 +793,6 @@
   },
   "src/components/tx/ApprovalEditor/SpenderField.test.tsx": {
     "lint/suspicious/noExplicitAny": 2
-  },
-  "src/components/tx/ApprovalEditor/hooks/useApprovalInfos.ts": {
-    "lint/correctness/noUnusedVariables": 1
   },
   "src/components/tx/ApprovalEditor/index.tsx": {
     "lint/plugin/complexity": 1
@@ -1122,9 +1104,6 @@
     "lint/plugin/complexity": 1,
     "lint/style/noNonNullAssertion": 1
   },
-  "src/features/hypernative/store/cookieStorage.ts": {
-    "lint/correctness/noUnusedVariables": 1
-  },
   "src/features/multichain/components/CreateSafeOnNewChain/index.test.tsx": {
     "lint/style/noNonNullAssertion": 7
   },
@@ -1318,10 +1297,6 @@
   "src/features/recovery/components/RecoverySigners/index.tsx": {
     "lint/plugin/complexity": 1
   },
-  "src/features/recovery/hooks/__tests__/useIsValidExecution.test.ts": {
-    "lint/correctness/noUnusedVariables": 3,
-    "lint/suspicious/noVar": 2
-  },
   "src/features/recovery/hooks/__tests__/useIsValidRecoveryExecution.test.ts": {
     "lint/suspicious/noExplicitAny": 69
   },
@@ -1393,7 +1368,6 @@
     "lint/plugin/complexity": 1
   },
   "src/features/safe-shield/components/useNestedTransaction.ts": {
-    "lint/correctness/noUnusedVariables": 2,
     "lint/plugin/complexity": 2
   },
   "src/features/safe-shield/hooks/__tests__/useThreatAnalysis.test.tsx": {
@@ -1449,7 +1423,6 @@
     "lint/plugin/complexity": 1
   },
   "src/features/spaces/components/AddAccounts/AddManually.tsx": {
-    "lint/correctness/noUnusedVariables": 1,
     "lint/plugin/maxLinesPerFunction": 1
   },
   "src/features/spaces/components/AddAccounts/__tests__/AddAccounts.test.tsx": {
@@ -1493,9 +1466,6 @@
   "src/features/spaces/components/Dashboard/index.tsx": {
     "lint/plugin/complexity": 1,
     "lint/plugin/maxLinesPerFunction": 1
-  },
-  "src/features/spaces/components/InviteBanner/DeclineInviteDialog.tsx": {
-    "lint/correctness/noUnusedVariables": 1
   },
   "src/features/spaces/components/InviteMembersOnboarding/components/MemberInviteRow.tsx": {
     "lint/plugin/complexity": 2,
@@ -1885,9 +1855,6 @@
     "lint/plugin/complexity": 2,
     "lint/plugin/maxLinesPerFunction": 1
   },
-  "src/features/spaces/components/SpaceAddressBook/DeleteContactDialog.tsx": {
-    "lint/correctness/noUnusedVariables": 1
-  },
   "src/features/spaces/components/SpaceAddressBook/EditContactDialog.tsx": {
     "lint/plugin/maxLinesPerFunction": 1
   },
@@ -2008,9 +1975,6 @@
   },
   "src/features/spaces/components/WorkspaceTour/__tests__/TourStop.test.tsx": {
     "lint/style/noNonNullAssertion": 1
-  },
-  "src/features/spaces/components/WorkspaceTour/__tests__/TourTargets.test.tsx": {
-    "lint/correctness/useHookAtTopLevel": 1
   },
   "src/features/spaces/components/WorkspaceTour/__tests__/constants.test.ts": {
     "lint/style/noNonNullAssertion": 3
@@ -2275,7 +2239,6 @@
     "lint/style/noNonNullAssertion": 1
   },
   "src/hooks/__tests__/usePendingTxs.test.ts": {
-    "lint/correctness/noUnsafeOptionalChaining": 4,
     "lint/plugin/complexity": 2,
     "lint/suspicious/noExplicitAny": 1
   },
@@ -2336,7 +2299,6 @@
     "lint/plugin/complexity": 1
   },
   "src/hooks/useBytecodeComparison.ts": {
-    "lint/correctness/noUnusedVariables": 1,
     "lint/plugin/complexity": 1
   },
   "src/hooks/useChainId.ts": {
@@ -2380,7 +2342,6 @@
     "lint/plugin/complexity": 2
   },
   "src/hooks/useSafeNotifications.ts": {
-    "lint/nursery/noDynamicDelete": 1,
     "lint/plugin/complexity": 1
   },
   "src/hooks/useSafeSpaces.ts": {
@@ -2506,7 +2467,6 @@
     "lint/suspicious/noExplicitAny": 1
   },
   "src/services/exceptions/index.ts": {
-    "lint/correctness/noUnusedVariables": 1,
     "lint/plugin/complexity": 1,
     "lint/plugin/noEmpty": 1
   },
@@ -2518,9 +2478,6 @@
   },
   "src/services/ls-migration/addressBook.ts": {
     "lint/suspicious/noConfusingVoidType": 1
-  },
-  "src/services/ls-migration/common.ts": {
-    "lint/correctness/noUnusedVariables": 1
   },
   "src/services/observability/__tests__/factory.test.ts": {
     "lint/plugin/noRequireImports": 2
@@ -2564,10 +2521,10 @@
     "lint/plugin/complexity": 1
   },
   "src/services/safe-apps/AppCommunicator.test.ts": {
-    "lint/correctness/noUnsafeOptionalChaining": 2,
     "lint/plugin/complexity": 1
   },
   "src/services/safe-apps/AppCommunicator.ts": {
+    "lint/nursery/useAwaitThenable": 1,
     "lint/plugin/complexity": 1,
     "lint/suspicious/noConfusingVoidType": 1,
     "lint/suspicious/noExplicitAny": 1
@@ -2580,7 +2537,6 @@
     "lint/suspicious/noExplicitAny": 90
   },
   "src/services/safe-wallet-provider/index.ts": {
-    "lint/correctness/noUnusedVariables": 1,
     "lint/plugin/banTsComment": 1,
     "lint/plugin/complexity": 4,
     "lint/plugin/noEmpty": 1,
@@ -2754,7 +2710,6 @@
     "lint/plugin/complexity": 1
   },
   "src/utils/tokens.ts": {
-    "lint/correctness/noUnusedVariables": 2,
     "lint/plugin/complexity": 1
   },
   "src/utils/transaction-errors.ts": {
@@ -2765,7 +2720,6 @@
     "lint/suspicious/noExplicitAny": 2
   },
   "src/utils/transactions.ts": {
-    "lint/correctness/noUnusedVariables": 1,
     "lint/plugin/banTsComment": 1,
     "lint/plugin/complexity": 1
   },
@@ -2774,7 +2728,6 @@
     "lint/plugin/complexity": 1
   },
   "src/utils/url.ts": {
-    "lint/correctness/noUnusedVariables": 1,
     "lint/suspicious/noControlCharactersInRegex": 2
   }
 }

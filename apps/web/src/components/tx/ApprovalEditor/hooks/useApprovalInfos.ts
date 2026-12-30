@@ -50,7 +50,7 @@ export const useApprovalInfos = (payload: {
           if (!tokenInfo) {
             try {
               tokenInfo = (await getERC20TokenInfoOnChain(approval.tokenAddress))?.[0]
-            } catch (e) {
+            } catch {
               const isErc721 = await isErc721Token(approval.tokenAddress)
               const symbol = await getErc721Symbol(approval.tokenAddress)
 

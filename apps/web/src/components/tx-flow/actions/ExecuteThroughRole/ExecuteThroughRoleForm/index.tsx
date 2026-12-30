@@ -45,7 +45,7 @@ const RoleChip = ({ children }: { children: string }) => {
   let humanReadableRoleKey = children
   try {
     humanReadableRoleKey = decodeBytes32String(children)
-  } catch (e) {}
+  } catch {}
 
   return <span className={css.roleChip}>{humanReadableRoleKey}</span>
 }

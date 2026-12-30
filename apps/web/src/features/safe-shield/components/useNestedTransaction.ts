@@ -47,7 +47,7 @@ export const detectNestedTransaction = (safeTx?: SafeTransaction): NestedTxInfo 
         signedHash: params[0] as string,
         nestedSafeAddress: safeTx.data.to,
       }
-    } catch (e) {
+    } catch {
       return null
     }
   }
@@ -77,7 +77,7 @@ export const detectNestedTransaction = (safeTx?: SafeTransaction): NestedTxInfo 
           refundReceiver: refundReceiver as string,
         },
       }
-    } catch (error) {
+    } catch {
       return null
     }
   }

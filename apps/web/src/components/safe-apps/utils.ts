@@ -32,7 +32,7 @@ export const getDecodedMessage = (message: string): string => {
     // If is a hex string we try to extract a message
     try {
       return toUtf8String(message)
-    } catch (e) {
+    } catch {
       // the hex string is not UTF8 encoding so we will return the raw message.
     }
   }

@@ -81,7 +81,7 @@ const CsvTxExportButton = ({ hasActiveFilter }: CsvTxExportProps): ReactElement 
         link.target = '_blank'
 
         link.dispatchEvent(new MouseEvent('click'))
-      } catch (e) {
+      } catch {
         errorNotification()
       }
     }

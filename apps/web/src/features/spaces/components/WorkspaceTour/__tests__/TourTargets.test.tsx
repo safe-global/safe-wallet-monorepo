@@ -71,9 +71,10 @@ describe('Workspace tour targets', () => {
     // jsdom has no IntersectionObserver; the Safe rows use one to load their details lazily.
     window.IntersectionObserver = NoopIntersectionObserver as unknown as typeof IntersectionObserver
     const { useHasFeature } = chainHooks
-    jest
-      .spyOn(chainHooks, 'useHasFeature')
-      .mockImplementation((feature) => TOUR_PAGE_FEATURES.includes(feature) || useHasFeature(feature))
+    jest.spyOn(chainHooks, 'useHasFeature').mockImplementation((feature) => {
+      const isChainFeature = useHasFeature(feature)
+      return TOUR_PAGE_FEATURES.includes(feature) || isChainFeature
+    })
   })
 
   it('has a page for every step', () => {

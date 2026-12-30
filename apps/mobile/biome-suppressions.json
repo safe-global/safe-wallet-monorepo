@@ -130,9 +130,6 @@
   "src/features/ConfirmTx/utils/synthesizeDraftTxDetails.ts": {
     "lint/plugin/complexity": 1
   },
-  "src/features/ConfirmationsSheet/ConfirmationsSheet.container.tsx": {
-    "lint/correctness/noUnsafeOptionalChaining": 1
-  },
   "src/features/DataImport/components/ReviewDataView.tsx": {
     "lint/plugin/maxLinesPerFunction": 1
   },

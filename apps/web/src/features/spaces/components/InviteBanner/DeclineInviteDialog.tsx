@@ -42,7 +42,7 @@ const DeclineInviteDialog = ({ space, onClose }: DeclineInviteDialogProps) => {
           groupKey: 'decline-invite-success',
         }),
       )
-    } catch (e) {
+    } catch {
       setErrorMessage('An unexpected error occurred while declining the invitation.')
     }
   }

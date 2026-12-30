@@ -45,5 +45,13 @@ describe('addedSafesSlice', () => {
       )
       expect(state).toEqual({ '4': { ['0x0']: {} as SafeState } })
     })
+
+    it('keeps the store as it is when the chain has no Safes', () => {
+      const initialState = { '4': { ['0x0']: {} as SafeState } }
+
+      const state = addedSafesSlice.reducer(initialState, removeSafe({ chainId: '1', address: '0x0' }))
+
+      expect(state).toEqual(initialState)
+    })
   })
 })

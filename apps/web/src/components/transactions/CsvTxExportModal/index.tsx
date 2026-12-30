@@ -162,7 +162,7 @@ const CsvTxExportModal = ({ onClose, onExport, hasActiveFilter }: CsvTxExportMod
       }).unwrap()
       onExport(job)
       infoNotification()
-    } catch (e) {
+    } catch {
       errorNotification()
     }
 

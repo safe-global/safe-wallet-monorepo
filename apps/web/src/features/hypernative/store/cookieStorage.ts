@@ -82,7 +82,7 @@ export const getAuthCookieData = (): AuthTokenData | undefined => {
       return undefined
     }
     return data
-  } catch (error) {
+  } catch {
     // Invalid JSON, clear corrupted cookie
     clearAuthCookie()
     return undefined
