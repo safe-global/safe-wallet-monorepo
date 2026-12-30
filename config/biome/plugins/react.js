@@ -1,5 +1,5 @@
 import { ast, nodeKinds } from '@biomejs/runtime/plugin'
-import { createRule, FUNCTION_KINDS, FUNCTIONS, stripTypeCast } from './shared.js'
+import { createRule, FUNCTION_KINDS, FUNCTIONS, getEnclosing, stripTypeCast } from './shared.js'
 
 const RETURNS = nodeKinds('JS_RETURN_STATEMENT')
 const DEPRECATED =
@@ -19,9 +19,6 @@ const returnsJsx = (node) => {
         stripTypeCast(statement.argument)?.kind === 'JSX_TAG_EXPRESSION',
     )
 }
-
-const getEnclosing = (node) =>
-  node.ancestors().find(({ kind }) => kind !== 'JS_PARENTHESIZED_EXPRESSION' && kind !== 'JS_CALL_ARGUMENT_LIST')
 
 /** An anonymous component that React DevTools cannot name: wrapped in memo or forwardRef, or returned or exported. */
 export const displayName = createRule({
@@ -99,28 +96,6 @@ export const jsxCurlyBracePresence = createRule({
       (expression?.kind === 'JS_TEMPLATE_EXPRESSION' && !expression.tag && !text.includes('${'))
     if (isPlainText && !CURLY_REQUIRED.test(text)) {
       report(node, 'Curly braces are unnecessary here.')
-    }
-  },
-})
-
-const HOOK = /^use([A-Z]\w*)?$/
-
-const getFunctionName = (node) => {
-  const owner = getEnclosing(node)
-  return (node.id ?? (owner?.kind === 'JS_INITIALIZER_CLAUSE' ? owner.parent?.id : undefined))?.text
-}
-
-/** Biome's useHookAtTopLevel accepts a hook in a named function that is neither a component nor a hook. */
-export const hookOwner = createRule({
-  name: 'hookOwner',
-  query: ast('JS_CALL_EXPRESSION'),
-  run(node, report) {
-    if (!HOOK.test(node.callee?.text.replace(/^React\./, ''))) {
-      return
-    }
-    const name = getFunctionName(node.ancestors().find((ancestor) => FUNCTIONS.has(ancestor)) ?? node)
-    if (name && !HOOK.test(name) && !/^_*[A-Z]/.test(name)) {
-      report(node, `Hook "${node.callee.text}" is called in "${name}", which is neither a component nor a hook.`)
     }
   },
 })

@@ -158,8 +158,50 @@ const CASES: RuleCase[] = [
   {
     rule: 'maxParamsInTypes',
     file: `${WEB}/a.ts`,
-    invalid: 'export type Run = (a: 1, b: 1, c: 1, d: 1, e: 1, f: 1) => void',
-    valid: 'export type Run = (a: 1, b: 1, c: 1, d: 1, e: 1) => void',
+    invalid: 'export type Run = { run: (a: 1, b: 1, c: 1, d: 1, e: 1, f: 1) => void }',
+    valid: 'export type Run = { run: (a: 1, b: 1, c: 1, d: 1, e: 1) => void }',
+  },
+  {
+    rule: 'noThisAlias',
+    file: `${WEB}/a.ts`,
+    invalid: 'export function run(this: any) { const self = this; return function () { return self.n } }',
+    valid: 'export function run(this: any) { const { n } = this; return () => this.a + n }',
+  },
+  {
+    rule: 'noExtraneousClass',
+    file: `${WEB}/a.ts`,
+    invalid: 'export class Empty {}',
+    valid: 'export class Failure extends Error {}\nexport class Point { constructor(public x: number) {} }',
+  },
+  {
+    rule: 'hookOwner',
+    file: `${WEB}/a.tsx`,
+    invalid: 'export const column = { render: () => useRouter() }',
+    valid: 'export const steps = { Render: () => useRouter(), useStep: () => useRouter() }',
+  },
+  {
+    rule: 'hookOwner',
+    file: `${WEB}/a.tsx`,
+    invalid: 'export async function Panel() { useRouter() }',
+    valid: 'export function Panel() { useRouter() }',
+  },
+  {
+    rule: 'arrayType',
+    file: `${MOBILE}/a.ts`,
+    invalid: 'export type A = Array<string | number>',
+    valid: 'export type A = (string | number)[]\nexport type B = Set<string | number>',
+  },
+  {
+    rule: 'noInferrableConstType',
+    file: `${MOBILE}/a.ts`,
+    invalid: 'export const a: number = 5',
+    valid: 'export const a = 5\nexport const b: number = Math.max(1, 2)\nexport const c: string | number = 5',
+  },
+  {
+    rule: 'noRawColorAttributes',
+    file: `${VIEWS}/a.tsx`,
+    invalid: 'export const A = () => <path fill="#121312" />',
+    valid: 'export const A = () => <path fill="currentColor" stroke="var(--color-border)" />',
   },
   {
     rule: 'noVoidTypeArgument',
@@ -441,6 +483,12 @@ const CASES: RuleCase[] = [
 
 const NATIVE_CASES: RuleCase[] = [
   {
+    rule: 'lint/suspicious/noUselessEscapeInString',
+    file: `${WEB}/a.ts`,
+    invalid: "export const a = 'a\\-b'",
+    valid: "export const a = 'a\\nb'",
+  },
+  {
     rule: 'lint/style/noRestrictedImports',
     file: `${WEB}/a.ts`,
     invalid: "import type { NextPage } from 'next'\nexport type Page = NextPage",
@@ -553,6 +601,11 @@ const OUT_OF_SCOPE = [
   { rule: 'noRequireImports', file: `${MOBILE}/scope.ts`, source: "export const a = require('./a.png')" },
   { rule: 'noUnescapedEntities', file: `${MOBILE}/scope.tsx`, source: "export const A = () => <Text>Don't</Text>" },
   { rule: 'safeLinkSpaceId', file: `${WEB}/scope-link.test.ts`, source: 'export const a = { query: { safe: 1 } }' },
+  {
+    rule: 'hookOwner',
+    file: `${WEB}/scope.stories.tsx`,
+    source: 'export const Default = { render: () => useRouter() }',
+  },
   { rule: 'noReexport', file: `${WEB}/scope-export.ts`, source: "export { a } from './b'" },
 ]
 

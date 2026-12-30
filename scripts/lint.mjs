@@ -26,12 +26,13 @@ const HEADER_RULES = [
   { rule: 'lint/plugin/banTsComment', pattern: /@ts-(?:ignore|nocheck)\b|@ts-expect-error(?![ \t:-]*[^\s:-][^\n]{9})/ },
   { rule: 'lint/plugin/noJsdocTypes', pattern: /@(?:param|arg|argument|returns?|prop|property)\s+\{/ },
 ]
-const IGNORE_COMMENTS = /\/[/*][/*\s]*biome-ignore(?:-all|-start)?\s+([\w/]+)/g
+const IGNORE_COMMENTS = /\/[/*][/*\s]*biome-ignore(?:-all|-start)?\s+([^:\n]+)/g
 const PROTECTED_RULES = [
   'lint/suspicious/noExplicitAny',
   'lint/plugin/complexity',
   'lint/plugin/maxLinesPerFunction',
   'lint/complexity/useMaxParams',
+  'lint/plugin/maxParamsInTypes',
   'lint/nursery/noExcessiveNestedBlocks',
 ]
 const TYPE_AWARE_RULE = 'lint/nursery/useAwaitThenable'
@@ -83,24 +84,34 @@ function findHeaderViolations(source) {
   return HEADER_RULES.filter(({ pattern }) => pattern.test(header)).map(({ rule }) => ({ line: 1, rule, message }))
 }
 
+const isProtected = (category) => PROTECTED_RULES.some((rule) => `${rule}/`.startsWith(`${category}/`))
+
 /** A plugin cannot check these comments, because the comment would also hide the plugin's own report. */
 function findRestrictedIgnores(source) {
-  return [...source.matchAll(IGNORE_COMMENTS)]
-    .filter(([, category]) => PROTECTED_RULES.some((rule) => `${rule}/`.startsWith(`${category}/`)))
-    .map(({ index, 1: category }) => ({
-      line: source.slice(0, index).split('\n').length,
-      rule: 'noRestrictedIgnore',
-      message: `Do not ignore '${category}': change the code instead.`,
-    }))
+  return [...source.matchAll(IGNORE_COMMENTS)].flatMap(({ index, 1: categories }) =>
+    categories
+      .split(/[\s,]+/)
+      .map((category) => category.replace(/\(.*$/, ''))
+      .filter(isProtected)
+      .map((category) => ({
+        line: source.slice(0, index).split('\n').length,
+        rule: 'noRestrictedIgnore',
+        message: `Do not ignore '${category}': change the code instead.`,
+      })),
+  )
+}
+
+function listFiles() {
+  const args = ['ls-files', '--cached', '--others', '--exclude-standard', ...targets]
+  const { status, stdout, stderr, error } = spawnSync('git', args, { encoding: 'utf-8', maxBuffer: MAX_REPORT_BYTES })
+  if (status !== 0) {
+    throw new Error(`git could not list the files: ${error?.message ?? stderr}`)
+  }
+  return stdout.split('\n')
 }
 
 function findCommentViolations() {
-  const { stdout } = spawnSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', ...targets], {
-    encoding: 'utf-8',
-    maxBuffer: MAX_REPORT_BYTES,
-  })
-  return (stdout ?? '')
-    .split('\n')
+  return listFiles()
     .filter((file) => TYPESCRIPT_FILE.test(file) && existsSync(file))
     .flatMap((file) => {
       const source = readFileSync(file, 'utf-8')
@@ -153,9 +164,10 @@ function writeSuppressions(suppressions) {
 
 /** The recorded violations that the run did not find again, only for files that it linted. */
 function findStale(suppressions, counts) {
-  const linted = new Set(targets.map((target) => path.normalize(target)))
+  const linted = targets.map((target) => path.join(target, '.'))
+  const isLinted = (file) => isWholeWorkspace || linted.some((target) => `${file}/`.startsWith(`${target}/`))
   return Object.entries(suppressions)
-    .filter(([file]) => isWholeWorkspace || linted.has(file))
+    .filter(([file]) => isLinted(file))
     .flatMap(([file, rules]) => Object.entries(rules).map(([rule, recorded]) => ({ file, rule, recorded })))
     .filter(({ rule }) => options['type-aware'] || rule !== TYPE_AWARE_RULE)
     .map((entry) => ({ ...entry, found: counts[entry.file]?.[entry.rule] ?? 0 }))

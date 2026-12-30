@@ -39,10 +39,7 @@ const findNodeAfter = (root, offset) => {
   }
 }
 
-/**
- * Biome gives plugins no comment nodes, so these rules read the source text. A comment before the first token of
- * the file is not part of that text and is not checked.
- */
+/** Biome gives plugins no comment nodes, so these rules read the source text, which starts at the first token. */
 const createCommentRule = ({ name, pattern, check }) =>
   createRule({
     name,
