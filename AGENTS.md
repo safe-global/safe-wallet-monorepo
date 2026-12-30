@@ -80,7 +80,7 @@ Run the repo's `verify` scripts before committing — they type-check, lint, for
 - Every workspace's `biome.jsonc` extends the root one. Put a rule for all workspaces there, keep only platform rules in a workspace config, and weaken a base rule in a workspace only for a platform reason, stated in a one-line comment.
 - Run `yarn workspace @safe-global/<name> lint`, not `biome lint`: only the script knows the recorded violations.
 - Write a rule that Biome lacks as a plugin in `config/biome/plugins/`, with a case in `scripts/biome-rules.test.ts`, and run `yarn test:scripts`. A plugin cannot see a comment before the first token of a file, so `scripts/lint.mjs` checks the directives there, and every `biome-ignore`. After a Biome upgrade, run `yarn test:scripts` and `yarn lint`: the plugin API and the nursery rules can change in any release.
-- Don't run type-check, lint, format and test separately — `verify` runs them all. It only checks formatting; on formatting errors run `yarn format` once and re-check. CI rejects unformatted code.
+- Don't run type-check, lint, format and test separately — `verify` runs them all. It only checks formatting; on formatting errors run `yarn format` once and re-check. CI rejects unformatted code, except Markdown, YAML and HTML, which Biome does not format here.
 
 ### Pre-implementation regression checklist
 
