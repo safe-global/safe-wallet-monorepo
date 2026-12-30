@@ -68,7 +68,8 @@ export async function getRecoveryDelayModifiers(
   modules: SafeState['modules'],
   provider: JsonRpcProvider,
 ): Promise<Array<Delay>> {
-  if (!modules) {
+  // The app can only set up recovery on the chains that Zodiac lists
+  if (!modules || !(chainId in ContractVersions)) {
     return []
   }
 
