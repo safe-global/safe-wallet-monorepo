@@ -8,8 +8,13 @@ import {
   getPolicyEngineAddress,
   getPolicyGuardAddress,
 } from '@/features/policy-guard/public/services/policyEngineDeployments'
-import { createFirstSetupTxs, getCallConfigurations } from '@/features/policy-guard/public/services/policyGuardEncoders'
+import {
+  createFirstSetupTxs,
+  createRequestConfigurationTx,
+  getCallConfigurations,
+} from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { fakerChecksummedAddress } from '@/tests/test-utils'
+import { mockConfigurationRoot } from '../../../mocks/configurationRoot'
 import { firstSetupCalls } from '../../../mocks/firstSetupCalls'
 import { getSetupGuard } from '../getSetupGuard'
 
@@ -59,6 +64,12 @@ describe('getSetupGuard', () => {
     const calls = setupWithRules([...appRules, { ...access, policy, data: '0x' }])
 
     expect(getSetupGuard(CHAIN_ID, SAFE, calls)).toBeUndefined()
+  })
+
+  it('should return nothing, when the batch also requests a configuration', () => {
+    const request = createRequestConfigurationTx(GUARD, mockConfigurationRoot())
+
+    expect(getSetupGuard(CHAIN_ID, SAFE, [...appSetup, request])).toBeUndefined()
   })
 
   it('should return nothing, when the rules are set on another guard than the installed one', () => {

@@ -6,7 +6,11 @@ import { FALLBACK_SELECTOR } from '@/features/policy-guard/public/services/fallb
 import { SET_GUARD_SELECTOR, SET_MODULE_GUARD_SELECTOR } from '@/features/policy-guard/public/services/guardExit'
 import { isOfficialMultiSendCallOnly } from '@/features/policy-guard/public/services/officialMultiSend'
 import { isSameAccess, type PolicyAccess } from '@/features/policy-guard/public/services/policyAccess'
-import { getCallConfigurations, getInstalledGuard } from '@/features/policy-guard/public/services/policyGuardEncoders'
+import {
+  describeSetupCall,
+  getCallConfigurations,
+  getInstalledGuard,
+} from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { getRuleKind, type RuleKind } from './ruleKind'
 
 const SETUP_RULE_KINDS: RuleKind[] = ['erc20', 'erc20Revoke', 'native', 'reject', 'deny', 'removal']
@@ -16,6 +20,11 @@ const isSetupRule = (chainId: string, safeAddress: string, configuration: Policy
   return kind === 'multiSend'
     ? isOfficialMultiSendCallOnly(chainId, configuration.target)
     : SETUP_RULE_KINDS.includes(kind)
+}
+
+const isSetupCall = (call: MetaTransactionData): boolean => {
+  const setup = describeSetupCall(call)
+  return setup?.target === 'safe' || setup?.method === 'configureImmediately'
 }
 
 const getRequiredAccesses = (safeAddress: string): PolicyAccess[] => [
@@ -36,6 +45,7 @@ export const getSetupGuard = (
     .filter(({ to }) => sameAddress(to, guard))
     .flatMap((call) => getCallConfigurations(call) ?? [])
   const isAppSetup =
+    calls.every(isSetupCall) &&
     configurations.every((configuration) => isSetupRule(chainId, safeAddress, configuration)) &&
     getRequiredAccesses(safeAddress).every((access) =>
       configurations.some((configuration) => isSameAccess(configuration, access)),
