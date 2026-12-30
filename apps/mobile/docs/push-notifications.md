@@ -7,6 +7,8 @@ The app receives push notifications through Firebase Cloud Messaging (`FCMServic
 - The app prompts for notifications when the user adds the first Safe. A later Safe follows the global notification setting.
 - A Safe with a delegate key subscribes as owner. A Safe without one subscribes as observer, and changes to owner when a delegate key is added.
 - The global toggle subscribes or unsubscribes every Safe.
+- A new push token registers every subscribed Safe again.
+- The gateway takes the signer from the login cookie, which all calls share. Run each login or logout and the request that follows it in one `withSignerSession`.
 
 ```mermaid
 stateDiagram

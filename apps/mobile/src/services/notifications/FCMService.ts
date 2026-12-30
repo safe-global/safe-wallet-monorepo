@@ -17,7 +17,6 @@ class FCMService {
     try {
       const messaging = getMessaging()
       const fcmToken = await getToken(messaging)
-      Logger.info('FCMService :: fcmToken', fcmToken)
       if (fcmToken) {
         getStore().dispatch(savePushToken(fcmToken))
       }
