@@ -210,7 +210,7 @@ function buildChecks() {
       checks.push({
         label: 'format',
         cmd: 'yarn',
-        args: ['workspace', workspacePkg, 'run', '-T', 'biome', 'format', ...changedFiles],
+        args: ['workspace', workspacePkg, 'run', '-T', 'biome', 'format', '--no-errors-on-unmatched', ...changedFiles],
       })
     }
 
