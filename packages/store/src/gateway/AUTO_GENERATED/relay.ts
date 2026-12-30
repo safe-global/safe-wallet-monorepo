@@ -33,6 +33,7 @@ const injectedRtkApi = api
           url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/relay/${encodeURIComponent(String(queryArg.safeAddress))}`,
           params: {
             safeTxHash: queryArg.safeTxHash,
+            creation: queryArg.creation,
           },
         }),
         providesTags: ['relay'],
@@ -68,10 +69,12 @@ export type RelayGetRelaysRemainingV1ApiResponse =
 export type RelayGetRelaysRemainingV1ApiArg = {
   /** Chain ID where the Safe is deployed */
   chainId: string
-  /** Safe contract address (0x prefixed hex string) */
+  /** Address of the Safe, or of an owner of a Safe to create (0x prefixed hex string) */
   safeAddress: string
   /** Safe transaction hash (0x prefixed hex string). Ignored; kept so existing clients do not break. */
   safeTxHash?: string
+  /** Set to true for the free Safe creations left for an owner. By default a Safe gets its transactions, and any other address its creations. */
+  creation?: boolean
 }
 export type Relay = {
   taskId: string

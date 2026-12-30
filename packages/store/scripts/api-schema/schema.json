@@ -6017,7 +6017,7 @@
     },
     "/v1/chains/{chainId}/relay/{safeAddress}": {
       "get": {
-        "description": "Retrieves the free relays left for a specific Safe on the given chain: the no-fee campaign quota where the chain lists NO_FEE_CAMPAIGN, otherwise the daily limit where it lists FREE_DAILY_LIMIT.",
+        "description": "Retrieves the free relays left for a specific Safe on the given chain: the no-fee campaign quota where the chain lists NO_FEE_CAMPAIGN, otherwise the daily limit where it lists FREE_DAILY_LIMIT. Safe creations are counted separately, against each owner of the new Safe.",
         "operationId": "relayGetRelaysRemainingV1",
         "parameters": [
           {
@@ -6034,7 +6034,7 @@
             "name": "safeAddress",
             "required": true,
             "in": "path",
-            "description": "Safe contract address (0x prefixed hex string)",
+            "description": "Address of the Safe, or of an owner of a Safe to create (0x prefixed hex string)",
             "schema": {
               "type": "string"
             }
@@ -6046,6 +6046,15 @@
             "description": "Safe transaction hash (0x prefixed hex string). Ignored; kept so existing clients do not break.",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "creation",
+            "required": false,
+            "in": "query",
+            "description": "Set to true for the free Safe creations left for an owner. By default a Safe gets its transactions, and any other address its creations.",
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
