@@ -74,6 +74,7 @@ import { Route as AddOwnerRoute } from './routes/addOwner'
 import { Route as AddressBookRoute } from './routes/address-book'
 import { Route as BridgeRoute } from './routes/bridge'
 import { Route as DashboardNewRoute } from './routes/dashboard/new'
+import { Route as SafeProRoute } from './routes/safe-pro'
 import { Route as StakeRoute } from './routes/stake'
 import { Route as SwapRoute } from './routes/swap'
 import { Route as ShareSafeAppRoute } from './routes/share/safe-app'
@@ -148,6 +149,7 @@ const routeTree = RootRoute.addChildren([
   AddressBookRoute,
   BridgeRoute,
   DashboardNewRoute,
+  SafeProRoute,
   StakeRoute,
   SwapRoute,
   ShareSafeAppRoute,
