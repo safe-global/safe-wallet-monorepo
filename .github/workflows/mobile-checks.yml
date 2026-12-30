@@ -43,8 +43,6 @@ jobs:
             expo-plugins/**
             biome.jsonc
             scripts/lint.mjs
-            .prettierrc
-            .prettierignore
             .github/workflows/mobile-checks.yml
             .github/actions/yarn/**
             .github/actions/corepack/**
@@ -68,7 +66,7 @@ jobs:
       - name: Run lint
         run: yarn workspace @safe-global/mobile lint
 
-  prettier:
+  format:
     needs: changes
     if: needs.changes.outputs.relevant == 'true'
     permissions:
@@ -82,8 +80,8 @@ jobs:
       - uses: $/.github/actions/yarn
         with:
           after-install: 'false'
-      - name: Run Prettier check
-        run: yarn workspace @safe-global/mobile prettier
+      - name: Check formatting
+        run: yarn workspace @safe-global/mobile format-check
 
   type-check:
     needs: changes
@@ -107,7 +105,7 @@ jobs:
     name: Mobile checks result
     permissions: {}
     if: ${{ !cancelled() }}
-    needs: [changes, lint, prettier, type-check]
+    needs: [changes, lint, format, type-check]
     runs-on: ubuntu-26.04-arm
     steps:
       - uses: $/.github/actions/required-result

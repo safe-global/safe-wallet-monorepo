@@ -97,11 +97,7 @@ const multiChainSafe: MultiChainSafeItem = {
 }
 
 function setupDefaults(
-  overrides: {
-    allSafes?: Array<SafeItem | MultiChainSafeItem>
-    safeAddress?: string
-    currentChainId?: string
-  } = {},
+  overrides: { allSafes?: Array<SafeItem | MultiChainSafeItem>; safeAddress?: string; currentChainId?: string } = {},
 ) {
   const allSafes = overrides.allSafes ?? [singleChainSafe]
   ;(useSafeBarSafes as jest.Mock).mockReturnValue({ chainSelectorSafes: allSafes })

@@ -52,8 +52,6 @@ jobs:
             scripts/lint.test.ts
             scripts/biome-rules.test.ts
             scripts/storybook-addons.test.ts
-            .prettierrc
-            .prettierignore
             knip.json
             .github/workflows/web-checks.yml
             .github/actions/yarn/**
@@ -77,7 +75,7 @@ jobs:
       - name: Test the lint rules
         run: yarn test:scripts 'scripts/(lint|biome-rules|storybook-addons)' --coverage=false
 
-  prettier:
+  format:
     needs: changes
     if: needs.changes.outputs.relevant == 'true'
     permissions:
@@ -89,8 +87,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: $/.github/actions/yarn
-      - name: Run Prettier check
-        run: yarn workspace @safe-global/web prettier
+      - name: Check formatting
+        run: yarn workspace @safe-global/web format-check
 
   type-check:
     needs: changes
@@ -124,7 +122,7 @@ jobs:
 
   notify:
     if: failure() && github.event_name == 'push'
-    needs: [lint, prettier, type-check, knip-exports]
+    needs: [lint, format, type-check, knip-exports]
     runs-on: ubuntu-26.04-arm
     permissions: {}
     steps:
@@ -141,7 +139,7 @@ jobs:
                   "type": "section",
                   "text": {
                     "type": "mrkdwn",
-                    "text": "*❌ Web Checks Failed (lint/prettier/type-check)*\n• Branch: `${{ github.ref_name }}`\n• Commit: <${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}|${{ github.sha }}>\n• Author: ${{ github.actor }}\n• <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View Run>"
+                    "text": "*❌ Web Checks Failed (lint/format/type-check)*\n• Branch: `${{ github.ref_name }}`\n• Commit: <${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}|${{ github.sha }}>\n• Author: ${{ github.actor }}\n• <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View Run>"
                   }
                 }
               ]
@@ -152,7 +150,7 @@ jobs:
     name: Web checks result
     permissions: {}
     if: ${{ !cancelled() }}
-    needs: [changes, lint, prettier, type-check, knip-exports]
+    needs: [changes, lint, format, type-check, knip-exports]
     runs-on: ubuntu-26.04-arm
     steps:
       - uses: $/.github/actions/required-result

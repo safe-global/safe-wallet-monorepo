@@ -2,16 +2,20 @@
   "$schema": "../../node_modules/@biomejs/biome/configuration_schema.json",
   "root": false,
   "extends": "//",
+  "formatter": { "includes": ["**", "!android", "!ios", "!assets", "!resources", "!.storybook", "!expo-env.d.ts"] },
   "overrides": [
     {
       // Maestro runs this file and defines these globals.
       "includes": ["e2e/utils/scripts/defaults.js"],
       "javascript": {
-        "globals": ["output", "maestro"],
-      },
-    },
+        "globals": ["output", "maestro"]
+      }
+    }
   ],
-  "files": {
+  // no-require-imports.js and no-unescaped-entities.js are left out for React Native: static assets load with
+  // require(), and JSX text is not HTML.
+  "plugins": ["../../config/biome/plugins/stylistic.js"],
+  "linter": {
     "includes": [
       "**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}",
       "!android",
@@ -20,24 +24,19 @@
       "!dist",
       "!web-build",
       "!storybook-static",
-      "!.storybook/storybook.requires.ts",
+      "!.storybook/storybook.requires.ts"
     ],
-  },
-  // no-require-imports.js and no-unescaped-entities.js are left out for React Native: static assets load with
-  // require(), and JSX text is not HTML.
-  "plugins": ["../../config/biome/plugins/stylistic.js"],
-  "linter": {
     "rules": {
       "style": {
         "noInferrableTypes": "error",
         "useConsistentArrayType": "error",
         "useForOf": "error",
-        "useShorthandFunctionType": "error",
+        "useShorthandFunctionType": "error"
       },
       "suspicious": {
         "noEmptyBlockStatements": "error",
-        "useAdjacentOverloadSignatures": "error",
-      },
-    },
-  },
+        "useAdjacentOverloadSignatures": "error"
+      }
+    }
+  }
 }

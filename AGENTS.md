@@ -25,7 +25,7 @@ When adding new guidance, place it in the most-specific subtree it applies to. W
 
 `yarn install` (Yarn 4 via corepack) also generates the contract types for web (`after-install`).
 
-Run workspace scripts (`pw:*`, `test:scaffold`, `css-vars`, `storybook`, …) with `yarn workspace @safe-global/<name> …`; the root package.json only has `verify:*`, `knip`, `prettier:fix`, and `lint`/`type-check`/`test`, which run in every workspace.
+Run workspace scripts (`pw:*`, `test:scaffold`, `css-vars`, `storybook`, …) with `yarn workspace @safe-global/<name> …`; the root package.json only has `verify:*`, `knip`, `format`, and `lint`/`type-check`/`test`, which run in every workspace.
 
 ## Two TypeScript compilers
 
@@ -63,7 +63,7 @@ Every behavioral change must include tests — each platform defines its matrix 
 
 ### Fast Feedback Loop
 
-Run the repo's `verify` scripts before committing — they type-check, lint, prettier-check and test changed files:
+Run the repo's `verify` scripts before committing — they type-check, lint, format-check and test changed files:
 
 - **apps/web:** `yarn verify:changed` (scoped), then `yarn verify:web` (full) before committing. `verify:changed` defaults to web and silently skips files outside `apps/<workspace>/`, so other workspaces get a false green.
 - **Other apps:** `node scripts/verify.mjs --changed --workspace=mobile|web-tanstack|tx-builder|drain-safe`.
@@ -80,7 +80,7 @@ Run the repo's `verify` scripts before committing — they type-check, lint, pre
 - Every workspace's `biome.jsonc` extends the root one. Put a rule for all workspaces there, keep only platform rules in a workspace config, and weaken a base rule in a workspace only for a platform reason, stated in a one-line comment.
 - Run `yarn workspace @safe-global/<name> lint`, not `biome lint`: only the script knows the recorded violations.
 - Write a rule that Biome lacks as a plugin in `config/biome/plugins/`, with a case in `scripts/biome-rules.test.ts`, and run `yarn test:scripts`. A plugin cannot see a comment before the first token of a file, so `scripts/lint.mjs` checks the directives there. After a Biome upgrade, run `yarn test:scripts` and `yarn lint`: the plugin API and the nursery rules can change in any release.
-- Don't run type-check, lint, prettier and test separately — `verify` runs them all. It only checks formatting; on formatting errors run `yarn prettier:fix` once and re-check. CI rejects unformatted code.
+- Don't run type-check, lint, format and test separately — `verify` runs them all. It only checks formatting; on formatting errors run `yarn format` once and re-check. CI rejects unformatted code.
 
 ### Pre-implementation regression checklist
 

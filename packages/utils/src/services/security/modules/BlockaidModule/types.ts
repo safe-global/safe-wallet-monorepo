@@ -334,7 +334,8 @@ export interface TransactionScanResponse {
   features?: unknown
 
   gas_estimation?:
-    TransactionScanResponse.TransactionScanGasEstimation | TransactionScanResponse.TransactionScanGasEstimationError
+    | TransactionScanResponse.TransactionScanGasEstimation
+    | TransactionScanResponse.TransactionScanGasEstimationError
 
   simulation?: TransactionSimulationResponse
 

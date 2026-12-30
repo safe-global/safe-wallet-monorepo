@@ -32,7 +32,9 @@ export type StatusGroupType<T extends StatusGroup> = {
   [StatusGroup.ADDRESS_BOOK]: RecipientStatus.KNOWN_RECIPIENT | RecipientStatus.UNKNOWN_RECIPIENT
   [StatusGroup.RECIPIENT_ACTIVITY]: RecipientStatus.LOW_ACTIVITY | CommonSharedStatus.FAILED
   [StatusGroup.RECIPIENT_INTERACTION]:
-    RecipientStatus.NEW_RECIPIENT | RecipientStatus.RECURRING_RECIPIENT | CommonSharedStatus.FAILED
+    | RecipientStatus.NEW_RECIPIENT
+    | RecipientStatus.RECURRING_RECIPIENT
+    | CommonSharedStatus.FAILED
   [StatusGroup.BRIDGE]:
     | BridgeStatus.INCOMPATIBLE_SAFE
     | BridgeStatus.MISSING_OWNERSHIP
@@ -46,7 +48,9 @@ export type StatusGroupType<T extends StatusGroup> = {
     | ContractStatus.VERIFICATION_UNAVAILABLE
     | CommonSharedStatus.FAILED
   [StatusGroup.CONTRACT_INTERACTION]:
-    ContractStatus.KNOWN_CONTRACT | ContractStatus.NEW_CONTRACT | CommonSharedStatus.FAILED
+    | ContractStatus.KNOWN_CONTRACT
+    | ContractStatus.NEW_CONTRACT
+    | CommonSharedStatus.FAILED
   [StatusGroup.DELEGATECALL]: ContractStatus.UNEXPECTED_DELEGATECALL | CommonSharedStatus.FAILED
   [StatusGroup.FALLBACK_HANDLER]: ContractStatus.UNOFFICIAL_FALLBACK_HANDLER | CommonSharedStatus.FAILED
   [StatusGroup.THREAT]:
@@ -62,7 +66,9 @@ export type StatusGroupType<T extends StatusGroup> = {
     | CommonSharedStatus.FAILED
   [StatusGroup.CUSTOM_CHECKS]: ThreatStatus.NO_THREAT | ThreatStatus.CUSTOM_CHECKS_FAILED
   [StatusGroup.DEADLOCK]:
-    DeadlockStatus.DEADLOCK_DETECTED | DeadlockStatus.NESTED_SAFE_WARNING | CommonSharedStatus.FAILED
+    | DeadlockStatus.DEADLOCK_DETECTED
+    | DeadlockStatus.NESTED_SAFE_WARNING
+    | CommonSharedStatus.FAILED
   [StatusGroup.ADDRESS_POISONING]: RecipientStatus.RESEMBLES_TRUSTED_ADDRESS
 }[T]
 

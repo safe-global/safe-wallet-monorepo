@@ -45,8 +45,6 @@ jobs:
             yarn.config.cjs
             biome.jsonc
             scripts/lint.mjs
-            .prettierrc
-            .prettierignore
             .github/workflows/tx-builder-checks.yml
             .github/actions/yarn/**
             .github/actions/corepack/**
@@ -67,7 +65,7 @@ jobs:
       - name: Run Biome
         run: yarn workspace @safe-global/tx-builder lint
 
-  prettier:
+  format:
     needs: changes
     if: needs.changes.outputs.relevant == 'true'
     permissions:
@@ -78,8 +76,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: $/.github/actions/yarn
-      - name: Run Prettier check
-        run: yarn workspace @safe-global/tx-builder prettier
+      - name: Check formatting
+        run: yarn workspace @safe-global/tx-builder format-check
 
   type-check:
     needs: changes
@@ -131,7 +129,7 @@ jobs:
     name: tx-builder checks result
     permissions: {}
     if: ${{ !cancelled() }}
-    needs: [changes, lint, prettier, type-check, unit-tests, build]
+    needs: [changes, lint, format, type-check, unit-tests, build]
     runs-on: ubuntu-26.04-arm
     steps:
       - uses: $/.github/actions/required-result

@@ -2,19 +2,17 @@
   "$schema": "../../node_modules/@biomejs/biome/configuration_schema.json",
   "root": false,
   "extends": "//",
-  "files": {
-    "includes": ["**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}", "!**/dist"],
-  },
+  "linter": { "includes": ["**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}", "!**/dist"] },
   "plugins": [
     {
       // CommonJS can only load modules with require(), and Jest loads a .js config as CommonJS.
       "path": "../../config/biome/plugins/no-require-imports.js",
-      "includes": ["**", "!**/*.cjs", "!**/jest.*.js"],
+      "includes": ["**", "!**/*.cjs", "!**/jest.*.js"]
     },
     "../../config/biome/plugins/no-unescaped-entities.js",
     {
       "path": "../../config/biome/plugins/feature-imports.js",
-      "includes": ["**/*.{ts,tsx}"],
-    },
-  ],
+      "includes": ["**/*.{ts,tsx}"]
+    }
+  ]
 }

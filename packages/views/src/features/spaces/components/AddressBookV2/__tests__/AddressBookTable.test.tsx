@@ -91,7 +91,6 @@ describe('AddressBookTable', () => {
     render(
       <AddressBookTable
         contacts={[treasury]}
-
         getExplorerLink={(address) => ({ href: `https://explorer.test/${address}`, title: 'View on explorer.test' })}
       />,
     )
@@ -111,14 +110,7 @@ describe('AddressBookTable', () => {
   it('hands the row contact to the menu actions', async () => {
     const onEdit = jest.fn()
     const onDelete = jest.fn()
-    render(
-      <AddressBookTable
-        contacts={[treasury, payroll]}
-
-        onEdit={onEdit}
-        onDelete={onDelete}
-      />,
-    )
+    render(<AddressBookTable contacts={[treasury, payroll]} onEdit={onEdit} onDelete={onDelete} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Actions for Payroll' }))
     await waitFor(() => expect(screen.getByRole('menu')).toBeInTheDocument())
@@ -178,7 +170,6 @@ describe('AddressBookTable', () => {
     render(
       <AddressBookTable
         contacts={LOCAL_CONTACTS}
-
         book="local"
         renderRowAction={(contact) => <button>Share {contact.name}</button>}
       />,

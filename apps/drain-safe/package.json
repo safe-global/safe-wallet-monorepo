@@ -10,8 +10,8 @@
     "type-check": "yarn run -T -B tsc --noEmit",
     "lint": "node ../../scripts/lint.mjs",
     "lint:fix": "node ../../scripts/lint.mjs --fix",
-    "prettier": "prettier --check . --config ../../.prettierrc --ignore-path ../../.prettierignore",
-    "prettier:fix": "prettier --write . --config ../../.prettierrc --ignore-path ../../.prettierignore",
+    "format-check": "yarn run -T biome format .",
+    "format": "yarn run -T biome format --write .",
     "test": "jest",
     "test:watch": "jest --watch"
   },
@@ -41,7 +41,6 @@
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
     "jest-fixed-jsdom": "^0.0.11",
-    "prettier": "^3.9.10",
     "ts-jest": "^29.4.6",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vite": "8.3.7"

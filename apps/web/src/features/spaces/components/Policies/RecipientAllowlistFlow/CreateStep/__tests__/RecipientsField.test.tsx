@@ -80,7 +80,12 @@ const renderField = ({
   hasAccount = true,
   isEditMode = false,
   disabled = false,
-}: { recipients?: AllowlistFormRecipient[]; hasAccount?: boolean; isEditMode?: boolean; disabled?: boolean } = {}) => {
+}: {
+  recipients?: AllowlistFormRecipient[]
+  hasAccount?: boolean
+  isEditMode?: boolean
+  disabled?: boolean
+} = {}) => {
   const onChange = jest.fn()
   const field = (
     <RecipientsField

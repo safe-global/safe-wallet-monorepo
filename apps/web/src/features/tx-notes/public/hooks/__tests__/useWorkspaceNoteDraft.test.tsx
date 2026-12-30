@@ -16,7 +16,10 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 const renderDraft = ({
   spaceId = SPACE_ID,
   withProvider = true,
-}: { spaceId?: string | null; withProvider?: boolean } = {}) =>
+}: {
+  spaceId?: string | null
+  withProvider?: boolean
+} = {}) =>
   renderHook(() => ({ draft: useWorkspaceNoteDraft(), getProposal: useGetWorkspaceNoteProposal() }), {
     wrapper: withProvider ? wrapper : undefined,
     routerProps: { query: spaceId ? { spaceId } : {} },

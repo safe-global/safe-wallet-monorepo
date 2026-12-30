@@ -10,7 +10,7 @@ Read this before committing, pushing, opening a PR, or reviewing one.
 
 ## Commits
 
-- **Pre-commit hooks (Husky):** **pre-commit** runs `lint-staged` (**prettier only — no type-check at commit time**).
+- **Pre-commit hooks (Husky):** **pre-commit** runs `lint-staged` (**formatter only — no type-check at commit time**).
 - **Commit messages** use [semantic commit messages](https://www.conventionalcommits.org/en/v1.0.0/) as described in [CONTRIBUTING.md](../../CONTRIBUTING.md).
 - **CI/CD changes always use `chore:`** — CI, workflows, build configs (not `feat:` or `fix:`).
 - **Test changes always use `tests:`** — changes in unit or e2e tests (not `feat:` or `fix:`).

@@ -151,7 +151,10 @@ describe('useWorkspaceSigners', () => {
   const renderSigners = ({
     undeployedSafes = {},
     isSignedIn = true,
-  }: { undeployedSafes?: Record<string, Record<string, UndeployedSafe>>; isSignedIn?: boolean } = {}) =>
+  }: {
+    undeployedSafes?: Record<string, Record<string, UndeployedSafe>>
+    isSignedIn?: boolean
+  } = {}) =>
     renderHook(() => useWorkspaceSigners(), {
       routerProps: { query: { spaceId } },
       initialReduxState: {

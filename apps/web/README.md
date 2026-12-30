@@ -79,7 +79,7 @@ Inside `apps/web`, omit `workspace @safe-global/web` from the commands.
 
 ```bash
 yarn workspace @safe-global/web lint --fix
-yarn workspace @safe-global/web prettier
+yarn workspace @safe-global/web format-check
 yarn workspace @safe-global/web test --watch
 ```
 

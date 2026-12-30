@@ -76,7 +76,10 @@ const EXECUTION_FEE: FeeRow = { label: 'Execution fee', isFree: true }
 export const useFeesPreview = ({
   isExecution = false,
   isPayFromSafe = false,
-}: { isExecution?: boolean; isPayFromSafe?: boolean } = {}): FeesPreviewData => {
+}: {
+  isExecution?: boolean
+  isPayFromSafe?: boolean
+} = {}): FeesPreviewData => {
   const { safeTx, feeGasToken, setFeeGasToken } = useContext(SafeTxContext)
   const { isProposing, txDetails } = useContext(TxFlowContext)
   // The CGW's info on the signed gas token: still known when the Safe no longer holds any of it.

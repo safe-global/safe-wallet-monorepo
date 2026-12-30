@@ -77,7 +77,7 @@ type RolePermissionsConfig = {
 /**
  * Defines the permissions for each role.
  */
-export default <RolePermissionsConfig>{
+export default (<RolePermissionsConfig>{
   [Role.Owner]: () => ({
     [Permission.CreateTransaction]: true,
     [Permission.ProposeTransaction]: true,
@@ -124,4 +124,4 @@ export default <RolePermissionsConfig>{
   [Role.NoWalletConnected]: () => ({
     [Permission.EnablePushNotifications]: false,
   }),
-}
+})

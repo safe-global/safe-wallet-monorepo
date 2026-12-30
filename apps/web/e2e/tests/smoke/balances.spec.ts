@@ -26,41 +26,39 @@ test.describe('Balances page', { tag: '@smoke' }, () => {
     await expect(safePage.getByTestId('token-symbol').first()).toHaveText(balances.items[0].tokenInfo.symbol)
   })
 
-  test(
-    'should list every token in both token-list modes when small balances are shown and only tokens above the dust threshold when they are hidden',
-    { tag: '@migration' },
-    async ({ safePage, safeApiClient, safes }) => {
-      const balances = await safeApiClient.getBalances(safes.assets.split(':')[1])
-      const aboveDust = balances.items.filter((item) => Number(item.fiatBalance) >= DUST_THRESHOLD_USD)
-      const dust = balances.items.filter((item) => Number(item.fiatBalance) < DUST_THRESHOLD_USD)
-      // Precondition: the filter is only observable when the Safe holds tokens on both sides of the threshold.
-      expect(aboveDust.length).toBeGreaterThan(0)
-      expect(dust.length).toBeGreaterThan(0)
+  test('should list every token in both token-list modes when small balances are shown and only tokens above the dust threshold when they are hidden', {
+    tag: '@migration',
+  }, async ({ safePage, safeApiClient, safes }) => {
+    const balances = await safeApiClient.getBalances(safes.assets.split(':')[1])
+    const aboveDust = balances.items.filter((item) => Number(item.fiatBalance) >= DUST_THRESHOLD_USD)
+    const dust = balances.items.filter((item) => Number(item.fiatBalance) < DUST_THRESHOLD_USD)
+    // Precondition: the filter is only observable when the Safe holds tokens on both sides of the threshold.
+    expect(aboveDust.length).toBeGreaterThan(0)
+    expect(dust.length).toBeGreaterThan(0)
 
-      const assets = new AssetsPage(safePage)
-      await assets.goto(safes.assets)
-      await expect(assets.tokenRows.first()).toBeVisible()
+    const assets = new AssetsPage(safePage)
+    await assets.goto(safes.assets)
+    await expect(assets.tokenRows.first()).toBeVisible()
 
-      // Sepolia has no portfolio endpoint, so the app disables trusted-token filtering there and
-      // "Default tokens" shows the same list as "All tokens".
-      await assets.setHideSmallBalances(false)
-      await assets.setShowAllTokens(false)
-      await expect(assets.tokenRows).toHaveCount(balances.items.length)
-      for (const item of balances.items) {
-        await expect(assets.rowForSymbol(item.tokenInfo.symbol)).toBeVisible()
-      }
+    // Sepolia has no portfolio endpoint, so the app disables trusted-token filtering there and
+    // "Default tokens" shows the same list as "All tokens".
+    await assets.setHideSmallBalances(false)
+    await assets.setShowAllTokens(false)
+    await expect(assets.tokenRows).toHaveCount(balances.items.length)
+    for (const item of balances.items) {
+      await expect(assets.rowForSymbol(item.tokenInfo.symbol)).toBeVisible()
+    }
 
-      await assets.setShowAllTokens(true)
-      await expect(assets.tokenRows).toHaveCount(balances.items.length)
+    await assets.setShowAllTokens(true)
+    await expect(assets.tokenRows).toHaveCount(balances.items.length)
 
-      await assets.setHideSmallBalances(true)
-      await expect(assets.tokenRows).toHaveCount(aboveDust.length)
-      for (const item of aboveDust) {
-        await expect(assets.rowForSymbol(item.tokenInfo.symbol)).toBeVisible()
-      }
-      for (const item of dust) {
-        await expect(assets.rowForSymbol(item.tokenInfo.symbol)).toHaveCount(0)
-      }
-    },
-  )
+    await assets.setHideSmallBalances(true)
+    await expect(assets.tokenRows).toHaveCount(aboveDust.length)
+    for (const item of aboveDust) {
+      await expect(assets.rowForSymbol(item.tokenInfo.symbol)).toBeVisible()
+    }
+    for (const item of dust) {
+      await expect(assets.rowForSymbol(item.tokenInfo.symbol)).toHaveCount(0)
+    }
+  })
 })

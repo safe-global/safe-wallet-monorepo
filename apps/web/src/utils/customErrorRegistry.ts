@@ -93,7 +93,8 @@ export const extractRevertData = (error: unknown): string | undefined => {
   // viem wraps the revert bytes in a ContractFunctionRevertedError cause
   if (error instanceof ViemBaseError) {
     const reverted = error.walk((e) => e instanceof ContractFunctionRevertedError) as
-      ContractFunctionRevertedError | undefined
+      | ContractFunctionRevertedError
+      | undefined
     if (typeof reverted?.raw === 'string') {
       return reverted.raw
     }
