@@ -6,16 +6,18 @@
  * Usage (from a workspace, as its `lint` script):
  *   lint [files...]                 Lint the given files, or the whole workspace
  *   lint --fix [files...]           Apply Biome's safe fixes first
+ *   lint --type-aware               Also run the rules that need type information
  *   lint --prune-suppressions       Remove recorded violations that no longer occur
  *   lint --suppress-rule <rule>     Record the existing violations of one rule
  */
 
-import { spawnSync } from 'node:child_process'
+import { execFile, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
-import { parseArgs } from 'node:util'
+import { parseArgs, promisify } from 'node:util'
 
+const execFileAsync = promisify(execFile)
 const SUPPRESSIONS_FILE = 'biome-suppressions.json'
 const MAX_REPORT_BYTES = 512 * 1024 * 1024
 const HEADER_COMMENTS = /^(?:\s*(?:\/\/[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/))+/
@@ -34,6 +36,7 @@ const { values: options, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     fix: { type: 'boolean', default: false },
+    'type-aware': { type: 'boolean', default: false },
     'prune-suppressions': { type: 'boolean', default: false },
     'suppress-rule': { type: 'string', multiple: true, default: [] },
   },
@@ -42,14 +45,29 @@ const { values: options, positionals } = parseArgs({
 const targets = positionals.length > 0 ? positionals : ['.']
 const isWholeWorkspace = targets.includes('.')
 
-function runBiome(args, spawnOptions) {
+async function runBiome(args) {
   const packageJson = createRequire(import.meta.url).resolve('@biomejs/biome/package.json')
   const binary = path.join(path.dirname(packageJson), 'bin/biome')
-  return spawnSync(process.execPath, [binary, 'lint', ...args, '--no-errors-on-unmatched', ...targets], {
-    encoding: 'utf-8',
-    maxBuffer: MAX_REPORT_BYTES,
-    ...spawnOptions,
-  })
+  const command = [binary, 'lint', ...args, '--no-errors-on-unmatched', ...targets]
+  // Biome exits with 1 when it finds a violation, and the report says more than the exit code.
+  return execFileAsync(process.execPath, command, { maxBuffer: MAX_REPORT_BYTES }).catch((error) => error)
+}
+
+const runReport = async (...args) => parseReport(await runBiome(['--reporter=json', '--max-diagnostics=none', ...args]))
+
+/** Biome reads only the first overload of React's `act()`, which returns void, so it rejects every awaited call. */
+function isAwaitedAct({ location }) {
+  const { line, column } = location.start
+  const lines = readFileSync(location.path, 'utf-8').split('\n')
+  return /^await\s+act\(/.test(lines[line - 1].slice(column - 1))
+}
+
+async function findTypeAwareViolations() {
+  const config = path.join(import.meta.dirname, '../config/biome/type-aware.jsonc')
+  const report = await runReport(`--config-path=${config}`)
+  return report
+    .filter(({ category }) => category === 'lint/nursery/useAwaitThenable')
+    .filter((item) => !isAwaitedAct(item))
 }
 
 /** Plugins cannot see a comment before the first token of a file, so this checks the directives there. */
@@ -154,14 +172,17 @@ function printViolation({ file, line, column, rule, isError, message }) {
   }
 }
 
-function main() {
+async function main() {
   if (options.fix) {
     // The run below reports what is left, so the output of the fixing run adds nothing.
-    runBiome(['--write'], { stdio: 'ignore' })
+    await runBiome(['--write'])
   }
 
-  const report = parseReport(runBiome(['--reporter=json', '--max-diagnostics=none']))
-  const violations = [...report.map(toViolation), ...findHeaderViolations()]
+  const [report, typeAwareReport] = await Promise.all([
+    runReport(),
+    options['type-aware'] ? findTypeAwareViolations() : [],
+  ])
+  const violations = [...[...report, ...typeAwareReport].map(toViolation), ...findHeaderViolations()]
   const counts = countByFileAndRule(violations.filter(({ isError }) => isError))
   const suppressions = readSuppressions()
 
@@ -192,4 +213,4 @@ function main() {
   process.exitCode = errors.length > 0 || stale.length > 0 ? 1 : 0
 }
 
-main()
+await main()

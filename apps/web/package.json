@@ -11,7 +11,7 @@
     "dev:full": "cross-env ENABLE_EXPERIMENTAL_OPTIMIZATIONS=1 next dev",
     "start": "next dev",
     "build": "node scripts/generate-version.mjs && node scripts/generate-robots.mjs && next build && node scripts/integrity-hashes.cjs && node scripts/build-service-worker.mjs",
-    "lint": "node ../../scripts/lint.mjs",
+    "lint": "node ../../scripts/lint.mjs --type-aware",
     "lint:fix": "node ../../scripts/lint.mjs --fix",
     "type-check": "yarn run -T -B tsc --noEmit",
     "prettier": "prettier --check . --config ../../.prettierrc --ignore-path ../../.prettierignore",

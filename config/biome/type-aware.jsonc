@@ -1,0 +1,19 @@
+{
+  "$schema": "../../node_modules/@biomejs/biome/configuration_schema.json",
+  "files": {
+    "includes": [
+      "**/*.{ts,tsx,mts,cts}",
+      "!**/node_modules",
+      "!**/.next",
+      "!**/out",
+      "!**/dist",
+      "!**/storybook-static",
+      "!**/src/types/contracts",
+    ],
+  },
+  "formatter": { "enabled": false },
+  "assist": { "enabled": false },
+  // Only for `scripts/lint.mjs --type-aware`: loading type information is slow, and editors would show the errors of
+  // `await act()` that the script leaves out.
+  "linter": { "rules": { "preset": "none", "nursery": { "useAwaitThenable": "error" } } },
+}

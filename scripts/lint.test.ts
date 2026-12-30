@@ -13,6 +13,9 @@ const CONFIG = {
 }
 
 describe('lint script', () => {
+  // Biome loads type information only for files below the config that the script passes to it.
+  const REPO_ROOT = path.join(__dirname, '..')
+  let root = os.tmpdir()
   let workspace: string
 
   const write = (file: string, content: string) => writeFileSync(path.join(workspace, file), content)
@@ -26,7 +29,7 @@ describe('lint script', () => {
     })
 
   beforeEach(() => {
-    workspace = mkdtempSync(path.join(os.tmpdir(), 'lint-script-'))
+    workspace = mkdtempSync(path.join(root, 'lint-script-'))
     write('biome.json', JSON.stringify(CONFIG))
   })
 
@@ -116,6 +119,39 @@ describe('lint script', () => {
       expect(stdout).toContain('a.ts:1:1 error')
     },
   )
+
+  describe('with type information', () => {
+    beforeAll(() => {
+      root = REPO_ROOT
+    })
+
+    beforeEach(() => {
+      rmSync(path.join(workspace, 'biome.json'))
+    })
+
+    afterAll(() => {
+      root = os.tmpdir()
+    })
+
+    it.each([
+      [
+        'rejects an await of a plain value',
+        "const read = () => 'a'\nexport const run = async () => { await read() }\n",
+        1,
+      ],
+      [
+        'accepts an awaited act()',
+        'declare function act(run: () => void): void\nexport const run = async () => { await act(async () => {}) }\n',
+        0,
+      ],
+    ])('%s', (_name, source, expectedStatus) => {
+      write('a.ts', source)
+
+      const { status } = lint('--type-aware')
+
+      expect(status).toBe(expectedStatus)
+    })
+  })
 
   it('prints warnings without failing', () => {
     write('a.js', 'a(b == 1)\n')
