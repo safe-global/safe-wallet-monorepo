@@ -63,7 +63,7 @@ jobs:
       # Run tests with coverage
       - name: Run Vitest with coverage
         run: |
-          yarn workspace @safe-global/mobile test:coverage \
+          yarn workspace @safe-global/mobile test:coverage --maxWorkers=100% \
             --coverage.reporter=text \
             --coverage.reporter=json-summary \
             --coverage.reporter=lcov \
