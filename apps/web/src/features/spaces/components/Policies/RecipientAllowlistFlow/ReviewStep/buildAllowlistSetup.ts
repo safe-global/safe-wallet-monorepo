@@ -45,7 +45,7 @@ export type AllowlistSetupInput = AllowlistChangeInput & {
   heldRoots: string[]
 }
 
-const buildCheckedConfigurations = ({
+const buildRequestedConfigurations = ({
   chainId,
   safeAddress,
   guardState,
@@ -84,14 +84,13 @@ const buildCheckedConfigurations = ({
     throw new AllowlistInputError(EMPTY_ALLOWLIST_ERROR)
   }
 
-  getInstalledConfigurations({ chainId, safeAddress, guardState, configurations })
   return { guardAddress, configurations }
 }
 
 /** Why the allowlist is too large to be set up. The review reports every other error. */
 export const getAllowlistSizeError = (input: AllowlistChangeInput): string | undefined => {
   try {
-    buildCheckedConfigurations(input)
+    getInstalledConfigurations({ ...input, configurations: buildRequestedConfigurations(input).configurations })
   } catch (error) {
     if (!(error instanceof AllowlistTooLargeError)) {
       return undefined
@@ -108,7 +107,7 @@ export const buildAllowlistSetup = ({
   ...change
 }: AllowlistSetupInput): AllowlistSetup => {
   const { chainId, safeAddress, guardState } = change
-  const { guardAddress, configurations } = buildCheckedConfigurations(change)
+  const { guardAddress, configurations } = buildRequestedConfigurations(change)
   return createAllowlistSetupTxs({
     chainId,
     safeAddress,

@@ -1,3 +1,4 @@
+import { dataLength } from 'ethers'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import {
   CHANGE_TOO_LARGE_ERROR,
@@ -6,8 +7,15 @@ import {
   TRANSACTION_TOO_LARGE_ERROR,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import { fakerChecksummedAddress } from '@/tests/test-utils'
-import { MAX_POLICY_CONFIGURATIONS } from '@/features/policy-guard/public/services/allowlistConfigurations'
-import { estimateConfigurationGas, MAX_TRANSACTION_GAS } from '@/features/policy-guard/public/services/allowlistLimits'
+import {
+  encodeErc20TransferPolicyData,
+  MAX_POLICY_CONFIGURATIONS,
+} from '@/features/policy-guard/public/services/allowlistConfigurations'
+import {
+  estimateConfigurationGas,
+  MAX_CONFIGURATION_DATA_BYTES,
+  MAX_TRANSACTION_GAS,
+} from '@/features/policy-guard/public/services/allowlistLimits'
 import { createAllowlistSetupTxs } from '@/features/policy-guard/public/services/createAllowlistSetupTxs'
 import { SAFE_SETTER_SELECTORS } from '@/features/policy-guard/public/services/guardExit'
 import { createAllowlistEntry, type AllowlistTokenEntry } from '../../types'
@@ -36,6 +44,12 @@ const REMOVAL_RULES_PER_TOKEN = 2
 const MAX_TOKENS = Math.floor((MAX_POLICY_CONFIGURATIONS - SAFE_SETTER_SELECTORS.length) / REMOVAL_RULES_PER_TOKEN)
 
 const addresses = (count: number): string[] => Array.from({ length: count }, () => fakerChecksummedAddress())
+
+const ruleBytes = (recipientCount: number): number =>
+  dataLength(encodeErc20TransferPolicyData(addresses(recipientCount)))
+const MAX_RECIPIENTS_PER_TOKEN = Math.floor(
+  (MAX_CONFIGURATION_DATA_BYTES - ruleBytes(0)) / (ruleBytes(1) - ruleBytes(0)),
+)
 
 const card = (tokenAddress: string, recipients: string[]): AllowlistTokenEntry =>
   createAllowlistEntry(
@@ -150,6 +164,19 @@ describe('getAllowlistCapacity', () => {
     expect(getAllowlistCapacity([grown, unchanged], context).fullEntryIds).toEqual([unchanged.id])
   })
 
+  it.each([
+    ['first', (atLimit: AllowlistTokenEntry, other: AllowlistTokenEntry) => [atLimit, other]],
+    ['last', (atLimit: AllowlistTokenEntry, other: AllowlistTokenEntry) => [other, atLimit]],
+  ])('closes only the token at its own limit when its card comes %s', (_, order) => {
+    const inForce = [MAX_RECIPIENTS_PER_TOKEN, 1].map((count) => ({
+      tokenAddress: fakerChecksummedAddress(),
+      recipients: addresses(count),
+    }))
+    const [atLimit, other] = inForce.map(({ tokenAddress, recipients }) => card(tokenAddress, recipients))
+
+    expect(getAllowlistCapacity(order(atLimit, other), editOf(inForce)).fullEntryIds).toEqual([atLimit.id])
+  })
+
   it('uses the limit of an edit when the rules in force are most of the allowlist', () => {
     const inForce = addresses(MAX_ETH_RECIPIENTS_IN_EDIT - 1)
     const context = editOf([{ tokenAddress: ZERO_ADDRESS, recipients: inForce }])
@@ -164,6 +191,18 @@ describe('getAllowlistCapacity', () => {
     const entries = [card(inForce.tokenAddress, [...inForce.recipients, ...addresses(200)])]
 
     expect(getAllowlistCapacity(entries, editOf([inForce])).error).toBe(CHANGE_TOO_LARGE_ERROR)
+  })
+
+  it('asks for fewer changes when the tokens taken out and the ETH recipients added need too many rules', () => {
+    const kept = { tokenAddress: fakerChecksummedAddress(), recipients: addresses(1) }
+    const removedTokens = Array.from({ length: MAX_TOKENS - 1 }, () => ({
+      tokenAddress: fakerChecksummedAddress(),
+      recipients: addresses(1),
+    }))
+    const rulesLeft = MAX_POLICY_CONFIGURATIONS - removedTokens.length * REMOVAL_RULES_PER_TOKEN
+    const entries = [card(kept.tokenAddress, kept.recipients), ethCard(addresses(rulesLeft + 1))]
+
+    expect(getAllowlistCapacity(entries, editOf([kept, ...removedTokens])).error).toBe(CHANGE_TOO_LARGE_ERROR)
   })
 
   it('asks for a smaller allowlist when the edited allowlist could not be removed later', () => {

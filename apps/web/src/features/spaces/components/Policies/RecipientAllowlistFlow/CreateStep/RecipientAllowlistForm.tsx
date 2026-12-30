@@ -2,6 +2,7 @@ import type { ReactElement, ReactNode } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
 import StatusAlert from '@safe-global/views/components/common/StatusAlert'
+import AllowlistLimitNotice from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/AllowlistLimitNotice'
 import AllowlistSummary from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/AllowlistSummary'
 import TokenRecipientsCard from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/TokenRecipientsCard'
 import { useIsEditMode } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
@@ -11,9 +12,6 @@ import {
   EDIT_SUMMARY_DESCRIPTION,
   EDIT_SUMMARY_DETAILS,
   getEditSummaryTitle,
-  NO_MORE_RECIPIENTS_TEXT,
-  NO_MORE_TOKENS_OR_RECIPIENTS_TEXT,
-  NO_MORE_TOKENS_TEXT,
   RETRY_LABEL,
   SPENDING_LIMITS_LOAD_ERROR_TEXT,
   TOKENS_LOAD_ERROR_TEXT,
@@ -58,28 +56,6 @@ const LoadErrorAlert = ({
     data-testid={testId}
   />
 )
-
-const LimitWarning = ({ text }: { text: string }): ReactElement => (
-  <StatusAlert tone="warning" description={text} data-testid="allowlist-limit-warning" />
-)
-
-const AllowlistLimitNotice = ({
-  sizeError,
-  canAddToken,
-  isAllowlistFull,
-}: {
-  sizeError?: string
-  canAddToken: boolean
-  isAllowlistFull: boolean
-}): ReactElement | null => {
-  if (sizeError) {
-    return <StatusAlert tone="error" description={sizeError} data-testid="allowlist-size-error" />
-  }
-  if (canAddToken) {
-    return null
-  }
-  return <LimitWarning text={isAllowlistFull ? NO_MORE_TOKENS_OR_RECIPIENTS_TEXT : NO_MORE_TOKENS_TEXT} />
-}
 
 /** One card per token with the recipients it can be sent to, like the spending limit form has one card per spender. */
 const RecipientAllowlistForm = ({
@@ -163,7 +139,7 @@ const RecipientAllowlistForm = ({
                     disabled={!token || fullEntryIds.includes(id)}
                   />
                   {!sizeError && !isAllowlistFull && fullEntryIds.includes(id) && (
-                    <LimitWarning text={NO_MORE_RECIPIENTS_TEXT} />
+                    <AllowlistLimitNotice canAddToken canAddRecipients={false} />
                   )}
                 </>
               }
@@ -184,7 +160,7 @@ const RecipientAllowlistForm = ({
             </Button>
           </div>
 
-          <AllowlistLimitNotice sizeError={sizeError} canAddToken={canAddToken} isAllowlistFull={isAllowlistFull} />
+          <AllowlistLimitNotice sizeError={sizeError} canAddToken={canAddToken} canAddRecipients={!isAllowlistFull} />
         </div>
       )}
     </>

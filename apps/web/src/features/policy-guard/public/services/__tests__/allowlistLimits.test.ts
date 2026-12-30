@@ -31,6 +31,12 @@ const ruleWithoutData = (): PolicyConfiguration => ({
   data: '0x',
 })
 
+const tokensWithRecipients = (tokenCount: number, recipientCount: number) =>
+  addresses(tokenCount).map((tokenAddress, index) => ({
+    tokenAddress,
+    recipients: addresses(index === 0 ? recipientCount - tokenCount + 1 : 1),
+  }))
+
 describe('estimateConfigurationGas', () => {
   it('should add 406,000, then 119,000 per rule and 112,000 per recipient, when a token rule and a batch rule are set', () => {
     const configurations = [tokenRule(addresses(2)), ruleWithoutData()]
@@ -84,14 +90,14 @@ describe('isAllowlistRemovable', () => {
     expect(isAllowlistRemovable(rules)).toBe(false)
   })
 
-  it('should be true, when 48 tokens with 20 recipients each just fit into one removal', () => {
-    const rules = addresses(48).map((tokenAddress) => ({ tokenAddress, recipients: addresses(20) }))
+  it('should be true, when 48 tokens with 933 recipients leave the gas for 50 signatures', () => {
+    const rules = tokensWithRecipients(48, 933)
 
     expect(isAllowlistRemovable(rules)).toBe(true)
   })
 
-  it('should be false, when 48 tokens with 21 recipients each need more gas than one removal has', () => {
-    const rules = addresses(48).map((tokenAddress) => ({ tokenAddress, recipients: addresses(21) }))
+  it('should be false, when 48 tokens with 934 recipients leave less than the gas for 50 signatures', () => {
+    const rules = tokensWithRecipients(48, 934)
 
     expect(isAllowlistRemovable(rules)).toBe(false)
   })

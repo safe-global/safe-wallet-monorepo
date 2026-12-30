@@ -32,7 +32,7 @@ type RecipientsFieldProps = {
   onChange: (recipients: AllowlistFormRecipient[]) => void
   safeAddress?: string
   chainId?: string
-  /** Until the card has its token. */
+  /** Until the card has its token, and when the card takes no more recipients. */
   disabled?: boolean
 }
 

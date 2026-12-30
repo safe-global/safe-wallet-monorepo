@@ -3,6 +3,7 @@ import { toBeHex } from 'ethers'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import type { AllowlistRule } from '@/features/policy-guard/public/types'
+import { MAX_RECIPIENTS_PER_TOKEN } from '@/features/policy-guard/public/services/allowlistLimits'
 import { getAllowlistSizeError, type AllowlistChangeInput } from '../ReviewStep/buildAllowlistSetup'
 import type { AllowlistTokenEntry } from '../types'
 import { buildAllowlistRules } from './allowlistForm'
@@ -79,7 +80,8 @@ export const getAllowlistCapacity = (
     const inForce = inForceFor(entry)
     const isGrownAlready = entry.recipients.some(({ address }) => !inForce.some((known) => sameAddress(known, address)))
     const isEmpty = entry.recipients.length === 0
-    return [!!entry.token, hasToken(entry, ZERO_ADDRESS), isEmpty, isGrownAlready].join()
+    const isTokenFull = entry.recipients.length >= MAX_RECIPIENTS_PER_TOKEN
+    return [!!entry.token, hasToken(entry, ZERO_ADDRESS), isEmpty, isGrownAlready, isTokenFull].join()
   }
   const fullKinds = uniqBy(entries, cardKind)
     .filter((entry) => !fits(planRules(entries, (other) => other === entry).rules))
