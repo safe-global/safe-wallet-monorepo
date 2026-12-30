@@ -19,6 +19,7 @@ const useMetaEvents = () => {
   // Queue size
   const queue = useAppSelector(selectQueuedTransactions)
   // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
+  // biome-ignore lint/plugin/unnecessaryDependencies: suppressed before the move to Biome
   const safeQueue = useMemo(() => queue, [safeAddress, queue !== undefined])
   useEffect(() => {
     if (!safeQueue || isSpaceRoute) {

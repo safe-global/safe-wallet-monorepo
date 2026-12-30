@@ -124,3 +124,36 @@ export const hookOwner = createRule({
     }
   },
 })
+
+const EFFECT = /^use(Layout|Insertion)?Effect$/
+const HOOK_WITH_DEPENDENCIES = /^use((Layout|Insertion)?Effect|Memo|Callback|Async)$/
+const REFERENCES = nodeKinds('JS_REFERENCE_IDENTIFIER')
+
+const isModuleBinding = (model, reference) =>
+  /^JS_(MODULE|SCRIPT)$/.test(model.binding(reference)?.scope().syntax().kind)
+
+/** Biome's own check for extra dependencies also rejects one that only triggers an effect, which is a valid use. */
+export const unnecessaryDependencies = createRule({
+  name: 'unnecessaryDependencies',
+  severity: 'warning',
+  query: ast('JS_CALL_EXPRESSION', { semantic: true }),
+  run(node, report, { model }) {
+    const hook = node.callee?.text.replace(/^React\./, '')
+    const [callback, dependencies] = node.arguments?.args ?? []
+    if (
+      !HOOK_WITH_DEPENDENCIES.test(hook) ||
+      dependencies?.kind !== 'JS_ARRAY_EXPRESSION' ||
+      !FUNCTIONS.has(callback)
+    ) {
+      return
+    }
+    const used = new Set(callback.descendants(REFERENCES).map(({ text }) => text))
+    for (const dependency of dependencies.elements) {
+      const [root] = dependency.descendants?.(REFERENCES) ?? []
+      const isUnused = !EFFECT.test(hook) && root && !used.has(root.text)
+      if (root && (isUnused || isModuleBinding(model, root) || /\.current$/.test(dependency.text))) {
+        report(node, `${hook} has an unnecessary dependency: '${dependency.text}'.`)
+      }
+    }
+  },
+})

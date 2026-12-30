@@ -16,6 +16,7 @@ export const useSafeVersions = (
   const accountsKey = accounts.map((account) => account.id).join(',')
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
+  // biome-ignore lint/plugin/unnecessaryDependencies: suppressed before the move to Biome
   const [versions, , isLoading] = useAsync<SafeVersions>(() => {
     if (accounts.length === 0) {
       return

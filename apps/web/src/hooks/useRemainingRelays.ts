@@ -38,6 +38,7 @@ export const useLeastRemainingRelays = (ownerAddresses: string[]): AsyncResult<R
   const { safe } = useSafeInfo()
   const [trigger] = useLazyRelayGetRelaysRemainingV1Query()
 
+  // biome-ignore lint/plugin/unnecessaryDependencies: suppressed before the move to Biome
   return useAsync(() => {
     if (!chain?.relayer?.safeCreationSponsored) {
       return

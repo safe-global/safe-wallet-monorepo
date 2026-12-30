@@ -68,9 +68,11 @@ export const useBuildAllowlistTransaction = (
 
   const rulesKey = JSON.stringify(rules)
   // biome-ignore lint/correctness/useExhaustiveDependencies: keyed by value so an equal rules array doesn't rebuild
+  // biome-ignore lint/plugin/unnecessaryDependencies: keyed by value so an equal rules array doesn't rebuild
   const stableRules = useMemo(() => rules, [rulesKey])
   const baselineKey = baseline ? JSON.stringify(baseline) : undefined
   // biome-ignore lint/correctness/useExhaustiveDependencies: keyed by value, as the rules are
+  // biome-ignore lint/plugin/unnecessaryDependencies: keyed by value, as the rules are
   const rulesInForce = useMemo(() => baseline, [baselineKey])
 
   const planned = useMemo((): PlannedSetup => {

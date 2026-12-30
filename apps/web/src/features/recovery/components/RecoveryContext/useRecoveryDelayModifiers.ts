@@ -24,6 +24,7 @@ export function useRecoveryDelayModifiers(): AsyncResult<Delay[]> {
   const { safe, safeAddress } = useSafeInfo()
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
+  // biome-ignore lint/plugin/unnecessaryDependencies: suppressed before the move to Biome
   return useAsync<Array<Delay>>(
     () => {
       // Don't fetch if only spending limit module is enabled

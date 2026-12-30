@@ -21,6 +21,7 @@ const useLoadTxHistory = (): AsyncResult<TransactionItemPage> => {
 
   // Re-fetch when chainId, address, hideSuspiciousTransactions, or txHistoryTag changes
   // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
+  // biome-ignore lint/plugin/unnecessaryDependencies: suppressed before the move to Biome
   const [data, error, loading] = useAsync<TransactionItemPage>(
     () => {
       if (!effectiveChainId || !effectiveAddress) {

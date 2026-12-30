@@ -16,6 +16,7 @@ const useLoadTxQueue = (): AsyncResult<QueuedItemPage> => {
   const reloadTag = (txQueuedTag ?? '') + (txHistoryTag ?? '') + updatedTxId
 
   // Re-fetch when chainId/address, or txQueueTag change
+  // biome-ignore lint/plugin/unnecessaryDependencies: suppressed before the move to Biome
   const [data, error, loadingQueueItems] = useAsync<QueuedItemPage>(
     () => {
       if (!effectiveChainId || !effectiveAddress) {

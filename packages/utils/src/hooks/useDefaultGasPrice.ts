@@ -225,6 +225,7 @@ export const useDefaultGasPrice = (
   const isEIP1559 = !!chain && hasFeature(chain, FEATURES.EIP1559)
   const intervalCounter = withPooling ? counter : 0
 
+  // biome-ignore lint/plugin/unnecessaryDependencies: suppressed before the move to Biome
   const [gasPrice, gasPriceError, gasPriceLoading] = useAsync(
     async () => {
       const [gasEstimation, feeData] = await Promise.all([

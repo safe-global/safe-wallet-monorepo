@@ -21,6 +21,7 @@ const MAX_REPORT_BYTES = 512 * 1024 * 1024
 const HEADER_COMMENTS = /^(?:\s*(?:\/\/[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/))+/
 const HEADER_RULES = [
   { rule: 'lint/plugin/banTsComment', pattern: /@ts-(?:ignore|nocheck)\b/ },
+  { rule: 'lint/plugin/noJsdocTypes', pattern: /@(?:param|arg|argument|returns?|prop|property)\s+\{/ },
   {
     rule: 'lint/plugin/noRestrictedIgnore',
     pattern:

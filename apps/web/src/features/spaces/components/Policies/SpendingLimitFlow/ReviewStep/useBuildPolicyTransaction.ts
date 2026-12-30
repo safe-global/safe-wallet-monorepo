@@ -72,6 +72,7 @@ export const useBuildPolicyTransaction = (formValues: SpendingLimitPolicyFormVal
   // values, so they are keyed by value: otherwise every poll would tear the transaction down and rebuild it.
   const desiredKey = desiredResult?.desired ? JSON.stringify(desiredResult.desired) : undefined
   // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
+  // biome-ignore lint/plugin/unnecessaryDependencies: suppressed before the move to Biome
   const desired = useMemo(() => desiredResult?.desired, [desiredKey])
   const desiredError = desiredResult?.error
 

@@ -38,6 +38,7 @@ export const ExistingSpendingLimitsProvider = ({ children }: { children: ReactNo
     .map(({ address, symbol, decimals, logoUri }) => `${address}:${symbol}:${decimals}:${logoUri ?? ''}`)
     .join(',')
   // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
+  // biome-ignore lint/plugin/unnecessaryDependencies: suppressed before the move to Biome
   const limits = useMemo(
     () => spendingLimits && withKnownTokenInfo(spendingLimits, options),
     [spendingLimits, tokenInfoKey],

@@ -192,6 +192,18 @@ const CASES: RuleCase[] = [
     valid: "const nodeCrypto = require('crypto')\nnodeCrypto.a()",
   },
   {
+    rule: 'unnecessaryDependencies',
+    file: `${WEB}/a.ts`,
+    invalid: 'export const useSum = (a: number, b: number) => useMemo(() => a + 1, [a, b])',
+    valid: 'export const useSum = (a: number, b: number) => { useEffect(() => track(a), [a, b]) }',
+  },
+  {
+    rule: 'noHtmlLinkForPages',
+    file: `${WEB}/a.tsx`,
+    invalid: "export const A = () => <a href={'/home'}>Home</a>",
+    valid: "export const A = () => <a href={'https://safe.global/home'}>Home</a>",
+  },
+  {
     rule: 'noUnescapedEntities',
     file: `${WEB}/a.tsx`,
     invalid: "export const A = () => <p>Don't</p>",

@@ -134,6 +134,7 @@ export const useGuardCheck = ({
   const guardKey = guardTargets.join(',')
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: guardKey tracks guardTargets by value
+  // biome-ignore lint/plugin/unnecessaryDependencies: guardKey tracks guardTargets by value
   return useAsync<InvalidGuardResult[]>(() => {
     if (!shouldCheck || !web3ReadOnly) {
       return undefined

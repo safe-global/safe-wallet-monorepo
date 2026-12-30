@@ -104,7 +104,7 @@ describe('lint script', () => {
     expect(stdout).toContain(NO_VAR)
   })
 
-  it.each(['// @ts-nocheck', '/* biome-ignore-all lint/plugin/complexity: legacy */'])(
+  it.each(['// @ts-nocheck', '/** @param {string} id */', '/* biome-ignore-all lint/plugin/complexity: legacy */'])(
     'rejects %s above the first line of code',
     (comment) => {
       spawnSync('git', ['init'], { cwd: workspace })

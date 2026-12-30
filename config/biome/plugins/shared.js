@@ -36,10 +36,11 @@ export const lastSegment = (text = '') => text.slice(text.lastIndexOf('.') + 1)
 export const getAttribute = (element, name) =>
   element.attributes.find((attribute) => attribute.kind === 'JSX_ATTRIBUTE' && attribute.name?.text === name)
 
-/** The text of a plain string attribute, or undefined for an expression. */
+/** The text of a string attribute, or undefined for any other expression. */
 export const getStringAttribute = (element, name) => {
-  const value = getAttribute(element, name)?.initializer?.value
-  return value?.kind === 'JSX_STRING' ? unquote(value.text) : undefined
+  const attribute = getAttribute(element, name)?.initializer?.value
+  const value = attribute?.expression ?? attribute
+  return /^(JSX_STRING|JS_STRING_LITERAL_EXPRESSION)$/.test(value?.kind) ? unquote(value.text) : undefined
 }
 
 export const getMember = (object, name) =>
