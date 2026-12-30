@@ -12,7 +12,7 @@ type RecoveryCheck = {
 }
 
 /** Tells whether account recovery is on for the current Safe, or for the Safe of the flow. */
-export const useRecoveryCheck = ({ skip = false }: { skip?: boolean } = {}): RecoveryCheck => {
+export const useRecoveryCheck = ({ skip }: { skip: boolean }): RecoveryCheck => {
   const isSupported = useIsRecoverySupported()
   const provider = useWeb3ReadOnly()
   const { safe, safeLoaded } = useSafeInfo()

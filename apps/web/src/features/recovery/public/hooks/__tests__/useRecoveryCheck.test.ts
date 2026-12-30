@@ -43,7 +43,7 @@ describe('useRecoveryCheck', () => {
     const { chainId, modules } = loadSafe([MODULE, fakerChecksummedAddress()])
     mockRead.mockResolvedValue(delayModifiers)
 
-    const { result } = renderHook(() => useRecoveryCheck())
+    const { result } = renderHook(() => useRecoveryCheck({ skip: false }))
 
     expect(result.current.hasRecovery).toBeUndefined()
     await waitFor(() => expect(result.current.hasRecovery).toBe(hasRecovery))
@@ -53,7 +53,7 @@ describe('useRecoveryCheck', () => {
   it('reads again only when the modules change, not on every poll of the Safe', async () => {
     const safe = loadSafe([MODULE])
     mockRead.mockResolvedValueOnce([]).mockResolvedValueOnce(RECOVERY)
-    const { result, rerender } = renderHook(() => useRecoveryCheck())
+    const { result, rerender } = renderHook(() => useRecoveryCheck({ skip: false }))
     await waitFor(() => expect(result.current.hasRecovery).toBe(false))
 
     safe.modules = [{ value: MODULE }]
@@ -72,7 +72,7 @@ describe('useRecoveryCheck', () => {
     loadSafe(modules)
     jest.mocked(useIsRecoverySupported).mockReturnValue(isSupported)
 
-    const { result } = renderHook(() => useRecoveryCheck())
+    const { result } = renderHook(() => useRecoveryCheck({ skip: false }))
 
     expect(result.current.hasRecovery).toBe(false)
     expect(mockRead).not.toHaveBeenCalled()
@@ -81,7 +81,7 @@ describe('useRecoveryCheck', () => {
   it('says nothing until the Safe is loaded', () => {
     loadSafe(null, false)
 
-    const { result } = renderHook(() => useRecoveryCheck())
+    const { result } = renderHook(() => useRecoveryCheck({ skip: false }))
 
     expect(result.current.hasRecovery).toBeUndefined()
   })
@@ -99,7 +99,7 @@ describe('useRecoveryCheck', () => {
     loadSafe([MODULE])
     mockRead.mockRejectedValueOnce(new Error('RPC is down')).mockResolvedValueOnce(RECOVERY)
 
-    const { result } = renderHook(() => useRecoveryCheck())
+    const { result } = renderHook(() => useRecoveryCheck({ skip: false }))
     await waitFor(() => expect(result.current.isError).toBe(true))
     act(() => result.current.refetch())
 
