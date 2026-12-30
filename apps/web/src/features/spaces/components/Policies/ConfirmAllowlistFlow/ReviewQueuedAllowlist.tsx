@@ -3,7 +3,9 @@ import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxConte
 import ConfirmProposedTx from '@/components/tx-flow/flows/ConfirmTx/ConfirmProposedTx'
 import type { ReviewTransactionProps } from '@/components/tx/ReviewTransactionV2'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
-import AllowlistTransactionCalls from '../RecipientAllowlistFlow/ReviewStep/AllowlistTransactionCalls'
+import AllowlistCalls from '../RecipientAllowlistFlow/ReviewStep/AllowlistCalls'
+import SetupDelay from '../RecipientAllowlistFlow/ReviewStep/SetupDelay'
+import { useTransactionCalls } from '../RecipientAllowlistFlow/hooks/useTransactionCalls'
 import { describeCancelledRoot, type CancelAllowlistRequest } from '../utils/cancelAllowlistRequest'
 
 export type ReviewQueuedAllowlistProps = ReviewTransactionProps & {
@@ -21,13 +23,15 @@ const ReviewQueuedAllowlist = ({
   ...props
 }: ReviewQueuedAllowlistProps): ReactElement => {
   const { safeTx } = useContext(SafeTxContext)
+  const calls = useTransactionCalls(safeTx?.data)
   const describeRoot = useMemo(() => cancelled && describeCancelledRoot(cancelled), [cancelled])
 
   return (
     <ConfirmProposedTx {...props} withMultisend={false}>
       {children}
-      <AllowlistTransactionCalls
-        safeTx={safeTx}
+      {calls && <SetupDelay calls={calls} />}
+      <AllowlistCalls
+        calls={calls}
         requestedConfigurations={requestedConfigurations}
         invalidatedConfigurations={cancelled?.configurations}
         describeRoot={describeRoot}
