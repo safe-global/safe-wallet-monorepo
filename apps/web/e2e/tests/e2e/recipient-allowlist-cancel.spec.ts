@@ -1,4 +1,5 @@
 import { Wallet, parseUnits } from 'ethers'
+import { waitForReadyAt } from '../../src/api/pending-policies'
 import { confirmationsOf, nonceOf } from '../../src/api/transaction-items'
 import { tokenBalanceOf } from '../../src/chain/balances'
 import {
@@ -681,14 +682,14 @@ test.describe('Cancel of a recipient allowlist change', { tag: '@e2e' }, () => {
     const changed = { token: SEPOLIA_USDC.address, recipients: [current, added] }
     const safe = await seedPolicySafe(journey, { owners: ['alice', 'bob', 'carol'], threshold: 2 })
     await seedAllowlist(journey, safe, inForce, { cosigners: ['bob'] })
-    const { id: workspaceId } = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe })
+    const workspace = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe })
     const root = changeRootOf({ token: SEPOLIA_USDC.address, recipients: [added] })
     const request = { guard: POLICY_GUARD, safe: safe.address, root }
 
     const policies = new PoliciesPage(safePage)
     const allowlist = new RecipientAllowlistPage(safePage)
     const review = new TxReviewPage(safePage)
-    await policies.goto(workspaceId)
+    await policies.goto(workspace.id)
     await expect(allowlist.row(safe.address)).toContainText('Active')
     await allowlist.startFromAddPolicy()
     await allowlist.selectSafe(SAFE_NAME)
@@ -732,6 +733,7 @@ test.describe('Cancel of a recipient allowlist change', { tag: '@e2e' }, () => {
     const passedReadyAt = await skipDelayUntil(env, safePage, request, readyAt)
     // CGW lists a fully signed apply as queued only once its own clock has passed the ready time
     await registerAllowlist(safe, { allowlist: inForce, roots: [{ root, readyAt: passedReadyAt, status: 'PENDING' }] })
+    await waitForReadyAt(workspace, safe, passedReadyAt)
     await allowlist.openPanel(safe.address, 'edit')
     await expect(allowlist.panel).toContainText('A cancel of this edit is queued.')
     await expect(

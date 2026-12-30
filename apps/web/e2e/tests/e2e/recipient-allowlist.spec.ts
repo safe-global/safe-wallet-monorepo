@@ -1,4 +1,5 @@
 import { Wallet, ZeroAddress, parseEther, parseUnits } from 'ethers'
+import { waitForReadyAt } from '../../src/api/pending-policies'
 import { confirmationsOf, nonceOf } from '../../src/api/transaction-items'
 import { balanceOf, tokenBalanceOf } from '../../src/chain/balances'
 import {
@@ -266,12 +267,12 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     const changed = { token: SEPOLIA_USDC.address, recipients: [current, added] }
     const safe = await seedPolicySafe(journey, { owners: ['alice', 'bob', 'carol'], threshold: 2 })
     await seedAllowlist(journey, safe, inForce, { cosigners: ['bob'] })
-    const { id: workspaceId } = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe })
+    const workspace = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe })
 
     const policies = new PoliciesPage(safePage)
     const allowlist = new RecipientAllowlistPage(safePage)
     const review = new TxReviewPage(safePage)
-    await policies.goto(workspaceId)
+    await policies.goto(workspace.id)
     await expect(allowlist.row(safe.address)).toContainText('Active')
 
     await allowlist.startFromAddPolicy()
@@ -328,6 +329,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     const passedReadyAt = await skipDelayUntil(env, safePage, request, readyAt)
     // CGW lists a fully signed apply as queued only once its own clock has passed the ready time
     await registerAllowlist(safe, { allowlist: inForce, roots: [{ root, readyAt: passedReadyAt, status: 'PENDING' }] })
+    await waitForReadyAt(workspace, safe, passedReadyAt)
     await allowlist.closePanel()
     await allowlist.openPanel(safe.address, 'edit')
     await expect(allowlist.reviewTransactionButton).toBeEnabled()
