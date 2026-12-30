@@ -1,3 +1,4 @@
+import { faker } from '@faker-js/faker'
 import type { ActivePolicyDto, GuardSlotsDto, PolicyAccessDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import {
@@ -199,6 +200,8 @@ describe('mapActivePolicies', () => {
       return { ...dto, enforcement: { ...dto.enforcement, access: { ...dto.enforcement.access, ...access } } }
     }
 
+    const withUpdatedAt = (dto: ActivePolicyDto, updatedAt: number | null) => ({ ...dto, updatedAt })
+
     const usdtDto = (recipients: AllowlistRecipient[]) =>
       mockErc20TransferDto({ data: { tokenAddress: MOCK_TOKENS.usdt.address, tokenMetadata: null, recipients } })
 
@@ -287,6 +290,36 @@ describe('mapActivePolicies', () => {
       ])
 
       expect(policy.data.entries[0].recipients).toEqual([{ account: MOCK_ADDRESSES.alice, permission: 'ALWAYS' }])
+    })
+
+    it('dates the row with the latest update of its policies', () => {
+      const earlier = faker.number.int({ min: 1_700_000_000, max: 1_800_000_000 })
+      const latest = earlier + faker.number.int({ min: 1, max: 1_000_000 })
+
+      const [policy] = toAllowlists([
+        withUpdatedAt(mockErc20TransferDto(), earlier),
+        withUpdatedAt(mockNativeTransferDto(MOCK_ADDRESSES.alice), latest),
+        withUpdatedAt(mockNativeTransferDto(MOCK_ADDRESSES.bob), null),
+      ])
+
+      expect(policy).toMatchObject({ updatedAt: latest })
+    })
+
+    it('dates the row of an applied removal with the update of the rule it left', () => {
+      const updatedAt = faker.number.int({ min: 1_700_000_000, max: 1_800_000_000 })
+
+      const [policy] = toAllowlists([withUpdatedAt(mockGuardExitDto(), updatedAt)])
+
+      expect(policy).toMatchObject({ awaitingGuardRemoval: true, updatedAt })
+    })
+
+    it.each([
+      ['sends no update date', mockErc20TransferDto()],
+      ['has no event for the policy', withUpdatedAt(mockErc20TransferDto(), null)],
+    ])('leaves the row without a date when CGW %s', (_, dto) => {
+      const [policy] = toAllowlists([dto])
+
+      expect(policy).not.toHaveProperty('updatedAt')
     })
 
     it('leaves out an erc20-transfer policy whose data has another shape', () => {

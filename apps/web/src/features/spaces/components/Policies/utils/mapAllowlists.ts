@@ -32,6 +32,9 @@ export const toAllowlistChangeId = (safe: PolicySafe): string => `${toAllowlistI
 
 type GuardEnforcement = Extract<ActivePolicyDto['enforcement'], { via: 'guard' }>
 
+// Drop once CGW's `updatedAt` is in the generated types.
+type DatedPolicyDto = ActivePolicyDto & { updatedAt?: number | null }
+
 type Erc20AllowlistDto = ActivePolicyDto & {
   type: 'erc20-transfer'
   enforcement: GuardEnforcement
@@ -49,6 +52,7 @@ type AllowlistGroup = {
   tokens: Map<string, AllowlistEntry>
   nativeRecipients: AllowlistRecipient[]
   awaitingGuardRemoval: boolean
+  updatedAt?: number
 }
 
 const isAllowlistDto = (dto: ActivePolicyDto): dto is AllowlistDto =>
@@ -106,6 +110,9 @@ const addToGroup = (group: AllowlistGroup, dto: AllowlistDto): void => {
   group.tokens.set(key, { ...entry, recipients: addRecipients(entry.recipients, recipients) })
 }
 
+const latestDate = (current: number | undefined, date: number | null | undefined): number | undefined =>
+  date && (!current || date > current) ? date : current
+
 const toAllowlist = (group: AllowlistGroup, resolveNativeToken: NativeTokenResolver): AllowlistPolicy[] => {
   const { chainId } = group.safe
   const nativeToken = group.nativeRecipients.length > 0 ? resolveNativeToken(chainId) : undefined
@@ -132,15 +139,16 @@ const toAllowlist = (group: AllowlistGroup, resolveNativeToken: NativeTokenResol
       ...(group.missingGuardSlot && { missingGuardSlot: group.missingGuardSlot }),
       data: { entries },
       ...(group.awaitingGuardRemoval && { awaitingGuardRemoval: true }),
+      ...(group.updatedAt && { updatedAt: group.updatedAt }),
     },
   ]
 }
 
 /** CGW sends one policy per token and per ETH recipient; the table shows one allowlist per Safe. */
-export const toAllowlists = (dtos: ActivePolicyDto[], resolveNativeToken: NativeTokenResolver): AllowlistPolicy[] => {
+export const toAllowlists = (dtos: DatedPolicyDto[], resolveNativeToken: NativeTokenResolver): AllowlistPolicy[] => {
   const bySafe = new Map<string, AllowlistGroup>()
 
-  const groupFor = (dto: ActivePolicyDto & { enforcement: GuardEnforcement }): AllowlistGroup => {
+  const groupFor = (dto: DatedPolicyDto & { enforcement: GuardEnforcement }): AllowlistGroup => {
     const key = toChainAddressKey(dto.safe.chainId, dto.safe.address)
     const { guards } = dto.enforcement
     const group: AllowlistGroup = bySafe.get(key) ?? {
@@ -156,6 +164,7 @@ export const toAllowlists = (dtos: ActivePolicyDto[], resolveNativeToken: Native
     group.spendingLimitsCovered = group.spendingLimitsCovered && coversModuleTransactions(guards)
     group.missingGuardSlot ??= toMissingGuardSlot(guards)
     group.guardAddress ??= (guards.transactionGuard ?? guards.moduleGuard)?.safePolicyGuard
+    group.updatedAt = latestDate(group.updatedAt, dto.updatedAt)
     bySafe.set(key, group)
     return group
   }

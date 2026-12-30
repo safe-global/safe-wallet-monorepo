@@ -118,6 +118,14 @@ describe('AllowlistDrawer', () => {
     islands.forEach((island) => expect(within(island).getByRole('separator')).toBeInTheDocument())
   })
 
+  it('should, when the allowlist is active, say in the overview when it was last updated', () => {
+    setup(mockActiveAllowlist())
+
+    const lastUpdatedRow = screen.getByText('Last updated').closest('div') as HTMLElement
+
+    expect(within(lastUpdatedRow).getByText(SHARED.overview.lastUpdated)).toBeInTheDocument()
+  })
+
   it('should show each recipient with its address book name, its address and a copy button', () => {
     setup(mockActiveAllowlist())
 

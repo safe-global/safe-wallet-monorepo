@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { skipToken } from '@reduxjs/toolkit/query'
 import { useGetSafeOverviewQuery } from '@/store/api/gateway'
+import { formatUtcDateTime } from '@safe-global/utils/utils/date'
 import useCurrency from '@/hooks/useCurrency'
 import { useIsWalletProposerOfSafe } from '../../hooks/useIsWalletProposerOfSafe'
 import { usePolicyDetailsBase, type PolicyDetailsBase } from '../../hooks/usePolicyDetailsBase'
@@ -18,7 +19,7 @@ const ENFORCED_BY = 'Safe policy contract'
 
 export type AllowlistDetailsContent = PolicyDetailsBase & {
   viewer: Viewer
-  overview: { enforcedBy: string }
+  overview: { enforcedBy: string; lastUpdated?: string }
   /** Counted per spender and token. */
   uncoveredSpendingLimitCount?: number
   /** Only read while a delayed change waits to be applied, or the guard to be removed, where the panel names them. */
@@ -62,10 +63,12 @@ export const useAllowlistDetails = (policy: ActiveAllowlistPolicy, policies: Pol
     ? { threshold: safeOverview.threshold, owners: safeOverview.owners.length }
     : undefined
 
+  const lastUpdated = policy.updatedAt ? formatUtcDateTime(policy.updatedAt) : undefined
+
   return {
     ...base,
     viewer: { ...base.viewer, isProposer },
-    overview: { enforcedBy: ENFORCED_BY },
+    overview: { enforcedBy: ENFORCED_BY, lastUpdated },
     uncoveredSpendingLimitCount,
     signatures,
   }

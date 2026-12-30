@@ -168,6 +168,8 @@ export type AllowlistPolicy = PolicyBase & {
   /** The guard slot that lacks the guard the other slot holds; then the allowlist is not enforced. */
   missingGuardSlot?: GuardSlotName
   scheduledChange?: AllowlistScheduledChange
+  /** Unix SECONDS of the last change to the rules on the guard. */
+  updatedAt?: number
   /** An applied removal deleted every rule; the guard is still on and only lets itself be taken off. */
   awaitingGuardRemoval?: boolean
 }
