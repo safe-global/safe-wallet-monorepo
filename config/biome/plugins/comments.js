@@ -3,14 +3,6 @@ import { createRule, FUNCTIONS } from './shared.js'
 
 const MIN_DESCRIPTION_LENGTH = 10
 
-const PROTECTED_RULES = [
-  'lint/suspicious/noExplicitAny',
-  'lint/plugin/complexity',
-  'lint/plugin/maxLinesPerFunction',
-  'lint/complexity/useMaxParams',
-  'lint/nursery/noExcessiveNestedBlocks',
-]
-
 const JSDOC = /\/\*\*(?!\/)[\s\S]*?\*\//g
 const USELESS_WORDS = ['a', 'an', 'our', 'i', 'in', 'of', 's', 'the']
 
@@ -67,7 +59,7 @@ const createCommentRule = ({ name, pattern, check }) =>
 
 export const banTsComment = createCommentRule({
   name: 'banTsComment',
-  pattern: /(?:^|[\s{;,(])(?:\/\/\/?|\/\*)\s*@ts-(ignore|nocheck|expect-error)([^\n]*)/g,
+  pattern: /(?:^|[\s{;,(])(?:\/\/+|\/\*+)\s*@ts-(ignore|nocheck|expect-error)([^\n]*)/g,
   check: ([, directive, description]) => {
     if (directive !== 'expect-error') {
       return [`Do not use "@ts-${directive}" because it alters compilation errors.`]
@@ -76,15 +68,6 @@ export const banTsComment = createCommentRule({
       ? [`Include a description of at least ${MIN_DESCRIPTION_LENGTH} characters after "@ts-expect-error".`]
       : []
   },
-})
-
-export const noRestrictedIgnore = createCommentRule({
-  name: 'noRestrictedIgnore',
-  pattern: /(?:\/\/|\/\*)\s*biome-ignore(?:-all|-start)? ([\w/]+)/g,
-  check: ([, category]) =>
-    PROTECTED_RULES.some((rule) => rule === category || rule.startsWith(`${category}/`))
-      ? [`Do not ignore '${category}': change the code instead.`]
-      : [],
 })
 
 /** Reads the description and the tags of a JSDoc comment. */

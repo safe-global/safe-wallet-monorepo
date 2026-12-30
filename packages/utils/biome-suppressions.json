@@ -144,7 +144,7 @@
     "lint/plugin/complexity": 1
   },
   "src/hooks/useAsync.ts": {
-    "lint/plugin/noRestrictedIgnore": 1
+    "noRestrictedIgnore": 1
   },
   "src/hooks/useDefaultGasLimit.ts": {
     "lint/plugin/complexity": 1

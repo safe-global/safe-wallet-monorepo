@@ -1,6 +1,6 @@
 {
   ".storybook/preview.tsx": {
-    "lint/plugin/noRestrictedIgnore": 1
+    "noRestrictedIgnore": 1
   },
   "src/app/import-signers/__tests__/_layout.test.tsx": {
     "lint/correctness/noUnusedVariables": 1
@@ -105,10 +105,10 @@
     "lint/plugin/complexity": 1
   },
   "src/features/ConfirmTx/components/ReviewAndConfirm/ReviewAndConfirmView.tsx": {
-    "lint/plugin/noRestrictedIgnore": 1
+    "noRestrictedIgnore": 1
   },
   "src/features/ConfirmTx/components/SignTransaction/hooks/useTransactionSigning.test.ts": {
-    "lint/plugin/noRestrictedIgnore": 1
+    "noRestrictedIgnore": 1
   },
   "src/features/ConfirmTx/components/SignTransaction/hooks/useTransactionSigning.ts": {
     "lint/plugin/complexity": 1,
@@ -265,7 +265,7 @@
     "lint/plugin/complexity": 1
   },
   "src/features/Send/services/prepareSendDraft.test.ts": {
-    "lint/plugin/noRestrictedIgnore": 1
+    "noRestrictedIgnore": 1
   },
   "src/features/Settings/Settings.tsx": {
     "lint/plugin/complexity": 1,
@@ -357,7 +357,7 @@
     "lint/nursery/noExcessiveNestedBlocks": 2,
     "lint/plugin/complexity": 1,
     "lint/plugin/maxLinesPerFunction": 1,
-    "lint/plugin/noRestrictedIgnore": 1
+    "noRestrictedIgnore": 1
   },
   "src/hooks/useDelegate.test.ts": {
     "lint/plugin/consistentTypeImports": 1
@@ -398,7 +398,7 @@
     "lint/plugin/complexity": 1
   },
   "src/services/contracts/safeContracts.ts": {
-    "lint/plugin/noRestrictedIgnore": 1
+    "noRestrictedIgnore": 1
   },
   "src/services/delegate-cleanup/DelegateCleanupService.ts": {
     "lint/plugin/complexity": 1,

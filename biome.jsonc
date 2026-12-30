@@ -73,7 +73,10 @@
           "level": "warn",
           "options": {
             "reportUnnecessaryDependencies": false,
-            "hooks": [{ "name": "useAsync", "closureIndex": 0, "dependenciesIndex": 1 }],
+            "hooks": [
+              { "name": "useAsync", "closureIndex": 0, "dependenciesIndex": 1 },
+              { "name": "useAsyncDeepCompare", "closureIndex": 0, "dependenciesIndex": 1 },
+            ],
           },
         },
         "useHookAtTopLevel": "error",
