@@ -225,32 +225,35 @@ describe('mapActivePolicies', () => {
       ])
     })
 
-    it('should carry the latest date, when the policy on the first guard is newer than the one on the second', () => {
-      const older = 1_790_000_000
-      const latest = older + 60
+    it.each([
+      { order: 'newest first', dates: [1_790_000_060, 1_790_000_000] },
+      { order: 'oldest first', dates: [1_790_000_000, 1_790_000_060] },
+    ])('should carry the latest date, when the policies on two guards come $order', ({ dates }) => {
       const otherGuard = { ...CONTRACTS, safePolicyGuard: fakerChecksummedAddress() }
       const onFirstGuard = {
         ...withGuards(mockErc20TransferDto(), { transactionGuard: CONTRACTS }),
-        updatedAt: latest,
+        updatedAt: dates[0],
       }
       const onSecondGuard = {
         ...withGuards(mockErc20TransferDto(), { moduleGuard: otherGuard }),
-        updatedAt: older,
+        updatedAt: dates[1],
       }
 
       const [policy] = toAllowlists([onFirstGuard, onSecondGuard])
 
-      expect(policy).toMatchObject({ updatedAt: latest })
+      expect(policy).toMatchObject({ updatedAt: 1_790_000_060 })
     })
 
-    it('should keep the date, when another policy of the Safe has none', () => {
-      const updatedAt = 1_790_000_000
-      const dated = { ...mockErc20TransferDto(), updatedAt }
-      const undated = { ...mockNativeTransferDto(), updatedAt: null }
+    it.each([
+      { position: 'after', dates: [1_790_000_000, null] },
+      { position: 'before', dates: [null, 1_790_000_000] },
+    ])('should keep the date, when a policy without one comes $position the dated policy', ({ dates }) => {
+      const erc20 = { ...mockErc20TransferDto(), updatedAt: dates[0] }
+      const native = { ...mockNativeTransferDto(), updatedAt: dates[1] }
 
-      const [policy] = toAllowlists([dated, undated])
+      const [policy] = toAllowlists([erc20, native])
 
-      expect(policy).toMatchObject({ updatedAt })
+      expect(policy).toMatchObject({ updatedAt: 1_790_000_000 })
     })
 
     it('should carry the date of the removal, when an applied removal waits for the guard to come off', () => {
