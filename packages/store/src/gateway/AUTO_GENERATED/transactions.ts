@@ -192,7 +192,7 @@ export type TransactionsGetMultisigTransactionsV1ApiArg = {
   executionDateLte?: string
   /** Filter by recipient address (0x prefixed hex string) */
   to?: string
-  /** Filter by transaction value in wei */
+  /** Filter by transaction value in ether, as a decimal (e.g. 1.5), converted to wei */
   value?: string
   /** Filter by transaction nonce */
   nonce?: string
@@ -251,7 +251,7 @@ export type TransactionsGetIncomingTransfersV1ApiArg = {
   executionDateLte?: string
   /** Filter by recipient address (0x prefixed hex string) */
   to?: string
-  /** Filter by transfer value in wei */
+  /** Filter by transfer value as a decimal (e.g. 1.5) in the units of token_address, or in ether without it, converted to the token's smallest unit */
   value?: string
   /** Filter by token contract address (0x prefixed hex string for ERC-20 tokens) */
   tokenAddress?: string

@@ -33,6 +33,7 @@ const injectedRtkApi = api
           url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/relay/${encodeURIComponent(String(queryArg.safeAddress))}`,
           params: {
             safeTxHash: queryArg.safeTxHash,
+            creation: queryArg.creation,
           },
         }),
         providesTags: ['relay'],
@@ -68,10 +69,12 @@ export type RelayGetRelaysRemainingV1ApiResponse =
 export type RelayGetRelaysRemainingV1ApiArg = {
   /** Chain ID where the Safe is deployed */
   chainId: string
-  /** Safe contract address (0x prefixed hex string) */
+  /** Address of the Safe, or of an owner of a Safe to create (0x prefixed hex string) */
   safeAddress: string
   /** Safe transaction hash (0x prefixed hex string). Ignored; kept so existing clients do not break. */
   safeTxHash?: string
+  /** Set to true for the free Safe creations left for an owner. By default a Safe gets its transactions, and any other address its creations. */
+  creation?: boolean
 }
 export type Relay = {
   taskId: string
@@ -97,9 +100,15 @@ export type SpaceRelayDto = {
   /** Set to true to proceed with the relay when a previous attempt returned INDETERMINATE_SIMULATION. The user has acknowledged the simulation could not be completed and accepts the risk. */
   acceptUnverifiedSimulation?: boolean
 }
+export type RelayAlreadyInProgressResponse = {
+  code: 'RELAY_ALREADY_IN_PROGRESS'
+  /** Human-readable description of the error. Informational only; do not parse. */
+  message: string
+  statusCode: number
+}
 export type RelayErrorResponse = {
   /** Stable identifier of the error condition. The frontend MUST branch on this value (not on `message`, which is informational and may change). */
-  code: 'SIMULATION_FAILED' | 'INDETERMINATE_SIMULATION'
+  code: 'SIMULATION_FAILED' | 'INDETERMINATE_SIMULATION' | 'MAX_GAS_LIMIT_EXCEEDED'
   /** Human-readable description of the error. Informational only; do not parse. */
   message: string
   statusCode: number
@@ -108,7 +117,7 @@ export type RelayDto = {
   version: string
   to: string
   data: string
-  /** Accepted for backward compatibility and validation; not forwarded to the relay provider. */
+  /** Accepted for backward compatibility; not forwarded to the relay provider. A value above the no-fee campaign maximum is rejected, but the maximum applies to the gas estimated on-chain, with or without it. */
   gasLimit?: string | null
   /** Safe transaction hash for relay-fee eligibility check */
   safeTxHash?: string
