@@ -1,5 +1,5 @@
 import { ast, nodeKinds } from '@biomejs/runtime/plugin'
-import { createRareRule, createRule, FUNCTION_KINDS, FUNCTIONS, getEnclosing, stripTypeCast } from './shared.js'
+import { createRareRule, createRule, FUNCTIONS, getEnclosing, stripTypeCast } from './shared.js'
 
 const RETURNS = nodeKinds('JS_RETURN_STATEMENT')
 const DEPRECATED =
@@ -70,14 +70,14 @@ export const noRemovedReactMethods = createRareRule({
 
 export const requireRenderReturn = createRareRule({
   name: 'requireRenderReturn',
-  kinds: [...FUNCTION_KINDS],
-  mentions: /extends\s+(?:React\.)?(?:Pure)?Component\b/,
+  kinds: ['JS_METHOD_CLASS_MEMBER'],
+  mentions: /\b(?:Pure)?Component\b/,
   run(node, report) {
     const classNode = node
       .ancestors()
       .find(({ kind }) => /^JS_CLASS_(DECLARATION|EXPRESSION|EXPORT_DEFAULT_DECLARATION)$/.test(kind))
     const isComponent = /^(React\.)?(Pure)?Component$/.test(classNode?.extendsClause?.superClass?.text)
-    if (isComponent && node.kind === 'JS_METHOD_CLASS_MEMBER' && node.name?.text === 'render') {
+    if (isComponent && node.name?.text === 'render') {
       if (node.body && node.body.descendants(RETURNS).length === 0) {
         report(node, 'Your render method should have a return statement.')
       }

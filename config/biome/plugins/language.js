@@ -261,7 +261,7 @@ export const noExtraBooleanCast = createRule({
 export const noThisAlias = createRareRule({
   name: 'noThisAlias',
   kinds: ['JS_VARIABLE_DECLARATOR', 'JS_ASSIGNMENT_EXPRESSION'],
-  mentions: /=\s*this\b/,
+  mentions: /\bthis\b/,
   run(node, report) {
     const isDeclaration = node.kind === 'JS_VARIABLE_DECLARATOR'
     const value = isDeclaration ? node.initializer?.expression : node.right
