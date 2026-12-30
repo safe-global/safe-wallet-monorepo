@@ -53,10 +53,10 @@ const CASES: RuleCase[] = [
     valid: 'const a = 1\n// the @ts-ignore directive is not used here\nexport const b = a',
   },
   {
-    rule: 'noRestrictedIgnore',
+    rule: 'banTsComment',
     file: `${WEB}/a.ts`,
-    invalid: 'const a = 1\n// biome-ignore lint/suspicious/noExplicitAny: legacy type\nexport const b: any = a',
-    valid: 'let a = 1\n// biome-ignore lint/style/noNonNullAssertion: set above\nexport const b = a!',
+    invalid: 'const a = 1\n/** @ts-ignore */\nexport const b: string = a',
+    valid: 'const a = 1\n/** @ts-expect-error the types of the mock differ */\nexport const b: string = a',
   },
   {
     rule: 'noJsdocTypes',
@@ -505,6 +505,12 @@ const NATIVE_CASES: RuleCase[] = [
     file: `${WEB}/a.ts`,
     invalid: 'export const useName = (id: string) => useAsync(() => load(id), [])',
     valid: 'export const useName = (id: string) => useAsync(() => load(id), [id])',
+  },
+  {
+    rule: 'lint/correctness/useExhaustiveDependencies',
+    file: `${WEB}/a.ts`,
+    invalid: 'export const useName = (id: string) => useAsyncDeepCompare(() => load(id), [])',
+    valid: 'export const useName = (id: string) => useAsyncDeepCompare(() => load(id), [id])',
   },
   {
     rule: 'lint/style/useBlockStatements',
