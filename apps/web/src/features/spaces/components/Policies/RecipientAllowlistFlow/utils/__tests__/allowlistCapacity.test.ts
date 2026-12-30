@@ -139,6 +139,17 @@ describe('getAllowlistCapacity', () => {
     })
   })
 
+  it('closes only the unchanged token of an edit when one more recipient fits but another rule does not', () => {
+    const inForce = [1, 2].map(() => ({ tokenAddress: fakerChecksummedAddress(), recipients: addresses(1) }))
+    const context = editOf(inForce)
+    const [grown, unchanged] = inForce.map(({ tokenAddress, recipients }) => card(tokenAddress, recipients))
+    grown.recipients = [...grown.recipients, ...addresses(1).map((address) => ({ address }))]
+    const addedAtLimit = recipientsThatFillUp(gasOf([grown, unchanged], context))
+    grown.recipients = [...grown.recipients, ...addresses(addedAtLimit - 2).map((address) => ({ address }))]
+
+    expect(getAllowlistCapacity([grown, unchanged], context).fullEntryIds).toEqual([unchanged.id])
+  })
+
   it('uses the limit of an edit when the rules in force are most of the allowlist', () => {
     const inForce = addresses(MAX_ETH_RECIPIENTS_IN_EDIT - 1)
     const context = editOf([{ tokenAddress: ZERO_ADDRESS, recipients: inForce }])
@@ -160,6 +171,14 @@ describe('getAllowlistCapacity', () => {
     const context = editOf([{ tokenAddress: ZERO_ADDRESS, recipients: inForce }])
 
     expect(getAllowlistCapacity([ethCard([...inForce, ...addresses(1)])], context).error).toBe(REMOVAL_TOO_LARGE_ERROR)
+  })
+
+  it('asks for a smaller allowlist when an edit adds more than any allowlist can hold', () => {
+    const inForce = addresses(1)
+    const context = editOf([{ tokenAddress: ZERO_ADDRESS, recipients: inForce }])
+    const entries = [ethCard([...inForce, ...addresses(MAX_POLICY_CONFIGURATIONS + 1)])]
+
+    expect(getAllowlistCapacity(entries, context).error).toBe(REMOVAL_TOO_LARGE_ERROR)
   })
 
   it('lets an edit shrink an allowlist that is already too large to remove', () => {

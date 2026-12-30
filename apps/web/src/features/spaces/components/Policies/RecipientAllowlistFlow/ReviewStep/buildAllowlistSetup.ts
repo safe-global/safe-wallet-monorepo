@@ -70,6 +70,13 @@ const buildCheckedConfigurations = ({
     throw new AllowlistError(guardState.status === 'none' ? GUARD_UNAVAILABLE_ERROR : GUARD_NOT_SUPPORTED_ERROR)
   }
 
+  // An allowlist that is already too large to remove gets smaller step by step
+  const pairsInForce = getAllowlistPairKeys(edit?.rulesInForce ?? [])
+  const addsRecipients = [...getAllowlistPairKeys(rules)].some((pair) => !pairsInForce.has(pair))
+  if (addsRecipients && !isAllowlistRemovable(rules)) {
+    throw new AllowlistTooLargeError(REMOVAL_TOO_LARGE_ERROR)
+  }
+
   const configurations = edit
     ? buildAllowlistChangeConfigurations(chainId, edit.rulesInForce, rules)
     : [...clearGuardExitConfigurations(safeAddress), ...buildAllowlistConfigurations(chainId, rules)]
@@ -78,12 +85,6 @@ const buildCheckedConfigurations = ({
   }
 
   getInstalledConfigurations({ chainId, safeAddress, guardState, configurations })
-  // An allowlist that is already too large to remove gets smaller step by step
-  const pairsInForce = getAllowlistPairKeys(edit?.rulesInForce ?? [])
-  const addsRecipients = [...getAllowlistPairKeys(rules)].some((pair) => !pairsInForce.has(pair))
-  if (addsRecipients && !isAllowlistRemovable(rules)) {
-    throw new AllowlistTooLargeError(REMOVAL_TOO_LARGE_ERROR)
-  }
   return { guardAddress, configurations }
 }
 
