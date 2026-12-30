@@ -24,7 +24,7 @@ features/recovery/
 ```
 
 - Import the one file you need: `import RecoveryList from '@/features/recovery/public/components/RecoveryList'`.
-- No `index.ts` anywhere under `public/`, and no re-exports in `src/features`. A re-export makes every importer depend on every re-exported file, which ties features into one import cycle and makes `jest --findRelatedTests` select most of the test suite.
+- No `index.ts` anywhere under `public/`, and no re-exports in `src/features`. A re-export makes every importer depend on every re-exported file, which ties features into one import cycle and makes `vitest related` select most of the test suite.
 - Inside a feature, use relative imports.
 - `public/` uses the same folders as the private side: `components/`, `hooks/`, `store/`, `services/` and `utils/`. Only `types.ts`, `constants.ts` and `utils.ts` sit at its top level, as at the feature root. ESLint enforces this layout.
 - To make something public, move its file into the matching folder in `public/`.

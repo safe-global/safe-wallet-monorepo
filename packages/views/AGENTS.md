@@ -13,7 +13,7 @@
 
 ## Checks
 
-The package has no test or Storybook setup of its own. Its tests and stories run in `apps/web` (jest `roots` and Storybook `stories` include `packages/views/src`) and may use apps/web test helpers.
+The package has no test or Storybook setup of its own. Its tests and stories run in `apps/web` (Vitest `include` and Storybook `stories` include `packages/views/src`) and may use apps/web test helpers.
 
 ```bash
 yarn workspace @safe-global/views type-check   # production source only

@@ -18,7 +18,7 @@ Root `yarn verify:changed` doesn't cover this app; run `node scripts/verify.mjs 
 
 - Colocate tests.
 - Render the whole app with `renderApp()` from `src/test/app.tsx`, as `src/App.test.tsx` does.
-- Replace the host with the Safe Apps SDK fake in `src/test/sdk.ts`: `jest.mock('@safe-global/safe-apps-react-sdk', () => jest.requireActual('./test/sdk').safeAppsReactSdkFake)`. `setupTests.ts` resets the fake before each test.
+- Replace the host with the Safe Apps SDK fake in `src/test/sdk.ts`: `vi.mock('@safe-global/safe-apps-react-sdk', async () => (await vi.importActual<typeof SdkModule>('./test/sdk')).safeAppsReactSdkFake)`. `setupTests.ts` resets the fake before each test.
 - To resolve an ENS name, register it in the fake with `registerEnsName`.
 - Build balances with `src/test/balances.ts`.
 

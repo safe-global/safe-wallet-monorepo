@@ -2,7 +2,7 @@
 
 ## When to write a Playwright test
 
-Only when the behaviour needs a real browser or several real services together. Everything else goes in Jest. The rule, with an example for each level: [Choose the test level](../../docs/TESTING.md#choose-the-test-level). How to write a readable test, in Jest and Playwright: [Clean tests](../../../../docs/ai/testing-conventions.md#clean-tests).
+Only when the behaviour needs a real browser or several real services together. Everything else goes in Vitest. The rule, with an example for each level: [Choose the test level](../../docs/TESTING.md#choose-the-test-level). How to write a readable test, in Vitest and Playwright: [Clean tests](../../../../docs/ai/testing-conventions.md#clean-tests).
 
 ## Where the specs run
 
@@ -58,7 +58,7 @@ Not every journey seeds a Safe: [create-safe.spec.ts](../tests/e2e/create-safe.s
 
 A spec may use `page.route` when the flow needs the browser and the stack cannot produce the path: an error, an expired session, a third-party answer. Mock the calls that path needs, and nothing more. Example: [step-up-auth.spec.ts](../tests/regression/step-up-auth.spec.ts) tests the unhappy paths of an action kept in `sessionStorage` across the Auth0 redirect.
 
-When a spec mocks every call and the browser adds nothing, write the test in Jest.
+When a spec mocks every call and the browser adds nothing, write the test in Vitest.
 
 ## Page objects and fixtures
 

@@ -36,6 +36,6 @@ attempt, per consumer, per render.
 - **On an RPC path, pass `getRpcErrorContext(provider)` from the provider that failed** — not from
   current-chain state, because providers are also built for other chains and for Safe Apps.
 - **Tests** target the catch site, not a render. Unit-test the service function or the listener with
-  `logError` mocked (`jest.mock('@/services/exceptions', ...)`); when asserting against the real
+  `logError` mocked (`vi.mock('@/services/exceptions', ...)`); when asserting against the real
   implementation, call `__resetLogThrottleForTests()` in `beforeEach` so each test starts with an open
   throttle window.

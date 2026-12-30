@@ -18,7 +18,7 @@ Root `yarn verify:changed` doesn't cover this app; run `node scripts/verify.mjs 
 
 - Colocate unit tests.
 - For a page test, render the whole app with `renderApp()` from `src/test/app.tsx`.
-- Replace the host with the Safe Apps SDK fake in `src/test/sdk.ts`: `jest.mock('@safe-global/safe-apps-react-sdk', () => jest.requireActual('../test/sdk').safeAppsReactSdkFake)`.
+- Replace the host with the Safe Apps SDK fake in `src/test/sdk.ts`: `vi.mock('@safe-global/safe-apps-react-sdk', async () => (await vi.importActual<typeof SdkModule>('../test/sdk')).safeAppsReactSdkFake)`.
 - Mock Sourcify, the Client Gateway and the Tenderly simulation API with the MSW server in `src/test/server.ts`.
 - Test the builder's own forms, uploads, library and simulation here. The Playwright journey `apps/web/e2e/tests/e2e/tx-builder.spec.ts` covers only what needs the wallet around the iframe.
 - `VITE_GATEWAY_URL` makes one Client Gateway serve every gateway request and the only ABI source; the isolated E2E stack sets it (see `apps/web/e2e/docs/ISOLATED_ENVIRONMENT.md`).
