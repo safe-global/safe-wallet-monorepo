@@ -69,6 +69,10 @@ export const stripTypeCast = (expression) => {
   return current
 }
 
+/** The parent of `node`, without the parentheses and the argument list around it. */
+export const getEnclosing = (node) =>
+  node.ancestors().find(({ kind }) => kind !== 'JS_PARENTHESIZED_EXPRESSION' && kind !== 'JS_CALL_ARGUMENT_LIST')
+
 export const describeFunction = (node) => {
   const name = (node.id ?? node.name ?? node.parent?.parent?.id)?.text
   return name ? `Function '${name}'` : 'This function'

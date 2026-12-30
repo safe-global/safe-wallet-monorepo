@@ -71,3 +71,43 @@ export const noConfusingNonNullAssertion = createRule({
     }
   },
 })
+
+const COMPLEX_ELEMENT =
+  /^TS_(UNION|INTERSECTION|FUNCTION|CONSTRUCTOR|CONDITIONAL|TYPE_OPERATOR|OBJECT|INFER|TYPEOF|MAPPED)_TYPE$|^TS_TYPE_OPERATOR_TYPE$/
+
+/** Biome's useConsistentArrayType accepts `Array<T>` when T is more than a name. */
+export const arrayType = createRule({
+  name: 'arrayType',
+  query: ast('TS_REFERENCE_TYPE'),
+  run(node, report) {
+    const [element] = node.typeArguments?.args ?? node.typeArguments?.children()[0]?.children() ?? []
+    if (/^(Readonly)?Array$/.test(node.name?.text) && COMPLEX_ELEMENT.test(element?.kind)) {
+      report(node, `Array type using '${node.name.text}<T>' is forbidden. Use 'T[]' instead.`)
+    }
+  },
+})
+
+const INFERRED_VALUES = {
+  bigint: /^(-?\d+n|BigInt\(.*\))$/s,
+  boolean: /^(true|false|!.*|Boolean\(.*\))$/s,
+  null: /^null$/,
+  number: /^([-+]?([\d.][\w.]*|Infinity|NaN)|Number\(.*\))$/s,
+  RegExp: /^(\/.*\/\w*|(new )?RegExp\(.*\))$/s,
+  string: /^(String\(.*\)|'[^']*'|"[^"]*"|`[^`]*`)$/s,
+  symbol: /^Symbol\(.*\)$/s,
+  undefined: /^(undefined|void .*)$/s,
+}
+
+/** Biome's noInferrableTypes skips `const`. */
+export const noInferrableConstType = createRule({
+  name: 'noInferrableConstType',
+  query: ast('JS_VARIABLE_DECLARATION'),
+  run(node, report) {
+    for (const { variableAnnotation, initializer } of node.kindToken === 'const' ? [...node.declarators] : []) {
+      const type = variableAnnotation?.ty?.text
+      if (Object.hasOwn(INFERRED_VALUES, type) && INFERRED_VALUES[type].test(initializer?.expression?.text)) {
+        report(variableAnnotation, `Type ${type} is trivially inferred from the value, remove the annotation.`)
+      }
+    }
+  },
+})

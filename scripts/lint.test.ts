@@ -1,5 +1,5 @@
 import { spawnSync } from 'child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import os from 'os'
 import path from 'path'
 
@@ -31,6 +31,7 @@ describe('lint script', () => {
   beforeEach(() => {
     workspace = mkdtempSync(path.join(root, 'lint-script-'))
     write('biome.json', JSON.stringify(CONFIG))
+    spawnSync('git', ['init'], { cwd: workspace })
   })
 
   afterEach(() => {
@@ -87,6 +88,27 @@ describe('lint script', () => {
     expect(status).toBe(0)
   })
 
+  it('prunes the records of the files in the given folder', () => {
+    mkdirSync(path.join(workspace, 'src'))
+    write('src/a.js', 'a()\n')
+    recordViolations({ 'src/a.js': { [NO_DEBUGGER]: 1 }, 'src-old/b.js': { [NO_DEBUGGER]: 1 } })
+
+    const { status } = lint('--prune-suppressions', 'src/')
+
+    expect(status).toBe(0)
+    expect(readRecorded()).toEqual({ 'src-old/b.js': { [NO_DEBUGGER]: 1 } })
+  })
+
+  it('fails when git cannot list the files', () => {
+    write('a.js', 'a()\n')
+    rmSync(path.join(workspace, '.git'), { recursive: true })
+
+    const { status, stderr } = lint()
+
+    expect(status).not.toBe(0)
+    expect(stderr).toContain('git could not list the files')
+  })
+
   it('lowers the recorded count when it prunes', () => {
     write('a.js', 'debugger\n')
     recordViolations({ 'a.js': { [NO_DEBUGGER]: 3, [NO_VAR]: 1 } })
@@ -107,11 +129,7 @@ describe('lint script', () => {
     expect(stdout).toContain(NO_VAR)
   })
 
-  describe('in a git repository', () => {
-    beforeEach(() => {
-      spawnSync('git', ['init'], { cwd: workspace })
-    })
-
+  describe('comments', () => {
     it.each(['// @ts-nocheck', '// @ts-expect-error', '/** @param {string} id */'])(
       'rejects %s above the first line of code',
       (comment) => {
@@ -139,6 +157,8 @@ describe('lint script', () => {
       '// biome-ignore  lint/suspicious/noExplicitAny: reason',
       '/** biome-ignore lint/suspicious/noExplicitAny: reason */',
       '// biome-ignore-start lint/plugin/complexity: reason',
+      '// biome-ignore lint/suspicious/noDebugger lint/plugin/complexity: reason',
+      '// biome-ignore lint/plugin/maxParamsInTypes: reason',
     ])('rejects %s', (comment) => {
       write('a.ts', `export const a = 1\n${comment}\nexport const b = 1\n`)
 

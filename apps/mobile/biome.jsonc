@@ -12,8 +12,7 @@
       }
     }
   ],
-  // no-require-imports.js and no-unescaped-entities.js are left out for React Native: static assets load with
-  // require(), and JSX text is not HTML.
+  // React Native loads assets with require() and has no HTML text, so those two plugins are left out.
   "plugins": ["../../config/biome/plugins/stylistic.js"],
   "linter": {
     "includes": [
