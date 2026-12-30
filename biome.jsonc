@@ -104,7 +104,7 @@
         "useValidTypeof": "error",
         "useYield": "error"
       },
-      // useAwaitThenable is in config/biome/type-aware.jsonc, which `lint --type-aware` runs.
+      // useAwaitThenable is in config/biome/type-aware.jsonc, which `lint --rules=types` runs.
       "nursery": {
         "noDynamicDelete": "error",
         "noOctal": "error",

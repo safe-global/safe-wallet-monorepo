@@ -224,9 +224,33 @@ describe('lint script', () => {
     ])('%s', (_name, source, expectedStatus) => {
       write('a.ts', source)
 
-      const { status } = lint('--type-aware')
+      const { status } = lint('--rules=all')
 
       expect(status).toBe(expectedStatus)
+    })
+
+    it('reports only the rules that need types with --rules=types', () => {
+      write('a.ts', "const read = () => 'a'\nexport const run = async (a: any) => { await read(); return a }\n")
+
+      const { status, stdout } = lint('--rules=types')
+
+      expect(status).toBe(1)
+      expect(stdout).toContain('useAwaitThenable')
+      expect(stdout).toContain('1 errors')
+    })
+
+    it('keeps the records of the rules that did not run when it prunes', () => {
+      const recorded = { 'a.ts': { 'lint/nursery/useAwaitThenable': 1, 'lint/suspicious/noExplicitAny': 1 } }
+      write('a.ts', 'export const a = 1\n')
+      recordViolations(recorded)
+
+      lint('--rules=types', '--prune-suppressions')
+      const afterTypes = readRecorded()
+      recordViolations(recorded)
+      lint('--rules=syntax', '--prune-suppressions')
+
+      expect(afterTypes).toEqual({ 'a.ts': { 'lint/suspicious/noExplicitAny': 1 } })
+      expect(readRecorded()).toEqual({ 'a.ts': { 'lint/nursery/useAwaitThenable': 1 } })
     })
 
     it('does not call a recorded violation stale when it runs without type information', () => {
@@ -246,6 +270,13 @@ describe('lint script', () => {
 
     expect(status).toBe(0)
     expect(stdout).toContain('0 errors, 1 warnings')
+  })
+
+  it('fails on an unknown rule set', () => {
+    const { status, stderr } = lint('--rules=typs')
+
+    expect(status).not.toBe(0)
+    expect(stderr).toContain("not 'typs'")
   })
 
   it('fails when Biome cannot load its configuration', () => {
