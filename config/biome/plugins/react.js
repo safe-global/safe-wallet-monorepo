@@ -1,5 +1,5 @@
 import { ast, nodeKinds } from '@biomejs/runtime/plugin'
-import { createRule, FUNCTION_KINDS, FUNCTIONS, getEnclosing, stripTypeCast } from './shared.js'
+import { createRareRule, createRule, FUNCTION_KINDS, FUNCTIONS, getEnclosing, stripTypeCast } from './shared.js'
 
 const RETURNS = nodeKinds('JS_RETURN_STATEMENT')
 const DEPRECATED =
@@ -41,9 +41,10 @@ export const displayName = createRule({
   },
 })
 
-export const noDeprecatedReact = createRule({
+export const noDeprecatedReact = createRareRule({
   name: 'noDeprecatedReact',
-  query: ast('JS_STATIC_MEMBER_EXPRESSION', 'JS_METHOD_CLASS_MEMBER'),
+  kinds: ['JS_STATIC_MEMBER_EXPRESSION', 'JS_METHOD_CLASS_MEMBER'],
+  mentions: /\bReact(?:DOM|DOMClient)?\.|componentWill/,
   run(node, report) {
     const name = node.kind === 'JS_METHOD_CLASS_MEMBER' ? node.name?.text : node.text
     if (DEPRECATED.test(name) || (node.name && DEPRECATED_LIFECYCLE.test(name))) {
@@ -52,9 +53,10 @@ export const noDeprecatedReact = createRule({
   },
 })
 
-export const noRemovedReactMethods = createRule({
+export const noRemovedReactMethods = createRareRule({
   name: 'noRemovedReactMethods',
-  query: ast('JS_CALL_EXPRESSION'),
+  kinds: ['JS_CALL_EXPRESSION'],
+  mentions: /findDOMNode|isMounted/,
   run(node, report) {
     const callee = node.callee?.text ?? ''
     if (/^(?:findDOMNode|(?:React|ReactDOM)\.findDOMNode)$/.test(callee)) {
@@ -66,9 +68,10 @@ export const noRemovedReactMethods = createRule({
   },
 })
 
-export const requireRenderReturn = createRule({
+export const requireRenderReturn = createRareRule({
   name: 'requireRenderReturn',
-  query: ast(...FUNCTION_KINDS),
+  kinds: [...FUNCTION_KINDS],
+  mentions: /extends\s+(?:React\.)?(?:Pure)?Component\b/,
   run(node, report) {
     const classNode = node
       .ancestors()
@@ -108,10 +111,12 @@ const isModuleBinding = (model, reference) =>
   /^JS_(MODULE|SCRIPT)$/.test(model.binding(reference)?.scope().syntax().kind)
 
 /** Biome's own check for extra dependencies also rejects one that only triggers an effect, which is a valid use. */
-export const unnecessaryDependencies = createRule({
+export const unnecessaryDependencies = createRareRule({
   name: 'unnecessaryDependencies',
   severity: 'warning',
-  query: ast('JS_CALL_EXPRESSION', { semantic: true }),
+  kinds: ['JS_CALL_EXPRESSION'],
+  mentions: /\buse[A-Z]/,
+  semantic: true,
   run(node, report, { model }) {
     const hook = node.callee?.text.replace(/^React\./, '')
     const [callback, dependencies] = node.arguments?.args ?? []

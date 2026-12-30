@@ -1,5 +1,5 @@
 import { ast } from '@biomejs/runtime/plugin'
-import { createRule, FUNCTIONS } from './shared.js'
+import { createRule, FUNCTIONS, getText } from './shared.js'
 
 const MIN_DESCRIPTION_LENGTH = 10
 
@@ -39,15 +39,28 @@ const findNodeAfter = (root, offset) => {
   }
 }
 
+const TYPE_NAME = /\b(?:class|interface|type)\s+\w+/g
+
+/** Whether the names around a comment can hold all its words. This is fast, so it goes before the search for the node. */
+const canRepeatName = (description, names) => {
+  const words = splitWords(description).filter((word) => !USELESS_WORDS.includes(word))
+  return words.every((word) => names.includes(word))
+}
+
+/** The code after a comment and the types that may contain it, which hold every name that the comment can repeat. */
+const getNameCandidates = (text, end) =>
+  `${text.slice(end, end + 1000)} ${text.match(TYPE_NAME)?.join(' ') ?? ''}`.toLowerCase()
+
 /** Biome gives plugins no comment nodes, so these rules read the source text, which starts at the first token. */
 const createCommentRule = ({ name, pattern, check }) =>
   createRule({
     name,
     query: ast('JS_MODULE', 'JS_SCRIPT'),
     run(root, report) {
-      for (const match of root.text.matchAll(pattern)) {
+      const text = getText(root)
+      for (const match of text.matchAll(pattern)) {
         const getNode = () => findNodeAfter(root, match.index)
-        for (const message of check(match, getNode)) {
+        for (const message of check(match, getNode, () => getNameCandidates(text, match.index + match[0].length))) {
           report(getNode(), message)
         }
       }
@@ -125,8 +138,15 @@ const getNames = (node) => {
 export const informativeDocs = createCommentRule({
   name: 'informativeDocs',
   pattern: JSDOC,
-  check: ([comment], getNode) => {
+  check: ([comment], getNode, getCandidates) => {
     const { description, tags } = parseJsdoc(comment)
+    const candidates = getCandidates()
+    const mayRepeat =
+      canRepeatName(description, candidates) ||
+      tags.some((tag) => canRepeatName(tag.description, `${candidates} ${tag.name.toLowerCase()}`))
+    if (!mayRepeat) {
+      return []
+    }
     const names = getNames(getNode())
     const messages = tags
       .filter((tag) => tag.tagName !== 'example' && repeatsName(tag.description, [tag.name, ...names]))

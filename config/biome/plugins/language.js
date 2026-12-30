@@ -1,6 +1,7 @@
 import { ast, nodeKinds } from '@biomejs/runtime/plugin'
-import { createRule, FUNCTION_KINDS, unquote } from './shared.js'
+import { createRareRule, createRule, FUNCTION_KINDS, unquote } from './shared.js'
 
+const BINDINGS = nodeKinds('JS_IDENTIFIER_BINDING')
 const RESTRICTED_NAMES = ['NaN', 'Infinity', 'undefined', 'eval', 'arguments']
 
 const hasOnlyWhitespace = (block) => block.text.replace(/^\{|\}$/g, '').trim() === ''
@@ -22,9 +23,10 @@ export const noEmpty = createRule({
 })
 
 /** Biome's noShadowRestrictedNames covers every global, so it rejects a story named `Error`. */
-export const noShadowRestrictedNames = createRule({
+export const noShadowRestrictedNames = createRareRule({
   name: 'noShadowRestrictedNames',
-  query: ast('JS_IDENTIFIER_BINDING'),
+  kinds: ['JS_IDENTIFIER_BINDING'],
+  mentions: /\b(?:NaN|Infinity|undefined|eval|arguments)\b/,
   run(node, report) {
     if (RESTRICTED_NAMES.includes(node.text)) {
       report(node, `Shadowing of global property '${node.text}'.`)
@@ -49,9 +51,10 @@ export const noCondAssign = createRule({
   },
 })
 
-export const noInvalidRegexp = createRule({
+export const noInvalidRegexp = createRareRule({
   name: 'noInvalidRegexp',
-  query: ast('JS_NEW_EXPRESSION', 'JS_CALL_EXPRESSION'),
+  kinds: ['JS_NEW_EXPRESSION', 'JS_CALL_EXPRESSION'],
+  mentions: /\bRegExp\b/,
   run(node, report) {
     const [pattern, flags] = node.arguments?.args ?? []
     const isLiteral = (argument) => argument.kind === 'JS_STRING_LITERAL_EXPRESSION'
@@ -89,19 +92,20 @@ const isTypeOnly = (reference) =>
 /** Biome's useImportType also rewrites `import { type A }`, which this repository allows. */
 export const consistentTypeImports = createRule({
   name: 'consistentTypeImports',
-  query: ast('JS_IDENTIFIER_BINDING', 'TS_IMPORT_TYPE', { semantic: true }),
+  query: ast('JS_IMPORT', 'TS_IMPORT_TYPE', { semantic: true }),
   run(node, report, { model }) {
     if (node.kind === 'TS_IMPORT_TYPE') {
       report(node, '`import()` type annotations are forbidden.')
       return
     }
-    const statement = node.ancestors().find(({ kind }) => kind === 'JS_IMPORT')
-    if (!statement || /^import\s+type\b/.test(statement.text) || node.parent?.typeToken) {
+    if (/^import\s+type\b/.test(node.text)) {
       return
     }
-    const references = model.asBinding(node)?.allReferences() ?? []
-    if (references.length > 0 && references.every(isTypeOnly)) {
-      report(node, `'${node.text}' is only used as a type: import it with "type".`)
+    for (const name of node.descendants(BINDINGS).filter(({ parent }) => !parent?.typeToken)) {
+      const references = model.asBinding(name)?.allReferences() ?? []
+      if (references.length > 0 && references.every(isTypeOnly)) {
+        report(name, `'${name.text}' is only used as a type: import it with "type".`)
+      }
     }
   },
 })
@@ -126,8 +130,6 @@ export const noEmptyInterface = createRule({
     }
   },
 })
-
-const BINDINGS = nodeKinds('JS_IDENTIFIER_BINDING')
 
 const isIgnoredParameter = (binding) =>
   binding.text.startsWith('_') ||
@@ -205,9 +207,10 @@ export const maxParamsInTypes = createRule({
 })
 
 /** Biome's noConfusingVoidType accepts `void` as a type argument of a call. */
-export const noVoidTypeArgument = createRule({
+export const noVoidTypeArgument = createRareRule({
   name: 'noVoidTypeArgument',
-  query: ast('TS_VOID_TYPE'),
+  kinds: ['TS_VOID_TYPE'],
+  mentions: /<[^>]*\bvoid\b/,
   run(node, report) {
     const typeArguments = node.ancestors().find(({ kind }) => !kind.endsWith('_LIST'))
     if (
@@ -220,9 +223,10 @@ export const noVoidTypeArgument = createRule({
 })
 
 /** Biome's noPrototypeBuiltins also rejects `Object.prototype.hasOwnProperty.call()`. */
-export const noPrototypeBuiltins = createRule({
+export const noPrototypeBuiltins = createRareRule({
   name: 'noPrototypeBuiltins',
-  query: ast('JS_CALL_EXPRESSION'),
+  kinds: ['JS_CALL_EXPRESSION'],
+  mentions: /hasOwnProperty|isPrototypeOf|propertyIsEnumerable/,
   run(node, report) {
     const method = node.callee?.member?.text
     if (/^(hasOwnProperty|isPrototypeOf|propertyIsEnumerable)$/.test(method)) {
@@ -254,9 +258,10 @@ export const noExtraBooleanCast = createRule({
 })
 
 /** Biome's noUselessThisAlias accepts an alias that a nested function uses. */
-export const noThisAlias = createRule({
+export const noThisAlias = createRareRule({
   name: 'noThisAlias',
-  query: ast('JS_VARIABLE_DECLARATOR', 'JS_ASSIGNMENT_EXPRESSION'),
+  kinds: ['JS_VARIABLE_DECLARATOR', 'JS_ASSIGNMENT_EXPRESSION'],
+  mentions: /=\s*this\b/,
   run(node, report) {
     const isDeclaration = node.kind === 'JS_VARIABLE_DECLARATOR'
     const value = isDeclaration ? node.initializer?.expression : node.right
@@ -272,9 +277,10 @@ const isPlainConstructor = (member) =>
   !/\b(public|private|protected|readonly)\b/.test(member.parameters?.text)
 
 /** Biome's noStaticOnlyClass accepts a class that is empty or has only a constructor. */
-export const noExtraneousClass = createRule({
+export const noExtraneousClass = createRareRule({
   name: 'noExtraneousClass',
-  query: ast('JS_CLASS_DECLARATION', 'JS_CLASS_EXPRESSION', 'JS_CLASS_EXPORT_DEFAULT_DECLARATION'),
+  kinds: ['JS_CLASS_DECLARATION', 'JS_CLASS_EXPRESSION', 'JS_CLASS_EXPORT_DEFAULT_DECLARATION'],
+  mentions: /\bclass\b/,
   run(node, report) {
     if (!node.extendsClause && node.members.every(isPlainConstructor)) {
       report(node, 'Unexpected class without members: use a function or an object instead.')

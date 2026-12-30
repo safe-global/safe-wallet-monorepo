@@ -1,10 +1,12 @@
 import { ast } from '@biomejs/runtime/plugin'
-import { createRule } from './shared.js'
+import { createRareRule, createRule } from './shared.js'
 
 /** Biome's noCommonJs also rejects module.exports, which the CommonJS config files need. */
-export const noRequireImports = createRule({
+export const noRequireImports = createRareRule({
   name: 'noRequireImports',
-  query: ast('JS_CALL_EXPRESSION', 'TS_EXTERNAL_MODULE_REFERENCE', { semantic: true }),
+  kinds: ['JS_CALL_EXPRESSION', 'TS_EXTERNAL_MODULE_REFERENCE'],
+  mentions: /\brequire\b/,
+  semantic: true,
   run(node, report, { model }) {
     const callee = node.callee
     const isRequire =
