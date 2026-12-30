@@ -139,6 +139,24 @@ const SettingsChangeTxInfo = ({
     case SettingsInfoType.DELETE_GUARD: {
       return <InfoDetails title="Delete guard" />
     }
+    case SettingsInfoType.SET_MODULE_GUARD:
+    case SettingsInfoType.DELETE_MODULE_GUARD: {
+      const action =
+        settingsInfo.type === SettingsInfoType.SET_MODULE_GUARD ? 'Set module guard' : 'Delete module guard'
+      if (!settingsInfo.moduleGuard) {
+        return <InfoDetails title={action} />
+      }
+      return (
+        <InfoDetails title={`${action}:`}>
+          <EthHashInfo
+            address={settingsInfo.moduleGuard.value}
+            name={settingsInfo.moduleGuard.name}
+            customAvatar={settingsInfo.moduleGuard.logoUri}
+            {...addressInfoProps}
+          />
+        </InfoDetails>
+      )
+    }
     default:
       return <></>
   }

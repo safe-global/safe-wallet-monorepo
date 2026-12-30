@@ -154,4 +154,42 @@ describe('TxInfo', () => {
 
     expect(screen.getByText('Allowance module')).toBeInTheDocument()
   })
+
+  it('should, when a transaction sets a module guard, show the shortened address of the module guard', () => {
+    const moduleGuard = faker.finance.ethereumAddress()
+    const setModuleGuard: SettingsChangeTransaction = {
+      type: 'SettingsChange',
+      dataDecoded: { method: 'setModuleGuard', parameters: [] },
+      settingsInfo: { type: 'SET_MODULE_GUARD', moduleGuard: { value: moduleGuard } },
+    }
+
+    render(<TxInfo info={setModuleGuard} />)
+
+    expect(screen.getByText(`${moduleGuard.slice(0, 6)}...${moduleGuard.slice(-4)}`)).toBeInTheDocument()
+  })
+
+  it('should, when a queued transaction deletes the module guard, show the shortened address of the module guard it deletes', () => {
+    const moduleGuard = faker.finance.ethereumAddress()
+    const deleteModuleGuard: SettingsChangeTransaction = {
+      type: 'SettingsChange',
+      dataDecoded: { method: 'setModuleGuard', parameters: [] },
+      settingsInfo: { type: 'DELETE_MODULE_GUARD', moduleGuard: { value: moduleGuard } },
+    }
+
+    render(<TxInfo info={deleteModuleGuard} />)
+
+    expect(screen.getByText(`${moduleGuard.slice(0, 6)}...${moduleGuard.slice(-4)}`)).toBeInTheDocument()
+  })
+
+  it('should, when an executed transaction deleted the module guard, show no address', () => {
+    const deleteModuleGuard: SettingsChangeTransaction = {
+      type: 'SettingsChange',
+      dataDecoded: { method: 'setModuleGuard', parameters: [] },
+      settingsInfo: { type: 'DELETE_MODULE_GUARD', moduleGuard: null },
+    }
+
+    const { container } = render(<TxInfo info={deleteModuleGuard} />)
+
+    expect(container).toBeEmptyDOMElement()
+  })
 })
