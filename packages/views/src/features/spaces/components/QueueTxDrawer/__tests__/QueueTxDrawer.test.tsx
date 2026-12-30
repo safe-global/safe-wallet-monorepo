@@ -324,7 +324,7 @@ describe('QueueTxDrawerContent', () => {
 
     expect(sectionTitles()).toEqual(['Summary', 'Security', 'Original transaction', 'Transaction data'])
     expect(screen.getByText('0.0001 ETH')).toBeVisible()
-    expect(screen.getByRole('link', { name: /Open/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'View transaction' })).toBeInTheDocument()
   })
 
   it("shows a batch original transaction with the drawer's Batch section, under its own title", () => {
