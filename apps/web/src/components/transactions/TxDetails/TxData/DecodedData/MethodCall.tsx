@@ -12,22 +12,24 @@ const MethodCall = ({
   contractLogo?: string | null
 }) => {
   return (
-    <div className="flex flex-wrap items-center gap-2 font-bold md:flex-nowrap">
+    <div className="flex flex-wrap items-center gap-2 font-bold">
       Call
       <code className="bg-[var(--color-background-main)] whitespace-nowrap rounded-sm px-2 py-1 font-mono text-sm font-normal">
         {method}
       </code>{' '}
-      on
-      <NamedAddressInfo
-        address={contractAddress}
-        name={contractName}
-        customAvatar={contractLogo}
-        showAvatar
-        onlyName
-        hasExplorer
-        showCopyButton
-        avatarSize={24}
-      />
+      <div className="flex max-w-full items-center gap-2">
+        on
+        <NamedAddressInfo
+          address={contractAddress}
+          name={contractName}
+          customAvatar={contractLogo}
+          showAvatar
+          onlyName
+          hasExplorer
+          showCopyButton
+          avatarSize={24}
+        />
+      </div>
     </div>
   )
 }
