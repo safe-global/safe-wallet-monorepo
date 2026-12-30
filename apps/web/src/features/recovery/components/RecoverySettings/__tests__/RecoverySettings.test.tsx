@@ -108,6 +108,16 @@ describe('RecoverySettings', () => {
     expect(screen.queryByText(/will be able to recover your Safe account/)).not.toBeInTheDocument()
   })
 
+  it('says that the Recoverer can recover the Safe on a chain without the policy guard, even when the read fails', () => {
+    mockChainId('999999')
+    setUpRecovery()
+    readModuleGuard({ error: new Error('The RPC did not answer') })
+
+    render(<RecoverySettings />)
+
+    expect(screen.getByText(/will be able to recover your Safe account/)).toBeInTheDocument()
+  })
+
   it('offers to set up recovery when the Safe has no Delay modifier', () => {
     setRecovery([])
 

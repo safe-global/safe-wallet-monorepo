@@ -9,6 +9,7 @@ import ExternalLink from '@safe-global/views/components/common/ExternalLink'
 import { DelayModifierRow } from './DelayModifierRow'
 import useRecovery from '../../public/hooks/useRecovery'
 import { useModuleGuard } from '@/features/policy-guard/public/hooks/useModuleGuard'
+import { hasPolicyGuardOnChain } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import useChainId from '@/hooks/useChainId'
 import { isPolicyGuardOnChain } from '@safe-global/utils/services/policy-guard/policyGuardDeployments'
 import EthHashInfo from '@/components/common/EthHashInfo'
@@ -74,6 +75,9 @@ const getRecoveryStatus = (
 ): RecoveryStatus => {
   if (!isRecoveryEnabled) {
     return 'off'
+  }
+  if (!hasPolicyGuardOnChain(chainId)) {
+    return 'on'
   }
   if (isLoading) {
     return 'loading'
