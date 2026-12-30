@@ -1,3 +1,4 @@
+import type { WalletKitTypes } from '@reown/walletkit'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import type { ProposalTypes, SessionTypes } from '@walletconnect/types'
 import { EIP155, BlockedBridges, WarnedBridges, WarnedBridgeNames } from '../public/constants'
@@ -53,6 +54,10 @@ export const isWarnedBridge = (origin: string, name: string) => {
 export const getPeerName = (peer: SessionTypes.Struct['peer'] | ProposalTypes.Struct['proposer']): string => {
   return peer.metadata?.name || peer.metadata?.url || ''
 }
+
+// The SDK reports an empty origin when WalletConnect Verify could not attest it; fall back to the URL the dApp claims
+export const getProposalOrigin = (proposal: Pick<WalletKitTypes.SessionProposal, 'params' | 'verifyContext'>): string =>
+  proposal.verifyContext.verified.origin || proposal.params.proposer.metadata.url || ''
 
 export const splitError = (message: string): string[] => {
   return message.split(/: (.+)/).slice(0, 2)

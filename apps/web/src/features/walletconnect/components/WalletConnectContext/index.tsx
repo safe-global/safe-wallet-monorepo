@@ -270,14 +270,14 @@ export const WalletConnectProvider = ({ children }: { children: ReactNode }) => 
         }),
       })
 
-      // Add session to auto approve list
-      if (
-        sessionProposal.verifyContext.verified.validation !== 'INVALID' &&
-        !sessionProposal.verifyContext.verified.isScam
-      ) {
+      // Add session to auto approve list. Only an attested origin is a safe key: an unverified dApp
+      // can claim the URL of a dApp the user approved before
+      const { verified } = sessionProposal.verifyContext
+      const attestedOrigin = getAttestedOrigin(verified)
+      if (attestedOrigin && !verified.isScam) {
         setAutoApprove((prev) => ({
           ...prev,
-          [chainId]: { ...prev?.[chainId], [sessionProposal.verifyContext.verified.origin]: true },
+          [chainId]: { ...prev?.[chainId], [attestedOrigin]: true },
         }))
       }
     } catch (e) {
@@ -294,13 +294,14 @@ export const WalletConnectProvider = ({ children }: { children: ReactNode }) => 
     setOpen(false)
   }, [walletConnect, sessionProposal, chainId, safeAddress, setAutoApprove, setOpen])
 
-  // Auto approve previously approved non-malicious dApps, unless the user gets to choose the Safe App instead
+  // Auto approve previously approved verified dApps, unless the user gets to choose the Safe App instead
   const { blocksAutoApprove } = safeAppSuggestion
   useEffect(() => {
-    if (blocksAutoApprove) {
+    if (blocksAutoApprove || !sessionProposal) {
       return
     }
-    if (sessionProposal && autoApprove[chainId]?.[sessionProposal.verifyContext.verified.origin]) {
+    const attestedOrigin = getAttestedOrigin(sessionProposal.verifyContext.verified)
+    if (attestedOrigin && autoApprove[chainId]?.[attestedOrigin]) {
       approveSession().catch((e) => {
         setError(e as Error)
       })

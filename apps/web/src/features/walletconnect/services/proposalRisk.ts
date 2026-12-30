@@ -1,7 +1,7 @@
 import type { WalletKitTypes } from '@reown/walletkit'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { isSafePassApp } from '@/services/safe-apps/utils'
-import { getPeerName, getSupportedChainIds, isBlockedBridge, isWarnedBridge } from './utils'
+import { getPeerName, getProposalOrigin, getSupportedChainIds, isBlockedBridge, isWarnedBridge } from './utils'
 
 export type ProposalRisk = {
   /** The Safe's chains that the dApp supports */
@@ -21,7 +21,8 @@ export const getProposalRisk = (
   configs: Chain[],
   chainId: string,
 ): ProposalRisk => {
-  const { isScam, origin, validation } = proposal.verifyContext.verified
+  const { isScam, validation } = proposal.verifyContext.verified
+  const origin = getProposalOrigin(proposal)
   const chainIds = getSupportedChainIds(configs, proposal.params)
 
   return {

@@ -8,6 +8,7 @@ import { WalletConnectContext } from '../WalletConnectContext'
 import WcProposalForm from '../WcProposalForm'
 import WcSafeAppSuggestion from '../WcSafeAppSuggestion'
 import { useSafeAppSuggestionActions } from '../../hooks/useSafeAppSuggestionActions'
+import { getProposalOrigin } from '../../services/utils'
 
 const WcProposalStep = ({ proposal }: { proposal: WalletKitTypes.SessionProposal }) => {
   const { approveSession, rejectSession, setError, safeAppSuggestion } = useContext(WalletConnectContext)
@@ -59,7 +60,7 @@ const WcProposalStep = ({ proposal }: { proposal: WalletKitTypes.SessionProposal
     return (
       <WcSafeAppSuggestion
         safeApp={safeApp}
-        origin={proposal.verifyContext.verified.origin}
+        origin={getProposalOrigin(proposal)}
         remember={remember}
         onRememberChange={setRemember}
         onOpenSafeApp={openSafeApp}

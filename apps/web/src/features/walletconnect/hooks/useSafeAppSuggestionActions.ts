@@ -13,6 +13,7 @@ import { SafeAppLaunchLocation } from '@/services/analytics/mixpanel-events'
 import { Errors, logError } from '@/services/exceptions'
 import { WalletConnectContext } from '../components/WalletConnectContext'
 import { getSuggestionResultEvent } from '../services/tracking'
+import { getProposalOrigin } from '../services/utils'
 
 /**
  * The actions of the Safe App suggestion, and the automatic redirect for a dApp remembered as Safe App.
@@ -27,7 +28,7 @@ export const useSafeAppSuggestionActions = (onApprove: () => Promise<boolean>) =
   // Each proposal is left at most once, whether the user or the redirect started it
   const leftProposalId = useRef<number>(undefined)
   const proposalId = sessionProposal?.id
-  const origin = sessionProposal?.verifyContext.verified.origin
+  const origin = sessionProposal ? getProposalOrigin(sessionProposal) : undefined
 
   // The proposal is rejected so the dApp gets an answer instead of waiting while the user leaves
   const leaveFor = useCallback(

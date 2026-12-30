@@ -1,5 +1,7 @@
 import { getInternalError } from '@walletconnect/utils'
-import { isExpiredProposalError, splitError } from '../utils'
+import { faker } from '@faker-js/faker'
+import { sessionProposalBuilder } from '@/tests/builders/walletConnect'
+import { getProposalOrigin, isExpiredProposalError, splitError } from '../utils'
 
 describe('WalletConnect utils', () => {
   describe('splitError', () => {
@@ -37,6 +39,22 @@ describe('WalletConnect utils', () => {
 
     it.each(['User rejected', 'Network request failed', ''])('ignores "%s"', (message) => {
       expect(isExpiredProposalError(new Error(message))).toBe(false)
+    })
+  })
+
+  describe('getProposalOrigin', () => {
+    it('returns the origin that WalletConnect Verify attested', () => {
+      const origin = faker.internet.url({ appendSlash: false })
+      const proposal = sessionProposalBuilder({ validation: 'INVALID', origin, url: faker.internet.url() })
+
+      expect(getProposalOrigin(proposal)).toBe(origin)
+    })
+
+    it('returns the URL the dApp claims when the SDK reports no origin', () => {
+      const url = faker.internet.url({ appendSlash: false })
+      const proposal = sessionProposalBuilder({ validation: 'UNKNOWN', origin: '', url })
+
+      expect(getProposalOrigin(proposal)).toBe(url)
     })
   })
 })
