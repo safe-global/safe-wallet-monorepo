@@ -7,6 +7,7 @@ import {
   REMOVAL_TOO_LARGE_ERROR,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import type { AllowlistRule, AllowlistSetup, PolicyGuardState } from '@/features/policy-guard/public/types'
+import { AllowlistError } from '@/features/policy-guard/public/services/AllowlistError'
 import {
   buildAllowlistChangeConfigurations,
   buildAllowlistConfigurations,
@@ -39,27 +40,27 @@ export const buildAllowlistSetup = ({
 }: AllowlistSetupInput): AllowlistSetup => {
   // A rule to the Safe itself would replace the rule that lets the signers reject a transaction
   if (rules.some(({ recipients }) => recipients.some((recipient) => sameAddress(recipient, safeAddress)))) {
-    throw new Error(RECIPIENT_IS_SAFE_ERROR)
+    throw new AllowlistError(RECIPIENT_IS_SAFE_ERROR)
   }
 
   if (
     edit &&
     (guardState.status !== 'known' || !edit.guardAddress || !sameAddress(guardState.guardAddress, edit.guardAddress))
   ) {
-    throw new Error(GUARD_NOT_SUPPORTED_ERROR)
+    throw new AllowlistError(GUARD_NOT_SUPPORTED_ERROR)
   }
 
   const isGuardInstalled = guardState.status === 'known' || guardState.status === 'partial'
   const guardAddress = isGuardInstalled ? guardState.guardAddress : getPolicyGuardAddress(chainId)
   if (!guardAddress) {
-    throw new Error(guardState.status === 'none' ? GUARD_UNAVAILABLE_ERROR : GUARD_NOT_SUPPORTED_ERROR)
+    throw new AllowlistError(guardState.status === 'none' ? GUARD_UNAVAILABLE_ERROR : GUARD_NOT_SUPPORTED_ERROR)
   }
 
   const configurations = edit
     ? buildAllowlistChangeConfigurations(chainId, edit.rulesInForce, rules)
     : [...clearGuardExitConfigurations(safeAddress), ...buildAllowlistConfigurations(chainId, rules)]
   if (configurations.length === 0) {
-    throw new Error(EMPTY_ALLOWLIST_ERROR)
+    throw new AllowlistError(EMPTY_ALLOWLIST_ERROR)
   }
 
   const setup = createAllowlistSetupTxs({
@@ -72,7 +73,7 @@ export const buildAllowlistSetup = ({
     heldRoots,
   })
   if (!isAllowlistRemovable(rules)) {
-    throw new Error(REMOVAL_TOO_LARGE_ERROR)
+    throw new AllowlistError(REMOVAL_TOO_LARGE_ERROR)
   }
   return setup
 }

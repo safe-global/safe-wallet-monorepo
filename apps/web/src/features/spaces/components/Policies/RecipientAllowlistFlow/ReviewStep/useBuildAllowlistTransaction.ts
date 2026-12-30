@@ -14,6 +14,7 @@ import type {
   PolicyGuardState,
   PolicyGuardTarget,
 } from '@/features/policy-guard/public/types'
+import { AllowlistError } from '@/features/policy-guard/public/services/AllowlistError'
 import { hasPolicyGuardOnChain } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import { useHasFeature } from '@/hooks/useChains'
 import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
@@ -76,7 +77,7 @@ export const useBuildAllowlistTransaction = (
   const planned = useMemo((): PlannedSetup => {
     if (!guardState) {
       if (chainId && !hasPolicyGuardOnChain(chainId)) {
-        return { error: new Error(GUARD_UNAVAILABLE_ERROR) }
+        return { error: new AllowlistError(GUARD_UNAVAILABLE_ERROR) }
       }
       return guardError ? { error: new Error(GUARD_READ_ERROR, { cause: guardError }) } : {}
     }

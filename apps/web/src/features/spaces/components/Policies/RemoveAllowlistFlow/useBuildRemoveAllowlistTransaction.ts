@@ -5,6 +5,7 @@ import { asError } from '@safe-global/utils/services/exceptions/utils'
 import type { PolicyConfigurationRequest } from '@/features/policy-guard/public/types'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { GUARD_READ_ERROR } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
+import { AllowlistError } from '@/features/policy-guard/public/services/AllowlistError'
 import { buildAllowlistRemovalConfigurations } from '@/features/policy-guard/public/services/allowlistConfigurations'
 import { getConfigurationLimitError } from '@/features/policy-guard/public/services/allowlistLimits'
 import {
@@ -54,7 +55,7 @@ export const useBuildRemoveAllowlistTransaction = (
     }
     const limitError = getConfigurationLimitError(configurations)
     return limitError
-      ? { error: new Error(limitError) }
+      ? { error: new AllowlistError(limitError) }
       : { request: { configurations, root: getConfigurationRoot(configurations) }, heldRoots }
   }, [heldRequestsError, isAllowlistEnabled, sdk, chainId, safeAddress, heldRoots, rulesKey])
 

@@ -1,9 +1,11 @@
+import { faker } from '@faker-js/faker'
 import { render } from '@/tests/test-utils'
 import { chainBuilder } from '@/tests/builders/chains'
 import { GUARD_ERROR_CODES, HYPERNATIVE_APPROVAL_REQUIRED_MESSAGE } from '@/utils/transaction-errors'
 import { useSafeShieldAssessmentUrl } from '@/features/hypernative/public/hooks/useSafeShieldAssessmentUrl'
 import { useCurrentChain } from '@/hooks/useChains'
 import { SAFE_SDK_UNSUPPORTED_MESSAGE, SafeSDKUnavailableError } from '@/hooks/coreSDK/safeCoreSDK'
+import { AllowlistError } from '@/features/policy-guard/public/services/AllowlistError'
 import TxCheckError from '..'
 
 jest.mock('@/features/hypernative/public/hooks/useSafeShieldAssessmentUrl', () => ({
@@ -51,6 +53,14 @@ describe('TxCheckError', () => {
     expect(getByText(SAFE_SDK_UNSUPPORTED_MESSAGE)).toBeInTheDocument()
     expect(queryByText(/is not responding/)).not.toBeInTheDocument()
     expect(queryByText(/most likely fail/)).not.toBeInTheDocument()
+  })
+
+  it('shows the message of an allowlist error as it is', () => {
+    const message = faker.lorem.sentence()
+
+    const { getByTestId } = render(<TxCheckError error={new AllowlistError(message)} />)
+
+    expect(getByTestId('error-message').textContent).toBe(message)
   })
 
   it('tells the user to raise a gas limit below the intrinsic minimum, not to reject (WA-3523)', () => {

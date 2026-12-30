@@ -4,6 +4,7 @@ import {
   TRANSACTION_TOO_LARGE_ERROR,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import type { AllowlistSetup, PolicyConfiguration, PolicyGuardState } from '../types'
+import { AllowlistError } from './AllowlistError'
 import { estimateConfigurationGas, getConfigurationLimitError, MAX_TRANSACTION_GAS } from './allowlistLimits'
 import { withFirstSetupDefaults } from '../../services/firstSetupDefaults'
 import { getTokenCallbackHandlerAddress, isTokenCallbackHandler } from './fallbackHandlers'
@@ -29,24 +30,24 @@ export const createAllowlistSetupTxs = ({
 }): AllowlistSetup => {
   // A guard in one slot has to be removed first, which the setup's first step offers
   if (guardState.status !== 'none' && guardState.status !== 'known') {
-    throw new Error(GUARD_NOT_SUPPORTED_ERROR)
+    throw new AllowlistError(GUARD_NOT_SUPPORTED_ERROR)
   }
 
   const installed =
     guardState.status === 'none' ? withFirstSetupDefaults(chainId, safeAddress, configurations) : configurations
   const limitError = getConfigurationLimitError(installed)
   if (limitError) {
-    throw new Error(limitError)
+    throw new AllowlistError(limitError)
   }
   if (estimateConfigurationGas(installed) > MAX_TRANSACTION_GAS) {
-    throw new Error(TRANSACTION_TOO_LARGE_ERROR)
+    throw new AllowlistError(TRANSACTION_TOO_LARGE_ERROR)
   }
   const setup = { configurations: installed, root: getConfigurationRoot(installed) }
 
   if (guardState.status === 'none') {
     const tokenCallbackHandler = getTokenCallbackHandlerAddress(chainId)
     if (!tokenCallbackHandler) {
-      throw new Error(ALLOWLIST_UNAVAILABLE_ERROR)
+      throw new AllowlistError(ALLOWLIST_UNAVAILABLE_ERROR)
     }
     const fallbackHandler = isTokenCallbackHandler(chainId, currentFallbackHandler) ? undefined : tokenCallbackHandler
     return {

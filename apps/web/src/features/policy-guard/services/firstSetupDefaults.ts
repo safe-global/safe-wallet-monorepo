@@ -7,6 +7,7 @@ import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { ALLOWLIST_UNAVAILABLE_ERROR } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import type { PolicyConfiguration } from '../public/types'
+import { AllowlistError } from '../public/services/AllowlistError'
 import { FALLBACK_SELECTOR, isFallbackAccess } from '../public/services/fallbackAccess'
 import { clearGuardExitConfigurations, requirePolicy } from '../public/services/allowlistConfigurations'
 import { REJECT_SELECTOR } from '../public/services/rejectAccess'
@@ -48,7 +49,7 @@ const withMultiSendBindings = (chainId: string, configurations: PolicyConfigurat
   const policy = requirePolicy(chainId, 'MultiSendPolicy')
   const targets = getFirstSetupMultiSendCallOnlyAddresses(chainId)
   if (targets.length === 0) {
-    throw new Error(ALLOWLIST_UNAVAILABLE_ERROR)
+    throw new AllowlistError(ALLOWLIST_UNAVAILABLE_ERROR)
   }
 
   const policies = targets

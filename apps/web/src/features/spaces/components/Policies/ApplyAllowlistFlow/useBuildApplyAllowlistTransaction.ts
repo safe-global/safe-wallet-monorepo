@@ -6,6 +6,7 @@ import { FEATURES } from '@safe-global/utils/utils/chains'
 import { GUARD_NOT_SUPPORTED_ERROR } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import { isPolicyGuardOnChain } from '@safe-global/utils/services/policy-guard/policyGuardDeployments'
+import { AllowlistError } from '@/features/policy-guard/public/services/AllowlistError'
 import { createApplyConfigurationTx } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { useHasFeature } from '@/hooks/useChains'
 import { createTx } from '@/services/tx/tx-sender/create'
@@ -38,7 +39,7 @@ export const useBuildApplyAllowlistTransaction = (
     }
     // CGW supplies the guard address, so never ask a signer to call one that isn't ours
     if (!isPolicyGuardOnChain(chainId, guardAddress)) {
-      setSafeTxError(new Error(GUARD_NOT_SUPPORTED_ERROR))
+      setSafeTxError(new AllowlistError(GUARD_NOT_SUPPORTED_ERROR))
       return
     }
     if (!sdk) {
