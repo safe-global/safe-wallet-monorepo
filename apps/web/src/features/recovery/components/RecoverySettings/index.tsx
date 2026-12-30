@@ -8,7 +8,7 @@ import { Typography } from '@safe-global/views/components/ui/typography'
 import ExternalLink from '@safe-global/views/components/common/ExternalLink'
 import { DelayModifierRow } from './DelayModifierRow'
 import useRecovery from '../../public/hooks/useRecovery'
-import { usePolicyGuard } from '@/features/policy-guard/public/hooks/usePolicyGuard'
+import { usePolicyGuard, type UsePolicyGuardResult } from '@/features/policy-guard/public/hooks/usePolicyGuard'
 import { isPolicyGuardOnModules } from '@/features/policy-guard/public/services/missingGuardSlot'
 import EthHashInfo from '@/components/common/EthHashInfo'
 import EnhancedTable from '@safe-global/views/components/common/EnhancedTable'
@@ -66,19 +66,28 @@ const headCells = [
   { id: HeadCells.Actions, label: '', sticky: true },
 ]
 
-const getRecoveryStatus = (isRecoveryEnabled: boolean, isBlocked: boolean): RecoveryStatus => {
+const getRecoveryStatus = (
+  isRecoveryEnabled: boolean,
+  { state, isLoading, isRetrying, error }: UsePolicyGuardResult,
+): RecoveryStatus => {
   if (!isRecoveryEnabled) {
     return 'off'
   }
-  return isBlocked ? 'blockedByAllowlist' : 'on'
+  if (isLoading || isRetrying) {
+    return 'loading'
+  }
+  if (error) {
+    return 'error'
+  }
+  return isPolicyGuardOnModules(state) ? 'blockedByAllowlist' : 'on'
 }
 
 function RecoverySettings(): ReactElement {
   const [recovery] = useRecovery()
-  const { state: policyGuard } = usePolicyGuard()
+  const policyGuard = usePolicyGuard()
 
   const isRecoveryEnabled = recovery !== undefined && recovery.length > 0
-  const status = getRecoveryStatus(isRecoveryEnabled, isPolicyGuardOnModules(policyGuard))
+  const status = getRecoveryStatus(isRecoveryEnabled, policyGuard)
 
   const rows = useMemo(() => {
     return recovery?.flatMap((delayModifier) => {
@@ -120,6 +129,7 @@ function RecoverySettings(): ReactElement {
     <SettingsCard title="Account recovery" titleClassName="mb-2">
       <RecoverySettingsDescription
         status={status}
+        onRetry={policyGuard.refetch}
         learnMoreLink={
           <Track {...RECOVERY_EVENTS.LEARN_MORE} label="settings">
             <ExternalLink

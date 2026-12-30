@@ -1,10 +1,10 @@
-import { render, screen, within, fakerChecksummedAddress } from '@/tests/test-utils'
+import { fireEvent, render, screen, within, fakerChecksummedAddress } from '@/tests/test-utils'
 import { mockSafeInfo } from '@/tests/mocks/hooks'
 import * as useChainsHooks from '@/hooks/useChains'
 import type { RecoveryStateItem } from '../../../public/types'
 import { DAY_IN_SECONDS } from '@/components/tx-flow/flows/UpsertRecovery/useRecoveryPeriods'
 import recoveryStore from '../../RecoveryContext'
-import { usePolicyGuard } from '@/features/policy-guard/public/hooks/usePolicyGuard'
+import { usePolicyGuard, type UsePolicyGuardResult } from '@/features/policy-guard/public/hooks/usePolicyGuard'
 import type { PolicyGuardState } from '@/features/policy-guard/public/types'
 import RecoverySettings from '..'
 
@@ -45,8 +45,10 @@ const setRecovery = (delayModifiers: RecoveryStateItem[]) => {
   recoveryStore.setStore({ state: [delayModifiers, undefined, false], pending: {} })
 }
 
-const setPolicyGuard = (state?: PolicyGuardState) =>
-  jest.mocked(usePolicyGuard).mockReturnValue({ state, isLoading: false, isRetrying: false, refetch: jest.fn() })
+const setPolicyGuardRead = (read: Partial<UsePolicyGuardResult>) =>
+  jest.mocked(usePolicyGuard).mockReturnValue({ isLoading: false, isRetrying: false, refetch: jest.fn(), ...read })
+
+const setPolicyGuard = (state: PolicyGuardState) => setPolicyGuardRead({ state })
 
 const setUpRecovery = () =>
   setRecovery([delayModifierBuilder({ recoverers: [fakerChecksummedAddress()], delay: DAY_IN_SECONDS, expiry: 0 })])
@@ -87,6 +89,40 @@ describe('RecoverySettings', () => {
     render(<RecoverySettings />)
 
     expect(screen.getByText(/will be able to recover your Safe account/)).toBeInTheDocument()
+  })
+
+  it('says that the Recoverer can recover the Safe on a chain without the allowlist', () => {
+    setUpRecovery()
+    setPolicyGuardRead({ state: undefined })
+
+    render(<RecoverySettings />)
+
+    expect(screen.getByText(/will be able to recover your Safe account/)).toBeInTheDocument()
+  })
+
+  it.each<Partial<UsePolicyGuardResult>>([
+    { isLoading: true },
+    { isRetrying: true, error: new Error('The RPC did not answer') },
+  ])('says nothing about the Recoverer while the policy guard is being read, with read %o', (read) => {
+    setUpRecovery()
+    setPolicyGuardRead(read)
+
+    render(<RecoverySettings />)
+
+    expect(screen.getByTestId('recovery-description-loading')).toBeInTheDocument()
+    expect(screen.queryByText(/will be able to recover your Safe account/)).not.toBeInTheDocument()
+  })
+
+  it('shows an error and reads again on retry when the policy guard read fails', () => {
+    const refetch = jest.fn()
+    setUpRecovery()
+    setPolicyGuardRead({ error: new Error('The RPC did not answer'), refetch })
+
+    render(<RecoverySettings />)
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(refetch).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText(/will be able to recover your Safe account/)).not.toBeInTheDocument()
   })
 
   it('offers to set up recovery when the Safe has no Delay modifier', () => {

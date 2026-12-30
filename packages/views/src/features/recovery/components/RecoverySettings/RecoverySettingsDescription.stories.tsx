@@ -17,6 +17,7 @@ const meta = {
   ],
   tags: ['autodocs'],
   args: {
+    onRetry: () => {},
     status: 'on',
     learnMoreLink: <ExternalLink href={HelpCenterArticle.RECOVERY}>Learn more</ExternalLink>,
   },
@@ -30,3 +31,7 @@ export const On: Story = {}
 export const Off: Story = { args: { status: 'off' } }
 
 export const BlockedByAllowlist: Story = { args: { status: 'blockedByAllowlist' } }
+
+export const Loading: Story = { args: { status: 'loading' } }
+
+export const LoadError: Story = { args: { status: 'error' } }
