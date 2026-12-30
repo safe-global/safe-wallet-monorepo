@@ -10,13 +10,21 @@ against this file when it seeds or verifies `Feature` rows for a release.
 
 ## Fields
 
-| Field           | Maps to `Feature`     | Notes                                              |
-| --------------- | --------------------- | -------------------------------------------------- |
-| `key`           | `Feature.key`         | A `FEATURES` value that web code reads.            |
-| `description`   | `Feature.description` | Code is authoritative.                             |
-| `scope`         | `Feature.scope`       | `GLOBAL` or `PER_CHAIN`.                           |
-| `enabled`       | Row exists            | `false`: reconcile does not create the flag.       |
-| `defaultChains` | `Feature.chains`      | Release-time seed (chain IDs). Empty for `GLOBAL`. |
+| Field           | Maps to `Feature`     | Notes                                                                    |
+| --------------- | --------------------- | ------------------------------------------------------------------------ |
+| `key`           | `Feature.key`         | A `FEATURES` value that web code reads.                                  |
+| `description`   | `Feature.description` | Code is authoritative.                                                   |
+| `scope`         | `Feature.scope`       | `GLOBAL`, `PER_CHAIN` or `EXCLUDE_CHAINS`.                               |
+| `enabled`       | Row exists            | `false`: reconcile does not create the flag.                             |
+| `defaultChains` | `Feature.chains`      | Release-time seed (chain IDs). Empty for `GLOBAL`. See the scopes below. |
+
+### Scopes
+
+- `GLOBAL`: on for every chain.
+- `PER_CHAIN`: on only for the chains in `defaultChains`. Use it when a flag is on for a few chains.
+- `EXCLUDE_CHAINS`: on for every chain except the chains in `defaultChains`. Use it when a flag is
+  off for a few chains. A chain added to the Config Service later gets the flag, so do not use it
+  for a feature that needs work on each new chain.
 
 ## Adding a flag
 
@@ -61,7 +69,7 @@ also posts a "Flag release checklist" comment for the reviewer, together with th
 report link.
 
 After the release that contains the change, reconcile shows an `ADD`. For a
-`PER_CHAIN` flag, choose the chains in the admin or seed them with `defaultChains`.
+`PER_CHAIN` or `EXCLUDE_CHAINS` flag, choose the chains in the admin or seed them with `defaultChains`.
 Changing `enabled` back to `false` makes reconcile offer to remove the row.
 
 On release, an operator reconciles flags via the Config Service admin "Reconcile
