@@ -6,22 +6,15 @@
 
 import type { SafeItem, MultiChainSafeItem } from '@safe-global/views/hooks/safes/types'
 
-/** A safe item with selection state for the modal - extends SafeItem with selection and similarity data */
+/** A safe item for the modal - extends SafeItem with similarity data. Selection lives in `selectedAddresses`. */
 export interface SelectableSafe extends SafeItem {
-  /** Whether this safe is currently selected in modal */
-  isSelected: boolean
   /** Bucket key if flagged for similarity */
   similarityGroup?: string
 }
 
-/** A multichain safe item with selection state for the modal */
+/** A multichain safe item for the modal */
 export interface SelectableMultiChainSafe extends Omit<MultiChainSafeItem, 'safes'> {
-  /** Child safes with selection state */
   safes: SelectableSafe[]
-  /** Whether all safes in this group are selected */
-  isSelected: boolean
-  /** Whether some but not all safes are selected (indeterminate) */
-  isPartiallySelected: boolean
   /** Bucket key if flagged for similarity */
   similarityGroup?: string
 }

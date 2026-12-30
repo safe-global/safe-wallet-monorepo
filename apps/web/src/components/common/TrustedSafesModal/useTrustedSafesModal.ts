@@ -12,7 +12,6 @@ import { useSafeOrderComparator } from '@/hooks/safes/useSafeOrderComparator'
 import { TRUSTED_ORDER_SCOPE } from '@/store/orderByPreferenceSlice'
 import useSimilarityClusters from '@/features/address-poisoning/public/hooks/useSimilarityClusters'
 import type { SelectableSafe, SelectableMultiChainSafe, SelectableItem } from './useTrustedSafesModal.types'
-import { isSelectableMultiChainSafe } from './useTrustedSafesModal.types'
 
 // Pinned addresses across all chains, normalized to lowercase
 const collectPinnedAddresses = (addedSafes: Record<string, Record<string, unknown>>): Set<string> => {
@@ -53,8 +52,8 @@ const getSubmitNotification = (
 export interface UseTrustedSafesModalReturn {
   /** Whether the modal is currently open */
   isOpen: boolean
-  /** List of safes available for selection with their status (includes both single and multichain) */
-  availableItems: SelectableItem[]
+  /** Search-filtered safes (single and multichain). Kept stable across selection changes; read selection from `selectedAddresses`. */
+  visibleItems: SelectableItem[]
   /** Set of currently selected addresses */
   selectedAddresses: Set<string>
   /** Address awaiting similarity confirmation (null if none) */
@@ -139,7 +138,6 @@ const useTrustedSafesModal = (): UseTrustedSafesModalReturn => {
       const selectableSafes: SelectableSafe[] = multiSafe.safes.map((safe) => ({
         ...safe,
         isPinned: Boolean(addedSafes[safe.chainId]?.[safe.address]),
-        isSelected: false,
         similarityGroup: groupId,
       }))
 
@@ -151,8 +149,6 @@ const useTrustedSafesModal = (): UseTrustedSafesModalReturn => {
         isPinned,
         lastVisited: multiSafe.lastVisited,
         name: multiSafe.name,
-        isSelected: false,
-        isPartiallySelected: false, // All chains share same selection
         similarityGroup: groupId,
       } as SelectableMultiChainSafe)
     }
@@ -164,7 +160,6 @@ const useTrustedSafesModal = (): UseTrustedSafesModalReturn => {
       items.push({
         ...safe,
         isPinned,
-        isSelected: false,
         similarityGroup: groupId,
       } as SelectableSafe)
     }
@@ -184,21 +179,6 @@ const useTrustedSafesModal = (): UseTrustedSafesModalReturn => {
     return structuralItems.filter((item) => matched.has(item.address.toLowerCase()))
   }, [searchQuery, searchResults, structuralItems])
 
-  // Thin overlay injecting selection state over the visible (search-filtered) list
-  const availableItems = useMemo<SelectableItem[]>(() => {
-    return visibleItems.map((item) => {
-      const isSelected = selectedAddresses.has(item.address.toLowerCase())
-      if (isSelectableMultiChainSafe(item)) {
-        return {
-          ...item,
-          isSelected,
-          safes: item.safes.map((safe) => ({ ...safe, isSelected })),
-        }
-      }
-      return { ...item, isSelected }
-    })
-  }, [visibleItems, selectedAddresses])
-
   // Check if there are any changes to submit (pins or unpins) across the full list,
   // not just the search-filtered view — selection persists across searches, so Save
   // must reflect pending changes for safes hidden by the current query.
@@ -214,13 +194,13 @@ const useTrustedSafesModal = (): UseTrustedSafesModalReturn => {
   }, [allSafes, selectedAddresses, addedSafes])
 
   const similarAddressesForSelectAll = useMemo(() => {
-    return availableItems.filter((item) => isAddressFlagged(item.address))
-  }, [availableItems, isAddressFlagged])
+    return visibleItems.filter((item) => isAddressFlagged(item.address))
+  }, [visibleItems, isAddressFlagged])
 
   // Addresses of the currently visible (search-filtered) items; selection itself stays full-list
   const visibleAddresses = useMemo(() => {
-    return availableItems.map((item) => item.address.toLowerCase())
-  }, [availableItems])
+    return visibleItems.map((item) => item.address.toLowerCase())
+  }, [visibleItems])
 
   const totalSafesCount = visibleAddresses.length
 
@@ -291,7 +271,7 @@ const useTrustedSafesModal = (): UseTrustedSafesModalReturn => {
   const skipSimilarSelectAll = useCallback(() => {
     setSelectedAddresses((prev) => {
       const next = new Set(prev)
-      for (const item of availableItems) {
+      for (const item of visibleItems) {
         if (!isAddressFlagged(item.address)) {
           next.add(item.address.toLowerCase())
         }
@@ -299,7 +279,7 @@ const useTrustedSafesModal = (): UseTrustedSafesModalReturn => {
       return next
     })
     setPendingSelectAllConfirmation(false)
-  }, [availableItems, isAddressFlagged])
+  }, [visibleItems, isAddressFlagged])
 
   // X / overlay dismissal — abort Select All without changing the selection
   const cancelSelectAll = useCallback(() => {
@@ -399,7 +379,7 @@ const useTrustedSafesModal = (): UseTrustedSafesModalReturn => {
 
   return {
     isOpen,
-    availableItems,
+    visibleItems,
     selectedAddresses,
     pendingConfirmation,
     pendingSelectAllConfirmation,

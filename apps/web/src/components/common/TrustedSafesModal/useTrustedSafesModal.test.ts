@@ -156,8 +156,8 @@ describe('useTrustedSafesModal', () => {
       result.current.setSearchQuery('Safe 1')
     })
 
-    expect(result.current.availableItems.length).toBe(1)
-    expect(result.current.availableItems[0].name).toBe('Safe 1')
+    expect(result.current.visibleItems.length).toBe(1)
+    expect(result.current.visibleItems[0].name).toBe('Safe 1')
   })
 
   it('should dispatch actions on submit', () => {
@@ -519,14 +519,14 @@ describe('useTrustedSafesModal', () => {
       mockOrderBy(OrderByOption.NAME)
       const { result } = renderHook(() => useTrustedSafesModal())
 
-      expect(result.current.availableItems.map((item) => item.name)).toEqual(['Alpha', 'Mango', 'Zebra'])
+      expect(result.current.visibleItems.map((item) => item.name)).toEqual(['Alpha', 'Mango', 'Zebra'])
     })
 
     it('sorts by most recently visited when the preference is Last visited', () => {
       mockOrderBy(OrderByOption.LAST_VISITED)
       const { result } = renderHook(() => useTrustedSafesModal())
 
-      expect(result.current.availableItems.map((item) => item.name)).toEqual(['Zebra', 'Mango', 'Alpha'])
+      expect(result.current.visibleItems.map((item) => item.name)).toEqual(['Zebra', 'Mango', 'Alpha'])
     })
   })
 
@@ -544,7 +544,7 @@ describe('useTrustedSafesModal', () => {
     it('groups same-address chains into a single selectable item', () => {
       const { result } = renderHook(() => useTrustedSafesModal())
 
-      expect(result.current.availableItems).toHaveLength(1)
+      expect(result.current.visibleItems).toHaveLength(1)
       expect(result.current.totalSafesCount).toBe(1)
     })
 

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { DraggableProvidedDragHandleProps } from '@hello-pangea/dnd'
 import { fireEvent, render, screen } from '@/tests/test-utils'
 import SafeAccountTableRow, { type RowCheckbox } from '../SafeAccountTableRow'
@@ -124,6 +125,55 @@ describe('SafeAccountTableRow', () => {
     })
   })
 
+  describe('re-rendering', () => {
+    const line = leaf()
+    const onOverviewsLoaded = jest.fn()
+    const onSelectToggle = jest.fn()
+
+    const Harness = ({ nextCheckbox }: { nextCheckbox: RowCheckbox }) => {
+      const [rowCheckbox, setRowCheckbox] = useState(checkbox())
+      return (
+        <>
+          <button type="button" data-testid="update-checkbox" onClick={() => setRowCheckbox(nextCheckbox)} />
+          <table>
+            <tbody>
+              <SafeAccountTableRow
+                line={line}
+                columns={columns}
+                checkbox={rowCheckbox}
+                onSelectToggle={onSelectToggle}
+                onOverviewsLoaded={onOverviewsLoaded}
+              />
+            </tbody>
+          </table>
+        </>
+      )
+    }
+
+    it('skips a re-render when it gets an equal checkbox in a new object', () => {
+      render(<Harness nextCheckbox={checkbox()} />)
+      mockUseRowOverviews.mockClear()
+
+      fireEvent.click(screen.getByTestId('update-checkbox'))
+
+      expect(mockUseRowOverviews).not.toHaveBeenCalled()
+    })
+
+    it.each<[string, Partial<RowCheckbox>]>([
+      ['checked', { checked: true }],
+      ['indeterminate', { indeterminate: true }],
+      ['disabled', { disabled: true }],
+      ['ariaLabel', { ariaLabel: 'Select Safe' }],
+    ])('re-renders when its checkbox %s changes', (_field, change) => {
+      render(<Harness nextCheckbox={checkbox(change)} />)
+      mockUseRowOverviews.mockClear()
+
+      fireEvent.click(screen.getByTestId('update-checkbox'))
+
+      expect(mockUseRowOverviews).toHaveBeenCalled()
+    })
+  })
+
   it('does not navigate in selection mode — the whole row toggles the checkbox instead', () => {
     const onSelectToggle = jest.fn()
     renderRow({ checkbox: checkbox(), onSelectToggle })
@@ -131,7 +181,7 @@ describe('SafeAccountTableRow', () => {
     expect(screen.queryByTestId('account-row-link')).not.toBeInTheDocument()
 
     screen.getByTestId('account-table-row').click()
-    expect(onSelectToggle).toHaveBeenCalledWith(true)
+    expect(onSelectToggle).toHaveBeenCalledWith(expect.objectContaining({ variant: 'single' }), true)
   })
 
   it('toggles off a selected row on click', () => {
@@ -139,7 +189,7 @@ describe('SafeAccountTableRow', () => {
     renderRow({ checkbox: checkbox({ checked: true }), onSelectToggle })
 
     screen.getByTestId('account-table-row').click()
-    expect(onSelectToggle).toHaveBeenCalledWith(false)
+    expect(onSelectToggle).toHaveBeenCalledWith(expect.objectContaining({ variant: 'single' }), false)
   })
 
   it('does not toggle a disabled row on click', () => {

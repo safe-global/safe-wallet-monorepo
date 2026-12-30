@@ -10,7 +10,6 @@ const baseSafe: SelectableSafe = {
   isPinned: false,
   isReadOnly: false,
   lastVisited: 0,
-  isSelected: false,
   similarityGroup: '123456_5678',
 }
 

@@ -23,6 +23,7 @@ type ReorderableBodyProps = {
   /** Parent keys of the multi-chain groups whose per-chain children are currently shown. */
   expanded: Set<string>
   setExpanded: Dispatch<SetStateAction<Set<string>>>
+  onToggleExpand: (line: AccountLine) => void
   renderActions?: (line: AccountLine) => ReactNode
   onRename?: (line: AccountLine) => void
   onLinkClick?: (line: AccountLine) => void
@@ -55,7 +56,7 @@ type SharedRowProps = {
   columns: SafeAccountColumn[]
   similarWarnings?: Map<string, SimilarWarning>
   expanded: Set<string>
-  setExpanded: Dispatch<SetStateAction<Set<string>>>
+  onToggleExpand: (line: AccountLine) => void
   renderActions?: (line: AccountLine) => ReactNode
   onRename?: (line: AccountLine) => void
   onLinkClick?: (line: AccountLine) => void
@@ -91,7 +92,7 @@ const GroupChildRows = ({
           renderActions={renderActions}
           onLinkClick={onLinkClick}
           checkbox={getCheckbox?.(group, child)}
-          onSelectToggle={onSelectToggle ? (next) => onSelectToggle(child, next) : undefined}
+          onSelectToggle={onSelectToggle}
           showDivider={lastChildDivider && index === group.children.length - 1}
           onOverviewsLoaded={onOverviewsLoaded}
         />
@@ -121,7 +122,7 @@ const PinnedGroupRows = ({
     columns,
     similarWarnings,
     expanded,
-    setExpanded,
+    onToggleExpand,
     renderActions,
     onRename,
     onLinkClick,
@@ -146,12 +147,12 @@ const PinnedGroupRows = ({
         warning={similarWarnings?.get(parent.address.toLowerCase())}
         highlighted
         expanded={parent.expandable ? isExpanded : undefined}
-        onToggle={parent.expandable ? () => setExpanded((prev) => toggleExpanded(prev, parent.key)) : undefined}
+        onToggle={parent.expandable ? onToggleExpand : undefined}
         renderActions={renderActions}
         onRename={onRename}
         onLinkClick={onLinkClick}
         checkbox={getCheckbox?.(group, parent)}
-        onSelectToggle={onSelectToggle ? (next) => onSelectToggle(parent, next) : undefined}
+        onSelectToggle={onSelectToggle}
         showDivider={hasDivider && !isExpanded}
         onOverviewsLoaded={onOverviewsLoaded}
       />
@@ -179,7 +180,7 @@ const DraggableGroupRows = ({
     columns,
     similarWarnings,
     expanded,
-    setExpanded,
+    onToggleExpand,
     renderActions,
     onRename,
     onLinkClick,
@@ -200,12 +201,12 @@ const DraggableGroupRows = ({
               columns={columns}
               warning={similarWarnings?.get(parent.address.toLowerCase())}
               expanded={parent.expandable ? isExpanded : undefined}
-              onToggle={parent.expandable ? () => setExpanded((prev) => toggleExpanded(prev, parent.key)) : undefined}
+              onToggle={parent.expandable ? onToggleExpand : undefined}
               renderActions={renderActions}
               onRename={onRename}
               onLinkClick={onLinkClick}
               checkbox={getCheckbox?.(group, parent)}
-              onSelectToggle={onSelectToggle ? (next) => onSelectToggle(parent, next) : undefined}
+              onSelectToggle={onSelectToggle}
               showDivider={groupHasDivider && !isExpanded}
               rowRef={dragProvided.innerRef}
               rowDraggableProps={dragProvided.draggableProps}
@@ -250,6 +251,7 @@ const ReorderableBody = ({
   similarityGroups,
   expanded,
   setExpanded,
+  onToggleExpand,
   renderActions,
   onRename,
   onLinkClick,
@@ -276,8 +278,10 @@ const ReorderableBody = ({
   }
 
   // Similarity clusters are pinned (non-draggable) at the top in Manual mode; only the rest reorder.
-  const isClustered = (group: AccountGroup) => Boolean(similarityGroups?.get(group.parent.address.toLowerCase()))
-  const [pinnedGroups, draggableGroups] = partition(groups, isClustered)
+  const [pinnedGroups, draggableGroups] = useMemo(
+    () => partition(groups, (group) => Boolean(similarityGroups?.get(group.parent.address.toLowerCase()))),
+    [groups, similarityGroups],
+  )
 
   const handleDragEnd = (result: DropResult) => {
     setExpanded(expandedBeforeDrag.current)
@@ -293,7 +297,7 @@ const ReorderableBody = ({
     columns,
     similarWarnings,
     expanded,
-    setExpanded,
+    onToggleExpand,
     renderActions,
     onRename,
     onLinkClick,
