@@ -19,7 +19,7 @@ import {
   TrialPriceLine,
   TrialSizeTabs,
 } from '@safe-global/views/features/spaces/components/Plans/TrialPlanParts'
-import { trialFeaturesOf, trialSizes } from './planTiers'
+import { defaultTrialSize, trialFeaturesOf, trialSizes } from './planTiers'
 import SelectAccountsStep from './SelectAccountsStep'
 import { InfoTip } from '@safe-global/views/features/spaces/components/Plans/InfoTip'
 import type { SafeRef } from '@safe-global/views/features/spaces/components/Plans/types'
@@ -63,7 +63,7 @@ export default function ClaimTrialModal({
   const [pickedLinkId, setPickedLinkId] = useState<string>()
   const [step, setStep] = useState<'offer' | 'accounts'>('offer')
 
-  const size = sizes.find((candidate) => candidate.paymentLinkId === pickedLinkId) ?? sizes[0]
+  const size = sizes.find((candidate) => candidate.paymentLinkId === pickedLinkId) ?? defaultTrialSize(sizes)
   const entry = {
     [MixpanelEventParams.ENTRY_POINT]:
       variant === 'new' ? FreeAccessEntryPoint.CREATE_WORKSPACE : FreeAccessEntryPoint.WORKSPACE_LOGIN,

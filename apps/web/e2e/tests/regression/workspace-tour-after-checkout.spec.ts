@@ -18,7 +18,7 @@ test.describe('Workspace tour after a checkout', { tag: '@regression' }, () => {
 
     await workspace.gotoDashboard(workspaceId)
     await workspace.claimTrialButton.click()
-    await expectLocalCheckout(safePage, workspaceId, 'Starter')
+    await expectLocalCheckout(safePage, workspaceId, 'Business')
     await workspace.completeCheckoutButton.click()
 
     await expect(workspace.trialActivatedDialog).toBeVisible()

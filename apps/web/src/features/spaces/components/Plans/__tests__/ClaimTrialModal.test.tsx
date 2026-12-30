@@ -96,20 +96,32 @@ describe('ClaimTrialModal', () => {
     expect(screen.getByRole('link', { name: /Compare plans/ })).toHaveAttribute('href', SAFE_PRO_PRICING_URL)
   })
 
-  it('opens on Starter, the smallest size, with its price struck through and the free period', () => {
+  it('opens on the smallest Business size, with its price struck through and the free period', () => {
     render(<ClaimTrialModal spaceId={SPACE_ID} onBack={jest.fn()} />)
 
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['2 Safes', '5 Safes', '20 Safes'])
-    expect(screen.getByRole('tab', { name: '2 Safes' })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Safe Pro Starter')
-    expect(screen.getByText(/Starter subtitle/)).toBeInTheDocument()
-    expect(screen.getByTestId('trial-price')).toHaveTextContent('€189/mo Free for 30 days')
+    expect(screen.getByRole('tab', { name: '5 Safes' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Safe Pro Business')
+    expect(screen.getByText(/Business subtitle/)).toBeInTheDocument()
+    expect(screen.getByTestId('trial-price')).toHaveTextContent('€669/mo Free for 30 days')
     expect(screen.getByText("No card needed. You won't be charged after the trial ends.")).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
   })
 
+  it('opens on the smallest size when no Business size is on offer', () => {
+    mockUseSpaceOffers.mockReturnValue({ trialPlans: [STARTER], trialPeriodDays: 30, isLoading: false })
+    render(<ClaimTrialModal spaceId={SPACE_ID} onBack={jest.fn()} />)
+
+    expect(screen.getByRole('tab', { name: '2 Safes' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Safe Pro Starter')
+  })
+
   it('switches title, features and price with the picked size and keeps one feature list', () => {
     render(<ClaimTrialModal spaceId={SPACE_ID} onBack={jest.fn()} />)
+    fireEvent.click(screen.getByRole('tab', { name: '2 Safes' }))
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Safe Pro Starter')
+    expect(screen.getByText(/Starter subtitle/)).toBeInTheDocument()
+    expect(screen.getByTestId('trial-price')).toHaveTextContent('€189/mo Free for 30 days')
     const rowCount = screen.getAllByRole('listitem').length
     expect(screen.getAllByTestId('feature-excluded')).toHaveLength(4)
     expect(screen.getByText('10 sponsored txs/month once paid')).toBeInTheDocument()
@@ -128,10 +140,10 @@ describe('ClaimTrialModal', () => {
     const onBack = jest.fn()
     render(<ClaimTrialModal spaceId={SPACE_ID} onBack={onBack} />)
 
-    fireEvent.click(screen.getByRole('tab', { name: '5 Safes' }))
+    fireEvent.click(screen.getByRole('tab', { name: '2 Safes' }))
     fireEvent.click(screen.getByRole('button', { name: /Start free trial/ }))
 
-    expect(mockStartCheckout).toHaveBeenCalledWith(SPACE_ID, undefined, 'pl_business_5')
+    expect(mockStartCheckout).toHaveBeenCalledWith(SPACE_ID, undefined, 'pl_starter')
     expect(mockRemoveSafes).not.toHaveBeenCalled()
     expect(screen.queryByTestId('select-accounts-step')).not.toBeInTheDocument()
 
@@ -167,13 +179,14 @@ describe('ClaimTrialModal', () => {
     expect(trackEvent).toHaveBeenCalledWith(SAFE_PRO_EVENTS.FREE_ACCESS_CLAIM_CLICKED, {
       'Entry Point': 'create_workspace',
     })
-    expect(mockStartCheckout).toHaveBeenCalledWith(SPACE_ID, '/welcome/select-safes', 'pl_starter')
+    expect(mockStartCheckout).toHaveBeenCalledWith(SPACE_ID, '/welcome/select-safes', 'pl_business_5')
   })
 
   it('removes the Safes left out of the picked size and then checks out', async () => {
     mockSpaceSafes.mockReturnValue({ safes: { '1': ['0xA', '0xB', '0xC'] } })
     render(<ClaimTrialModal spaceId={SPACE_ID} onBack={jest.fn()} returnPathname="/welcome/select-safes" />)
 
+    fireEvent.click(screen.getByRole('tab', { name: '2 Safes' }))
     fireEvent.click(screen.getByRole('button', { name: /Start free trial/ }))
     expect(mockStartCheckout).not.toHaveBeenCalled()
     expect(screen.getByTestId('select-accounts-step')).toHaveAttribute('data-limit', '2')
@@ -192,11 +205,10 @@ describe('ClaimTrialModal', () => {
     })
   })
 
-  it('carries the picked size into the accounts step', () => {
-    mockSpaceSafes.mockReturnValue({ safes: { '1': ['0xA', '0xB', '0xC', '0xD', '0xE', '0xF'] } })
+  it('asks which Safes to keep when the Workspace has more than the default size holds', () => {
+    mockSpaceSafes.mockReturnValue({ safes: { '1': ['0xA', '0xB', '0xC', '0xD', '0xE', '0xF', '0x7'] } })
     render(<ClaimTrialModal spaceId={SPACE_ID} onBack={jest.fn()} />)
 
-    fireEvent.click(screen.getByRole('tab', { name: '5 Safes' }))
     fireEvent.click(screen.getByRole('button', { name: /Start free trial/ }))
 
     expect(screen.getByTestId('select-accounts-step')).toHaveAttribute('data-plan', 'Business')
@@ -209,6 +221,7 @@ describe('ClaimTrialModal', () => {
     mockRemoveState = { error: { status: 500, data: { message: 'Boom' } } }
     render(<ClaimTrialModal spaceId={SPACE_ID} onBack={jest.fn()} />)
 
+    fireEvent.click(screen.getByRole('tab', { name: '2 Safes' }))
     fireEvent.click(screen.getByRole('button', { name: /Start free trial/ }))
     fireEvent.click(screen.getByText('step-continue'))
 
