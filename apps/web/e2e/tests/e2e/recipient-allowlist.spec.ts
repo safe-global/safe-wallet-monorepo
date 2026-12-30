@@ -325,7 +325,9 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect(allowlist.disabledPanelAction).toBeVisible()
     await expect(allowlist.reviewTransactionButton).toHaveCount(0)
 
-    await skipDelayUntil(env, safePage, request, readyAt)
+    const passedReadyAt = await skipDelayUntil(env, safePage, request, readyAt)
+    // CGW lists a fully signed apply as queued only once its own clock has passed the ready time
+    await registerAllowlist(safe, { allowlist: inForce, roots: [{ root, readyAt: passedReadyAt, status: 'PENDING' }] })
     await allowlist.closePanel()
     await allowlist.openPanel(safe.address, 'edit')
     await expect(allowlist.reviewTransactionButton).toBeEnabled()

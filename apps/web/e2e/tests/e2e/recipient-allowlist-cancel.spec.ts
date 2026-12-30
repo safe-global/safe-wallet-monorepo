@@ -729,7 +729,9 @@ test.describe('Cancel of a recipient allowlist change', { tag: '@e2e' }, () => {
     )
     await allowlist.closePanel()
 
-    await skipDelayUntil(env, safePage, request, readyAt)
+    const passedReadyAt = await skipDelayUntil(env, safePage, request, readyAt)
+    // CGW lists a fully signed apply as queued only once its own clock has passed the ready time
+    await registerAllowlist(safe, { allowlist: inForce, roots: [{ root, readyAt: passedReadyAt, status: 'PENDING' }] })
     await allowlist.openPanel(safe.address, 'edit')
     await expect(allowlist.panel).toContainText('A cancel of this edit is queued.')
     await expect(
