@@ -158,6 +158,7 @@ describe('lint script', () => {
       '/** biome-ignore lint/suspicious/noExplicitAny: reason */',
       '// biome-ignore-start lint/plugin/complexity: reason',
       '// biome-ignore lint/suspicious/noDebugger lint/plugin/complexity: reason',
+      '// biome-ignore lint/suspicious/noDebugger(a:b) lint/plugin/complexity: reason',
       '// biome-ignore lint/plugin/maxParamsInTypes: reason',
     ])('rejects %s', (comment) => {
       write('a.ts', `export const a = 1\n${comment}\nexport const b = 1\n`)

@@ -24,10 +24,13 @@ export const hookOwner = createRule({
     }
     const owner = node.ancestors().find((ancestor) => FUNCTIONS.has(ancestor))
     const name = owner && getFunctionName(owner)
-    if (owner?.asyncToken) {
-      report(node, `Hook "${node.callee.text}" cannot be called in an async function.`)
-    } else if (name && !HOOK.test(name) && !/^_*[A-Z]/.test(name)) {
+    if (!name) {
+      return
+    }
+    if (!HOOK.test(name) && !/^_*[A-Z]/.test(name)) {
       report(node, `Hook "${node.callee.text}" is called in "${name}", which is neither a component nor a hook.`)
+    } else if (owner.asyncToken) {
+      report(node, `Hook "${node.callee.text}" cannot be called in an async function.`)
     }
   },
 })

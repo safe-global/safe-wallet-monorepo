@@ -26,7 +26,7 @@ const HEADER_RULES = [
   { rule: 'lint/plugin/banTsComment', pattern: /@ts-(?:ignore|nocheck)\b|@ts-expect-error(?![ \t:-]*[^\s:-][^\n]{9})/ },
   { rule: 'lint/plugin/noJsdocTypes', pattern: /@(?:param|arg|argument|returns?|prop|property)\s+\{/ },
 ]
-const IGNORE_COMMENTS = /\/[/*][/*\s]*biome-ignore(?:-all|-start)?\s+([^:\n]+)/g
+const IGNORE_COMMENTS = /\/[/*][/*\s]*biome-ignore(?:-all|-start)?\s+((?:\([^)\n]*\)|[^:(\n])+)/g
 const PROTECTED_RULES = [
   'lint/suspicious/noExplicitAny',
   'lint/plugin/complexity',
@@ -90,8 +90,8 @@ const isProtected = (category) => PROTECTED_RULES.some((rule) => `${rule}/`.star
 function findRestrictedIgnores(source) {
   return [...source.matchAll(IGNORE_COMMENTS)].flatMap(({ index, 1: categories }) =>
     categories
+      .replace(/\([^)]*\)/g, ' ')
       .split(/[\s,]+/)
-      .map((category) => category.replace(/\(.*$/, ''))
       .filter(isProtected)
       .map((category) => ({
         line: source.slice(0, index).split('\n').length,

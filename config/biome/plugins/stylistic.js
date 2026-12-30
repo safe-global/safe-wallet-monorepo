@@ -72,30 +72,55 @@ export const noConfusingNonNullAssertion = createRule({
   },
 })
 
-const COMPLEX_ELEMENT =
-  /^TS_(UNION|INTERSECTION|FUNCTION|CONSTRUCTOR|CONDITIONAL|TYPE_OPERATOR|OBJECT|INFER|TYPEOF|MAPPED)_TYPE$|^TS_TYPE_OPERATOR_TYPE$/
+const COMPLEX_ELEMENT = /^TS_(UNION|INTERSECTION|FUNCTION|CONSTRUCTOR|CONDITIONAL|TYPE_OPERATOR|OBJECT|MAPPED)_TYPE$/
 
 /** Biome's useConsistentArrayType accepts `Array<T>` when T is more than a name. */
 export const arrayType = createRule({
   name: 'arrayType',
   query: ast('TS_REFERENCE_TYPE'),
   run(node, report) {
-    const [element] = node.typeArguments?.args ?? node.typeArguments?.children()[0]?.children() ?? []
-    if (/^(Readonly)?Array$/.test(node.name?.text) && COMPLEX_ELEMENT.test(element?.kind)) {
+    const [element] = node.typeArguments?.children()[0]?.children() ?? []
+    const owner = node.ancestors().find(({ kind }) => !kind.endsWith('_LIST'))
+    const isHeritage = /_(EXTENDS|IMPLEMENTS)_CLAUSE$/.test(owner?.kind)
+    if (/^(Readonly)?Array$/.test(node.name?.text) && COMPLEX_ELEMENT.test(element?.kind) && !isHeritage) {
       report(node, `Array type using '${node.name.text}<T>' is forbidden. Use 'T[]' instead.`)
     }
   },
 })
 
-const INFERRED_VALUES = {
-  bigint: /^(-?\d+n|BigInt\(.*\))$/s,
-  boolean: /^(true|false|!.*|Boolean\(.*\))$/s,
-  null: /^null$/,
-  number: /^([-+]?([\d.][\w.]*|Infinity|NaN)|Number\(.*\))$/s,
-  RegExp: /^(\/.*\/\w*|(new )?RegExp\(.*\))$/s,
-  string: /^(String\(.*\)|'[^']*'|"[^"]*"|`[^`]*`)$/s,
-  symbol: /^Symbol\(.*\)$/s,
-  undefined: /^(undefined|void .*)$/s,
+const LITERAL_TYPES = {
+  JS_BIGINT_LITERAL_EXPRESSION: 'bigint',
+  JS_BOOLEAN_LITERAL_EXPRESSION: 'boolean',
+  JS_NULL_LITERAL_EXPRESSION: 'null',
+  JS_NUMBER_LITERAL_EXPRESSION: 'number',
+  JS_REGEX_LITERAL_EXPRESSION: 'RegExp',
+  JS_STRING_LITERAL_EXPRESSION: 'string',
+  JS_TEMPLATE_EXPRESSION: 'string',
+}
+const CONVERTERS = {
+  BigInt: 'bigint',
+  Boolean: 'boolean',
+  Number: 'number',
+  RegExp: 'RegExp',
+  String: 'string',
+  Symbol: 'symbol',
+}
+const NAMED_VALUES = { Infinity: 'number', NaN: 'number', undefined: 'undefined' }
+const UNARY_TYPES = { '!': 'boolean', void: 'undefined' }
+
+/** The type that TypeScript infers from a value, or undefined when that takes more than a look at the value. */
+const inferType = (value) => {
+  if (value?.kind === 'JS_UNARY_EXPRESSION') {
+    const isSigned = value.operatorToken === '-' || value.operatorToken === '+'
+    return isSigned ? inferType(value.argument) : UNARY_TYPES[value.operatorToken]
+  }
+  if (value?.kind === 'JS_CALL_EXPRESSION' || value?.kind === 'JS_NEW_EXPRESSION') {
+    return CONVERTERS[value.callee?.text]
+  }
+  if (value?.kind === 'JS_IDENTIFIER_EXPRESSION') {
+    return NAMED_VALUES[value.text]
+  }
+  return value?.tag ? undefined : LITERAL_TYPES[value?.kind]
 }
 
 /** Biome's noInferrableTypes skips `const`. */
@@ -105,7 +130,7 @@ export const noInferrableConstType = createRule({
   run(node, report) {
     for (const { variableAnnotation, initializer } of node.kindToken === 'const' ? [...node.declarators] : []) {
       const type = variableAnnotation?.ty?.text
-      if (Object.hasOwn(INFERRED_VALUES, type) && INFERRED_VALUES[type].test(initializer?.expression?.text)) {
+      if (type && type === inferType(initializer?.expression)) {
         report(variableAnnotation, `Type ${type} is trivially inferred from the value, remove the annotation.`)
       }
     }
