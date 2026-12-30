@@ -25,8 +25,8 @@ describe('SafeProWorkspacesBanner', () => {
   it('renders the headline and the supporting line', () => {
     render(<SafeProWorkspacesBanner />)
 
-    expect(screen.getByText('Safe Pro: 14 days of Business free. No card.')).toBeInTheDocument()
-    expect(screen.getByText('Your Safe accounts remain free in My accounts.')).toBeInTheDocument()
+    expect(screen.getByText('Safe Pro: 14-day trial, no card needed.')).toBeInTheDocument()
+    expect(screen.getByText('Your Safe accounts remain available in My accounts.')).toBeInTheDocument()
   })
 
   it('points the Learn more CTA at the Safe Pro intro post in a safe new tab', () => {

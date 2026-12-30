@@ -6,9 +6,13 @@
 .highlight::after {
   content: '';
   position: absolute;
-  inset-inline: -3px;
-  bottom: 4px;
+  inset-inline: -0.08em;
+  bottom: 0.16em;
   z-index: -1;
-  height: 6px;
-  background-color: color-mix(in srgb, var(--color-static-text-brand) 50%, transparent);
+  height: 0.26em;
+  background-color: color-mix(in srgb, var(--color-static-text-brand) 30%, white);
+}
+
+[data-theme='dark'] .highlight::after {
+  background-color: color-mix(in srgb, var(--color-static-text-brand) 55%, transparent);
 }

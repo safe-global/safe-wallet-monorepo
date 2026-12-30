@@ -36,7 +36,7 @@ const SafeProWorkspacesBanner = ({
             <div className="flex min-w-0 flex-1 flex-col items-start">
               <Typography variant="paragraph-large-bold">{SAFE_PRO_HEADLINE}</Typography>
               <Typography variant="paragraph-small" color="muted">
-                Your Safe accounts remain free in My accounts.
+                Your Safe accounts remain available in My accounts.
               </Typography>
             </div>
 
