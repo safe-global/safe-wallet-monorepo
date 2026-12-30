@@ -17,6 +17,10 @@
       "includes": ["src/**/*.{ts,tsx}"],
     },
     {
+      "path": "../../config/biome/plugins/svg-colors.js",
+      "includes": ["src/**/*.{ts,tsx}", "!**/*.test.{ts,tsx}", "!**/__tests__/**/*.{ts,tsx}"],
+    },
+    {
       "path": "../../config/biome/plugins/design-system.js",
       "includes": ["src/**/*.{ts,tsx}", "!**/*.test.{ts,tsx}", "!**/__tests__/**/*.{ts,tsx}"],
     },

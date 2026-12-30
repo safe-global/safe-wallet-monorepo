@@ -10,6 +10,11 @@
   "plugins": [
     "./config/biome/plugins/language.js",
     "./config/biome/plugins/react.js",
+    {
+      // A story calls hooks in `render`.
+      "path": "./config/biome/plugins/hook-owner.js",
+      "includes": ["**", "!**/*.{stories,story}.*"],
+    },
     { "path": "./config/biome/plugins/no-builtin-redeclare.js", "includes": ["**/*.cjs"] },
     {
       "path": "./config/biome/plugins/comments.js",
@@ -43,7 +48,6 @@
         "noUselessCatch": "error",
         "noUselessConstructor": "error",
         "noUselessEscapeInRegex": "error",
-        "noUselessThisAlias": "error",
         "noUselessTypeConstraint": "error",
       },
       "correctness": {
@@ -139,6 +143,7 @@
         "noUnsafeDeclarationMerging": "error",
         "noUnsafeNegation": "error",
         "noUnusedExpressions": "error",
+        "noUselessEscapeInString": "error",
         "noUselessRegexBackrefs": "error",
         "noWith": "error",
         "useGetterReturn": "error",

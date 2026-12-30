@@ -192,13 +192,13 @@ export const preferConst = createRule({
 
 const MAX_PARAMS = 5
 
-/** Biome's useMaxParams checks only functions with a body. */
+/** Biome's useMaxParams misses a function type inside another type. */
 export const maxParamsInTypes = createRule({
   name: 'maxParamsInTypes',
-  query: ast('TS_FUNCTION_TYPE', 'TS_DECLARE_FUNCTION_DECLARATION'),
+  query: ast('TS_FUNCTION_TYPE'),
   run(node, report) {
     const count = node.parameters?.items.length ?? 0
-    if (count > MAX_PARAMS) {
+    if (count > MAX_PARAMS && node.parent?.kind !== 'TS_TYPE_ALIAS_DECLARATION') {
       report(node, `This function type has too many parameters (${count}). Maximum allowed is ${MAX_PARAMS}.`)
     }
   },
@@ -249,6 +249,35 @@ export const noExtraBooleanCast = createRule({
     const isCast = node.kind === 'JS_UNARY_EXPRESSION' ? isDoubleNegation(node) : node.callee?.text === 'Boolean'
     if (isCast && node.parent?.kind !== 'JS_CASE_CLAUSE' && isBooleanContext(node)) {
       report(node, 'Redundant boolean cast: the value is already used as a boolean.')
+    }
+  },
+})
+
+/** Biome's noUselessThisAlias accepts an alias that a nested function uses. */
+export const noThisAlias = createRule({
+  name: 'noThisAlias',
+  query: ast('JS_VARIABLE_DECLARATOR', 'JS_ASSIGNMENT_EXPRESSION'),
+  run(node, report) {
+    const isDeclaration = node.kind === 'JS_VARIABLE_DECLARATOR'
+    const value = isDeclaration ? node.initializer?.expression : node.right
+    const target = isDeclaration ? node.id : node.left
+    if (value?.kind === 'JS_THIS_EXPRESSION' && /^JS_IDENTIFIER_(BINDING|ASSIGNMENT)$/.test(target?.kind)) {
+      report(node, "Unexpected aliasing of 'this' to a local variable. Use an arrow function instead.")
+    }
+  },
+})
+
+const isPlainConstructor = (member) =>
+  member.kind === 'JS_CONSTRUCTOR_CLASS_MEMBER' &&
+  !/\b(public|private|protected|readonly)\b/.test(member.parameters?.text)
+
+/** Biome's noStaticOnlyClass accepts a class that is empty or has only a constructor. */
+export const noExtraneousClass = createRule({
+  name: 'noExtraneousClass',
+  query: ast('JS_CLASS_DECLARATION', 'JS_CLASS_EXPRESSION', 'JS_CLASS_EXPORT_DEFAULT_DECLARATION'),
+  run(node, report) {
+    if (!node.extendsClause && node.members.every(isPlainConstructor)) {
+      report(node, 'Unexpected class without members: use a function or an object instead.')
     }
   },
 })
