@@ -30,6 +30,7 @@ import { config, actions } from '@/src/platform/security'
 import { useFreeRasp } from 'freerasp-react-native'
 import { SafeStatusBar } from '@/src/theme/SafeStatusBar'
 import { useNotificationHandler } from '@/src/hooks/useNotificationHandler'
+import { usePushTokenSync } from '@/src/hooks/usePushTokenSync'
 import { usePendingTxsMonitor } from '../hooks/usePendingTxsMonitor'
 import { SigningMonitor } from '@/src/components/SigningMonitor'
 import { ExecutingMonitor } from '@/src/components/ExecutingMonitor'
@@ -54,6 +55,7 @@ const HooksInitializer = () => {
   useAnalytics() // Tracks activeSafe changes, but only once analytics is enabled in GetStarted screen
   useDatadogConsent() // Restores DD tracking consent from persisted settings
   useNotificationHandler()
+  usePushTokenSync()
   usePendingTxsMonitor()
   return null
 }

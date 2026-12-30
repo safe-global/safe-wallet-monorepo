@@ -3,7 +3,7 @@ import { getDeviceUuid, registerForNotificationsOnBackEnd } from '@/src/services
 import FCMService from '@/src/services/notifications/FCMService'
 import { NOTIFICATION_ACCOUNT_TYPE } from '@/src/store/constants'
 import { getStore } from '@/src/store/utils/singletonStore'
-import { createSubscriptionData, clearAuthBeforeUnauthenticatedCall } from '@/src/utils/notifications/cleanup'
+import { createSubscriptionData } from '@/src/utils/notifications/cleanup'
 import { withRateLimitRetry } from '@/src/utils/retry'
 import Logger from '@/src/utils/logger'
 
@@ -40,16 +40,12 @@ export const subscribeToRegularNotifications = async (safeAddress: string, chain
     return
   }
 
-  // Clear authentication cookies first to prevent React Native bug where credentials: 'omit' is ignored
-  await clearAuthBeforeUnauthenticatedCall()
-
   await registerForNotificationsOnBackEnd({
     safeAddress,
     signer: null, // No signer for regular notifications
     chainIds,
     fcmToken,
     notificationAccountType: NOTIFICATION_ACCOUNT_TYPE.OWNER,
-    noAuth: true, // Don't send credentials to avoid automatic delegate subscription
   })
 
   Logger.info(`Subscribed to regular notifications for safe ${safeAddress}`, {
