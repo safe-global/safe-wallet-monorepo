@@ -134,7 +134,8 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
 
   const rules = useMemo(() => buildAllowlistRules(heldTokens.addresses, values), [heldTokens.addresses, values])
   const allowedTokens = useMemo(() => rules.map(({ tokenAddress }) => tokenAddress), [rules])
-  const blocked = useBlockedModules(spendingLimits.tokens, allowedTokens)
+  const previousTokens = useMemo(() => baseline?.map(({ token }) => token.address), [baseline])
+  const blocked = useBlockedModules({ spendingLimitTokens: spendingLimits.tokens, allowedTokens, previousTokens })
   const { blockedModules } = blocked
   const isBlockingConfirmed = blockedModules !== undefined && (!blockedModules.hasRecovery || isRecoveryAcknowledged)
   const isUnchangedEdit = useMemo(

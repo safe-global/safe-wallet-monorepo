@@ -125,7 +125,10 @@ describe('PendingAllowlistDetails', () => {
       safeAddress: policy.safe.address,
       txSummary,
       requestedConfigurations,
-      queuedSetup: { spendingLimitTokens: [], allowedTokens: policy.data.entries.map(({ token }) => token.address) },
+      allowlistTokens: {
+        spendingLimitTokens: [],
+        allowedTokens: policy.data.entries.map(({ token }) => token.address),
+      },
     })
   })
 

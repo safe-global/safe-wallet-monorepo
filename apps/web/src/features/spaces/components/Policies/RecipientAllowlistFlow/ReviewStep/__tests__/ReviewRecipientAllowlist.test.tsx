@@ -5,6 +5,7 @@ import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { fireEvent, render, screen, within } from '@/tests/test-utils'
 import { chainBuilder } from '@/tests/builders/chains'
+import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
 import * as useChainsModule from '@/hooks/useChains'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
@@ -152,6 +153,7 @@ const scopeValue = {
     chainId: SEPOLIA,
     safeAddress: SAFE,
     scopeKey: SCOPE_KEY,
+    safe: extendedSafeInfoBuilder().with({ fallbackHandler: null, modules: null }).build(),
     safeLoaded: true,
     safeLoading: false,
   },

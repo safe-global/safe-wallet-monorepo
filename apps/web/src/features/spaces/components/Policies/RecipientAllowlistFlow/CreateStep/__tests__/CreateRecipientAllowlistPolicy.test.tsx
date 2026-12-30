@@ -9,7 +9,7 @@ import { useSafeShieldForAddressPoisoning } from '@/features/safe-shield/public/
 import { trackEvent } from '@/services/analytics'
 import { POLICY_EVENTS } from '@/services/analytics/events/policies'
 import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
-import { createAllowlistEntry, type RecipientAllowlistFormValues } from '../../types'
+import { createAllowlistEntry, type RecipientAllowlistFlowData, type RecipientAllowlistFormValues } from '../../types'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import type {
   SafeAccountEntry,
@@ -182,7 +182,7 @@ const onSafe = <T extends Policy>(policy: T, address: string): T => ({ ...policy
 
 const renderStep = (
   scopeKey?: string,
-  data?: RecipientAllowlistFormValues & { blockedModules?: BlockedModules },
+  data?: RecipientAllowlistFormValues & Partial<RecipientAllowlistFlowData>,
   { isEditMode = false }: { isEditMode?: boolean } = {},
 ) => {
   const setScope = jest.fn()
@@ -301,19 +301,34 @@ describe('CreateRecipientAllowlistPolicy', () => {
       expect(screen.getByTestId('next-btn')).toBeEnabled()
     })
 
+    it('should, while the modules are being read, say so and keep Next disabled', () => {
+      jest.mocked(useBlockedModules).mockReturnValue({ isError: false, refetch: jest.fn() })
+
+      renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
+
+      expect(screen.getByTestId('allowlist-modules-loading')).toBeInTheDocument()
+      expect(screen.getByTestId('next-btn')).toBeDisabled()
+    })
+
+    it('should, in an edit, check against the tokens of the allowlist in force', () => {
+      const { data } = mockActiveAllowlist()
+
+      renderStep(
+        buildSafeAccountId(SEPOLIA, SAFE_A),
+        { ...completeValues(), baseline: data.entries },
+        { isEditMode: true },
+      )
+
+      expect(useBlockedModules).toHaveBeenLastCalledWith(
+        expect.objectContaining({ previousTokens: data.entries.map(({ token }) => token.address) }),
+      )
+    })
+
     it('should, when nothing is blocked, not warn', () => {
       renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
 
       expect(screen.queryByTestId('blocked-modules-warning')).not.toBeInTheDocument()
       expect(screen.getByTestId('next-btn')).toBeEnabled()
-    })
-
-    it('should, while the modules are read, keep Next disabled', () => {
-      jest.mocked(useBlockedModules).mockReturnValue({ isError: false, refetch: jest.fn() })
-
-      renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
-
-      expect(screen.getByTestId('next-btn')).toBeDisabled()
     })
 
     it('should, when the modules could not be read, keep Next disabled and offer a retry', async () => {

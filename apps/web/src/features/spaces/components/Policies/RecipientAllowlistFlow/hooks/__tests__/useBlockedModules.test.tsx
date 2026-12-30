@@ -2,9 +2,9 @@ import type { ReactNode } from 'react'
 import { getAllowanceModuleDeployment } from '@safe-global/safe-modules-deployments'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import type { SafeScopeContextValue } from '@safe-global/views/components/tx-flow/safe-scope/types'
-import { EditModeProvider } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
 import { fakerChecksummedAddress, renderHook } from '@/tests/test-utils'
 import { useRecoveryModules } from '@/features/recovery/public/hooks/useRecoveryModules'
+import type { AllowlistTokens } from '../../utils/blockedModules'
 import { useBlockedModules } from '../useBlockedModules'
 
 jest.mock('@/features/recovery/public/hooks/useRecoveryModules', () => ({ useRecoveryModules: jest.fn() }))
@@ -19,17 +19,21 @@ const mockRecoveryModules = jest.mocked(useRecoveryModules)
 const recoveryRead = (result: Partial<ReturnType<typeof useRecoveryModules>>) =>
   mockRecoveryModules.mockReturnValue({ refetch: jest.fn(), ...result })
 
-const renderBlockedModules = (modules: string[], { isEditMode = false }: { isEditMode?: boolean } = {}) => {
-  const value = {
-    scope: { chainId: SEPOLIA, safe: { modules: modules.map((address) => ({ value: address })) } },
-  } as unknown as SafeScopeContextValue
+const [USDC, DAI] = ['USDC', 'DAI'].map((symbol) => ({
+  address: fakerChecksummedAddress(),
+  symbol,
+  decimals: 6,
+  logoUri: null,
+}))
+const NO_TOKENS: AllowlistTokens = { spendingLimitTokens: [], allowedTokens: [] }
+
+const renderBlockedModules = (modules?: string[], tokens = NO_TOKENS) => {
+  const safe = modules && { modules: modules.map((address) => ({ value: address })) }
+  const value = { scope: { chainId: SEPOLIA, safe } } as unknown as SafeScopeContextValue
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <SafeScopeContext.Provider value={value}>
-      {isEditMode ? <EditModeProvider>{children}</EditModeProvider> : children}
-    </SafeScopeContext.Provider>
+    <SafeScopeContext.Provider value={value}>{children}</SafeScopeContext.Provider>
   )
-  const tokens: [] = []
-  return renderHook(() => useBlockedModules(tokens, tokens), { wrapper }).result.current
+  return renderHook(() => useBlockedModules(tokens), { wrapper }).result.current
 }
 
 describe('useBlockedModules', () => {
@@ -71,11 +75,33 @@ describe('useBlockedModules', () => {
     expect(blockedModules).toBeUndefined()
   })
 
-  it('has nothing to tell in an edit, whose modules are blocked already', () => {
+  it('returns no blocked modules until the Safe is loaded', () => {
     recoveryRead({ recoveryModules: [] })
 
-    renderBlockedModules([RECOVERY_MODULE], { isEditMode: true })
+    expect(renderBlockedModules(undefined).blockedModules).toBeUndefined()
+  })
+
+  it('names the spending limits of a setup whose token is not in the allowlist', () => {
+    recoveryRead({ recoveryModules: [] })
+
+    const { blockedModules } = renderBlockedModules([SPENDING_LIMIT_MODULE], {
+      spendingLimitTokens: [USDC, DAI],
+      allowedTokens: [USDC.address],
+    })
+
+    expect(blockedModules?.spendingLimitTokens).toEqual([DAI])
+  })
+
+  it('names only the spending limits in an edit, whose modules are blocked already', () => {
+    recoveryRead({ recoveryModules: [] })
+
+    const { blockedModules } = renderBlockedModules([RECOVERY_MODULE], {
+      spendingLimitTokens: [USDC, DAI],
+      allowedTokens: [USDC.address],
+      previousTokens: [USDC.address, DAI.address],
+    })
 
     expect(mockRecoveryModules).toHaveBeenLastCalledWith([])
+    expect(blockedModules).toEqual({ hasRecovery: false, spendingLimitTokens: [DAI], otherModules: [] })
   })
 })

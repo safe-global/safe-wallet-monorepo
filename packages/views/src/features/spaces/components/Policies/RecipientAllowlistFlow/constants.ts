@@ -40,8 +40,8 @@ export const getBlockedSpendingLimitsDetail = (symbols: readonly string[]): stri
   `Not in the allowlist: ${symbols.join(', ')}`
 export const BLOCKED_RECOVERY_ACKNOWLEDGEMENT =
   "I understand that account recovery will not work while the allowlist is active. If too many signers lose access, this Safe account can't be recovered."
-export const MODULES_LOAD_ERROR_TEXT = 'Could not check the modules of this account.'
-export const SETUP_MODULES_LOAD_ERROR_TEXT = `${MODULES_LOAD_ERROR_TEXT} You can continue once they load.`
+export const MODULES_LOADING_TEXT = 'Checking the modules of this account…'
+export const MODULES_LOAD_ERROR_TEXT = 'Could not check the modules of this account. You can continue once they load.'
 
 export const NO_ELIGIBLE_SAFES_TITLE = 'No eligible Safes'
 export const NO_ELIGIBLE_SAFES_DESCRIPTION = `Recipient allowlists need a Safe account on a supported network, running Safe v${MIN_POLICY_GUARD_SAFE_VERSION} or newer.`

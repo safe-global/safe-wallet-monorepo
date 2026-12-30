@@ -13,10 +13,26 @@ describe('getBlockedSpendingLimitTokens', () => {
   it('returns the spending limit tokens that the allowlist does not hold', () => {
     const [usdc, dai] = [spendingLimitToken('USDC'), spendingLimitToken('DAI')]
 
-    expect(getBlockedSpendingLimitTokens([usdc, dai], [usdc.address.toLowerCase()])).toEqual([dai])
+    expect(
+      getBlockedSpendingLimitTokens({ spendingLimitTokens: [usdc, dai], allowedTokens: [usdc.address.toLowerCase()] }),
+    ).toEqual([dai])
   })
 
   it('returns none while no token is picked for the allowlist', () => {
-    expect(getBlockedSpendingLimitTokens([spendingLimitToken('USDC')], [])).toEqual([])
+    expect(
+      getBlockedSpendingLimitTokens({ spendingLimitTokens: [spendingLimitToken('USDC')], allowedTokens: [] }),
+    ).toEqual([])
+  })
+
+  it('returns, for an edit, only the spending limit tokens that it takes out of the allowlist', () => {
+    const [usdc, dai, weth] = ['USDC', 'DAI', 'WETH'].map(spendingLimitToken)
+
+    expect(
+      getBlockedSpendingLimitTokens({
+        spendingLimitTokens: [usdc, dai, weth],
+        allowedTokens: [usdc.address],
+        previousTokens: [usdc.address, dai.address.toLowerCase()],
+      }),
+    ).toEqual([dai])
   })
 })

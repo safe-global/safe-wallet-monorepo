@@ -5,7 +5,7 @@ import type ConfirmProposedTx from '@/components/tx-flow/flows/ConfirmTx/Confirm
 import { SafeScopeProvider } from '@/components/tx-flow/safe-scope/SafeScopeProvider'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import type { CancelAllowlistRequest } from '../utils/cancelAllowlistRequest'
-import type { QueuedSetup } from '../utils/queuedSetup'
+import type { AllowlistTokens } from '../RecipientAllowlistFlow/utils/blockedModules'
 import ReviewQueuedAllowlist from './ReviewQueuedAllowlist'
 
 export type ConfirmAllowlistFlowProps = {
@@ -15,8 +15,8 @@ export type ConfirmAllowlistFlowProps = {
   requestedConfigurations?: PolicyConfiguration[]
   /** On a queued cancel: the change it stops, so the review lists the rules of the root it withdraws. */
   cancelled?: CancelAllowlistRequest
-  /** On a queued setup: what the review needs to name the modules it blocks. */
-  queuedSetup?: QueuedSetup
+  /** On a queued setup or edit: what the review needs to name what it blocks. */
+  allowlistTokens?: AllowlistTokens
 }
 
 /** Opened from the panel of a queued allowlist transaction: the Safe is fixed, so the flow starts at review. */
@@ -26,7 +26,7 @@ const ConfirmAllowlistFlow = ({
   txSummary,
   requestedConfigurations,
   cancelled,
-  queuedSetup,
+  allowlistTokens,
 }: ConfirmAllowlistFlowProps): ReactElement => {
   const ReviewTransactionComponent = useMemo<typeof ConfirmProposedTx>(
     () =>
@@ -36,11 +36,11 @@ const ConfirmAllowlistFlow = ({
             {...props}
             requestedConfigurations={requestedConfigurations}
             cancelled={cancelled}
-            queuedSetup={queuedSetup}
+            allowlistTokens={allowlistTokens}
           />
         )
       },
-    [requestedConfigurations, cancelled, queuedSetup],
+    [requestedConfigurations, cancelled, allowlistTokens],
   )
 
   return (

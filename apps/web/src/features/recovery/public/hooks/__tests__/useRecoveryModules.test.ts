@@ -46,6 +46,19 @@ describe('useRecoveryModules', () => {
     expect(mockRead).toHaveBeenCalledTimes(1)
   })
 
+  it('reads again when the modules change', async () => {
+    mockRead.mockResolvedValueOnce([]).mockResolvedValueOnce([RECOVERY_MODULE])
+    const other = { value: fakerChecksummedAddress() }
+
+    const { result, rerender } = renderHook(({ modules }) => useRecoveryModules(modules), {
+      initialProps: { modules: [other] },
+    })
+    await waitFor(() => expect(result.current.recoveryModules).toEqual([]))
+    rerender({ modules: [other, { value: RECOVERY_MODULE }] })
+
+    await waitFor(() => expect(result.current.recoveryModules).toEqual([RECOVERY_MODULE]))
+  })
+
   it('returns none without a read when there are no modules', () => {
     const { result } = renderHook(() => useRecoveryModules([]))
 

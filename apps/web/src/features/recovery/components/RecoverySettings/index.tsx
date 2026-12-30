@@ -8,8 +8,9 @@ import { Typography } from '@safe-global/views/components/ui/typography'
 import ExternalLink from '@safe-global/views/components/common/ExternalLink'
 import { DelayModifierRow } from './DelayModifierRow'
 import useRecovery from '../../public/hooks/useRecovery'
-import { usePolicyGuard, type UsePolicyGuardResult } from '@/features/policy-guard/public/hooks/usePolicyGuard'
-import { isPolicyGuardOnModules } from '@/features/policy-guard/public/services/missingGuardSlot'
+import { useModuleGuard } from '@/features/policy-guard/public/hooks/useModuleGuard'
+import useChainId from '@/hooks/useChainId'
+import { isPolicyGuardOnChain } from '@safe-global/utils/services/policy-guard/policyGuardDeployments'
 import EthHashInfo from '@/components/common/EthHashInfo'
 import EnhancedTable from '@safe-global/views/components/common/EnhancedTable'
 import InfoIcon from '@safe-global/views/assets/images/notifications/info.svg'
@@ -68,26 +69,28 @@ const headCells = [
 
 const getRecoveryStatus = (
   isRecoveryEnabled: boolean,
-  { state, isLoading, isRetrying, error }: UsePolicyGuardResult,
+  chainId: string,
+  { moduleGuard, isLoading, error }: ReturnType<typeof useModuleGuard>,
 ): RecoveryStatus => {
   if (!isRecoveryEnabled) {
     return 'off'
   }
-  if (isLoading || isRetrying) {
+  if (isLoading) {
     return 'loading'
   }
   if (error) {
     return 'error'
   }
-  return isPolicyGuardOnModules(state) ? 'blockedByAllowlist' : 'on'
+  return isPolicyGuardOnChain(chainId, moduleGuard) ? 'blockedByAllowlist' : 'on'
 }
 
 function RecoverySettings(): ReactElement {
   const [recovery] = useRecovery()
-  const policyGuard = usePolicyGuard()
+  const chainId = useChainId()
+  const moduleGuardRead = useModuleGuard()
 
   const isRecoveryEnabled = recovery !== undefined && recovery.length > 0
-  const status = getRecoveryStatus(isRecoveryEnabled, policyGuard)
+  const status = getRecoveryStatus(isRecoveryEnabled, chainId, moduleGuardRead)
 
   const rows = useMemo(() => {
     return recovery?.flatMap((delayModifier) => {
@@ -129,7 +132,7 @@ function RecoverySettings(): ReactElement {
     <SettingsCard title="Account recovery" titleClassName="mb-2">
       <RecoverySettingsDescription
         status={status}
-        onRetry={policyGuard.refetch}
+        onRetry={moduleGuardRead.refetch}
         learnMoreLink={
           <Track {...RECOVERY_EVENTS.LEARN_MORE} label="settings">
             <ExternalLink

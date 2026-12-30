@@ -6,23 +6,23 @@ import type { ReviewTransactionProps } from '@/components/tx/ReviewTransactionV2
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import AllowlistTransactionCalls from '../RecipientAllowlistFlow/ReviewStep/AllowlistTransactionCalls'
 import { describeCancelledRoot, type CancelAllowlistRequest } from '../utils/cancelAllowlistRequest'
-import type { QueuedSetup } from '../utils/queuedSetup'
-import QueuedSetupBlockedModules from './QueuedSetupBlockedModules'
+import type { AllowlistTokens } from '../RecipientAllowlistFlow/utils/blockedModules'
+import QueuedBlockedModules from './QueuedBlockedModules'
 
 export type ReviewQueuedAllowlistProps = ReviewTransactionProps & {
   /** What CGW stored for a queued request, whose calldata carries only their root. */
   requestedConfigurations?: PolicyConfiguration[]
   /** On a queued cancel: the change it stops, whose rules CGW stored for the root the cancel withdraws. */
   cancelled?: CancelAllowlistRequest
-  /** On a queued setup: names the modules that it blocks. */
-  queuedSetup?: QueuedSetup
+  /** On a queued setup or edit: what the review needs to name what it blocks. */
+  allowlistTokens?: AllowlistTokens
 }
 
 /** The confirm review of a queued allowlist transaction: the same decoding as the queue's review, then its calls rule by rule. */
 const ReviewQueuedAllowlist = ({
   requestedConfigurations,
   cancelled,
-  queuedSetup,
+  allowlistTokens,
   children,
   ...props
 }: ReviewQueuedAllowlistProps): ReactElement => {
@@ -32,7 +32,7 @@ const ReviewQueuedAllowlist = ({
 
   return (
     <ConfirmProposedTx {...props} withMultisend={false}>
-      {queuedSetup && chainId && <QueuedSetupBlockedModules {...queuedSetup} chainId={chainId} />}
+      {allowlistTokens && chainId && <QueuedBlockedModules allowlistTokens={allowlistTokens} chainId={chainId} />}
       {children}
       <AllowlistTransactionCalls
         safeTx={safeTx}

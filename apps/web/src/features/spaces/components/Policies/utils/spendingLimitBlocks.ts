@@ -7,6 +7,7 @@ import {
   type AllowlistPolicy,
   type Policy,
   type PolicySafe,
+  type PolicyTokenInfo,
   type SpendingLimitAllowlistBlock,
   type SpendingLimitPolicy,
 } from '@safe-global/views/features/spaces/components/Policies/types'
@@ -17,6 +18,10 @@ const findAllowlistInForce = (policies: readonly Policy[], safe: PolicySafe): Al
     (policy): policy is AllowlistPolicy & { status: 'active' } =>
       isActiveAllowlistPolicy(policy) && !policy.scheduledChange && isSamePolicySafe(policy.safe, safe),
   )
+
+/** A spending limit only sends its own token, so it works as long as the allowlist holds that token. */
+export const getTokensOutsideAllowlist = (tokens: PolicyTokenInfo[], allowedTokens: string[]): PolicyTokenInfo[] =>
+  tokens.filter(({ address }) => !allowedTokens.some((allowed) => sameAddress(allowed, address)))
 
 /** The tokens of a spending limit that are not tokens of the allowlist, which its guard refuses to let a spender send. */
 export const getAllowlistBlock = (
@@ -32,8 +37,9 @@ export const getAllowlistBlock = (
     spendingLimit.data.spenders.flatMap(({ allowances }) => allowances.map(({ token }) => token)),
     ({ address }) => address.toLowerCase(),
   )
-  const blocked = tokens.filter(
-    ({ address }) => !allowlist.data.entries.some(({ token }) => sameAddress(token.address, address)),
+  const blocked = getTokensOutsideAllowlist(
+    tokens,
+    allowlist.data.entries.map(({ token }) => token.address),
   )
   if (blocked.length === 0) {
     return undefined

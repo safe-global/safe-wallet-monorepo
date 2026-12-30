@@ -2,11 +2,9 @@ import { useMemo } from 'react'
 import { sameAddress } from '@safe-global/utils/utils/addresses'
 import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
-import { useIsEditMode } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
-import type { PolicyTokenInfo } from '@safe-global/views/features/spaces/components/Policies/types'
 import { useRecoveryModules } from '@/features/recovery/public/hooks/useRecoveryModules'
 import { getDeployedSpendingLimitModuleAddress } from '@/features/spending-limits/public/services/spendingLimitDeployments'
-import { getBlockedSpendingLimitTokens, type BlockedModules } from '../utils/blockedModules'
+import { getBlockedSpendingLimitTokens, type AllowlistTokens, type BlockedModules } from '../utils/blockedModules'
 
 export type BlockedModulesResult = {
   /** Undefined until the modules are read */
@@ -17,36 +15,38 @@ export type BlockedModulesResult = {
 
 const NO_MODULES: AddressInfo[] = []
 
-/** What the setup of an allowlist blocks on the Safe of the flow. An edit blocks nothing new, so it has nothing to tell. */
-export const useBlockedModules = (
-  spendingLimitTokens: PolicyTokenInfo[],
-  allowedTokens: string[],
-): BlockedModulesResult => {
-  const isEditMode = useIsEditMode()
+/** What a setup or an edit of the allowlist blocks on the Safe of the flow. An edit can only block spending limits. */
+export const useBlockedModules = ({
+  spendingLimitTokens,
+  allowedTokens,
+  previousTokens,
+}: AllowlistTokens): BlockedModulesResult => {
+  const isEdit = previousTokens !== undefined
   const scope = useSafeScope()
   const chainId = scope?.chainId
-  const safeModules = scope?.safe?.modules
+  const safe = scope?.safe
+  const isReady = isEdit || safe !== undefined
 
   const modules = useMemo(
     () =>
-      isEditMode || !chainId || !safeModules
+      isEdit || !chainId || !safe?.modules
         ? NO_MODULES
-        : safeModules.filter((module) => !getDeployedSpendingLimitModuleAddress(chainId, [module])),
-    [isEditMode, chainId, safeModules],
+        : safe.modules.filter((module) => !getDeployedSpendingLimitModuleAddress(chainId, [module])),
+    [isEdit, chainId, safe?.modules],
   )
   const { recoveryModules, error, refetch } = useRecoveryModules(modules)
 
   const blockedModules = useMemo(() => {
-    if (!recoveryModules) {
+    if (!isReady || !recoveryModules) {
       return
     }
     const otherModules = modules.filter(({ value }) => !recoveryModules.some((address) => sameAddress(address, value)))
     return {
       hasRecovery: otherModules.length < modules.length,
-      spendingLimitTokens: isEditMode ? [] : getBlockedSpendingLimitTokens(spendingLimitTokens, allowedTokens),
+      spendingLimitTokens: getBlockedSpendingLimitTokens({ spendingLimitTokens, allowedTokens, previousTokens }),
       otherModules,
     }
-  }, [recoveryModules, modules, isEditMode, spendingLimitTokens, allowedTokens])
+  }, [isReady, recoveryModules, modules, spendingLimitTokens, allowedTokens, previousTokens])
 
   return { blockedModules, isError: !!error, refetch }
 }

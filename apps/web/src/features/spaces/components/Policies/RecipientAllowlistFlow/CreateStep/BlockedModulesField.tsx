@@ -1,10 +1,7 @@
 import type { ReactElement } from 'react'
 import AcknowledgementBox from '@safe-global/views/features/spaces/components/Policies/components/AcknowledgementBox'
-import LoadErrorAlert from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/LoadErrorAlert'
-import {
-  BLOCKED_RECOVERY_ACKNOWLEDGEMENT,
-  SETUP_MODULES_LOAD_ERROR_TEXT,
-} from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
+import ModulesCheckAlert from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/ModulesCheckAlert'
+import { BLOCKED_RECOVERY_ACKNOWLEDGEMENT } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import BlockedModulesNotice from '../BlockedModulesNotice'
 import type { BlockedModulesResult } from '../hooks/useBlockedModules'
 
@@ -22,14 +19,9 @@ const BlockedModulesField = ({
   refetch,
   isRecoveryAcknowledged,
   onRecoveryAcknowledgedChange,
-}: BlockedModulesFieldProps): ReactElement | null => {
-  if (isError) {
-    return (
-      <LoadErrorAlert message={SETUP_MODULES_LOAD_ERROR_TEXT} onRetry={refetch} data-testid="allowlist-modules-error" />
-    )
-  }
+}: BlockedModulesFieldProps): ReactElement => {
   if (!blockedModules) {
-    return null
+    return <ModulesCheckAlert isError={isError} onRetry={refetch} />
   }
 
   const notice = <BlockedModulesNotice chainId={chainId} blockedModules={blockedModules} />

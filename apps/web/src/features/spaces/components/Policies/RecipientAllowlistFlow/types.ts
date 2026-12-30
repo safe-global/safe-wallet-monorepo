@@ -41,6 +41,6 @@ export type RecipientAllowlistFlowData = RecipientAllowlistFormValues &
     baseline?: AllowlistEntry[]
     /** The guard holding the live allowlist's rules. */
     baselineGuard?: string
-    /** What the setup blocks, as the account step showed it. */
+    /** What the setup or edit blocks, as the account step showed it. */
     blockedModules?: BlockedModules
   }

@@ -539,7 +539,7 @@ const liveAllowlistDto: ActivePolicyDto = {
 }
 
 /** A first setup of the Payments Safe, queued and waiting for a second signature. */
-const queuedSetup: SpacePoliciesGetPendingPoliciesV1ApiResponse = [
+const allowlistTokens: SpacePoliciesGetPendingPoliciesV1ApiResponse = [
   {
     kind: 'immediate-guard-policies',
     status: 'in-signing',
@@ -609,7 +609,7 @@ export const CreateMissingModuleGuard: Story = {
 
 /** The Payments Safe has a first setup waiting for signatures: the selector lists it as not selectable. */
 export const CreateSafeWithAllowlistWaiting: Story = {
-  parameters: { msw: { handlers: handlers({ policies: { pending: queuedSetup } }) } },
+  parameters: { msw: { handlers: handlers({ policies: { pending: allowlistTokens } }) } },
   play: async ({ canvasElement }) => {
     const trigger = await within(canvasElement).findByTestId('safe-account-selector', {}, LOAD)
     await waitFor(() => expectEnabled(trigger), LOAD)
@@ -962,7 +962,7 @@ export const ConfirmQueuedSetupBlocksModules: Story = {
       safeAddress={EF_SAFE}
       txSummary={queuedTxSummary}
       requestedConfigurations={allowlistConfigurations}
-      queuedSetup={{ spendingLimitTokens: [], allowedTokens: [] }}
+      allowlistTokens={{ spendingLimitTokens: [], allowedTokens: [] }}
     />
   ),
   parameters: { msw: { handlers: [queuedTxDetailsHandler, ...blockedModulesHandlers] } },

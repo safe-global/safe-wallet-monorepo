@@ -1,14 +1,15 @@
 import { fireEvent, render, screen, within, fakerChecksummedAddress } from '@/tests/test-utils'
-import { mockSafeInfo } from '@/tests/mocks/hooks'
+import { mockChainId, mockSafeInfo } from '@/tests/mocks/hooks'
 import * as useChainsHooks from '@/hooks/useChains'
 import type { RecoveryStateItem } from '../../../public/types'
 import { DAY_IN_SECONDS } from '@/components/tx-flow/flows/UpsertRecovery/useRecoveryPeriods'
 import recoveryStore from '../../RecoveryContext'
-import { usePolicyGuard, type UsePolicyGuardResult } from '@/features/policy-guard/public/hooks/usePolicyGuard'
-import type { PolicyGuardState } from '@/features/policy-guard/public/types'
+import { useModuleGuard } from '@/features/policy-guard/public/hooks/useModuleGuard'
+import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import RecoverySettings from '..'
 
-jest.mock('@/features/policy-guard/public/hooks/usePolicyGuard')
+jest.mock('@/features/policy-guard/public/hooks/useModuleGuard')
+jest.mock('@/hooks/useChainId')
 jest.mock('@/hooks/wallets/useWallet')
 jest.mock('@/hooks/useIsSafeOwner')
 jest.mock('@/hooks/useIsWrongChain')
@@ -45,10 +46,11 @@ const setRecovery = (delayModifiers: RecoveryStateItem[]) => {
   recoveryStore.setStore({ state: [delayModifiers, undefined, false], pending: {} })
 }
 
-const setPolicyGuardRead = (read: Partial<UsePolicyGuardResult>) =>
-  jest.mocked(usePolicyGuard).mockReturnValue({ isLoading: false, isRetrying: false, refetch: jest.fn(), ...read })
+const SEPOLIA = '11155111'
+const POLICY_GUARD = getPolicyGuardAddress(SEPOLIA)
 
-const setPolicyGuard = (state: PolicyGuardState) => setPolicyGuardRead({ state })
+const readModuleGuard = (read: Partial<ReturnType<typeof useModuleGuard>>) =>
+  jest.mocked(useModuleGuard).mockReturnValue({ isSupported: true, isLoading: false, refetch: jest.fn(), ...read })
 
 const setUpRecovery = () =>
   setRecovery([delayModifierBuilder({ recoverers: [fakerChecksummedAddress()], delay: DAY_IN_SECONDS, expiry: 0 })])
@@ -58,23 +60,25 @@ describe('RecoverySettings', () => {
     jest.spyOn(useChainsHooks, 'useHasFeature').mockReturnValue(true)
     jest.clearAllMocks()
     mockSafeInfo({ deployed: true })
-    setPolicyGuard({ status: 'none' })
+    mockChainId(SEPOLIA)
+    readModuleGuard({ moduleGuard: undefined })
   })
 
-  it('says that the Recoverer can recover the Safe when no policy guard is set', () => {
+  it.each([
+    ['no module guard', undefined],
+    ['a module guard that is no policy guard', fakerChecksummedAddress()],
+  ])('says that the Recoverer can recover the Safe when it has %s', (_, moduleGuard) => {
     setUpRecovery()
+    readModuleGuard({ moduleGuard })
 
     render(<RecoverySettings />)
 
     expect(screen.getByText(/will be able to recover your Safe account/)).toBeInTheDocument()
   })
 
-  it.each<PolicyGuardState>([
-    { status: 'known', guardAddress: fakerChecksummedAddress() },
-    { status: 'partial', missingSlot: 'transaction', guardAddress: fakerChecksummedAddress() },
-  ])('says that the allowlist blocks recovery when the policy guard checks modules, with guard state %o', (state) => {
+  it('says that the allowlist blocks recovery when the policy guard is the module guard', () => {
     setUpRecovery()
-    setPolicyGuard(state)
+    readModuleGuard({ moduleGuard: POLICY_GUARD })
 
     render(<RecoverySettings />)
 
@@ -82,30 +86,9 @@ describe('RecoverySettings', () => {
     expect(screen.queryByText(/will be able to recover your Safe account/)).not.toBeInTheDocument()
   })
 
-  it('says that the Recoverer can recover the Safe when the policy guard is missing from the module slot', () => {
+  it('says nothing about the Recoverer while the module guard is being read', () => {
     setUpRecovery()
-    setPolicyGuard({ status: 'partial', missingSlot: 'module', guardAddress: fakerChecksummedAddress() })
-
-    render(<RecoverySettings />)
-
-    expect(screen.getByText(/will be able to recover your Safe account/)).toBeInTheDocument()
-  })
-
-  it('says that the Recoverer can recover the Safe on a chain without the allowlist', () => {
-    setUpRecovery()
-    setPolicyGuardRead({ state: undefined })
-
-    render(<RecoverySettings />)
-
-    expect(screen.getByText(/will be able to recover your Safe account/)).toBeInTheDocument()
-  })
-
-  it.each<Partial<UsePolicyGuardResult>>([
-    { isLoading: true },
-    { isRetrying: true, error: new Error('The RPC did not answer') },
-  ])('says nothing about the Recoverer while the policy guard is being read, with read %o', (read) => {
-    setUpRecovery()
-    setPolicyGuardRead(read)
+    readModuleGuard({ isLoading: true })
 
     render(<RecoverySettings />)
 
@@ -113,10 +96,10 @@ describe('RecoverySettings', () => {
     expect(screen.queryByText(/will be able to recover your Safe account/)).not.toBeInTheDocument()
   })
 
-  it('shows an error and reads again on retry when the policy guard read fails', () => {
+  it('shows an error and reads again on retry when the module guard read fails', () => {
     const refetch = jest.fn()
     setUpRecovery()
-    setPolicyGuardRead({ error: new Error('The RPC did not answer'), refetch })
+    readModuleGuard({ error: new Error('The RPC did not answer'), refetch })
 
     render(<RecoverySettings />)
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
