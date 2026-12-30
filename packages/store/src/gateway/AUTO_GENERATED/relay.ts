@@ -100,9 +100,15 @@ export type SpaceRelayDto = {
   /** Set to true to proceed with the relay when a previous attempt returned INDETERMINATE_SIMULATION. The user has acknowledged the simulation could not be completed and accepts the risk. */
   acceptUnverifiedSimulation?: boolean
 }
+export type RelayAlreadyInProgressResponse = {
+  code: 'RELAY_ALREADY_IN_PROGRESS'
+  /** Human-readable description of the error. Informational only; do not parse. */
+  message: string
+  statusCode: number
+}
 export type RelayErrorResponse = {
   /** Stable identifier of the error condition. The frontend MUST branch on this value (not on `message`, which is informational and may change). */
-  code: 'SIMULATION_FAILED' | 'INDETERMINATE_SIMULATION'
+  code: 'SIMULATION_FAILED' | 'INDETERMINATE_SIMULATION' | 'MAX_GAS_LIMIT_EXCEEDED'
   /** Human-readable description of the error. Informational only; do not parse. */
   message: string
   statusCode: number
@@ -111,7 +117,7 @@ export type RelayDto = {
   version: string
   to: string
   data: string
-  /** Accepted for backward compatibility and validation; not forwarded to the relay provider. */
+  /** Accepted for backward compatibility; not forwarded to the relay provider. A value above the no-fee campaign maximum is rejected, but the maximum applies to the gas estimated on-chain, with or without it. */
   gasLimit?: string | null
   /** Safe transaction hash for relay-fee eligibility check */
   safeTxHash?: string

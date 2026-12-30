@@ -9,9 +9,6 @@ const injectedRtkApi = api
       positionsGetPositionsV1: build.query<PositionsGetPositionsV1ApiResponse, PositionsGetPositionsV1ApiArg>({
         query: (queryArg) => ({
           url: `/v1/chains/${encodeURIComponent(String(queryArg.chainId))}/safes/${encodeURIComponent(String(queryArg.safeAddress))}/positions/${encodeURIComponent(String(queryArg.fiatCode))}`,
-          params: {
-            refresh: queryArg.refresh,
-          },
         }),
         providesTags: ['positions'],
       }),
@@ -24,8 +21,6 @@ export type PositionsGetPositionsV1ApiArg = {
   chainId: string
   safeAddress: string
   fiatCode: string
-  /** Cache busting parameter. Set to true to invalidate cache and fetch fresh data from Zerion */
-  refresh?: boolean
 }
 export type ProtocolIcon = {
   url: string | null

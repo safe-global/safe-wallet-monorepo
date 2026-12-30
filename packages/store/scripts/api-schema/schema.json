@@ -525,8 +525,14 @@
               }
             }
           },
+          "400": {
+            "description": "The returnUrl is not on an allowed domain, or too long once encoded"
+          },
           "403": {
             "description": "Not an admin"
+          },
+          "422": {
+            "description": "Malformed returnUrl: not an absolute URL, too long, or with control characters"
           }
         },
         "summary": "Get the billing portal session URL for a space",
@@ -614,11 +620,17 @@
               }
             }
           },
+          "400": {
+            "description": "The returnUrl is not on an allowed domain, or too long once encoded"
+          },
           "403": {
             "description": "Not an admin, or a payment link this workspace is not offered"
           },
           "409": {
             "description": "This plan doesn't offer enough Safe seats for the workspace's current Safes"
+          },
+          "422": {
+            "description": "Malformed paymentLinkId, or malformed returnUrl: not an absolute URL, too long, or with control characters"
           }
         },
         "summary": "Create a checkout session for a payment link",
@@ -815,16 +827,6 @@
             "in": "path",
             "schema": {
               "type": "string"
-            }
-          },
-          {
-            "name": "refresh",
-            "required": false,
-            "in": "query",
-            "description": "Cache busting parameter. Set to true to invalidate cache and fetch fresh data from Zerion",
-            "schema": {
-              "example": true,
-              "type": "boolean"
             }
           }
         ],
@@ -1554,86 +1556,6 @@
         "summary": "Decode transaction data",
         "tags": [
           "data-decoded"
-        ]
-      }
-    },
-    "/v1/chains/{chainId}/safes/{safeAddress}/recovery": {
-      "post": {
-        "operationId": "recoveryAddRecoveryModuleV1",
-        "parameters": [
-          {
-            "name": "chainId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "safeAddress",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AddRecoveryModuleDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "recovery"
-        ]
-      }
-    },
-    "/v1/chains/{chainId}/safes/{safeAddress}/recovery/{moduleAddress}": {
-      "delete": {
-        "operationId": "recoveryDeleteRecoveryModuleV1",
-        "parameters": [
-          {
-            "name": "chainId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "moduleAddress",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "safeAddress",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "recovery"
         ]
       }
     },
@@ -3025,10 +2947,7 @@
             "description": "Authentication required - valid JWT token must be provided"
           },
           "403": {
-            "description": "Forbidden resource - user is not a member of this space"
-          },
-          "404": {
-            "description": "Space not found"
+            "description": "Forbidden resource - user is not a member of or invited to this space, or the space does not exist"
           }
         },
         "summary": "Get space by UUID",
@@ -3564,7 +3483,7 @@
     },
     "/v1/spaces/{spaceId}/members/invite": {
       "post": {
-        "description": "Invites one or more users to join a space. Only space admins can send invitations.",
+        "description": "Invites one or more users to join a space. Only space admins can send invitations. A pending invite is renewed, and a user who declined is invited again.",
         "operationId": "membersInviteUserV1",
         "parameters": [
           {
@@ -3613,7 +3532,10 @@
             "description": "User not authorized - must be a space admin to invite users"
           },
           "409": {
-            "description": "Too many invites or some users already invited"
+            "description": "Too many invites or some users already active members"
+          },
+          "429": {
+            "description": "Too many invite requests, or the space reached its limit of invitation emails"
           }
         },
         "summary": "Invite users to space",
@@ -3713,7 +3635,7 @@
     },
     "/v1/spaces/{spaceId}/members/{userId}/invite/renew": {
       "post": {
-        "description": "Renews a pending invitation to a space, refreshing its expiry. Only space admins can renew, and only pending invitations can be renewed.Note: renewal for email invites also resends the invitation email.",
+        "description": "Renews a pending invitation to a space, refreshing its expiry. Only space admins can renew, and only pending invitations can be renewed. Note: renewal for email invites also resends the invitation email, unless the invitee was emailed within the resend cooldown or reached their limit of invitation emails from this space. The invitation is then still renewed, without an email.",
         "operationId": "membersRenewInviteV1",
         "parameters": [
           {
@@ -3761,7 +3683,7 @@
             "description": "Invitation is not in a pending state"
           },
           "429": {
-            "description": "Invitation was renewed recently"
+            "description": "Invitation was renewed recently, too many renewal requests, or the space reached its limit of invitation emails"
           }
         },
         "summary": "Renew space invitation",
@@ -4059,7 +3981,7 @@
     },
     "/v1/users/counterfactual-safes": {
       "post": {
-        "description": "Stores the CREATE2 deployment parameters for one or more counterfactual (undeployed) Safes. These parameters are needed to deploy the Safe later.",
+        "description": "Stores the CREATE2 deployment parameters for one or more counterfactual (undeployed) Safes. These parameters are needed to deploy the Safe later. Each address must be the one the official Safe proxy factory deploys the parameters to.",
         "operationId": "counterfactualSafesCreateV1",
         "parameters": [],
         "requestBody": {
@@ -4079,6 +4001,18 @@
           },
           "401": {
             "description": "Authentication required"
+          },
+          "404": {
+            "description": "Chain not found"
+          },
+          "409": {
+            "description": "A Safe is already deployed, or is stored with other creation parameters"
+          },
+          "422": {
+            "description": "Invalid parameters, contracts that are not official Safe deployments of a supported version, or an address that does not match the creation parameters"
+          },
+          "503": {
+            "description": "Could not check whether the Safes are deployed"
           }
         },
         "summary": "Save counterfactual Safe creation parameters",
@@ -4729,7 +4663,7 @@
             }
           },
           "400": {
-            "description": "Invalid space identifier, or the Safe holds the maximum number of active requests in this space"
+            "description": "Invalid space identifier, or the Space holds the maximum number of requests"
           },
           "401": {
             "description": "Authentication required"
@@ -4831,7 +4765,7 @@
         ]
       },
       "delete": {
-        "description": "Deletes the configurations stored behind a root that nothing can still apply: never requested, its request transaction rejected or replaced, or expired or invalidated on-chain.",
+        "description": "Deletes the configurations stored behind a root that nothing can still apply: never requested, its request transaction rejected or replaced, or expired or invalidated on-chain. The root is no longer listed until it is requested again.",
         "operationId": "policiesDeleteConfigurationRequestV1",
         "parameters": [
           {
@@ -5870,7 +5804,7 @@
     },
     "/v1/chains/{chainId}/relay": {
       "post": {
-        "description": "Relays a Safe transaction or Safe creation transaction using the relay service, which pays for gas fees. Supports execTransaction (Safe tx) and createProxyWithNonce (Safe creation) calldata. On relay-fee chains, safeTxHash is required and must match the hash derived on-chain from the submitted calldata. On chains where pre-relay Tenderly simulation is enabled, an execTransaction is simulated before being submitted: a confirmed revert returns SIMULATION_FAILED, and an unreachable simulator returns INDETERMINATE_SIMULATION (retry with acceptUnverifiedSimulation=true to proceed anyway when the simulator is unreachable).",
+        "description": "Relays a Safe transaction or Safe creation transaction using the relay service, which pays for gas fees. Supports execTransaction (Safe tx) and createProxyWithNonce (Safe creation) calldata. On relay-fee chains, safeTxHash is required and must match the hash derived on-chain from the submitted calldata. A free relay of a call on an existing Safe is checked on-chain first, and returns SIMULATION_FAILED if it would revert, for example without valid owner signatures. In the no-fee campaign, the gas the chain estimates for the transaction must also be within the campaign maximum. On chains where pre-relay Tenderly simulation is enabled, an execTransaction is simulated before being submitted: a confirmed revert returns SIMULATION_FAILED, and an unreachable simulator returns INDETERMINATE_SIMULATION (retry with acceptUnverifiedSimulation=true to proceed anyway when the simulator is unreachable).",
         "operationId": "relayRelayV1",
         "parameters": [
           {
@@ -5913,17 +5847,24 @@
             "description": "Relay denied: safeTxHash missing, fee service rejected, or unofficial proxy factory"
           },
           "409": {
-            "description": "A transaction that refunds gas (`gasPrice` > 0) needs PAY_FROM_SAFE, which the chain does not offer.",
+            "description": "GAS_PAYMENT_OPTION_UNAVAILABLE: a transaction that refunds gas (`gasPrice` > 0) needs PAY_FROM_SAFE, which the chain does not offer. RELAY_ALREADY_IN_PROGRESS: a free relay for the current nonce of the Safe, or a recovery of it, was submitted in the last minutes.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GasPaymentOptionUnavailableResponse"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/GasPaymentOptionUnavailableResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RelayAlreadyInProgressResponse"
+                    }
+                  ]
                 }
               }
             }
           },
           "422": {
-            "description": "Relay rejected. The consumers MUST branch on the `code` field; `message` is informational. Possible cases: safeTxHash does not match the transaction data, unrecognised transaction type, SIMULATION_FAILED (Tenderly confirmed revert), or INDETERMINATE_SIMULATION (simulator unreachable; retry with `acceptUnverifiedSimulation=true` to proceed anyway).",
+            "description": "Relay rejected. The consumers MUST branch on the `code` field; `message` is informational. Possible cases: safeTxHash does not match the transaction data, unrecognised transaction type, MAX_GAS_LIMIT_EXCEEDED (gas above the no-fee campaign maximum), SIMULATION_FAILED (the transaction would revert), or INDETERMINATE_SIMULATION (simulator unreachable; retry with `acceptUnverifiedSimulation=true` to proceed anyway).",
             "schema": {
               "examples": {
                 "simulationFailed": {
@@ -5948,6 +5889,14 @@
                     "message": "Safe transaction hash mismatch: provided hash 0x... does not match the transaction data",
                     "statusCode": 422
                   }
+                },
+                "maxGasLimitExceeded": {
+                  "summary": "MAX_GAS_LIMIT_EXCEEDED",
+                  "value": {
+                    "code": "MAX_GAS_LIMIT_EXCEEDED",
+                    "message": "Transaction exceeds maxGasLimit for transaction | current: 1200000 | limit: 1000000",
+                    "statusCode": 422
+                  }
                 }
               }
             },
@@ -5961,6 +5910,9 @@
           },
           "429": {
             "description": "Relay limit reached for this Safe"
+          },
+          "503": {
+            "description": "The transaction could not be checked on-chain"
           }
         },
         "summary": "Relay transaction",
@@ -6860,7 +6812,7 @@
             "name": "value",
             "required": false,
             "in": "query",
-            "description": "Filter by transaction value in wei",
+            "description": "Filter by transaction value in ether, as a decimal (e.g. 1.5), converted to wei",
             "schema": {
               "type": "string"
             }
@@ -7177,7 +7129,7 @@
             "name": "value",
             "required": false,
             "in": "query",
-            "description": "Filter by transfer value in wei",
+            "description": "Filter by transfer value as a decimal (e.g. 1.5) in the units of token_address, or in ether without it, converted to the token's smallest unit",
             "schema": {
               "type": "string"
             }
@@ -7843,6 +7795,9 @@
           },
           "400": {
             "description": "Invalid delegate data or signature"
+          },
+          "422": {
+            "description": "The delegator is not an owner of the Safe"
           }
         },
         "summary": "Create delegate (deprecated)",
@@ -8077,6 +8032,9 @@
           },
           "400": {
             "description": "Invalid delegate data, signature, or unauthorized creation attempt"
+          },
+          "422": {
+            "description": "The delegator is not an owner of the Safe"
           }
         },
         "summary": "Create delegate (deprecated)",
@@ -8249,6 +8207,9 @@
           },
           "400": {
             "description": "Invalid delegate data, signature, or unauthorized creation attempt"
+          },
+          "422": {
+            "description": "The delegator is not an owner of the Safe"
           }
         },
         "summary": "Create delegate",
@@ -8288,6 +8249,9 @@
           },
           "400": {
             "description": "Invalid delegate data, signature, or unauthorized update attempt"
+          },
+          "422": {
+            "description": "The delegator is not an owner of the Safe"
           }
         },
         "summary": "Update delegate",
@@ -8816,7 +8780,7 @@
   "info": {
     "title": "Safe Client Gateway",
     "description": "",
-    "version": "main-2e95893",
+    "version": "main-4383412",
     "contact": {}
   },
   "tags": [],
@@ -10962,17 +10926,6 @@
         },
         "required": [
           "method"
-        ]
-      },
-      "AddRecoveryModuleDto": {
-        "type": "object",
-        "properties": {
-          "moduleAddress": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "moduleAddress"
         ]
       },
       "GetEstimationDto": {
@@ -19040,6 +18993,30 @@
           "safes"
         ]
       },
+      "RelayAlreadyInProgressResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "RELAY_ALREADY_IN_PROGRESS"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable description of the error. Informational only; do not parse."
+          },
+          "statusCode": {
+            "type": "number",
+            "example": 409
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "statusCode"
+        ]
+      },
       "RelayDto": {
         "type": "object",
         "properties": {
@@ -19055,7 +19032,7 @@
           "gasLimit": {
             "type": "string",
             "nullable": true,
-            "description": "Accepted for backward compatibility and validation; not forwarded to the relay provider."
+            "description": "Accepted for backward compatibility; not forwarded to the relay provider. A value above the no-fee campaign maximum is rejected, but the maximum applies to the gas estimated on-chain, with or without it."
           },
           "safeTxHash": {
             "type": "string",
@@ -19079,7 +19056,8 @@
             "type": "string",
             "enum": [
               "SIMULATION_FAILED",
-              "INDETERMINATE_SIMULATION"
+              "INDETERMINATE_SIMULATION",
+              "MAX_GAS_LIMIT_EXCEEDED"
             ],
             "description": "Stable identifier of the error condition. The frontend MUST branch on this value (not on `message`, which is informational and may change)."
           },
