@@ -1,14 +1,17 @@
 import { useContext, useState, type ReactElement, type ReactNode } from 'react'
 import type { SafeTransaction } from '@safe-global/types-kit'
 import { fakerChecksummedAddress, render, screen } from '@/tests/test-utils'
-import { chainBuilder } from '@/tests/builders/chains'
+import { safeTxContextBuilder } from '@/tests/builders/safeTxContext'
+import { mockCurrentChain, mockHasFeature } from '@/tests/mocks/hooks'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
-import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
+import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import TxCheckError, { getCouldNotCheckMessage } from '@/components/tx/TxCheckError'
 import type { AllowlistRule } from '@/features/policy-guard/public/types'
 import { usePolicyGuard, type UsePolicyGuardResult } from '@/features/policy-guard/public/hooks/usePolicyGuard'
-import * as useChainsModule from '@/hooks/useChains'
+import { MAX_POLICY_CONFIGURATIONS } from '@/features/policy-guard/public/services/allowlistConfigurations'
+import { SAFE_SETTER_SELECTORS } from '@/features/policy-guard/public/services/guardExit'
+import { createAllowlistSetupTxs } from '@/features/policy-guard/public/services/createAllowlistSetupTxs'
 import { useBuildAllowlistTransaction } from '../useBuildAllowlistTransaction'
 
 jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
@@ -20,9 +23,23 @@ jest.mock('@/features/policy-guard/public/hooks/usePolicyGuard', () => ({
   usePolicyGuard: jest.fn(),
 }))
 jest.mock('../../../hooks/useHeldRequests', () => ({ useHeldRequests: () => ({}) }))
+jest.mock('@/hooks/useChains')
 
-const SEPOLIA = chainBuilder().with({ chainId: '11155111', chainName: 'Sepolia' }).build()
-const NETWORK_ERROR_TEXT = getCouldNotCheckMessage(SEPOLIA.chainName)
+const SEPOLIA = { chainId: '11155111', chainName: 'Sepolia' }
+const SAFE = fakerChecksummedAddress()
+
+const FIRST_SETUP_DEFAULT_RULES = createAllowlistSetupTxs({
+  chainId: SEPOLIA.chainId,
+  safeAddress: SAFE,
+  guardAddress: fakerChecksummedAddress(),
+  guardState: { status: 'none' },
+  configurations: [],
+}).configurations.length
+const MAX_ETH_RECIPIENTS_IN_FIRST_SETUP = MAX_POLICY_CONFIGURATIONS - FIRST_SETUP_DEFAULT_RULES
+const REMOVAL_RULES_PER_TOKEN = 2
+const MAX_REMOVABLE_TOKENS = Math.floor(
+  (MAX_POLICY_CONFIGURATIONS - SAFE_SETTER_SELECTORS.length) / REMOVAL_RULES_PER_TOKEN,
+)
 
 const mockGuard = (result: Partial<UsePolicyGuardResult>) =>
   jest.mocked(usePolicyGuard).mockReturnValue({ isLoading: false, isRetrying: false, refetch: jest.fn(), ...result })
@@ -42,7 +59,7 @@ const SafeTxState = ({ children }: { children: ReactNode }): ReactElement => {
   const [safeTxError, setSafeTxError] = useState<Error>()
   return (
     <SafeTxContext.Provider
-      value={{ safeTx, setSafeTx, safeTxError, setSafeTxError } as unknown as SafeTxContextParams}
+      value={safeTxContextBuilder().with({ safeTx, setSafeTx, safeTxError, setSafeTxError }).build()}
     >
       {children}
     </SafeTxContext.Provider>
@@ -66,27 +83,25 @@ describe('the error of an allowlist that cannot be set up', () => {
   beforeEach(() => {
     jest
       .mocked(useSafeScope)
-      .mockReturnValue({ chainId: SEPOLIA.chainId, safeAddress: fakerChecksummedAddress(), sdk: {} } as ReturnType<
-        typeof useSafeScope
-      >)
-    jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
-    jest.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(SEPOLIA)
+      .mockReturnValue({ chainId: SEPOLIA.chainId, safeAddress: SAFE, sdk: {} } as ReturnType<typeof useSafeScope>)
+    mockHasFeature(true)
+    mockCurrentChain(SEPOLIA)
   })
 
-  it('tells the user to remove some when a first setup has 94 ETH recipients', () => {
+  it('tells the user to remove some when a first setup has one ETH recipient too many', () => {
     mockGuard({ state: { status: 'none' } })
 
-    renderBuildError(nativeRuleFor(94))
+    renderBuildError(nativeRuleFor(MAX_ETH_RECIPIENTS_IN_FIRST_SETUP + 1))
 
     expect(screen.getByTestId('error-message')).toHaveTextContent(
       'This allowlist is too large. Remove some tokens or recipients.',
     )
   })
 
-  it('tells the user to remove some when 49 tokens would be too large to remove later', () => {
+  it('tells the user to remove some when one token too many would be too large to remove later', () => {
     mockGuard({ state: { status: 'none' } })
 
-    renderBuildError(rulesForTokens(49))
+    renderBuildError(rulesForTokens(MAX_REMOVABLE_TOKENS + 1))
 
     expect(screen.getByTestId('error-message')).toHaveTextContent(
       'This allowlist would be too large to remove later. Remove some tokens or recipients.',
@@ -98,6 +113,6 @@ describe('the error of an allowlist that cannot be set up', () => {
 
     renderBuildError(rulesForTokens(1))
 
-    expect(screen.getByTestId('error-message')).toHaveTextContent(NETWORK_ERROR_TEXT)
+    expect(screen.getByTestId('error-message')).toHaveTextContent(getCouldNotCheckMessage(SEPOLIA.chainName))
   })
 })

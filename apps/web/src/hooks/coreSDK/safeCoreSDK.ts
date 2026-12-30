@@ -20,6 +20,7 @@ import {
   resolveChainAgnosticContractAddresses,
 } from '@safe-global/utils/services/contracts/deployments'
 import { logError, Errors } from '@/services/exceptions'
+import { UserFacingError } from '@/services/exceptions/UserFacingError'
 // Imported from `context` directly so this always-loaded module depends on nothing but the React context.
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 
@@ -175,7 +176,7 @@ export const setSafeSDK = safeSDKStore.setStore
 export const SAFE_SDK_UNSUPPORTED_MESSAGE =
   'The Safe SDK could not be initialized. Please be aware that we only support v1.0.0 Safe accounts and up.'
 
-export class SafeSDKUnavailableError extends Error {
+export class SafeSDKUnavailableError extends UserFacingError {
   constructor(message: string = SAFE_SDK_UNSUPPORTED_MESSAGE) {
     super(message)
     this.name = 'SafeSDKUnavailableError'

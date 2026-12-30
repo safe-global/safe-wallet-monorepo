@@ -15,8 +15,7 @@ import { Button } from '@safe-global/views/components/ui/button'
 import { HYPERNATIVE_EVENTS } from '@/services/analytics/events/hypernative'
 import Track from '@/components/common/Track'
 import { useSafeShieldAssessmentUrl } from '@/features/hypernative/public/hooks/useSafeShieldAssessmentUrl'
-import { SafeSDKUnavailableError } from '@/hooks/coreSDK/safeCoreSDK'
-import { AllowlistError } from '@/features/policy-guard/public/services/AllowlistError'
+import { UserFacingError } from '@/services/exceptions/UserFacingError'
 
 export const TX_WILL_FAIL_MESSAGE =
   'This transaction will most likely fail. To save gas costs, reject this transaction.'
@@ -73,7 +72,7 @@ const TxCheckError = ({ error, context }: { error: Error; context?: 'estimation'
   }
 
   // The app knows why it could not build the tx: the network is not the cause, so name the real one.
-  if (error instanceof SafeSDKUnavailableError || error instanceof AllowlistError) {
+  if (error instanceof UserFacingError) {
     return <ErrorMessage level="error">{error.message}</ErrorMessage>
   }
 

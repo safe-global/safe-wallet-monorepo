@@ -5,7 +5,7 @@ import { GUARD_ERROR_CODES, HYPERNATIVE_APPROVAL_REQUIRED_MESSAGE } from '@/util
 import { useSafeShieldAssessmentUrl } from '@/features/hypernative/public/hooks/useSafeShieldAssessmentUrl'
 import { useCurrentChain } from '@/hooks/useChains'
 import { SAFE_SDK_UNSUPPORTED_MESSAGE, SafeSDKUnavailableError } from '@/hooks/coreSDK/safeCoreSDK'
-import { AllowlistError } from '@/features/policy-guard/public/services/AllowlistError'
+import { UserFacingError } from '@/services/exceptions/UserFacingError'
 import TxCheckError from '..'
 
 jest.mock('@/features/hypernative/public/hooks/useSafeShieldAssessmentUrl', () => ({
@@ -55,10 +55,10 @@ describe('TxCheckError', () => {
     expect(queryByText(/most likely fail/)).not.toBeInTheDocument()
   })
 
-  it('shows the message of an allowlist error as it is', () => {
+  it('shows the message of an error meant for the user as it is', () => {
     const message = faker.lorem.sentence()
 
-    const { getByTestId } = render(<TxCheckError error={new AllowlistError(message)} />)
+    const { getByTestId } = render(<TxCheckError error={new UserFacingError(message)} />)
 
     expect(getByTestId('error-message').textContent).toBe(message)
   })

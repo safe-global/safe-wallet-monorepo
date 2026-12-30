@@ -3,6 +3,7 @@ import { faker } from '@faker-js/faker'
 import { allowlistError } from '@/tests/allowlistError'
 import { OperationType } from '@safe-global/types-kit'
 import {
+  ALLOWLIST_UNAVAILABLE_ERROR,
   GUARD_NOT_SUPPORTED_ERROR,
   TOO_MANY_CONFIGURATIONS_ERROR,
   TRANSACTION_TOO_LARGE_ERROR,
@@ -12,6 +13,7 @@ import { encodeErc20TransferPolicyData, MAX_POLICY_CONFIGURATIONS } from '../all
 import { createAllowlistSetupTxs } from '../createAllowlistSetupTxs'
 import { withFirstSetupDefaults } from '../../../services/firstSetupDefaults'
 import { getConfigurationRoot } from '../policyGuardEncoders'
+import * as fallbackHandlers from '../fallbackHandlers'
 
 const TUPLE = 'tuple(address target, bytes4 selector, uint8 operation, address policy, bytes data)'
 const iface = new Interface([
@@ -127,6 +129,12 @@ describe('createAllowlistSetupTxs', () => {
     const large = [{ ...configurations[0], data: encodeErc20TransferPolicyData(recipients) }]
 
     expect(() => setup({ status: 'known', guardAddress }, large)).toThrow(allowlistError(TRANSACTION_TOO_LARGE_ERROR))
+  })
+
+  it('should refuse a first setup, when the chain has no token callback handler', () => {
+    jest.spyOn(fallbackHandlers, 'getTokenCallbackHandlerAddress').mockReturnValueOnce(undefined)
+
+    expect(() => setup({ status: 'none' })).toThrow(allowlistError(ALLOWLIST_UNAVAILABLE_ERROR))
   })
 
   it('only requests the configuration root when both slots are set', () => {
