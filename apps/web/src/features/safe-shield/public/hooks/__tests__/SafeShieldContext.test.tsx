@@ -228,7 +228,13 @@ describe('SafeShieldContext', () => {
 
   describe('policy guard check of a registered transaction', () => {
     const REFUSED: GuardPolicyCheck = {
-      verdict: { status: 'blocked', refusal: { status: 'no-policy' }, refusedTransfers: [], uncheckedTransfers: [] },
+      verdict: {
+        status: 'blocked',
+        refusal: { status: 'no-policy' },
+        refusedTransfers: [],
+        uncheckedTransfers: [],
+        refusedOtherCalls: [],
+      },
       transfers: [],
       isPending: false,
     }
@@ -359,6 +365,7 @@ describe('SafeShieldContext', () => {
             refusal: { status: 'no-policy' },
             refusedTransfers: [],
             uncheckedTransfers: [],
+            refusedOtherCalls: [],
           },
           transfers: [],
           isPending: false,

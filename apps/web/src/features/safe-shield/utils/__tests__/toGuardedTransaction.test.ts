@@ -5,7 +5,7 @@ import { getMultiSendCallOnlyDeployment } from '@safe-global/safe-deployments'
 import { OperationType, type MetaTransactionData, type SafeTransactionData } from '@safe-global/types-kit'
 import { fakerChecksummedAddress } from '@/tests/test-utils'
 import { safeTxBuilder, safeTxDataBuilder } from '@/tests/builders/safeTx'
-import { toGuardedTransaction } from '../toGuardedTransaction'
+import { isApproval, toGuardedTransaction } from '../toGuardedTransaction'
 
 const CHAIN_ID = '11155111'
 const MULTI_SEND =
@@ -106,6 +106,20 @@ describe('toGuardedTransaction', () => {
     ])
 
     expect(guarded(batch).transfers.map(({ recipient }) => recipient)).toEqual(recipients)
+  })
+
+  it('keeps the calls of a batch that are not a transfer', () => {
+    const approval = tokenCall('approve', [fakerChecksummedAddress(), 1])
+    const batch = batchOf([nativeTransfer(fakerChecksummedAddress(), '1'), approval])
+
+    expect(guarded(batch).otherCalls).toEqual([{ call: expect.objectContaining({ data: approval.data }) }])
+  })
+
+  it.each<[string, MetaTransactionData, boolean]>([
+    ['an approval', tokenCall('approve', [fakerChecksummedAddress(), 1]), true],
+    ['a transfer', tokenCall('transfer', [fakerChecksummedAddress(), 1]), false],
+  ])('tells whether %s is an approval', (_label, call, expected) => {
+    expect(isApproval({ call: { ...call, operation: OperationType.Call } })).toBe(expected)
   })
 
   it.each<[string, MetaTransactionData]>([

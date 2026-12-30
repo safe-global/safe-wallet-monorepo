@@ -21,18 +21,27 @@ import { logError } from '@/services/exceptions'
 import { extractRevertData } from '@/utils/customErrorRegistry'
 import { isRateLimitError } from '@/utils/transaction-errors'
 import { isPolicyGuardOnChain } from '@safe-global/utils/services/policy-guard/policyGuardDeployments'
-import { toGuardedTransaction, type GuardedTransaction, type GuardedTransfer } from '../utils/toGuardedTransaction'
+import {
+  toGuardedTransaction,
+  type GuardedCall,
+  type GuardedTransaction,
+  type GuardedTransfer,
+} from '../utils/toGuardedTransaction'
 
 export type RefusedTransfer = GuardedTransfer & { refusal: GuardCheckResult }
 
 export type GuardVerdict =
   | { status: 'allowed' }
-  /** `uncheckedTransfers` are the ones the guard could not be asked about. */
+  /**
+   * `uncheckedTransfers` are the ones the guard could not be asked about.
+   * `refusedOtherCalls` is only filled when no transfer is refused.
+   */
   | {
       status: 'blocked'
       refusal: GuardCheckResult
       refusedTransfers: RefusedTransfer[]
       uncheckedTransfers: GuardedTransfer[]
+      refusedOtherCalls: GuardedCall[]
     }
   | { status: 'failed' }
 
@@ -67,20 +76,20 @@ const logCheckError = (error: unknown, provider: JsonRpcProvider) => {
   }
 }
 
-type TransferCheck = { transfer: GuardedTransfer; refusal?: GuardCheckResult; error?: unknown }
+type CallCheck<T extends GuardedCall> = { checked: T; refusal?: GuardCheckResult; error?: unknown }
 
-const checkTransfer = async (guard: Guard, transfer: GuardedTransfer): Promise<TransferCheck> => {
+const checkCall = async <T extends GuardedCall>(guard: Guard, checked: T): Promise<CallCheck<T>> => {
   try {
-    return { transfer, refusal: await getRefusal(guard, transfer.call) }
+    return { checked, refusal: await getRefusal(guard, checked.call) }
   } catch (error) {
-    return { transfer, error }
+    return { checked, error }
   }
 }
 
-const checkTransfers = async (guard: Guard, transfers: GuardedTransfer[]) => {
-  const checks: TransferCheck[] = []
-  for (const batch of chunk(transfers, MAX_PARALLEL_CHECKS)) {
-    checks.push(...(await Promise.all(batch.map((transfer) => checkTransfer(guard, transfer)))))
+const checkCalls = async <T extends GuardedCall>(guard: Guard, calls: T[]) => {
+  const checks: CallCheck<T>[] = []
+  for (const batch of chunk(calls, MAX_PARALLEL_CHECKS)) {
+    checks.push(...(await Promise.all(batch.map((call) => checkCall(guard, call)))))
   }
 
   const failed = checks.filter(({ error }) => error !== undefined)
@@ -89,15 +98,24 @@ const checkTransfers = async (guard: Guard, transfers: GuardedTransfer[]) => {
     logCheckError(failed[0].error, guard.provider)
   }
   return {
-    refusedTransfers: checks.flatMap(({ transfer, refusal }) => (refusal ? [{ ...transfer, refusal }] : [])),
-    uncheckedTransfers: failed.map(({ transfer }) => transfer),
+    refused: checks.flatMap(({ checked, refusal }) => (refusal ? [{ ...checked, refusal }] : [])),
+    unchecked: failed.map(({ checked }) => checked),
   }
 }
 
-const getVerdict = async (guard: Guard, { call, transfers }: GuardedTransaction): Promise<GuardVerdict> => {
+const findRefusedCalls = async (guard: Guard, { transfers, otherCalls }: GuardedTransaction) => {
+  const { refused, unchecked } = await checkCalls(guard, transfers)
+  const areOtherCallsSuspect = transfers.length > 0 && refused.length === 0
+  const others = areOtherCallsSuspect ? await checkCalls(guard, otherCalls) : undefined
+  return { refusedTransfers: refused, uncheckedTransfers: unchecked, refusedOtherCalls: others?.refused ?? [] }
+}
+
+const getVerdict = async (guard: Guard, transaction: GuardedTransaction): Promise<GuardVerdict> => {
   try {
-    const refusal = await getRefusal(guard, call)
-    return refusal ? { status: 'blocked', refusal, ...(await checkTransfers(guard, transfers)) } : { status: 'allowed' }
+    const refusal = await getRefusal(guard, transaction.call)
+    return refusal
+      ? { status: 'blocked', refusal, ...(await findRefusedCalls(guard, transaction)) }
+      : { status: 'allowed' }
   } catch (error) {
     logCheckError(error, guard.provider)
     return { status: 'failed' }
@@ -135,7 +153,7 @@ export const useGuardPolicyChecks = (
       return undefined
     }
     const guarded = toGuardedTransaction(safe.chainId, safeTx)
-    return hasProFeatures ? guarded : { ...guarded, transfers: [] }
+    return hasProFeatures ? guarded : { ...guarded, transfers: [], otherCalls: [] }
   }, [isCheckNeeded, safe.chainId, safeTx, hasProFeatures])
   // The guard does not see the nonce, so a new nonce alone must not repeat the check
   const current = useMemoDeepCompare(() => transaction, [transaction])

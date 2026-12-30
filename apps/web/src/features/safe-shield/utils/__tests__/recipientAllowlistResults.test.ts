@@ -12,7 +12,7 @@ import { getAddressPoisoningResult, mapVisibleAnalysisResults } from '@safe-glob
 import { ErrorType, getErrorInfo } from '@safe-global/utils/features/safe-shield/utils/errors'
 import { fakerChecksummedAddress } from '@/tests/test-utils'
 import type { GuardVerdict } from '../../hooks/useGuardPolicyChecks'
-import type { GuardedTransfer, TransferMethod } from '../toGuardedTransaction'
+import type { GuardedCall, GuardedTransfer, TransferMethod } from '../toGuardedTransaction'
 import * as allowlistResults from '../recipientAllowlistResults'
 
 const ALLOWED: GuardVerdict = { status: 'allowed' }
@@ -42,6 +42,7 @@ const refusing = (...transfers: GuardedTransfer[]): GuardVerdict => ({
   refusal: NOT_LISTED,
   refusedTransfers: transfers.map((transfer) => ({ ...transfer, refusal: NOT_LISTED })),
   uncheckedTransfers: [],
+  refusedOtherCalls: [],
 })
 
 const refusingUnchecked = (refused: GuardedTransfer[], unchecked: GuardedTransfer[]): GuardVerdict => ({
@@ -49,6 +50,7 @@ const refusingUnchecked = (refused: GuardedTransfer[], unchecked: GuardedTransfe
   refusal: NOT_LISTED,
   refusedTransfers: refused.map((transfer) => ({ ...transfer, refusal: NOT_LISTED })),
   uncheckedTransfers: unchecked,
+  refusedOtherCalls: [],
 })
 
 const refusingAsUnsupported = (reason: string): GuardVerdict => ({
@@ -56,6 +58,22 @@ const refusingAsUnsupported = (reason: string): GuardVerdict => ({
   refusal: { status: 'unsupported', reason },
   refusedTransfers: [],
   uncheckedTransfers: [],
+  refusedOtherCalls: [],
+})
+
+const APPROVE_CALLDATA = '0x095ea7b3'
+const UNKNOWN_CALLDATA = '0x12345678'
+
+const callWith = (data: string): GuardedCall => ({
+  call: { to: fakerChecksummedAddress(), value: '0', data, operation: 0 },
+})
+
+const refusingOnly = (otherCalls: GuardedCall[], uncheckedTransfers: GuardedTransfer[] = []): GuardVerdict => ({
+  status: 'blocked',
+  refusal: NOT_LISTED,
+  refusedTransfers: [],
+  uncheckedTransfers,
+  refusedOtherCalls: otherCalls,
 })
 
 const unfamiliar = (address: string): RecipientAnalysisResults => {
@@ -255,6 +273,62 @@ describe('addAllowlistResults', () => {
         title: 'Blocked by the recipient allowlist',
         description,
       }),
+    ])
+  })
+
+  it.each([
+    [
+      'the token approval',
+      [APPROVE_CALLDATA],
+      'This transaction also includes a token approval, which the recipient allowlist does not allow. The transaction will fail.',
+    ],
+    [
+      'another action',
+      [UNKNOWN_CALLDATA],
+      'This transaction also includes another action, which the recipient allowlist does not allow. The transaction will fail.',
+    ],
+    [
+      'another action next to an approval',
+      [APPROVE_CALLDATA, UNKNOWN_CALLDATA],
+      'This transaction also includes another action, which the recipient allowlist does not allow. The transaction will fail.',
+    ],
+  ])('blames %s and no recipient when every transfer of a batch is allowed', (_label, calldata, description) => {
+    const transfers = [transferTo(fakerChecksummedAddress()), transferTo(fakerChecksummedAddress())]
+
+    const results = addAllowlistResults(undefined, transfers, refusingOnly(calldata.map(callWith)))
+
+    expect(mapVisibleAnalysisResults(results)).toEqual([
+      {
+        severity: Severity.CRITICAL,
+        type: RecipientStatus.TRANSACTION_BLOCKED_BY_ALLOWLIST,
+        title: 'Blocked by the recipient allowlist',
+        description,
+        addresses: undefined,
+      },
+    ])
+  })
+
+  it('blames the refused action and not a transfer that could not be checked', () => {
+    const [allowed, unchecked] = [transferTo(fakerChecksummedAddress()), transferTo(fakerChecksummedAddress())]
+
+    const results = addAllowlistResults(
+      undefined,
+      [allowed, unchecked],
+      refusingOnly([callWith(APPROVE_CALLDATA)], [unchecked]),
+    )
+
+    expect(mapVisibleAnalysisResults(results).map(({ type }) => type)).toEqual([
+      RecipientStatus.TRANSACTION_BLOCKED_BY_ALLOWLIST,
+    ])
+  })
+
+  it('lists no recipient of a batch that is blocked because of its gas refund', () => {
+    const transfers = [transferTo(fakerChecksummedAddress()), transferTo(fakerChecksummedAddress())]
+
+    const results = addAllowlistResults(undefined, transfers, refusingAsUnsupported('NonZeroGasPrice'))
+
+    expect(mapVisibleAnalysisResults(results)).toEqual([
+      expect.objectContaining({ title: 'Blocked by the recipient allowlist', addresses: undefined }),
     ])
   })
 

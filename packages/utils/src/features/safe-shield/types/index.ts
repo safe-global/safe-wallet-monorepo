@@ -69,6 +69,7 @@ export type StatusGroupType<T extends StatusGroup> = {
     | RecipientStatus.ON_ALLOWLIST
     | RecipientStatus.NOT_ON_ALLOWLIST
     | RecipientStatus.BLOCKED_BY_ALLOWLIST
+    | RecipientStatus.TRANSACTION_BLOCKED_BY_ALLOWLIST
     | CommonSharedStatus.FAILED
 }[T]
 
@@ -83,8 +84,8 @@ export enum RecipientStatus {
   RESEMBLES_TRUSTED_ADDRESS = 'RESEMBLES_TRUSTED_ADDRESS',
   ON_ALLOWLIST = 'ON_ALLOWLIST',
   NOT_ON_ALLOWLIST = 'NOT_ON_ALLOWLIST',
-  // The recipient may be allowed, but the allowlist refuses the transaction for another reason
   BLOCKED_BY_ALLOWLIST = 'BLOCKED_BY_ALLOWLIST',
+  TRANSACTION_BLOCKED_BY_ALLOWLIST = 'TRANSACTION_BLOCKED_BY_ALLOWLIST',
 }
 
 export enum BridgeStatus {

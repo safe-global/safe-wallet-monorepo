@@ -545,6 +545,7 @@ export const RecipientNotOnAllowlist: Story = {
       refusal: { status: 'no-policy' },
       refusedTransfers: [{ ...allowlistTransfer(secondRecipientAddress), refusal: { status: 'no-policy' } }],
       uncheckedTransfers: [],
+      refusedOtherCalls: [],
     },
     [recipientAddress, secondRecipientAddress],
   ),
@@ -559,6 +560,7 @@ export const GasRefundBlockedByAllowlist: Story = {
     refusal: { status: 'unsupported', reason: 'NonZeroGasPrice' },
     refusedTransfers: [],
     uncheckedTransfers: [],
+    refusedOtherCalls: [],
   }),
   parameters: {
     docs: {
@@ -570,4 +572,22 @@ export const GasRefundBlockedByAllowlist: Story = {
 export const AllowlistCheckFailed: Story = {
   args: allowlistArgs({ status: 'failed' }),
   parameters: { docs: { description: { story: 'SafeShieldWidget when the allowlist could not be checked' } } },
+}
+
+export const TransactionBlockedByAllowlist: Story = {
+  args: allowlistArgs(
+    {
+      status: 'blocked',
+      refusal: { status: 'no-policy' },
+      refusedTransfers: [],
+      uncheckedTransfers: [],
+      refusedOtherCalls: [{ call: { to: contractAddress, value: '0', data: '0x095ea7b3', operation: 0 } }],
+    },
+    [recipientAddress, secondRecipientAddress],
+  ),
+  parameters: {
+    docs: {
+      description: { story: 'SafeShieldWidget when a batch pays allowed recipients and includes a refused approval' },
+    },
+  },
 }

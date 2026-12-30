@@ -656,6 +656,18 @@ describe('mapConsolidatedAnalysisResults', () => {
       ])
     })
 
+    it('lists no recipients when the allowlist blocks the transaction as a whole', () => {
+      const groups = [
+        RecipientStatus.TRANSACTION_BLOCKED_BY_ALLOWLIST,
+        RecipientStatus.TRANSACTION_BLOCKED_BY_ALLOWLIST,
+      ].map((type) => allowlistResult(type))
+      const byAddress = Object.fromEntries(groups.map((group) => [faker.finance.ethereumAddress(), group]))
+
+      const results = mapConsolidatedAnalysisResults(byAddress, groups)
+
+      expect(results).toEqual([expect.objectContaining({ addresses: undefined })])
+    })
+
     it('says that all recipients are on the allowlist', () => {
       const groups = [RecipientStatus.ON_ALLOWLIST, RecipientStatus.ON_ALLOWLIST].map((type) => allowlistResult(type))
       const byAddress = Object.fromEntries(groups.map((group) => [faker.finance.ethereumAddress(), group]))

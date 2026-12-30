@@ -136,7 +136,8 @@ export const mapConsolidatedAnalysisResults = (
           title: typeResults[0].title,
           type: type as AnyStatus,
           description: formatPluralDescription(numResults, addressResults.length, typeResults[0].tokens),
-          addresses,
+          // A refusal of the whole transaction must not point at recipients
+          addresses: type === RecipientStatus.TRANSACTION_BLOCKED_BY_ALLOWLIST ? undefined : addresses,
         })
       }
     }

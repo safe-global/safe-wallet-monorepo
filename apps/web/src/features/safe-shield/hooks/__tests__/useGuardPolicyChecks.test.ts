@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { id, Interface, ZeroAddress } from 'ethers'
 import { encodeMultiSendData } from '@safe-global/protocol-kit'
 import { getMultiSendCallOnlyDeployment } from '@safe-global/safe-deployments'
-import type { SafeTransactionData } from '@safe-global/types-kit'
+import type { MetaTransactionData, SafeTransactionData } from '@safe-global/types-kit'
 import { fakerChecksummedAddress } from '@/tests/test-utils'
 import { safeTxBuilder, safeTxDataBuilder } from '@/tests/builders/safeTx'
 import { encodeGuardCheck } from '@safe-global/utils/services/policy-guard'
@@ -40,8 +40,12 @@ const nativeTransfer = (gas: Partial<SafeTransactionData> = {}) =>
     })
     .build()
 
-const batchTo = (recipients: string[]) => {
-  const calls = recipients.map((to) => ({ to, value: '1', data: '0x', operation: 0 }))
+const nativeTransferCall = (to: string) => ({ to, value: '1', data: '0x', operation: 0 })
+const contractCall = (to: string) => ({ to, value: '0', data: '0x12345678', operation: 0 })
+
+const batchTo = (recipients: string[]) => batchOf(recipients.map(nativeTransferCall))
+
+const batchOf = (calls: MetaTransactionData[]) => {
   const to = getMultiSendCallOnlyDeployment({ version: '1.4.1', network: SEPOLIA })?.networkAddresses[SEPOLIA] ?? ''
   const data = new Interface(['function multiSend(bytes)']).encodeFunctionData('multiSend', [
     encodeMultiSendData(calls),
@@ -261,8 +265,55 @@ describe('useGuardPolicyChecks', () => {
         refusal: { status: 'no-policy' },
         refusedTransfers: [expect.objectContaining({ recipient: blocked, refusal: { status: 'no-policy' } })],
         uncheckedTransfers: [],
+        refusedOtherCalls: [],
       }),
     )
+  })
+
+  it('names the refused call of a batch when every transfer is allowed', async () => {
+    mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
+    const refusedContract = fakerChecksummedAddress()
+    const safeTx = batchOf([
+      nativeTransferCall(fakerChecksummedAddress()),
+      contractCall(refusedContract),
+      contractCall(fakerChecksummedAddress()),
+    ])
+    mockProvider(refusingCallsWith([refusedContract], ACCESS_DENIED))
+
+    const { result } = renderHook(() => useGuardPolicyChecks(safeTx, true))
+
+    await waitFor(() =>
+      expect(result.current.verdict).toMatchObject({
+        status: 'blocked',
+        refusedTransfers: [],
+        refusedOtherCalls: [{ call: { to: refusedContract } }],
+      }),
+    )
+  })
+
+  it('asks nothing about the other calls of a batch when a transfer is refused', async () => {
+    mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
+    const blocked = fakerChecksummedAddress()
+    const safeTx = batchOf([nativeTransferCall(blocked), contractCall(fakerChecksummedAddress())])
+    const call = refusingCallsWith([blocked], ACCESS_DENIED)
+    mockProvider(call)
+
+    const { result } = renderHook(() => useGuardPolicyChecks(safeTx, true))
+
+    await waitFor(() => expect(result.current.verdict).toMatchObject({ refusedTransfers: [{ recipient: blocked }] }))
+    expect(call).toHaveBeenCalledTimes(2)
+  })
+
+  it('asks the guard only once about a refused transaction without transfers', async () => {
+    mockSafe(POLICY_GUARD_DELAY_1MIN_EXPIRY_5MIN)
+    const safeTx = nativeTransfer({ value: '0', data: '0x12345678' })
+    const call = jest.fn().mockRejectedValue(ACCESS_DENIED)
+    mockProvider(call)
+
+    const { result } = renderHook(() => useGuardPolicyChecks(safeTx, true))
+
+    await waitFor(() => expect(result.current.verdict).toMatchObject({ status: 'blocked' }))
+    expect(call).toHaveBeenCalledTimes(1)
   })
 
   it('refuses no single transfer when only the gas refund of the transaction is refused', async () => {
@@ -279,6 +330,7 @@ describe('useGuardPolicyChecks', () => {
         refusal: { status: 'unsupported', reason: 'NonZeroGasPrice' },
         refusedTransfers: [],
         uncheckedTransfers: [],
+        refusedOtherCalls: [],
       }),
     )
   })
