@@ -34,7 +34,7 @@ export const useRecoveryModules = (modules: AddressInfo[]): RecoveryModulesResul
         getRecoveryModuleAddresses(chainId, modules, provider),
       )
     },
-    // The modules are a new array on every Safe poll
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by value: `modules` is a new array on every Safe poll
     [hasCandidates, chainId, modulesKey, provider, attempt],
   )
 

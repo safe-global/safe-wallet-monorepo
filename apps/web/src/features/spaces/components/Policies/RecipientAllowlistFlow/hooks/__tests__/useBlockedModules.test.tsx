@@ -12,7 +12,7 @@ jest.mock('@/features/recovery/public/hooks/useRecoveryModules', () => ({ useRec
 const SEPOLIA = '11155111'
 const RECOVERY_MODULE = fakerChecksummedAddress()
 const OTHER_MODULE = fakerChecksummedAddress()
-const SPENDING_LIMIT_MODULE = getAllowanceModuleDeployment({ version: '0.1.0' })!.networkAddresses[SEPOLIA]
+const SPENDING_LIMIT_MODULE = getAllowanceModuleDeployment({ version: '0.1.0' })?.networkAddresses[SEPOLIA] ?? ''
 
 const mockRecoveryModules = jest.mocked(useRecoveryModules)
 
