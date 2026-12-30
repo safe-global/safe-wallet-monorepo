@@ -2,8 +2,5 @@
   "src/generators/mui.ts": {
     "lint/plugin/complexity": 1,
     "lint/plugin/maxLinesPerFunction": 1
-  },
-  "src/utils/flatten.ts": {
-    "lint/suspicious/noPrototypeBuiltins": 1
   }
 }

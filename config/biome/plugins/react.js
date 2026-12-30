@@ -102,3 +102,25 @@ export const jsxCurlyBracePresence = createRule({
     }
   },
 })
+
+const HOOK = /^use([A-Z]\w*)?$/
+
+const getFunctionName = (node) => {
+  const owner = getEnclosing(node)
+  return (node.id ?? (owner?.kind === 'JS_INITIALIZER_CLAUSE' ? owner.parent?.id : undefined))?.text
+}
+
+/** Biome's useHookAtTopLevel accepts a hook in a named function that is neither a component nor a hook. */
+export const hookOwner = createRule({
+  name: 'hookOwner',
+  query: ast('JS_CALL_EXPRESSION'),
+  run(node, report) {
+    if (!HOOK.test(node.callee?.text.replace(/^React\./, ''))) {
+      return
+    }
+    const name = getFunctionName(node.ancestors().find((ancestor) => FUNCTIONS.has(ancestor)) ?? node)
+    if (name && !HOOK.test(name) && !/^_*[A-Z]/.test(name)) {
+      report(node, `Hook "${node.callee.text}" is called in "${name}", which is neither a component nor a hook.`)
+    }
+  },
+})

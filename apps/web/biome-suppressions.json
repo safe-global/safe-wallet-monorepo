@@ -52,9 +52,6 @@
   "e2e/tests/e2e/tx-builder.spec.ts": {
     "lint/plugin/complexity": 1
   },
-  "jest.setup.js": {
-    "lint/suspicious/noPrototypeBuiltins": 1
-  },
   "scripts/github/ci-env-consistency.test.ts": {
     "lint/plugin/complexity": 1,
     "lint/style/noNonNullAssertion": 1
@@ -327,6 +324,9 @@
     "lint/plugin/complexity": 1,
     "lint/plugin/maxLinesPerFunction": 1
   },
+  "src/components/new-safe/CardStepper/useCardStepper.ts": {
+    "lint/plugin/maxParamsInTypes": 1
+  },
   "src/components/new-safe/OwnerRow/index.tsx": {
     "lint/plugin/complexity": 1,
     "lint/plugin/maxLinesPerFunction": 1
@@ -399,7 +399,7 @@
     "lint/suspicious/noExplicitAny": 1
   },
   "src/components/safe-apps/AppFrame/useThirdPartyCookies.ts": {
-    "lint/suspicious/noPrototypeBuiltins": 1
+    "lint/plugin/noPrototypeBuiltins": 1
   },
   "src/components/safe-apps/SafeAppLandingPage/AppActions.tsx": {
     "lint/correctness/noSwitchDeclarations": 4,
@@ -483,9 +483,6 @@
   },
   "src/components/settings/PushNotifications/hooks/useNotificationPreferences.ts": {
     "lint/plugin/maxLinesPerFunction": 1
-  },
-  "src/components/settings/PushNotifications/hooks/useShowNotificationsRenewalMessage.ts": {
-    "lint/complexity/noExtraBooleanCast": 2
   },
   "src/components/settings/PushNotifications/index.tsx": {
     "lint/plugin/complexity": 1,
@@ -778,6 +775,9 @@
   "src/components/tx-flow/safe-scope/__tests__/SafeScopeProvider.test.tsx": {
     "lint/style/noNonNullAssertion": 1
   },
+  "src/components/tx-flow/safe-scope/__tests__/useSetScopedTxFlow.test.tsx": {
+    "lint/plugin/noVoidTypeArgument": 2
+  },
   "src/components/tx-flow/slots/withSlot.tsx": {
     "lint/correctness/useHookAtTopLevel": 1
   },
@@ -900,7 +900,8 @@
   "src/components/tx/shared/hooks.ts": {
     "lint/complexity/useMaxParams": 1,
     "lint/plugin/complexity": 3,
-    "lint/plugin/maxLinesPerFunction": 2
+    "lint/plugin/maxLinesPerFunction": 2,
+    "lint/plugin/maxParamsInTypes": 1
   },
   "src/components/tx/shared/tracking.ts": {
     "lint/complexity/useMaxParams": 1
@@ -983,6 +984,7 @@
   "src/features/counterfactual/public/services/safeDeployment.ts": {
     "lint/complexity/useMaxParams": 2,
     "lint/plugin/complexity": 1,
+    "lint/plugin/preferConst": 2,
     "lint/style/noNonNullAssertion": 3
   },
   "src/features/counterfactual/public/store/undeployedSafesSlice.ts": {
@@ -1388,7 +1390,6 @@
     "lint/plugin/complexity": 1
   },
   "src/features/safe-shield/components/useNestedTransaction.ts": {
-    "lint/complexity/noExtraBooleanCast": 2,
     "lint/correctness/noUnusedVariables": 2,
     "lint/plugin/complexity": 2
   },
@@ -1939,6 +1940,7 @@
     "lint/plugin/complexity": 1
   },
   "src/features/spaces/components/SpaceTransactions/QueueParty/AddToAddressBook.test.tsx": {
+    "lint/plugin/noVoidTypeArgument": 1,
     "lint/style/noNonNullAssertion": 3
   },
   "src/features/spaces/components/SpaceTransactions/QueueRowSafeTag.test.tsx": {
@@ -1946,9 +1948,6 @@
   },
   "src/features/spaces/components/SpaceTransactions/QueueTxDetails/index.tsx": {
     "lint/plugin/complexity": 1
-  },
-  "src/features/spaces/components/SpaceTransactions/QueueTxDrawer/utils/modelSections.ts": {
-    "lint/complexity/noExtraBooleanCast": 1
   },
   "src/features/spaces/components/SpaceTransactions/QueueTxDrawer/utils/test-helpers.ts": {
     "lint/style/noNonNullAssertion": 1
@@ -2233,6 +2232,9 @@
     "lint/plugin/complexity": 1,
     "lint/plugin/maxLinesPerFunction": 1
   },
+  "src/features/walletconnect/components/WcProposalForm/useCompatibilityWarning.ts": {
+    "lint/plugin/preferConst": 1
+  },
   "src/features/walletconnect/hooks/useSafeAppSuggestion.ts": {
     "lint/plugin/complexity": 1
   },
@@ -2305,6 +2307,9 @@
   },
   "src/hooks/safe-apps/__tests__/useCategoryFilter.test.ts": {
     "lint/suspicious/noExplicitAny": 4
+  },
+  "src/hooks/safe-apps/__tests__/useCustomAppCommunicator.test.tsx": {
+    "lint/plugin/noVoidTypeArgument": 1
   },
   "src/hooks/safe-apps/permissions/useBrowserPermissions.ts": {
     "lint/nursery/noDynamicDelete": 1
@@ -2585,6 +2590,9 @@
     "lint/plugin/maxLinesPerFunction": 2,
     "lint/suspicious/noExplicitAny": 2
   },
+  "src/services/sessionExpiry/useSessionExpiryGuard.ts": {
+    "lint/plugin/preferConst": 1
+  },
   "src/services/tx/__tests__/proposeTransaction.test.ts": {
     "lint/suspicious/noExplicitAny": 5
   },
@@ -2628,6 +2636,7 @@
   },
   "src/services/tx/txMonitor.ts": {
     "lint/complexity/useMaxParams": 2,
+    "lint/plugin/preferConst": 2,
     "lint/suspicious/noExplicitAny": 1
   },
   "src/store/__tests__/broadcast.test.ts": {
@@ -2693,11 +2702,11 @@
   "src/tests/builders/safeTx.ts": {
     "lint/style/noNonNullAssertion": 2
   },
-  "src/tests/fakeClock.test.ts": {
-    "lint/suspicious/noPrototypeBuiltins": 1
-  },
   "src/tests/mocks/contractManager.ts": {
     "lint/suspicious/noExplicitAny": 3
+  },
+  "src/tests/mocks/safeScope.tsx": {
+    "lint/plugin/noVoidTypeArgument": 1
   },
   "src/utils/__tests__/SimpleTxWatcher.test.ts": {
     "lint/complexity/noBannedTypes": 4

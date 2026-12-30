@@ -153,3 +153,102 @@ export const noUnusedParameters = createRule({
     }
   },
 })
+
+const isWrittenOnceBesideDeclaration = (binding) => {
+  const [write, ...otherWrites] = binding.allWrites()
+  const assignment = write?.syntax().parent
+  return (
+    otherWrites.length === 0 &&
+    assignment?.kind === 'JS_ASSIGNMENT_EXPRESSION' &&
+    assignment.operatorToken === '=' &&
+    assignment.parent?.kind === 'JS_EXPRESSION_STATEMENT' &&
+    write.scope().syntax().text === binding.scope().syntax().text
+  )
+}
+
+/** Biome's useConst accepts a variable that is assigned once after its declaration, or destructured beside a `let`. */
+export const preferConst = createRule({
+  name: 'preferConst',
+  query: ast('JS_VARIABLE_DECLARATION', { semantic: true }),
+  run(node, report, { model }) {
+    if (node.kindToken !== 'let') {
+      return
+    }
+    for (const declarator of node.declarators) {
+      const names = BINDINGS.has(declarator.id) ? [declarator.id] : (declarator.id?.descendants(BINDINGS) ?? [])
+      const isPattern = !BINDINGS.has(declarator.id)
+      for (const name of names) {
+        const binding = model.asBinding(name)
+        const isConstant = declarator.initializer
+          ? isPattern && binding?.allWrites().length === 0
+          : binding && isWrittenOnceBesideDeclaration(binding)
+        if (isConstant) {
+          report(name, `'${name.text}' is never reassigned. Use 'const' instead.`)
+        }
+      }
+    }
+  },
+})
+
+const MAX_PARAMS = 5
+
+/** Biome's useMaxParams checks only functions with a body. */
+export const maxParamsInTypes = createRule({
+  name: 'maxParamsInTypes',
+  query: ast('TS_FUNCTION_TYPE', 'TS_DECLARE_FUNCTION_DECLARATION'),
+  run(node, report) {
+    const count = node.parameters?.items.length ?? 0
+    if (count > MAX_PARAMS) {
+      report(node, `This function type has too many parameters (${count}). Maximum allowed is ${MAX_PARAMS}.`)
+    }
+  },
+})
+
+/** Biome's noConfusingVoidType accepts `void` as a type argument of a call. */
+export const noVoidTypeArgument = createRule({
+  name: 'noVoidTypeArgument',
+  query: ast('TS_VOID_TYPE'),
+  run(node, report) {
+    const typeArguments = node.ancestors().find(({ kind }) => !kind.endsWith('_LIST'))
+    if (
+      typeArguments?.kind === 'TS_TYPE_ARGUMENTS' &&
+      /^JS_(CALL|TEMPLATE)_EXPRESSION$/.test(typeArguments.parent?.kind)
+    ) {
+      report(node, '`void` is only valid as a return type or as the type argument of a type.')
+    }
+  },
+})
+
+/** Biome's noPrototypeBuiltins also rejects `Object.prototype.hasOwnProperty.call()`. */
+export const noPrototypeBuiltins = createRule({
+  name: 'noPrototypeBuiltins',
+  query: ast('JS_CALL_EXPRESSION'),
+  run(node, report) {
+    const method = node.callee?.member?.text
+    if (/^(hasOwnProperty|isPrototypeOf|propertyIsEnumerable)$/.test(method)) {
+      report(node, `Do not access Object.prototype method '${method}' from the target object.`)
+    }
+  },
+})
+
+const isDoubleNegation = (node) => node.operatorToken === '!' && node.argument?.operatorToken === '!'
+
+const isBooleanContext = (node) => {
+  const parent = node.ancestors().find(({ kind }) => !/^JS_(PARENTHESIZED_EXPRESSION|CALL_ARGUMENT_LIST)$/.test(kind))
+  if (parent?.kind === 'JS_CALL_ARGUMENTS') {
+    return parent.parent?.callee?.text === 'Boolean' && parent.args[0]?.text.includes(node.text)
+  }
+  return (parent?.kind === 'JS_UNARY_EXPRESSION' && parent.operatorToken === '!') || parent?.test?.text === node.text
+}
+
+/** Biome's noExtraBooleanCast also rejects a cast inside `&&` and `||`. */
+export const noExtraBooleanCast = createRule({
+  name: 'noExtraBooleanCast',
+  query: ast('JS_UNARY_EXPRESSION', 'JS_CALL_EXPRESSION'),
+  run(node, report) {
+    const isCast = node.kind === 'JS_UNARY_EXPRESSION' ? isDoubleNegation(node) : node.callee?.text === 'Boolean'
+    if (isCast && node.parent?.kind !== 'JS_CASE_CLAUSE' && isBooleanContext(node)) {
+      report(node, 'Redundant boolean cast: the value is already used as a boolean.')
+    }
+  },
+})

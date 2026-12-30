@@ -144,6 +144,48 @@ const CASES: RuleCase[] = [
     valid: 'export const run = (first: number, second: number, _third: number) => second',
   },
   {
+    rule: 'preferConst',
+    file: `${WEB}/a.ts`,
+    invalid: 'export const run = () => { let a: number; a = 1; return a }',
+    valid: 'export const run = (b: boolean) => { let a: number; if (b) { a = 1 } else { a = 2 } return a }',
+  },
+  {
+    rule: 'preferConst',
+    file: `${WEB}/a.ts`,
+    invalid: 'export const run = (o: any) => { let { a, b } = o; a = 1; return [a, b] }',
+    valid: 'export const run = (o: any) => { let { a, b } = o; a = 1; b = 2; return [a, b] }',
+  },
+  {
+    rule: 'maxParamsInTypes',
+    file: `${WEB}/a.ts`,
+    invalid: 'export type Run = (a: 1, b: 1, c: 1, d: 1, e: 1, f: 1) => void',
+    valid: 'export type Run = (a: 1, b: 1, c: 1, d: 1, e: 1) => void',
+  },
+  {
+    rule: 'noVoidTypeArgument',
+    file: `${WEB}/a.ts`,
+    invalid: 'export const a = jest.fn<void, []>()',
+    valid: 'export const a = new Promise<void>(() => {})',
+  },
+  {
+    rule: 'noPrototypeBuiltins',
+    file: `${WEB}/a.ts`,
+    invalid: "export const run = (a: object) => a.hasOwnProperty('b')",
+    valid: "export const run = (a: object) => Object.prototype.hasOwnProperty.call(a, 'b')",
+  },
+  {
+    rule: 'noExtraBooleanCast',
+    file: `${WEB}/a.ts`,
+    invalid: 'export const run = (a: any) => (!!a ? 1 : 2)',
+    valid: 'export const run = (a: any, b: any) => (!!a && !!b ? 1 : 2)',
+  },
+  {
+    rule: 'hookOwner',
+    file: `${WEB}/a.tsx`,
+    invalid: 'export const renderItem = () => useRouter()',
+    valid: 'export const useItem = () => useRouter()\nexport const mock = () => useRouterSpy.mockReturnValue(1)',
+  },
+  {
     rule: 'noUnescapedEntities',
     file: `${WEB}/a.tsx`,
     invalid: "export const A = () => <p>Don't</p>",

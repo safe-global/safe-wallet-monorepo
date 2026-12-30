@@ -6,10 +6,17 @@
     "lint/style/noNonNullAssertion": 1
   },
   "src/gateway/chains/index.ts": {
-    "lint/plugin/complexity": 1
+    "lint/plugin/complexity": 1,
+    "lint/plugin/noVoidTypeArgument": 1
   },
   "src/hypernative/hypernativeApi.dto.ts": {
     "lint/plugin/complexity": 1
+  },
+  "src/hypernative/hypernativeApi.test.ts": {
+    "lint/plugin/noVoidTypeArgument": 1
+  },
+  "src/safenet/__tests__/safenetCheckApi.test.ts": {
+    "lint/plugin/noVoidTypeArgument": 1
   },
   "src/utils/persistTransformFilter.ts": {
     "lint/nursery/noExcessiveNestedBlocks": 3,

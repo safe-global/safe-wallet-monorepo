@@ -220,7 +220,8 @@
     "lint/plugin/maxLinesPerFunction": 1
   },
   "src/features/PendingTx/utils.tsx": {
-    "lint/plugin/complexity": 1
+    "lint/plugin/complexity": 1,
+    "lint/plugin/hookOwner": 2
   },
   "src/features/SafeShield/components/AnalysisDetails/AnalysisDetails.tsx": {
     "lint/plugin/complexity": 1
@@ -467,6 +468,9 @@
   },
   "src/store/constants.ts": {
     "lint/plugin/complexity": 1
+  },
+  "src/store/hooks/storeHooks.test.ts": {
+    "lint/plugin/hookOwner": 2
   },
   "src/store/middleware/pendingTxs.ts": {
     "lint/complexity/useMaxParams": 1
