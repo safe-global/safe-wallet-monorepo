@@ -44,7 +44,9 @@ export const useLeastRemainingRelays = (ownerAddresses: string[]): AsyncResult<R
     }
 
     return Promise.all(
-      ownerAddresses.map((address) => trigger({ chainId: chain.chainId, safeAddress: address }).unwrap()),
+      ownerAddresses.map((address) =>
+        trigger({ chainId: chain.chainId, safeAddress: address, creation: true }).unwrap(),
+      ),
     )
       .then((result) => {
         const min = Math.min(...result.map((r) => r.remaining))

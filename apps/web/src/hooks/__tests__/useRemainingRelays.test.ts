@@ -60,6 +60,23 @@ describe('fetch remaining relays hooks', () => {
       expect(result.current[0]).toEqual({ remaining: 5, limit: 5 })
     })
 
+    it('asks for the transactions left, not the Safe creations', async () => {
+      let creationParam: string | null | undefined
+      server.use(
+        http.get(`${GATEWAY_URL}/v1/chains/1/relay/${SAFE_ADDRESS}`, ({ request }) => {
+          creationParam = new URL(request.url).searchParams.get('creation')
+          return HttpResponse.json({ remaining: 5, limit: 5 })
+        }),
+      )
+
+      const { result } = renderHook(() => useRelaysBySafe())
+      await waitFor(() => {
+        expect(result.current[0]).toBeDefined()
+      })
+
+      expect(creationParam).toBeNull()
+    })
+
     it('refetch if the txHistoryTag changes', async () => {
       const { result, rerender } = renderHook(() => useRelaysBySafe())
 
@@ -116,6 +133,23 @@ describe('fetch remaining relays hooks', () => {
       })
 
       expect(result.current[0]).toEqual({ remaining: 2, limit: 5 })
+    })
+
+    it('asks for the Safe creations left for every owner', async () => {
+      const creationParams: Record<string, string | null> = {}
+      server.use(
+        http.get(`${GATEWAY_URL}/v1/chains/1/relay/:owner`, ({ request, params }) => {
+          creationParams[String(params.owner)] = new URL(request.url).searchParams.get('creation')
+          return HttpResponse.json({ remaining: 5, limit: 5 })
+        }),
+      )
+
+      const { result } = renderHook(() => useLeastRemainingRelays(ownerAddresses))
+      await waitFor(() => {
+        expect(result.current[0]).toBeDefined()
+      })
+
+      expect(creationParams).toEqual({ '0x00': 'true', '0x01': 'true', '0x02': 'true' })
     })
 
     it('should return the owner with 0 relays if one of them has no remaining relays', async () => {
