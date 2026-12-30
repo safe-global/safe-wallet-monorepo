@@ -210,7 +210,7 @@ export const maxParamsInTypes = createRule({
 export const noVoidTypeArgument = createRareRule({
   name: 'noVoidTypeArgument',
   kinds: ['TS_VOID_TYPE'],
-  mentions: /<[^>]*\bvoid\b/,
+  mentions: /\bvoid\b/,
   run(node, report) {
     const typeArguments = node.ancestors().find(({ kind }) => !kind.endsWith('_LIST'))
     if (

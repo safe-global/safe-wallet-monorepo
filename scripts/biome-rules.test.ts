@@ -212,6 +212,12 @@ const CASES: RuleCase[] = [
     valid: 'export const a = new Promise<void>(() => {})',
   },
   {
+    rule: 'noVoidTypeArgument',
+    file: `${WEB}/a.ts`,
+    invalid: 'export const a = build.query<Entity<Chain>, void>({})',
+    valid: 'export const a = build.query<Entity<Chain>, undefined>({})',
+  },
+  {
     rule: 'noPrototypeBuiltins',
     file: `${WEB}/a.ts`,
     invalid: "export const run = (a: object) => a.hasOwnProperty('b')",
