@@ -47,7 +47,7 @@ export const AddToSpacePopupModal = (): ReactElement => {
           {BENEFITS.map((text) => (
             <div key={text} className="flex gap-4 items-start">
               <div className="flex items-center justify-center size-6 rounded-full bg-sidebar-accent shrink-0">
-                <Check className="size-4 primary" />
+                <Check className="size-4" />
               </div>
               <Typography variant="paragraph-small" color="muted" className="leading-5">
                 {text}

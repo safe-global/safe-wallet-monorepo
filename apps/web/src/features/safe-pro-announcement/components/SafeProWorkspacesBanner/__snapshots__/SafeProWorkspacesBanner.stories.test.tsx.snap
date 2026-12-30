@@ -65,7 +65,7 @@ exports[`./SafeProWorkspacesBanner.stories Default 1`] = `
                   Learn more
                   <svg
                     aria-hidden="true"
-                    class="lucide lucide-arrow-up-right text-green-400 arrow"
+                    class="lucide lucide-arrow-up-right text-icon-brand arrow"
                     data-icon="inline-end"
                     fill="none"
                     height="24"

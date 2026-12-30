@@ -1226,7 +1226,7 @@ describe('SpaceSelectorDropdown', () => {
         const subtitle = screen.getByText(label)
         expect(subtitle).toBeInTheDocument()
         expect(subtitle.classList.contains('text-warning-strong')).toBe(isWarning)
-        expect(subtitle.classList.contains('text-green-500')).toBe(isSafePro && !isWarning)
+        expect(subtitle.classList.contains('text-badge-dot-success')).toBe(isSafePro && !isWarning)
         expect(screen.queryByTestId('space-selector-pro-chip')).not.toBeInTheDocument()
       },
     )

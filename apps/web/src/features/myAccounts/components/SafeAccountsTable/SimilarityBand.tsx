@@ -36,7 +36,7 @@ export const SimilarityWarningIcon = ({
     // Swallow the click — the icon sits inside a selectable/navigable row.
     <span className="inline-flex" onClick={(event) => event.stopPropagation()}>
       <PeerAddressPopover
-        trigger={<TriangleAlert size={14} className="shrink-0 text-yellow-800 dark:text-[var(--color-warning-main)]" />}
+        trigger={<TriangleAlert size={14} className="shrink-0 text-warning-strong dark:text-warning-accent" />}
         triggerLabel="Possible address poisoning"
         triggerClassName="inline-flex"
       >
@@ -69,7 +69,7 @@ const SimilarityBandHeader = ({ colSpan }: { colSpan: number }) => (
         primitive's own p-2 so the head zone hugs its label. */}
     <TableCell colSpan={colSpan} className="pt-2 pr-4 pb-0.5 pl-[26px]">
       {/* Warning accent flips with the theme: dark amber-yellow on the light band, coral on the dark band. */}
-      <div className="flex items-center gap-1.5 text-yellow-800 dark:text-[var(--color-warning-main)]">
+      <div className="flex items-center gap-1.5 text-warning-strong dark:text-warning-accent">
         <Typography variant="paragraph-mini" className="font-semibold text-inherit">
           Address poisoning warning
         </Typography>

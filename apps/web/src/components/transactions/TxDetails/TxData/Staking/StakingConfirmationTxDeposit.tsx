@@ -61,10 +61,7 @@ const StakingConfirmationTxDeposit = ({ order, isTxDetails }: StakingOrderConfir
         {fee} %
       </FieldsGrid>
       <div
-        className={cn(
-          'border-border-light flex flex-col gap-2',
-          isOrder ? 'rounded border p-4' : 'mt-2 border-t pt-4 pb-2',
-        )}
+        className={cn('border-border flex flex-col gap-2', isOrder ? 'rounded border p-4' : 'mt-2 border-t pt-4 pb-2')}
       >
         {isOrder ? (
           <Typography className="mb-4 font-bold">

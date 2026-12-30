@@ -171,7 +171,7 @@ const AddContactDialog = ({
     <>
       {!onClose && (
         <Button size={triggerSize} onClick={handleOpen}>
-          <Plus className="size-4 mr-1 text-green-500" />
+          <Plus className="size-4 mr-1 text-badge-dot-success" />
           {triggerLabel}
         </Button>
       )}

@@ -40,7 +40,7 @@ export const NestedTransaction = ({
       )}
 
       <Card variant="outlined" surface="sunken" size="none" radius="lg">
-        <div className="border-border-light flex items-center gap-4 border-b p-4">
+        <div className="border-border flex items-center gap-4 border-b p-4">
           <NestedTransactionIcon className="size-4" />
           <Typography variant="h4" className="grow">
             Nested transaction

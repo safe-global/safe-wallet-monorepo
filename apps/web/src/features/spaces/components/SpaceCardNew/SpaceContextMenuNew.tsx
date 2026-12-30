@@ -56,7 +56,7 @@ const SpaceContextMenuNew = ({ space }: { space: GetSpaceResponse }) => {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={(e) => handleOpenModal(e, ModalType.RENAME)} onSelect={(e) => e.stopPropagation()}>
-            <Pencil className="text-success" />
+            <Pencil />
             <span>Rename</span>
           </DropdownMenuItem>
 

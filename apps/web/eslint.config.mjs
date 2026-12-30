@@ -3,6 +3,7 @@ import jsxA11y from 'eslint-plugin-jsx-a11y'
 import importPlugin from 'eslint-plugin-import'
 import globals from 'globals'
 import storybook from 'eslint-plugin-storybook'
+import { plugin as shadcn } from '@shadcn/lint'
 import { designSystemSyntaxRules } from '../../packages/views/eslint-design-system.mjs'
 import baseConfig from '../../config/eslint/base.mjs'
 import { noReexportRules } from '../../config/eslint/no-reexport.mjs'
@@ -48,6 +49,50 @@ const nextImportRestrictions = [
   { name: 'next/app', message: 'Type the app props yourself, as pages/_app.tsx does.' },
   { name: 'next/image', message: 'Use a plain <img>. Images are served unoptimized, so next/image adds nothing.' },
 ]
+
+// Classes a control's `size`/`inputSize` prop owns. Width and margins stay with the caller.
+const SIZED_BY_PROP = ['h-*', 'min-h-*', 'max-h-*', 'size-*']
+
+// What a page may change on a design-system component with `className`; everything else is a variant or size.
+const restyleContracts = [
+  {
+    pattern:
+      '^(Button|SelectTrigger|Input|InputGroup|InputGroupInput|InputGroupTextarea|InputGroupButton|InputGroupAddon|InputGroupText|SearchInput|Badge|Chip|Toggle|TabsList|TabsTrigger)$',
+    allow: ['layout'],
+    deny: SIZED_BY_PROP,
+  },
+  { pattern: '^(Dialog|AlertDialog|Sheet|Drawer)Content$', allow: ['layout'], deny: ['max-w-*', 'min-w-*', 'w-[*]'] },
+  { pattern: '^Typography$', allow: ['layout', 'text-overflow', 'line-clamp', 'text-wrap'] },
+  // A skeleton takes the size and corners of the content it stands in for.
+  { pattern: '^Skeleton$', allow: ['layout', 'shape'] },
+  // Column padding belongs to the table that lays out the columns.
+  { pattern: '^Table(Cell|Head)$', allow: ['layout', 'spacing'] },
+]
+
+// Hook classes that CSS modules target with :global(), so they exist outside the theme.
+const GLOBAL_HOOK_CLASSES = ['errorMessage', 'ethHashInfo-name']
+
+const shadcnLint = {
+  name: 'web/shadcn-lint',
+  files: ['src/**/*.tsx'],
+  plugins: { shadcn },
+  settings: {
+    shadcn: {
+      ui: '@safe-global/views/components/ui',
+      // The `classnames` package is imported under both spellings; only `classNames` is built in.
+      mergeFunctions: ['classnames'],
+      note: 'Design-system rules and exceptions: apps/web/AGENTS.md, "Component variants over custom styling".',
+    },
+  },
+  rules: {
+    'shadcn/no-restyle': ['warn', { allow: ['layout'], contracts: restyleContracts }],
+    'shadcn/no-raw-colors': 'error',
+    'shadcn/no-arbitrary-values': 'warn',
+    'shadcn/no-inline-styles': ['warn', { allow: ['--*'] }],
+    'shadcn/no-unknown-classes': ['error', { allow: GLOBAL_HOOK_CLASSES }],
+    'shadcn/require-static-classes': 'warn',
+  },
+}
 
 const config = [
   {
@@ -130,6 +175,12 @@ const config = [
         ...featurePublicImportExpressionRules,
       ],
     },
+  },
+  shadcnLint,
+  // Tests pass marker classes to check that a component forwards className.
+  {
+    files: ['src/**/*.test.tsx', 'src/**/__tests__/**/*.tsx'],
+    rules: { 'shadcn/no-unknown-classes': ['error', { allow: [...GLOBAL_HOOK_CLASSES, 'custom-class', '*-marker'] }] },
   },
   // No barrels in features: a re-export makes every importer depend on every re-exported file, which ties
   // features into one import cycle and makes `jest --findRelatedTests` select most of the suite.

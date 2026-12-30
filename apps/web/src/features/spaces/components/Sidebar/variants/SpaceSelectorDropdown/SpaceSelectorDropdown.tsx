@@ -207,7 +207,11 @@ export const SpaceSelectorDropdown = ({
                 className={cn(
                   css.spaceSelectorSubtitle,
                   'block truncate',
-                  !isSafePro ? 'text-muted-foreground' : isTrialEndingSoon ? 'text-warning-strong' : 'text-green-500',
+                  !isSafePro
+                    ? 'text-muted-foreground'
+                    : isTrialEndingSoon
+                      ? 'text-warning-strong'
+                      : 'text-badge-dot-success',
                 )}
               >
                 {planLabel}

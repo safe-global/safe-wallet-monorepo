@@ -35,7 +35,7 @@ const SpaceMembers = () => {
                 className="self-start px-4 py-0"
                 onClick={() => setOpenAddMembersModal(true)}
               >
-                <Plus className="size-4 mr-1 text-green-500" />
+                <Plus className="size-4 mr-1 text-badge-dot-success" />
                 Add member
               </ShadcnButton>
             </Track>
