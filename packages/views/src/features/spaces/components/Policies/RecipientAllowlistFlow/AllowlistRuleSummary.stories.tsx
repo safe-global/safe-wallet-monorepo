@@ -64,7 +64,7 @@ export const Setup: Story = {}
 export const Edit: Story = {
   args: {
     children: (
-      <div className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-8 gap-y-3">
+      <div className="grid grid-cols-1 gap-y-3">
         {recipient('Payroll', '0x8675B754342754A30A2AeF474D114d8460bca19b')}
         {recipient('Contractor', '0x6B175474E89094C44Da98b954EedeAC495271d0F', 'added')}
         {recipient('Cold storage', '0x1F2504De05f5167650bE5B28c472601Be434b60A', 'removed')}

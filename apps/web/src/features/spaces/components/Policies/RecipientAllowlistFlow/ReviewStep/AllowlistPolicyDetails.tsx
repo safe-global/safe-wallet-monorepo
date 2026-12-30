@@ -83,10 +83,7 @@ const AllowlistPolicyDetails = ({
         data-testid={`allowlist-review-rule-${token.address}`}
       >
         <div
-          className={cn(
-            'grid gap-y-3',
-            isEdit ? 'grid-cols-[max-content_minmax(0,1fr)] gap-x-8' : 'grid-cols-2 gap-x-4',
-          )}
+          className={cn('grid gap-y-3', isEdit ? 'grid-cols-1' : 'grid-cols-2 gap-x-4')}
           data-testid="allowlist-review-recipients"
         >
           {recipients.map(({ address, name, isInAddressBook, change }) => (

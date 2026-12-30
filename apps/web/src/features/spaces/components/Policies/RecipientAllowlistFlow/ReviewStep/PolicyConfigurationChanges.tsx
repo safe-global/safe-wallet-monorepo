@@ -4,6 +4,7 @@ import type { ReviewConfiguration } from '@safe-global/views/features/spaces/com
 import { mapConfigurationGroups } from '@safe-global/views/features/spaces/components/Policies/PolicyConfigurationsReview/configurationGroups'
 import EthHashInfo from '@/components/common/EthHashInfo'
 import TokenIcon from '@/components/common/TokenIcon'
+import NamedAddressInfo from '@/components/common/NamedAddressInfo'
 import { generateDataRowValue, TxDataRow } from '@/components/transactions/TxDetails/Summary/TxDataRow'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import { useChain } from '@/hooks/useChains'
@@ -13,14 +14,21 @@ import { CONFIGURATION_FIELDS, configurationId, toPolicyReviewDisplay, type Conf
 
 type GetAddressInfo = (address: string) => AllowlistAddressInfo
 
-export const AddressRowValue = ({
-  address,
-  info,
-}: {
-  address: string
-  info: AllowlistAddressInfo
-}): ReactElement | null =>
-  generateDataRowValue(address, 'address', true, { value: address, name: info.name, logoUri: info.logoUri })
+export const AddressRowValue = ({ address, info }: { address: string; info: AllowlistAddressInfo }): ReactElement => (
+  <Typography variant="paragraph-small" as="div">
+    <NamedAddressInfo
+      address={address}
+      name={info.name}
+      customAvatar={info.logoUri}
+      avatarSize={20}
+      showPrefix={false}
+      shortAddress={false}
+      wrapAddress
+      hasExplorer
+      highlight4bytes
+    />
+  </Typography>
+)
 
 const TokenAddress = ({ address }: { address: string }): ReactElement => (
   <Typography variant="paragraph-small" as="div">
@@ -30,6 +38,7 @@ const TokenAddress = ({ address }: { address: string }): ReactElement => (
       showPrefix={false}
       showName={false}
       shortAddress={false}
+      wrapAddress
       showCopyButton
       hasExplorer
       highlight4bytes

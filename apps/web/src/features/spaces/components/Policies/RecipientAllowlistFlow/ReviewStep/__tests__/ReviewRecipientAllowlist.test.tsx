@@ -562,6 +562,15 @@ describe('ReviewRecipientAllowlist', () => {
     expect(within(token).getAllByTestId('allowlist-recipient')).not.toHaveLength(0)
   })
 
+  it("should, when a first setup's rules are expanded, wrap the token's and each recipient's full address instead of cutting it off", () => {
+    const { token } = expandFirstSetupRules()
+
+    const wrapped = (address: string) => within(token).getByText(address.slice(2, 6)).closest('.break-all')
+    expect(wrapped(USDC)).toHaveTextContent(USDC)
+    expect(wrapped(RECIPIENT)).toHaveTextContent(RECIPIENT)
+    expect(wrapped(OTHER)).toHaveTextContent(OTHER)
+  })
+
   it("should, when a rule's contract data is opened, list the configuration as the guard stores it, without naming its policy or target", () => {
     const { token } = expandFirstSetupRules()
     const [, erc20] = configurations
@@ -881,12 +890,28 @@ describe('ReviewRecipientAllowlist when editing a live allowlist', () => {
     expect(within(recipientRow(ZERO_ADDRESS, OTHER)).getByText('Added')).toBeInTheDocument()
   })
 
-  it('should, when editing, lay the recipients out in content-sized columns, so a badge never overlaps the next address', () => {
+  it('should, when editing, give each recipient its own row, so a badge never overlaps another recipient', () => {
     renderEdit()
 
-    screen
-      .getAllByTestId('allowlist-review-recipients')
-      .forEach((grid) => expect(grid).toHaveClass('grid-cols-[max-content_minmax(0,1fr)]', 'gap-x-8'))
+    const grids = screen.getAllByTestId('allowlist-review-recipients')
+    expect(grids).toHaveLength(2)
+    grids.forEach((grid) => expect(grid).toHaveClass('grid-cols-1'))
+  })
+
+  it('should, when one recipient of a token is removed and two are added, list all of them and count the allowed ones', () => {
+    const secondNewbie = checksumAddress(faker.finance.ethereumAddress())
+    const rules = [{ tokenAddress: USDC, recipients: [RECIPIENT, NEWBIE, secondNewbie] }]
+    mockBuild.mockReturnValue({ guardState, ...setupFor(guardState) })
+
+    renderReview({}, recipients, { rules, baseline, baselineGuard: POLICY_GUARD_DELAY_10MIN_EXPIRY_7D })
+
+    expect(within(recipientRow(USDC, RECIPIENT)).queryByText(/Added|Removed/)).not.toBeInTheDocument()
+    expect(within(recipientRow(USDC, NEWBIE)).getByText('Added')).toBeInTheDocument()
+    expect(within(recipientRow(USDC, secondNewbie)).getByText('Added')).toBeInTheDocument()
+    expect(within(recipientRow(USDC, OTHER)).getByText('Removed')).toBeInTheDocument()
+    expect(
+      within(screen.getByTestId(`allowlist-review-rule-${USDC}`)).getByText('Allowed recipients (3)'),
+    ).toBeInTheDocument()
   })
 
   it('shows a removed token the Safe no longer holds by its live symbol and logo', () => {
