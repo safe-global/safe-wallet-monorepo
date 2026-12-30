@@ -11,6 +11,6 @@ export interface SafeAppMockupProps {
   name: string
   highlight: 'switcher' | 'accounts' | 'none'
   accounts?: SafeAppMockupAccount[]
-  // One entry per chain — multi-chain Safes contribute multiple so the total sums across networks.
-  balanceSafes?: SafeItem[]
+  // One entry per Safe and chain: multi-chain Safes contribute one per chain, so the total sums across networks.
+  balanceSafes?: Pick<SafeItem, 'chainId' | 'address'>[]
 }
