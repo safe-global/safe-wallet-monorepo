@@ -46,12 +46,12 @@ const delegatesSlice = createSlice({
       const { ownerAddress, delegateAddress } = action.payload
 
       if (state[ownerAddress] && state[ownerAddress][delegateAddress]) {
-        // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+        // biome-ignore lint/nursery/noDynamicDelete: suppressed before the move to Biome
         delete state[ownerAddress][delegateAddress]
 
         // Clean up empty owner entries
         if (Object.keys(state[ownerAddress]).length === 0) {
-          // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+          // biome-ignore lint/nursery/noDynamicDelete: suppressed before the move to Biome
           delete state[ownerAddress]
         }
       }

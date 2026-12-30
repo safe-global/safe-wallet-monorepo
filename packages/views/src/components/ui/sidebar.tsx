@@ -212,11 +212,8 @@ function SidebarProvider({
 }) {
   const isMobile = useIsMobile()
   const isTablet = useIsTablet()
-  const initialOpen = useMemo(
-    () => getSidebarStateFromCookie(defaultOpen),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- read cookie only once on mount
-    [],
-  )
+  // biome-ignore lint/correctness/useExhaustiveDependencies: read cookie only once on mount
+  const initialOpen = useMemo(() => getSidebarStateFromCookie(defaultOpen), [])
   const [openMobile, setOpenMobile] = useControlledBoolean(openMobileProp, setOpenMobileProp, false)
   const [open, setOpenBase] = useControlledBoolean(openProp, setOpenProp, initialOpen)
   const setOpen = useCallback(
@@ -340,7 +337,7 @@ function Sidebar({
           data-mobile="true"
           // Sit on the overlay layer (not the desktop --z-sidebar layer) so the open mobile
           // sidebar renders above its own backdrop, like every other Sheet.
-          // eslint-disable-next-line no-restricted-syntax -- internal sidebar primitive: bespoke sidebar surface/width/border (grandfathered)
+          // biome-ignore lint/plugin/designSystemClassName: internal sidebar primitive: bespoke sidebar surface/width/border (grandfathered)
           className="bg-sidebar text-sidebar-foreground z-[var(--z-overlay)] w-(--sidebar-width) !border-r-0 p-0 [&>button]:hidden"
           style={
             {

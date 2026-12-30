@@ -50,7 +50,7 @@ export const executingStateSlice = createSlice({
     },
 
     clearExecuting: (state, action: PayloadAction<string>) => {
-      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+      // biome-ignore lint/nursery/noDynamicDelete: suppressed before the move to Biome
       delete state.executions[action.payload]
     },
   },

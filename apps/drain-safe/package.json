@@ -8,8 +8,8 @@
     "build": "yarn run -T -B tsc -b && vite build",
     "preview": "vite preview",
     "type-check": "yarn run -T -B tsc --noEmit",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
+    "lint": "node ../../scripts/lint.mjs",
+    "lint:fix": "node ../../scripts/lint.mjs --fix",
     "prettier": "prettier --check . --config ../../.prettierrc --ignore-path ../../.prettierignore",
     "prettier:fix": "prettier --write . --config ../../.prettierrc --ignore-path ../../.prettierignore",
     "test": "jest",
@@ -28,7 +28,6 @@
     "viem": "^2.21.55"
   },
   "devDependencies": {
-    "@eslint/js": "^9.18.0",
     "@faker-js/faker": "^10.5.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^6.6.3",
@@ -38,20 +37,13 @@
     "@types/node": "^22.10.7",
     "@types/react": "~19.3.0",
     "@types/react-dom": "~19.3.0",
-    "@typescript-eslint/eslint-plugin": "^8.72.1",
-    "@typescript-eslint/parser": "^8.72.1",
     "@vitejs/plugin-react": "^6.2.0",
-    "eslint": "^9.39.4",
-    "eslint-config-prettier": "^9.1.0",
-    "eslint-plugin-react": "^7.37.5",
-    "eslint-plugin-react-hooks": "^7.1.1",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
     "jest-fixed-jsdom": "^0.0.11",
     "prettier": "^3.9.10",
     "ts-jest": "^29.4.6",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-eslint": "^8.72.1",
     "vite": "8.3.7"
   }
 }

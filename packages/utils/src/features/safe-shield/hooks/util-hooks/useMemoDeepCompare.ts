@@ -14,6 +14,6 @@ export function useMemoDeepCompare<T>(memoFn: () => T, deps: DependencyList): T 
     prevDepsRef.current = deps
   }
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   return useMemo(memoFn, [prevDepsRef.current])
 }

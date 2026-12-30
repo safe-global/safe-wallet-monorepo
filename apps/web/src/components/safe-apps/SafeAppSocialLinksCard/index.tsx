@@ -31,7 +31,7 @@ const SafeAppSocialLinksCard = ({ safeApp }: SafeAppSocialLinksCardProps) => {
 
   return (
     <Card
-      // eslint-disable-next-line no-restricted-syntax -- faithful css-module port, pixel-identical; bespoke value has no variant
+      // biome-ignore lint/plugin/designSystemClassName: faithful css-module port, pixel-identical; bespoke value has no variant
       className="mt-[var(--space-4)] bg-[var(--color-info-background)] p-[var(--space-3)]"
     >
       <div className="flex items-center gap-2">

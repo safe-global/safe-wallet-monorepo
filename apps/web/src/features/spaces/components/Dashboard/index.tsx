@@ -65,6 +65,7 @@ const SpaceDashboard = () => {
 
   const planState = useSpacePlanState(spaceId)
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   useEffect(() => {
     if (!spaceId || !planState) {
       return
@@ -80,7 +81,7 @@ const SpaceDashboard = () => {
         [MixpanelEventParams.PLAN_TIER]: planState.tier,
       },
     )
-  }, [spaceId, Boolean(planState)]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [spaceId, Boolean(planState)])
 
   const safesToDisplay = safes.slice(0, DASHBOARD_LIST_DISPLAY_LIMIT)
 

@@ -2,7 +2,7 @@
 
 Each feature lives in its own folder in `src/features/`. The feature's `public/` folder is its only entry point: other code imports a feature's files from `public/` and nowhere else. Everything outside `public/` is private to the feature.
 
-ESLint enforces this for every feature ([`config/eslint/feature-public-imports.mjs`](../../../config/eslint/feature-public-imports.mjs)).
+Biome enforces this for every feature ([`config/biome/plugins/feature-imports.js`](../../../config/biome/plugins/feature-imports.js)).
 
 ## Folder layout
 
@@ -26,7 +26,7 @@ features/recovery/
 - Import the one file you need: `import RecoveryList from '@/features/recovery/public/components/RecoveryList'`.
 - No `index.ts` anywhere under `public/`, and no re-exports in `src/features`. A re-export makes every importer depend on every re-exported file, which ties features into one import cycle and makes `jest --findRelatedTests` select most of the test suite.
 - Inside a feature, use relative imports.
-- `public/` uses the same folders as the private side: `components/`, `hooks/`, `store/`, `services/` and `utils/`. Only `types.ts`, `constants.ts` and `utils.ts` sit at its top level, as at the feature root. ESLint enforces this layout.
+- `public/` uses the same folders as the private side: `components/`, `hooks/`, `store/`, `services/` and `utils/`. Only `types.ts`, `constants.ts` and `utils.ts` sit at its top level, as at the feature root. Biome enforces this layout.
 - To make something public, move its file into the matching folder in `public/`.
 
 ## Public components are gated and lazy

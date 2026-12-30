@@ -153,7 +153,7 @@ const NftGrid = ({
     <>
       {/* Same container + cell treatment as the tokens list (AssetsTable → EnhancedTable):
           Card wrapper, paper table surface, and the shared compactTable cell paddings. */}
-      {/* eslint-disable-next-line no-restricted-syntax -- transparent 4px border matches AssetsTable's row-hover-outline spacing; not a card surface */}
+      {/* biome-ignore lint/plugin/designSystemClassName: transparent 4px border matches AssetsTable's row-hover-outline spacing; not a card surface */}
       <Card size="none" className="mb-4 border-4 border-transparent">
         <div
           data-testid="table-container"
@@ -177,7 +177,7 @@ const NftGrid = ({
                         <Input
                           placeholder="Collection"
                           onChange={onFilterChange}
-                          // eslint-disable-next-line no-restricted-syntax -- inline borderless table-header filter: no border/bg/height so it sits flush in the column head; bespoke, no variant
+                          // biome-ignore lint/plugin/designSystemClassName: inline borderless table-header filter: no border/bg/height so it sits flush in the column head; bespoke, no variant
                           className="h-auto border-none bg-transparent py-0 pl-6 pr-0 shadow-none focus-visible:border-none"
                         />
                       </div>

@@ -1,0 +1,155 @@
+import { ast, nodeKinds } from '@biomejs/runtime/plugin'
+import { createRule, FUNCTION_KINDS, unquote } from './shared.js'
+
+const RESTRICTED_NAMES = ['NaN', 'Infinity', 'undefined', 'eval', 'arguments']
+
+const hasOnlyWhitespace = (block) => block.text.replace(/^\{|\}$/g, '').trim() === ''
+
+/** Biome's noEmptyBlockStatements also rejects empty functions. */
+export const noEmpty = createRule({
+  name: 'noEmpty',
+  query: ast('JS_BLOCK_STATEMENT', 'JS_SWITCH_STATEMENT', 'JS_STATIC_INITIALIZATION_BLOCK_CLASS_MEMBER'),
+  run(node, report) {
+    const isEmpty =
+      node.kind === 'JS_SWITCH_STATEMENT'
+        ? node.cases.length === 0
+        : node.statements.length === 0 &&
+          hasOnlyWhitespace(node.kind === 'JS_BLOCK_STATEMENT' ? node : { text: node.text.replace(/^static\s*/, '') })
+    if (isEmpty) {
+      report(node, 'Empty block statement.')
+    }
+  },
+})
+
+/** Biome's noShadowRestrictedNames covers every global, so it rejects a story named `Error`. */
+export const noShadowRestrictedNames = createRule({
+  name: 'noShadowRestrictedNames',
+  query: ast('JS_IDENTIFIER_BINDING'),
+  run(node, report) {
+    if (RESTRICTED_NAMES.includes(node.text)) {
+      report(node, `Shadowing of global property '${node.text}'.`)
+    }
+  },
+})
+
+/** Biome's noAssignInExpressions also rejects assignments outside of conditions. */
+export const noCondAssign = createRule({
+  name: 'noCondAssign',
+  query: ast(
+    'JS_IF_STATEMENT',
+    'JS_WHILE_STATEMENT',
+    'JS_DO_WHILE_STATEMENT',
+    'JS_FOR_STATEMENT',
+    'JS_CONDITIONAL_EXPRESSION',
+  ),
+  run(node, report) {
+    if (node.test?.kind === 'JS_ASSIGNMENT_EXPRESSION') {
+      report(node.test, 'Expected a conditional expression and instead saw an assignment.')
+    }
+  },
+})
+
+export const noInvalidRegexp = createRule({
+  name: 'noInvalidRegexp',
+  query: ast('JS_NEW_EXPRESSION', 'JS_CALL_EXPRESSION'),
+  run(node, report) {
+    const [pattern, flags] = node.arguments?.args ?? []
+    const isLiteral = (argument) => argument.kind === 'JS_STRING_LITERAL_EXPRESSION'
+    if (node.callee?.text !== 'RegExp' || !pattern || ![pattern, flags].filter(Boolean).every(isLiteral)) {
+      return
+    }
+    const readString = ({ text }) =>
+      unquote(text).replace(/\\([\s\S])/g, (match, char) => (char === '\\' ? '\\' : match))
+    try {
+      new RegExp(readString(pattern), flags && readString(flags))
+    } catch (error) {
+      report(node, error.message)
+    }
+  },
+})
+
+/** Biome's useConsistentObjectDefinitions also requires the method shorthand. */
+export const objectShorthand = createRule({
+  name: 'objectShorthand',
+  query: ast('JS_PROPERTY_OBJECT_MEMBER'),
+  run(node, report) {
+    if (node.value?.kind === 'JS_IDENTIFIER_EXPRESSION' && unquote(node.name?.text) === node.value.text) {
+      report(node, 'Expected property shorthand.')
+    }
+  },
+})
+
+const isTypeOnly = (reference) =>
+  reference
+    .syntax()
+    .ancestors()
+    .find(({ kind }) => !/QUALIFIED_NAME/.test(kind))
+    ?.kind.startsWith('TS_')
+
+/** Biome's useImportType also rewrites `import { type A }`, which this repository allows. */
+export const consistentTypeImports = createRule({
+  name: 'consistentTypeImports',
+  query: ast('JS_IDENTIFIER_BINDING', 'TS_IMPORT_TYPE', { semantic: true }),
+  run(node, report, { model }) {
+    if (node.kind === 'TS_IMPORT_TYPE') {
+      report(node, '`import()` type annotations are forbidden.')
+      return
+    }
+    const statement = node.ancestors().find(({ kind }) => kind === 'JS_IMPORT')
+    if (!statement || /^import\s+type\b/.test(statement.text) || node.parent?.typeToken) {
+      return
+    }
+    const references = model.asBinding(node)?.allReferences() ?? []
+    if (references.length > 0 && references.every(isTypeOnly)) {
+      report(node, `'${node.text}' is only used as a type: import it with "type".`)
+    }
+  },
+})
+
+export const noNonNullAssertedNullishCoalescing = createRule({
+  name: 'noNonNullAssertedNullishCoalescing',
+  query: ast('JS_LOGICAL_EXPRESSION'),
+  run(node, report) {
+    if (node.operatorToken === '??' && node.left?.kind === 'TS_NON_NULL_ASSERTION_EXPRESSION') {
+      report(node.left, 'The nullish coalescing operator is designed to handle null: do not assert non-null before it.')
+    }
+  },
+})
+
+/** Biome's noEmptyInterface accepts an empty interface that extends another one. noBannedTypes covers `{}`. */
+export const noEmptyInterface = createRule({
+  name: 'noEmptyInterface',
+  query: ast('TS_INTERFACE_DECLARATION'),
+  run(node, report) {
+    if (node.members.length === 0 && (node.extendsClause?.types.length ?? 0) <= 1) {
+      report(node, 'An interface that declares no members is the same as its supertype, or as `{}`.')
+    }
+  },
+})
+
+const BINDINGS = nodeKinds('JS_IDENTIFIER_BINDING')
+
+const isIgnoredParameter = (binding) =>
+  binding.text.startsWith('_') ||
+  binding.ancestors().some(({ kind }) => kind === 'TS_PROPERTY_PARAMETER') ||
+  binding.parent?.parent?.children().some(({ kind }) => kind === 'JS_OBJECT_BINDING_PATTERN_REST')
+
+/** Biome's noUnusedFunctionParameters also rejects an unused parameter that comes before a used one. */
+export const noUnusedParameters = createRule({
+  name: 'noUnusedParameters',
+  query: ast(...FUNCTION_KINDS, { semantic: true }),
+  run(node, report, { model }) {
+    if (!node.body || !node.parameters) {
+      return
+    }
+    const { parameters } = node
+    const bindings = BINDINGS.has(parameters) ? [parameters] : parameters.descendants(BINDINGS)
+    const own = bindings.filter((binding) => model.asBinding(binding)?.scope().syntax().text === node.text)
+    const lastUsed = own.findLastIndex((binding) => model.asBinding(binding).allReads().length > 0)
+    for (const binding of own.slice(lastUsed + 1)) {
+      if (!isIgnoredParameter(binding)) {
+        report(binding, `'${binding.text}' is defined but never used.`)
+      }
+    }
+  },
+})

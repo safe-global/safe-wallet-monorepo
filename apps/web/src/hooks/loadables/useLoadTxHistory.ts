@@ -20,6 +20,7 @@ const useLoadTxHistory = (): AsyncResult<TransactionItemPage> => {
   const hideImitationTxs = hideSuspiciousTransactions ?? true
 
   // Re-fetch when chainId, address, hideSuspiciousTransactions, or txHistoryTag changes
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   const [data, error, loading] = useAsync<TransactionItemPage>(
     () => {
       if (!effectiveChainId || !effectiveAddress) {
@@ -35,7 +36,6 @@ const useLoadTxHistory = (): AsyncResult<TransactionItemPage> => {
         throw e
       })
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       effectiveChainId,
       effectiveAddress,

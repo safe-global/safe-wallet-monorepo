@@ -202,7 +202,7 @@ function buildChecks() {
       checks.push({
         label: 'lint',
         cmd: 'yarn',
-        args: ['workspace', workspacePkg, 'eslint', ...lintableFiles],
+        args: ['workspace', workspacePkg, 'lint', ...lintableFiles],
       })
     }
 
@@ -273,7 +273,7 @@ const children = new Set()
 function stopChildren(signal) {
   for (const child of children) {
     try {
-      // Each child leads its own process group, so this also stops yarn's jest/tsc/eslint descendants
+      // Each child leads its own process group, so this also stops yarn's jest/tsc/biome descendants
       if (process.platform === 'win32') child.kill(signal)
       else process.kill(-child.pid, signal)
     } catch (err) {

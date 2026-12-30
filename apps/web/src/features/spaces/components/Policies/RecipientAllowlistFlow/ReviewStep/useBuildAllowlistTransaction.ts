@@ -67,10 +67,10 @@ export const useBuildAllowlistTransaction = (
   )
 
   const rulesKey = JSON.stringify(rules)
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by value so an equal rules array doesn't rebuild
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed by value so an equal rules array doesn't rebuild
   const stableRules = useMemo(() => rules, [rulesKey])
   const baselineKey = baseline ? JSON.stringify(baseline) : undefined
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by value, as the rules are
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed by value, as the rules are
   const rulesInForce = useMemo(() => baseline, [baselineKey])
 
   const planned = useMemo((): PlannedSetup => {
@@ -119,6 +119,7 @@ export const useBuildAllowlistTransaction = (
     currentFallbackHandler,
   ])
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `scope` is a new object on every Safe poll
   useEffect(() => {
     // The transaction only describes the inputs it was built from, so any change drops it and any old error.
     setBuilt(undefined)
@@ -147,7 +148,6 @@ export const useBuildAllowlistTransaction = (
     return () => {
       isStale = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `scope` is a new object on every Safe poll
   }, [planned, guardState, setSafeTx, setSafeTxError])
 
   return built ?? {}

@@ -80,11 +80,11 @@ const AddAccountsChooser = ({
           padding="md"
           // At the seat limit the banner needs room for its title and button on one row.
           size={showsLimit ? 'sm' : 'default'}
-          // eslint-disable-next-line no-restricted-syntax -- max-w-[440px] bespoke width + dark:border accent, no tokens (grandfathered)
+          // biome-ignore lint/plugin/designSystemClassName: max-w-[440px] bespoke width + dark:border accent, no tokens (grandfathered)
           className={cn('dark:border dark:border-border', !showsLimit && 'max-w-[440px]')}
         >
           <DialogHeader
-            // eslint-disable-next-line no-restricted-syntax -- p-0 pb-3: bespoke header padding, no token
+            // biome-ignore lint/plugin/designSystemClassName: p-0 pb-3: bespoke header padding, no token
             className="p-0 pb-3"
           >
             <DialogTitle className="font-bold">Add Safe accounts</DialogTitle>

@@ -17,7 +17,7 @@ const WcErrorMessage = ({ error, onClose }: { error: Error; onClose: () => void 
       <Button
         variant="default"
         onClick={onClose}
-        // eslint-disable-next-line no-restricted-syntax -- faithful css-module port, pixel-identical; bespoke values have no variant
+        // biome-ignore lint/plugin/designSystemClassName: faithful css-module port, pixel-identical; bespoke values have no variant
         className="py-[var(--space-1)] px-[var(--space-4)] mt-[var(--space-3)]"
       >
         OK

@@ -39,6 +39,7 @@ const ReviewEnableModule = ({ onSubmit, children }: ReviewTransactionProps): Rea
   const safeLoaded = scope?.safeLoaded ?? false
   const moduleKey = modules?.map((module) => module.value.toLowerCase()).join(',')
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   useEffect(() => {
     setSafeTx(undefined)
     setSafeTxError(undefined)
@@ -73,7 +74,6 @@ const ReviewEnableModule = ({ onSubmit, children }: ReviewTransactionProps): Rea
       isStale = true
     }
     // `scope` and `modules` are new objects on every Safe poll; the SDK and the module addresses stand in for them.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moduleAddress, chainId, sdk, safeLoaded, moduleKey, setSafeTx, setSafeTxError])
 
   const summary = useMemo(

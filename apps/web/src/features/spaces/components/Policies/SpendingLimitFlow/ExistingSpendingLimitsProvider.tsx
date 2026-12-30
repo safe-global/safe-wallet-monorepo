@@ -37,9 +37,9 @@ export const ExistingSpendingLimitsProvider = ({ children }: { children: ReactNo
   const tokenInfoKey = options
     .map(({ address, symbol, decimals, logoUri }) => `${address}:${symbol}:${decimals}:${logoUri ?? ''}`)
     .join(',')
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   const limits = useMemo(
     () => spendingLimits && withKnownTokenInfo(spendingLimits, options),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [spendingLimits, tokenInfoKey],
   )
   const value = useMemo<ExistingSpendingLimits>(() => ({ limits, loading, error }), [limits, loading, error])

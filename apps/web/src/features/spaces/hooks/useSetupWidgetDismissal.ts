@@ -13,6 +13,7 @@ export const useSetupWidgetDismissal = (spaceId: string | null | undefined) => {
   const [dismissCounts = {}, setDismissCounts] = useLocalStorage<Record<string, number>>(DISMISS_COUNT_STORAGE_KEY)
   const [completedSpaces = {}] = useLocalStorage<Record<string, boolean>>(COMPLETED_STORAGE_KEY)
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   useEffect(() => {
     const now = Date.now()
     const expired = Object.entries(dismissedSpaces).filter(([, expiry]) => expiry <= now)
@@ -24,7 +25,7 @@ export const useSetupWidgetDismissal = (spaceId: string | null | undefined) => {
         return updated
       })
     }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [])
 
   const isTemporarilyDismissed = spaceId ? (dismissedSpaces[spaceId] ?? 0) > Date.now() : false
   const isPermanentlyDismissed = spaceId ? (dismissCounts[spaceId] ?? 0) >= MAX_DISMISSALS : false

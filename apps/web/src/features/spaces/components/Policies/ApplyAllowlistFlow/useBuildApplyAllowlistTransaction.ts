@@ -30,6 +30,7 @@ export const useBuildApplyAllowlistTransaction = (
     }
   }, [nonce, setNonce])
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `scope` is a new object on every Safe poll
   useEffect(() => {
     setSafeTx(undefined)
     setSafeTxError(undefined)
@@ -60,6 +61,5 @@ export const useBuildApplyAllowlistTransaction = (
     return () => {
       isStale = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `scope` is a new object on every Safe poll
   }, [chainId, guardAddress, configurationsKey, nonce, sdk, isAllowlistEnabled, setSafeTx, setSafeTxError])
 }

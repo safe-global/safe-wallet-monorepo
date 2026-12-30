@@ -1,0 +1,116 @@
+{
+  "src/components/balances/AssetsTable/FiatChange.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/components/common/AccountBadges/index.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/components/common/EnhancedTable/index.tsx": {
+    "lint/plugin/complexity": 2,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/components/common/FacetFilter/index.tsx": {
+    "lint/plugin/complexity": 2,
+    "lint/plugin/maxLinesPerFunction": 2
+  },
+  "src/components/common/FileUpload/index.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/components/common/OnboardingFooter/index.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/components/common/PaginatedDataTable/index.test.tsx": {
+    "lint/style/noNonNullAssertion": 3
+  },
+  "src/components/common/PaginatedDataTable/index.tsx": {
+    "lint/plugin/complexity": 3,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/components/common/SplitMenuButton/index.tsx": {
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/components/ui/calendar.tsx": {
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/components/ui/select.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/components/ui/sidebar.tsx": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/fee-payment/components/GasPayerSelector/GasTokenSelector.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/fee-payment/components/GasPayerSelector/index.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/fee-payment/components/shared/FeeBreakdownRow.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/myAccounts/components/SafeAccountsTable/orderGroupsBySimilarity.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/safe-shield/components/AnalysisDetailsDropdown/AnalysisDetailsDropdown.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/spaces/components/AddressBookV2/ContactCell.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/spaces/components/AddressBookV2/NameContactsDialog.tsx": {
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/spaces/components/AddressBookV2/PendingRequests.tsx": {
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/spaces/components/AddressBookV2/SuggestedContacts.tsx": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1,
+    "lint/plugin/noUnescapedEntities": 1
+  },
+  "src/features/spaces/components/AddressBookV2/tags/TagMenu.tsx": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/spaces/components/Plans/removedSafes.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/spaces/components/Policies/RecipientAllowlistFlow/GuardStatusBanner.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/spaces/components/Policies/RecipientAllowlistFlow/SearchPicker.tsx": {
+    "lint/plugin/complexity": 2,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/spaces/components/QueueTxDrawer/__tests__/QueueTxDrawer.test.tsx": {
+    "lint/style/noNonNullAssertion": 1
+  },
+  "src/features/spaces/components/SafeProModals/SafeProNoticeModal/index.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/spaces/components/SafeWidget/WidgetFooter.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/spaces/components/SpaceActivityLog/__tests__/dateFilters.test.ts": {
+    "lint/style/noNonNullAssertion": 2
+  },
+  "src/features/spaces/components/SpaceActivityLog/auditEventCopy.tsx": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/spaces/components/SpaceQueue/CollapseAllButton.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/spaces/components/SpaceQueue/PendingChip.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/spaces/components/SpaceQueue/QueueTableHeader.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/tx-notes/components/NoteBlock/index.tsx": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/tx-notes/components/QueueNote/index.tsx": {
+    "lint/plugin/complexity": 1
+  }
+}

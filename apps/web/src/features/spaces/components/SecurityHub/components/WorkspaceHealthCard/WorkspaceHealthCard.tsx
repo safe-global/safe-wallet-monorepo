@@ -136,7 +136,7 @@ const WorkspaceHealthCard = ({
   // surfaces the in-progress state via its "Scanning..." label.
   if (!aggregate) {
     return (
-      // eslint-disable-next-line no-restricted-syntax -- p-6 gives this gauge row uniform padding (no CardContent slot); gap comes from the default size
+      // biome-ignore lint/plugin/designSystemClassName: p-6 gives this gauge row uniform padding (no CardContent slot); gap comes from the default size
       <Card className="mb-6 flex-col items-start p-6 md:flex-row md:items-center">
         <Skeleton className="size-[100px] shrink-0 rounded-full" />
         <div className="min-w-0 flex-1">
@@ -155,7 +155,7 @@ const WorkspaceHealthCard = ({
   const { band, scorePct } = aggregate
 
   return (
-    // eslint-disable-next-line no-restricted-syntax -- bespoke 20/24px gauge-row padding (py-5 px-6, no CardContent slot); gap comes from the default size
+    // biome-ignore lint/plugin/designSystemClassName: bespoke 20/24px gauge-row padding (py-5 px-6, no CardContent slot); gap comes from the default size
     <Card className="mb-10 flex-col items-start py-5 px-6 md:flex-row md:items-center">
       <div className="-mb-4">
         <ScoreGauge scorePct={scorePct} color={band.color} />

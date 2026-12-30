@@ -23,6 +23,7 @@ export function useRecoveryDelayModifiers(): AsyncResult<Delay[]> {
   const web3ReadOnly = useWeb3ReadOnly()
   const { safe, safeAddress } = useSafeInfo()
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   return useAsync<Array<Delay>>(
     () => {
       // Don't fetch if only spending limit module is enabled
@@ -38,7 +39,6 @@ export function useRecoveryDelayModifiers(): AsyncResult<Delay[]> {
     },
     // Only fetch delay modifiers again if the chain or enabled modules of current Safe changes
     // Need to check length of modules array to prevent new request every time Safe info polls
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [safeAddress, safe.chainId, safe.modules?.length, web3ReadOnly, supportsRecovery],
     false,
   )

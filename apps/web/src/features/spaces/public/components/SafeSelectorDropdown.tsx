@@ -203,7 +203,7 @@ function SafeSelectorDropdown({
           className={cn(
             // justify-end: the SelectValue is sr-only (out of flow), so the icon is the only flex
             // item and justify-between would park it at the left, behind the avatar.
-            // eslint-disable-next-line no-restricted-syntax -- invisible full-bleed overlay trigger behind the card content (inset-0, ring/skin suppression); not a size/skin variant
+            // biome-ignore lint/plugin/designSystemClassName: invisible full-bleed overlay trigger behind the card content (inset-0, ring/skin suppression); not a size/skin variant
             'absolute inset-0 z-0 h-auto w-auto justify-end border-0 bg-transparent p-0 hover:bg-transparent focus-visible:border-0 focus-visible:ring-0',
             isDisabled && 'cursor-not-allowed opacity-50',
           )}

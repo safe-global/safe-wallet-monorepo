@@ -1,0 +1,221 @@
+{
+  "src/components/tx/ApprovalEditor/utils/approvals.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/components/tx/security/tenderly/__tests__/utils.test.ts": {
+    "lint/suspicious/noExplicitAny": 10
+  },
+  "src/components/tx/security/tenderly/utils.ts": {
+    "lint/plugin/complexity": 2
+  },
+  "src/features/multichain/hooks/useCompatibleNetworks.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/positions/__tests__/transformAppBalancesToProtocols.test.ts": {
+    "lint/style/noNonNullAssertion": 6
+  },
+  "src/features/positions/utils/getReadablePositionType.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/safe-shield/builders/deadlock-analysis.builder.ts": {
+    "lint/style/noNonNullAssertion": 1
+  },
+  "src/features/safe-shield/builders/full-analysis.builder.ts": {
+    "lint/plugin/complexity": 2
+  },
+  "src/features/safe-shield/hooks/__tests__/useCounterpartyAnalysis.test.ts": {
+    "lint/style/noNonNullAssertion": 25,
+    "lint/suspicious/noExplicitAny": 40
+  },
+  "src/features/safe-shield/hooks/__tests__/useRecipientAnalysis.test.ts": {
+    "lint/style/noNonNullAssertion": 10
+  },
+  "src/features/safe-shield/hooks/__tests__/useThreatAnalysis.test.ts": {
+    "lint/style/noNonNullAssertion": 3,
+    "lint/suspicious/noExplicitAny": 8
+  },
+  "src/features/safe-shield/hooks/__tests__/useThreatAnalysisHypernativeBatch.test.ts": {
+    "lint/suspicious/noExplicitAny": 6
+  },
+  "src/features/safe-shield/hooks/address-analysis/address-book-check/__tests__/useAddressBookCheck.test.ts": {
+    "lint/style/noNonNullAssertion": 11
+  },
+  "src/features/safe-shield/hooks/useCounterpartyAnalysis.ts": {
+    "lint/plugin/complexity": 1,
+    "lint/plugin/maxLinesPerFunction": 1
+  },
+  "src/features/safe-shield/hooks/useFinalizedThreatAnalysis.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/safe-shield/hooks/useGuardCheck.ts": {
+    "lint/plugin/complexity": 2
+  },
+  "src/features/safe-shield/hooks/useThreatAnalysis.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/safe-shield/hooks/useThreatAnalysisHypernative.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/safe-shield/hooks/useThreatAnalysisHypernativeBatch.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/safe-shield/utils/__tests__/analysisUtils.test.ts": {
+    "lint/style/noNonNullAssertion": 7,
+    "lint/suspicious/noExplicitAny": 2
+  },
+  "src/features/safe-shield/utils/__tests__/getOverallStatus.test.ts": {
+    "lint/style/noNonNullAssertion": 67,
+    "lint/suspicious/noExplicitAny": 7
+  },
+  "src/features/safe-shield/utils/__tests__/mapConsolidatedAnalysisResults.test.ts": {
+    "lint/plugin/complexity": 1,
+    "lint/suspicious/noExplicitAny": 8
+  },
+  "src/features/safe-shield/utils/__tests__/mapHypernativeResponse.test.ts": {
+    "lint/plugin/complexity": 2,
+    "lint/suspicious/noExplicitAny": 1
+  },
+  "src/features/safe-shield/utils/__tests__/mapVisibleAnalysisResults.test.ts": {
+    "lint/suspicious/noExplicitAny": 7
+  },
+  "src/features/safe-shield/utils/filterNonSafeRecipients.ts": {
+    "lint/complexity/noExtraBooleanCast": 1
+  },
+  "src/features/safe-shield/utils/getOverallStatus.ts": {
+    "lint/complexity/useMaxParams": 1,
+    "lint/nursery/noExcessiveNestedBlocks": 2,
+    "lint/plugin/complexity": 1
+  },
+  "src/features/safe-shield/utils/mapConsolidatedAnalysisResults.ts": {
+    "lint/nursery/noExcessiveNestedBlocks": 1
+  },
+  "src/features/safe-shield/utils/mapHypernativeResponse.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/safe-shield/utils/mapVisibleAnalysisResults.ts": {
+    "lint/nursery/noDynamicDelete": 1,
+    "lint/plugin/complexity": 1
+  },
+  "src/features/safe-shield/utils/mergeAnalysisResults.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/safenet-checks/__tests__/abi.test.ts": {
+    "lint/style/noNonNullAssertion": 2
+  },
+  "src/features/safenet-checks/builders/rawLogs.ts": {
+    "lint/plugin/complexity": 3
+  },
+  "src/features/safenet-checks/hooks/useSafenetCheck.ts": {
+    "lint/plugin/complexity": 2
+  },
+  "src/features/safenet-checks/services/__tests__/rpcEndpoint.ts": {
+    "lint/plugin/complexity": 1,
+    "lint/style/noNonNullAssertion": 3
+  },
+  "src/features/safenet-checks/services/__tests__/safenetReader.integration.test.ts": {
+    "lint/style/noNonNullAssertion": 1
+  },
+  "src/features/safenet-checks/services/__tests__/safenetReader.test.ts": {
+    "lint/style/noNonNullAssertion": 1
+  },
+  "src/features/safenet-checks/services/__tests__/verifyAttestation.test.ts": {
+    "lint/style/noNonNullAssertion": 1
+  },
+  "src/features/safenet-checks/services/safenetReader.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/safenet-checks/utils/__tests__/deriveCheckState.test.ts": {
+    "lint/style/noNonNullAssertion": 3
+  },
+  "src/features/safenet-checks/utils/__tests__/frost.test.ts": {
+    "lint/style/noNonNullAssertion": 1
+  },
+  "src/features/safenet-checks/utils/__tests__/proposalHash.test.ts": {
+    "lint/style/noNonNullAssertion": 1
+  },
+  "src/features/safenet-checks/utils/computePollingInterval.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/safenet-checks/utils/decodeLogs.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/safenet-checks/utils/deriveCheckState.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/features/swap/helpers/fee.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/hooks/useAsync.ts": {
+    "lint/plugin/noRestrictedIgnore": 1
+  },
+  "src/hooks/useDefaultGasLimit.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/hooks/useDefaultGasPrice.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/hooks/useTotalBalances.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/hooks/useTxTokenInfo.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/services/RelayTxWatcher.ts": {
+    "lint/nursery/noDynamicDelete": 2,
+    "lint/plugin/complexity": 1
+  },
+  "src/services/SimplePoller.ts": {
+    "lint/nursery/noDynamicDelete": 1
+  },
+  "src/services/SimpleTxWatcher.ts": {
+    "lint/nursery/noDynamicDelete": 1
+  },
+  "src/services/contracts/__tests__/deployments.test.ts": {
+    "lint/style/noNonNullAssertion": 20
+  },
+  "src/services/contracts/deployments.ts": {
+    "lint/plugin/complexity": 2
+  },
+  "src/services/contracts/safeContracts.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/services/exceptions/contractErrors.ts": {
+    "lint/suspicious/noPrototypeBuiltins": 1
+  },
+  "src/services/exceptions/utils.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/services/policy-guard/checkTransaction.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/services/quotaErrors.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/services/relayErrors.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/services/security/modules/BlockaidModule/index.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/services/security/modules/DelegateCallModule/index.test.ts": {
+    "lint/style/noNonNullAssertion": 1
+  },
+  "src/tests/web3Provider.ts": {
+    "lint/style/noNonNullAssertion": 1
+  },
+  "src/utils/addressSimilarity.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/utils/multicall/multicall.test.ts": {
+    "lint/style/noNonNullAssertion": 1
+  },
+  "src/utils/safe-messages.ts": {
+    "lint/plugin/complexity": 1
+  },
+  "src/utils/safeTransaction.ts": {
+    "lint/plugin/complexity": 2
+  },
+  "src/validation/names.ts": {
+    "lint/plugin/complexity": 1
+  }
+}

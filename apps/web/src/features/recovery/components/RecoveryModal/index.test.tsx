@@ -18,7 +18,7 @@ describe('RecoveryModal', () => {
   })
 
   describe('component', () => {
-    // eslint-disable-next-line @typescript-eslint/consistent-type-imports
+    // biome-ignore lint/plugin/consistentTypeImports: suppressed before the move to Biome
     let _RecoveryModal: typeof import('./index').InternalRecoveryModal
 
     beforeEach(() => {
@@ -279,7 +279,7 @@ describe('RecoveryModal', () => {
     })
 
     describe('useDidDismissInProgress', () => {
-      // eslint-disable-next-line @typescript-eslint/consistent-type-imports
+      // biome-ignore lint/plugin/consistentTypeImports: suppressed before the move to Biome
       let _useDidDismissInProgress: typeof import('./index').useDidDismissInProgress
 
       beforeEach(() => {

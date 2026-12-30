@@ -18,7 +18,7 @@ const useMetaEvents = () => {
 
   // Queue size
   const queue = useAppSelector(selectQueuedTransactions)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   const safeQueue = useMemo(() => queue, [safeAddress, queue !== undefined])
   useEffect(() => {
     if (!safeQueue || isSpaceRoute) {

@@ -1,0 +1,159 @@
+{
+  "$schema": "../../node_modules/@biomejs/biome/configuration_schema.json",
+  "root": false,
+  "extends": "//",
+  "files": {
+    "includes": [
+      "**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}",
+      "!**/.next",
+      "!**/.github",
+      "!**/src/types/contracts",
+      "!**/.storybook/test-runner.mjs",
+      "!**/.storybook/mocks/*.js",
+      "!**/public/mockServiceWorker.js",
+      "!**/public/step-up-complete.js",
+      "!out",
+      "!build",
+      "!next-env.d.ts",
+    ],
+  },
+  "plugins": [
+    {
+      // CommonJS can only load modules with require(), and Jest loads a .js config as CommonJS.
+      "path": "../../config/biome/plugins/no-require-imports.js",
+      "includes": ["**", "!**/*.cjs", "!**/jest.*.js"],
+    },
+    "../../config/biome/plugins/no-unescaped-entities.js",
+    {
+      "path": "../../config/biome/plugins/design-system.js",
+      "includes": ["**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
+    },
+    {
+      "path": "../../config/biome/plugins/feature-imports.js",
+      "includes": ["**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
+    },
+    "../../config/biome/plugins/feature-public-layout.js",
+    {
+      "path": "../../config/biome/plugins/next.js",
+      "includes": ["**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
+    },
+    {
+      // No barrels in features: a re-export makes every importer depend on every re-exported file, which ties
+      // features into one import cycle and makes `jest --findRelatedTests` select most of the suite.
+      "path": "../../config/biome/plugins/no-reexport.js",
+      "includes": [
+        "src/features/**/*.{ts,tsx}",
+        "**/*.test.{ts,tsx}",
+        "**/__tests__/**",
+        "**/*.stories.tsx",
+        "src/tests/**",
+        "src/stories/**",
+        "**/*.stories.{ts,tsx}",
+        "**/*.storyData.ts",
+      ],
+    },
+    {
+      // Tests build router mocks with a bare `safe` query.
+      "path": "../../config/biome/plugins/safe-links.js",
+      "includes": [
+        "**/*.{js,jsx,mjs,ts,tsx,mts,cts}",
+        "!**/*.test.{ts,tsx}",
+        "!**/__tests__/**",
+        "!**/*.stories.tsx",
+        "!src/tests/**",
+        "!src/stories/**",
+      ],
+    },
+    {
+      "path": "../../config/biome/plugins/story-data.js",
+      "includes": ["**/*.stories.{ts,tsx}", "src/stories/**", "**/*.storyData.ts"],
+    },
+    {
+      "path": "../../config/biome/plugins/storybook.js",
+      "includes": ["**/*.{stories,story}.{ts,tsx,js,jsx,mjs,cjs}"],
+    },
+  ],
+  "linter": {
+    "rules": {
+      // These a11y rules and the Next.js rules mirror eslint-config-next.
+      "a11y": {
+        "noAriaUnsupportedElements": "warn",
+        "useAltText": "warn",
+        "useAriaPropsForRole": "warn",
+        "useAriaPropsSupportedByRole": "warn",
+        "useValidAriaProps": "warn",
+        "useValidAriaValues": "warn",
+      },
+      "correctness": {
+        "noBeforeInteractiveScriptOutsideDocument": "warn",
+        "noNextAsyncClientComponent": "warn",
+        "useInlineScriptId": "error",
+      },
+      "nursery": {
+        "useNextScriptForGoogleAnalytics": "warn",
+      },
+      "performance": {
+        "noSyncScripts": "warn",
+        "noUnwantedPolyfillio": "warn",
+      },
+      "security": {
+        "noBlankTarget": "off",
+      },
+      "style": {
+        "noHeadElement": "warn",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "next": {
+                "importNames": ["NextPage"],
+                "message": "Type a page as a plain function component.",
+              },
+              "next/dynamic": "Import dynamic from @/utils/dynamic, which does not depend on Next.",
+              "next/app": "Type the app props yourself, as pages/_app.tsx does.",
+              "next/image": "Use a plain <img>. Images are served unoptimized, so next/image adds nothing.",
+            },
+          },
+        },
+      },
+      "suspicious": {
+        "noDocumentImportInPage": "error",
+        "noHeadImportInDocument": "error",
+        "noUnknownAttribute": "off",
+      },
+    },
+  },
+  "overrides": [
+    {
+      "includes": ["**/*.{stories,story}.{ts,tsx,js,jsx,mjs,cjs}"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "useHookAtTopLevel": "off",
+          },
+        },
+      },
+    },
+    {
+      "includes": ["**/*.test.{ts,tsx}", "**/__tests__/**", "**/*.stories.tsx", "src/tests/**", "src/stories/**"],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "noJsRestrictedProperties": {
+              "level": "error",
+              "options": {
+                "entries": [
+                  {
+                    "object": "jest",
+                    "property": "useRealTimers",
+                    "message": "Web tests run on the fake clock. See \"Time and timers\" in docs/TESTING.md.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+  ],
+}

@@ -61,11 +61,11 @@ const SingleTx = () => {
     },
   )
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   useEffect(() => {
     if (!isUninitialized) {
       refetch()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [safe.txHistoryTag, safe.txQueuedTag, safeAddress])
 
   useEffect(() => {

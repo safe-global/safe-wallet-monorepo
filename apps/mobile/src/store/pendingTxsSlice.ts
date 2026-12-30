@@ -111,7 +111,7 @@ export const pendingTxsSlice = createSlice({
       }
     },
     clearPendingTx: (state, action: PayloadAction<{ txId: string }>) => {
-      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+      // biome-ignore lint/nursery/noDynamicDelete: suppressed before the move to Biome
       delete state[action.payload.txId]
     },
     clearAllPendingTxs: () => {

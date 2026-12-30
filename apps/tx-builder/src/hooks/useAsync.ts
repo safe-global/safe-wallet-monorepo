@@ -12,7 +12,7 @@ const useAsync = <T>(
   const [loading, setLoading] = useState<boolean>(false)
 
   // Dependencies passed manually to avoid stale closures
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   const callback = useCallback(asyncCall, dependencies)
 
   useEffect(() => {

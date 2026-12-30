@@ -13,6 +13,6 @@ export function useEffectDeepCompare(effect: EffectCallback, deps: DependencyLis
     prevDepsRef.current = deps
   }
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   return useEffect(effect, [prevDepsRef.current])
 }

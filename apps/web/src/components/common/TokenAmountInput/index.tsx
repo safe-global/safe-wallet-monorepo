@@ -168,7 +168,7 @@ const TokenAmountInput = ({
                   variant="ghost"
                   size="sm"
                   data-testid="max-btn"
-                  // eslint-disable-next-line no-restricted-syntax -- h-auto drops size="sm"'s h-8 so Max matches the content-sized token select beside it
+                  // biome-ignore lint/plugin/designSystemClassName: h-auto drops size="sm"'s h-8 so Max matches the content-sized token select beside it
                   className="h-auto uppercase"
                   onClick={onMaxAmountClick}
                 >

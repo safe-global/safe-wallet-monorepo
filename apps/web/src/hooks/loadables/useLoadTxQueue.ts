@@ -31,7 +31,6 @@ const useLoadTxQueue = (): AsyncResult<QueuedItemPage> => {
         throw e
       })
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [effectiveChainId, effectiveAddress, reloadTag, safeLoaded, safe.deployed],
     false,
   )

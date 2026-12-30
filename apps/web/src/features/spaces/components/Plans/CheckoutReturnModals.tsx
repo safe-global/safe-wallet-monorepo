@@ -44,11 +44,12 @@ export default function CheckoutReturnModals({
   // A failed return leaves the Workspace as it was, so closing steps out to the Workspaces list.
   const leave = () => void router.push(AppRoutes.welcome.spaces)
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refetch is a new function every render
   useEffect(() => {
     if (isComplete) {
       refetch()
     }
-  }, [isComplete]) // eslint-disable-line react-hooks/exhaustive-deps -- refetch is a new function every render
+  }, [isComplete])
 
   if (!isShown) {
     return null

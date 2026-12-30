@@ -80,7 +80,7 @@ jest.mock('@/hooks/useChains', () => ({
 jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
   SafeScopeProvider: (props: { initial: unknown; pollSafeInfo: boolean; children: ReactNode }) => {
     mockScopeProps({ initial: props.initial, pollSafeInfo: props.pollSafeInfo })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
     useEffect(() => mockScopeMounts(props.initial), [])
     return <>{props.children}</>
   },

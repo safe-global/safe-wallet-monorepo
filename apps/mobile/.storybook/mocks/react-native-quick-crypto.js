@@ -1,4 +1,4 @@
-/* eslint-disable */
+// biome-ignore-all lint: this mock keeps the style of the module that it replaces
 // Mock react-native-quick-crypto for Storybook
 // Uses Node.js crypto as fallback
 

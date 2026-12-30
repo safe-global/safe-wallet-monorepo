@@ -129,7 +129,7 @@ describe('useExecutionFunds', () => {
     })
 
     it('should set isCheckingFunds to true while loading', () => {
-      // eslint-disable-next-line @typescript-eslint/no-empty-function
+      // biome-ignore lint/suspicious/noEmptyBlockStatements: suppressed before the move to Biome
       mockGetBalance.mockImplementation(() => new Promise(() => {})) // Never resolves
 
       const { result } = renderHook(

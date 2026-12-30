@@ -1,0 +1,162 @@
+#!/usr/bin/env node
+
+/**
+ * Runs Biome in the current workspace and fails only on violations that biome-suppressions.json does not record.
+ *
+ * Usage (from a workspace, as its `lint` script):
+ *   lint [files...]                 Lint the given files, or the whole workspace
+ *   lint --fix [files...]           Apply Biome's safe fixes first
+ *   lint --prune-suppressions       Remove recorded violations that no longer occur
+ *   lint --suppress-rule <rule>     Record the existing violations of one rule
+ */
+
+import { spawnSync } from 'node:child_process'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import path from 'node:path'
+import { parseArgs } from 'node:util'
+
+const SUPPRESSIONS_FILE = 'biome-suppressions.json'
+const MAX_REPORT_BYTES = 512 * 1024 * 1024
+const PLUGIN_RULE = /\((lint\/plugin\/\w+)\)$/
+
+const { values: options, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    fix: { type: 'boolean', default: false },
+    'prune-suppressions': { type: 'boolean', default: false },
+    'suppress-rule': { type: 'string', multiple: true, default: [] },
+  },
+})
+
+const targets = positionals.length > 0 ? positionals : ['.']
+const isWholeWorkspace = targets.includes('.')
+
+function runBiome(args, spawnOptions) {
+  const packageJson = createRequire(import.meta.url).resolve('@biomejs/biome/package.json')
+  const binary = path.join(path.dirname(packageJson), 'bin/biome')
+  return spawnSync(process.execPath, [binary, 'lint', ...args, '--no-errors-on-unmatched', ...targets], {
+    encoding: 'utf-8',
+    maxBuffer: MAX_REPORT_BYTES,
+    ...spawnOptions,
+  })
+}
+
+/** Biome prints notices around the report, which is the one line that holds the JSON object. */
+function parseReport({ stdout, stderr }) {
+  const report = stdout.split('\n').find((line) => line.startsWith('{"summary"'))
+  if (!report) {
+    throw new Error(`Biome did not produce a report:\n${stdout}${stderr}`)
+  }
+  return JSON.parse(report).diagnostics
+}
+
+function toViolation({ category, severity, message, location }) {
+  return {
+    file: location?.path ?? '',
+    line: location?.start?.line ?? 1,
+    column: location?.start?.column ?? 1,
+    rule: message.match(PLUGIN_RULE)?.[1] ?? category,
+    isError: severity === 'error' || severity === 'fatal',
+    message,
+  }
+}
+
+function countByFileAndRule(violations) {
+  const counts = {}
+  for (const { file, rule } of violations) {
+    counts[file] ??= {}
+    counts[file][rule] = (counts[file][rule] ?? 0) + 1
+  }
+  return counts
+}
+
+function readSuppressions() {
+  return existsSync(SUPPRESSIONS_FILE) ? JSON.parse(readFileSync(SUPPRESSIONS_FILE, 'utf-8')) : {}
+}
+
+function writeSuppressions(suppressions) {
+  const byName = ([a], [b]) => (a < b ? -1 : 1)
+  const sorted = Object.entries(suppressions)
+    .map(([file, rules]) => [file, Object.fromEntries(Object.entries(rules).sort(byName))])
+    .filter(([, rules]) => Object.keys(rules).length > 0)
+    .sort(byName)
+  writeFileSync(SUPPRESSIONS_FILE, `${JSON.stringify(Object.fromEntries(sorted), null, 2)}\n`)
+}
+
+/** The recorded violations that the run did not find again, only for files that it linted. */
+function findStale(suppressions, counts) {
+  const linted = new Set(targets.map((target) => path.normalize(target)))
+  return Object.entries(suppressions)
+    .filter(([file]) => isWholeWorkspace || linted.has(file))
+    .flatMap(([file, rules]) => Object.entries(rules).map(([rule, recorded]) => ({ file, rule, recorded })))
+    .map((entry) => ({ ...entry, found: counts[entry.file]?.[entry.rule] ?? 0 }))
+    .filter(({ recorded, found }) => found < recorded)
+}
+
+function prune(suppressions, stale) {
+  for (const { file, rule, found } of stale) {
+    if (found === 0) {
+      delete suppressions[file][rule]
+    } else {
+      suppressions[file][rule] = found
+    }
+  }
+}
+
+function suppressRules(suppressions, counts, rules) {
+  for (const [file, found] of Object.entries(counts)) {
+    for (const rule of rules.filter((name) => found[name])) {
+      suppressions[file] = { ...suppressions[file], [rule]: found[rule] }
+    }
+  }
+}
+
+function printViolation({ file, line, column, rule, isError, message }) {
+  const level = isError ? 'error' : 'warning'
+  const text = message.replace(PLUGIN_RULE, '').replace(/\s+/g, ' ').trim()
+  console.log(`${file}:${line}:${column} ${level} ${text} [${rule}]`)
+  if (process.env.GITHUB_ACTIONS === 'true' && isError) {
+    const annotated = path.relative(process.env.GITHUB_WORKSPACE ?? '', path.resolve(file))
+    console.log(`::error file=${annotated},line=${line},col=${column},title=${rule}::${text.replaceAll('%', '%25')}`)
+  }
+}
+
+function main() {
+  if (options.fix) {
+    // The run below reports what is left, so the output of the fixing run adds nothing.
+    runBiome(['--write'], { stdio: 'ignore' })
+  }
+
+  const violations = parseReport(runBiome(['--reporter=json', '--max-diagnostics=none'])).map(toViolation)
+  const counts = countByFileAndRule(violations.filter(({ isError }) => isError))
+  const suppressions = readSuppressions()
+
+  if (options['suppress-rule'].length > 0) {
+    suppressRules(suppressions, counts, options['suppress-rule'])
+    writeSuppressions(suppressions)
+  }
+
+  let stale = findStale(suppressions, counts)
+  if (options['prune-suppressions'] && stale.length > 0) {
+    prune(suppressions, stale)
+    writeSuppressions(suppressions)
+    stale = []
+  }
+
+  const isRecorded = ({ file, rule, isError }) => isError && counts[file][rule] <= (suppressions[file]?.[rule] ?? 0)
+  const reported = violations.filter((violation) => !isRecorded(violation))
+  const errors = reported.filter(({ isError }) => isError)
+
+  reported.forEach(printViolation)
+  for (const { file, rule, recorded, found } of stale) {
+    console.log(`${file} error ${SUPPRESSIONS_FILE} records ${recorded} of ${rule}, but ${found} are left`)
+  }
+  if (stale.length > 0) {
+    console.log('Run the lint script with --prune-suppressions and commit the file.')
+  }
+  console.log(`${errors.length} errors, ${reported.length - errors.length} warnings`)
+  process.exitCode = errors.length > 0 || stale.length > 0 ? 1 : 0
+}
+
+main()

@@ -19,6 +19,7 @@ export const useBuildRemoveGuardTransaction = (fallbackHandler?: string | null):
   const sdk = scope?.sdk
   const safeAddress = scope?.safeAddress
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `scope` is a new object on every Safe poll
   useEffect(() => {
     setSafeTx(undefined)
     setSafeTxError(undefined)
@@ -45,6 +46,5 @@ export const useBuildRemoveGuardTransaction = (fallbackHandler?: string | null):
     return () => {
       isStale = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `scope` is a new object on every Safe poll
   }, [safeAddress, fallbackHandler, sdk, isAllowlistEnabled, setSafeTx, setSafeTxError])
 }

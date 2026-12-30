@@ -133,6 +133,7 @@ export const useGuardCheck = ({
   const shouldCheck = guardTargets.length > 0 && isVulnerableVersion && !!web3ReadOnly
   const guardKey = guardTargets.join(',')
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: guardKey tracks guardTargets by value
   return useAsync<InvalidGuardResult[]>(() => {
     if (!shouldCheck || !web3ReadOnly) {
       return undefined
@@ -140,6 +141,5 @@ export const useGuardCheck = ({
     return Promise.all(guardTargets.map((guard) => validateGuardInterface(guard, web3ReadOnly))).then((results) =>
       results.filter((result): result is InvalidGuardResult => !!result),
     )
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- guardKey tracks guardTargets by value
   }, [shouldCheck, guardKey, web3ReadOnly])
 }

@@ -7,7 +7,6 @@ const DEPS_TO_CHECK = [
   'redux',
   'react-redux',
   '@reduxjs/toolkit',
-  'eslint',
   'prettier',
   'jest',
   'jest-fixed-jsdom',

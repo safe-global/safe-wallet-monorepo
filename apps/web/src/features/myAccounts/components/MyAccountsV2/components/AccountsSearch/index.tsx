@@ -7,7 +7,6 @@ type AccountsSearchProps = {
 }
 
 const AccountsSearch = ({ setSearchQuery }: AccountsSearchProps) => {
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const handleSearch = useCallback(debounce(setSearchQuery, 300), [])
 
   return (

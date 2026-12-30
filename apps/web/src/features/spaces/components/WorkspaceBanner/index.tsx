@@ -13,7 +13,7 @@ const WorkspaceBanner = ({ className }: { className?: string }) => {
       size="none"
       radius="lg"
       className={cn(
-        // eslint-disable-next-line no-restricted-syntax -- promo banner: bespoke 16/12px padding + a custom two-layer drop shadow; not a Card variant
+        // biome-ignore lint/plugin/designSystemClassName: promo banner: bespoke 16/12px padding + a custom two-layer drop shadow; not a Card variant
         'w-full px-4 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_12px_rgba(0,0,0,0.05)]',
         css.banner,
         className,

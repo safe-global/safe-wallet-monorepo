@@ -98,7 +98,6 @@ export function useRecoveryState(delayModifiers?: Array<Delay>): AsyncResult<Rec
         chainId: safe.chainId,
       })
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [delayModifiers, counter, refetchDep, web3ReadOnly, safeAddress, safe.chainId],
     false,
   )

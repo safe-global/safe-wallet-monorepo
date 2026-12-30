@@ -106,6 +106,7 @@ const useAutoScan = (
   const scanContext = useSafeScanContext(currentTarget, currentEntry, currentOverview, isRescanning)
 
   // Run scanners when context is ready
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   useEffect(() => {
     if (!scanContext || !currentTarget || !isRunning || !services) {
       return
@@ -167,12 +168,12 @@ const useAutoScan = (
           }
         })
     })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scanContext, currentTarget?.address, currentTarget?.chainId, isRunning, services])
 
   // Bail past a target whose scanContext never resolves. Without this the entire queue
   // stalls on a ghost-deployed chain (see SCAN_CONTEXT_BAIL_MS comment). The timer resets
   // whenever currentTarget changes and is cleared as soon as scanContext becomes non-null.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   useEffect(() => {
     if (!currentTarget || !isRunning || !services || scanContext) {
       return
@@ -200,7 +201,6 @@ const useAutoScan = (
 
     // Only count down while the tab is visible — see scheduleWhileVisible.
     return scheduleWhileVisible(SCAN_CONTEXT_BAIL_MS, bailPastTarget)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scanContext, currentTarget?.address, currentTarget?.chainId, isRunning, services])
 
   // Stop when queue is exhausted, show brief completion state

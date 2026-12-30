@@ -96,6 +96,7 @@ const SignInButton = ({ afterSignIn, redirectLoading = false, buttonStyle, butto
   // After WalletLogin reports a successful connect we still need React to
   // propagate the new wallet into context before SIWE can sign — fire the
   // prompt as soon as wallet becomes non-null.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   useEffect(() => {
     if (!autoSignInPending.current) {
       return
@@ -105,7 +106,6 @@ const SignInButton = ({ afterSignIn, redirectLoading = false, buttonStyle, butto
     }
     autoSignInPending.current = false
     void handleSignIn()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wallet, isUserSignedIn])
 
   return (

@@ -20,7 +20,7 @@ const WcPage = () => {
       lastSafe
         ? {
             pathname: AppRoutes.home,
-            // eslint-disable-next-line no-restricted-syntax -- A WalletConnect link has no Workspace; it opens the last Safe used
+            // biome-ignore lint/plugin/safeLinkSpaceId: A WalletConnect link has no Workspace; it opens the last Safe used
             query: {
               safe: lastSafe,
               [WC_URI_SEARCH_PARAM]: uri,

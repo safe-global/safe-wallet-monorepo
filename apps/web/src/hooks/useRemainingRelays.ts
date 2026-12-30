@@ -53,6 +53,5 @@ export const useLeastRemainingRelays = (ownerAddresses: string[]): AsyncResult<R
       .catch(() => {
         return { remaining: 0, limit: MAX_DAY_RELAYS }
       })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chain, ownerAddresses, safe.txHistoryTag, trigger])
 }

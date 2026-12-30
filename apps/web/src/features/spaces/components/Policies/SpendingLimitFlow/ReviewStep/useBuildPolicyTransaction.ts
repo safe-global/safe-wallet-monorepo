@@ -71,7 +71,7 @@ export const useBuildPolicyTransaction = (formValues: SpendingLimitPolicyFormVal
   // A balance poll hands back new token objects and with them a new `desiredResult`. The builder reads only
   // values, so they are keyed by value: otherwise every poll would tear the transaction down and rebuild it.
   const desiredKey = desiredResult?.desired ? JSON.stringify(desiredResult.desired) : undefined
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   const desired = useMemo(() => desiredResult?.desired, [desiredKey])
   const desiredError = desiredResult?.error
 
@@ -84,6 +84,7 @@ export const useBuildPolicyTransaction = (formValues: SpendingLimitPolicyFormVal
   const chainId = scope?.chainId
   const moduleCount = safe.modules?.length
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   useEffect(() => {
     // The transaction only ever describes the inputs it was built from, so any change to them invalidates it: it is
     // dropped here and only a finished build puts one back. Otherwise a stale one stays signable under a new summary.
@@ -138,7 +139,6 @@ export const useBuildPolicyTransaction = (formValues: SpendingLimitPolicyFormVal
     }
     // `scope` and `safe` are new objects on every Safe poll; the build only depends on the SDK, the chain and the
     // module count, so those stand in for them.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     blocker,
     desired,

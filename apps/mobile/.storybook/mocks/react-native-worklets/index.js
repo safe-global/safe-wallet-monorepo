@@ -1,4 +1,4 @@
-/* eslint-disable */
+// biome-ignore-all lint: this mock keeps the style of the module that it replaces
 // Mock for react-native-worklets in Storybook web environment
 // This prevents "Failed to create a worklet" errors
 

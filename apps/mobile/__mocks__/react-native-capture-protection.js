@@ -1,4 +1,4 @@
-/* eslint-disable */
+// biome-ignore-all lint: this mock keeps the style of the module that it replaces
 // Manual mock for react-native-capture-protection
 const mockPrevent = jest.fn()
 const mockAllow = jest.fn()

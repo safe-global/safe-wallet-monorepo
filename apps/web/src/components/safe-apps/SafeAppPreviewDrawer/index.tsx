@@ -48,7 +48,7 @@ const SafeAppPreviewDrawer = ({ isOpen, safeApp, isBookmarked, onClose, onBookma
 
   return (
     <Drawer direction="right" open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      {/* eslint-disable-next-line no-restricted-syntax -- rounded-l-xl/rounded-tr-none: bespoke preview drawer radius, no drawer radius token; 450px: legacy preview drawer width, wider than the drawer's max-w-sm default */}
+      {/* biome-ignore lint/plugin/designSystemClassName: rounded-l-xl/rounded-tr-none: bespoke preview drawer radius, no drawer radius token; 450px: legacy preview drawer width, wider than the drawer's max-w-sm default */}
       <DrawerContent className="rounded-l-xl rounded-tr-none data-[swipe-direction=right]:w-full data-[swipe-direction=right]:sm:max-w-[450px]">
         <DrawerTitle className="sr-only">{safeApp?.name} preview</DrawerTitle>
         <DrawerDescription className="sr-only">{safeApp?.description}</DrawerDescription>

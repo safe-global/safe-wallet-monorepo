@@ -66,7 +66,7 @@ const WcSessionListItem = ({ session }: { session: SessionTypes.Struct }) => {
         <Button
           variant="destructive"
           onClick={onDisconnect}
-          // eslint-disable-next-line no-restricted-syntax -- faithful css-module port, pixel-identical; bespoke values have no variant
+          // biome-ignore lint/plugin/designSystemClassName: faithful css-module port, pixel-identical; bespoke values have no variant
           className="py-[var(--space-1)] px-[var(--space-2)]"
           disabled={!!loading}
         >

@@ -16,7 +16,7 @@ const getGnosisSafeContract = async (safe: SafeInfo, safeProvider: SafeProvider)
   })
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// biome-ignore lint/suspicious/noExplicitAny: suppressed before the move to Biome
 export const getReadOnlyCurrentGnosisSafeContract = async (safe: SafeInfo): Promise<SafeBaseContract<any>> => {
   const safeSDK = getSafeSDK()
   if (!safeSDK) {

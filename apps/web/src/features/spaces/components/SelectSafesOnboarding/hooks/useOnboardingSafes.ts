@@ -66,7 +66,6 @@ const useOnboardingSafes = () => {
   )
 
   // Search
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const handleSearch = useCallback(debounce(setSearchQuery, 300), [])
   const filteredTrusted = useSafesSearch(trustedGrouped, searchQuery)
   const filteredOwned = useSafesSearch(ownedGrouped, searchQuery)

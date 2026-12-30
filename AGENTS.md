@@ -29,7 +29,7 @@ Run workspace scripts (`pw:*`, `test:scaffold`, `css-vars`, `storybook`, …) wi
 
 ## Two TypeScript compilers
 
-`tsc` and every `type-check` script run TypeScript 7 (`@typescript/native`, root). Workspaces declare `typescript` as `npm:@typescript/typescript6` (binary `tsc6`), which typescript-eslint, ts-jest, ts-node and Next use.
+`tsc` and every `type-check` script run TypeScript 7 (`@typescript/native`, root). Workspaces declare `typescript` as `npm:@typescript/typescript6` (binary `tsc6`), which ts-jest, ts-node and Next use.
 
 - Never declare the real `typescript` package: its `tsc` binary would replace TS 7 in every `type-check`. `yarn.config.cjs` enforces the alias and the exact `type-check` script.
 - tsconfigs must satisfy both compilers: no `baseUrl`, `moduleResolution: node` or `downlevelIteration`; list `types` explicitly (TS 7 doesn't auto-include `node_modules/@types`).
@@ -76,8 +76,10 @@ Run the repo's `verify` scripts before committing — they type-check, lint, pre
 - Run the scoped check for the workspace you changed, fix every error before moving on, and don't commit without a clean pass.
 - Run verify, type-check, lint and test in a sub-agent, not the main context: the runs are long. Wait for the result only when you need the pass (before committing). `verify` snapshots the changed files when it starts, so if the worktree changes during a run, stop it and start a fresh one — only a run started after the last edit counts.
 - If a significant code change has no colocated unit test, write one before committing.
-- ESLint limits function size and shape: `complexity` 8, `max-depth` 3, `max-params` 5, `max-lines-per-function` 100 (`config/eslint/clean-code-limits.mjs`). Each workspace's `eslint-suppressions.json` records the old violations of these and other rules, so only a new one fails. Never add an entry to that file, unless your PR turns on a new rule: then record that rule's existing violations with `lint --suppress-rule <rule>`. Never disable these rules — change the code. When you fix a recorded violation, run `yarn workspace @safe-global/<name> lint --prune-suppressions` and commit the file.
-- Every workspace's ESLint config starts from `config/eslint/base.mjs`. Put a rule for all workspaces there, keep only platform rules in a workspace config, and weaken a base rule in a workspace only for a platform reason, stated in a one-line comment.
+- Biome limits function size and shape: `complexity` 8, `noExcessiveNestedBlocks` 3, `useMaxParams` 5, `maxLinesPerFunction` 100. Each workspace's `biome-suppressions.json` records the old violations of these and other rules, so only a new one fails. Never add an entry to that file, unless your PR turns on a new rule: then record that rule's existing violations with `lint --suppress-rule <rule>`. Never disable these rules — change the code. When you fix a recorded violation, run `yarn workspace @safe-global/<name> lint --prune-suppressions` and commit the file.
+- Every workspace's `biome.jsonc` extends the root one. Put a rule for all workspaces there, keep only platform rules in a workspace config, and weaken a base rule in a workspace only for a platform reason, stated in a one-line comment.
+- Run `yarn workspace @safe-global/<name> lint`, not `biome lint`: only the script knows the recorded violations.
+- Write a rule that Biome lacks as a plugin in `config/biome/plugins/`, with a case in `scripts/biome-rules.test.ts`, and run `yarn test:scripts`. A plugin cannot see a comment before the first token of a file. Keep `@biomejs/biome` on an exact version, because the plugin API and the nursery rules can change in a patch release.
 - Don't run type-check, lint, prettier and test separately — `verify` runs them all. It only checks formatting; on formatting errors run `yarn prettier:fix` once and re-check. CI rejects unformatted code.
 
 ### Pre-implementation regression checklist

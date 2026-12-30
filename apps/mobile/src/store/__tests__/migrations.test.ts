@@ -19,7 +19,7 @@ const makePersistState = (overrides: Omit<TestState, '_persist'>): TestState => 
 
 const getContacts = (result: TestState) => {
   expect(result.addressBook).toBeDefined()
-  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+  // biome-ignore lint/style/noNonNullAssertion: suppressed before the move to Biome
   return result.addressBook!.contacts
 }
 

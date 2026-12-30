@@ -17,7 +17,7 @@ interface ReviewAndConfirmViewProps {
 export function ReviewAndConfirmView({ txDetails, children, header }: ReviewAndConfirmViewProps) {
   const { isDark } = useCurrentTheme()
   const theme = useTheme()
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // biome-ignore lint/suspicious/noExplicitAny: suppressed before the move to Biome
   const renderTabBar = (props: any) => (
     <MaterialTabBar
       {...props}

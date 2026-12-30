@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-extraneous-class */
+/* biome-ignore-all lint/complexity/noStaticOnlyClass: suppressed before the move to Biome */
 import type { Storage } from 'redux-persist'
 import { createMMKV } from 'react-native-mmkv'
 import { mapStorageTypeToIds, STORAGE_IDS, STORAGE_TYPES } from './constants'

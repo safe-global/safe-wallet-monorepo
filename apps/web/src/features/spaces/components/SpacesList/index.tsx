@@ -66,7 +66,7 @@ const AddSpaceButton = ({
       size={size}
       accentIcon={icon === 'arrow' && variant === 'default'}
       className={cn(
-        // eslint-disable-next-line no-restricted-syntax -- bespoke full-height create-workspace CTA sizing from dev's #8271 redesign
+        // biome-ignore lint/plugin/designSystemClassName: bespoke full-height create-workspace CTA sizing from dev's #8271 redesign
         size === 'lg' && 'h-full rounded-lg px-6 py-3 text-base',
         variant === 'outline' && 'hover:bg-muted',
         disabled && 'cursor-not-allowed opacity-50 grayscale',
@@ -204,7 +204,7 @@ const NoSpacesState = ({ isAtLimit }: { isAtLimit: boolean }) => {
     <>
       <Card
         size="none"
-        // eslint-disable-next-line no-restricted-syntax -- Figma's 32px corner has no Card `radius` option
+        // biome-ignore lint/plugin/designSystemClassName: Figma's 32px corner has no Card `radius` option
         className="w-full rounded-4xl p-1 text-center"
       >
         <div className="relative flex flex-col items-center gap-8 overflow-hidden rounded-t-[calc(2rem-4px)] bg-muted p-8 text-left before:absolute before:top-[72%] before:-left-16 before:size-96 before:-translate-y-1/2 before:rounded-full before:bg-[var(--color-static-text-brand)] before:opacity-45 before:blur-3xl md:flex-row md:items-end md:gap-16">

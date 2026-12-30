@@ -161,7 +161,7 @@ export function useBiometrics() {
 
         // If we get here, something went wrong with setting or getting the password
         throw new Error('Failed to verify biometrics setup')
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        // biome-ignore lint/suspicious/noExplicitAny: suppressed before the move to Biome
       } catch (biometricsError: any) {
         // Handle user cancellation specifically
         if (

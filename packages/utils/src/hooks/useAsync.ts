@@ -12,7 +12,7 @@ const useAsync = <T>(
   const [error, setError] = useState<Error>()
   const [loading, setLoading] = useState<boolean>(false)
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // biome-ignore lint/correctness/useExhaustiveDependencies: suppressed before the move to Biome
   const callback = useCallback(asyncCall, dependencies)
 
   useEffect(() => {
@@ -60,7 +60,7 @@ const useAsync = <T>(
 
 export default useAsync
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// biome-ignore lint/suspicious/noExplicitAny: suppressed before the move to Biome
 export const useAsyncCallback = <T extends (...args: any[]) => Promise<any>>(
   callback: T,
 ): {
