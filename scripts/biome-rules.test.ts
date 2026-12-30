@@ -186,6 +186,12 @@ const CASES: RuleCase[] = [
     valid: 'export const useItem = () => useRouter()\nexport const mock = () => useRouterSpy.mockReturnValue(1)',
   },
   {
+    rule: 'noBuiltinRedeclare',
+    file: 'apps/web/scripts/a.cjs',
+    invalid: "const crypto = require('crypto')\ncrypto.a()",
+    valid: "const nodeCrypto = require('crypto')\nnodeCrypto.a()",
+  },
+  {
     rule: 'noUnescapedEntities',
     file: `${WEB}/a.tsx`,
     invalid: "export const A = () => <p>Don't</p>",

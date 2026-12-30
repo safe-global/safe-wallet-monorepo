@@ -104,6 +104,19 @@ describe('lint script', () => {
     expect(stdout).toContain(NO_VAR)
   })
 
+  it.each(['// @ts-nocheck', '/* biome-ignore-all lint/plugin/complexity: legacy */'])(
+    'rejects %s above the first line of code',
+    (comment) => {
+      spawnSync('git', ['init'], { cwd: workspace })
+      write('a.ts', `${comment}\nexport const a = 1\n`)
+
+      const { status, stdout } = lint()
+
+      expect(status).toBe(1)
+      expect(stdout).toContain('a.ts:1:1 error')
+    },
+  )
+
   it('prints warnings without failing', () => {
     write('a.js', 'a(b == 1)\n')
 

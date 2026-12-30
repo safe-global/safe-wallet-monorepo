@@ -10,6 +10,7 @@
   "plugins": [
     "./config/biome/plugins/language.js",
     "./config/biome/plugins/react.js",
+    { "path": "./config/biome/plugins/no-builtin-redeclare.js", "includes": ["**/*.cjs"] },
     {
       "path": "./config/biome/plugins/comments.js",
       "includes": ["**/*.{ts,tsx,mts,cts}"],

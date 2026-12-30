@@ -56,6 +56,9 @@
     "lint/plugin/complexity": 1,
     "lint/style/noNonNullAssertion": 1
   },
+  "scripts/integrity-hashes.cjs": {
+    "lint/plugin/noBuiltinRedeclare": 1
+  },
   "scripts/release/web-release.test.ts": {
     "lint/nursery/noDynamicDelete": 1
   },

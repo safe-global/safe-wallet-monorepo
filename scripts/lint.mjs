@@ -18,6 +18,15 @@ import { parseArgs } from 'node:util'
 
 const SUPPRESSIONS_FILE = 'biome-suppressions.json'
 const MAX_REPORT_BYTES = 512 * 1024 * 1024
+const HEADER_COMMENTS = /^(?:\s*(?:\/\/[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/))+/
+const HEADER_RULES = [
+  { rule: 'lint/plugin/banTsComment', pattern: /@ts-(?:ignore|nocheck)\b/ },
+  {
+    rule: 'lint/plugin/noRestrictedIgnore',
+    pattern:
+      /biome-ignore(?:-all|-start)? lint(?:\/suspicious(?:\/noExplicitAny)?|\/plugin(?:\/complexity|\/maxLinesPerFunction)?|\/complexity(?:\/useMaxParams)?|\/nursery(?:\/noExcessiveNestedBlocks)?)?:/,
+  },
+]
 const PLUGIN_RULE = /\((lint\/plugin\/\w+)\)$/
 
 const { values: options, positionals } = parseArgs({
@@ -40,6 +49,28 @@ function runBiome(args, spawnOptions) {
     maxBuffer: MAX_REPORT_BYTES,
     ...spawnOptions,
   })
+}
+
+/** Plugins cannot see a comment before the first token of a file, so this checks the directives there. */
+function findHeaderViolations() {
+  const { stdout } = spawnSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', ...targets], {
+    encoding: 'utf-8',
+    maxBuffer: MAX_REPORT_BYTES,
+  })
+  return (stdout ?? '')
+    .split('\n')
+    .filter((file) => /\.[cm]?tsx?$/.test(file) && existsSync(file))
+    .flatMap((file) => {
+      const header = readFileSync(file, 'utf-8').match(HEADER_COMMENTS)?.[0] ?? ''
+      return HEADER_RULES.filter(({ pattern }) => pattern.test(header)).map(({ rule }) => ({
+        file,
+        line: 1,
+        column: 1,
+        rule,
+        isError: true,
+        message: 'This directive is not allowed at the top of a file: change the code instead.',
+      }))
+    })
 }
 
 /** Biome prints notices around the report, which is the one line that holds the JSON object. */
@@ -128,7 +159,8 @@ function main() {
     runBiome(['--write'], { stdio: 'ignore' })
   }
 
-  const violations = parseReport(runBiome(['--reporter=json', '--max-diagnostics=none'])).map(toViolation)
+  const report = parseReport(runBiome(['--reporter=json', '--max-diagnostics=none']))
+  const violations = [...report.map(toViolation), ...findHeaderViolations()]
   const counts = countByFileAndRule(violations.filter(({ isError }) => isError))
   const suppressions = readSuppressions()
 
