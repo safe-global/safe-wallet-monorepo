@@ -13,12 +13,16 @@ import { useAppSelector } from '@/src/store/hooks'
 import { ContactDisplayNameContainer } from '../AddressBook'
 import { useTransactionData } from '@/src/features/ConfirmTx/hooks/useTransactionData'
 
+const NO_CONFIRMATIONS: MultisigExecutionDetails['confirmations'] = []
+const NO_SIGNERS: MultisigExecutionDetails['signers'] = []
+
 export const ConfirmationsSheetContainer = () => {
   const importedSigners = useAppSelector(selectSigners)
   const txId = useRoute<RouteProp<{ params: { txId: string } }>>().params.txId
   const { data, isLoading } = useTransactionData(txId)
 
-  const { confirmations, signers, proposer } = data?.detailedExecutionInfo as MultisigExecutionDetails
+  const details = data?.detailedExecutionInfo as MultisigExecutionDetails | undefined
+  const { confirmations = NO_CONFIRMATIONS, signers = NO_SIGNERS, proposer } = details ?? {}
 
   // Detect if this is a history transaction (executed) vs pending transaction
   const isHistoryTransaction = Boolean(data?.executedAt)

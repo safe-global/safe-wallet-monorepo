@@ -592,7 +592,7 @@ export const getSafeTransaction = async (safeTxHash: string, chainId: string, sa
 
   try {
     return await getTransactionDetails(chainId, txId)
-  } catch (e) {
+  } catch {
     return undefined
   }
 }

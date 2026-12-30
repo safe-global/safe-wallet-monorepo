@@ -123,7 +123,7 @@ export const useBytecodeComparison = (): BytecodeComparisonState => {
         )
         setComparisonResult(result)
         setIsLoading(false)
-      } catch (error) {
+      } catch {
         setComparisonResult({ isMatch: false })
         setIsLoading(false)
       }

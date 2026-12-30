@@ -75,7 +75,7 @@ export const getErc721Symbol = async (address: string) => {
 
   try {
     return await erc721.symbol()
-  } catch (e) {
+  } catch {
     return ''
   }
 }
@@ -90,7 +90,7 @@ export const isErc721Token = async (address: string) => {
 
   try {
     return await erc721.supportsInterface(ERC721_IDENTIFIER)
-  } catch (e) {
+  } catch {
     return false
   }
 }

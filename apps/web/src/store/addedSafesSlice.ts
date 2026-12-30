@@ -45,7 +45,10 @@ export const addedSafesSlice = createSlice({
     removeSafe: (state, { payload }: PayloadAction<{ chainId: string; address: string }>) => {
       const { chainId, address } = payload
 
-      delete state[chainId]?.[address]
+      if (!state[chainId]) {
+        return
+      }
+      delete state[chainId][address]
 
       if (Object.keys(state[chainId]).length === 0) {
         delete state[chainId]
@@ -59,9 +62,12 @@ export const addedSafesSlice = createSlice({
     unpinSafe: (state, { payload }: PayloadAction<{ chainId: string; address: string }>) => {
       const { chainId, address } = payload
 
-      delete state[chainId]?.[address]
+      if (!state[chainId]) {
+        return
+      }
+      delete state[chainId][address]
 
-      if (state[chainId] && Object.keys(state[chainId]).length === 0) {
+      if (Object.keys(state[chainId]).length === 0) {
         delete state[chainId]
       }
     },

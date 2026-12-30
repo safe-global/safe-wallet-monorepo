@@ -12,27 +12,31 @@ import { TxFlowStep } from '../../TxFlowStep'
 import type ReviewTransaction from '@/components/tx/ReviewTransactionV2'
 import { TxFlowContext, type TxFlowContextType } from '../../TxFlowProvider'
 
+const createReviewNestedSafeCreation = (
+  onPredictSafeAddress: (safeAddress?: string) => void,
+): typeof ReviewTransaction =>
+  function ReviewNestedSafeCreation({ onSubmit, ...props }) {
+    const { data } = useContext<TxFlowContextType<SetupNestedSafeForm>>(TxFlowContext)
+
+    const handleSubmit = useCallback(
+      (predictedSafeAddress?: string) => {
+        onPredictSafeAddress(predictedSafeAddress)
+        onSubmit()
+      },
+      [onSubmit],
+    )
+
+    return <ReviewNestedSafe {...props} params={data!} onSubmit={handleSubmit} />
+  }
+
 const CreateNestedSafe = () => {
   const dispatch = useAppDispatch()
   const { safe, safeAddress } = useSafeInfo()
   const [predictedSafeAddress, setPredictedSafeAddress] = useState<string | undefined>()
   const curationState = useAppSelector((state) => selectCuratedNestedSafes(state, safeAddress))
 
-  const ReviewNestedSafeCreationComponent = useMemo<typeof ReviewTransaction>(
-    () =>
-      function ReviewNestedSafeCreation({ onSubmit, ...props }) {
-        const { data } = useContext<TxFlowContextType<SetupNestedSafeForm>>(TxFlowContext)
-
-        const handleSubmit = useCallback(
-          (predictedSafeAddress?: string) => {
-            setPredictedSafeAddress(predictedSafeAddress)
-            onSubmit()
-          },
-          [onSubmit],
-        )
-
-        return <ReviewNestedSafe {...props} params={data!} onSubmit={handleSubmit} />
-      },
+  const ReviewNestedSafeCreationComponent = useMemo(
+    () => createReviewNestedSafeCreation(setPredictedSafeAddress),
     [setPredictedSafeAddress],
   )
 

@@ -90,7 +90,7 @@
         "useValidTypeof": "error",
         "useYield": "error",
       },
-      // useAwaitThenable is left out: it rejects `await act(async () => …)`, because Biome reads only the first overload.
+      // useAwaitThenable is in config/biome/type-aware.jsonc, which `lint --type-aware` runs.
       "nursery": {
         "noDynamicDelete": "error",
         "noOctal": "error",

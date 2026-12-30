@@ -86,10 +86,8 @@ const useSafeNotifications = (): void => {
 
     if (dismissedNotificationTimestamp !== undefined) {
       if (Date.now() >= dismissedNotificationTimestamp) {
-        const newState = { ...dismissedUpdateNotifications }
-        delete newState?.[chainId]?.[safeAddress]
-
-        setDismissedUpdateNotifications(newState)
+        const { [safeAddress]: _expired, ...otherSafes } = dismissedUpdateNotifications?.[chainId] ?? {}
+        setDismissedUpdateNotifications({ ...dismissedUpdateNotifications, [chainId]: otherSafes })
       } else {
         return
       }

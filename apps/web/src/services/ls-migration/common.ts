@@ -6,7 +6,7 @@ export const parseLsValue = <T>(value: LS_ITEM): T | undefined => {
   if (typeof value === 'string' && value.length > 0) {
     try {
       return JSON.parse(value) as T
-    } catch (e) {
+    } catch {
       console.error('Failed to parse stored value', value)
       return
     }

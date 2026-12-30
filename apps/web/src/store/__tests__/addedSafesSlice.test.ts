@@ -1,5 +1,5 @@
 import type { SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
-import { addOrUpdateSafe, removeSafe, addedSafesSlice } from '../addedSafesSlice'
+import { addOrUpdateSafe, removeSafe, unpinSafe, addedSafesSlice } from '../addedSafesSlice'
 
 describe('addedSafesSlice', () => {
   describe('addOrUpdateSafe', () => {
@@ -44,6 +44,22 @@ describe('addedSafesSlice', () => {
         removeSafe({ chainId: '1', address: '0x0' }),
       )
       expect(state).toEqual({ '4': { ['0x0']: {} as SafeState } })
+    })
+
+    it('keeps the store as it is when the chain has no Safes', () => {
+      const initialState = { '4': { ['0x0']: {} as SafeState } }
+
+      const state = addedSafesSlice.reducer(initialState, removeSafe({ chainId: '1', address: '0x0' }))
+
+      expect(state).toEqual(initialState)
+    })
+  })
+
+  describe('unpinSafe', () => {
+    it('keeps the store as it is when the chain has no Safes', () => {
+      const state = { '1': { '0x0': { owners: [], threshold: 1 } } }
+
+      expect(addedSafesSlice.reducer(state, unpinSafe({ chainId: '4', address: '0x0' }))).toEqual(state)
     })
   })
 })

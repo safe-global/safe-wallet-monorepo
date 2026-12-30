@@ -13,6 +13,9 @@ const CONFIG = {
 }
 
 describe('lint script', () => {
+  // Biome loads type information only for files below the config that the script passes to it.
+  const REPO_ROOT = path.join(__dirname, '..')
+  let root = os.tmpdir()
   let workspace: string
 
   const write = (file: string, content: string) => writeFileSync(path.join(workspace, file), content)
@@ -26,7 +29,7 @@ describe('lint script', () => {
     })
 
   beforeEach(() => {
-    workspace = mkdtempSync(path.join(os.tmpdir(), 'lint-script-'))
+    workspace = mkdtempSync(path.join(root, 'lint-script-'))
     write('biome.json', JSON.stringify(CONFIG))
     spawnSync('git', ['init'], { cwd: workspace })
   })
@@ -177,6 +180,58 @@ describe('lint script', () => {
 
     it('accepts an ignore of a rule that is not protected', () => {
       write('a.ts', 'export const a = 1\n// biome-ignore lint/suspicious/noDebugger: reason\ndebugger\n')
+
+      const { status } = lint()
+
+      expect(status).toBe(0)
+    })
+  })
+
+  describe('with type information', () => {
+    beforeAll(() => {
+      root = REPO_ROOT
+    })
+
+    beforeEach(() => {
+      rmSync(path.join(workspace, 'biome.json'))
+    })
+
+    afterAll(() => {
+      root = os.tmpdir()
+    })
+
+    it.each([
+      [
+        'rejects an await of a plain value',
+        "const read = () => 'a'\nexport const run = async () => { await read() }\n",
+        1,
+      ],
+      [
+        'accepts an awaited act()',
+        'declare function act(run: () => void): void\nexport const run = async () => { await act(async () => {}) }\n',
+        0,
+      ],
+      [
+        'accepts an awaited optional call that returns a promise',
+        'type Save = () => Promise<void>\nexport const run = async (save?: Save) => { await save?.() }\n',
+        0,
+      ],
+      [
+        'rejects an await of an optional property',
+        'export const run = async (a?: { b: number }) => { await a?.b }\n',
+        1,
+      ],
+    ])('%s', (_name, source, expectedStatus) => {
+      write('a.ts', source)
+
+      const { status } = lint('--type-aware')
+
+      expect(status).toBe(expectedStatus)
+    })
+
+    it('does not call a recorded violation stale when it runs without type information', () => {
+      write('a.ts', "const read = () => 'a'\nexport const run = async () => { await read() }\n")
+      recordViolations({ 'a.ts': { 'lint/nursery/useAwaitThenable': 1 } })
 
       const { status } = lint()
 

@@ -34,6 +34,21 @@ describe('useSafeNotifications', () => {
   })
 
   describe('Safe upgrade', () => {
+    it('forgets an expired dismissal and keeps the ones of other Safes', () => {
+      const STORAGE_KEY = 'SAFE_v2__dismissUpdateSafe'
+      const chainId = '1'
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ [chainId]: { '0x123': 1, '0x456': 1 } }))
+      ;(useSafeInfo as jest.Mock).mockReturnValue({
+        safe: { chainId, implementation: { value: '0x234' }, version: '1.4.1', address: { value: '0x123' } },
+        safeAddress: '0x123',
+      })
+
+      renderHook(() => useSafeNotifications())
+
+      expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '')).toEqual({ [chainId]: { '0x456': 1 } })
+      window.localStorage.removeItem(STORAGE_KEY)
+    })
+
     it('should show a notification when the Safe version is out of date', () => {
       // mock useSafeInfo to return a SafeInfo with an outdated version
       ;(useSafeInfo as jest.Mock).mockReturnValue({

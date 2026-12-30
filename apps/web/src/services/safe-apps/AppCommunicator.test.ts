@@ -17,6 +17,11 @@ const createMockIframeRef = () => {
   } as unknown as RefObject<HTMLIFrameElement>
 }
 
+const getPostedMessage = (iframeRef: RefObject<HTMLIFrameElement | null>) => {
+  const postMessage = iframeRef.current?.contentWindow?.postMessage as jest.Mock | undefined
+  return postMessage?.mock.calls[0] ?? []
+}
+
 const createSDKMessage = (
   overrides: {
     origin?: string
@@ -81,7 +86,7 @@ describe('AppCommunicator', () => {
 
       communicator.send({ data: 'sensitive' }, 'req-3')
 
-      const [, targetOrigin] = (iframeRef.current?.contentWindow?.postMessage as jest.Mock).mock.calls[0]
+      const [, targetOrigin] = getPostedMessage(iframeRef)
       expect(targetOrigin).not.toBe('*')
       expect(targetOrigin).toBe(ALLOWED_ORIGIN)
 
@@ -218,7 +223,7 @@ describe('AppCommunicator', () => {
       const msg = createSDKMessage({}, iframeRef)
       await communicator.handleIncomingMessage(msg)
 
-      const [sentMessage] = (iframeRef.current?.contentWindow?.postMessage as jest.Mock).mock.calls[0]
+      const [sentMessage] = getPostedMessage(iframeRef)
       expect(sentMessage.error).not.toContain('secret')
       expect(sentMessage.error).not.toContain('/home/user')
       expect(sentMessage.error).toBe('Request failed')

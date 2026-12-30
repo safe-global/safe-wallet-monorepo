@@ -5,12 +5,7 @@ import {
   ConflictType,
 } from '@safe-global/store/gateway/types'
 
-import type {
-  LabelQueuedItem,
-  ModuleTransaction,
-  QueuedItemPage,
-  Transaction,
-} from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
+import type { QueuedItemPage, Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { faker } from '@faker-js/faker'
 import { PendingStatus, type PendingTx, type PendingTxCommonProps } from '@/store/pendingTxsSlice'
 import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
@@ -275,8 +270,8 @@ describe('usePendingTxsQueue', () => {
     expect(result?.current.loading).toBe(false)
     expect(result?.current.page).toBeDefined()
     expect(resultItems?.length).toBe(2)
-    expect((resultItems?.[0] as LabelQueuedItem).label).toBe('Pending')
-    expect((resultItems?.[1] as ModuleTransaction).transaction.id).toBe('multisig_123')
+    expect(resultItems?.[0]).toMatchObject({ label: 'Pending' })
+    expect(resultItems?.[1]).toMatchObject({ transaction: { id: 'multisig_123' } })
   })
 
   it('should return undefined if the trusted queue already shows the pending tx', async () => {
@@ -395,8 +390,8 @@ describe('usePendingTxsQueue', () => {
     expect(result?.current.loading).toBe(false)
     expect(result?.current.page).toBeDefined()
     expect(resultItems?.length).toBe(2)
-    expect((resultItems?.[0] as LabelQueuedItem).label).toBe('Pending')
-    expect((resultItems?.[1] as ModuleTransaction).transaction.id).toBe('multisig_123')
+    expect(resultItems?.[0]).toMatchObject({ label: 'Pending' })
+    expect(resultItems?.[1]).toMatchObject({ transaction: { id: 'multisig_123' } })
   })
 })
 

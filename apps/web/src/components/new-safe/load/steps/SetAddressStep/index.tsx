@@ -82,7 +82,7 @@ const SetAddressStep = ({ data, onSubmit, onBack }: StepRenderProps<LoadSafeForm
       if (!result) {
         return 'Address given is not a valid Safe account address'
       }
-    } catch (error) {
+    } catch {
       return 'Address given is not a valid Safe account address'
     }
   }

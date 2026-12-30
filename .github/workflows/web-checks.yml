@@ -40,6 +40,8 @@ jobs:
           paths: |
             apps/web/**
             apps/web-tanstack/**
+            apps/mobile/.storybook/**
+            apps/mobile/package.json
             packages/**
             yarn.lock
             package.json
@@ -51,6 +53,7 @@ jobs:
             scripts/lint.mjs
             scripts/lint.test.ts
             scripts/biome-rules.test.ts
+            scripts/storybook-addons.test.ts
             .prettierrc
             .prettierignore
             knip.json
@@ -74,7 +77,7 @@ jobs:
       - name: Run Biome (packages/views)
         run: yarn workspace @safe-global/views lint
       - name: Test the lint rules
-        run: yarn test:scripts 'scripts/(lint|biome-rules)' --coverage=false
+        run: yarn test:scripts 'scripts/(lint|biome-rules|storybook-addons)' --coverage=false
 
   prettier:
     needs: changes

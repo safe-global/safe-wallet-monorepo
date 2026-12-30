@@ -58,7 +58,7 @@ const DeleteContactDialog = ({ name, address, networks, onClose }: DeleteContact
       )
 
       onClose()
-    } catch (error) {
+    } catch {
       setError('Something went wrong deleting the contact. Please try again.')
     } finally {
       setIsSubmitting(false)

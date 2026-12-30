@@ -144,7 +144,7 @@ export class CodedException extends Error {
         .join('\n')
       try {
         this.stack = newStack
-      } catch (e) {}
+      } catch {}
     }
 
     console.warn(IS_PRODUCTION ? this.message : this)

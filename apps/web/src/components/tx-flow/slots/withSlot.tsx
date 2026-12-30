@@ -20,9 +20,11 @@ export const withSlot = <T extends SlotName>({
   useSlotCondition?: () => boolean
   feature?: FEATURES
 }) => {
+  const useFeatureCondition = feature ? () => useHasFeature(feature) : () => true
+
   return ({ children }: PropsWithChildren) => {
     const shouldRegisterSlot = useSlotCondition()
-    const isFeatureEnabled = feature ? useHasFeature(feature) : true
+    const isFeatureEnabled = useFeatureCondition()
     useRegisterSlot({ slotName, id, Component, label, condition: shouldRegisterSlot && isFeatureEnabled })
     return children
   }

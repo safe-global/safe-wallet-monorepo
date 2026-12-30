@@ -43,7 +43,7 @@ const CopyTooltip = ({
           }
         }, 750)
         onCopy?.()
-      } catch (err) {
+      } catch {
         setIsCopyEnabled(false)
         setTooltipText('Copying is disabled in your browser')
       }

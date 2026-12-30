@@ -39,7 +39,7 @@ export const stripUrlParams = (url: string): string => {
   try {
     const urlObj = new URL(url)
     return `${urlObj.origin}${urlObj.pathname}`
-  } catch (e) {
+  } catch {
     return url
   }
 }

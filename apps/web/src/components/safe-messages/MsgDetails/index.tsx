@@ -34,7 +34,7 @@ const MsgDetails = ({ msg }: { msg: MessageItem }): ReactElement => {
   const safeMessage = useMemo(() => {
     try {
       return generateSafeMessageMessage(msg.message)
-    } catch (e) {
+    } catch {
       return ''
     }
   }, [msg.message])
