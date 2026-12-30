@@ -4,6 +4,7 @@ import {
   GUARD_NOT_SUPPORTED_ERROR,
   GUARD_UNAVAILABLE_ERROR,
   RECIPIENT_IS_SAFE_ERROR,
+  CHANGE_TOO_LARGE_ERROR,
   REMOVAL_TOO_LARGE_ERROR,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import type {
@@ -83,7 +84,11 @@ export const getAllowlistSizeError = (input: AllowlistChangeInput): string | und
   try {
     buildCheckedConfigurations(input)
   } catch (error) {
-    return error instanceof AllowlistTooLargeError ? error.message : undefined
+    if (!(error instanceof AllowlistTooLargeError)) {
+      return undefined
+    }
+    // An edit can take out too much at once, so a list that is fine by itself needs fewer changes, not fewer entries
+    return input.edit && isAllowlistRemovable(input.rules) ? CHANGE_TOO_LARGE_ERROR : error.message
   }
 }
 

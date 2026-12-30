@@ -11,7 +11,7 @@ import { createAllowlistSetupTxs } from '@/features/policy-guard/public/services
 import { trackEvent } from '@/services/analytics'
 import { POLICY_EVENTS } from '@/services/analytics/events/policies'
 import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
-import { createAllowlistEntry, type RecipientAllowlistFormValues } from '../../types'
+import { createAllowlistEntry, type RecipientAllowlistFlowData, type RecipientAllowlistFormValues } from '../../types'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import type {
   SafeAccountEntry,
@@ -194,7 +194,7 @@ const onSafe = <T extends Policy>(policy: T, address: string): T => ({ ...policy
 
 const renderStep = (
   scopeKey?: string,
-  data?: RecipientAllowlistFormValues,
+  data?: Omit<RecipientAllowlistFlowData, 'rules'>,
   { isEditMode = false }: { isEditMode?: boolean } = {},
 ) => {
   const setScope = jest.fn()
@@ -503,6 +503,34 @@ describe('CreateRecipientAllowlistPolicy', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'This allowlist is too large. Remove some tokens or recipients.',
     )
+    expect(screen.getByTestId('next-btn')).toBeDisabled()
+  })
+
+  it('should, when an edit takes out too many recipients at once, ask for fewer changes and keep Next disabled', () => {
+    const token = { address: fakerChecksummedAddress(), symbol: 'USDC', decimals: 6, logoUri: null }
+    const inForce = Array.from({ length: 200 }, () => fakerChecksummedAddress())
+    const guardAddress = fakerChecksummedAddress()
+    accounts([option(SAFE_A)])
+    mockUseGuardStatus.mockReturnValue({
+      guard: { status: 'known' },
+      guardState: { status: 'known', guardAddress },
+      retry: jest.fn(),
+    })
+
+    renderStep(
+      buildSafeAccountId(SEPOLIA, SAFE_A),
+      {
+        entries: [createAllowlistEntry({ address: token.address, symbol: token.symbol }, [{ address: inForce[0] }])],
+        baseline: [{ token, recipients: inForce.map((account) => ({ account, permission: 'ALWAYS' })) }],
+        baselineGuard: guardAddress,
+      },
+      { isEditMode: true },
+    )
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'This change is too large for one transaction. Make fewer changes at once.',
+    )
+    expect(screen.getByRole('combobox', { name: RECIPIENTS_SEARCH_PLACEHOLDER })).toBeEnabled()
     expect(screen.getByTestId('next-btn')).toBeDisabled()
   })
 

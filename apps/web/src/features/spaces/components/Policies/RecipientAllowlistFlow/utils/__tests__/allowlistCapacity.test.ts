@@ -1,5 +1,6 @@
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import {
+  CHANGE_TOO_LARGE_ERROR,
   REMOVAL_TOO_LARGE_ERROR,
   TOO_MANY_CONFIGURATIONS_ERROR,
   TRANSACTION_TOO_LARGE_ERROR,
@@ -147,6 +148,20 @@ describe('getAllowlistCapacity', () => {
     expect(getAllowlistCapacity([eth], context)).toEqual({ canAddToken: false, fullEntryIds: [eth.id] })
   })
 
+  it('asks for fewer changes when an edit adds too many recipients at once', () => {
+    const inForce = { tokenAddress: fakerChecksummedAddress(), recipients: addresses(1) }
+    const entries = [card(inForce.tokenAddress, [...inForce.recipients, ...addresses(200)])]
+
+    expect(getAllowlistCapacity(entries, editOf([inForce])).error).toBe(CHANGE_TOO_LARGE_ERROR)
+  })
+
+  it('asks for a smaller allowlist when the edited allowlist could not be removed later', () => {
+    const inForce = addresses(MAX_ETH_RECIPIENTS_IN_EDIT)
+    const context = editOf([{ tokenAddress: ZERO_ADDRESS, recipients: inForce }])
+
+    expect(getAllowlistCapacity([ethCard([...inForce, ...addresses(1)])], context).error).toBe(REMOVAL_TOO_LARGE_ERROR)
+  })
+
   it('lets the user put a recipient back when the edit takes too many out', () => {
     const tokenAddress = fakerChecksummedAddress()
     const inForce = addresses(200)
@@ -154,7 +169,7 @@ describe('getAllowlistCapacity', () => {
 
     const { error, fullEntryIds } = getAllowlistCapacity([card(tokenAddress, inForce.slice(0, 1))], context)
 
-    expect(error).toBe(TRANSACTION_TOO_LARGE_ERROR)
+    expect(error).toBe(CHANGE_TOO_LARGE_ERROR)
     expect(fullEntryIds).toEqual([])
   })
 
@@ -163,7 +178,7 @@ describe('getAllowlistCapacity', () => {
 
     const { error, canAddToken } = getAllowlistCapacity([tokenCard(addresses(1))], context)
 
-    expect(error).toBe(TRANSACTION_TOO_LARGE_ERROR)
+    expect(error).toBe(CHANGE_TOO_LARGE_ERROR)
     expect(canAddToken).toBe(true)
   })
 })
