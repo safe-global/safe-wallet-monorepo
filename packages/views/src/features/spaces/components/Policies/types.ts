@@ -170,7 +170,7 @@ export type AllowlistPolicy = PolicyBase & {
   scheduledChange?: AllowlistScheduledChange
   /** An applied removal deleted every rule; the guard is still on and only lets itself be taken off. */
   awaitingGuardRemoval?: boolean
-  /** Unix SECONDS of the last change to any policy of the Safe's guard; unset when CGW serves none. */
+  /** Unix SECONDS of the last change to the allowlist, removals included; unset when CGW serves none. */
   updatedAt?: number
 }
 
