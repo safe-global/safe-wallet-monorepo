@@ -11543,13 +11543,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-project/runtime@npm:>=0.144.0 <1":
-  version: 0.164.0
-  resolution: "@oxc-project/runtime@npm:0.164.0"
-  checksum: 10/d67bea57630eb2e20668d1843493dc05225b41f0693cd356ee087b4a711b579cdc2c2f78bb495007a0f5eb135f68815d1e450f4044b6893c0907fe6adbed9273
-  languageName: node
-  linkType: hard
-
 "@oxc-project/types@npm:0.154.0":
   version: 0.154.0
   resolution: "@oxc-project/types@npm:0.154.0"
@@ -14137,7 +14130,6 @@ __metadata:
     typescript-eslint: "npm:^8.72.1"
     vite: "npm:8.3.7"
     vitest: "npm:5.1.2"
-    vitest-expo: "npm:58.1.0"
     vitest-native: "npm:0.15.1"
     webpack: "npm:^5.97.1"
     zod: "npm:^4.6.6"
@@ -43247,28 +43239,6 @@ __metadata:
   bin:
     vite: bin/vite.js
   checksum: 10/18803d5c9977dd179a17cffef22bf5365f23f815f5bab78e461b3a7d9f213cbf2ccaa5995d4bc01d7bf408c48114e61932ddfd3fab539cbf47444817626b000e
-  languageName: node
-  linkType: hard
-
-"vitest-expo@npm:58.1.0":
-  version: 58.1.0
-  resolution: "vitest-expo@npm:58.1.0"
-  dependencies:
-    "@oxc-project/runtime": "npm:>=0.144.0 <1"
-    pretty-format: "npm:^30.0.0"
-  peerDependencies:
-    "@testing-library/react-native": ">=12 <15"
-    expo-router: "*"
-    react: ">=18"
-    vite: ">=8 <9"
-    vitest: ">=5 <6"
-    vitest-native: ^0.15.0
-  peerDependenciesMeta:
-    expo-router:
-      optional: true
-  bin:
-    vitest-expo: dist/cli/index.js
-  checksum: 10/b55a4432d41d7d7c0ba9e86fd9cc81655488792790cb8759b8b37a8b83d098921187bcd8c5ab87d4e6cf3507894e38e750544bcfa90951f8f39a2d0a7ad92956
   languageName: node
   linkType: hard
 

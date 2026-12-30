@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { configDefaults, defineConfig } from 'vitest/config'
-import { vitestExpo } from 'vitest-expo'
+import { reactNative } from 'vitest-native'
 import { workspaceAliases } from '../../config/test/presets/vitest-preset.mts'
 
 // Set here because a worker thread cannot change its time zone
@@ -9,10 +9,12 @@ process.env.TZ = 'UTC'
 export default defineConfig({
   plugins: [
     // Babel turns `async` into an imported helper, which a hoisted vi.mock factory would use before the import
-    vitestExpo({
-      jestCompat: false,
-      transformPackages: ['tamagui', '@tamagui/font-dm-sans', '@tamagui/animations-reanimated', '@tamagui/toast'],
-      reactNative: { projectBabel: 'never', hotRuntime: { mode: 'auto', freshRuntime: true } },
+    reactNative({
+      platform: 'ios',
+      engine: 'native',
+      transform: ['tamagui', '@tamagui/font-dm-sans', '@tamagui/animations-reanimated', '@tamagui/toast'],
+      projectBabel: 'never',
+      hotRuntime: { mode: 'auto', freshRuntime: true },
     }),
   ],
   resolve: {

@@ -11,7 +11,7 @@
       "@safe-global/test/*": ["../../config/test/*"],
       "@cowprotocol/app-data": ["../../node_modules/@cowprotocol/app-data/dist/index.d.ts"]
     },
-    "types": ["vitest-expo/types", "node"]
+    "types": ["vitest/globals", "vitest-native/rntl-matchers", "node"]
   },
   "include": ["**/*.ts", "**/*.tsx", "vitest.config.mts", ".expo/types/**/*.ts", "expo-env.d.ts"],
   "exclude": ["./__mocks__/**/*"]

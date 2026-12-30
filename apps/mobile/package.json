@@ -203,7 +203,6 @@
     "typescript-eslint": "^8.72.1",
     "vite": "8.3.7",
     "vitest": "5.1.2",
-    "vitest-expo": "58.1.0",
     "vitest-native": "0.15.1",
     "webpack": "^5.97.1"
   },
