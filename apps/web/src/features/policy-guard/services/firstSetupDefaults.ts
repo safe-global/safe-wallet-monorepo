@@ -3,23 +3,16 @@ import { getMultiSendCallOnlyDeployments } from '@safe-global/safe-deployments'
 import { OperationType, type SafeVersion } from '@safe-global/types-kit'
 import { getDeploymentAddresses, TRUSTED_DEPLOYMENT_VERSIONS } from '@safe-global/utils/services/contracts/deployments'
 import { MULTISEND_SIGNATURE_HASH } from '@safe-global/utils/components/tx/ApprovalEditor/utils/approvals'
-import { sameAddress } from '@safe-global/utils/utils/addresses'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { ALLOWLIST_UNAVAILABLE_ERROR } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
 import type { PolicyConfiguration } from '../public/types'
 import { FALLBACK_SELECTOR, isFallbackAccess } from '../public/services/fallbackAccess'
 import { clearGuardExitConfigurations, requirePolicy } from '../public/services/allowlistConfigurations'
+import { isSameAccess } from '../public/services/policyAccess'
 import { REJECT_SELECTOR } from '../public/services/rejectAccess'
 
 const MULTI_SEND_POLICY_DATA = '0x'
 const FIRST_SETUP_MULTI_SEND_VERSION: SafeVersion = '1.5.0'
-
-type Access = Pick<PolicyConfiguration, 'target' | 'selector' | 'operation'>
-
-const isSameAccess = (a: Access, b: Access): boolean =>
-  sameAddress(a.target, b.target) &&
-  a.selector.toLowerCase() === b.selector.toLowerCase() &&
-  a.operation === b.operation
 
 const getMultiSendCallOnlyAddresses = (chainId: string, versions: SafeVersion[]): string[] => [
   ...new Set(
