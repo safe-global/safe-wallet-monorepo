@@ -91,6 +91,18 @@ describe('TxNote', () => {
     expect(screen.getByTestId('note-creator')).toHaveTextContent(shortenAddress(proposer))
   })
 
+  it('credits the public note to the delegate who proposed the transaction', () => {
+    const delegate = { value: fakerChecksummedAddress() }
+    const detailedExecutionInfo = multisigExecutionDetailsBuilder()
+      .with({ proposer: { value: fakerChecksummedAddress() }, proposedByDelegate: delegate })
+      .build()
+    const txDetails = transactionDetailsBuilder().with({ note: faker.lorem.sentence(), detailedExecutionInfo }).build()
+
+    render(<TxNote txDetails={txDetails} />)
+
+    expect(screen.getByTestId('note-creator')).toHaveTextContent(shortenAddress(delegate.value))
+  })
+
   it('shows the Workspace note above a public note stored with the transaction', () => {
     const publicText = faker.lorem.sentence()
     const note = workspaceNoteBuilder().build()

@@ -13,8 +13,8 @@ export default function PublicNote({ txDetails }: { txDetails: TransactionDetail
     return null
   }
 
-  const creator =
-    isMultisigDetailedExecutionInfo(txDetails?.detailedExecutionInfo) && txDetails?.detailedExecutionInfo.proposer
+  const execution = txDetails?.detailedExecutionInfo
+  const creator = isMultisigDetailedExecutionInfo(execution) && (execution.proposedByDelegate ?? execution.proposer)
 
   return (
     <div>
