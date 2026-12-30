@@ -1,5 +1,5 @@
 import { ast } from '@biomejs/runtime/plugin'
-import { createRule, FUNCTIONS, getEnclosing, lastSegment, unquote } from './shared.js'
+import { createRareRule, createRule, FUNCTIONS, getEnclosing, lastSegment, unquote } from './shared.js'
 
 const HOOK = /^use([A-Z]\w*)?$/
 
@@ -15,9 +15,10 @@ const getFunctionName = (node) => {
 }
 
 /** Biome's useHookAtTopLevel accepts a hook in an async function, and in one that is neither a component nor a hook. */
-export const hookOwner = createRule({
+export const hookOwner = createRareRule({
   name: 'hookOwner',
-  query: ast('JS_CALL_EXPRESSION'),
+  kinds: ['JS_CALL_EXPRESSION'],
+  mentions: /\buse(?:[A-Z]|\b)/,
   run(node, report) {
     if (!HOOK.test(node.callee?.text.replace(/^React\./, ''))) {
       return

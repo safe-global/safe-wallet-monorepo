@@ -1,4 +1,4 @@
-import { defineRule, nodeKinds, registerDiagnostic } from '@biomejs/runtime/plugin'
+import { ast, defineRule, nodeKinds, registerDiagnostic } from '@biomejs/runtime/plugin'
 
 /**
  * Appends the rule's ID to each message: it is the name a `biome-ignore` comment needs, and Biome's JSON report
@@ -10,6 +10,20 @@ export const createRule = ({ name, query, severity = 'error', run }) =>
     run: (node, context) =>
       run(node, (target, message) => registerDiagnostic(target, severity, `${message} (lint/plugin/${name})`), context),
   })
+
+/** A rule for rare code: it looks at the nodes only in a file whose text matches `mentions`, which is much faster. */
+export const createRareRule = ({ kinds, mentions, semantic = false, run, ...rule }) => {
+  const wanted = nodeKinds(...kinds)
+  return createRule({
+    ...rule,
+    query: ast('JS_MODULE', 'JS_SCRIPT', 'TS_DECLARATION_MODULE', { semantic }),
+    run(root, report, context) {
+      if (mentions.test(root.text)) {
+        root.descendants(wanted).forEach((node) => run(node, report, context))
+      }
+    },
+  })
+}
 
 export const FUNCTION_KINDS = [
   'JS_ARROW_FUNCTION_EXPRESSION',

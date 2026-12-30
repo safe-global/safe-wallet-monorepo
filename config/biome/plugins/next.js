@@ -1,5 +1,5 @@
 import { ast, nodeKinds } from '@biomejs/runtime/plugin'
-import { createRule, findImport, getAttribute, getStringAttribute, unquote } from './shared.js'
+import { createRareRule, createRule, findImport, getAttribute, getStringAttribute, unquote } from './shared.js'
 
 const ELEMENTS = nodeKinds('JSX_ELEMENT')
 const PAGE_FILE = /\/src\/pages\/(.+)$/
@@ -113,10 +113,11 @@ const getStaticPrefix = (node) => {
   return node?.kind === 'JS_BINARY_EXPRESSION' && node.operatorToken === '+' ? getStaticPrefix(node.left) : undefined
 }
 
-export const noLocationAssignRelativeDestination = createRule({
+export const noLocationAssignRelativeDestination = createRareRule({
   name: 'noLocationAssignRelativeDestination',
   severity: 'warning',
-  query: ast('JS_CALL_EXPRESSION', 'JS_ASSIGNMENT_EXPRESSION'),
+  kinds: ['JS_CALL_EXPRESSION', 'JS_ASSIGNMENT_EXPRESSION'],
+  mentions: /\blocation\b/,
   run(node, report) {
     const isCall = node.kind === 'JS_CALL_EXPRESSION'
     const target = (isCall ? node.callee : node.left)?.text ?? ''

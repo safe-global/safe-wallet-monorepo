@@ -10,7 +10,7 @@
     "preview": "vite preview --port 3001",
     "serve": "sh -c 'npx -y serve dist -p ${PORT:=3001}'",
     "type-check": "yarn run -T -B tsc --noEmit",
-    "lint": "node ../../scripts/lint.mjs --type-aware",
+    "lint": "node ../../scripts/lint.mjs --rules=all",
     "format-check": "yarn run -T biome format .",
     "format": "yarn run -T biome format --write .",
     "test": "cross-env TZ=UTC NODE_ENV=test jest",

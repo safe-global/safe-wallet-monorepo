@@ -73,6 +73,12 @@ const CASES: RuleCase[] = [
   {
     rule: 'informativeDocs',
     file: `${WEB}/a.ts`,
+    invalid: 'export const a = { retries /** Retries */: 3 }',
+    valid: 'export const a = { retries /** Counts from zero */: 3 }',
+  },
+  {
+    rule: 'informativeDocs',
+    file: `${WEB}/a.ts`,
     invalid: 'const a = 1\n/** The user name. */\nexport type UserName = typeof a',
     valid: 'const a = 1\n/** Falls back to the address. */\nexport type UserName = typeof a',
   },
@@ -168,10 +174,22 @@ const CASES: RuleCase[] = [
     valid: 'export function run(this: any) { const { n } = this; return () => this.a + n }',
   },
   {
+    rule: 'noThisAlias',
+    file: `${WEB}/a.ts`,
+    invalid: 'export function run(this: any) { const self = /* old */ this; return self }',
+    valid: 'export function run(this: any) { return /* old */ this }',
+  },
+  {
     rule: 'noExtraneousClass',
     file: `${WEB}/a.ts`,
     invalid: 'export class Empty {}',
     valid: 'export class Failure extends Error {}\nexport class Point { constructor(public x: number) {} }',
+  },
+  {
+    rule: 'noExtraneousClass',
+    file: `${WEB}/a.d.ts`,
+    invalid: 'declare class A {}',
+    valid: 'declare class A { a: string }',
   },
   {
     rule: 'hookOwner',
@@ -210,6 +228,12 @@ const CASES: RuleCase[] = [
     file: `${WEB}/a.ts`,
     invalid: 'export const a = jest.fn<void, []>()',
     valid: 'export const a = new Promise<void>(() => {})',
+  },
+  {
+    rule: 'noVoidTypeArgument',
+    file: `${WEB}/a.ts`,
+    invalid: 'export const a = build.query<Entity<Chain>, void>({})',
+    valid: 'export const a = build.query<Entity<Chain>, undefined>({})',
   },
   {
     rule: 'noPrototypeBuiltins',
@@ -276,6 +300,12 @@ const CASES: RuleCase[] = [
     file: `${WEB}/a.tsx`,
     invalid: 'export class A extends React.Component { render() { track() } }',
     valid: 'export class A extends React.Component { render() { return null } }',
+  },
+  {
+    rule: 'requireRenderReturn',
+    file: `${WEB}/a.tsx`,
+    invalid: 'export class A extends /* old */ Component { render() { track() } }',
+    valid: 'export class A extends /* old */ Component { render() { return null } }',
   },
   {
     rule: 'jsxCurlyBracePresence',

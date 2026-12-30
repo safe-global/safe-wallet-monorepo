@@ -6,7 +6,7 @@
  * Usage (from a workspace, as its `lint` script):
  *   lint [files...]                 Lint the given files, or the whole workspace
  *   lint --fix [files...]           Apply Biome's safe fixes first
- *   lint --type-aware               Also run the rules that need type information
+ *   lint --rules=<set>              `syntax` (default), `types` for the rules that need type information, or `all`
  *   lint --prune-suppressions       Remove recorded violations that no longer occur
  *   lint --suppress-rule <rule>     Record the existing violations of one rule
  */
@@ -44,11 +44,18 @@ const { values: options, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     fix: { type: 'boolean', default: false },
-    'type-aware': { type: 'boolean', default: false },
+    rules: { type: 'string', default: 'syntax' },
     'prune-suppressions': { type: 'boolean', default: false },
     'suppress-rule': { type: 'string', multiple: true, default: [] },
   },
 })
+
+const RULE_SETS = ['syntax', 'types', 'all']
+if (!RULE_SETS.includes(options.rules)) {
+  throw new Error(`--rules must be one of ${RULE_SETS.join(', ')}, not '${options.rules}'`)
+}
+const runsSyntaxRules = options.rules !== 'types'
+const runsTypeRules = options.rules !== 'syntax'
 
 const targets = positionals.length > 0 ? positionals : ['.']
 const isWholeWorkspace = targets.includes('.')
@@ -169,7 +176,7 @@ function findStale(suppressions, counts) {
   return Object.entries(suppressions)
     .filter(([file]) => isLinted(file))
     .flatMap(([file, rules]) => Object.entries(rules).map(([rule, recorded]) => ({ file, rule, recorded })))
-    .filter(({ rule }) => options['type-aware'] || rule !== TYPE_AWARE_RULE)
+    .filter(({ rule }) => (rule === TYPE_AWARE_RULE ? runsTypeRules : runsSyntaxRules))
     .map((entry) => ({ ...entry, found: counts[entry.file]?.[entry.rule] ?? 0 }))
     .filter(({ recorded, found }) => found < recorded)
 }
@@ -209,10 +216,13 @@ async function main() {
   }
 
   const [report, typeAwareReport] = await Promise.all([
-    runReport(),
-    options['type-aware'] ? findTypeAwareViolations() : [],
+    runsSyntaxRules ? runReport() : [],
+    runsTypeRules ? findTypeAwareViolations() : [],
   ])
-  const violations = [...[...report, ...typeAwareReport].map(toViolation), ...findCommentViolations()]
+  const violations = [
+    ...[...report, ...typeAwareReport].map(toViolation),
+    ...(runsSyntaxRules ? findCommentViolations() : []),
+  ]
   const counts = countByFileAndRule(violations.filter(({ isError }) => isError))
   const suppressions = readSuppressions()
 

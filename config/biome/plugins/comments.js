@@ -39,15 +39,22 @@ const findNodeAfter = (root, offset) => {
   }
 }
 
+/** Whether the rest of the file holds all the words of a description. This is fast, so it goes before the node search. */
+const canRepeatName = (description, code) => {
+  const words = splitWords(description).filter((word) => !USELESS_WORDS.includes(word))
+  return words.every((word) => code.includes(word))
+}
+
 /** Biome gives plugins no comment nodes, so these rules read the source text, which starts at the first token. */
 const createCommentRule = ({ name, pattern, check }) =>
   createRule({
     name,
     query: ast('JS_MODULE', 'JS_SCRIPT'),
     run(root, report) {
-      for (const match of root.text.matchAll(pattern)) {
+      const { text } = root
+      for (const match of text.matchAll(pattern)) {
         const getNode = () => findNodeAfter(root, match.index)
-        for (const message of check(match, getNode)) {
+        for (const message of check(match, getNode, text)) {
           report(getNode(), message)
         }
       }
@@ -125,8 +132,15 @@ const getNames = (node) => {
 export const informativeDocs = createCommentRule({
   name: 'informativeDocs',
   pattern: JSDOC,
-  check: ([comment], getNode) => {
+  check: ([comment], getNode, text) => {
     const { description, tags } = parseJsdoc(comment)
+    const code = text.replace(comment, '').toLowerCase()
+    const mayRepeat =
+      canRepeatName(description, code) ||
+      tags.some((tag) => canRepeatName(tag.description, `${code} ${tag.name.toLowerCase()}`))
+    if (!mayRepeat) {
+      return []
+    }
     const names = getNames(getNode())
     const messages = tags
       .filter((tag) => tag.tagName !== 'example' && repeatsName(tag.description, [tag.name, ...names]))
