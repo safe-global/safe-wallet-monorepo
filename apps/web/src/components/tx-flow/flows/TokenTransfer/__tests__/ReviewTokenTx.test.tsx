@@ -12,6 +12,8 @@ jest.mock('@/components/tx-flow/flows/TokenTransfer/ReviewTokenTransfer', () => 
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
+jest.mock('../useDraftTransferGuardCheck', () => ({ useDraftTransferGuardCheck: jest.fn() }))
+
 jest.mock('@/features/spending-limits/public/components/ReviewSpendingLimitTx', () => ({
   __esModule: true,
   default: () => <div>Spending limit review</div>,

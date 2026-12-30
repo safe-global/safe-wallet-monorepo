@@ -16,7 +16,7 @@ type MultiResultStatus =
   Exclude<RecipientStatus, RecipientStatus.RESEMBLES_TRUSTED_ADDRESS> | BridgeStatus | ContractStatus
 
 // Builds a plural summary like "3 addresses …" for a consolidated group.
-type MultiResultDescription = (count: number, total?: number) => string
+type MultiResultDescription = (count: number, total?: number, tokens?: string) => string
 
 // Description builder per multi-recipient status (undefined = no summary line for that status).
 export const MULTI_RESULT_DESCRIPTION: Record<MultiResultStatus, MultiResultDescription | undefined> = {
@@ -36,6 +36,15 @@ export const MULTI_RESULT_DESCRIPTION: Record<MultiResultStatus, MultiResultDesc
     `You are interacting with ${formatCount(number, 'address', totalNumber, 'addresses')} for the first time.`,
   [RecipientStatus.RECURRING_RECIPIENT]: (number, totalNumber) =>
     `You have interacted with ${formatCount(number, 'address', totalNumber, 'addresses')} before.`,
+  [RecipientStatus.ON_ALLOWLIST]: (number, totalNumber) =>
+    `${capitalise(formatCount(number, 'recipient', totalNumber))} ${
+      number === 1 ? 'is' : 'are'
+    } on the recipient allowlist.`,
+  [RecipientStatus.NOT_ON_ALLOWLIST]: (number, totalNumber, tokens = 'the token they would receive') =>
+    `${number === totalNumber ? capitalise(formatCount(number, 'recipient', totalNumber)) : `${number} of ${totalNumber} recipients`} ${
+      number === 1 ? 'is' : 'are'
+    } not on the recipient allowlist for ${tokens}. The whole transaction will fail.`,
+  [RecipientStatus.BLOCKED_BY_ALLOWLIST]: undefined,
   [BridgeStatus.INCOMPATIBLE_SAFE]: (number, totalNumber) =>
     `${capitalise(
       formatCount(number, 'Safe account', totalNumber),

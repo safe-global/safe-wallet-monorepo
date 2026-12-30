@@ -1,3 +1,4 @@
+import groupBy from 'lodash/groupBy'
 import type {
   AnalysisResult,
   AnyStatus,
@@ -5,7 +6,7 @@ import type {
   FallbackHandlerDetails,
   ContractDetails,
 } from '../types'
-import { CommonSharedStatus, ContractStatus, StatusGroup } from '../types'
+import { CommonSharedStatus, ContractStatus, RecipientStatus, Severity, StatusGroup } from '../types'
 import { MULTI_RESULT_DESCRIPTION } from '../constants'
 import { getPrimaryResult, sortBySeverity } from './analysisUtils'
 import type { RecipientAnalysisResults, ContractAnalysisResults, ThreatAnalysisResults } from '../types'
@@ -29,6 +30,31 @@ const getPrimaryGroupResult = (group: StatusGroup, results: AnalysisResult[]): A
   )
   return getPrimaryResult(failedFirst)
 }
+
+/** The allowlist can refuse recipients for different reasons, so everything but its passes stays visible. */
+const getVisibleGroupResults = (group: StatusGroup, results: AnalysisResult[]): AnalysisResult[] => {
+  const primary = getPrimaryGroupResult(group, results)
+  if (!primary) {
+    return []
+  }
+  return group === StatusGroup.RECIPIENT_ALLOWLIST
+    ? results.filter(({ severity }) => primary.severity === Severity.OK || severity !== Severity.OK)
+    : [primary]
+}
+
+const TYPES_SPLIT_BY_DESCRIPTION: readonly string[] = [
+  RecipientStatus.BLOCKED_BY_ALLOWLIST,
+  RecipientStatus.NOT_ON_ALLOWLIST,
+]
+
+/** The description of a blocked recipient names the reason or the token, so each needs a result of its own. */
+const splitByDescription = ([type, results]: [string, ConsolidatedAnalysisResult[]]): [
+  string,
+  ConsolidatedAnalysisResult[],
+][] =>
+  TYPES_SPLIT_BY_DESCRIPTION.includes(type)
+    ? Object.values(groupBy(results, 'description')).map((sameDescription) => [type, sameDescription])
+    : [[type, results]]
 
 /**
  * Consolidates multiple address analysis results by grouping them by status type
@@ -71,7 +97,7 @@ export const mapConsolidatedAnalysisResults = (
   for (const [group, groupResults] of Object.entries(consolidatedResults)) {
     const currentGroupResults = [] as AnalysisResult[]
 
-    for (const [type, typeResults] of Object.entries(groupResults)) {
+    for (const [type, typeResults] of Object.entries(groupResults).flatMap(splitByDescription)) {
       const numResults = typeResults.length
       if (numResults > 0) {
         const formatPluralDescription =
@@ -109,16 +135,13 @@ export const mapConsolidatedAnalysisResults = (
           severity: typeResults[0].severity,
           title: typeResults[0].title,
           type: type as AnyStatus,
-          description: formatPluralDescription(numResults, addressResults.length),
+          description: formatPluralDescription(numResults, addressResults.length, typeResults[0].tokens),
           addresses,
         })
       }
     }
 
-    const primaryGroupResult = getPrimaryGroupResult(group as StatusGroup, currentGroupResults)
-    if (primaryGroupResult) {
-      results.push(primaryGroupResult)
-    }
+    results.push(...getVisibleGroupResults(group as StatusGroup, currentGroupResults))
   }
 
   return sortBySeverity(results.filter(Boolean))

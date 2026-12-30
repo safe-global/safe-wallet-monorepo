@@ -41,6 +41,7 @@ import { useContinueWithRequests } from '../../hooks/useContinueWithRequests'
 import AllowlistPolicyDetails from './AllowlistPolicyDetails'
 import AllowlistSetupActions from './AllowlistSetupActions'
 import { getInstalledFallback } from './ruleKind'
+import SetupDelay from './SetupDelay'
 import { useBuildAllowlistTransaction } from './useBuildAllowlistTransaction'
 
 /** Step 2, "Confirm policy": the allowlist as the prototype's summary, then the setup calls rule by rule. */
@@ -171,6 +172,8 @@ const ReviewRecipientAllowlist = ({ children, ...props }: ReviewTransactionProps
           isEdit={Boolean(baseline)}
         />
       )}
+
+      {txs && <SetupDelay calls={txs} />}
 
       {hasSummary && otherSigners && safe.threshold > 1 && (
         <Typography variant="paragraph-small" color="muted" data-testid="allowlist-next-signers">

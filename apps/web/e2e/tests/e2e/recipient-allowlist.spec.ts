@@ -1,4 +1,5 @@
 import { Wallet, ZeroAddress, parseEther, parseUnits } from 'ethers'
+import { waitForReadyAt } from '../../src/api/pending-policies'
 import { confirmationsOf, nonceOf } from '../../src/api/transaction-items'
 import { balanceOf, tokenBalanceOf } from '../../src/chain/balances'
 import {
@@ -266,12 +267,12 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     const changed = { token: SEPOLIA_USDC.address, recipients: [current, added] }
     const safe = await seedPolicySafe(journey, { owners: ['alice', 'bob', 'carol'], threshold: 2 })
     await seedAllowlist(journey, safe, inForce, { cosigners: ['bob'] })
-    const { id: workspaceId } = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe })
+    const workspace = await seedBusinessWorkspace(safePage, { [SAFE_NAME]: safe })
 
     const policies = new PoliciesPage(safePage)
     const allowlist = new RecipientAllowlistPage(safePage)
     const review = new TxReviewPage(safePage)
-    await policies.goto(workspaceId)
+    await policies.goto(workspace.id)
     await expect(allowlist.row(safe.address)).toContainText('Active')
 
     await allowlist.startFromAddPolicy()
@@ -325,7 +326,10 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await expect(allowlist.disabledPanelAction).toBeVisible()
     await expect(allowlist.reviewTransactionButton).toHaveCount(0)
 
-    await skipDelayUntil(env, safePage, request, readyAt)
+    const passedReadyAt = await skipDelayUntil(env, safePage, request, readyAt)
+    // CGW lists a fully signed apply as queued only once its own clock has passed the ready time
+    await registerAllowlist(safe, { allowlist: inForce, roots: [{ root, readyAt: passedReadyAt, status: 'PENDING' }] })
+    await waitForReadyAt(workspace, safe, passedReadyAt)
     await allowlist.closePanel()
     await allowlist.openPanel(safe.address, 'edit')
     await expect(allowlist.reviewTransactionButton).toBeEnabled()
@@ -391,7 +395,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await sendTokens.selectToken(SEPOLIA_USDC.symbol)
     await sendTokens.fillTransfer({ recipient: allowed, amount: USDC_TRANSFER })
     await sendTokens.nextButton.click()
-    await expect(safeShield.policyPass).toBeVisible()
+    await expect(safeShield.recipientOnAllowlist).toBeVisible()
     await review.signAndExecute()
     // On a fork whose clock is ahead, the app can miss that the Safe transaction of a token transfer is indexed
     await expect
@@ -408,7 +412,7 @@ test.describe('Recipient allowlist policy', { tag: '@e2e' }, () => {
     await sendTokens.selectToken(SEPOLIA_USDC.symbol)
     await sendTokens.fillTransfer({ recipient: notListed, amount: USDC_TRANSFER })
     await sendTokens.nextButton.click()
-    await expect(safeShield.policyRefusal).toBeVisible()
+    await expect(safeShield.recipientNotOnAllowlist).toBeVisible()
     await review.sign()
     await expect(review.errors.filter({ hasText: 'This transaction will most likely fail' })).toBeVisible()
     await review.execute()

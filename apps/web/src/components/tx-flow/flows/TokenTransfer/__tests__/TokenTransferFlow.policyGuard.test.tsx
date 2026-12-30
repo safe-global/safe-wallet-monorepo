@@ -1,8 +1,8 @@
-import { AbiCoder, Interface, parseEther } from 'ethers'
+import { useEffect, useState } from 'react'
+import { AbiCoder, dataSlice, Interface, parseEther } from 'ethers'
 import { http, HttpResponse } from 'msw'
 import type { MetaTransactionData } from '@safe-global/types-kit'
 import type { UserEvent } from '@testing-library/user-event'
-import { encodeGuardCheck } from '@safe-global/utils/services/policy-guard'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import type { TokenTransferParams } from '@safe-global/views/components/tx-flow/flows/TokenTransfer/types'
@@ -26,10 +26,16 @@ import * as chainHooks from '@/hooks/useChains'
 import * as web3ReadOnly from '@/hooks/wallets/web3ReadOnly'
 import * as trustedTokenBalances from '@/hooks/loadables/useTrustedTokenBalances'
 import * as sharedTxHooks from '@/components/tx/shared/hooks'
+import * as permissions from '@/permissions/hooks/useHasPermission'
+import { Permission } from '@/permissions/config'
+import * as walletHook from '@/hooks/wallets/useWallet'
+import * as spendingLimitsHook from '@/features/spending-limits/public/hooks/useSpendingLimits'
+import { connectedWalletBuilder } from '@/tests/builders/wallet'
+import { spendingLimitStateBuilder } from '@/tests/builders/spendingLimits'
 import * as txSender from '@/services/tx/tx-sender/create'
 import * as safeProAccess from '@/features/spaces/public/hooks/useSafeProAccess'
+import * as moduleGuardHook from '@/features/policy-guard/public/hooks/useModuleGuard'
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
-import { createMultiTokenTransferParams } from '@/services/tx/tokenTransferParams'
 import TokenTransferFlow from '..'
 
 jest.mock('@/components/tx/ReviewTransactionV2', () => ({ __esModule: true, default: () => null }))
@@ -37,9 +43,8 @@ jest.mock('@/features/ledger/public/components/LedgerHashComparison', () => ({ _
 
 const SEPOLIA = '11155111'
 const POLICY_GUARD = getPolicyGuardAddress(SEPOLIA) ?? ''
-const PASS = 'Policy checks passed'
-const REFUSAL = "This account's policies will refuse this transaction."
-const DRAFT_PAUSE_MS = 500
+const PASS = 'This Safe account can send ETH to this address.'
+const REFUSAL = 'Not on the recipient allowlist'
 const GUARD_PAUSE_MS = 500
 const CHECK_TIMEOUT_MS = 5_000
 
@@ -55,6 +60,7 @@ const usdc = balanceBuilder()
 const balances = { fiatTotal: '0', items: [eth, usdc] }
 
 const allowed: TokenTransferParams = { recipient: fakerChecksummedAddress(), tokenAddress: ZERO_ADDRESS, amount: '1' }
+const notAllowed: TokenTransferParams = { ...allowed, recipient: fakerChecksummedAddress() }
 
 const refusedByAllowlist = {
   code: 'CALL_EXCEPTION',
@@ -63,20 +69,20 @@ const refusedByAllowlist = {
   ]),
 }
 
-const guardAllowingOnly = (transfer: TokenTransferParams) => {
-  const allowedCheck = encodeGuardCheck({
-    ...createMultiTokenTransferParams([transfer], balances.items)[0],
-    operation: 0,
-  })
-  return {
-    call: async ({ data }: { data: string }) => {
-      if (data === allowedCheck) {
-        return '0x'
-      }
-      throw refusedByAllowlist
-    },
-  }
-}
+const RPC_FAILURE = Object.assign(new Error('Too Many Requests'), {
+  code: 'SERVER_ERROR',
+  response: { statusCode: 429 },
+})
+
+const guardAllowingOnly = ({ recipient }: TokenTransferParams) => ({
+  call: async ({ data }: { data: string }) => {
+    const [target] = AbiCoder.defaultAbiCoder().decode(['address'], dataSlice(data, 4))
+    if (target === recipient) {
+      return '0x'
+    }
+    throw refusedByAllowlist
+  },
+})
 
 const builtTx = ([call]: MetaTransactionData[]) =>
   safeTxBuilder()
@@ -110,12 +116,45 @@ const serveUnrelatedChecks = () =>
     }),
   )
 
-const renderTransferFlow = (transfer: TokenTransferParams) =>
+const mockSpendingLimitWallet = () => {
+  const wallet = connectedWalletBuilder().build()
+  const limit = spendingLimitStateBuilder()
+    .with({ beneficiary: wallet.address, token: eth.tokenInfo, amount: eth.balance, spent: '0' })
+    .build()
+  jest
+    .spyOn(permissions, 'useHasPermission')
+    .mockImplementation((...[permission]) => permission === Permission.CreateSpendingLimitTransaction)
+  jest.spyOn(walletHook, 'default').mockReturnValue(wallet)
+  jest.spyOn(spendingLimitsHook, 'default').mockReturnValue({ spendingLimits: [limit], loading: false })
+}
+
+const mockModuleGuard = (moduleGuard: string | undefined) =>
+  jest
+    .spyOn(moduleGuardHook, 'useModuleGuard')
+    .mockReturnValue({ isSupported: true, moduleGuard, isLoading: false, refetch: jest.fn() })
+
+/** Every mount reads the module guard anew, which takes a second. */
+const mockSlowModuleGuard = (moduleGuard: string) =>
+  jest.spyOn(moduleGuardHook, 'useModuleGuard').mockImplementation(() => {
+    const [isRead, setIsRead] = useState(false)
+    useEffect(() => {
+      const timer = setTimeout(() => setIsRead(true), 1_000)
+      return () => clearTimeout(timer)
+    }, [])
+    return {
+      isSupported: true,
+      moduleGuard: isRead ? moduleGuard : undefined,
+      isLoading: !isRead,
+      refetch: jest.fn(),
+    }
+  })
+
+const renderTransferFlow = (transfer: TokenTransferParams, transactionGuard = POLICY_GUARD) =>
   renderOnFakeClock(<TokenTransferFlow recipients={[transfer]} />, {
     initialReduxState: {
       safeInfo: {
         data: extendedSafeInfoBuilder()
-          .with({ chainId: SEPOLIA, deployed: true, guard: { value: POLICY_GUARD } })
+          .with({ chainId: SEPOLIA, deployed: true, guard: { value: transactionGuard } })
           .build(),
         loading: false,
         loaded: true,
@@ -144,9 +183,11 @@ const watchForText = (text: string) => {
 const safeShield = () => within(screen.getByTestId('safe-shield-widget'))
 const isPassShown = () => safeShield().queryByText(PASS) !== null
 const findRefusal = () => safeShield().findByText(REFUSAL, undefined, { timeout: CHECK_TIMEOUT_MS })
-const waitForChecks = () => advanceClock(DRAFT_PAUSE_MS + GUARD_PAUSE_MS)
+const waitForChecks = () => advanceClock(GUARD_PAUSE_MS)
 const next = (user: UserEvent) => user.click(screen.getByRole('button', { name: 'Next' }))
 const back = (user: UserEvent) => user.click(screen.getByRole('button', { name: 'Back' }))
+
+const typeAmount = (amount: string) => fireEvent.input(screen.getByLabelText('Amount'), { target: { value: amount } })
 
 const changes = [
   {
@@ -162,12 +203,6 @@ const changes = [
     change: async (user: UserEvent) => {
       await user.click(within(screen.getByTestId('token-selector')).getByRole('combobox'))
       await user.click(await screen.findByRole('option', { name: /USD Coin/ }))
-    },
-  },
-  {
-    field: 'amount',
-    change: async () => {
-      fireEvent.input(screen.getByLabelText('Amount'), { target: { value: '2' } })
     },
   },
 ]
@@ -232,4 +267,112 @@ describe('TokenTransferFlow policy guard check', () => {
       expect(wasPassShown()).toBe(false)
     },
   )
+
+  it.each([
+    ['on the allowlist, show the pass', allowed, PASS],
+    ['not on the allowlist, show the refusal', notAllowed, REFUSAL],
+  ])('should, when only a recipient is entered that is %s', async (_label, transfer, result) => {
+    renderTransferFlow({ ...transfer, amount: '' })
+
+    expect(await safeShield().findByText(result, undefined, { timeout: CHECK_TIMEOUT_MS })).toBeInTheDocument()
+  })
+
+  it('should, when the user enters the amount after the recipient, keep the pass on the form and show it on the review', async () => {
+    const { user } = renderTransferFlow({ ...allowed, amount: '' })
+    await waitForChecks()
+    expect(isPassShown()).toBe(true)
+
+    typeAmount('2')
+    expect(isPassShown()).toBe(true)
+    await waitForChecks()
+    expect(isPassShown()).toBe(true)
+    await next(user)
+    await waitForChecks()
+
+    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument()
+    expect(isPassShown()).toBe(true)
+  })
+
+  it('should, when the RPC cannot check the allowlist, warn on the form', async () => {
+    jest
+      .spyOn(web3ReadOnly, 'useWeb3ReadOnly')
+      .mockReturnValue({ call: jest.fn().mockRejectedValue(RPC_FAILURE) } as never)
+
+    renderTransferFlow(allowed)
+
+    expect(
+      await safeShield().findByText('Recipient allowlist check failed', undefined, { timeout: CHECK_TIMEOUT_MS }),
+    ).toBeInTheDocument()
+  })
+
+  it('should, when the draft of the transfer cannot be built, warn on the form and never claim passed checks', async () => {
+    jest.spyOn(txSender, 'createMultiSendCallOnlyTx').mockRejectedValue(new Error('Build failed'))
+
+    renderTransferFlow(notAllowed)
+    const wasPassClaimed = watchForText('checks passed')
+
+    expect(
+      await safeShield().findByText('Recipient allowlist check failed', undefined, { timeout: CHECK_TIMEOUT_MS }),
+    ).toBeInTheDocument()
+    expect(wasPassClaimed()).toBe(false)
+  })
+
+  it('should, when a spending limit pays, the recipient changes and the user continues at once, show the refusal on the review and never the earlier pass', async () => {
+    mockSpendingLimitWallet()
+    mockModuleGuard(POLICY_GUARD)
+    const { user } = renderTransferFlow(allowed)
+    await waitForChecks()
+    expect(isPassShown()).toBe(true)
+
+    await changes[0].change(user)
+    const wasPassShown = watchForText(PASS)
+    await next(user)
+    await findRefusal()
+
+    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument()
+    expect(wasPassShown()).toBe(false)
+  })
+
+  it('should, when the user continues before the module guard of a spending limit is read, show the refusal on the review', async () => {
+    mockSpendingLimitWallet()
+    mockSlowModuleGuard(POLICY_GUARD)
+    const { user } = renderTransferFlow(notAllowed, ZERO_ADDRESS)
+    await next(user)
+    expect(safeShield().getByTestId('safe-shield-status')).toHaveTextContent('Analyzing...')
+
+    expect(await findRefusal()).toBeInTheDocument()
+  })
+
+  it.each([
+    ['both guards are the policy guard', POLICY_GUARD],
+    ['only the module guard is the policy guard', ZERO_ADDRESS],
+  ])(
+    'should, when a spending limit pays a recipient that is not on the allowlist and %s, show the refusal on the form and the review',
+    async (_label, transactionGuard) => {
+      mockSpendingLimitWallet()
+      mockModuleGuard(POLICY_GUARD)
+      const { user } = renderTransferFlow(notAllowed, transactionGuard)
+      await findRefusal()
+
+      await next(user)
+      await waitForChecks()
+
+      expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument()
+      expect(await findRefusal()).toBeInTheDocument()
+    },
+  )
+
+  it('should, when a spending limit pays a recipient that is not on the allowlist and only the transaction guard is the policy guard, never show the refusal', async () => {
+    mockSpendingLimitWallet()
+    mockModuleGuard(undefined)
+    const { user } = renderTransferFlow(notAllowed)
+    const wasRefusalShown = watchForText(REFUSAL)
+    await waitForChecks()
+
+    await next(user)
+    await waitForChecks()
+
+    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument()
+    expect(wasRefusalShown()).toBe(false)
+  })
 })
