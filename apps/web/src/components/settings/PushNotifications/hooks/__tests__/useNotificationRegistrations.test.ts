@@ -1,3 +1,4 @@
+import type { Mock, Mocked } from 'vitest'
 import { toBeHex, BrowserProvider } from 'ethers'
 import { http, HttpResponse } from 'msw'
 
@@ -24,8 +25,8 @@ import { NotificationsTokenVersion } from '@/services/push-notifications/prefere
 import { server } from '@/tests/server'
 import { GATEWAY_URL } from '@/config/gateway'
 
-jest.mock('../useNotificationPreferences')
-jest.mock('../useNotificationsTokenVersion')
+vi.mock('../useNotificationPreferences')
+vi.mock('../useNotificationsTokenVersion')
 
 Object.defineProperty(globalThis, 'crypto', {
   value: {
@@ -35,7 +36,7 @@ Object.defineProperty(globalThis, 'crypto', {
 
 describe('useNotificationRegistrations', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   afterEach(() => {
@@ -43,26 +44,24 @@ describe('useNotificationRegistrations', () => {
   })
 
   describe('registerNotifications', () => {
-    const setTokenVersionMock = jest.fn()
+    const setTokenVersionMock = vi.fn()
 
     beforeEach(() => {
       const mockProvider = new BrowserProvider(MockEip1193Provider)
-      jest.spyOn(web3, 'createWeb3').mockImplementation(() => mockProvider)
-      jest
-        .spyOn(tokenVersion, 'useNotificationsTokenVersion')
-        .mockImplementation(
-          () =>
-            ({ setTokenVersion: setTokenVersionMock }) as unknown as ReturnType<
-              typeof tokenVersion.useNotificationsTokenVersion
-            >,
-        )
-      jest.spyOn(wallet, 'default').mockImplementation(
+      vi.spyOn(web3, 'createWeb3').mockImplementation(() => mockProvider)
+      vi.spyOn(tokenVersion, 'useNotificationsTokenVersion').mockImplementation(
+        () =>
+          ({ setTokenVersion: setTokenVersionMock }) as unknown as ReturnType<
+            typeof tokenVersion.useNotificationsTokenVersion
+          >,
+      )
+      vi.spyOn(wallet, 'default').mockImplementation(
         () =>
           ({
             label: 'MetaMask',
           }) as ConnectedWallet,
       )
-      jest.spyOn(logic, 'requestNotificationPermission').mockResolvedValue(true)
+      vi.spyOn(logic, 'requestNotificationPermission').mockResolvedValue(true)
     })
 
     const getExampleRegisterDevicePayload = (
@@ -95,7 +94,7 @@ describe('useNotificationRegistrations', () => {
     }
 
     it('does not register if no uuid is present', async () => {
-      ;(preferences.useNotificationPreferences as jest.Mock).mockImplementation(
+      ;(preferences.useNotificationPreferences as Mock).mockImplementation(
         () =>
           ({
             uuid: undefined,
@@ -111,11 +110,11 @@ describe('useNotificationRegistrations', () => {
     })
 
     it('does not register and shows an error if permission is not granted', async () => {
-      jest.spyOn(logic, 'requestNotificationPermission').mockResolvedValue(false)
-      const getRegisterDevicePayloadSpy = jest.spyOn(logic, 'getRegisterDevicePayload')
-      const showNotificationSpy = jest.spyOn(notificationsSlice, 'showNotification')
+      vi.spyOn(logic, 'requestNotificationPermission').mockResolvedValue(false)
+      const getRegisterDevicePayloadSpy = vi.spyOn(logic, 'getRegisterDevicePayload')
+      const showNotificationSpy = vi.spyOn(notificationsSlice, 'showNotification')
 
-      ;(preferences.useNotificationPreferences as jest.Mock).mockImplementation(
+      ;(preferences.useNotificationPreferences as Mock).mockImplementation(
         () =>
           ({
             uuid: self.crypto.randomUUID(),
@@ -138,11 +137,11 @@ describe('useNotificationRegistrations', () => {
     })
 
     it('shows the blocked message if permission is denied', async () => {
-      jest.spyOn(logic, 'requestNotificationPermission').mockResolvedValue(false)
-      const showNotificationSpy = jest.spyOn(notificationsSlice, 'showNotification')
+      vi.spyOn(logic, 'requestNotificationPermission').mockResolvedValue(false)
+      const showNotificationSpy = vi.spyOn(notificationsSlice, 'showNotification')
 
-      globalThis.Notification = { permission: 'denied' } as unknown as jest.Mocked<typeof Notification>
-      ;(preferences.useNotificationPreferences as jest.Mock).mockImplementation(
+      globalThis.Notification = { permission: 'denied' } as unknown as Mocked<typeof Notification>
+      ;(preferences.useNotificationPreferences as Mock).mockImplementation(
         () =>
           ({
             uuid: self.crypto.randomUUID(),
@@ -171,7 +170,7 @@ describe('useNotificationRegistrations', () => {
 
       const payload = getExampleRegisterDevicePayload(safesToRegister)
 
-      jest.spyOn(logic, 'getRegisterDevicePayload').mockImplementation(() => Promise.resolve(payload))
+      vi.spyOn(logic, 'getRegisterDevicePayload').mockImplementation(() => Promise.resolve(payload))
 
       // Mock the registration endpoint to return an error
       server.use(
@@ -180,9 +179,9 @@ describe('useNotificationRegistrations', () => {
         }),
       )
 
-      const createPreferencesMock = jest.fn()
+      const createPreferencesMock = vi.fn()
 
-      ;(preferences.useNotificationPreferences as jest.Mock).mockImplementation(
+      ;(preferences.useNotificationPreferences as Mock).mockImplementation(
         () =>
           ({
             uuid: self.crypto.randomUUID(),
@@ -190,7 +189,7 @@ describe('useNotificationRegistrations', () => {
           }) as unknown as ReturnType<typeof preferences.useNotificationPreferences>,
       )
 
-      const showNotificationSpy = jest.spyOn(notificationsSlice, 'showNotification')
+      const showNotificationSpy = vi.spyOn(notificationsSlice, 'showNotification')
 
       const { result } = renderHook(() => useNotificationRegistrations())
 
@@ -215,7 +214,7 @@ describe('useNotificationRegistrations', () => {
 
       const payload = getExampleRegisterDevicePayload(safesToRegister)
 
-      jest.spyOn(logic, 'getRegisterDevicePayload').mockImplementation(() => Promise.resolve(payload))
+      vi.spyOn(logic, 'getRegisterDevicePayload').mockImplementation(() => Promise.resolve(payload))
 
       // Mock the registration endpoint to throw an error
       server.use(
@@ -224,9 +223,9 @@ describe('useNotificationRegistrations', () => {
         }),
       )
 
-      const createPreferencesMock = jest.fn()
+      const createPreferencesMock = vi.fn()
 
-      ;(preferences.useNotificationPreferences as jest.Mock).mockImplementation(
+      ;(preferences.useNotificationPreferences as Mock).mockImplementation(
         () =>
           ({
             uuid: self.crypto.randomUUID(),
@@ -234,7 +233,7 @@ describe('useNotificationRegistrations', () => {
           }) as unknown as ReturnType<typeof preferences.useNotificationPreferences>,
       )
 
-      const showNotificationSpy = jest.spyOn(notificationsSlice, 'showNotification')
+      const showNotificationSpy = vi.spyOn(notificationsSlice, 'showNotification')
 
       const { result } = renderHook(() => useNotificationRegistrations())
 
@@ -256,7 +255,7 @@ describe('useNotificationRegistrations', () => {
       const safesToRegister: logic.NotifiableSafes = { '1': [toBeHex('0x1', 20)] }
       const payload = getExampleRegisterDevicePayload(safesToRegister)
 
-      jest.spyOn(logic, 'getRegisterDevicePayload').mockImplementation(() => Promise.resolve(payload))
+      vi.spyOn(logic, 'getRegisterDevicePayload').mockImplementation(() => Promise.resolve(payload))
 
       server.use(
         http.post(`${GATEWAY_URL}/v1/register/notifications`, () => {
@@ -264,9 +263,9 @@ describe('useNotificationRegistrations', () => {
         }),
       )
 
-      const createPreferencesMock = jest.fn()
+      const createPreferencesMock = vi.fn()
 
-      ;(preferences.useNotificationPreferences as jest.Mock).mockImplementation(
+      ;(preferences.useNotificationPreferences as Mock).mockImplementation(
         () =>
           ({
             uuid: self.crypto.randomUUID(),
@@ -274,7 +273,7 @@ describe('useNotificationRegistrations', () => {
           }) as unknown as ReturnType<typeof preferences.useNotificationPreferences>,
       )
 
-      const showNotificationSpy = jest.spyOn(notificationsSlice, 'showNotification')
+      const showNotificationSpy = vi.spyOn(notificationsSlice, 'showNotification')
 
       const { result } = renderHook(() => useNotificationRegistrations())
 
@@ -295,22 +294,22 @@ describe('useNotificationRegistrations', () => {
       const safesToRegister: logic.NotifiableSafes = { '1': [toBeHex('0x1', 20)] }
       const payload = getExampleRegisterDevicePayload(safesToRegister)
 
-      jest.spyOn(logic, 'getRegisterDevicePayload').mockImplementation(() => Promise.resolve(payload))
+      vi.spyOn(logic, 'getRegisterDevicePayload').mockImplementation(() => Promise.resolve(payload))
 
       server.use(
         http.post(`${GATEWAY_URL}/v1/register/notifications`, () => {
           return HttpResponse.json({}, { status: 500 })
         }),
       )
-      ;(preferences.useNotificationPreferences as jest.Mock).mockImplementation(
+      ;(preferences.useNotificationPreferences as Mock).mockImplementation(
         () =>
           ({
             uuid: self.crypto.randomUUID(),
-            createPreferences: jest.fn(),
+            createPreferences: vi.fn(),
           }) as unknown as ReturnType<typeof preferences.useNotificationPreferences>,
       )
 
-      const showNotificationSpy = jest.spyOn(notificationsSlice, 'showNotification')
+      const showNotificationSpy = vi.spyOn(notificationsSlice, 'showNotification')
 
       const { result } = renderHook(() => useNotificationRegistrations())
 
@@ -331,11 +330,11 @@ describe('useNotificationRegistrations', () => {
       }
 
       const rejectionError = Object.assign(new Error('user rejected action'), { code: 'ACTION_REJECTED' })
-      jest.spyOn(logic, 'getRegisterDevicePayload').mockImplementation(() => Promise.reject(rejectionError))
+      vi.spyOn(logic, 'getRegisterDevicePayload').mockImplementation(() => Promise.reject(rejectionError))
 
-      const createPreferencesMock = jest.fn()
+      const createPreferencesMock = vi.fn()
 
-      ;(preferences.useNotificationPreferences as jest.Mock).mockImplementation(
+      ;(preferences.useNotificationPreferences as Mock).mockImplementation(
         () =>
           ({
             uuid: self.crypto.randomUUID(),
@@ -343,7 +342,7 @@ describe('useNotificationRegistrations', () => {
           }) as unknown as ReturnType<typeof preferences.useNotificationPreferences>,
       )
 
-      const showNotificationSpy = jest.spyOn(notificationsSlice, 'showNotification')
+      const showNotificationSpy = vi.spyOn(notificationsSlice, 'showNotification')
 
       const { result } = renderHook(() => useNotificationRegistrations())
 
@@ -368,12 +367,12 @@ describe('useNotificationRegistrations', () => {
 
       const payload = getExampleRegisterDevicePayload(safesToRegister)
 
-      jest.spyOn(logic, 'getRegisterDevicePayload').mockImplementation(() => Promise.resolve(payload))
+      vi.spyOn(logic, 'getRegisterDevicePayload').mockImplementation(() => Promise.resolve(payload))
 
       // Default MSW handler returns success
-      const createPreferencesMock = jest.fn()
+      const createPreferencesMock = vi.fn()
 
-      ;(preferences.useNotificationPreferences as jest.Mock).mockImplementation(
+      ;(preferences.useNotificationPreferences as Mock).mockImplementation(
         () =>
           ({
             uuid: self.crypto.randomUUID(),
@@ -381,7 +380,7 @@ describe('useNotificationRegistrations', () => {
           }) as unknown as ReturnType<typeof preferences.useNotificationPreferences>,
       )
 
-      const showNotificationSpy = jest.spyOn(notificationsSlice, 'showNotification')
+      const showNotificationSpy = vi.spyOn(notificationsSlice, 'showNotification')
 
       const { result } = renderHook(() => useNotificationRegistrations())
 
@@ -402,7 +401,7 @@ describe('useNotificationRegistrations', () => {
 
   describe('unregisterSafeNotifications', () => {
     it('does not unregister if no uuid is present', async () => {
-      ;(preferences.useNotificationPreferences as jest.Mock).mockImplementation(
+      ;(preferences.useNotificationPreferences as Mock).mockImplementation(
         () =>
           ({
             uuid: undefined,
@@ -423,9 +422,9 @@ describe('useNotificationRegistrations', () => {
       )
 
       const uuid = self.crypto.randomUUID()
-      const deletePreferencesMock = jest.fn()
+      const deletePreferencesMock = vi.fn()
 
-      ;(preferences.useNotificationPreferences as jest.Mock).mockImplementation(
+      ;(preferences.useNotificationPreferences as Mock).mockImplementation(
         () =>
           ({
             uuid,
@@ -433,7 +432,7 @@ describe('useNotificationRegistrations', () => {
           }) as unknown as ReturnType<typeof preferences.useNotificationPreferences>,
       )
 
-      const showNotificationSpy = jest.spyOn(notificationsSlice, 'showNotification')
+      const showNotificationSpy = vi.spyOn(notificationsSlice, 'showNotification')
 
       const { result } = renderHook(() => useNotificationRegistrations())
 
@@ -459,9 +458,9 @@ describe('useNotificationRegistrations', () => {
         }),
       )
 
-      const deletePreferencesMock = jest.fn()
+      const deletePreferencesMock = vi.fn()
 
-      ;(preferences.useNotificationPreferences as jest.Mock).mockImplementation(
+      ;(preferences.useNotificationPreferences as Mock).mockImplementation(
         () =>
           ({
             uuid: self.crypto.randomUUID(),
@@ -469,7 +468,7 @@ describe('useNotificationRegistrations', () => {
           }) as unknown as ReturnType<typeof preferences.useNotificationPreferences>,
       )
 
-      const showNotificationSpy = jest.spyOn(notificationsSlice, 'showNotification')
+      const showNotificationSpy = vi.spyOn(notificationsSlice, 'showNotification')
 
       const { result } = renderHook(() => useNotificationRegistrations())
 
@@ -494,9 +493,9 @@ describe('useNotificationRegistrations', () => {
       )
 
       const uuid = self.crypto.randomUUID()
-      const deletePreferencesMock = jest.fn()
+      const deletePreferencesMock = vi.fn()
 
-      ;(preferences.useNotificationPreferences as jest.Mock).mockImplementation(
+      ;(preferences.useNotificationPreferences as Mock).mockImplementation(
         () =>
           ({
             uuid,
@@ -517,9 +516,9 @@ describe('useNotificationRegistrations', () => {
     it('deletes preferences if unregistration succeeds', async () => {
       // Default MSW handler returns success
       const uuid = self.crypto.randomUUID()
-      const deletePreferencesMock = jest.fn()
+      const deletePreferencesMock = vi.fn()
 
-      ;(preferences.useNotificationPreferences as jest.Mock).mockImplementation(
+      ;(preferences.useNotificationPreferences as Mock).mockImplementation(
         () =>
           ({
             uuid,
@@ -540,7 +539,7 @@ describe('useNotificationRegistrations', () => {
 
   describe('unregisterDeviceNotifications', () => {
     it('does not unregister device if no uuid is present', async () => {
-      ;(preferences.useNotificationPreferences as jest.Mock).mockImplementation(
+      ;(preferences.useNotificationPreferences as Mock).mockImplementation(
         () =>
           ({
             uuid: undefined,
@@ -561,9 +560,9 @@ describe('useNotificationRegistrations', () => {
       )
 
       const uuid = self.crypto.randomUUID()
-      const deleteAllChainPreferencesMock = jest.fn()
+      const deleteAllChainPreferencesMock = vi.fn()
 
-      ;(preferences.useNotificationPreferences as jest.Mock).mockImplementation(
+      ;(preferences.useNotificationPreferences as Mock).mockImplementation(
         () =>
           ({
             uuid,
@@ -587,9 +586,9 @@ describe('useNotificationRegistrations', () => {
       )
 
       const uuid = self.crypto.randomUUID()
-      const deleteAllChainPreferencesMock = jest.fn()
+      const deleteAllChainPreferencesMock = vi.fn()
 
-      ;(preferences.useNotificationPreferences as jest.Mock).mockImplementation(
+      ;(preferences.useNotificationPreferences as Mock).mockImplementation(
         () =>
           ({
             uuid,
@@ -607,9 +606,9 @@ describe('useNotificationRegistrations', () => {
     it('clears chain preferences if unregistration succeeds', async () => {
       // Default MSW handler returns success
       const uuid = self.crypto.randomUUID()
-      const deleteAllChainPreferencesMock = jest.fn()
+      const deleteAllChainPreferencesMock = vi.fn()
 
-      ;(preferences.useNotificationPreferences as jest.Mock).mockImplementation(
+      ;(preferences.useNotificationPreferences as Mock).mockImplementation(
         () =>
           ({
             uuid,

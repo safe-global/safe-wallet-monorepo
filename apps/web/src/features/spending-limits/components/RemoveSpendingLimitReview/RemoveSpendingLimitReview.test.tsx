@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import type { ReactNode } from 'react'
 import type Safe from '@safe-global/protocol-kit'
 import type { MetaTransactionData } from '@safe-global/types-kit'
@@ -17,8 +18,7 @@ import RemoveSpendingLimitReview from '.'
 
 const SEPOLIA = '11155111'
 
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({
-  __esModule: true,
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
@@ -29,7 +29,7 @@ const givenSafeModules = (modules: string[]) => {
   const safe = extendedSafeInfoBuilder()
     .with({ chainId: SEPOLIA, modules: modules.map((value) => ({ value })) })
     .build()
-  jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+  vi.spyOn(useSafeInfo, 'default').mockReturnValue({
     safe,
     safeAddress: safe.address.value,
     safeLoaded: true,
@@ -38,7 +38,7 @@ const givenSafeModules = (modules: string[]) => {
   })
 }
 
-const givenSafeSDK = (createTransaction: jest.Mock) => {
+const givenSafeSDK = (createTransaction: Mock) => {
   act(() => setSafeSDK({ createTransaction } as unknown as Safe))
   return createTransaction
 }
@@ -53,7 +53,7 @@ const renderReview = () => {
   const limit = spendingLimitStateBuilder().build()
   render(
     <SafeTxContext.Provider value={context}>
-      <RemoveSpendingLimitReview params={limit} onSubmit={jest.fn()} />
+      <RemoveSpendingLimitReview params={limit} onSubmit={vi.fn()} />
     </SafeTxContext.Provider>,
   )
   return { context, limit }
@@ -61,17 +61,17 @@ const renderReview = () => {
 
 describe('RemoveSpendingLimitReview', () => {
   beforeEach(() => {
-    jest.spyOn(useChainId, 'default').mockReturnValue(SEPOLIA)
+    vi.spyOn(useChainId, 'default').mockReturnValue(SEPOLIA)
   })
 
   afterEach(() => {
     act(() => setSafeSDK(undefined))
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('builds a deleteAllowance call for the beneficiary and token on the spending limit module', async () => {
     givenSafeModules([spendingLimitModule])
-    const createTransaction = givenSafeSDK(jest.fn().mockResolvedValue(builtTx))
+    const createTransaction = givenSafeSDK(vi.fn().mockResolvedValue(builtTx))
 
     const { context, limit } = renderReview()
 
@@ -84,7 +84,7 @@ describe('RemoveSpendingLimitReview', () => {
 
   it('builds no transaction when the Safe has no modules', () => {
     givenSafeModules([])
-    const createTransaction = givenSafeSDK(jest.fn().mockResolvedValue(builtTx))
+    const createTransaction = givenSafeSDK(vi.fn().mockResolvedValue(builtTx))
 
     renderReview()
 
@@ -94,7 +94,7 @@ describe('RemoveSpendingLimitReview', () => {
   it('reports an error when the transaction cannot be built', async () => {
     givenSafeModules([spendingLimitModule])
     const error = new Error('Cannot build transaction')
-    givenSafeSDK(jest.fn().mockRejectedValue(error))
+    givenSafeSDK(vi.fn().mockRejectedValue(error))
 
     const { context } = renderReview()
 

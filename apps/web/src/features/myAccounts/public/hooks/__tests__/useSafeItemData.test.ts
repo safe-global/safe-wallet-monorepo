@@ -8,42 +8,38 @@ import type { RootState } from '@/store'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import * as slices from '@/store/api/gateway'
 
-jest.mock('@/hooks/useCurrency')
+vi.mock('@/hooks/useCurrency')
 
 const mockChain = chainBuilder().with({ chainId: '1' }).build()
 
-jest.mock('@/hooks/useChains', () => ({
-  useChain: jest.fn(() => mockChain),
+vi.mock('@/hooks/useChains', () => ({
+  useChain: vi.fn(() => mockChain),
 }))
 
-jest.mock('@/hooks/useSafeAddress', () => ({
-  __esModule: true,
-  default: jest.fn(() => '0x0000000000000000000000000000000000000000'),
+vi.mock('@/hooks/useSafeAddress', () => ({
+  default: vi.fn(() => '0x0000000000000000000000000000000000000000'),
 }))
 
-jest.mock('@/hooks/useChainId', () => ({
-  __esModule: true,
-  default: jest.fn(() => '1'),
+vi.mock('@/hooks/useChainId', () => ({
+  default: vi.fn(() => '1'),
 }))
 
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ address: '0x1234567890123456789012345678901234567890' })),
+vi.mock('@/hooks/wallets/useWallet', () => ({
+  default: vi.fn(() => ({ address: '0x1234567890123456789012345678901234567890' })),
 }))
 
-jest.mock('@/hooks/useOnceVisible', () => ({
-  __esModule: true,
-  default: jest.fn(() => true),
+vi.mock('@/hooks/useOnceVisible', () => ({
+  default: vi.fn(() => true),
 }))
 
-jest.mock('@/hooks/safes/useGetHref', () => ({
-  useGetHref: jest.fn(() => (chain: Chain, address: string) => `/${chain.shortName}:${address}`),
+vi.mock('@/hooks/safes/useGetHref', () => ({
+  useGetHref: vi.fn(() => (chain: Chain, address: string) => `/${chain.shortName}:${address}`),
 }))
 
 describe('useSafeItemData', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(slices, 'useGetSafeOverviewQuery').mockReturnValue({ data: undefined } as never)
+    vi.clearAllMocks()
+    vi.spyOn(slices, 'useGetSafeOverviewQuery').mockReturnValue({ data: undefined } as never)
   })
 
   describe('isCurrentSafe detection', () => {

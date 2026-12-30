@@ -46,9 +46,8 @@ import {
 import { getPendingTxId } from '../utils/mapPendingPolicies'
 import SpacePoliciesPage from '../Page'
 
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/wallets/useWallet', () => ({
+  default: vi.fn(),
   useSigner: () => null,
   useWalletContext: () => null,
 }))
@@ -358,7 +357,7 @@ describe('Policies page after a policy transaction executes', () => {
   beforeEach(() => {
     executedTxIds.clear()
     workspace = buildAllowlistWorkspace()
-    jest.mocked(useWallet).mockReturnValue(workspace.wallet)
+    vi.mocked(useWallet).mockReturnValue(workspace.wallet)
     serveAllowlistRpc(workspace)
   })
 
@@ -654,7 +653,7 @@ describe('Policies page after the cancel of an allowlist edit executes', () => {
   beforeEach(() => {
     executedTxIds.clear()
     workspace = buildAllowlistWorkspace()
-    jest.mocked(useWallet).mockReturnValue(workspace.wallet)
+    vi.mocked(useWallet).mockReturnValue(workspace.wallet)
     serveAllowlistRpc(workspace)
   })
 

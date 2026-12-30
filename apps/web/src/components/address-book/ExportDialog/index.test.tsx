@@ -3,7 +3,7 @@ import { _getCsvData } from '.'
 import ExportDialog, { CsvExportDialog } from '.'
 import { fakerChecksummedAddress, render, screen, waitFor, fireEvent } from '@/tests/test-utils'
 
-jest.mock('@/services/analytics')
+vi.mock('@/services/analytics')
 
 const contact = (): [string, string] => [fakerChecksummedAddress(), faker.person.firstName()]
 
@@ -31,7 +31,7 @@ describe('ExportDialog', () => {
   })
 
   it('should render the export dialog', () => {
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     render(<ExportDialog handleClose={onClose} />)
     expect(screen.getByText('Export address book')).toBeInTheDocument()
   })
@@ -42,16 +42,16 @@ describe('ExportDialog', () => {
     const addressBook = { '1': Object.fromEntries(mainnet), '11155111': Object.fromEntries(sepolia) }
 
     it('shows the number of entries across all chains', () => {
-      render(<ExportDialog handleClose={jest.fn()} />, { initialReduxState: { addressBook } })
+      render(<ExportDialog handleClose={vi.fn()} />, { initialReduxState: { addressBook } })
 
       expect(screen.getByTestId('export-summary')).toHaveTextContent('3 address book entries')
     })
 
     it('downloads a CSV with one row per entry of every chain', async () => {
-      const createObjectURL = jest.fn<string, [Blob]>(() => 'blob:address-book')
+      const createObjectURL = vi.fn<(...args: [Blob]) => string>(() => 'blob:address-book')
       window.URL.createObjectURL = createObjectURL
-      const anchorClick = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
-      render(<ExportDialog handleClose={jest.fn()} />, { initialReduxState: { addressBook } })
+      const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+      render(<ExportDialog handleClose={vi.fn()} />, { initialReduxState: { addressBook } })
 
       fireEvent.click(screen.getByTestId('export-modal-btn'))
 
@@ -72,11 +72,11 @@ describe('ExportDialog', () => {
   describe('CsvExportDialog', () => {
     it('downloads the rows it is given under its file name and reports the export', async () => {
       const rows = [{ address: fakerChecksummedAddress(), name: faker.person.firstName(), chainId: '1', tags: 'Ops' }]
-      const onExport = jest.fn()
-      const createObjectURL = jest.fn<string, [Blob]>(() => 'blob:address-book')
+      const onExport = vi.fn()
+      const createObjectURL = vi.fn<(...args: [Blob]) => string>(() => 'blob:address-book')
       window.URL.createObjectURL = createObjectURL
-      const anchorClick = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
-      render(<CsvExportDialog csvData={rows} filename="workspace-7" onExport={onExport} handleClose={jest.fn()} />)
+      const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+      render(<CsvExportDialog csvData={rows} filename="workspace-7" onExport={onExport} handleClose={vi.fn()} />)
 
       expect(screen.getByTestId('export-summary')).toHaveTextContent('1 address book entry')
       fireEvent.click(screen.getByTestId('export-modal-btn'))

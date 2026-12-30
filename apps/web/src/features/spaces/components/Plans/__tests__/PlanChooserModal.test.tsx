@@ -4,20 +4,20 @@ import { trackEvent } from '@/services/analytics'
 import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
 import PlanChooserModal, { chooserCopy, _LAPSED_DATA_NOTE } from '../PlanChooserModal'
 
-const mockUseSpaceOffers = jest.fn()
-const mockCheckout = jest.fn()
-const mockNeedsTrim = jest.fn()
-const mockOpenPortal = jest.fn()
+const mockUseSpaceOffers = vi.fn()
+const mockCheckout = vi.fn()
+const mockNeedsTrim = vi.fn()
+const mockOpenPortal = vi.fn()
 let mockTrimState: Record<string, unknown> = {}
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
-jest.mock('../../../hooks/billing/useSpaceOffers', () => ({
+vi.mock('../../../hooks/billing/useSpaceOffers', () => ({
   useSpaceOffers: (spaceId?: string) => mockUseSpaceOffers(spaceId),
 }))
-jest.mock('../../../hooks/billing/useSeatTrimCheckout', () => ({
+vi.mock('../../../hooks/billing/useSeatTrimCheckout', () => ({
   useSeatTrimCheckout: (spaceId: string) => ({
     seatCount: 3,
     needsTrim: (seats: number | null | undefined) => mockNeedsTrim(seats),
@@ -27,11 +27,10 @@ jest.mock('../../../hooks/billing/useSeatTrimCheckout', () => ({
     ...mockTrimState,
   }),
 }))
-jest.mock('../../../hooks/billing/useBillingPortal', () => ({
+vi.mock('../../../hooks/billing/useBillingPortal', () => ({
   useBillingPortal: () => ({ openPortal: mockOpenPortal, isRedirecting: false }),
 }))
-jest.mock('../SelectAccountsStep', () => ({
-  __esModule: true,
+vi.mock('../SelectAccountsStep', () => ({
   default: ({
     limit,
     planName,
@@ -70,7 +69,7 @@ const LOCKED_ENTRY = { 'Entry Point': 'locked_modal' }
 
 describe('PlanChooserModal', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockTrimState = {}
     mockUseSpaceOffers.mockReturnValue({ paidPlans: PLANS, isLoading: false })
     mockNeedsTrim.mockImplementation((seats: number | null | undefined) => seats != null && 3 > seats)
@@ -78,7 +77,7 @@ describe('PlanChooserModal', () => {
 
   it('reassures a lapsed Workspace about charges and data in a tooltip next to the subtitle', async () => {
     const { user } = renderWithUserEvent(
-      <PlanChooserModal spaceId={SPACE_ID} reason="lapsed" endedAt={ENDED_AT} onBack={jest.fn()} />,
+      <PlanChooserModal spaceId={SPACE_ID} reason="lapsed" endedAt={ENDED_AT} onBack={vi.fn()} />,
     )
 
     expect(screen.queryByText(/exportable for 90 days/)).not.toBeInTheDocument()
@@ -87,7 +86,7 @@ describe('PlanChooserModal', () => {
   })
 
   it('keeps the data note off a failed-payment Workspace', () => {
-    render(<PlanChooserModal spaceId={SPACE_ID} reason="payment-failed" endedAt={null} onBack={jest.fn()} />)
+    render(<PlanChooserModal spaceId={SPACE_ID} reason="payment-failed" endedAt={null} onBack={vi.fn()} />)
 
     expect(screen.queryByTestId('lapsed-data-note')).not.toBeInTheDocument()
   })
@@ -99,7 +98,7 @@ describe('PlanChooserModal', () => {
   })
 
   it('offers Starter and Business, leads with Business, and points large needs to sales', () => {
-    const onBack = jest.fn()
+    const onBack = vi.fn()
     render(<PlanChooserModal spaceId={SPACE_ID} reason="lapsed" endedAt={ENDED_AT} onBack={onBack} />)
 
     expect(screen.getByRole('heading', { name: 'Your Safe Pro free access ended on Dec 5, 2026' })).toBeInTheDocument()
@@ -114,7 +113,7 @@ describe('PlanChooserModal', () => {
   })
 
   it('opens on the smallest plan that holds every Safe of the Workspace and goes straight to Stripe', () => {
-    render(<PlanChooserModal spaceId={SPACE_ID} reason="lapsed" endedAt={ENDED_AT} onBack={jest.fn()} />)
+    render(<PlanChooserModal spaceId={SPACE_ID} reason="lapsed" endedAt={ENDED_AT} onBack={vi.fn()} />)
 
     expect(screen.getByRole('tab', { selected: true, name: '20 Safe accounts' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Business' })).toBeInTheDocument()
@@ -129,7 +128,7 @@ describe('PlanChooserModal', () => {
   })
 
   it('asks which Safes stay when the picked plan covers fewer than the Workspace holds', () => {
-    render(<PlanChooserModal spaceId={SPACE_ID} reason="lapsed" endedAt={ENDED_AT} onBack={jest.fn()} />)
+    render(<PlanChooserModal spaceId={SPACE_ID} reason="lapsed" endedAt={ENDED_AT} onBack={vi.fn()} />)
 
     fireEvent.click(screen.getByRole('tab', { name: '2 Safe accounts' }))
     fireEvent.click(screen.getByRole('button', { name: 'Continue with Starter' }))
@@ -148,7 +147,7 @@ describe('PlanChooserModal', () => {
   })
 
   it('sends a failed payment to the billing portal instead of the catalog', () => {
-    render(<PlanChooserModal spaceId={SPACE_ID} reason="payment-failed" endedAt={null} onBack={jest.fn()} />)
+    render(<PlanChooserModal spaceId={SPACE_ID} reason="payment-failed" endedAt={null} onBack={vi.fn()} />)
 
     expect(screen.queryByRole('button', { name: 'Continue with Business' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Update billing details/ }))
@@ -158,14 +157,12 @@ describe('PlanChooserModal', () => {
 
   it('shows a skeleton while loading, an empty state without plans and a checkout error', () => {
     mockUseSpaceOffers.mockReturnValue({ paidPlans: [], isLoading: true })
-    const { rerender } = render(
-      <PlanChooserModal spaceId={SPACE_ID} reason="lapsed" endedAt={null} onBack={jest.fn()} />,
-    )
+    const { rerender } = render(<PlanChooserModal spaceId={SPACE_ID} reason="lapsed" endedAt={null} onBack={vi.fn()} />)
     expect(screen.getByTestId('plan-chooser-skeleton')).toBeInTheDocument()
 
     mockUseSpaceOffers.mockReturnValue({ paidPlans: [], isLoading: false })
     mockTrimState = { error: 'We couldn’t start the checkout. Please try again.' }
-    rerender(<PlanChooserModal spaceId={SPACE_ID} reason="lapsed" endedAt={null} onBack={jest.fn()} />)
+    rerender(<PlanChooserModal spaceId={SPACE_ID} reason="lapsed" endedAt={null} onBack={vi.fn()} />)
     expect(screen.getByText('There is no plan available for this Workspace right now.')).toBeInTheDocument()
     expect(screen.getByText('We couldn’t start the checkout. Please try again.')).toBeInTheDocument()
   })

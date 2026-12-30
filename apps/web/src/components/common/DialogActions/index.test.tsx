@@ -15,7 +15,7 @@ describe('DialogActions', () => {
         confirmLabel="Confirm"
         confirmTestId="confirm"
         confirmDisabled
-        onCancel={jest.fn()}
+        onCancel={vi.fn()}
         cancelTestId="cancel"
       />,
     )
@@ -25,7 +25,7 @@ describe('DialogActions', () => {
   })
 
   it('swaps the confirm label for a spinner and disables both buttons while loading', () => {
-    render(<DialogActions confirmLabel="Confirm" confirmLoading onCancel={jest.fn()} />)
+    render(<DialogActions confirmLabel="Confirm" confirmLoading onCancel={vi.fn()} />)
 
     expect(screen.queryByText('Confirm')).not.toBeInTheDocument()
     expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument()

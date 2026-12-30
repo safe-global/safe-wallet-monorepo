@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { captureRenderError } from '@/services/observability'
 import ParsingErrorBoundary from './ParsingErrorBoundary'
 
-jest.mock('@/services/observability', () => ({ captureRenderError: jest.fn() }))
+vi.mock('@/services/observability', () => ({ captureRenderError: vi.fn() }))
 
 const Broken = (): never => {
   throw new Error('Cannot render decoded value')
@@ -10,11 +10,11 @@ const Broken = (): never => {
 
 describe('ParsingErrorBoundary', () => {
   beforeEach(() => {
-    jest.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(console, 'error').mockImplementation(() => {})
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('renders its children when nothing throws', () => {

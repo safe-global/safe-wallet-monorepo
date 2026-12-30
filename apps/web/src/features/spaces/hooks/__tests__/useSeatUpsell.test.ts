@@ -1,13 +1,13 @@
 import { renderHook } from '@testing-library/react'
 import { useSeatUpsell } from '../useSeatUpsell'
 
-const mockUseIsSafeProEnabled = jest.fn()
-const mockUseSpacePlan = jest.fn()
-const mockUseSpaceOffers = jest.fn()
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
-jest.mock('../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: () => 'space-current' }))
-jest.mock('../useSpacePlan', () => ({ useSpacePlan: (spaceId?: string) => mockUseSpacePlan(spaceId) }))
-jest.mock('../billing/useSpaceOffers', () => ({ useSpaceOffers: (spaceId?: string) => mockUseSpaceOffers(spaceId) }))
+const mockUseIsSafeProEnabled = vi.fn()
+const mockUseSpacePlan = vi.fn()
+const mockUseSpaceOffers = vi.fn()
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
+vi.mock('../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: () => 'space-current' }))
+vi.mock('../useSpacePlan', () => ({ useSpacePlan: (spaceId?: string) => mockUseSpacePlan(spaceId) }))
+vi.mock('../billing/useSpaceOffers', () => ({ useSpaceOffers: (spaceId?: string) => mockUseSpaceOffers(spaceId) }))
 
 const offer = (planName: string, seats: number | 'unlimited') => ({
   paymentLinkId: `pl_${planName}_${seats}`,
@@ -22,7 +22,7 @@ const offer = (planName: string, seats: number | 'unlimited') => ({
 
 describe('useSeatUpsell', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseIsSafeProEnabled.mockReturnValue(true)
     mockUseSpacePlan.mockReturnValue({ seats: { used: 2, quota: 2 }, tierName: 'Starter' })
     mockUseSpaceOffers.mockReturnValue({

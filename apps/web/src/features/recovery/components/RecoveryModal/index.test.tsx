@@ -21,11 +21,11 @@ describe('RecoveryModal', () => {
     // eslint-disable-next-line @typescript-eslint/consistent-type-imports
     let _RecoveryModal: typeof import('./index').InternalRecoveryModal
 
-    beforeEach(() => {
+    beforeEach(async () => {
       localStorage.clear()
 
       // Clear cache in between tests
-      _RecoveryModal = require('./index').InternalRecoveryModal
+      _RecoveryModal = (await import('./index')).InternalRecoveryModal
     })
 
     it('should not render either modal if there is no queue and the user is an owner', () => {
@@ -46,15 +46,15 @@ describe('RecoveryModal', () => {
 
     it('should close the modal when the user navigates away', async () => {
       const mockUseRouter = {
-        push: jest.fn(),
+        push: vi.fn(),
         query: {},
         events: {
-          on: jest.fn(),
-          off: jest.fn(),
+          on: vi.fn(),
+          off: vi.fn(),
         },
       }
 
-      jest.spyOn(router, 'useRouter').mockReturnValue(mockUseRouter as any)
+      vi.spyOn(router, 'useRouter').mockReturnValue(mockUseRouter as any)
 
       const wallet = connectedWalletBuilder().build()
       const queue = [
@@ -232,9 +232,9 @@ describe('RecoveryModal', () => {
       localStorage.clear()
 
       const safe = safeInfoBuilder().build()
-      jest
-        .spyOn(safeInfo, 'default')
-        .mockReturnValue({ safe, safeAddress: safe.address.value } as ReturnType<typeof safeInfo.default>)
+      vi.spyOn(safeInfo, 'default').mockReturnValue({ safe, safeAddress: safe.address.value } as ReturnType<
+        typeof safeInfo.default
+      >)
     })
 
     describe('useDidDismissProposal', () => {
@@ -282,11 +282,11 @@ describe('RecoveryModal', () => {
       // eslint-disable-next-line @typescript-eslint/consistent-type-imports
       let _useDidDismissInProgress: typeof import('./index').useDidDismissInProgress
 
-      beforeEach(() => {
+      beforeEach(async () => {
         localStorage.clear()
 
         // Clear cache in between tests
-        _useDidDismissInProgress = require('./index').useDidDismissInProgress
+        _useDidDismissInProgress = (await import('./index')).useDidDismissInProgress
       })
 
       it('should return false if in-progress was not dismissed before', () => {

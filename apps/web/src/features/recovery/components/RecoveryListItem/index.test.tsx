@@ -18,13 +18,11 @@ const MockRecoverySummary = () => {
   )
 }
 
-jest.mock('../RecoverySummary', () => ({
-  __esModule: true,
+vi.mock('../RecoverySummary', () => ({
   default: () => <MockRecoverySummary />,
 }))
 
-jest.mock('../RecoveryDetails', () => ({
-  __esModule: true,
+vi.mock('../RecoveryDetails', () => ({
   default: () => <div>Recovery details</div>,
 }))
 

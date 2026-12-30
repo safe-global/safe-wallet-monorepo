@@ -1,4 +1,4 @@
-// Jest tests fail if TradeType is imported from widget-lib, so  we duplicate them here
+// Unit tests fail if TradeType is imported from widget-lib, so  we duplicate them here
 export enum TradeType {
   SWAP = 'swap',
   LIMIT = 'limit',

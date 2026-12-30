@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import type { ReactNode } from 'react'
 import { http, HttpResponse } from 'msw'
 import type { OnboardAPI, WalletState } from '@web3-onboard/core'
@@ -19,9 +20,9 @@ import type { WalletContextType } from './WalletContext'
 import WalletProvider from '.'
 import ScopedWalletProvider from './ScopedWalletProvider'
 
-jest.mock('@/hooks/useChains')
+vi.mock('@/hooks/useChains')
 
-const mockUseCurrentChain = jest.requireMock('@/hooks/useChains').useCurrentChain as jest.Mock
+const mockUseCurrentChain = (await import('@/hooks/useChains')).useCurrentChain as Mock
 
 // The app-wide chain (URL or wallet) differs from the scoped Safe's chain, as in the Workspace
 const ROOT_CHAIN_ID = '1'
@@ -42,7 +43,7 @@ const mockOnboard = (wallets: WalletState[]) => {
       select: () => ({ subscribe: () => ({ unsubscribe: () => {} }) }),
     },
   }
-  jest.spyOn(useOnboardModule, 'default').mockReturnValue(onboard as unknown as OnboardAPI)
+  vi.spyOn(useOnboardModule, 'default').mockReturnValue(onboard as unknown as OnboardAPI)
 }
 
 const safeAt = (address: string, chainId: string, threshold: number): SafeState =>
@@ -95,14 +96,14 @@ const renderScoped = (withScope = true) => {
 
 describe('ScopedWalletProvider', () => {
   beforeEach(() => {
-    jest.restoreAllMocks()
-    jest.spyOn(useOnboardModule, 'useIsWalletReady').mockReturnValue(true)
+    vi.restoreAllMocks()
+    vi.spyOn(useOnboardModule, 'useIsWalletReady').mockReturnValue(true)
     mockUseCurrentChain.mockReturnValue(chainBuilder().with({ chainId: ROOT_CHAIN_ID }).build())
     mockWeb3Provider([])
   })
 
   it('resolves the picked parent Safe on the scoped chain, not the app-wide chain', async () => {
-    const getNestedWalletSpy = jest.spyOn(nestedSafeWalletModule, 'getNestedWallet')
+    const getNestedWalletSpy = vi.spyOn(nestedSafeWalletModule, 'getNestedWallet')
     const ownerAddress = fakerChecksummedAddress()
     const parentSafeAddress = fakerChecksummedAddress()
     mockOnboard([walletState(ownerAddress, ROOT_CHAIN_ID)])

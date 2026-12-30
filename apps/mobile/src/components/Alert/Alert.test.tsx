@@ -58,7 +58,7 @@ describe('Alert', () => {
 
   it('should be able to click in the alert component if an onPress function is passed', async () => {
     const user = userEvent.setup()
-    const mockFn = jest.fn()
+    const mockFn = vi.fn()
     const container = render(
       <Alert type="warning" displayIcon={false} onPress={mockFn} message="Click to see something" />,
     )

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
 import { act, fakerChecksummedAddress, renderHook } from '@/tests/test-utils'
@@ -13,15 +14,15 @@ import { useCurrentSpaceId } from '../../../../public/hooks/useCurrentSpaceId'
 import { Errors, logError } from '@/services/exceptions'
 import { SAVE_ATTEMPTS, SAVE_MAX_RETRY_DELAY_MS, useSaveAllowlistConfiguration } from '../useSaveAllowlistConfiguration'
 
-jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
-  useSafeScope: jest.fn(),
+vi.mock('@safe-global/views/components/tx-flow/safe-scope/context', async () => ({
+  ...(await vi.importActual('@safe-global/views/components/tx-flow/safe-scope/context')),
+  useSafeScope: vi.fn(),
 }))
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
-  logError: jest.fn(),
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
 }))
-jest.mock('../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: jest.fn() }))
+vi.mock('../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: vi.fn() }))
 
 const CHAIN_ID = '11155111'
 const SPACE_ID = faker.string.numeric(4)
@@ -75,9 +76,9 @@ const saveErrorsShown = () =>
 
 describe('useSaveAllowlistConfiguration', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(useSafeScope as jest.Mock).mockReturnValue({ chainId: CHAIN_ID, safeAddress: SAFE })
-    ;(useCurrentSpaceId as jest.Mock).mockReturnValue(SPACE_ID)
+    vi.clearAllMocks()
+    ;(useSafeScope as Mock).mockReturnValue({ chainId: CHAIN_ID, safeAddress: SAFE })
+    ;(useCurrentSpaceId as Mock).mockReturnValue(SPACE_ID)
   })
 
   it('posts the configurations and the safeTxHash for the scoped Safe in the current space', async () => {
@@ -113,7 +114,7 @@ describe('useSaveAllowlistConfiguration', () => {
 
     const saving = startSave(result)
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(ALL_RETRIES_MS)
+      await vi.advanceTimersByTimeAsync(ALL_RETRIES_MS)
     })
 
     await expect(saving()).resolves.toBe(false)
@@ -134,7 +135,7 @@ describe('useSaveAllowlistConfiguration', () => {
 
     const saving = startSave(result)
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(ALL_RETRIES_MS)
+      await vi.advanceTimersByTimeAsync(ALL_RETRIES_MS)
     })
 
     await expect(saving()).resolves.toBe(true)
@@ -148,7 +149,7 @@ describe('useSaveAllowlistConfiguration', () => {
 
     const saving = startSave(result)
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(ALL_RETRIES_MS)
+      await vi.advanceTimersByTimeAsync(ALL_RETRIES_MS)
     })
 
     await expect(saving()).resolves.toBe(false)
@@ -157,7 +158,7 @@ describe('useSaveAllowlistConfiguration', () => {
   })
 
   it('resolves false without a space id and posts nothing', async () => {
-    ;(useCurrentSpaceId as jest.Mock).mockReturnValue(null)
+    ;(useCurrentSpaceId as Mock).mockReturnValue(null)
     const posted = answerWith(stored)
     const { result } = renderHook(() => useSaveAllowlistConfiguration())
 

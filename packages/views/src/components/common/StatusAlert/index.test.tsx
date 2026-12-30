@@ -34,7 +34,7 @@ describe('StatusAlert', () => {
   })
 
   it('shows a dismiss button only when onDismiss is passed', () => {
-    const onDismiss = jest.fn()
+    const onDismiss = vi.fn()
     const { rerender } = render(<StatusAlert tone="info" title="Heads up" />)
 
     expect(screen.queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument()

@@ -8,8 +8,8 @@ import { FEATURES } from '@safe-global/utils/utils/chains'
 import CurrencySelect from '@/components/balances/CurrencySelect'
 import { WORKSPACE_CURRENCY_HINT } from '@safe-global/views/components/balances/WorkspaceCurrencySelect/WorkspaceCurrencySelect'
 
-const mockUseHasFeature = jest.fn()
-jest.mock('@/hooks/useChains', () => ({
+const mockUseHasFeature = vi.fn()
+vi.mock('@/hooks/useChains', () => ({
   useHasFeature: (feature: FEATURES) => mockUseHasFeature(feature),
 }))
 

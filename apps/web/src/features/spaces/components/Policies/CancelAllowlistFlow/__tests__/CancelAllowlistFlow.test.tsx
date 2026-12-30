@@ -24,9 +24,8 @@ import CancelAllowlistFlow from '..'
 import { mockConfigurationRoot } from '../../mocks/configurationRoot'
 
 // The connected wallet comes from web3-onboard, which has no network equivalent.
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/wallets/useWallet', () => ({
+  default: vi.fn(),
   useSigner: () => null,
   useWalletContext: () => null,
 }))
@@ -74,12 +73,12 @@ describe('CancelAllowlistFlow', () => {
   )
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   beforeEach(() => {
     workspace = buildAllowlistWorkspace()
-    jest.mocked(useWallet).mockReturnValue(workspace.wallet)
+    vi.mocked(useWallet).mockReturnValue(workspace.wallet)
     serveAllowlistWorkspace(workspace)
     serveAllowlistRpc(workspace)
   })
@@ -187,7 +186,7 @@ describe('CancelAllowlistFlow', () => {
     const { user } = renderWithUserEvent(flow(editCancel(root)), { initialReduxState: signedInState() })
     const calls = await screen.findByTestId('allowlist-setup-actions', {}, { timeout: 5_000 })
     await user.click(within(calls).getByRole('button', { name: 'Expand all' }))
-    const writeText = jest.spyOn(navigator.clipboard, 'writeText')
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText')
 
     await user.click(within(within(calls).getByTestId('invalidated-root')).getByTestId('copy-btn-icon'))
 
@@ -271,8 +270,8 @@ describe('CancelAllowlistFlow', () => {
   })
 
   it('should tell the caller which transaction was submitted, once the cancel is signed, proposed or executed', () => {
-    const txFlow = jest.spyOn(txFlowModule, 'TxFlow').mockReturnValue(<div />)
-    const onSubmit = jest.fn()
+    const txFlow = vi.spyOn(txFlowModule, 'TxFlow').mockReturnValue(<div />)
+    const onSubmit = vi.fn()
     const txId = `multisig_${workspace.safe.address.value}_${faker.string.hexadecimal({ length: 64, casing: 'lower' })}`
     render(flow(editCancel(mockConfigurationRoot()), onSubmit))
 

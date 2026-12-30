@@ -7,7 +7,7 @@ const chain: ChainInfo = { chainId: '1', chainName: 'Ethereum', chainLogoUri: nu
 const card = <span data-testid="party-card">Card</span>
 
 describe('QueueSafeTag', () => {
-  afterEach(() => jest.useRealTimers())
+  afterEach(() => vi.useRealTimers())
 
   it('has no browser title', () => {
     const { container } = render(<QueueSafeTag address={address} name="Treasury" chain={chain} card={card} />)
@@ -22,7 +22,7 @@ describe('QueueSafeTag', () => {
   })
 
   it.each(['hover', 'Enter'])('shows the party card in a wide popover on %s', async (how) => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     const { user } = renderOnFakeClock(<QueueSafeTag address={address} name="Treasury" chain={chain} card={card} />)
 
     const tag = screen.getByTestId('queue-safe-tag')
@@ -48,8 +48,8 @@ describe('QueueSafeTag', () => {
 
   const href = '/home?safe=eth:0x1'
   const renderLink = () => {
-    jest.useFakeTimers()
-    const push = jest.fn(() => Promise.resolve(true))
+    vi.useFakeTimers()
+    const push = vi.fn(() => Promise.resolve(true))
     const view = renderOnFakeClock(
       <QueueSafeTag address={address} name="Treasury" chain={chain} card={card} href={href} />,
       {
@@ -117,7 +117,7 @@ describe('QueueSafeTag', () => {
   })
 
   it('still shows the party card on hover when it links to the Safe', async () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     const { user } = renderOnFakeClock(
       <QueueSafeTag address={address} name="Treasury" chain={chain} card={card} href={href} />,
     )

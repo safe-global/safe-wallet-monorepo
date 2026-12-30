@@ -13,16 +13,16 @@ import {
 } from '@safe-global/utils/features/safenet-checks/builders'
 import SafenetRiskChip from '../SafenetRiskChip'
 
-jest.mock('@safe-global/utils/features/safenet-checks/hooks', () => ({
-  ...jest.requireActual('@safe-global/utils/features/safenet-checks/hooks'),
-  useSafenetCheck: jest.fn(),
+vi.mock('@safe-global/utils/features/safenet-checks/hooks', async () => ({
+  ...(await vi.importActual('@safe-global/utils/features/safenet-checks/hooks')),
+  useSafenetCheck: vi.fn(),
 }))
 
 const safeTxHash = `0x${'ab'.repeat(32)}` as Hex
 
 const mockStatus = (status: PublicCheckStatus, events: SafenetCheckSnapshot['events'] = []) => {
   const snapshot = buildSnapshot({ safeTxHash, status, events })
-  jest.mocked(useSafenetCheck).mockReturnValue(buildCheckView({ snapshot, status, publicStatus: status }))
+  vi.mocked(useSafenetCheck).mockReturnValue(buildCheckView({ snapshot, status, publicStatus: status }))
 }
 
 describe('SafenetRiskChip', () => {
@@ -58,7 +58,7 @@ describe('SafenetRiskChip', () => {
   )
 
   it('shows nothing when no check was observed', () => {
-    jest.mocked(useSafenetCheck).mockReturnValue(buildCheckView())
+    vi.mocked(useSafenetCheck).mockReturnValue(buildCheckView())
 
     const { container } = render(<SafenetRiskChip safeTxHash={safeTxHash} />)
 

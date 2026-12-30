@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { renderHook, waitFor, act } from '@testing-library/react'
 import { SafeShieldProvider } from '../../components/SafeShieldProvider'
 import { useSafeShield, useSafeShieldForAddressPoisoning, useSafeShieldForDraftTx } from '../useSafeShield'
@@ -15,77 +16,75 @@ import { getAddress } from 'ethers'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import { type SafeScope } from '@safe-global/views/components/tx-flow/safe-scope/types'
 
-jest.mock('../../../hooks/useRecipientAnalysis', () => ({
-  useRecipientAnalysis: jest.fn(() => undefined),
+vi.mock('../../../hooks/useRecipientAnalysis', () => ({
+  useRecipientAnalysis: vi.fn(() => undefined),
 }))
-jest.mock('../../../hooks/useCounterpartyAnalysis', () => ({
-  useCounterpartyAnalysis: jest.fn(() => ({
+vi.mock('../../../hooks/useCounterpartyAnalysis', () => ({
+  useCounterpartyAnalysis: vi.fn(() => ({
     recipient: [undefined, undefined, false],
     contract: [undefined, undefined, false],
     deadlock: [undefined, undefined, false],
   })),
 }))
-jest.mock('../../../hooks/useThreatAnalysis', () => ({
-  useThreatAnalysis: jest.fn(),
+vi.mock('../../../hooks/useThreatAnalysis', () => ({
+  useThreatAnalysis: vi.fn(),
 }))
-jest.mock('../../../hooks/useRecipientAnalysisWithPoisoning', () => ({
-  useRecipientAnalysisWithPoisoning: jest.fn(),
+vi.mock('../../../hooks/useRecipientAnalysisWithPoisoning', () => ({
+  useRecipientAnalysisWithPoisoning: vi.fn(),
 }))
 
-const mockUseGuardPolicyChecks = jest.fn<{ isAllowed: boolean }, [unknown]>(() => ({ isAllowed: false }))
-jest.mock('../../../hooks/useGuardPolicyChecks', () => ({
+const mockUseGuardPolicyChecks = vi.fn<(...args: [unknown]) => { isAllowed: boolean }>(() => ({ isAllowed: false }))
+vi.mock('../../../hooks/useGuardPolicyChecks', () => ({
   useGuardPolicyChecks: (calls: unknown) => mockUseGuardPolicyChecks(calls),
 }))
 
-const mockUseSafeProAccess = jest.fn(() => ({ hasProFeatures: true, isLoading: false }))
-jest.mock('@/features/spaces/public/hooks/useSafeProAccess', () => ({
+const mockUseSafeProAccess = vi.fn(() => ({ hasProFeatures: true, isLoading: false }))
+vi.mock('@/features/spaces/public/hooks/useSafeProAccess', () => ({
   useSafeProAccess: () => mockUseSafeProAccess(),
 }))
 // Mock new dependencies for untrusted Safe check
-jest.mock('@/hooks/useIsTrustedSafe', () => ({
-  __esModule: true,
-  default: jest.fn(() => true), // Trusted by default to avoid triggering untrusted warning in existing tests
+vi.mock('@/hooks/useIsTrustedSafe', () => ({
+  default: vi.fn(() => true), // Trusted by default to avoid triggering untrusted warning in existing tests
 }))
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({
+vi.mock('@/hooks/useSafeInfo', () => ({
+  default: vi.fn(() => ({
     safe: { chainId: '1', owners: [], threshold: 1 },
     safeAddress: '0x1234567890123456789012345678901234567890',
   })),
 }))
 
-jest.mock('@/features/myAccounts/public/hooks/useTrustSafe', () => ({
-  useTrustSafe: jest.fn(() => ({ trustSafe: jest.fn() })),
+vi.mock('@/features/myAccounts/public/hooks/useTrustSafe', () => ({
+  useTrustSafe: vi.fn(() => ({ trustSafe: vi.fn() })),
 }))
 
 const mockSafeTxContextValue = {
   safeTx: undefined,
-  setSafeTx: jest.fn(),
-  setSafeMessage: jest.fn(),
-  setSafeMessageHash: jest.fn(),
+  setSafeTx: vi.fn(),
+  setSafeMessage: vi.fn(),
+  setSafeMessageHash: vi.fn(),
   safeMessageHash: undefined,
   safeMessage: undefined,
-  setSafeTxError: jest.fn(),
-  setNonce: jest.fn(),
-  setNonceNeeded: jest.fn(),
-  setSafeTxGas: jest.fn(),
-  setTxOrigin: jest.fn(),
+  setSafeTxError: vi.fn(),
+  setNonce: vi.fn(),
+  setNonceNeeded: vi.fn(),
+  setSafeTxGas: vi.fn(),
+  setTxOrigin: vi.fn(),
   isReadOnly: false,
-  setFeeGasToken: jest.fn(),
+  setFeeGasToken: vi.fn(),
 }
 
-const mockUseThreatAnalysis = jest.requireMock('../../../hooks/useThreatAnalysis').useThreatAnalysis
-const mockUseRecipientAnalysis = jest.requireMock('../../../hooks/useRecipientAnalysis').useRecipientAnalysis
-const mockUseCounterpartyAnalysis = jest.requireMock('../../../hooks/useCounterpartyAnalysis').useCounterpartyAnalysis
-const mockUseRecipientAnalysisWithPoisoning = jest.requireMock(
-  '../../../hooks/useRecipientAnalysisWithPoisoning',
-).useRecipientAnalysisWithPoisoning
+const mockUseThreatAnalysis = (await import('../../../hooks/useThreatAnalysis')).useThreatAnalysis as Mock
+const mockUseRecipientAnalysis = (await import('../../../hooks/useRecipientAnalysis')).useRecipientAnalysis
+const mockUseCounterpartyAnalysis = (await import('../../../hooks/useCounterpartyAnalysis'))
+  .useCounterpartyAnalysis as Mock
+const mockUseRecipientAnalysisWithPoisoning = (await import('../../../hooks/useRecipientAnalysisWithPoisoning'))
+  .useRecipientAnalysisWithPoisoning
 
 const buildSafeTransaction = (data: string): SafeTransaction => ({
-  addSignature: jest.fn(),
-  encodedSignatures: jest.fn(),
-  getSignature: jest.fn(),
+  addSignature: vi.fn(),
+  encodedSignatures: vi.fn(),
+  getSignature: vi.fn(),
   signatures: new Map(),
   data: {
     to: '0x00000000000000000000000000000000000000aa',
@@ -118,8 +117,8 @@ const buildThreatResult = (severity: Severity) => [
 
 describe('SafeShieldContext', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    mockUseRecipientAnalysisWithPoisoning.mockImplementation((recipient: unknown) => recipient)
+    vi.clearAllMocks()
+    ;(mockUseRecipientAnalysisWithPoisoning as Mock).mockImplementation((recipient: unknown) => recipient)
     mockUseSafeProAccess.mockReturnValue({ hasProFeatures: true, isLoading: false })
   })
 
@@ -211,7 +210,7 @@ describe('SafeShieldContext', () => {
       const scopeWrapper = (scope: SafeScope | undefined) =>
         function ScopeWrapper({ children }: { children: ReactNode }) {
           return (
-            <SafeScopeContext.Provider value={{ scope, setScope: jest.fn(), clearScope: jest.fn() }}>
+            <SafeScopeContext.Provider value={{ scope, setScope: vi.fn(), clearScope: vi.fn() }}>
               {wrapper({ children })}
             </SafeScopeContext.Provider>
           )
@@ -540,7 +539,7 @@ describe('SafeShieldContext', () => {
 
   it('should require risk confirmation for a CRITICAL address-poisoning match', async () => {
     mockUseThreatAnalysis.mockReturnValue([undefined, undefined, false])
-    mockUseRecipientAnalysisWithPoisoning.mockImplementation(() => [
+    ;(mockUseRecipientAnalysisWithPoisoning as Mock).mockImplementation(() => [
       {
         '0x00000000000000000000000000000000000000cc': {
           [StatusGroup.ADDRESS_POISONING]: [

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { useContext, useEffect } from 'react'
 import { fireEvent, render, screen, waitFor } from '@/tests/test-utils'
 import userEvent from '@testing-library/user-event'
@@ -7,8 +8,8 @@ import { WalletContext } from '@/components/common/WalletProvider/WalletContext'
 import { walletContextBuilder } from '@/tests/builders/wallet'
 import { TxFlowSafeReporterContext, useTxFlowSafe } from '../safe-scope/txFlowSafe'
 
-jest.mock('@/hooks/useTopbarElevation', () => ({
-  useTopbarElevation: jest.fn(),
+vi.mock('@/hooks/useTopbarElevation', () => ({
+  useTopbarElevation: vi.fn(),
 }))
 
 const FLOW_TEXT = 'Flow content'
@@ -38,7 +39,7 @@ const clickClose = (user: ReturnType<typeof userEvent.setup>) =>
 
 describe('TxModalProvider close gate', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('closes straight away when the flow opted out of the warning', async () => {
@@ -92,7 +93,7 @@ describe('TxModalProvider close gate', () => {
 
   it('runs the flow onClose callback only once the discard is confirmed', async () => {
     const user = userEvent.setup()
-    const onClose = jest.fn()
+    const onClose = vi.fn()
 
     const CallbackOpener = () => {
       const { setTxFlow } = useContext(TxModalContext)
@@ -199,7 +200,7 @@ const LinkOpener = ({ shouldWarn }: { shouldWarn?: boolean }) => {
 }
 
 describe('TxModalProvider navigation gate', () => {
-  const renderWithLink = (push: jest.Mock, shouldWarn?: boolean) =>
+  const renderWithLink = (push: Mock, shouldWarn?: boolean) =>
     render(
       <TxModalProvider>
         <LinkOpener shouldWarn={shouldWarn} />
@@ -210,12 +211,12 @@ describe('TxModalProvider navigation gate', () => {
   const clickLink = () => fireEvent.mouseDown(screen.getByRole('link', { name: 'go' }))
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('routes exactly once when the flow opted out of the warning', async () => {
     const user = userEvent.setup()
-    const push = jest.fn()
+    const push = vi.fn()
     renderWithLink(push, false)
     await openFlow(user)
 
@@ -230,7 +231,7 @@ describe('TxModalProvider navigation gate', () => {
 
   it('holds the navigation until the discard is confirmed', async () => {
     const user = userEvent.setup()
-    const push = jest.fn()
+    const push = vi.fn()
     renderWithLink(push)
     await openFlow(user)
 
@@ -248,7 +249,7 @@ describe('TxModalProvider navigation gate', () => {
 
   it('keeps the flow open and does not route when the discard is declined', async () => {
     const user = userEvent.setup()
-    const push = jest.fn()
+    const push = vi.fn()
     renderWithLink(push)
     await openFlow(user)
 
@@ -264,7 +265,7 @@ describe('TxModalProvider navigation gate', () => {
 
   it('routes the navigation that waits behind the discard question when the flow closes itself', async () => {
     const user = userEvent.setup()
-    const push = jest.fn()
+    const push = vi.fn()
 
     const SelfClosingLinkOpener = () => {
       const { setTxFlow } = useContext(TxModalContext)

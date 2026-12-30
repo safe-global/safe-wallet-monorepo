@@ -3,32 +3,35 @@ import { AddressBookListView } from './AddressBookListView'
 import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
 // Only mock the complex components with dependencies
-jest.mock('../ContactItemActions.container', () => ({
-  ContactItemActionsContainer: ({
-    contacts,
-    onSelectContact,
-  }: {
-    contacts: AddressInfo[]
-    onSelectContact: (contact: AddressInfo) => void
-  }) => {
-    const React = require('react')
-    return React.createElement(
-      'View',
-      { testID: 'address-book-list' },
-      contacts.map((contact: AddressInfo) =>
-        React.createElement(
-          'Pressable',
-          {
-            key: contact.value,
-            testID: `contact-${contact.value}`,
-            onPress: () => onSelectContact(contact),
-          },
-          React.createElement('Text', null, contact.name),
+vi.mock('../ContactItemActions.container', async () => {
+  const mockedReact = await import('react')
+  return {
+    ContactItemActionsContainer: ({
+      contacts,
+      onSelectContact,
+    }: {
+      contacts: AddressInfo[]
+      onSelectContact: (contact: AddressInfo) => void
+    }) => {
+      const React = mockedReact
+      return React.createElement(
+        'View',
+        { testID: 'address-book-list' },
+        contacts.map((contact: AddressInfo) =>
+          React.createElement(
+            'Pressable',
+            {
+              key: contact.value,
+              testID: `contact-${contact.value}`,
+              onPress: () => onSelectContact(contact),
+            },
+            React.createElement('Text', null, contact.name),
+          ),
         ),
-      ),
-    )
-  },
-}))
+      )
+    },
+  }
+})
 
 describe('AddressBookListView', () => {
   const mockContacts: AddressInfo[] = [
@@ -45,13 +48,13 @@ describe('AddressBookListView', () => {
   const defaultProps = {
     contacts: mockContacts,
     filteredContacts: mockContacts,
-    onSearch: jest.fn(),
-    onSelectContact: jest.fn(),
-    onAddContact: jest.fn(),
+    onSearch: vi.fn(),
+    onSelectContact: vi.fn(),
+    onAddContact: vi.fn(),
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should render the address book view with all elements', () => {
@@ -93,10 +96,10 @@ describe('AddressBookListView', () => {
   })
 
   it('should call onSearch when search input changes', async () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
 
-    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
-    const mockOnSearch = jest.fn()
+    const user = userEvent.setup({ advanceTimers: (ms) => void vi.advanceTimersByTime(ms) })
+    const mockOnSearch = vi.fn()
     const props = {
       ...defaultProps,
       onSearch: mockOnSearch,
@@ -108,16 +111,16 @@ describe('AddressBookListView', () => {
     await user.type(searchInput, 'Alice')
 
     // Fast-forward timers to trigger the throttled callback
-    jest.advanceTimersByTime(300)
+    vi.advanceTimersByTime(300)
 
     expect(mockOnSearch).toHaveBeenCalledWith('Alice')
 
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   it('should call onAddContact when add contact button is pressed', async () => {
     const user = userEvent.setup()
-    const mockOnAddContact = jest.fn()
+    const mockOnAddContact = vi.fn()
     const props = {
       ...defaultProps,
       onAddContact: mockOnAddContact,
@@ -146,7 +149,7 @@ describe('AddressBookListView', () => {
   })
 
   it('should pass onSelectContact callback to the list component', () => {
-    const mockOnSelectContact = jest.fn()
+    const mockOnSelectContact = vi.fn()
     const props = {
       ...defaultProps,
       onSelectContact: mockOnSelectContact,

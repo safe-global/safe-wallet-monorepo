@@ -17,11 +17,11 @@ import type { SpendingLimitState } from '../../types'
 import { loadSpendingLimits } from '../../../services/spendingLimitLoader'
 import useSpendingLimits, { SPENDING_LIMITS_RETRY_MS } from '../useSpendingLimits'
 
-jest.mock('@/hooks/useChains', () => ({ __esModule: true, useHasFeature: jest.fn() }))
-jest.mock('@/hooks/wallets/getReadOnlyProvider', () => ({ getReadOnlyProvider: jest.fn() }))
-jest.mock('../../../services/spendingLimitLoader', () => ({ loadSpendingLimits: jest.fn() }))
+vi.mock('@/hooks/useChains', () => ({ useHasFeature: vi.fn() }))
+vi.mock('@/hooks/wallets/getReadOnlyProvider', () => ({ getReadOnlyProvider: vi.fn() }))
+vi.mock('../../../services/spendingLimitLoader', () => ({ loadSpendingLimits: vi.fn() }))
 
-const mockLoad = jest.mocked(loadSpendingLimits)
+const mockLoad = vi.mocked(loadSpendingLimits)
 const chain = chainBuilder().build()
 const otherChain = chainBuilder()
   .with({ chainId: `${chain.chainId}1` })
@@ -56,10 +56,10 @@ const renderWithSafe = async (safe: ExtendedSafeInfo) => {
 
 describe('useSpendingLimits', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     listenerMiddlewareInstance.clearListeners()
-    jest.mocked(useHasFeature).mockReturnValue(true)
-    jest.mocked(getReadOnlyProvider).mockResolvedValue({} as JsonRpcProvider)
+    vi.mocked(useHasFeature).mockReturnValue(true)
+    vi.mocked(getReadOnlyProvider).mockResolvedValue({} as JsonRpcProvider)
   })
 
   it('returns the limits of the open Safe once they are read', async () => {
@@ -73,7 +73,7 @@ describe('useSpendingLimits', () => {
   })
 
   it('reads nothing when the chain has spending limits off', async () => {
-    jest.mocked(useHasFeature).mockReturnValue(false)
+    vi.mocked(useHasFeature).mockReturnValue(false)
 
     const { result } = await renderWithSafe(safeWithModule())
 
@@ -112,7 +112,7 @@ describe('useSpendingLimits', () => {
     await waitFor(() => expect(result.current.loading).toBe(false))
 
     setSafe(store, { ...safe, modules: safe.modules?.map((module) => ({ ...module })) })
-    await act(() => jest.advanceTimersByTimeAsync(1_000))
+    await act(() => vi.advanceTimersByTimeAsync(1_000))
 
     expect(mockLoad).toHaveBeenCalledTimes(1)
   })
@@ -132,7 +132,7 @@ describe('useSpendingLimits', () => {
     const { result } = await renderWithSafe(safeWithModule())
     await waitFor(() => expect(mockLoad).toHaveBeenCalledTimes(1))
 
-    await act(() => jest.advanceTimersByTimeAsync(SPENDING_LIMITS_RETRY_MS))
+    await act(() => vi.advanceTimersByTimeAsync(SPENDING_LIMITS_RETRY_MS))
 
     await waitFor(() => expect(result.current.spendingLimits).toEqual(spendingLimits))
   })

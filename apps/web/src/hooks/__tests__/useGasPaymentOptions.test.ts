@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest'
 import { act, renderHook } from '@/tests/test-utils'
 import { chainBuilder, gasPaymentRelayer } from '@/tests/builders/chains'
 import { createMockSafeTransaction } from '@/tests/transactions'
@@ -10,21 +11,21 @@ import * as useRemainingRelays from '@/hooks/useRemainingRelays'
 import * as useWalletCanRelay from '@/hooks/useWalletCanRelay'
 import { useGasPaymentOptions } from '@/hooks/useGasPaymentOptions'
 
-const mockUseSafeSponsoredTxs = jest.fn<SafeSponsoredTxs, []>()
-const mockUseNoFeeCampaignEligibility = jest.fn()
-const mockUseIsNoFeeCampaignEnabled = jest.fn<boolean, []>()
-const mockUseGasTooHigh = jest.fn<boolean, []>()
+const mockUseSafeSponsoredTxs = vi.fn<(...args: []) => SafeSponsoredTxs>()
+const mockUseNoFeeCampaignEligibility = vi.fn()
+const mockUseIsNoFeeCampaignEnabled = vi.fn<(...args: []) => boolean>()
+const mockUseGasTooHigh = vi.fn<(...args: []) => boolean>()
 
-jest.mock('@/features/spaces/public/hooks/useSafeSponsoredTxs', () => ({
+vi.mock('@/features/spaces/public/hooks/useSafeSponsoredTxs', () => ({
   useSafeSponsoredTxs: () => mockUseSafeSponsoredTxs(),
 }))
-jest.mock('@/features/no-fee-campaign/public/hooks/useNoFeeCampaignEligibility', () => ({
+vi.mock('@/features/no-fee-campaign/public/hooks/useNoFeeCampaignEligibility', () => ({
   useNoFeeCampaignEligibility: () => mockUseNoFeeCampaignEligibility(),
 }))
-jest.mock('@/features/no-fee-campaign/public/hooks/useIsNoFeeCampaignEnabled', () => ({
+vi.mock('@/features/no-fee-campaign/public/hooks/useIsNoFeeCampaignEnabled', () => ({
   useIsNoFeeCampaignEnabled: () => mockUseIsNoFeeCampaignEnabled(),
 }))
-jest.mock('@/features/no-fee-campaign/public/hooks/useGasTooHigh', () => ({
+vi.mock('@/features/no-fee-campaign/public/hooks/useGasTooHigh', () => ({
   useGasTooHigh: () => mockUseGasTooHigh(),
 }))
 
@@ -65,14 +66,14 @@ const planLoading: SafeSponsoredTxs = {
 }
 
 const mockChain = (options: GasPaymentOption[]) =>
-  jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(
+  vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(
     chainBuilder()
       .with({ relayer: gasPaymentRelayer(options) })
       .build(),
   )
 
 const mockRelays = (relays: RelaysRemaining | undefined, isLoading = false) =>
-  jest.spyOn(useRemainingRelays, 'useRelaysBySafe').mockReturnValue([relays, undefined, isLoading])
+  vi.spyOn(useRemainingRelays, 'useRelaysBySafe').mockReturnValue([relays, undefined, isLoading])
 
 const mockCampaign = (overrides: Record<string, unknown> = {}) =>
   mockUseNoFeeCampaignEligibility.mockReturnValue({
@@ -88,17 +89,17 @@ const mockCampaign = (overrides: Record<string, unknown> = {}) =>
 const safeTx = () => createMockSafeTransaction({ to: faker.finance.ethereumAddress(), data: '0x' })
 
 describe('useGasPaymentOptions', () => {
-  let walletCanRelaySpy: jest.SpyInstance
+  let walletCanRelaySpy: MockInstance
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockChain(['NO_FEE_CAMPAIGN', 'FREE_DAILY_LIMIT', 'SUBSCRIPTION'])
     mockRelays({ remaining: 4, limit: 5 })
     mockCampaign()
     mockUseIsNoFeeCampaignEnabled.mockReturnValue(true)
     mockUseGasTooHigh.mockReturnValue(false)
     mockUseSafeSponsoredTxs.mockReturnValue(withoutPlanSponsoredTxs)
-    walletCanRelaySpy = jest.spyOn(useWalletCanRelay, 'default').mockReturnValue([true, undefined, false])
+    walletCanRelaySpy = vi.spyOn(useWalletCanRelay, 'default').mockReturnValue([true, undefined, false])
   })
 
   it('offers a Safe without a plan the campaign, then the daily limit, then the Pro upsell', () => {

@@ -2,8 +2,7 @@ import { render, screen } from '@/tests/test-utils'
 import { AnalysisGroupCardDisabled } from '../AnalysisGroupCardDisabled'
 
 // Mock the SVG icon
-jest.mock('@safe-global/views/assets/images/common/lock-small.svg', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/assets/images/common/lock-small.svg', () => ({
   default: 'lock-icon',
 }))
 

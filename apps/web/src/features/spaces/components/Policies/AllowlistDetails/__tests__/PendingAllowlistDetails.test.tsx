@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import type { ReactElement } from 'react'
 import { http, HttpResponse } from 'msw'
@@ -34,28 +35,28 @@ import PendingAllowlistDetails, { type PendingAllowlistDetailsProps } from '../P
 
 let mockIsSigner = true
 
-jest.mock('../../hooks/usePendingTransactionLinks', () => ({
-  usePendingTransactionLinks: jest.fn(),
+vi.mock('../../hooks/usePendingTransactionLinks', () => ({
+  usePendingTransactionLinks: vi.fn(),
 }))
-jest.mock('../../hooks/usePolicyDetailsBase', () => ({
+vi.mock('../../hooks/usePolicyDetailsBase', () => ({
   usePolicyDetailsBase: (_: unknown, addresses: string[]) => ({
     viewer: { isSigner: mockIsSigner },
     safe: { address: '0x8675B754342754A30A2AeF474D114d8460bca19b', name: 'Payroll' },
     names: Object.fromEntries(addresses.map((address) => [address, `Book ${address.slice(-4)}`])),
-    onConnectWallet: jest.fn(),
+    onConnectWallet: vi.fn(),
   }),
 }))
-jest.mock('../../hooks/useIsWalletProposerOfSafe', () => ({
-  useIsWalletProposerOfSafe: jest.fn(),
+vi.mock('../../hooks/useIsWalletProposerOfSafe', () => ({
+  useIsWalletProposerOfSafe: vi.fn(),
 }))
-jest.mock('@/components/common/ChainIndicator', () => {
+vi.mock('@/components/common/ChainIndicator', () => {
   const Mock = () => <img alt="chain" />
   Mock.displayName = 'ChainIndicator'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
 
-const mockLinks = usePendingTransactionLinks as jest.MockedFunction<typeof usePendingTransactionLinks>
-const mockIsProposer = jest.mocked(useIsWalletProposerOfSafe)
+const mockLinks = usePendingTransactionLinks as MockedFunction<typeof usePendingTransactionLinks>
+const mockIsProposer = vi.mocked(useIsWalletProposerOfSafe)
 
 const mockQueuedEditApply = (): PendingAllowlistPolicy =>
   mockPendingAllowlist({
@@ -86,10 +87,10 @@ const renderDetails = (
   policy: PendingAllowlistPolicy = mockPendingAllowlist(),
   props: Partial<PendingAllowlistDetailsProps> = {},
 ) => {
-  const setTxFlow = jest.fn()
-  const onClose = jest.fn()
+  const setTxFlow = vi.fn()
+  const onClose = vi.fn()
   const view = renderWithUserEvent(
-    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
       <PendingAllowlistDetails
         policy={policy}
         policies={[]}
@@ -315,7 +316,7 @@ describe('PendingAllowlistDetails', () => {
 
   describe('cancelling a queued apply', () => {
     it('should hand the submit of the page to the cancel that Cancel edit opens', async () => {
-      const onTxSubmit = jest.fn()
+      const onTxSubmit = vi.fn()
       const { user, setTxFlow } = renderDetails(false, mockQueuedEditApply(), { onTxSubmit })
 
       await user.click(screen.getByRole('button', { name: 'Cancel edit' }))
@@ -381,7 +382,7 @@ describe('PendingAllowlistDetails of a queued apply with a queued cancel', () =>
   })
 
   it('should open the row of the cancel, when View cancel is clicked', async () => {
-    const onOpenPolicy = jest.fn()
+    const onOpenPolicy = vi.fn()
     const { apply, cancel, policies } = applyWithCancel(44)
     const { user } = renderDetails(false, apply, { policies, onOpenPolicy })
 

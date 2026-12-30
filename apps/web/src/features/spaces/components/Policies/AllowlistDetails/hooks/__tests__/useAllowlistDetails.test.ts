@@ -1,3 +1,4 @@
+import type { Mock, MockedFunction } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { skipToken } from '@reduxjs/toolkit/query'
 import { useGetSafeOverviewQuery } from '@/store/api/gateway'
@@ -19,16 +20,16 @@ import {
 } from '../../../../../public/utils/policies'
 import { useAllowlistDetails } from '../useAllowlistDetails'
 
-jest.mock('../../../hooks/usePolicyDetailsBase', () => ({ usePolicyDetailsBase: jest.fn() }))
-jest.mock('../../../hooks/useIsWalletProposerOfSafe', () => ({ useIsWalletProposerOfSafe: jest.fn() }))
-jest.mock('@/store/api/gateway', () => ({ useGetSafeOverviewQuery: jest.fn() }))
-const mockUseCurrency = jest.fn()
-jest.mock('@/hooks/useCurrency', () => ({ __esModule: true, default: () => mockUseCurrency() }))
+vi.mock('../../../hooks/usePolicyDetailsBase', () => ({ usePolicyDetailsBase: vi.fn() }))
+vi.mock('../../../hooks/useIsWalletProposerOfSafe', () => ({ useIsWalletProposerOfSafe: vi.fn() }))
+vi.mock('@/store/api/gateway', () => ({ useGetSafeOverviewQuery: vi.fn() }))
+const mockUseCurrency = vi.fn()
+vi.mock('@/hooks/useCurrency', () => ({ default: () => mockUseCurrency() }))
 
-const mockUseGetSafeOverviewQuery = useGetSafeOverviewQuery as jest.Mock
+const mockUseGetSafeOverviewQuery = useGetSafeOverviewQuery as Mock
 
-const mockUsePolicyDetailsBase = usePolicyDetailsBase as jest.MockedFunction<typeof usePolicyDetailsBase>
-const mockUseIsWalletProposerOfSafe = useIsWalletProposerOfSafe as jest.MockedFunction<typeof useIsWalletProposerOfSafe>
+const mockUsePolicyDetailsBase = usePolicyDetailsBase as MockedFunction<typeof usePolicyDetailsBase>
+const mockUseIsWalletProposerOfSafe = useIsWalletProposerOfSafe as MockedFunction<typeof useIsWalletProposerOfSafe>
 
 const policy = mockActiveAllowlist()
 
@@ -36,7 +37,7 @@ const base = {
   viewer: { address: MOCK_ADDRESSES.bob, isSigner: true },
   safe: { address: policy.safe.address, name: 'Treasury' },
   names: { [MOCK_ADDRESSES.alice]: 'Alice' },
-  onConnectWallet: jest.fn(),
+  onConnectWallet: vi.fn(),
 }
 
 describe('useAllowlistDetails', () => {

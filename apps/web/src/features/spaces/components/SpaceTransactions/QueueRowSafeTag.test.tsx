@@ -3,12 +3,11 @@ import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { fireEvent, render, screen } from '@/tests/test-utils'
 import QueueRowSafeTag from './QueueRowSafeTag'
 
-const mockConfigs = jest.fn(() => [{ chainId: '1', chainName: 'Ethereum', shortName: 'eth', chainLogoUri: null }])
-jest.mock('@/hooks/useChains', () => ({ __esModule: true, default: () => ({ configs: mockConfigs() }) }))
-jest.mock('@/hooks/useSafeDisplayName', () => ({ useSafeDisplayName: () => 'Treasury' }))
-const mockPartyCard = jest.fn()
-jest.mock('./QueueParty/PartyCard', () => ({
-  __esModule: true,
+const mockConfigs = vi.fn(() => [{ chainId: '1', chainName: 'Ethereum', shortName: 'eth', chainLogoUri: null }])
+vi.mock('@/hooks/useChains', () => ({ default: () => ({ configs: mockConfigs() }) }))
+vi.mock('@/hooks/useSafeDisplayName', () => ({ useSafeDisplayName: () => 'Treasury' }))
+const mockPartyCard = vi.fn()
+vi.mock('./QueueParty/PartyCard', () => ({
   default: (props: { safeHref?: string }) => {
     mockPartyCard(props)
     return <span data-testid="party-card" />
@@ -19,7 +18,7 @@ const safeAddress = checksumAddress(faker.finance.ethereumAddress())
 const spaceId = faker.string.uuid()
 
 const renderTag = (chainId = '1') => {
-  const push = jest.fn(() => Promise.resolve(true))
+  const push = vi.fn(() => Promise.resolve(true))
   render(<QueueRowSafeTag safeAddress={safeAddress} chainId={chainId} />, {
     routerProps: { query: { spaceId }, push },
   })

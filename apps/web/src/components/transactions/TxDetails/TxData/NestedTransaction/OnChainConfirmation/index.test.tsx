@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { render, screen } from '@/tests/test-utils'
 import { concat, getAddress, toBeHex } from 'ethers'
 import type { TransactionData } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
@@ -6,26 +7,24 @@ import { TxFlowContext, initialContext } from '@/components/tx-flow/TxFlowProvid
 import { APPROVE_HASH_SELECTOR, type NestedTxEnvelope, deriveEnvelopeSafeTxHash } from '@/services/tx/nestedTxEnvelope'
 import { OnChainConfirmation } from '.'
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/transactions', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/transactions'),
-  useTransactionsGetTransactionByIdV1Query: jest.fn(),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/transactions', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/transactions')),
+  useTransactionsGetTransactionByIdV1Query: vi.fn(),
 }))
 
-jest.mock('@/components/tx/confirmation-views/useTxPreview', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/components/tx/confirmation-views/useTxPreview', () => ({
+  default: vi.fn(),
 }))
 
 // The envelope chainId must match the current chain for the display guard
-jest.mock('@/hooks/useChainId', () => ({
-  __esModule: true,
-  default: jest.fn(() => '1'),
+vi.mock('@/hooks/useChainId', () => ({
+  default: vi.fn(() => '1'),
 }))
 
 import useTxPreview from '@/components/tx/confirmation-views/useTxPreview'
 
-const mockUseTxByIdQuery = useTransactionsGetTransactionByIdV1Query as jest.Mock
-const mockUseTxPreview = useTxPreview as jest.Mock
+const mockUseTxByIdQuery = useTransactionsGetTransactionByIdV1Query as Mock
+const mockUseTxPreview = useTxPreview as Mock
 
 const CHILD_SAFE = getAddress(toBeHex('0xdef', 20))
 const RECIPIENT = getAddress(toBeHex('0x123', 20))
@@ -65,7 +64,7 @@ const renderWithFlowData = (nestedChildTx?: NestedTxEnvelope) =>
 
 describe('OnChainConfirmation', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseTxPreview.mockReturnValue([undefined, undefined, false])
   })
 

@@ -4,7 +4,7 @@ import { faker } from '@faker-js/faker'
 import { parseEther } from 'ethers'
 import WalletBalance from '.'
 
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useCurrentChain: () =>
     chainBuilder()
       .with({

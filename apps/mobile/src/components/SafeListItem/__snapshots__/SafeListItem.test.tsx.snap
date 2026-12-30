@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`SafeListItem should render a list item with a custom label template 1`] = `
+exports[`SafeListItem > should render a list item with a custom label template 1`] = `
 <View>
   <View
     style={
@@ -11,7 +11,6 @@ exports[`SafeListItem should render a list item with a custom label template 1`]
     testID="theme-light"
   >
     <View
-      collapsable={false}
       style={
         {
           "alignItems": "flex-start",
@@ -53,12 +52,13 @@ exports[`SafeListItem should render a list item with a custom label template 1`]
           }
         >
           <Text
+            accessible={true}
             style={
               {
                 "color": "#121312",
+                "overflow": "hidden",
               }
             }
-            suppressHighlighting={true}
           >
             Left node
           </Text>
@@ -73,50 +73,47 @@ exports[`SafeListItem should render a list item with a custom label template 1`]
               }
             >
               <Text
+                accessible={true}
                 allowFontScaling={false}
                 selectable={false}
                 style={
-                  [
-                    {
-                      "color": "#A1A3A7",
-                      "fontSize": 10,
-                    },
-                    undefined,
-                    {
-                      "fontFamily": "SafeIcons",
-                      "fontStyle": "normal",
-                      "fontWeight": "normal",
-                    },
-                    {},
-                  ]
+                  {
+                    "color": "#A1A3A7",
+                    "fontFamily": "SafeIcons",
+                    "fontSize": 10,
+                    "fontStyle": "normal",
+                    "fontWeight": "normal",
+                    "overflow": "hidden",
+                  }
                 }
                 testID="safe-list-add-owner-icon"
               >
                 
               </Text>
               <Text
-                ellipsizeMode="tail"
+                accessible={true}
                 numberOfLines={1}
                 style={
                   {
                     "color": "#A1A3A7",
                     "fontSize": 12,
                     "lineHeight": 20,
+                    "overflow": "hidden",
                   }
                 }
-                suppressHighlighting={true}
               >
                 some type
               </Text>
             </View>
             <View>
               <Text
+                accessible={true}
                 style={
                   {
                     "color": "#121312",
+                    "overflow": "hidden",
                   }
                 }
-                suppressHighlighting={true}
               >
                 Here is my label
               </Text>
@@ -129,7 +126,7 @@ exports[`SafeListItem should render a list item with a custom label template 1`]
 </View>
 `;
 
-exports[`SafeListItem should render bottomContent with proper styling and layout 1`] = `
+exports[`SafeListItem > should render bottomContent with proper styling and layout 1`] = `
 <View>
   <View
     style={
@@ -140,7 +137,6 @@ exports[`SafeListItem should render bottomContent with proper styling and layout
     testID="theme-light"
   >
     <View
-      collapsable={false}
       style={
         {
           "alignItems": "flex-start",
@@ -182,29 +178,30 @@ exports[`SafeListItem should render bottomContent with proper styling and layout
           }
         >
           <Text
+            accessible={true}
             style={
               {
                 "color": "#121312",
+                "overflow": "hidden",
               }
             }
-            suppressHighlighting={true}
           >
             Left node
           </Text>
           <View>
             <Text
-              ellipsizeMode="tail"
+              accessible={true}
               numberOfLines={1}
               style={
                 {
                   "color": "#121312",
                   "fontSize": 14,
-                  "fontWeight": 600,
+                  "fontWeight": "600",
                   "letterSpacing": -0.01,
                   "lineHeight": 20,
+                  "overflow": "hidden",
                 }
               }
-              suppressHighlighting={true}
             >
               A label
             </Text>
@@ -223,12 +220,13 @@ exports[`SafeListItem should render bottomContent with proper styling and layout
           testID="bottom-content-container"
         >
           <Text
+            accessible={true}
             style={
               {
                 "color": "#121312",
+                "overflow": "hidden",
               }
             }
-            suppressHighlighting={true}
             testID="bottom-warning"
           >
             Transaction warning message

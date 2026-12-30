@@ -1,3 +1,4 @@
+import type * as UseSpaceMembersModule from '../../public/hooks/useSpaceMembers'
 import { fireEvent, mockClipboard, render, screen, within } from '@/tests/test-utils'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
@@ -10,80 +11,59 @@ const formatDate = (iso: string) => formatDateUtil(new Date(iso).getTime())
 const WALLET_ADDRESS = '0x1234567890abcdef1234567890abcdef12345678'
 const SHORT_WALLET_ADDRESS = shortenAddress(WALLET_ADDRESS)
 
-jest.mock('./MemberName', () => ({
-  __esModule: true,
+vi.mock('./MemberName', () => ({
   default: ({ member }: { member: { name: string } }) => <div>{member.name}</div>,
 }))
 
-jest.mock('./RemoveMemberDialog', () => ({
-  __esModule: true,
+vi.mock('./RemoveMemberDialog', () => ({
   default: () => null,
 }))
 
-jest.mock('./EditMemberDialog', () => ({
-  __esModule: true,
+vi.mock('./EditMemberDialog', () => ({
   default: () => null,
 }))
 
-jest.mock('./RenewInviteButton', () => ({
-  __esModule: true,
+vi.mock('./RenewInviteButton', () => ({
   default: () => <button>Renew invitation</button>,
 }))
 
-jest.mock('./MemberRowActionsMenu', () => ({
-  __esModule: true,
+vi.mock('./MemberRowActionsMenu', () => ({
   default: () => <button>Member actions</button>,
 }))
 
-const mockUseIsMobile = jest.fn(() => false)
-jest.mock('@safe-global/views/hooks/use-mobile', () => ({ useIsMobile: () => mockUseIsMobile() }))
+const mockUseIsMobile = vi.fn(() => false)
+vi.mock('@safe-global/views/hooks/use-mobile', () => ({ useIsMobile: () => mockUseIsMobile() }))
 
-const mockUseHasFeature = jest.fn(() => true)
-jest.mock('@/hooks/useChains', () => ({ useHasFeature: () => mockUseHasFeature() }))
+const mockUseHasFeature = vi.fn(() => true)
+vi.mock('@/hooks/useChains', () => ({ useHasFeature: () => mockUseHasFeature() }))
 
-jest.mock('@/components/common/Track', () => ({
-  __esModule: true,
+vi.mock('@/components/common/Track', () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
-jest.mock('../../public/hooks/useSpaceMembers', () => ({
-  get MEMBER_ALIAS_MAX_LENGTH() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').MEMBER_ALIAS_MAX_LENGTH
-  },
-  get sanitizeMemberAlias() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').sanitizeMemberAlias
-  },
-  get useSpaceMembersByStatus() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').useSpaceMembersByStatus
-  },
-  get useCurrentMembership() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').useCurrentMembership
-  },
-  get useCurrentMemberProfile() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').useCurrentMemberProfile
-  },
-  get useIsActiveMember() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').useIsActiveMember
-  },
-  get useIsInvited() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').useIsInvited
-  },
-  useIsAdmin: () => true,
-  getMemberDisplayName: (member: { alias?: string | null; name: string }) => member.alias || member.name,
-  isAdmin: (member: { role: string }) => member.role === 'ADMIN',
-  isActiveAdmin: (member: { role: string; status: string }) => member.role === 'ADMIN' && member.status === 'ACTIVE',
-  isInviteExpired: (member: { status: string; inviteExpiresAt?: string | null }) =>
-    member.status === 'INVITED' &&
-    member.inviteExpiresAt != null &&
-    new Date(member.inviteExpiresAt).getTime() <= Date.now(),
-  MemberStatus: {
-    INVITED: 'INVITED',
-    ACTIVE: 'ACTIVE',
-    DECLINED: 'DECLINED',
-  },
-}))
-jest.mock('../../hooks/useIsLastActiveAdmin', () => ({
-  ...jest.requireActual('../../hooks/useIsLastActiveAdmin'),
+vi.mock('../../public/hooks/useSpaceMembers', async () => {
+  const actualUseSpaceMembers = await vi.importActual<typeof UseSpaceMembersModule>(
+    '../../public/hooks/useSpaceMembers',
+  )
+  return {
+    ...actualUseSpaceMembers,
+    useIsAdmin: () => true,
+    getMemberDisplayName: (member: { alias?: string | null; name: string }) => member.alias || member.name,
+    isAdmin: (member: { role: string }) => member.role === 'ADMIN',
+    isActiveAdmin: (member: { role: string; status: string }) => member.role === 'ADMIN' && member.status === 'ACTIVE',
+    isInviteExpired: (member: { status: string; inviteExpiresAt?: string | null }) =>
+      member.status === 'INVITED' &&
+      member.inviteExpiresAt != null &&
+      new Date(member.inviteExpiresAt).getTime() <= Date.now(),
+    MemberStatus: {
+      INVITED: 'INVITED',
+      ACTIVE: 'ACTIVE',
+      DECLINED: 'DECLINED',
+    },
+  }
+})
+vi.mock('../../hooks/useIsLastActiveAdmin', async () => ({
+  ...(await vi.importActual('../../hooks/useIsLastActiveAdmin')),
   useAdminCount: () => 2,
 }))
 

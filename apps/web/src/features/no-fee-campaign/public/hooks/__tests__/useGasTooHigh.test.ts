@@ -7,18 +7,16 @@ import * as useIsNoFeeCampaignEnabledModule from '../useIsNoFeeCampaignEnabled'
 const mockSafeTx = { data: {} } as SafeTransaction
 
 const mockGasLimit = (gasLimit: bigint | undefined) => {
-  jest
-    .spyOn(useGasLimitModule, 'default')
-    .mockReturnValue({ gasLimit, gasLimitError: undefined, gasLimitLoading: false })
+  vi.spyOn(useGasLimitModule, 'default').mockReturnValue({ gasLimit, gasLimitError: undefined, gasLimitLoading: false })
 }
 
 const mockCampaignEnabled = (enabled: boolean) => {
-  jest.spyOn(useIsNoFeeCampaignEnabledModule, 'useIsNoFeeCampaignEnabled').mockReturnValue(enabled)
+  vi.spyOn(useIsNoFeeCampaignEnabledModule, 'useIsNoFeeCampaignEnabled').mockReturnValue(enabled)
 }
 
 describe('useGasTooHigh', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('returns false for a >1M-gas tx when the No-Fee campaign is not enabled', () => {

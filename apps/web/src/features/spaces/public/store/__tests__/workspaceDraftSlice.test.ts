@@ -15,8 +15,10 @@ const reducer = workspaceDraftSlice.reducer
 const NOW = Date.UTC(2026, 10, 12)
 
 describe('workspaceDraftSlice', () => {
-  beforeEach(() => jest.spyOn(Date, 'now').mockReturnValue(NOW))
-  afterEach(() => jest.restoreAllMocks())
+  beforeEach(() => {
+    vi.spyOn(Date, 'now').mockReturnValue(NOW)
+  })
+  afterEach(() => vi.restoreAllMocks())
 
   it('merges each change into the owner’s draft and stamps it', () => {
     const ownerId = fakeUserId()

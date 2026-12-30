@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./Countdown.stories Days 1`] = `
+exports[`./Countdown.stories > Days 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -28,7 +28,7 @@ exports[`./Countdown.stories Days 1`] = `
 </div>
 `;
 
-exports[`./Countdown.stories DaysHoursMinutes 1`] = `
+exports[`./Countdown.stories > DaysHoursMinutes 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -82,7 +82,7 @@ exports[`./Countdown.stories DaysHoursMinutes 1`] = `
 </div>
 `;
 
-exports[`./Countdown.stories Hours 1`] = `
+exports[`./Countdown.stories > Hours 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -110,7 +110,7 @@ exports[`./Countdown.stories Hours 1`] = `
 </div>
 `;
 
-exports[`./Countdown.stories HoursAndMinutes 1`] = `
+exports[`./Countdown.stories > HoursAndMinutes 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -151,7 +151,7 @@ exports[`./Countdown.stories HoursAndMinutes 1`] = `
 </div>
 `;
 
-exports[`./Countdown.stories LessThanOneMinute 1`] = `
+exports[`./Countdown.stories > LessThanOneMinute 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -167,7 +167,7 @@ exports[`./Countdown.stories LessThanOneMinute 1`] = `
 </div>
 `;
 
-exports[`./Countdown.stories Minutes 1`] = `
+exports[`./Countdown.stories > Minutes 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -195,7 +195,7 @@ exports[`./Countdown.stories Minutes 1`] = `
 </div>
 `;
 
-exports[`./Countdown.stories Zero 1`] = `
+exports[`./Countdown.stories > Zero 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

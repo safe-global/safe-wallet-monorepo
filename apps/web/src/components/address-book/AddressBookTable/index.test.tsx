@@ -11,55 +11,49 @@ const mockAddressBook: Record<string, string> = Object.fromEntries(
   ]),
 )
 
-const mockUseIsMobile = jest.fn(() => false)
-jest.mock('@safe-global/views/hooks/use-mobile', () => ({ useIsMobile: () => mockUseIsMobile() }))
+const mockUseIsMobile = vi.fn(() => false)
+vi.mock('@safe-global/views/hooks/use-mobile', () => ({ useIsMobile: () => mockUseIsMobile() }))
 
-const mockUseAddressBook = jest.fn(() => mockAddressBook)
-jest.mock('@/hooks/useAddressBook', () => ({ __esModule: true, default: () => mockUseAddressBook() }))
-jest.mock('@/hooks/useChains', () => ({ useCurrentChain: () => undefined }))
-jest.mock('@/hooks/useDarkMode', () => ({ useDarkMode: () => false }))
+const mockUseAddressBook = vi.fn(() => mockAddressBook)
+vi.mock('@/hooks/useAddressBook', () => ({ default: () => mockUseAddressBook() }))
+vi.mock('@/hooks/useChains', () => ({ useCurrentChain: () => undefined }))
+vi.mock('@/hooks/useDarkMode', () => ({ useDarkMode: () => false }))
 
-const mockSetTxFlow = jest.fn()
-jest.mock('@/components/tx-flow', () => ({
+const mockSetTxFlow = vi.fn()
+vi.mock('@/components/tx-flow', () => ({
   TxModalContext: createContext({ setTxFlow: (flow: ReactNode) => mockSetTxFlow(flow) }),
 }))
-jest.mock('@/components/tx-flow/flows/TokenTransferFlow', () => ({
+vi.mock('@/components/tx-flow/flows/TokenTransferFlow', () => ({
   TokenTransferFlow: () => null,
 }))
 
-jest.mock('@/components/common/Track', () => ({
-  __esModule: true,
+vi.mock('@/components/common/Track', () => ({
   default: ({ children }: { children: ReactNode }) => children,
 }))
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWallet', () => ({
   default: ({ children }: { children: (isOk: boolean) => ReactNode }) => children(true),
 }))
-jest.mock('@/components/common/EthHashInfo', () => ({
-  __esModule: true,
+vi.mock('@/components/common/EthHashInfo', () => ({
   default: ({ address }: { address: string }) => <span>{address}</span>,
 }))
 
 // The header only feeds the search query back to the table
-jest.mock('../AddressBookHeader', () => ({
-  __esModule: true,
+vi.mock('../AddressBookHeader', () => ({
   default: ({ onSearchQueryChange }: { onSearchQueryChange: (query: string) => void }) => (
     <input aria-label="Search" onChange={(event) => onSearchQueryChange(event.target.value)} />
   ),
 }))
 
-jest.mock('@/components/address-book/EntryDialog', () => ({
-  __esModule: true,
+vi.mock('@/components/address-book/EntryDialog', () => ({
   default: ({ defaultValues }: { defaultValues?: { address: string; name: string } }) => (
     <div data-testid="entry-dialog">{defaultValues?.name}</div>
   ),
 }))
-jest.mock('@/components/address-book/RemoveDialog', () => ({
-  __esModule: true,
+vi.mock('@/components/address-book/RemoveDialog', () => ({
   default: () => <div data-testid="remove-dialog" />,
 }))
-jest.mock('@/components/address-book/ExportDialog', () => ({ __esModule: true, default: () => null }))
-jest.mock('@/components/address-book/ImportDialog', () => ({ __esModule: true, default: () => null }))
+vi.mock('@/components/address-book/ExportDialog', () => ({ default: () => null }))
+vi.mock('@/components/address-book/ImportDialog', () => ({ default: () => null }))
 
 const goToSecondPage = () => {
   fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
@@ -68,7 +62,7 @@ const goToSecondPage = () => {
 
 describe('AddressBookTable', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseIsMobile.mockReturnValue(false)
     mockUseAddressBook.mockReturnValue(mockAddressBook)
   })

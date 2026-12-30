@@ -1,10 +1,10 @@
 import { setBaseUrl } from '@safe-global/safe-gateway-typescript-sdk'
 import { configureGateway } from './gateway'
 
-jest.mock('@safe-global/safe-gateway-typescript-sdk', () => ({ setBaseUrl: jest.fn() }))
+vi.mock('@safe-global/safe-gateway-typescript-sdk', () => ({ setBaseUrl: vi.fn() }))
 
 describe('configureGateway', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('points the gateway SDK at the configured Client Gateway', () => {
     configureGateway('http://localhost:8000/cgw')

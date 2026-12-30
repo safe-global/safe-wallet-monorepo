@@ -7,11 +7,11 @@ import { faker } from '@faker-js/faker'
 describe('useAllSafesGrouped', () => {
   describe('hook', () => {
     beforeEach(() => {
-      jest.clearAllMocks()
+      vi.clearAllMocks()
     })
 
     it('returns an object with empty arrays if there are no safes', () => {
-      jest.spyOn(allSafes, 'default').mockReturnValue(undefined)
+      vi.spyOn(allSafes, 'default').mockReturnValue(undefined)
 
       const { result } = renderHook(() => useAllSafesGrouped())
 
@@ -19,7 +19,7 @@ describe('useAllSafesGrouped', () => {
     })
 
     it('enumerates owned safes by default', () => {
-      const spy = jest.spyOn(allSafes, 'default').mockReturnValue(undefined)
+      const spy = vi.spyOn(allSafes, 'default').mockReturnValue(undefined)
 
       renderHook(() => useAllSafesGrouped())
 
@@ -27,7 +27,7 @@ describe('useAllSafesGrouped', () => {
     })
 
     it('forwards fetchOwnedSafes=false to skip the owners enumeration', () => {
-      const spy = jest.spyOn(allSafes, 'default').mockReturnValue(undefined)
+      const spy = vi.spyOn(allSafes, 'default').mockReturnValue(undefined)
 
       renderHook(() => useAllSafesGrouped(undefined, false))
 

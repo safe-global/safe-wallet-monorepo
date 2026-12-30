@@ -3,9 +3,9 @@ import { render } from '@/tests/test-utils'
 import { TxFlow } from '../../TxFlow'
 import RejectTxFlow from '.'
 
-jest.mock('../../TxFlow', () => ({ TxFlow: jest.fn(() => null) }))
+vi.mock('../../TxFlow', () => ({ TxFlow: vi.fn(() => null) }))
 
-const txFlowProps = () => jest.mocked(TxFlow).mock.lastCall?.[0]
+const txFlowProps = () => vi.mocked(TxFlow).mock.lastCall?.[0]
 
 describe('RejectTxFlow', () => {
   it('opens an on-chain rejection for the nonce that cannot be added to a batch', () => {

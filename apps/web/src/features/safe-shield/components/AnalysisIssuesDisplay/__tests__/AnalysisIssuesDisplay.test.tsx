@@ -8,7 +8,7 @@ import { SEVERITY_COLORS } from '../../../constants'
 
 describe('AnalysisIssuesDisplay', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('Basic Rendering', () => {
@@ -94,7 +94,7 @@ describe('AnalysisIssuesDisplay', () => {
         .build()
 
       // Mock clipboard API
-      const writeTextMock = jest.fn().mockResolvedValue(undefined)
+      const writeTextMock = vi.fn().mockResolvedValue(undefined)
       Object.assign(navigator, {
         clipboard: {
           writeText: writeTextMock,

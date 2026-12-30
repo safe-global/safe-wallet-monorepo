@@ -32,8 +32,8 @@ import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/p
 import { createMultiTokenTransferParams } from '@/services/tx/tokenTransferParams'
 import TokenTransferFlow from '..'
 
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({ __esModule: true, default: () => null }))
-jest.mock('@/features/ledger/public/components/LedgerHashComparison', () => ({ __esModule: true, default: () => null }))
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({ default: () => null }))
+vi.mock('@/features/ledger/public/components/LedgerHashComparison', () => ({ default: () => null }))
 
 const SEPOLIA = '11155111'
 const POLICY_GUARD = getPolicyGuardAddress(SEPOLIA) ?? ''
@@ -175,23 +175,26 @@ const changes = [
 describe('TokenTransferFlow policy guard check', () => {
   beforeEach(() => {
     serveUnrelatedChecks()
-    jest
-      .spyOn(chainHooks, 'useHasFeature')
-      .mockImplementation((feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST)
-    jest
-      .spyOn(safeProAccess, 'useSafeProAccess')
-      .mockReturnValue({ hasProFeatures: true, isSafePro: true, isLoading: false, spaceId: null })
-    jest.spyOn(trustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([balances, undefined, false])
-    jest.spyOn(sharedTxHooks, 'useRecommendedNonce').mockReturnValue(undefined)
-    jest.spyOn(sharedTxHooks, 'useSafeTxGas').mockReturnValue(undefined)
-    jest.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(guardAllowingOnly(allowed) as never)
-    jest.spyOn(txSender, 'createMultiSendCallOnlyTx').mockImplementation(async (calls) => builtTx(calls))
+    vi.spyOn(chainHooks, 'useHasFeature').mockImplementation(
+      (feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST,
+    )
+    vi.spyOn(safeProAccess, 'useSafeProAccess').mockReturnValue({
+      hasProFeatures: true,
+      isSafePro: true,
+      isLoading: false,
+      spaceId: null,
+    })
+    vi.spyOn(trustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([balances, undefined, false])
+    vi.spyOn(sharedTxHooks, 'useRecommendedNonce').mockReturnValue(undefined)
+    vi.spyOn(sharedTxHooks, 'useSafeTxGas').mockReturnValue(undefined)
+    vi.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(guardAllowingOnly(allowed) as never)
+    vi.spyOn(txSender, 'createMultiSendCallOnlyTx').mockImplementation(async (calls) => builtTx(calls))
     setSafeSDK({} as Safe)
   })
 
   afterEach(() => {
     act(() => setSafeSDK(undefined))
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it.each(changes)(

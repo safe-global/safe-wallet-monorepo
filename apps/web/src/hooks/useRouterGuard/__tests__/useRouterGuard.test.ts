@@ -5,11 +5,11 @@ import { AppRoutes } from '@/config/routes'
 // Mocks
 // ---------------------------------------------------------------------------
 
-const mockReplace = jest.fn(() => Promise.resolve(true))
+const mockReplace = vi.fn(() => Promise.resolve(true))
 let mockPathname = '/home'
 
-jest.mock('next/router', () => ({
-  useRouter: jest.fn(() => ({
+vi.mock('next/router', () => ({
+  useRouter: vi.fn(() => ({
     pathname: mockPathname,
     query: {},
     replace: mockReplace,
@@ -18,15 +18,17 @@ jest.mock('next/router', () => ({
 
 // Mock ExternalStore to avoid useSyncExternalStore issues in tests
 let isCheckingAccessValue = true
-jest.mock('@safe-global/utils/services/ExternalStore', () => {
-  return jest.fn().mockImplementation(() => ({
-    setStore: jest.fn((val: boolean) => {
-      isCheckingAccessValue = val
-    }),
-    useStore: jest.fn(() => isCheckingAccessValue),
-    getStore: jest.fn(() => isCheckingAccessValue),
-    subscribe: jest.fn(() => jest.fn()),
-  }))
+vi.mock('@safe-global/utils/services/ExternalStore', () => {
+  return {
+    default: class {
+      setStore = vi.fn((val: boolean) => {
+        isCheckingAccessValue = val
+      })
+      useStore = vi.fn(() => isCheckingAccessValue)
+      getStore = vi.fn(() => isCheckingAccessValue)
+      subscribe = vi.fn(() => vi.fn())
+    },
+  }
 })
 
 // Import AFTER mocks are set up
@@ -47,7 +49,7 @@ const renderGuard = (activationGuard: ActivationGuard) =>
   })
 
 const renderAllowedPage = async () => {
-  const hook = renderGuard(jest.fn().mockResolvedValue({ success: true }))
+  const hook = renderGuard(vi.fn().mockResolvedValue({ success: true }))
   await waitFor(() => {
     expect(isCheckingAccessValue).toBe(false)
   })
@@ -60,13 +62,13 @@ const renderAllowedPage = async () => {
 
 describe('useRouterGuard', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     isCheckingAccessValue = true
     mockPathname = '/home'
   })
 
   it('should call the activation guard on mount', async () => {
-    const mockGuard = jest.fn().mockResolvedValue({ success: true })
+    const mockGuard = vi.fn().mockResolvedValue({ success: true })
 
     renderGuard(mockGuard)
 
@@ -76,7 +78,7 @@ describe('useRouterGuard', () => {
   })
 
   it('should not redirect when guard succeeds', async () => {
-    const mockGuard = jest.fn().mockResolvedValue({ success: true })
+    const mockGuard = vi.fn().mockResolvedValue({ success: true })
 
     renderGuard(mockGuard)
 
@@ -88,7 +90,7 @@ describe('useRouterGuard', () => {
   })
 
   it('should redirect to the default welcome tab when guard fails without redirectTo', async () => {
-    renderGuard(jest.fn().mockResolvedValue({ success: false }))
+    renderGuard(vi.fn().mockResolvedValue({ success: false }))
 
     await waitFor(() => {
       expect(mockReplace).toHaveBeenCalledWith(AppRoutes.welcome.spaces)
@@ -96,7 +98,7 @@ describe('useRouterGuard', () => {
   })
 
   it('should redirect to custom path when guard fails with redirectTo', async () => {
-    renderGuard(jest.fn().mockResolvedValue({ success: false, redirectTo: '/welcome/create-space' }))
+    renderGuard(vi.fn().mockResolvedValue({ success: false, redirectTo: '/welcome/create-space' }))
 
     await waitFor(() => {
       expect(mockReplace).toHaveBeenCalledWith('/welcome/create-space')
@@ -104,7 +106,7 @@ describe('useRouterGuard', () => {
   })
 
   it('should not check access again when only the router object changes', async () => {
-    const mockGuard = jest.fn().mockResolvedValue({ success: true })
+    const mockGuard = vi.fn().mockResolvedValue({ success: true })
     const { rerender } = renderGuard(mockGuard)
     await waitFor(() => {
       expect(isCheckingAccessValue).toBe(false)
@@ -119,7 +121,7 @@ describe('useRouterGuard', () => {
     const { rerender } = await renderAllowedPage()
 
     const recheck = deferredGuardResult()
-    const recheckGuard = jest.fn(() => recheck.promise)
+    const recheckGuard = vi.fn(() => recheck.promise)
     rerender({ guard: recheckGuard })
 
     await waitFor(() => {
@@ -137,7 +139,7 @@ describe('useRouterGuard', () => {
     const { rerender } = await renderAllowedPage()
 
     const check = deferredGuardResult()
-    const newPageGuard = jest.fn(() => check.promise)
+    const newPageGuard = vi.fn(() => check.promise)
     mockPathname = '/welcome/create-space'
     rerender({ guard: newPageGuard })
 
@@ -155,14 +157,14 @@ describe('useRouterGuard', () => {
   it('should redirect when a re-check of an allowed page fails, and check that page again from the start', async () => {
     const { rerender } = await renderAllowedPage()
 
-    rerender({ guard: jest.fn().mockResolvedValue({ success: false, redirectTo: AppRoutes.welcome.spaces }) })
+    rerender({ guard: vi.fn().mockResolvedValue({ success: false, redirectTo: AppRoutes.welcome.spaces }) })
 
     await waitFor(() => {
       expect(mockReplace).toHaveBeenCalledWith(AppRoutes.welcome.spaces)
     })
 
     const check = deferredGuardResult()
-    const nextGuard = jest.fn(() => check.promise)
+    const nextGuard = vi.fn(() => check.promise)
     rerender({ guard: nextGuard })
 
     await waitFor(() => {
@@ -176,10 +178,10 @@ describe('useRouterGuard', () => {
     const { rerender } = await renderAllowedPage()
 
     const olderCheck = deferredGuardResult()
-    rerender({ guard: jest.fn(() => olderCheck.promise) })
+    rerender({ guard: vi.fn(() => olderCheck.promise) })
 
     mockPathname = '/welcome/create-space'
-    rerender({ guard: jest.fn().mockResolvedValue({ success: true }) })
+    rerender({ guard: vi.fn().mockResolvedValue({ success: true }) })
     await waitFor(() => {
       expect(isCheckingAccessValue).toBe(false)
     })
@@ -188,7 +190,7 @@ describe('useRouterGuard', () => {
       olderCheck.resolve({ success: true })
     })
     const recheck = deferredGuardResult()
-    const recheckGuard = jest.fn(() => recheck.promise)
+    const recheckGuard = vi.fn(() => recheck.promise)
     rerender({ guard: recheckGuard })
 
     await waitFor(() => {
@@ -202,8 +204,8 @@ describe('useRouterGuard', () => {
     const { rerender } = await renderAllowedPage()
 
     const olderCheck = deferredGuardResult()
-    rerender({ guard: jest.fn(() => olderCheck.promise) })
-    rerender({ guard: jest.fn().mockResolvedValue({ success: true }) })
+    rerender({ guard: vi.fn(() => olderCheck.promise) })
+    rerender({ guard: vi.fn().mockResolvedValue({ success: true }) })
 
     await act(async () => {
       olderCheck.resolve({ success: false, redirectTo: AppRoutes.welcome.spaces })

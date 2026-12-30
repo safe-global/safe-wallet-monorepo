@@ -8,95 +8,78 @@ import { TxFlow } from '../TxFlow'
 import SafeTxProvider from '../SafeTxProvider'
 import TxFlowProvider from '../TxFlowProvider'
 
-jest.mock('../SafeTxProvider', () => ({
-  __esModule: true,
-  default: jest.fn(({ children }: PropsWithChildren) => <>{children}</>),
+vi.mock('../SafeTxProvider', () => ({
+  default: vi.fn(({ children }: PropsWithChildren) => <>{children}</>),
 }))
-jest.mock('../TxInfoProvider', () => ({ TxInfoProvider: ({ children }: PropsWithChildren) => <>{children}</> }))
-jest.mock('@/features/safe-shield/public/components/SafeShieldProvider', () => ({
+vi.mock('../TxInfoProvider', () => ({ TxInfoProvider: ({ children }: PropsWithChildren) => <>{children}</> }))
+vi.mock('@/features/safe-shield/public/components/SafeShieldProvider', () => ({
   SafeShieldProvider: ({ children }: PropsWithChildren) => <>{children}</>,
 }))
-jest.mock('@safe-global/views/components/tx-flow/slots/SlotProvider', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/slots/SlotProvider'),
+vi.mock('@safe-global/views/components/tx-flow/slots/SlotProvider', async () => ({
+  ...(await vi.importActual('@safe-global/views/components/tx-flow/slots/SlotProvider')),
   SlotProvider: ({ children }: PropsWithChildren) => <>{children}</>,
 }))
-jest.mock('../TxFlowProvider', () => ({
-  __esModule: true,
-  default: jest.fn(({ children }: PropsWithChildren) => <>{children}</>),
+vi.mock('../TxFlowProvider', () => ({
+  default: vi.fn(({ children }: PropsWithChildren) => <>{children}</>),
 }))
-jest.mock('../common/TxFlowContent', () => ({
+vi.mock('../common/TxFlowContent', () => ({
   TxFlowContent: ({ children }: PropsWithChildren) => <>{children}</>,
 }))
-jest.mock('../useTxStepper', () => ({
-  __esModule: true,
-  default: () => ({ step: 0, data: undefined, nextStep: jest.fn(), prevStep: jest.fn() }),
+vi.mock('../useTxStepper', () => ({
+  default: () => ({ step: 0, data: undefined, nextStep: vi.fn(), prevStep: vi.fn() }),
 }))
-jest.mock('@/components/tx/shared/tracking', () => ({ useTrackTimeSpent: () => jest.fn() }))
-jest.mock('../FeePayerProvider', () => ({
-  __esModule: true,
+vi.mock('@/components/tx/shared/tracking', () => ({ useTrackTimeSpent: () => vi.fn() }))
+vi.mock('../FeePayerProvider', () => ({
   default: ({ children }: { children: ReactNode }) => children,
 }))
-jest.mock('@/components/tx-flow/features/TxNote', () => ({
-  __esModule: true,
+vi.mock('@/components/tx-flow/features/TxNote', () => ({
   default: () => <span data-testid="review-section">note</span>,
 }))
-jest.mock('@/components/tx-flow/features/SignerSelect', () => ({
-  __esModule: true,
+vi.mock('@/components/tx-flow/features/SignerSelect', () => ({
   default: () => null,
 }))
-jest.mock('@/components/tx-flow/features/BalanceChanges', () => ({
-  __esModule: true,
+vi.mock('@/components/tx-flow/features/BalanceChanges', () => ({
   default: () => <span data-testid="review-section">balance changes</span>,
 }))
-jest.mock('@/components/tx-flow/features/FeeCard', () => ({
-  __esModule: true,
+vi.mock('@/components/tx-flow/features/FeeCard', () => ({
   default: () => <span data-testid="review-section">fees</span>,
 }))
-jest.mock('@/components/tx-flow/features/RiskConfirmation', () => ({
-  ...jest.requireActual('@/components/tx-flow/features/RiskConfirmation'),
-  __esModule: true,
+vi.mock('@/components/tx-flow/features/RiskConfirmation', async () => ({
+  ...(await vi.importActual('@/components/tx-flow/features/RiskConfirmation')),
   default: () => null,
 }))
-jest.mock('@/components/tx-flow/actions/Batching', () => ({
-  ...jest.requireActual('@/components/tx-flow/actions/Batching'),
-  __esModule: true,
+vi.mock('@/components/tx-flow/actions/Batching', async () => ({
+  ...(await vi.importActual('@/components/tx-flow/actions/Batching')),
   default: () => null,
 }))
-jest.mock('@/components/tx-flow/actions/ComboSubmit', () => ({
-  ...jest.requireActual('@/components/tx-flow/actions/ComboSubmit'),
-  __esModule: true,
+vi.mock('@/components/tx-flow/actions/ComboSubmit', async () => ({
+  ...(await vi.importActual('@/components/tx-flow/actions/ComboSubmit')),
   default: () => null,
 }))
-jest.mock('@/components/tx-flow/actions/Counterfactual', () => ({
-  __esModule: true,
+vi.mock('@/components/tx-flow/actions/Counterfactual', () => ({
   default: () => null,
 }))
-jest.mock('@/components/tx-flow/actions/Execute', () => ({
-  ...jest.requireActual('@/components/tx-flow/actions/Execute'),
-  __esModule: true,
+vi.mock('@/components/tx-flow/actions/Execute', async () => ({
+  ...(await vi.importActual('@/components/tx-flow/actions/Execute')),
   default: () => null,
 }))
-jest.mock('@/components/tx-flow/actions/ExecuteThroughRole', () => ({
-  __esModule: true,
+vi.mock('@/components/tx-flow/actions/ExecuteThroughRole', () => ({
   default: () => null,
 }))
-jest.mock('@/components/tx-flow/actions/Propose', () => ({
-  __esModule: true,
+vi.mock('@/components/tx-flow/actions/Propose', () => ({
   default: () => null,
 }))
-jest.mock('@/components/tx-flow/actions/Sign', () => ({
-  ...jest.requireActual('@/components/tx-flow/actions/Sign'),
-  __esModule: true,
+vi.mock('@/components/tx-flow/actions/Sign', async () => ({
+  ...(await vi.importActual('@/components/tx-flow/actions/Sign')),
   default: () => null,
 }))
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({
-  __esModule: true,
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({
   default: ({ children }: PropsWithChildren) => <div data-testid="review-step">{children}</div>,
 }))
-jest.mock('@/components/tx/ConfirmTxReceipt', () => ({
+vi.mock('@/components/tx/ConfirmTxReceipt', () => ({
   ConfirmTxReceipt: () => <div data-testid="confirm-receipt-step" />,
 }))
-jest.mock('@/components/tx/ExecuteTxStep', () => ({
+vi.mock('@/components/tx/ExecuteTxStep', () => ({
   ExecuteTxStep: ({ afterSigning }: { afterSigning?: boolean }) => (
     <div data-testid="execute-step" data-after-signing={String(!!afterSigning)} />
   ),
@@ -105,27 +88,27 @@ jest.mock('@/components/tx/ExecuteTxStep', () => ({
 describe('TxFlow', () => {
   const txId = `multisig_${faker.finance.ethereumAddress()}_${faker.string.hexadecimal({ length: 64 })}`
 
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('passes the queued transaction ID to SafeTxProvider before signing', () => {
     render(<TxFlow txId={txId} />)
 
-    expect(jest.mocked(SafeTxProvider).mock.lastCall?.[0]).toMatchObject({ txId })
+    expect(vi.mocked(SafeTxProvider).mock.lastCall?.[0]).toMatchObject({ txId })
   })
 
   it.each([true, false])('passes isBatchable=%s to the flow provider', (isBatchable) => {
     render(<TxFlow isBatchable={isBatchable} />)
 
-    expect(jest.mocked(TxFlowProvider).mock.lastCall?.[0]).toMatchObject({ isBatchable })
+    expect(vi.mocked(TxFlowProvider).mock.lastCall?.[0]).toMatchObject({ isBatchable })
   })
 
   it.each([
     [false, ['balance changes', 'fees', 'note']],
     [true, ['note', 'balance changes', 'fees']],
   ])('orders the Review step with Workspace notes %s', (isWorkspaceNotes, order) => {
-    jest
-      .spyOn(useChains, 'useHasFeature')
-      .mockImplementation((feature) => isWorkspaceNotes && feature === FEATURES.WORKSPACE_NOTES)
+    vi.spyOn(useChains, 'useHasFeature').mockImplementation(
+      (feature) => isWorkspaceNotes && feature === FEATURES.WORKSPACE_NOTES,
+    )
 
     render(<TxFlow />)
 

@@ -41,8 +41,8 @@ describe('AccountItemPinButton', () => {
 
       const button = screen.getByTestId('bookmark-icon')
       const clickEvent = new MouseEvent('click', { bubbles: true })
-      const stopPropagationSpy = jest.spyOn(clickEvent, 'stopPropagation')
-      const preventDefaultSpy = jest.spyOn(clickEvent, 'preventDefault')
+      const stopPropagationSpy = vi.spyOn(clickEvent, 'stopPropagation')
+      const preventDefaultSpy = vi.spyOn(clickEvent, 'preventDefault')
 
       fireEvent(button, clickEvent)
 
@@ -95,8 +95,8 @@ describe('AccountItemPinButton', () => {
 
       const button = screen.getByTestId('bookmark-icon')
       const clickEvent = new MouseEvent('click', { bubbles: true })
-      const stopPropagationSpy = jest.spyOn(clickEvent, 'stopPropagation')
-      const preventDefaultSpy = jest.spyOn(clickEvent, 'preventDefault')
+      const stopPropagationSpy = vi.spyOn(clickEvent, 'stopPropagation')
+      const preventDefaultSpy = vi.spyOn(clickEvent, 'preventDefault')
 
       fireEvent(button, clickEvent)
 

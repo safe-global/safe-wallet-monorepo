@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { encodeMultiSendData } from '@safe-global/protocol-kit'
 import { OperationType } from '@safe-global/types-kit'
@@ -15,13 +16,13 @@ import { TransactionInfoType } from '@safe-global/store/gateway/types'
 import { useDraftBatch, useUpdateBatch } from '../useDraftBatch'
 import { selectBatchBySafe } from '../../store/batchSlice'
 
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
-const mockUseSafeInfo = useSafeInfo as jest.MockedFunction<typeof useSafeInfo>
+const mockUseSafeInfo = useSafeInfo as MockedFunction<typeof useSafeInfo>
 const safeInfo = extendedSafeInfoBuilder().build()
 const multiSendInterface = Multi_send__factory.createInterface()
 
@@ -36,7 +37,7 @@ const selectBatch = (chainId: string) =>
 
 describe('useUpdateBatch', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     localStorage.clear()
     mockUseSafeInfo.mockReturnValue({
       safe: safeInfo,
@@ -81,7 +82,7 @@ describe('useUpdateBatch', () => {
   })
 
   it('announces the addition on the tx event bus', async () => {
-    const onBatchAdd = jest.fn()
+    const onBatchAdd = vi.fn()
     const unsubscribe = txSubscribe(TxEvent.BATCH_ADD, onBatchAdd)
     const safeTx = createMockSafeTransaction({ to: faker.finance.ethereumAddress(), data: '0x' })
 

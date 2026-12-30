@@ -1,3 +1,4 @@
+import type * as CgwClientModule from '@safe-global/store/gateway/cgwClient'
 import { isAuthVerifyEndpoint, parseCookies, formatCookieHeader } from './cookieHandling'
 
 describe('isAuthVerifyEndpoint', () => {
@@ -67,11 +68,10 @@ describe('formatCookieHeader', () => {
 
 describe('Cookie Handling', () => {
   beforeEach(() => {
-    jest.resetModules()
-    jest.doMock('@safe-global/store/gateway/cgwClient', () => {
-      const originalModule = jest.requireActual('@safe-global/store/gateway/cgwClient')
+    vi.resetModules()
+    vi.doMock('@safe-global/store/gateway/cgwClient', async () => {
+      const originalModule = await vi.importActual<typeof CgwClientModule>('@safe-global/store/gateway/cgwClient')
       return {
-        __esModule: true,
         ...originalModule,
         isCredentialRoute: (url: string) => {
           return url.includes('/api/')
@@ -80,8 +80,8 @@ describe('Cookie Handling', () => {
     })
   })
   describe('prepareCookieHeaders', () => {
-    it('adds cookies to credential routes', () => {
-      const { prepareCookieHeaders } = require('./cookieHandling')
+    it('adds cookies to credential routes', async () => {
+      const { prepareCookieHeaders } = await import('./cookieHandling')
 
       const headers = new Headers()
       const url = 'https://example.com/api/endpoint'
@@ -91,8 +91,8 @@ describe('Cookie Handling', () => {
       expect(result.get('Cookie')).toBe('sessionId=abc123; token=xyz456')
     })
 
-    it('does not add cookies to non-credential routes', () => {
-      const { prepareCookieHeaders } = require('./cookieHandling')
+    it('does not add cookies to non-credential routes', async () => {
+      const { prepareCookieHeaders } = await import('./cookieHandling')
 
       const headers = new Headers()
       const url = 'https://example.com/public'
@@ -103,8 +103,8 @@ describe('Cookie Handling', () => {
       expect(result.has('Cookie')).toBe(false)
     })
 
-    it('does not add cookies to auth/verify endpoint even if it is a credential route', () => {
-      const { prepareCookieHeaders } = require('./cookieHandling')
+    it('does not add cookies to auth/verify endpoint even if it is a credential route', async () => {
+      const { prepareCookieHeaders } = await import('./cookieHandling')
 
       const headers = new Headers()
       const url = 'https://example.com/api/v1/auth/verify'
@@ -115,8 +115,8 @@ describe('Cookie Handling', () => {
       expect(result.has('Cookie')).toBe(false)
     })
 
-    it('does not add cookies when cookie storage is empty', () => {
-      const { prepareCookieHeaders } = require('./cookieHandling')
+    it('does not add cookies when cookie storage is empty', async () => {
+      const { prepareCookieHeaders } = await import('./cookieHandling')
 
       const headers = new Headers()
       const url = 'https://example.com/api/endpoint'
@@ -127,8 +127,8 @@ describe('Cookie Handling', () => {
       expect(result.has('Cookie')).toBe(false)
     })
 
-    it('preserves existing headers', () => {
-      const { prepareCookieHeaders } = require('./cookieHandling')
+    it('preserves existing headers', async () => {
+      const { prepareCookieHeaders } = await import('./cookieHandling')
 
       const headers = new Headers()
       headers.set('Content-Type', 'application/json')
@@ -146,8 +146,8 @@ describe('Cookie Handling', () => {
   })
 
   describe('handleCookieResponse', () => {
-    it('updates cookieStorage with cookies from credential routes', () => {
-      const { handleCookieResponse } = require('./cookieHandling')
+    it('updates cookieStorage with cookies from credential routes', async () => {
+      const { handleCookieResponse } = await import('./cookieHandling')
 
       const responseHeaders = new Headers()
       responseHeaders.set('set-cookie', 'sessionId=abc123; Path=/; HttpOnly')
@@ -161,8 +161,8 @@ describe('Cookie Handling', () => {
       expect(result).toEqual({ sessionId: 'abc123' })
     })
 
-    it('merges new cookies with existing ones from credential routes', () => {
-      const { handleCookieResponse } = require('./cookieHandling')
+    it('merges new cookies with existing ones from credential routes', async () => {
+      const { handleCookieResponse } = await import('./cookieHandling')
 
       const responseHeaders = new Headers()
       responseHeaders.set('set-cookie', 'token=xyz456; Path=/; HttpOnly')
@@ -176,8 +176,8 @@ describe('Cookie Handling', () => {
       expect(result).toEqual({ sessionId: 'abc123', token: 'xyz456' })
     })
 
-    it('updates existing cookies with new values from credential routes', () => {
-      const { handleCookieResponse } = require('./cookieHandling')
+    it('updates existing cookies with new values from credential routes', async () => {
+      const { handleCookieResponse } = await import('./cookieHandling')
 
       const responseHeaders = new Headers()
       responseHeaders.set('set-cookie', 'sessionId=newvalue; Path=/; HttpOnly')
@@ -191,8 +191,8 @@ describe('Cookie Handling', () => {
       expect(result).toEqual({ sessionId: 'newvalue', token: 'xyz456' })
     })
 
-    it('does not update cookieStorage from non-credential routes', () => {
-      const { handleCookieResponse } = require('./cookieHandling')
+    it('does not update cookieStorage from non-credential routes', async () => {
+      const { handleCookieResponse } = await import('./cookieHandling')
 
       const responseHeaders = new Headers()
       responseHeaders.set('set-cookie', 'sessionId=abc123; Path=/; HttpOnly')
@@ -206,8 +206,8 @@ describe('Cookie Handling', () => {
       expect(result).toEqual({ token: 'xyz456' })
     })
 
-    it('handles responses without set-cookie headers', () => {
-      const { handleCookieResponse } = require('./cookieHandling')
+    it('handles responses without set-cookie headers', async () => {
+      const { handleCookieResponse } = await import('./cookieHandling')
 
       const responseHeaders = new Headers()
       const response = { headers: responseHeaders } as Response
@@ -220,8 +220,8 @@ describe('Cookie Handling', () => {
       expect(result).toEqual({ sessionId: 'abc123', token: 'xyz456' })
     })
 
-    it('works with multiple cookies in set-cookie header', () => {
-      const { handleCookieResponse } = require('./cookieHandling')
+    it('works with multiple cookies in set-cookie header', async () => {
+      const { handleCookieResponse } = await import('./cookieHandling')
 
       const responseHeaders = new Headers()
       responseHeaders.set('set-cookie', 'sessionId=abc123; Path=/; HttpOnly, token=xyz456; Secure; SameSite=Strict')
@@ -235,8 +235,8 @@ describe('Cookie Handling', () => {
       expect(result).toEqual({ sessionId: 'abc123', token: 'xyz456' })
     })
 
-    it('handles empty cookieStorage correctly', () => {
-      const { handleCookieResponse } = require('./cookieHandling')
+    it('handles empty cookieStorage correctly', async () => {
+      const { handleCookieResponse } = await import('./cookieHandling')
 
       const responseHeaders = new Headers()
       responseHeaders.set('set-cookie', 'sessionId=abc123; Path=/; HttpOnly')

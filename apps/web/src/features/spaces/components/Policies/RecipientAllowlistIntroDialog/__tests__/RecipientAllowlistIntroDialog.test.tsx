@@ -11,13 +11,13 @@ const StatefulIntro = ({ onProceed }: { onProceed: () => void }) => {
 
 describe('RecipientAllowlistIntroDialog', () => {
   it('should name the allowlist, when it opens', () => {
-    render(<RecipientAllowlistIntroDialog open onOpenChange={jest.fn()} onProceed={jest.fn()} />)
+    render(<RecipientAllowlistIntroDialog open onOpenChange={vi.fn()} onProceed={vi.fn()} />)
 
     expect(screen.getByRole('heading', { name: 'Allowlist' })).toBeInTheDocument()
   })
 
   it('should explain who can receive funds, the onchain check and the 3-minute wait, when it opens', () => {
-    render(<RecipientAllowlistIntroDialog open onOpenChange={jest.fn()} onProceed={jest.fn()} />)
+    render(<RecipientAllowlistIntroDialog open onOpenChange={vi.fn()} onProceed={vi.fn()} />)
 
     expect(screen.getByText('You choose who can receive funds and which tokens.')).toBeInTheDocument()
     expect(
@@ -29,21 +29,21 @@ describe('RecipientAllowlistIntroDialog', () => {
   })
 
   it('previews the allowed recipients', () => {
-    render(<RecipientAllowlistIntroDialog open onOpenChange={jest.fn()} onProceed={jest.fn()} />)
+    render(<RecipientAllowlistIntroDialog open onOpenChange={vi.fn()} onProceed={vi.fn()} />)
 
     expect(screen.getByTestId('recipient-allowlist-preview')).toBeInTheDocument()
     expect(screen.getByText('Allowed recipients')).toBeInTheDocument()
   })
 
   it('renders an identicon, not a loading placeholder, for every previewed recipient', () => {
-    render(<RecipientAllowlistIntroDialog open onOpenChange={jest.fn()} onProceed={jest.fn()} />)
+    render(<RecipientAllowlistIntroDialog open onOpenChange={vi.fn()} onProceed={vi.fn()} />)
 
     const preview = screen.getByTestId('recipient-allowlist-preview')
     expect(preview.querySelector('[data-slot="skeleton"]')).toBeNull()
   })
 
   it('should say every other action is blocked and link the policies article, when it opens', () => {
-    render(<RecipientAllowlistIntroDialog open onOpenChange={jest.fn()} onProceed={jest.fn()} />)
+    render(<RecipientAllowlistIntroDialog open onOpenChange={vi.fn()} onProceed={vi.fn()} />)
 
     expect(screen.getByText('Every other action')).toBeInTheDocument()
     expect(screen.getByText('Blocked')).toBeInTheDocument()
@@ -51,7 +51,7 @@ describe('RecipientAllowlistIntroDialog', () => {
   })
 
   it('should say that signing messages is not possible, offchain and onchain, when it opens', () => {
-    render(<RecipientAllowlistIntroDialog open onOpenChange={jest.fn()} onProceed={jest.fn()} />)
+    render(<RecipientAllowlistIntroDialog open onOpenChange={vi.fn()} onProceed={vi.fn()} />)
 
     expect(screen.getByText('Signing messages')).toBeInTheDocument()
     expect(screen.getByText('Offchain and onchain')).toBeInTheDocument()
@@ -59,21 +59,21 @@ describe('RecipientAllowlistIntroDialog', () => {
   })
 
   it('should ask the owner to confirm that the Safe account can no longer sign messages, when it opens', () => {
-    render(<RecipientAllowlistIntroDialog open onOpenChange={jest.fn()} onProceed={jest.fn()} />)
+    render(<RecipientAllowlistIntroDialog open onOpenChange={vi.fn()} onProceed={vi.fn()} />)
 
     expect(screen.getByRole('checkbox', { name: /this Safe account can no longer sign messages/ })).toBeInTheDocument()
   })
 
   it('should not let the owner set up, when they have not confirmed that other actions are blocked', () => {
-    render(<RecipientAllowlistIntroDialog open onOpenChange={jest.fn()} onProceed={jest.fn()} />)
+    render(<RecipientAllowlistIntroDialog open onOpenChange={vi.fn()} onProceed={vi.fn()} />)
 
     expect(screen.getByRole('button', { name: 'Set up allowlist' })).toBeDisabled()
   })
 
   it('should proceed to the flow, when the owner confirms and sets up', async () => {
-    const onProceed = jest.fn()
+    const onProceed = vi.fn()
     const { user } = renderWithUserEvent(
-      <RecipientAllowlistIntroDialog open onOpenChange={jest.fn()} onProceed={onProceed} />,
+      <RecipientAllowlistIntroDialog open onOpenChange={vi.fn()} onProceed={onProceed} />,
     )
 
     await user.click(screen.getByRole('checkbox', { name: /I understand that anything not allowed will be blocked/ }))
@@ -83,7 +83,7 @@ describe('RecipientAllowlistIntroDialog', () => {
   })
 
   it('closes without proceeding when dismissed', async () => {
-    const onProceed = jest.fn()
+    const onProceed = vi.fn()
     const { user } = renderWithUserEvent(<StatefulIntro onProceed={onProceed} />)
 
     await user.click(screen.getByRole('button', { name: 'Close' }))

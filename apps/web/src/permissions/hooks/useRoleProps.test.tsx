@@ -4,12 +4,12 @@ import useSpendingLimits from '@/features/spending-limits/public/hooks/useSpendi
 import { useRoleProps } from './useRoleProps'
 import { Role } from '../config'
 
-jest.mock('@/features/spending-limits/public/hooks/useSpendingLimits')
+vi.mock('@/features/spending-limits/public/hooks/useSpendingLimits')
 
 describe('useRoleProps', () => {
   it("gives the spending limit beneficiary role the open Safe's spending limits", () => {
     const spendingLimits = [spendingLimitStateBuilder().build(), spendingLimitStateBuilder().build()]
-    jest.mocked(useSpendingLimits).mockReturnValue({ spendingLimits, loading: false })
+    vi.mocked(useSpendingLimits).mockReturnValue({ spendingLimits, loading: false })
 
     const { result } = renderHook(() => useRoleProps())
 

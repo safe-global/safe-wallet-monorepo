@@ -12,8 +12,9 @@
     "lint:fix": "eslint . --fix",
     "prettier": "prettier --check . --config ../../.prettierrc --ignore-path ../../.prettierignore",
     "prettier:fix": "prettier --write . --config ../../.prettierrc --ignore-path ../../.prettierignore",
-    "test": "jest",
-    "test:watch": "jest --watch"
+    "test": "vitest run",
+    "test:related": "vitest related --run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
@@ -54,26 +55,25 @@
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.8",
-    "@types/node": "^22.10.7",
+    "@types/node": "^22.13.1",
     "@types/react": "~19.3.0",
     "@types/react-dom": "~19.3.0",
     "@types/styled-components": "^5.1.34",
     "@typescript-eslint/eslint-plugin": "^8.72.1",
     "@typescript-eslint/parser": "^8.72.1",
     "@vitejs/plugin-react": "^6.2.0",
+    "@vitest/coverage-istanbul": "5.1.2",
     "eslint": "^9.39.4",
     "eslint-config-prettier": "^9.1.0",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "jest": "^30.5.2",
-    "jest-environment-jsdom": "^30.5.2",
-    "jest-fixed-jsdom": "^0.0.11",
+    "jsdom": "^26.1.0",
     "msw": "^2.7.3",
     "prettier": "^3.9.10",
-    "ts-jest": "^29.4.6",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-eslint": "^8.72.1",
     "vite": "8.3.7",
-    "vite-plugin-svgr": "^5.2.0"
+    "vite-plugin-svgr": "^5.2.0",
+    "vitest": "5.1.2"
   }
 }

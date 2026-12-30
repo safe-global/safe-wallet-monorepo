@@ -1,23 +1,22 @@
 import { render, screen } from '@/tests/test-utils'
 import NotificationsPage from '@/pages/settings/notifications'
 
-const mockUseHasFeature = jest.fn()
-jest.mock('@/hooks/useChains', () => ({
+const mockUseHasFeature = vi.fn()
+vi.mock('@/hooks/useChains', () => ({
   useHasFeature: () => mockUseHasFeature(),
 }))
 
-jest.mock('@/components/settings/PushNotifications', () => ({
+vi.mock('@/components/settings/PushNotifications', () => ({
   PushNotifications: () => <div data-testid="push-notifications" />,
 }))
 
-jest.mock('@/components/settings/SettingsHeader', () => ({
-  __esModule: true,
+vi.mock('@/components/settings/SettingsHeader', () => ({
   default: () => <div data-testid="settings-header" />,
 }))
 
 describe('NotificationsPage', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('renders the notifications content when the feature is enabled', () => {

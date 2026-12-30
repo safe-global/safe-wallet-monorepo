@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import type * as ReactModule from 'react'
 import type { ReactElement, ReactNode, CSSProperties } from 'react'
@@ -9,20 +10,20 @@ import { SPACES_LIMIT } from '../../../../../constants'
 import { truncateSpaceName } from '../../../utils'
 import { SpaceSelectorDropdown } from '../SpaceSelectorDropdown'
 
-jest.mock('../../../hooks/useAddSafeToSpace', () => ({
-  useAddSafeToSpace: jest.fn(() => ({ addToSpace: jest.fn().mockResolvedValue(true), loadingSpaceId: null })),
+vi.mock('../../../hooks/useAddSafeToSpace', () => ({
+  useAddSafeToSpace: vi.fn(() => ({ addToSpace: vi.fn().mockResolvedValue(true), loadingSpaceId: null })),
 }))
 
 let mockIsAuthenticated = true
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppSelector: (selector: unknown) => (typeof selector === 'function' ? selector({}) : selector),
 }))
 
-jest.mock('@/store/authSlice', () => ({
+vi.mock('@/store/authSlice', () => ({
   isAuthenticated: () => mockIsAuthenticated,
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
   useUsersGetWithWalletsV1Query: () => ({ currentData: { id: 7 } }),
 }))
 
@@ -37,8 +38,8 @@ const mockEligibility = (enabled: boolean) => ({
   hasPlan: () => mockHasPlan,
   isLoading: enabled && mockIsEligibilityLoading,
 })
-const mockUseSpacesSafeEligibility = jest.fn<ReturnType<typeof mockEligibility>, [boolean]>(mockEligibility)
-jest.mock('../../../../../hooks/useSpacesSafeEligibility', () => ({
+const mockUseSpacesSafeEligibility = vi.fn<(...args: [boolean]) => ReturnType<typeof mockEligibility>>(mockEligibility)
+vi.mock('../../../../../hooks/useSpacesSafeEligibility', () => ({
   useSpacesSafeEligibility: (enabled: boolean) => mockUseSpacesSafeEligibility(enabled),
 }))
 
@@ -65,9 +66,9 @@ const memberMembersForCurrentUser = [
   },
 ]
 
-const mockPush = jest.fn()
+const mockPush = vi.fn()
 let mockRouterQuery: Record<string, string> = { spaceId: '1' }
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({
     pathname: '/spaces',
     query: mockRouterQuery,
@@ -77,7 +78,7 @@ jest.mock('next/router', () => ({
 
 let mockSafeAddressFromUrl = ''
 let mockChainId = '1'
-jest.mock('@/hooks/useSafeAddressFromUrl', () => ({
+vi.mock('@/hooks/useSafeAddressFromUrl', () => ({
   useSafeQueryParam: () => {
     const safe = mockRouterQuery.safe
     return typeof safe === 'string' ? safe : ''
@@ -85,27 +86,26 @@ jest.mock('@/hooks/useSafeAddressFromUrl', () => ({
   useSafeAddressFromUrl: () => mockSafeAddressFromUrl,
 }))
 
-const mockUseIsSafeProEnabled = jest.fn()
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
-jest.mock('@/public/images/safe-pro/pro-chip.svg', () => 'svg')
+const mockUseIsSafeProEnabled = vi.fn()
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
+vi.mock('@/public/images/safe-pro/pro-chip.svg', () => ({ default: 'svg' }))
 const mockPlans: {
   tierName: string
   isTrialing: boolean
   isTrialEndingSoon: boolean
   plan: { daysLeft: number | null } | null
 } = { tierName: 'Business', isTrialing: false, isTrialEndingSoon: false, plan: null }
-jest.mock('../../../../../hooks/useSpacePlan', () => ({ useSpacePlan: () => mockPlans }))
+vi.mock('../../../../../hooks/useSpacePlan', () => ({ useSpacePlan: () => mockPlans }))
 
-jest.mock('@/hooks/useChainId', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChainId', () => ({
   default: () => mockChainId,
 }))
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
 
-jest.mock('@/services/analytics/events/spaces', () => ({
+vi.mock('@/services/analytics/events/spaces', () => ({
   SPACE_EVENTS: {
     WORKSPACE_CREATE_STARTED: { action: 'Workspace create started' },
     OPEN_SPACE_LIST_PAGE: {},
@@ -115,7 +115,7 @@ jest.mock('@/services/analytics/events/spaces', () => ({
   },
 }))
 
-jest.mock('@safe-global/views/components/ui/sidebar', () => ({
+vi.mock('@safe-global/views/components/ui/sidebar', () => ({
   SidebarMenuButton: ({
     children,
     onClick,
@@ -131,7 +131,7 @@ jest.mock('@safe-global/views/components/ui/sidebar', () => ({
   ),
 }))
 
-jest.mock('@safe-global/views/components/ui/avatar', () => ({
+vi.mock('@safe-global/views/components/ui/avatar', () => ({
   Avatar: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   AvatarFallback: ({ children, style }: { children: ReactNode; style?: CSSProperties }) => (
     <div data-testid="avatar-fallback" style={style}>
@@ -140,14 +140,14 @@ jest.mock('@safe-global/views/components/ui/avatar', () => ({
   ),
 }))
 
-jest.mock('@safe-global/views/components/ui/tooltip', () => ({
+vi.mock('@safe-global/views/components/ui/tooltip', () => ({
   Tooltip: ({ children }: { children: ReactNode }) => <>{children}</>,
   TooltipTrigger: ({ children }: { children: ReactNode }) => <>{children}</>,
   TooltipContent: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
-jest.mock('@safe-global/views/components/ui/dropdown-menu', () => {
-  const { createContext, useContext, useState, cloneElement } = jest.requireActual('react') as typeof ReactModule
+vi.mock('@safe-global/views/components/ui/dropdown-menu', async () => {
+  const { createContext, useContext, useState, cloneElement } = (await vi.importActual('react')) as typeof ReactModule
 
   type DropdownCtx = { open: boolean; setOpen: (open: boolean) => void }
   const Ctx = createContext<DropdownCtx | null>(null)
@@ -229,7 +229,7 @@ jest.mock('@safe-global/views/components/ui/dropdown-menu', () => {
 
 describe('SpaceSelectorDropdown', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockRouterQuery = { spaceId: '1' }
     mockSafeAddressFromUrl = ''
     mockChainId = '1'
@@ -529,9 +529,9 @@ describe('SpaceSelectorDropdown', () => {
     })
 
     it('does not call addToSpace when a non-admin space item is clicked', async () => {
-      const mockAddToSpace = jest.fn().mockResolvedValue(true)
-      const { useAddSafeToSpace } = jest.requireMock('../../../hooks/useAddSafeToSpace') as {
-        useAddSafeToSpace: jest.Mock
+      const mockAddToSpace = vi.fn().mockResolvedValue(true)
+      const { useAddSafeToSpace } = (await import('../../../hooks/useAddSafeToSpace')) as {
+        useAddSafeToSpace: Mock
       }
       useAddSafeToSpace.mockReturnValue({ addToSpace: mockAddToSpace, loadingSpaceId: null })
 
@@ -551,9 +551,9 @@ describe('SpaceSelectorDropdown', () => {
     })
 
     it('calls addToSpace when an admin space item is clicked', async () => {
-      const mockAddToSpace = jest.fn().mockResolvedValue(true)
-      const { useAddSafeToSpace } = jest.requireMock('../../../hooks/useAddSafeToSpace') as {
-        useAddSafeToSpace: jest.Mock
+      const mockAddToSpace = vi.fn().mockResolvedValue(true)
+      const { useAddSafeToSpace } = (await import('../../../hooks/useAddSafeToSpace')) as {
+        useAddSafeToSpace: Mock
       }
       useAddSafeToSpace.mockReturnValue({ addToSpace: mockAddToSpace, loadingSpaceId: null })
 
@@ -573,9 +573,9 @@ describe('SpaceSelectorDropdown', () => {
     })
 
     it('in a mixed list, only admin items trigger addToSpace', async () => {
-      const mockAddToSpace = jest.fn().mockResolvedValue(true)
-      const { useAddSafeToSpace } = jest.requireMock('../../../hooks/useAddSafeToSpace') as {
-        useAddSafeToSpace: jest.Mock
+      const mockAddToSpace = vi.fn().mockResolvedValue(true)
+      const { useAddSafeToSpace } = (await import('../../../hooks/useAddSafeToSpace')) as {
+        useAddSafeToSpace: Mock
       }
       useAddSafeToSpace.mockReturnValue({ addToSpace: mockAddToSpace, loadingSpaceId: null })
 
@@ -614,9 +614,9 @@ describe('SpaceSelectorDropdown', () => {
     }
 
     it('opens a Workspace that already contains the current Safe instead of adding it again', async () => {
-      const mockAddToSpace = jest.fn().mockResolvedValue(true)
-      const { useAddSafeToSpace } = jest.requireMock('../../../hooks/useAddSafeToSpace') as {
-        useAddSafeToSpace: jest.Mock
+      const mockAddToSpace = vi.fn().mockResolvedValue(true)
+      const { useAddSafeToSpace } = (await import('../../../hooks/useAddSafeToSpace')) as {
+        useAddSafeToSpace: Mock
       }
       useAddSafeToSpace.mockReturnValue({ addToSpace: mockAddToSpace, loadingSpaceId: null })
       mockSafeAddressFromUrl = SAFE_ADDRESS
@@ -835,9 +835,9 @@ describe('SpaceSelectorDropdown', () => {
 
   describe('adding a Safe', () => {
     it('closes the dropdown after successfully adding a Safe to a Space', async () => {
-      const mockAddToSpace = jest.fn().mockResolvedValue(true)
-      const { useAddSafeToSpace } = jest.requireMock('../../../hooks/useAddSafeToSpace') as {
-        useAddSafeToSpace: jest.Mock
+      const mockAddToSpace = vi.fn().mockResolvedValue(true)
+      const { useAddSafeToSpace } = (await import('../../../hooks/useAddSafeToSpace')) as {
+        useAddSafeToSpace: Mock
       }
       useAddSafeToSpace.mockReturnValue({ addToSpace: mockAddToSpace, loadingSpaceId: null })
 
@@ -860,12 +860,12 @@ describe('SpaceSelectorDropdown', () => {
   })
 
   describe('space selector interactions and loading states', () => {
-    it('disables all space items while one is loading in addToWorkspace variant', () => {
-      const { useAddSafeToSpace } = jest.requireMock('../../../hooks/useAddSafeToSpace') as {
-        useAddSafeToSpace: jest.Mock
+    it('disables all space items while one is loading in addToWorkspace variant', async () => {
+      const { useAddSafeToSpace } = (await import('../../../hooks/useAddSafeToSpace')) as {
+        useAddSafeToSpace: Mock
       }
       useAddSafeToSpace.mockReturnValue({
-        addToSpace: jest.fn(),
+        addToSpace: vi.fn(),
         loadingSpaceId: 'uuid-1',
       })
 
@@ -886,12 +886,12 @@ describe('SpaceSelectorDropdown', () => {
       expect(betaButton).toBeDisabled()
     })
 
-    it('shows a loading spinner on the space item being added to in addToWorkspace variant', () => {
-      const { useAddSafeToSpace } = jest.requireMock('../../../hooks/useAddSafeToSpace') as {
-        useAddSafeToSpace: jest.Mock
+    it('shows a loading spinner on the space item being added to in addToWorkspace variant', async () => {
+      const { useAddSafeToSpace } = (await import('../../../hooks/useAddSafeToSpace')) as {
+        useAddSafeToSpace: Mock
       }
       useAddSafeToSpace.mockReturnValue({
-        addToSpace: jest.fn(),
+        addToSpace: vi.fn(),
         loadingSpaceId: 'uuid-1',
       })
 
@@ -908,9 +908,9 @@ describe('SpaceSelectorDropdown', () => {
     })
 
     it('does not close the dropdown when adding a Safe fails', async () => {
-      const mockAddToSpace = jest.fn().mockResolvedValue(false)
-      const { useAddSafeToSpace } = jest.requireMock('../../../hooks/useAddSafeToSpace') as {
-        useAddSafeToSpace: jest.Mock
+      const mockAddToSpace = vi.fn().mockResolvedValue(false)
+      const { useAddSafeToSpace } = (await import('../../../hooks/useAddSafeToSpace')) as {
+        useAddSafeToSpace: Mock
       }
       useAddSafeToSpace.mockReturnValue({ addToSpace: mockAddToSpace, loadingSpaceId: null })
 
@@ -1080,9 +1080,9 @@ describe('SpaceSelectorDropdown', () => {
     })
 
     it('adds the Safe to the chosen Workspace', async () => {
-      const mockAddToSpace = jest.fn().mockResolvedValue(true)
-      const { useAddSafeToSpace } = jest.requireMock('../../../hooks/useAddSafeToSpace') as {
-        useAddSafeToSpace: jest.Mock
+      const mockAddToSpace = vi.fn().mockResolvedValue(true)
+      const { useAddSafeToSpace } = (await import('../../../hooks/useAddSafeToSpace')) as {
+        useAddSafeToSpace: Mock
       }
       useAddSafeToSpace.mockReturnValue({ addToSpace: mockAddToSpace, loadingSpaceId: null })
 

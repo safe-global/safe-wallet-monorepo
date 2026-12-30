@@ -1,14 +1,14 @@
 import { renderHook } from '@testing-library/react'
 import { useSpaceSafeLimit } from '../useSpaceSafeLimit'
 
-const mockUseIsSafeProEnabled = jest.fn()
-const mockUseSpaceEntitlements = jest.fn()
-const mockRefetch = jest.fn()
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
-jest.mock('../../../hooks/billing/useSpaceEntitlements', () => ({
+const mockUseIsSafeProEnabled = vi.fn()
+const mockUseSpaceEntitlements = vi.fn()
+const mockRefetch = vi.fn()
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
+vi.mock('../../../hooks/billing/useSpaceEntitlements', () => ({
   useSpaceEntitlements: (spaceId?: string) => mockUseSpaceEntitlements(spaceId),
 }))
-jest.mock('../../../constants', () => ({
+vi.mock('../../../constants', () => ({
   SAFE_ACCOUNTS_LIMIT: 40,
 }))
 
@@ -22,7 +22,7 @@ const entitlements = (overrides: Record<string, unknown>) => ({
 
 describe('useSpaceSafeLimit', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseIsSafeProEnabled.mockReturnValue(true)
     mockUseSpaceEntitlements.mockReturnValue(entitlements({}))
   })

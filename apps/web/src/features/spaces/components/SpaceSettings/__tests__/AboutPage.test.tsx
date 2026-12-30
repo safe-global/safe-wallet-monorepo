@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { makeStore } from '@/store'
@@ -12,38 +13,37 @@ import { useIsOfficialHost } from '@/hooks/useIsOfficialHost'
 import { useIsSafeProAnnouncementEnabled } from '@/features/safe-pro-announcement/public/hooks/useIsSafeProAnnouncementEnabled'
 import { useIsSafeProEnabled } from '@/hooks/useIsSafeProEnabled'
 
-const mockSupportChatDrawer = jest.fn()
+const mockSupportChatDrawer = vi.fn()
 
-jest.mock('@/features/support-chat/public/components/SupportChatDrawer', () => ({
-  __esModule: true,
+vi.mock('@/features/support-chat/public/components/SupportChatDrawer', () => ({
   default: (props: { open: boolean }) => mockSupportChatDrawer(props),
 }))
-jest.mock('@/hooks/useChains')
-jest.mock('@/features/support-chat/public/hooks/useSupportChat', () => ({
+vi.mock('@/hooks/useChains')
+vi.mock('@/features/support-chat/public/hooks/useSupportChat', () => ({
   useSupportChat: () => ({
     config: { appId: 'test-app', chatUrl: 'https://chat.test', aliasDomain: 'test.local', allowedParents: [] },
     user: { email: 'guest@test.local', name: 'Safe{Wallet}' },
   }),
 }))
 
-jest.mock('@/hooks/useIsOfficialHost', () => ({
-  useIsOfficialHost: jest.fn(),
+vi.mock('@/hooks/useIsOfficialHost', () => ({
+  useIsOfficialHost: vi.fn(),
 }))
 
-jest.mock('@/features/safe-pro-announcement/public/hooks/useIsSafeProAnnouncementEnabled', () => ({
-  useIsSafeProAnnouncementEnabled: jest.fn(),
+vi.mock('@/features/safe-pro-announcement/public/hooks/useIsSafeProAnnouncementEnabled', () => ({
+  useIsSafeProAnnouncementEnabled: vi.fn(),
 }))
 
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({
-  useIsSafeProEnabled: jest.fn(),
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({
+  useIsSafeProEnabled: vi.fn(),
 }))
 
 const setSupportFeature = ({ disabled, isOfficialHost }: { disabled: boolean; isOfficialHost: boolean }) => {
   mockSupportChatDrawer.mockImplementation(({ open }: { open: boolean }) =>
     open ? <div data-testid="support-chat-drawer" /> : null,
   )
-  ;(useHasFeature as jest.Mock).mockReturnValue(!disabled)
-  ;(useIsOfficialHost as jest.Mock).mockReturnValue(isOfficialHost)
+  ;(useHasFeature as Mock).mockReturnValue(!disabled)
+  ;(useIsOfficialHost as Mock).mockReturnValue(isOfficialHost)
 }
 
 const renderWithStore = () => {
@@ -60,10 +60,10 @@ const renderWithStore = () => {
 
 describe('AboutPage', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     setSupportFeature({ disabled: false, isOfficialHost: true })
-    ;(useIsSafeProAnnouncementEnabled as jest.Mock).mockReturnValue(true)
-    ;(useIsSafeProEnabled as jest.Mock).mockReturnValue(false)
+    ;(useIsSafeProAnnouncementEnabled as Mock).mockReturnValue(true)
+    ;(useIsSafeProEnabled as Mock).mockReturnValue(false)
   })
 
   describe('legal links', () => {
@@ -133,8 +133,8 @@ describe('AboutPage', () => {
     })
 
     it('keeps the Safe Pro terms once Safe Pro is live without the announcement', () => {
-      ;(useIsSafeProAnnouncementEnabled as jest.Mock).mockReturnValue(false)
-      ;(useIsSafeProEnabled as jest.Mock).mockReturnValue(true)
+      ;(useIsSafeProAnnouncementEnabled as Mock).mockReturnValue(false)
+      ;(useIsSafeProEnabled as Mock).mockReturnValue(true)
       renderWithStore()
 
       expect(screen.getByRole('link', { name: /^Pro User Terms & Conditions/i })).toBeInTheDocument()
@@ -142,8 +142,8 @@ describe('AboutPage', () => {
     })
 
     it('leaves the Safe Pro terms out while Safe Pro is neither announced nor live', () => {
-      ;(useIsSafeProAnnouncementEnabled as jest.Mock).mockReturnValue(false)
-      ;(useIsSafeProEnabled as jest.Mock).mockReturnValue(false)
+      ;(useIsSafeProAnnouncementEnabled as Mock).mockReturnValue(false)
+      ;(useIsSafeProEnabled as Mock).mockReturnValue(false)
       renderWithStore()
 
       expect(screen.queryByRole('link', { name: /^Pro /i })).not.toBeInTheDocument()

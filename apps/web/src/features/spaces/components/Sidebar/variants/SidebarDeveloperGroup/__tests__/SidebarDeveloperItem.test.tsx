@@ -8,16 +8,16 @@ import type {
   SidebarDeveloperItemState,
 } from '@safe-global/views/features/spaces/components/Sidebar/types'
 
-const mockNavItem = jest.fn()
+const mockNavItem = vi.fn()
 
-jest.mock('../../NavItem/NavItem', () => ({
+vi.mock('../../NavItem/NavItem', () => ({
   NavItem: (props: { item: ResolvedSidebarItem | null; isLoading?: boolean; children?: ReactNode }) => {
     mockNavItem(props)
     return <div data-testid="nav-item">{props.children}</div>
   },
 }))
 
-const onSelect = jest.fn()
+const onSelect = vi.fn()
 
 const buildConfig = (state: Partial<SidebarDeveloperItemState> = {}): SidebarDeveloperItemConfig => ({
   icon: FlaskConical,
@@ -30,7 +30,7 @@ const getItem = () => mockNavItem.mock.calls.at(-1)![0].item as ResolvedSidebarI
 
 describe('SidebarDeveloperItem', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('maps the config into an action item, deriving the test id from the entry id', () => {
@@ -88,7 +88,7 @@ describe('SidebarDeveloperItem', () => {
   })
 
   it("calls the entry's own hook", () => {
-    const useItemState = jest.fn(() => ({ onSelect }))
+    const useItemState = vi.fn(() => ({ onSelect }))
 
     render(<SidebarDeveloperItem config={{ ...buildConfig(), useItemState }} />)
 

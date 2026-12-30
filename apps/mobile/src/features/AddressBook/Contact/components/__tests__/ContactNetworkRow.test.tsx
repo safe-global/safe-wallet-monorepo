@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { render, fireEvent } from '@/src/tests/test-utils'
 import { Keyboard } from 'react-native'
 import { ContactNetworkRow } from '../ContactNetworkRow'
@@ -5,20 +6,20 @@ import { useContactNetworkData } from '../../hooks/useContactNetworkData'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 
 // Mock the useContactNetworkData hook
-jest.mock('../../hooks/useContactNetworkData')
-const mockUseContactNetworkData = useContactNetworkData as jest.MockedFunction<typeof useContactNetworkData>
+vi.mock('../../hooks/useContactNetworkData')
+const mockUseContactNetworkData = useContactNetworkData as MockedFunction<typeof useContactNetworkData>
 
-// Mock Keyboard.dismiss using jest.spyOn
-const mockKeyboardDismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {
+// Mock Keyboard.dismiss using vi.spyOn
+const mockKeyboardDismiss = vi.spyOn(Keyboard, 'dismiss').mockImplementation(() => {
   // Mock implementation for Keyboard.dismiss
 })
 
 describe('ContactNetworkRow', () => {
-  const mockOnPress = jest.fn()
+  const mockOnPress = vi.fn()
   const mockChainIds = ['1', '5']
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should render network label correctly', () => {

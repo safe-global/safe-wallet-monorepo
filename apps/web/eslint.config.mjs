@@ -132,7 +132,7 @@ const config = [
     },
   },
   // No barrels in features: a re-export makes every importer depend on every re-exported file, which ties
-  // features into one import cycle and makes `jest --findRelatedTests` select most of the suite.
+  // features into one import cycle and makes `vitest related` select most of the suite.
   {
     files: ['src/features/**/*.{ts,tsx}'],
     rules: {
@@ -186,7 +186,7 @@ const config = [
       'no-restricted-properties': [
         'error',
         {
-          object: 'jest',
+          object: 'vi',
           property: 'useRealTimers',
           message: 'Web tests run on the fake clock. See "Time and timers" in docs/TESTING.md.',
         },

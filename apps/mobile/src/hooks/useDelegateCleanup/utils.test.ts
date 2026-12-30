@@ -1,3 +1,5 @@
+import type * as DelegatesModule from '@safe-global/utils/services/delegates'
+import type { Mocked, MockedFunction } from 'vitest'
 import { cleanupDelegateNotifications, removeDelegatesFromBackend, cleanupDelegateKeychain } from './utils'
 import { Wallet } from 'ethers'
 import { keyStorageService } from '@/src/services/key-storage'
@@ -11,21 +13,19 @@ import { FEATURES } from '@safe-global/utils/utils/chains'
 import { getDelegateTypedData } from '@safe-global/utils/services/delegates'
 
 // Mock dependencies
-jest.mock('@/src/services/key-storage')
-jest.mock('@/src/utils/delegate')
-jest.mock('@/src/utils/logger')
-jest.mock('ethers')
-jest.mock('@safe-global/utils/services/delegates', () => {
-  const actual = jest.requireActual<typeof import('@safe-global/utils/services/delegates')>(
-    '@safe-global/utils/services/delegates',
-  )
-  return { ...actual, getDelegateTypedData: jest.fn(actual.getDelegateTypedData) }
+vi.mock('@/src/services/key-storage')
+vi.mock('@/src/utils/delegate')
+vi.mock('@/src/utils/logger')
+vi.mock('ethers')
+vi.mock('@safe-global/utils/services/delegates', async () => {
+  const actual = await vi.importActual<typeof DelegatesModule>('@safe-global/utils/services/delegates')
+  return { ...actual, getDelegateTypedData: vi.fn(actual.getDelegateTypedData) }
 })
 
-const mockKeyStorageService = keyStorageService as jest.Mocked<typeof keyStorageService>
-const mockGetDelegateKeyId = getDelegateKeyId as jest.MockedFunction<typeof getDelegateKeyId>
-const mockLogger = Logger as jest.Mocked<typeof Logger>
-const mockGetDelegateTypedData = jest.mocked(getDelegateTypedData)
+const mockKeyStorageService = keyStorageService as Mocked<typeof keyStorageService>
+const mockGetDelegateKeyId = getDelegateKeyId as MockedFunction<typeof getDelegateKeyId>
+const mockLogger = Logger as Mocked<typeof Logger>
+const mockGetDelegateTypedData = vi.mocked(getDelegateTypedData)
 
 const withoutQueueService = () =>
   faker.helpers.arrayElements(Object.values(FEATURES).filter((feature) => feature !== FEATURES.QUEUE_SERVICE))
@@ -87,14 +87,14 @@ describe('useDelegateCleanup utils', () => {
     } as unknown as Chain,
   ]
   beforeEach(() => {
-    jest.clearAllMocks()
-    mockLogger.info = jest.fn()
-    mockLogger.warn = jest.fn()
-    mockLogger.error = jest.fn()
+    vi.clearAllMocks()
+    mockLogger.info = vi.fn()
+    mockLogger.warn = vi.fn()
+    mockLogger.error = vi.fn()
   })
 
   describe('cleanupDelegateNotifications', () => {
-    const mockCleanupNotificationsForDelegate = jest.fn()
+    const mockCleanupNotificationsForDelegate = vi.fn()
 
     it('should return success when no delegates provided', async () => {
       const result = await cleanupDelegateNotifications(mockOwnerAddress, [], mockCleanupNotificationsForDelegate)
@@ -151,13 +151,13 @@ describe('useDelegateCleanup utils', () => {
 
   describe('removeDelegatesFromBackend', () => {
     const mockOwnerWallet = new Wallet('0x123')
-    const mockDeleteDelegate = jest.fn()
-    const mockSign = jest.fn()
+    const mockDeleteDelegate = vi.fn()
+    const mockSign = vi.fn()
 
     beforeEach(() => {
       // Signing now derives from the raw EIP-712 digest via signingKey.sign()
       mockSign.mockReturnValue({ serialized: '0xsignature' })
-      ;(mockOwnerWallet as unknown as { signingKey: { sign: jest.Mock } }).signingKey = { sign: mockSign }
+      Object.defineProperty(mockOwnerWallet, 'signingKey', { value: { sign: mockSign }, configurable: true })
       mockDeleteDelegate.mockResolvedValue({})
     })
 
@@ -184,7 +184,7 @@ describe('useDelegateCleanup utils', () => {
       )
 
       // Fast-forward through all timers (delays between delegates and chains)
-      await jest.advanceTimersByTimeAsync(10000)
+      await vi.advanceTimersByTimeAsync(10000)
 
       const result = await resultPromise
 
@@ -202,7 +202,7 @@ describe('useDelegateCleanup utils', () => {
         mockDeleteDelegate,
       )
 
-      await jest.advanceTimersByTimeAsync(10000)
+      await vi.advanceTimersByTimeAsync(10000)
 
       await resultPromise
 
@@ -227,7 +227,7 @@ describe('useDelegateCleanup utils', () => {
         mockDeleteDelegate,
       )
 
-      await jest.advanceTimersByTimeAsync(10000)
+      await vi.advanceTimersByTimeAsync(10000)
 
       const result = await resultPromise
 
@@ -256,7 +256,7 @@ describe('useDelegateCleanup utils', () => {
         mockDeleteDelegate,
       )
 
-      await jest.advanceTimersByTimeAsync(10000)
+      await vi.advanceTimersByTimeAsync(10000)
 
       const result = await resultPromise
 
@@ -286,7 +286,7 @@ describe('useDelegateCleanup utils', () => {
       )
 
       // Fast-forward through all timers (retry delays and delegation delays)
-      await jest.advanceTimersByTimeAsync(10000)
+      await vi.advanceTimersByTimeAsync(10000)
 
       const result = await resultPromise
 
@@ -306,7 +306,7 @@ describe('useDelegateCleanup utils', () => {
       )
 
       // Fast-forward through all timers (retry delays and delegation delays)
-      await jest.advanceTimersByTimeAsync(10000)
+      await vi.advanceTimersByTimeAsync(10000)
 
       const result = await resultPromise
 

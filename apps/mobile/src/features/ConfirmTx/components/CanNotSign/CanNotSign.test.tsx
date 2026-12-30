@@ -3,7 +3,7 @@ import { CanNotSign } from './CanNotSign'
 
 describe('CanNotSign', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('renders the correct message', () => {

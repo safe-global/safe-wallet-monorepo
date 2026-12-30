@@ -1,11 +1,12 @@
+import type { Mock } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { faker } from '@faker-js/faker'
 import { useMixpanelUserProperties } from '../useMixpanelUserProperties'
 import { MixpanelUserProperty } from '@/services/analytics/mixpanel-events'
 
 // Mock dependencies
-jest.mock('@/hooks/useChains', () => ({
-  useChain: jest.fn((chainId: string) => {
+vi.mock('@/hooks/useChains', () => ({
+  useChain: vi.fn((chainId: string) => {
     const chains: Record<string, { chainName: string; chainId: string }> = {
       '1': { chainName: 'Ethereum', chainId: '1' },
       '137': { chainName: 'Polygon', chainId: '137' },
@@ -14,13 +15,12 @@ jest.mock('@/hooks/useChains', () => ({
   }),
 }))
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useSafeInfo', () => ({
+  default: vi.fn(),
 }))
 
-jest.mock('@/store', () => ({
-  useAppSelector: jest.fn(() => ({
+vi.mock('@/store', () => ({
+  useAppSelector: vi.fn(() => ({
     data: {
       results: [
         {
@@ -42,17 +42,16 @@ jest.mock('@/store', () => ({
   })),
 }))
 
-jest.mock('@/utils/transaction-guards', () => ({
-  isTransactionListItem: jest.fn((item) => item.type === 'TRANSACTION'),
+vi.mock('@/utils/transaction-guards', () => ({
+  isTransactionListItem: vi.fn((item) => item.type === 'TRANSACTION'),
 }))
 
-jest.mock('@/features/myAccounts/public/hooks/useNetworksOfSafe', () => ({
-  useNetworksOfSafe: jest.fn(() => ['ethereum', 'polygon']),
+vi.mock('@/features/myAccounts/public/hooks/useNetworksOfSafe', () => ({
+  useNetworksOfSafe: vi.fn(() => ['ethereum', 'polygon']),
 }))
 
-jest.mock('@/hooks/useIsSafeOwner', () => ({
-  __esModule: true,
-  default: jest.fn(() => false),
+vi.mock('@/hooks/useIsSafeOwner', () => ({
+  default: vi.fn(() => false),
 }))
 
 describe('useMixpanelUserProperties', () => {
@@ -62,8 +61,8 @@ describe('useMixpanelUserProperties', () => {
   const owner2Address = faker.finance.ethereumAddress()
 
   // Update mocks with generated addresses
-  beforeEach(() => {
-    const useSafeInfo = require('@/hooks/useSafeInfo').default
+  beforeEach(async () => {
+    const useSafeInfo = (await import('@/hooks/useSafeInfo')).default as Mock
     useSafeInfo.mockReturnValue({
       safe: {
         address: { value: safeAddress },
@@ -95,8 +94,8 @@ describe('useMixpanelUserProperties', () => {
     })
   })
 
-  it('should return null when safe is not loaded', () => {
-    const useSafeInfo = require('@/hooks/useSafeInfo').default
+  it('should return null when safe is not loaded', async () => {
+    const useSafeInfo = (await import('@/hooks/useSafeInfo')).default as Mock
     useSafeInfo.mockReturnValueOnce({
       safe: null,
       safeLoaded: false,
@@ -107,8 +106,8 @@ describe('useMixpanelUserProperties', () => {
     expect(result.current).toBeNull()
   })
 
-  it('should handle safe without version', () => {
-    const useSafeInfo = require('@/hooks/useSafeInfo').default
+  it('should handle safe without version', async () => {
+    const useSafeInfo = (await import('@/hooks/useSafeInfo')).default as Mock
     useSafeInfo.mockReturnValueOnce({
       safe: {
         address: { value: safeAddress },
@@ -126,8 +125,8 @@ describe('useMixpanelUserProperties', () => {
     expect(result.current?.properties[MixpanelUserProperty.SAFE_VERSION]).toBe('unknown')
   })
 
-  it('should handle empty transaction history', () => {
-    const useSafeInfo = require('@/hooks/useSafeInfo').default
+  it('should handle empty transaction history', async () => {
+    const useSafeInfo = (await import('@/hooks/useSafeInfo')).default as Mock
     useSafeInfo.mockReturnValueOnce({
       safe: {
         address: { value: safeAddress },
@@ -140,8 +139,8 @@ describe('useMixpanelUserProperties', () => {
       safeLoaded: true,
     })
 
-    const { useAppSelector } = require('@/store')
-    useAppSelector.mockReturnValueOnce({
+    const { useAppSelector } = await import('@/store')
+    vi.mocked(useAppSelector).mockReturnValueOnce({
       data: {
         results: [], // empty transaction history
       },
@@ -153,9 +152,9 @@ describe('useMixpanelUserProperties', () => {
     expect(result.current?.properties[MixpanelUserProperty.LAST_TX_AT]).toBeNull() // from empty tx history
   })
 
-  it('should fallback to current chain when useNetworksOfSafe returns empty array', () => {
-    const { useNetworksOfSafe } = require('@/features/myAccounts/public/hooks/useNetworksOfSafe')
-    useNetworksOfSafe.mockReturnValueOnce([])
+  it('should fallback to current chain when useNetworksOfSafe returns empty array', async () => {
+    const { useNetworksOfSafe } = await import('@/features/myAccounts/public/hooks/useNetworksOfSafe')
+    vi.mocked(useNetworksOfSafe).mockReturnValueOnce([])
 
     const { result } = renderHook(() => useMixpanelUserProperties())
 

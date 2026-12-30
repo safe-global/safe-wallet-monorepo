@@ -7,24 +7,21 @@ import TxLayoutBase from '.'
 
 // The Safe Shield widget and the status rail pull in network/analytics-heavy hooks; stub them so
 // this test focuses on the shared layout logic (what renders, when) rather than their internals.
-jest.mock('@/features/safe-shield/public/components/SafeShieldWidget', () => ({
-  __esModule: true,
+vi.mock('@/features/safe-shield/public/components/SafeShieldWidget', () => ({
   default: () => <div data-testid="safe-shield-widget">SafeShield</div>,
 }))
 
-jest.mock('@/components/tx-flow/common/TxStatusWidget', () => ({
-  __esModule: true,
+vi.mock('@/components/tx-flow/common/TxStatusWidget', () => ({
   default: () => <div data-testid="tx-status-widget">StatusRail</div>,
 }))
 
 const mockScope: { current: { chainId: string; safeAddress: string } | undefined } = { current: undefined }
-jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
+vi.mock('@safe-global/views/components/tx-flow/safe-scope/context', async () => ({
+  ...(await vi.importActual('@safe-global/views/components/tx-flow/safe-scope/context')),
   useSafeScope: () => mockScope.current,
 }))
 
-jest.mock('@/components/common/ChainIndicator', () => ({
-  __esModule: true,
+vi.mock('@/components/common/ChainIndicator', () => ({
   default: ({ chainId }: { chainId: string }) => <span>chain {chainId}</span>,
 }))
 
@@ -181,7 +178,7 @@ describe('TxLayoutBase', () => {
 
   it('does not render a back button on the first step', () => {
     render(
-      <TxLayoutBase title="Send tokens" step={0} stepCount={3} progress={33} onBack={jest.fn()}>
+      <TxLayoutBase title="Send tokens" step={0} stepCount={3} progress={33} onBack={vi.fn()}>
         <Step />
       </TxLayoutBase>,
     )
@@ -190,7 +187,7 @@ describe('TxLayoutBase', () => {
   })
 
   it('renders a back button past the first step and calls onBack when clicked', async () => {
-    const onBack = jest.fn()
+    const onBack = vi.fn()
     const { user } = renderWithUserEvent(
       <TxLayoutBase title="Confirm transaction" step={1} stepCount={3} progress={66} onBack={onBack}>
         <Step />
@@ -206,7 +203,7 @@ describe('TxLayoutBase', () => {
 
   it('should, past the first step, render a back button with no icon and no minimum width', () => {
     render(
-      <TxLayoutBase title="Confirm transaction" step={1} stepCount={3} progress={66} onBack={jest.fn()}>
+      <TxLayoutBase title="Confirm transaction" step={1} stepCount={3} progress={66} onBack={vi.fn()}>
         <Step />
       </TxLayoutBase>,
     )
@@ -232,7 +229,7 @@ describe('TxLayoutBase', () => {
 
     try {
       render(
-        <TxLayoutBase title="Confirm transaction" step={1} stepCount={3} progress={66} onBack={jest.fn()}>
+        <TxLayoutBase title="Confirm transaction" step={1} stepCount={3} progress={66} onBack={vi.fn()}>
           <Step />
         </TxLayoutBase>,
       )
@@ -259,7 +256,7 @@ describe('TxLayoutBase', () => {
 
     try {
       render(
-        <TxLayoutBase title="Confirm transaction" step={1} stepCount={3} progress={66} onBack={jest.fn()}>
+        <TxLayoutBase title="Confirm transaction" step={1} stepCount={3} progress={66} onBack={vi.fn()}>
           <Step />
         </TxLayoutBase>,
       )

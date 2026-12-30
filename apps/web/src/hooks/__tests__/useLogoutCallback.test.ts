@@ -3,25 +3,24 @@ import { useLogoutCallback, LOGGING_OUT_KEY } from '@/hooks/useLogoutCallback'
 import { setUnauthenticated } from '@/store/authSlice'
 import { logError } from '@/services/exceptions'
 
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
-  logError: jest.fn(),
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
 }))
 
-const mockReconcileAuth = jest.fn()
-jest.mock('@/store/reconcileAuth', () => ({
-  __esModule: true,
+const mockReconcileAuth = vi.fn()
+vi.mock('@/store/reconcileAuth', () => ({
   default: (...args: unknown[]) => mockReconcileAuth(...args),
 }))
 
-const mockDispatch = jest.fn()
-jest.mock('@/store', () => ({
+const mockDispatch = vi.fn()
+vi.mock('@/store', () => ({
   useAppDispatch: () => mockDispatch,
 }))
 
 describe('useLogoutCallback', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     sessionStorage.clear()
     mockReconcileAuth.mockResolvedValue('unauthenticated')
   })

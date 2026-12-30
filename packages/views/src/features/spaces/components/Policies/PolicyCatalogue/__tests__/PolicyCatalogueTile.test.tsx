@@ -8,12 +8,12 @@ const defaultProps = {
   description: 'Let spenders access assets without collecting signatures.',
   Icon: WalletCards,
   action: 'Set policy',
-  onClick: jest.fn(),
+  onClick: vi.fn(),
 }
 
 describe('PolicyCatalogueTile', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('gives each tile a test id of its own so a single tile can be targeted', () => {

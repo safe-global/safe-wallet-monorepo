@@ -8,23 +8,23 @@ import {
 } from '../coverage'
 
 // Mock fs and typescript modules
-jest.mock('fs', () => ({
-  existsSync: jest.fn(),
-  readFileSync: jest.fn(),
+vi.mock('fs', () => ({
+  existsSync: vi.fn(),
+  readFileSync: vi.fn(),
 }))
 
-jest.mock('typescript', () => ({
-  createSourceFile: jest.fn(),
-  forEachChild: jest.fn(),
+vi.mock('typescript', () => ({
+  createSourceFile: vi.fn(),
+  forEachChild: vi.fn(),
   ScriptTarget: { Latest: 99 },
-  isVariableStatement: jest.fn(() => false),
-  getModifiers: jest.fn(() => []),
+  isVariableStatement: vi.fn(() => false),
+  getModifiers: vi.fn(() => []),
   SyntaxKind: { ExportKeyword: 93 },
-  isIdentifier: jest.fn(() => false),
+  isIdentifier: vi.fn(() => false),
 }))
 
-const mockFs = jest.mocked(require('fs'))
-const mockTs = jest.mocked(require('typescript'))
+const mockFs = vi.mocked(await import('fs'))
+const mockTs = vi.mocked(await import('typescript'))
 
 /**
  * Creates a mock component entry for testing
@@ -72,7 +72,7 @@ function createComponentWithStoryInfo(
 
 describe('coverage', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockFs.existsSync.mockReturnValue(false)
     mockFs.readFileSync.mockReturnValue('')
   })

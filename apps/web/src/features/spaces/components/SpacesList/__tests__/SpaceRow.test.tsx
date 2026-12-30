@@ -10,12 +10,12 @@ import { trackEvent } from '@/services/analytics'
 import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import userEvent from '@testing-library/user-event'
 
-jest.mock('@/public/images/safe-pro/pro-chip.svg', () => 'svg')
-const mockUseIsSafeProEnabled = jest.fn()
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/public/images/safe-pro/pro-chip.svg', () => ({ default: 'svg' }))
+const mockUseIsSafeProEnabled = vi.fn()
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
 const space = {
@@ -60,7 +60,7 @@ const serveEntitlements = (plans: Record<string, EntitlementsPlan | null>) => {
 
 describe('SpaceRow', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseIsSafeProEnabled.mockReturnValue(true)
   })
 

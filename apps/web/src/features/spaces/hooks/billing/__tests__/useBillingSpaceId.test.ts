@@ -1,20 +1,20 @@
 import { renderHook } from '@testing-library/react'
 import { useBillingSpaceId } from '../useBillingSpaceId'
 
-const mockUseIsSafeProEnabled = jest.fn<boolean, []>()
+const mockUseIsSafeProEnabled = vi.fn<(...args: []) => boolean>()
 let mockIsSignedIn = true
 let mockCurrentSpaceId: string | null = null
 
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
-jest.mock('@/store', () => ({ useAppSelector: () => mockIsSignedIn }))
-jest.mock('../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: () => mockCurrentSpaceId }))
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
+vi.mock('@/store', () => ({ useAppSelector: () => mockIsSignedIn }))
+vi.mock('../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: () => mockCurrentSpaceId }))
 
 const SPACE_ID = '11111111-1111-1111-1111-111111111111'
 const CURRENT_SPACE_ID = '22222222-2222-2222-2222-222222222222'
 
 describe('useBillingSpaceId', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseIsSafeProEnabled.mockReturnValue(true)
     mockIsSignedIn = true
     mockCurrentSpaceId = CURRENT_SPACE_ID

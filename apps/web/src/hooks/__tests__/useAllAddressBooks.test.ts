@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import {
   useMergedAddressBooks,
@@ -19,34 +20,33 @@ let localAddressBooksByChain: Record<string, Record<string, string>> = {}
 let remoteContacts: ExtendedContact[] = []
 let mockAddressBookSource: AddressBookSource = 'merged'
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppSelector: (selector: (state: unknown) => unknown) =>
     typeof selector === 'function' ? selector({}) : undefined,
 }))
 
-jest.mock('@/features/spaces/public/hooks/useCurrentSpaceId', () => ({
-  useCurrentSpaceId: jest.fn(),
+vi.mock('@/features/spaces/public/hooks/useCurrentSpaceId', () => ({
+  useCurrentSpaceId: vi.fn(),
 }))
-jest.mock('@/features/spaces/public/hooks/useGetSpaceAddressBook', () => ({
-  ...jest.requireActual('@/features/spaces/public/hooks/useGetSpaceAddressBook'),
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/features/spaces/public/hooks/useGetSpaceAddressBook', async () => ({
+  ...(await vi.importActual('@/features/spaces/public/hooks/useGetSpaceAddressBook')),
+  default: vi.fn(),
 }))
 
-jest.mock('@/store/authSlice', () => ({
+vi.mock('@/store/authSlice', () => ({
   isAuthenticated: () => signedIn,
 }))
 
-jest.mock('@/store/addressBookSlice', () => ({
-  selectAllAddressBooks: jest.fn(() => localAddressBooksByChain),
-  selectAddressBookByChain: jest.fn(() => localAddressBook),
+vi.mock('@/store/addressBookSlice', () => ({
+  selectAllAddressBooks: vi.fn(() => localAddressBooksByChain),
+  selectAddressBookByChain: vi.fn(() => localAddressBook),
 }))
 
-jest.mock('@/hooks/useAddressBook', () => () => localAddressBook)
+vi.mock('@/hooks/useAddressBook', () => ({ default: () => localAddressBook }))
 
-jest.mock('@/hooks/useChainId', () => () => chainId)
+vi.mock('@/hooks/useChainId', () => ({ default: () => chainId }))
 
-jest.mock('@/components/common/AddressBookSourceProvider', () => ({
+vi.mock('@/components/common/AddressBookSourceProvider', () => ({
   useAddressBookSource: () => mockAddressBookSource,
 }))
 
@@ -57,15 +57,15 @@ import useGetSpaceAddressBook from '@/features/spaces/public/hooks/useGetSpaceAd
 describe('useAllAddressBooks', () => {
   describe('useAllMergedAddressBooks', () => {
     beforeEach(() => {
-      ;(useCurrentSpaceId as jest.Mock).mockReturnValue(currentSpaceId)
-      ;(useGetSpaceAddressBook as jest.Mock).mockImplementation(() => remoteContacts)
+      ;(useCurrentSpaceId as Mock).mockReturnValue(currentSpaceId)
+      ;(useGetSpaceAddressBook as Mock).mockImplementation(() => remoteContacts)
     })
 
     afterEach(() => {
       remoteContacts = []
       localAddressBook = {}
       signedIn = false
-      jest.clearAllMocks()
+      vi.clearAllMocks()
     })
 
     it('returns ONLY local contacts when the user is NOT signed in', () => {
@@ -145,15 +145,15 @@ describe('useAllAddressBooks', () => {
 
   describe('useAddressBookItem', () => {
     beforeEach(() => {
-      ;(useCurrentSpaceId as jest.Mock).mockReturnValue(currentSpaceId)
-      ;(useGetSpaceAddressBook as jest.Mock).mockImplementation(() => remoteContacts)
+      ;(useCurrentSpaceId as Mock).mockReturnValue(currentSpaceId)
+      ;(useGetSpaceAddressBook as Mock).mockImplementation(() => remoteContacts)
     })
 
     afterEach(() => {
       remoteContacts = []
       localAddressBook = {}
       signedIn = false
-      jest.clearAllMocks()
+      vi.clearAllMocks()
     })
 
     it('returns the matching contact by address + chainId', () => {
@@ -207,8 +207,8 @@ describe('useAllAddressBooks', () => {
     })
 
     beforeEach(() => {
-      ;(useCurrentSpaceId as jest.Mock).mockReturnValue(currentSpaceId)
-      ;(useGetSpaceAddressBook as jest.Mock).mockImplementation(() => remoteContacts)
+      ;(useCurrentSpaceId as Mock).mockReturnValue(currentSpaceId)
+      ;(useGetSpaceAddressBook as Mock).mockImplementation(() => remoteContacts)
       mockAddressBookSource = 'merged'
     })
 
@@ -218,7 +218,7 @@ describe('useAllAddressBooks', () => {
       localAddressBooksByChain = {}
       signedIn = false
       mockAddressBookSource = 'merged'
-      jest.clearAllMocks()
+      vi.clearAllMocks()
     })
 
     it('returns the preferred name verbatim when provided', () => {

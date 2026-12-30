@@ -29,7 +29,7 @@
     "skipLibCheck": true,
     "sourceMap": false,
     "target": "ESNext",
-    "types": ["node", "jest"],
+    "types": ["node", "vitest/globals"],
     "jsx": "react-jsx",
     "lib": ["dom", "dom.iterable", "esnext"],
     "resolveJsonModule": true,

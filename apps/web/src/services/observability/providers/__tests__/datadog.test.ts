@@ -2,12 +2,12 @@ import type * as ConstantsModule from '@/config/constants'
 import type { RumResourceEvent, RumEventDomainContext } from '@datadog/browser-rum'
 import type { ObservedError } from '../../types'
 
-const mockAddAction = jest.fn()
-const mockAddError = jest.fn()
-const mockInit = jest.fn()
-const mockGetInitConfiguration = jest.fn()
+const mockAddAction = vi.fn()
+const mockAddError = vi.fn()
+const mockInit = vi.fn()
+const mockGetInitConfiguration = vi.fn()
 
-jest.mock('@datadog/browser-rum', () => ({
+vi.mock('@datadog/browser-rum', () => ({
   datadogRum: {
     init: (...args: unknown[]) => mockInit(...args),
     addAction: (...args: unknown[]) => mockAddAction(...args),
@@ -32,19 +32,19 @@ type DatadogProviderConstructor = new () => DatadogProviderInstance
 
 describe('DatadogProvider', () => {
   beforeEach(() => {
-    jest.resetModules()
-    jest.clearAllMocks()
-    jest.spyOn(console, 'error').mockImplementation()
-    jest.spyOn(console, 'warn').mockImplementation()
+    vi.resetModules()
+    vi.clearAllMocks()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   const mockDisabledDatadogConstants = (): void => {
-    jest.doMock('@/config/constants', () => {
-      const actualConstants = jest.requireActual<typeof ConstantsModule>('@/config/constants')
+    vi.doMock('@/config/constants', async () => {
+      const actualConstants = await vi.importActual<typeof ConstantsModule>('@/config/constants')
 
       return {
         ...actualConstants,
@@ -55,8 +55,8 @@ describe('DatadogProvider', () => {
   }
 
   const mockEnabledDatadogConstants = (): void => {
-    jest.doMock('@/config/constants', () => {
-      const actualConstants = jest.requireActual<typeof ConstantsModule>('@/config/constants')
+    vi.doMock('@/config/constants', async () => {
+      const actualConstants = await vi.importActual<typeof ConstantsModule>('@/config/constants')
 
       return {
         ...actualConstants,
@@ -67,8 +67,8 @@ describe('DatadogProvider', () => {
   }
 
   const mockE2EDatadogConstants = (): void => {
-    jest.doMock('@/config/constants', () => {
-      const actualConstants = jest.requireActual<typeof ConstantsModule>('@/config/constants')
+    vi.doMock('@/config/constants', async () => {
+      const actualConstants = await vi.importActual<typeof ConstantsModule>('@/config/constants')
 
       return {
         ...actualConstants,
@@ -80,8 +80,8 @@ describe('DatadogProvider', () => {
   }
 
   const mockTracingEnabledDatadogConstants = (): void => {
-    jest.doMock('@/config/constants', () => {
-      const actualConstants = jest.requireActual<typeof ConstantsModule>('@/config/constants')
+    vi.doMock('@/config/constants', async () => {
+      const actualConstants = await vi.importActual<typeof ConstantsModule>('@/config/constants')
 
       return {
         ...actualConstants,
@@ -112,9 +112,9 @@ describe('DatadogProvider', () => {
     return provider
   }
 
-  it('should have correct name', () => {
+  it('should have correct name', async () => {
     mockDisabledDatadogConstants()
-    const Provider = require('../datadog').DatadogProvider as DatadogProviderConstructor
+    const Provider = (await import('../datadog')).DatadogProvider as DatadogProviderConstructor
     const provider = new Provider()
     expect(provider.name).toBe('Datadog')
   })
@@ -126,9 +126,9 @@ describe('DatadogProvider', () => {
     await expect(provider.init()).resolves.not.toThrow()
   })
 
-  it('should return logger with all methods', () => {
+  it('should return logger with all methods', async () => {
     mockDisabledDatadogConstants()
-    const Provider = require('../datadog').DatadogProvider as DatadogProviderConstructor
+    const Provider = (await import('../datadog')).DatadogProvider as DatadogProviderConstructor
     const provider = new Provider()
     const logger = provider.getLogger()
 
@@ -139,9 +139,9 @@ describe('DatadogProvider', () => {
     expect(typeof logger.debug).toBe('function')
   })
 
-  it('should not throw when calling logger methods before initialization', () => {
+  it('should not throw when calling logger methods before initialization', async () => {
     mockDisabledDatadogConstants()
-    const Provider = require('../datadog').DatadogProvider as DatadogProviderConstructor
+    const Provider = (await import('../datadog')).DatadogProvider as DatadogProviderConstructor
     const provider = new Provider()
     const logger = provider.getLogger()
 
@@ -151,9 +151,9 @@ describe('DatadogProvider', () => {
     expect(() => logger.debug('test')).not.toThrow()
   })
 
-  it('should not call datadogRum methods before initialization', () => {
+  it('should not call datadogRum methods before initialization', async () => {
     mockDisabledDatadogConstants()
-    const Provider = require('../datadog').DatadogProvider as DatadogProviderConstructor
+    const Provider = (await import('../datadog')).DatadogProvider as DatadogProviderConstructor
     const provider = new Provider()
     const logger = provider.getLogger()
 
@@ -167,18 +167,18 @@ describe('DatadogProvider', () => {
     expect(mockAddError).not.toHaveBeenCalled()
   })
 
-  it('should not throw when calling captureError before initialization', () => {
+  it('should not throw when calling captureError before initialization', async () => {
     mockDisabledDatadogConstants()
-    const Provider = require('../datadog').DatadogProvider as DatadogProviderConstructor
+    const Provider = (await import('../datadog')).DatadogProvider as DatadogProviderConstructor
     const provider = new Provider()
     const error = new Error('test error')
 
     expect(() => provider.captureError({ error, isUserFacing: true })).not.toThrow()
   })
 
-  it('should handle logger methods with context', () => {
+  it('should handle logger methods with context', async () => {
     mockDisabledDatadogConstants()
-    const Provider = require('../datadog').DatadogProvider as DatadogProviderConstructor
+    const Provider = (await import('../datadog')).DatadogProvider as DatadogProviderConstructor
     const provider = new Provider()
     const logger = provider.getLogger()
     const context = { key: 'value' }
@@ -189,9 +189,9 @@ describe('DatadogProvider', () => {
     expect(() => logger.debug('test', context)).not.toThrow()
   })
 
-  it('should handle captureError with tags', () => {
+  it('should handle captureError with tags', async () => {
     mockDisabledDatadogConstants()
-    const Provider = require('../datadog').DatadogProvider as DatadogProviderConstructor
+    const Provider = (await import('../datadog')).DatadogProvider as DatadogProviderConstructor
     const provider = new Provider()
     const error = new Error('test error')
     const tags = { componentStack: 'test' }

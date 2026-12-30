@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { renderHook } from '@/tests/test-utils'
 import { faker } from '@faker-js/faker'
 import {
@@ -13,14 +14,14 @@ import { safeInfoBuilder } from '@/tests/builders/safe'
 import { TWAP_FALLBACK_HANDLER } from '@/features/swap/public/utils'
 import { useFallbackHandlerName } from '../useFallbackHandlerName'
 
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/features/swap/public/hooks/useIsTWAPFallbackHandler', () => ({
-  ...jest.requireActual('@/features/swap/public/hooks/useIsTWAPFallbackHandler'),
-  useTWAPFallbackHandlerAddress: jest.fn(),
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/features/swap/public/hooks/useIsTWAPFallbackHandler', async () => ({
+  ...(await vi.importActual('@/features/swap/public/hooks/useIsTWAPFallbackHandler')),
+  useTWAPFallbackHandlerAddress: vi.fn(),
 }))
 
 const mockFallbackHandler = (address: string) => {
-  ;(useSafeInfo as jest.Mock).mockReturnValue({
+  ;(useSafeInfo as Mock).mockReturnValue({
     safe: safeInfoBuilder()
       .with({ chainId: '1', fallbackHandler: { value: address } })
       .build(),
@@ -29,11 +30,11 @@ const mockFallbackHandler = (address: string) => {
 
 describe('useFallbackHandlerName', () => {
   beforeEach(() => {
-    ;(useTWAPFallbackHandlerAddress as jest.Mock).mockReturnValue(TWAP_FALLBACK_HANDLER)
+    ;(useTWAPFallbackHandlerAddress as Mock).mockReturnValue(TWAP_FALLBACK_HANDLER)
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('names the CompatibilityFallbackHandler', () => {
@@ -54,9 +55,9 @@ describe('useFallbackHandlerName', () => {
 
   it('names the TokenCallbackHandler', () => {
     mockFallbackHandler(getTokenCallbackHandlerDeployment({ network: '1', version: '1.5.0' })!.defaultAddress)
-    jest
-      .spyOn(chainHooks, 'useHasFeature')
-      .mockImplementation((feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST)
+    vi.spyOn(chainHooks, 'useHasFeature').mockImplementation(
+      (feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST,
+    )
 
     const { result } = renderHook(() => useFallbackHandlerName())
 
@@ -65,7 +66,7 @@ describe('useFallbackHandlerName', () => {
 
   it('should, when the chain has the recipient allowlist off, not name the TokenCallbackHandler', () => {
     mockFallbackHandler(getTokenCallbackHandlerDeployment({ network: '1', version: '1.5.0' })!.defaultAddress)
-    jest.spyOn(chainHooks, 'useHasFeature').mockReturnValue(false)
+    vi.spyOn(chainHooks, 'useHasFeature').mockReturnValue(false)
 
     const { result } = renderHook(() => useFallbackHandlerName())
 

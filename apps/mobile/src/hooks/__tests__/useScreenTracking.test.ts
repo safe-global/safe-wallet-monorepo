@@ -5,28 +5,28 @@ import { useScreenTracking } from '../useScreenTracking'
 import { trackScreenView, trackDatadogView } from '@/src/services/analytics'
 import { stopActiveDatadogView, resumeActiveDatadogView } from '@/src/services/analytics/datadogAnalytics'
 
-jest.mock('expo-router', () => ({
-  usePathname: jest.fn(() => '/home'),
-  useGlobalSearchParams: jest.fn(() => ({})),
+vi.mock('expo-router', () => ({
+  usePathname: vi.fn(() => '/home'),
+  useGlobalSearchParams: vi.fn(() => ({})),
 }))
 
-jest.mock('@/src/services/analytics', () => ({
-  trackScreenView: jest.fn(),
-  trackDatadogView: jest.fn(),
+vi.mock('@/src/services/analytics', () => ({
+  trackScreenView: vi.fn(),
+  trackDatadogView: vi.fn(),
 }))
 
-jest.mock('@/src/services/analytics/datadogAnalytics', () => ({
-  stopActiveDatadogView: jest.fn(),
-  resumeActiveDatadogView: jest.fn(),
+vi.mock('@/src/services/analytics/datadogAnalytics', () => ({
+  stopActiveDatadogView: vi.fn(),
+  resumeActiveDatadogView: vi.fn(),
 }))
 
 describe('useScreenTracking', () => {
   let changeHandler: (state: AppStateStatus) => void
-  const remove = jest.fn()
+  const remove = vi.fn()
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, handler) => {
+    vi.clearAllMocks()
+    vi.spyOn(AppState, 'addEventListener').mockImplementation((_event, handler) => {
       changeHandler = handler as (state: AppStateStatus) => void
       return { remove } as unknown as NativeEventSubscription
     })

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import type { NewSafeFormData } from '@/components/new-safe/create'
 import * as useChains from '@/hooks/useChains'
 import * as relay from '@/utils/relaying'
@@ -27,31 +28,30 @@ import { useSpaceSafeLimit } from '@/features/spaces/public/hooks/useSpaceSafeLi
 import { ELEVATION_REQUIRED_MESSAGE } from '@/features/oidc-auth/public/utils/elevation'
 
 // Render the component itself, not the lazy wrapper, so every test sees it on the first render
-jest.mock('@/features/counterfactual/public/components/PayNowPayLater', () => ({
-  __esModule: true,
-  default: jest.requireActual('@/features/counterfactual/components/PayNowPayLater').default,
+vi.mock('@/features/counterfactual/public/components/PayNowPayLater', async () => ({
+  default: (await vi.importActual('@/features/counterfactual/components/PayNowPayLater')).default,
 }))
-jest.mock('@/hooks/useGasPrice', () => ({ __esModule: true, default: jest.fn(() => [undefined, undefined, false]) }))
-jest.mock('@/hooks/useWalletCanPay', () => ({ __esModule: true, default: jest.fn(() => true) }))
-jest.mock('@/features/spaces/public/hooks/useSpaceMembers', () => ({
-  ...jest.requireActual('@/features/spaces/public/hooks/useSpaceMembers'),
-  useIsAdmin: jest.fn(),
+vi.mock('@/hooks/useGasPrice', () => ({ default: vi.fn(() => [undefined, undefined, false]) }))
+vi.mock('@/hooks/useWalletCanPay', () => ({ default: vi.fn(() => true) }))
+vi.mock('@/features/spaces/public/hooks/useSpaceMembers', async () => ({
+  ...(await vi.importActual('@/features/spaces/public/hooks/useSpaceMembers')),
+  useIsAdmin: vi.fn(),
 }))
-jest.mock('@/features/spaces/public/hooks/useIsCurrentSpaceAtSafeLimit', () => ({
-  ...jest.requireActual('@/features/spaces/public/hooks/useIsCurrentSpaceAtSafeLimit'),
-  useSpaceSafeCount: jest.fn(),
+vi.mock('@/features/spaces/public/hooks/useIsCurrentSpaceAtSafeLimit', async () => ({
+  ...(await vi.importActual('@/features/spaces/public/hooks/useIsCurrentSpaceAtSafeLimit')),
+  useSpaceSafeCount: vi.fn(),
 }))
-jest.mock('@/features/spaces/public/hooks/useSpaceSafeLimit', () => ({
-  useSpaceSafeLimit: jest.fn(),
+vi.mock('@/features/spaces/public/hooks/useSpaceSafeLimit', () => ({
+  useSpaceSafeLimit: vi.fn(),
 }))
-jest.mock('@/components/common/ChainIndicator', () => {
+vi.mock('@/components/common/ChainIndicator', () => {
   const ChainIndicator = ({ chainId }: { chainId: string }) => <span data-testid={`chain-${chainId}`} />
-  return ChainIndicator
+  return { default: ChainIndicator }
 })
 
-const mockUseIsAdmin = useIsAdmin as jest.Mock
-const mockUseSpaceSafeCount = useSpaceSafeCount as jest.Mock
-const mockUseSpaceSafeLimit = useSpaceSafeLimit as jest.Mock
+const mockUseIsAdmin = useIsAdmin as Mock
+const mockUseSpaceSafeCount = useSpaceSafeCount as Mock
+const mockUseSpaceSafeLimit = useSpaceSafeLimit as Mock
 const MOCK_SPACE_UUID = '11111111-1111-1111-1111-111111111111'
 
 const mockChain = {
@@ -65,7 +65,7 @@ const mockChain = {
 
 describe('NetworkFee', () => {
   it('should display the total fee', () => {
-    jest.spyOn(useWallet, 'default').mockReturnValue({ label: 'MetaMask' } as unknown as ConnectedWallet)
+    vi.spyOn(useWallet, 'default').mockReturnValue({ label: 'MetaMask' } as unknown as ConnectedWallet)
     const mockTotalFee = '0.0123'
     const result = render(<NetworkFee totalFee={mockTotalFee} chain={mockChain} isWaived={true} />)
 
@@ -75,7 +75,7 @@ describe('NetworkFee', () => {
 
 describe('ReviewStep', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseIsAdmin.mockReturnValue(false)
     mockUseSpaceSafeCount.mockReturnValue(undefined)
     mockUseSpaceSafeLimit.mockReturnValue({ limit: 40, isLoading: false })
@@ -90,11 +90,9 @@ describe('ReviewStep', () => {
       saltNonce: 0,
       safeVersion: LATEST_SAFE_VERSION as SafeVersion,
     }
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
 
-    const { getByText } = render(
-      <ReviewStep data={mockData} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />,
-    )
+    const { getByText } = render(<ReviewStep data={mockData} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />)
 
     expect(getByText('Pay now')).toBeInTheDocument()
   })
@@ -108,9 +106,9 @@ describe('ReviewStep', () => {
       saltNonce: 0,
       safeVersion: LATEST_SAFE_VERSION as SafeVersion,
     }
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
 
-    render(<ReviewStep data={mockData} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />, {
+    render(<ReviewStep data={mockData} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />, {
       initialReduxState: {
         auth: {
           sessionExpiresAt: Date.now() + 60000,
@@ -136,11 +134,9 @@ describe('ReviewStep', () => {
       saltNonce: 0,
       safeVersion: LATEST_SAFE_VERSION as SafeVersion,
     }
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
 
-    const { queryByText } = render(
-      <ReviewStep data={mockData} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />,
-    )
+    const { queryByText } = render(<ReviewStep data={mockData} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />)
 
     expect(queryByText('You will have to confirm a transaction and pay an estimated fee')).not.toBeInTheDocument()
   })
@@ -154,11 +150,9 @@ describe('ReviewStep', () => {
       saltNonce: 0,
       safeVersion: LATEST_SAFE_VERSION as SafeVersion,
     }
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
 
-    const { queryByText } = render(
-      <ReviewStep data={mockData} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />,
-    )
+    const { queryByText } = render(<ReviewStep data={mockData} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />)
 
     expect(queryByText('Who will pay gas fees')).not.toBeInTheDocument()
   })
@@ -172,11 +166,9 @@ describe('ReviewStep', () => {
       saltNonce: 0,
       safeVersion: LATEST_SAFE_VERSION as SafeVersion,
     }
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
 
-    const { getByText } = render(
-      <ReviewStep data={mockData} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />,
-    )
+    const { getByText } = render(<ReviewStep data={mockData} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />)
 
     const payNow = getByText('Pay now')
 
@@ -196,12 +188,10 @@ describe('ReviewStep', () => {
       saltNonce: 0,
       safeVersion: LATEST_SAFE_VERSION as SafeVersion,
     }
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
-    jest.spyOn(relay, 'hasRemainingRelays').mockReturnValue(true)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(relay, 'hasRemainingRelays').mockReturnValue(true)
 
-    const { getByText } = render(
-      <ReviewStep data={mockData} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />,
-    )
+    const { getByText } = render(<ReviewStep data={mockData} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />)
 
     const payNow = getByText('Pay now')
 
@@ -221,13 +211,11 @@ describe('ReviewStep', () => {
       saltNonce: 0,
       safeVersion: LATEST_SAFE_VERSION as SafeVersion,
     }
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
-    jest.spyOn(relay, 'hasRemainingRelays').mockReturnValue(true)
-    jest
-      .spyOn(remainingRelays, 'useLeastRemainingRelays')
-      .mockReturnValue([{ remaining: 3, limit: 5 }, undefined, false])
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(relay, 'hasRemainingRelays').mockReturnValue(true)
+    vi.spyOn(remainingRelays, 'useLeastRemainingRelays').mockReturnValue([{ remaining: 3, limit: 5 }, undefined, false])
 
-    render(<ReviewStep data={mockData} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />)
+    render(<ReviewStep data={mockData} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />)
 
     act(() => {
       fireEvent.click(screen.getByText('Pay now'))
@@ -262,10 +250,10 @@ describe('ReviewStep', () => {
   }
 
   it('shows the selector with Pay now disabled for multichain creation', () => {
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
 
     const { getByTestId, getByText } = render(
-      <ReviewStep data={buildMultiChainData()} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />,
+      <ReviewStep data={buildMultiChainData()} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />,
       { initialReduxState: authReduxState },
     )
 
@@ -284,9 +272,9 @@ describe('ReviewStep', () => {
       owners: owners.map((address) => ({ name: '', address })),
       threshold: 2,
     }
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
 
-    render(<ReviewStep data={data} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />, {
+    render(<ReviewStep data={data} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />, {
       initialReduxState: authReduxState,
     })
 
@@ -309,24 +297,22 @@ describe('ReviewStep', () => {
       saltNonce: 0,
       safeVersion: LATEST_SAFE_VERSION as SafeVersion,
     }
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
-    jest.spyOn(relay, 'hasRemainingRelays').mockReturnValue(true)
-    jest
-      .spyOn(remainingRelays, 'useLeastRemainingRelays')
-      .mockReturnValue([{ remaining: 3, limit: 5 }, undefined, false])
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(relay, 'hasRemainingRelays').mockReturnValue(true)
+    vi.spyOn(remainingRelays, 'useLeastRemainingRelays').mockReturnValue([{ remaining: 3, limit: 5 }, undefined, false])
 
-    render(<ReviewStep data={mockData} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />)
+    render(<ReviewStep data={mockData} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />)
 
     const relayRadio = screen.getByTestId('relay-execution-method').querySelector('[data-slot=radio-group-item]')
     expect(relayRadio).toHaveAttribute('data-checked')
   })
 
   it('disables creation for multichain until the user signs in (Pay later writes to the backend)', () => {
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
 
     // No auth state provided -> the user is not authenticated.
     const { getByTestId } = render(
-      <ReviewStep data={buildMultiChainData()} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />,
+      <ReviewStep data={buildMultiChainData()} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />,
     )
 
     expect(getByTestId('review-step-next-btn')).toBeDisabled()
@@ -334,10 +320,10 @@ describe('ReviewStep', () => {
 
   it('does not block multichain creation when counterfactual is disabled', () => {
     // Counterfactual off -> no PayLater forcing, no sign-in gate (direct deployment path).
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
 
     const { getByTestId } = render(
-      <ReviewStep data={buildMultiChainData()} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />,
+      <ReviewStep data={buildMultiChainData()} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />,
     )
 
     expect(getByTestId('review-step-next-btn')).not.toBeDisabled()
@@ -346,21 +332,21 @@ describe('ReviewStep', () => {
   it('creates counterfactual safes on each network for multichain when authenticated', async () => {
     const mockData = buildMultiChainData()
 
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockData.networks[0])
-    jest.spyOn(useWallet, 'default').mockReturnValue({ provider: {} } as unknown as ConnectedWallet)
-    jest
-      .spyOn(createLogic, 'createNewUndeployedSafeWithoutSalt')
-      .mockReturnValue({ safeAccountConfig: { owners: ['0x1'], threshold: 1 } } as unknown as ReplayedSafeProps)
-    jest.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({} as ReturnType<typeof web3.createWeb3ReadOnly>)
-    jest
-      .spyOn(multichain, 'predictAddressBasedOnReplayData')
-      .mockResolvedValue('0x0000000000000000000000000000000000000001')
-    const persistSpy = jest
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockData.networks[0])
+    vi.spyOn(useWallet, 'default').mockReturnValue({ provider: {} } as unknown as ConnectedWallet)
+    vi.spyOn(createLogic, 'createNewUndeployedSafeWithoutSalt').mockReturnValue({
+      safeAccountConfig: { owners: ['0x1'], threshold: 1 },
+    } as unknown as ReplayedSafeProps)
+    vi.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({} as ReturnType<typeof web3.createWeb3ReadOnly>)
+    vi.spyOn(multichain, 'predictAddressBasedOnReplayData').mockResolvedValue(
+      '0x0000000000000000000000000000000000000001',
+    )
+    const persistSpy = vi
       .spyOn(cfServicesPersistCounterfactualSafe, 'persistCounterfactualSafe')
       .mockResolvedValue({ ok: true })
 
-    render(<ReviewStep data={mockData} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />, {
+    render(<ReviewStep data={mockData} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />, {
       initialReduxState: authReduxState,
     })
 
@@ -377,22 +363,23 @@ describe('ReviewStep', () => {
   it('does not fire the awaiting-execution event for already-deployed safes', async () => {
     const mockData = buildMultiChainData()
 
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockData.networks[0])
-    jest.spyOn(useWallet, 'default').mockReturnValue({ provider: {} } as unknown as ConnectedWallet)
-    jest
-      .spyOn(createLogic, 'createNewUndeployedSafeWithoutSalt')
-      .mockReturnValue({ safeAccountConfig: { owners: ['0x1'], threshold: 1 } } as unknown as ReplayedSafeProps)
-    jest.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({} as ReturnType<typeof web3.createWeb3ReadOnly>)
-    jest
-      .spyOn(multichain, 'predictAddressBasedOnReplayData')
-      .mockResolvedValue('0x0000000000000000000000000000000000000001')
-    jest
-      .spyOn(cfServicesPersistCounterfactualSafe, 'persistCounterfactualSafe')
-      .mockResolvedValue({ ok: true, skipped: 'already-deployed' })
-    const eventSpy = jest.spyOn(safeCreationEvents, 'safeCreationDispatch')
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockData.networks[0])
+    vi.spyOn(useWallet, 'default').mockReturnValue({ provider: {} } as unknown as ConnectedWallet)
+    vi.spyOn(createLogic, 'createNewUndeployedSafeWithoutSalt').mockReturnValue({
+      safeAccountConfig: { owners: ['0x1'], threshold: 1 },
+    } as unknown as ReplayedSafeProps)
+    vi.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({} as ReturnType<typeof web3.createWeb3ReadOnly>)
+    vi.spyOn(multichain, 'predictAddressBasedOnReplayData').mockResolvedValue(
+      '0x0000000000000000000000000000000000000001',
+    )
+    vi.spyOn(cfServicesPersistCounterfactualSafe, 'persistCounterfactualSafe').mockResolvedValue({
+      ok: true,
+      skipped: 'already-deployed',
+    })
+    const eventSpy = vi.spyOn(safeCreationEvents, 'safeCreationDispatch')
 
-    render(<ReviewStep data={mockData} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />, {
+    render(<ReviewStep data={mockData} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />, {
       initialReduxState: authReduxState,
     })
 
@@ -409,22 +396,23 @@ describe('ReviewStep', () => {
   it('does not track a counterfactual creation for already-deployed safes', async () => {
     const mockData = buildMultiChainData()
 
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockData.networks[0])
-    jest.spyOn(useWallet, 'default').mockReturnValue({ provider: {} } as unknown as ConnectedWallet)
-    jest
-      .spyOn(createLogic, 'createNewUndeployedSafeWithoutSalt')
-      .mockReturnValue({ safeAccountConfig: { owners: ['0x1'], threshold: 1 } } as unknown as ReplayedSafeProps)
-    jest.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({} as ReturnType<typeof web3.createWeb3ReadOnly>)
-    jest
-      .spyOn(multichain, 'predictAddressBasedOnReplayData')
-      .mockResolvedValue('0x0000000000000000000000000000000000000001')
-    jest
-      .spyOn(cfServicesPersistCounterfactualSafe, 'persistCounterfactualSafe')
-      .mockResolvedValue({ ok: true, skipped: 'already-deployed' })
-    const trackSpy = jest.spyOn(analytics, 'trackEvent')
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockData.networks[0])
+    vi.spyOn(useWallet, 'default').mockReturnValue({ provider: {} } as unknown as ConnectedWallet)
+    vi.spyOn(createLogic, 'createNewUndeployedSafeWithoutSalt').mockReturnValue({
+      safeAccountConfig: { owners: ['0x1'], threshold: 1 },
+    } as unknown as ReplayedSafeProps)
+    vi.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({} as ReturnType<typeof web3.createWeb3ReadOnly>)
+    vi.spyOn(multichain, 'predictAddressBasedOnReplayData').mockResolvedValue(
+      '0x0000000000000000000000000000000000000001',
+    )
+    vi.spyOn(cfServicesPersistCounterfactualSafe, 'persistCounterfactualSafe').mockResolvedValue({
+      ok: true,
+      skipped: 'already-deployed',
+    })
+    const trackSpy = vi.spyOn(analytics, 'trackEvent')
 
-    render(<ReviewStep data={mockData} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />, {
+    render(<ReviewStep data={mockData} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />, {
       initialReduxState: authReduxState,
     })
 
@@ -439,22 +427,23 @@ describe('ReviewStep', () => {
   it('shows an info toast naming the chains where the Safe was already deployed', async () => {
     const mockData = buildMultiChainData()
 
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockData.networks[0])
-    jest.spyOn(useWallet, 'default').mockReturnValue({ provider: {} } as unknown as ConnectedWallet)
-    jest
-      .spyOn(createLogic, 'createNewUndeployedSafeWithoutSalt')
-      .mockReturnValue({ safeAccountConfig: { owners: ['0x1'], threshold: 1 } } as unknown as ReplayedSafeProps)
-    jest.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({} as ReturnType<typeof web3.createWeb3ReadOnly>)
-    jest
-      .spyOn(multichain, 'predictAddressBasedOnReplayData')
-      .mockResolvedValue('0x0000000000000000000000000000000000000001')
-    jest
-      .spyOn(cfServicesPersistCounterfactualSafe, 'persistCounterfactualSafe')
-      .mockResolvedValue({ ok: true, skipped: 'already-deployed' })
-    const showNotificationSpy = jest.spyOn(notificationsSlice, 'showNotification')
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockData.networks[0])
+    vi.spyOn(useWallet, 'default').mockReturnValue({ provider: {} } as unknown as ConnectedWallet)
+    vi.spyOn(createLogic, 'createNewUndeployedSafeWithoutSalt').mockReturnValue({
+      safeAccountConfig: { owners: ['0x1'], threshold: 1 },
+    } as unknown as ReplayedSafeProps)
+    vi.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({} as ReturnType<typeof web3.createWeb3ReadOnly>)
+    vi.spyOn(multichain, 'predictAddressBasedOnReplayData').mockResolvedValue(
+      '0x0000000000000000000000000000000000000001',
+    )
+    vi.spyOn(cfServicesPersistCounterfactualSafe, 'persistCounterfactualSafe').mockResolvedValue({
+      ok: true,
+      skipped: 'already-deployed',
+    })
+    const showNotificationSpy = vi.spyOn(notificationsSlice, 'showNotification')
 
-    render(<ReviewStep data={mockData} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />, {
+    render(<ReviewStep data={mockData} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />, {
       initialReduxState: authReduxState,
     })
 
@@ -475,20 +464,20 @@ describe('ReviewStep', () => {
   it('does not show the already-deployed toast when the Safe was newly created', async () => {
     const mockData = buildMultiChainData()
 
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockData.networks[0])
-    jest.spyOn(useWallet, 'default').mockReturnValue({ provider: {} } as unknown as ConnectedWallet)
-    jest
-      .spyOn(createLogic, 'createNewUndeployedSafeWithoutSalt')
-      .mockReturnValue({ safeAccountConfig: { owners: ['0x1'], threshold: 1 } } as unknown as ReplayedSafeProps)
-    jest.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({} as ReturnType<typeof web3.createWeb3ReadOnly>)
-    jest
-      .spyOn(multichain, 'predictAddressBasedOnReplayData')
-      .mockResolvedValue('0x0000000000000000000000000000000000000001')
-    jest.spyOn(cfServicesPersistCounterfactualSafe, 'persistCounterfactualSafe').mockResolvedValue({ ok: true })
-    const showNotificationSpy = jest.spyOn(notificationsSlice, 'showNotification')
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockData.networks[0])
+    vi.spyOn(useWallet, 'default').mockReturnValue({ provider: {} } as unknown as ConnectedWallet)
+    vi.spyOn(createLogic, 'createNewUndeployedSafeWithoutSalt').mockReturnValue({
+      safeAccountConfig: { owners: ['0x1'], threshold: 1 },
+    } as unknown as ReplayedSafeProps)
+    vi.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({} as ReturnType<typeof web3.createWeb3ReadOnly>)
+    vi.spyOn(multichain, 'predictAddressBasedOnReplayData').mockResolvedValue(
+      '0x0000000000000000000000000000000000000001',
+    )
+    vi.spyOn(cfServicesPersistCounterfactualSafe, 'persistCounterfactualSafe').mockResolvedValue({ ok: true })
+    const showNotificationSpy = vi.spyOn(notificationsSlice, 'showNotification')
 
-    render(<ReviewStep data={mockData} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />, {
+    render(<ReviewStep data={mockData} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />, {
       initialReduxState: authReduxState,
     })
 
@@ -505,21 +494,22 @@ describe('ReviewStep', () => {
     const mockData = buildMultiChainData()
     const backendMessage = 'Safe account name is too long'
 
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockData.networks[0])
-    jest.spyOn(useWallet, 'default').mockReturnValue({ provider: {} } as unknown as ConnectedWallet)
-    jest
-      .spyOn(createLogic, 'createNewUndeployedSafeWithoutSalt')
-      .mockReturnValue({ safeAccountConfig: { owners: ['0x1'], threshold: 1 } } as unknown as ReplayedSafeProps)
-    jest.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({} as ReturnType<typeof web3.createWeb3ReadOnly>)
-    jest
-      .spyOn(multichain, 'predictAddressBasedOnReplayData')
-      .mockResolvedValue('0x0000000000000000000000000000000000000001')
-    jest
-      .spyOn(cfServicesPersistCounterfactualSafe, 'persistCounterfactualSafe')
-      .mockResolvedValue({ ok: false, error: new Error(backendMessage) })
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockData.networks[0])
+    vi.spyOn(useWallet, 'default').mockReturnValue({ provider: {} } as unknown as ConnectedWallet)
+    vi.spyOn(createLogic, 'createNewUndeployedSafeWithoutSalt').mockReturnValue({
+      safeAccountConfig: { owners: ['0x1'], threshold: 1 },
+    } as unknown as ReplayedSafeProps)
+    vi.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({} as ReturnType<typeof web3.createWeb3ReadOnly>)
+    vi.spyOn(multichain, 'predictAddressBasedOnReplayData').mockResolvedValue(
+      '0x0000000000000000000000000000000000000001',
+    )
+    vi.spyOn(cfServicesPersistCounterfactualSafe, 'persistCounterfactualSafe').mockResolvedValue({
+      ok: false,
+      error: new Error(backendMessage),
+    })
 
-    render(<ReviewStep data={mockData} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />, {
+    render(<ReviewStep data={mockData} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />, {
       initialReduxState: authReduxState,
     })
 
@@ -539,19 +529,17 @@ describe('ReviewStep', () => {
     beforeEach(() => window.localStorage.clear())
 
     const mockCreation = () => {
-      jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
-      jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(chainWithFeatures)
-      jest.spyOn(useWallet, 'default').mockReturnValue({ provider: {} } as unknown as ConnectedWallet)
-      jest
-        .spyOn(createLogic, 'createNewUndeployedSafeWithoutSalt')
-        .mockReturnValue({ safeAccountConfig: { owners: ['0x1'], threshold: 1 } } as unknown as ReplayedSafeProps)
-      jest.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({} as ReturnType<typeof web3.createWeb3ReadOnly>)
-      jest
-        .spyOn(multichain, 'predictAddressBasedOnReplayData')
-        .mockResolvedValue('0x0000000000000000000000000000000000000001')
-      return jest
-        .spyOn(cfServicesPersistCounterfactualSafe, 'persistCounterfactualSafe')
-        .mockResolvedValue({ ok: true })
+      vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+      vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(chainWithFeatures)
+      vi.spyOn(useWallet, 'default').mockReturnValue({ provider: {} } as unknown as ConnectedWallet)
+      vi.spyOn(createLogic, 'createNewUndeployedSafeWithoutSalt').mockReturnValue({
+        safeAccountConfig: { owners: ['0x1'], threshold: 1 },
+      } as unknown as ReplayedSafeProps)
+      vi.spyOn(web3, 'createWeb3ReadOnly').mockReturnValue({} as ReturnType<typeof web3.createWeb3ReadOnly>)
+      vi.spyOn(multichain, 'predictAddressBasedOnReplayData').mockResolvedValue(
+        '0x0000000000000000000000000000000000000001',
+      )
+      return vi.spyOn(cfServicesPersistCounterfactualSafe, 'persistCounterfactualSafe').mockResolvedValue({ ok: true })
     }
 
     const newSafeHomeUrl = `/home?safe=${chainWithFeatures.shortName}%3A0x0000000000000000000000000000000000000001&spaceId=${MOCK_SPACE_UUID}`
@@ -571,10 +559,7 @@ describe('ReviewStep', () => {
       mockUseSpaceSafeLimit.mockReturnValue({ limit: 20, isLoading: false })
       const persistSpy = mockCreation()
 
-      render(
-        <ReviewStep data={singleChainData()} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />,
-        inSpace,
-      )
+      render(<ReviewStep data={singleChainData()} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />, inSpace)
 
       expect(screen.getByTestId('space-seat-limit-notice')).toHaveTextContent(
         'This Workspace is at its limit of 20 Safe accounts. The new Safe will be created in My accounts, outside the Workspace.',
@@ -595,10 +580,7 @@ describe('ReviewStep', () => {
       mockUseSpaceSafeLimit.mockReturnValue({ limit: 20, isLoading: false })
       mockCreation()
 
-      render(
-        <ReviewStep data={singleChainData()} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />,
-        inSpace,
-      )
+      render(<ReviewStep data={singleChainData()} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />, inSpace)
 
       expect(screen.queryByTestId('space-seat-limit-notice')).not.toBeInTheDocument()
     })
@@ -609,10 +591,7 @@ describe('ReviewStep', () => {
       mockUseSpaceSafeLimit.mockReturnValue({ limit: 20, isLoading: false })
       mockCreation()
 
-      render(
-        <ReviewStep data={singleChainData()} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />,
-        inSpace,
-      )
+      render(<ReviewStep data={singleChainData()} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />, inSpace)
 
       expect(screen.queryByTestId('space-seat-limit-notice')).not.toBeInTheDocument()
     })
@@ -623,10 +602,7 @@ describe('ReviewStep', () => {
       mockUseSpaceSafeLimit.mockReturnValue({ limit: 20, isLoading: false })
       mockCreation()
 
-      render(
-        <ReviewStep data={singleChainData()} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />,
-        inSpace,
-      )
+      render(<ReviewStep data={singleChainData()} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />, inSpace)
 
       act(() => {
         fireEvent.click(screen.getByText('Pay now'))
@@ -638,9 +614,9 @@ describe('ReviewStep', () => {
     it('opens the new Safe in the Workspace of the URL', async () => {
       mockUseIsAdmin.mockReturnValue(true)
       mockCreation()
-      const push = jest.fn(() => Promise.resolve(true))
+      const push = vi.fn(() => Promise.resolve(true))
 
-      render(<ReviewStep data={singleChainData()} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />, {
+      render(<ReviewStep data={singleChainData()} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />, {
         ...inSpace,
         routerProps: { ...inSpace.routerProps, push },
       })
@@ -655,9 +631,9 @@ describe('ReviewStep', () => {
     it('stays on the form with the verification message when the user cancels the verification', async () => {
       mockUseIsAdmin.mockReturnValue(true)
       mockCreation().mockResolvedValue({ ok: false, error: new Error(ELEVATION_REQUIRED_MESSAGE) })
-      const push = jest.fn(() => Promise.resolve(true))
+      const push = vi.fn(() => Promise.resolve(true))
 
-      render(<ReviewStep data={singleChainData()} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />, {
+      render(<ReviewStep data={singleChainData()} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />, {
         ...inSpace,
         routerProps: { ...inSpace.routerProps, push },
       })
@@ -676,7 +652,7 @@ describe('ReviewStep', () => {
       const data = buildMultiChainData()
       const [first, last] = data.networks
 
-      render(<ReviewStep data={data} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />, inSpace)
+      render(<ReviewStep data={data} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />, inSpace)
 
       await act(async () => {
         fireEvent.click(screen.getByTestId('review-step-next-btn'))
@@ -703,7 +679,7 @@ describe('ReviewStep', () => {
       persistSpy.mockResolvedValueOnce({ ok: true, skipped: 'already-deployed' })
       const data = buildMultiChainData()
 
-      render(<ReviewStep data={data} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />, inSpace)
+      render(<ReviewStep data={data} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />, inSpace)
 
       await act(async () => {
         fireEvent.click(screen.getByTestId('review-step-next-btn'))
@@ -718,7 +694,7 @@ describe('ReviewStep', () => {
       mockUseIsAdmin.mockReturnValue(true)
       const persistSpy = mockCreation()
 
-      render(<ReviewStep data={singleChainData()} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />, {
+      render(<ReviewStep data={singleChainData()} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />, {
         initialReduxState: { auth: { ...authReduxState.auth, landingSpaceHint: MOCK_SPACE_UUID } },
       })
 

@@ -1,3 +1,4 @@
+import type { Mocked } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { KeyStorageService } from './key-storage.service'
 import { BiometryInvalidationError, KeyStorageError, MissingWrappingKeyError, MissingStoredKeyError } from './errors'
@@ -7,9 +8,11 @@ import DeviceInfo from 'react-native-device-info'
 import { Platform } from 'react-native'
 import Logger from '@/src/utils/logger'
 
-const mockDeviceCrypto = DeviceCrypto as jest.Mocked<typeof DeviceCrypto>
-const mockKeychain = Keychain as jest.Mocked<typeof Keychain>
-const mockDeviceInfo = DeviceInfo as jest.Mocked<typeof DeviceInfo>
+vi.mock('react-native-device-info', () => ({ default: { isEmulator: vi.fn() } }))
+
+const mockDeviceCrypto = DeviceCrypto as Mocked<typeof DeviceCrypto>
+const mockKeychain = Keychain as Mocked<typeof Keychain>
+const mockDeviceInfo = DeviceInfo as Mocked<typeof DeviceInfo>
 
 describe('KeyStorageService', () => {
   let service: KeyStorageService
@@ -17,7 +20,7 @@ describe('KeyStorageService', () => {
   const privateKey = faker.string.hexadecimal({ length: 64, prefix: '0x' })
 
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     service = new KeyStorageService()
     ;(Platform.OS as string) = 'ios'
     mockDeviceCrypto.decrypt.mockResolvedValue(privateKey)
@@ -414,7 +417,7 @@ describe('KeyStorageService', () => {
           domain: 'NSOSStatusErrorDomain',
         }),
       )
-      expect(JSON.stringify(jest.mocked(Logger.error).mock.calls)).not.toContain(privateKey)
+      expect(JSON.stringify(vi.mocked(Logger.error).mock.calls)).not.toContain(privateKey)
     })
 
     it('recovers from invalidation during key lookup and retrieves the re-imported key', async () => {

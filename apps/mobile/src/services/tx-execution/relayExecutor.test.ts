@@ -9,37 +9,36 @@ import {
   createMockSafeTx,
 } from '@safe-global/test'
 
-const mockFetchTransactionDetails = jest.fn()
-const mockExtractTxInfo = jest.fn()
-const mockCreateTx = jest.fn()
-const mockAddSignaturesToTx = jest.fn()
-const mockGetReadOnlyCurrentGnosisSafeContract = jest.fn()
-const mockGetLatestSafeVersion = jest.fn()
-const mockGetTransactionHash = jest.fn()
+const mockFetchTransactionDetails = vi.fn()
+const mockExtractTxInfo = vi.fn()
+const mockCreateTx = vi.fn()
+const mockAddSignaturesToTx = vi.fn()
+const mockGetReadOnlyCurrentGnosisSafeContract = vi.fn()
+const mockGetLatestSafeVersion = vi.fn()
+const mockGetTransactionHash = vi.fn()
 
-jest.mock('@/src/services/tx/fetchTransactionDetails', () => ({
+vi.mock('@/src/services/tx/fetchTransactionDetails', () => ({
   fetchTransactionDetails: (...args: unknown[]) => mockFetchTransactionDetails(...args),
 }))
 
-jest.mock('@/src/services/tx/extractTx', () => ({
-  __esModule: true,
+vi.mock('@/src/services/tx/extractTx', () => ({
   default: (...args: unknown[]) => mockExtractTxInfo(...args),
 }))
 
-jest.mock('@/src/services/tx/tx-sender/create', () => ({
+vi.mock('@/src/services/tx/tx-sender/create', () => ({
   createTx: (...args: unknown[]) => mockCreateTx(...args),
   addSignaturesToTx: (...args: unknown[]) => mockAddSignaturesToTx(...args),
 }))
 
-jest.mock('@/src/services/contracts/safeContracts', () => ({
+vi.mock('@/src/services/contracts/safeContracts', () => ({
   getReadOnlyCurrentGnosisSafeContract: (...args: unknown[]) => mockGetReadOnlyCurrentGnosisSafeContract(...args),
 }))
 
-jest.mock('@/src/hooks/coreSDK/safeCoreSDK', () => ({
+vi.mock('@/src/hooks/coreSDK/safeCoreSDK', () => ({
   getSafeSDK: () => ({ getTransactionHash: (...args: unknown[]) => mockGetTransactionHash(...args) }),
 }))
 
-jest.mock('@safe-global/utils/utils/chains', () => ({
+vi.mock('@safe-global/utils/utils/chains', () => ({
   getLatestSafeVersion: (...args: unknown[]) => mockGetLatestSafeVersion(...args),
 }))
 
@@ -75,12 +74,12 @@ describe('executeRelayTx', () => {
   const mockSafeTx = {
     ...createMockSafeTx(),
     data: mockTxParams,
-    encodedSignatures: jest.fn().mockReturnValue('0xEncodedSignatures'),
+    encodedSignatures: vi.fn().mockReturnValue('0xEncodedSignatures'),
   }
 
-  const mockEncode = jest.fn().mockReturnValue('0xEncodedExecTransaction')
+  const mockEncode = vi.fn().mockReturnValue('0xEncodedExecTransaction')
 
-  const mockRelayMutation = jest.fn()
+  const mockRelayMutation = vi.fn()
 
   const defaultParams = {
     chain: mockChain,
@@ -91,7 +90,7 @@ describe('executeRelayTx', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
     mockFetchTransactionDetails.mockResolvedValue({ id: 'tx123' })
     mockExtractTxInfo.mockReturnValue({ txParams: mockTxParams, signatures: mockSignatures })

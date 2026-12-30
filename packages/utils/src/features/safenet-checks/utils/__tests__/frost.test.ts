@@ -84,7 +84,7 @@ describe('verifyAttestation — total over malformed input', () => {
     expect(verifyAttestation(input)).toBe(false)
   })
 
-  it.each([undefined, null, {}])('returns false without throwing for %p', (input) => {
+  it.each([undefined, null, {}])('returns false without throwing for %o', (input) => {
     expect(verifyAttestation(input as unknown as AttestationInput)).toBe(false)
   })
 })

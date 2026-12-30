@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { useCssHeightVar } from '../useCssHeightVar'
 
@@ -12,24 +13,26 @@ const makeNode = (height: number): HTMLDivElement => {
 const readVar = () => document.documentElement.style.getPropertyValue(CSS_VAR)
 
 describe('useCssHeightVar', () => {
-  let observeMock: jest.Mock
-  let disconnectMock: jest.Mock
+  let observeMock: Mock
+  let disconnectMock: Mock
   let resizeCallback: ResizeObserverCallback
   const originalResizeObserver = globalThis.ResizeObserver
 
   beforeEach(() => {
-    observeMock = jest.fn()
-    disconnectMock = jest.fn()
-    ;(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = jest.fn((cb: ResizeObserverCallback) => {
+    observeMock = vi.fn()
+    disconnectMock = vi.fn()
+    ;(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = vi.fn(function (
+      cb: ResizeObserverCallback,
+    ) {
       resizeCallback = cb
-      return { observe: observeMock, unobserve: jest.fn(), disconnect: disconnectMock }
+      return { observe: observeMock, unobserve: vi.fn(), disconnect: disconnectMock }
     })
   })
 
   afterEach(() => {
     document.documentElement.style.removeProperty(CSS_VAR)
     ;(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = originalResizeObserver
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('publishes the node height to the CSS variable and observes it', () => {

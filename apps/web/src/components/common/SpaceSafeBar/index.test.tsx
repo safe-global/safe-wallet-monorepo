@@ -1,3 +1,5 @@
+import type * as UtilsModule from '@safe-global/views/features/spaces/components/SafeSelectorDropdown/utils'
+import type { Mock } from 'vitest'
 import { fireEvent, render } from '@testing-library/react'
 import SpaceSafeBar from './index'
 
@@ -13,35 +15,37 @@ const mockItems = [
   },
 ]
 
-jest.mock('next/navigation', () => ({
-  usePathname: jest.fn(() => '/home'),
+vi.mock('next/navigation', () => ({
+  usePathname: vi.fn(() => '/home'),
 }))
 
-jest.mock('next/router', () => ({
-  useRouter: jest.fn(() => ({ pathname: '/home' })),
+vi.mock('next/router', () => ({
+  useRouter: vi.fn(() => ({ pathname: '/home' })),
 }))
 
-jest.mock('@/features/spaces/public/hooks/useIsQualifiedSafe', () => ({
-  __esModule: true,
-  default: jest.fn(() => false),
+vi.mock('@/features/spaces/public/hooks/useIsQualifiedSafe', () => ({
+  default: vi.fn(() => false),
 }))
-jest.mock('@/features/spaces/public/hooks/useCurrentSpaceId', () => ({
+vi.mock('@/features/spaces/public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => undefined,
 }))
-jest.mock('@/features/spaces/public/hooks/useAddressBookWriteScope', () => ({
+vi.mock('@/features/spaces/public/hooks/useAddressBookWriteScope', () => ({
   useAddressBookWriteScope: () => ({ scope: 'local', canRename: true }),
 }))
-jest.mock('@safe-global/views/features/spaces/components/SafeSelectorDropdown/utils', () => ({
-  matchesSafeSearch: jest.requireActual('@safe-global/views/features/spaces/components/SafeSelectorDropdown/utils')
-    .matchesSafeSearch,
+vi.mock('@safe-global/views/features/spaces/components/SafeSelectorDropdown/utils', async () => ({
+  matchesSafeSearch: (
+    await vi.importActual<typeof UtilsModule>(
+      '@safe-global/views/features/spaces/components/SafeSelectorDropdown/utils',
+    )
+  ).matchesSafeSearch,
 }))
 
-jest.mock('@/hooks/useAllAddressBooks', () => ({
+vi.mock('@/hooks/useAllAddressBooks', () => ({
   useSafeNameResolver: () => (_address: string, _chainId: string | undefined, preferredName?: string) =>
     preferredName ?? '',
 }))
 
-jest.mock('@/components/address-book/EntryDialog', () => {
+vi.mock('@/components/address-book/EntryDialog', () => {
   const MockEntryDialog = (props: { defaultValues?: { name: string; address: string }; chainIds?: string[] }) => (
     <div
       data-testid="entry-dialog"
@@ -51,32 +55,32 @@ jest.mock('@/components/address-book/EntryDialog', () => {
     />
   )
   MockEntryDialog.displayName = 'EntryDialog'
-  return { __esModule: true, default: MockEntryDialog }
+  return { default: MockEntryDialog }
 })
 
-jest.mock('./hooks/useSpaceSafeSelectorItems', () => ({
-  useSpaceSafeSelectorItems: jest.fn(),
+vi.mock('./hooks/useSpaceSafeSelectorItems', () => ({
+  useSpaceSafeSelectorItems: vi.fn(),
 }))
 
-jest.mock('./hooks/useSpaceBackLink', () => ({
-  useSpaceBackLink: jest.fn(),
+vi.mock('./hooks/useSpaceBackLink', () => ({
+  useSpaceBackLink: vi.fn(),
 }))
 
-jest.mock('./SpaceChainSelector', () => {
+vi.mock('./SpaceChainSelector', () => {
   const MockSpaceChainSelector = () => <div data-testid="space-chain-selector" />
   MockSpaceChainSelector.displayName = 'SpaceChainSelector'
   const MockLockedChainSelector = ({ chain }: { chain: { chainId: string } }) => (
     <div data-testid="locked-chain-selector" data-chain-id={chain.chainId} />
   )
   MockLockedChainSelector.displayName = 'LockedChainSelector'
-  return { __esModule: true, default: MockSpaceChainSelector, LockedChainSelector: MockLockedChainSelector }
+  return { default: MockSpaceChainSelector, LockedChainSelector: MockLockedChainSelector }
 })
 
-jest.mock('./hooks/useLockedSafeBarItem', () => ({
-  useLockedSafeBarItem: jest.fn(),
+vi.mock('./hooks/useLockedSafeBarItem', () => ({
+  useLockedSafeBarItem: vi.fn(),
 }))
 
-jest.mock('@/features/spaces/public/components/SafeSelectorDropdown', () => {
+vi.mock('@/features/spaces/public/components/SafeSelectorDropdown', () => {
   const MockSafeSelectorDropdown = (props: Record<string, unknown>) => {
     const footerFn = props.footer as ((close: () => void) => React.ReactNode) | undefined
     const emptyStateOverride = props.emptyStateOverride as React.ReactNode | ((close: () => void) => React.ReactNode)
@@ -116,51 +120,47 @@ jest.mock('@/features/spaces/public/components/SafeSelectorDropdown', () => {
     )
   }
   MockSafeSelectorDropdown.displayName = 'SafeSelectorDropdown'
-  return { __esModule: true, default: MockSafeSelectorDropdown }
+  return { default: MockSafeSelectorDropdown }
 })
 
-jest.mock('./SpaceNestedSafesButton', () => {
+vi.mock('./SpaceNestedSafesButton', () => {
   const MockSpaceNestedSafesButton = () => <div data-testid="nested-safes-button" />
   MockSpaceNestedSafesButton.displayName = 'SpaceNestedSafesButton'
-  return { __esModule: true, default: MockSpaceNestedSafesButton }
+  return { default: MockSpaceNestedSafesButton }
 })
 
-jest.mock('@/components/common/TrustedSafesModal', () => ({
-  __esModule: true,
+vi.mock('@/components/common/TrustedSafesModal', () => ({
   default: () => null,
 }))
 
-jest.mock('@/components/common/TrustedSafesModal/useTrustedSafesModal', () => ({
-  __esModule: true,
-  default: () => ({ open: jest.fn(), close: jest.fn(), isOpen: false }),
+vi.mock('@/components/common/TrustedSafesModal/useTrustedSafesModal', () => ({
+  default: () => ({ open: vi.fn(), close: vi.fn(), isOpen: false }),
 }))
 
-jest.mock('@/hooks/useSafeInfo', () => () => ({ safeAddress: '0xSafe1' }))
+vi.mock('@/hooks/useSafeInfo', () => ({ default: () => ({ safeAddress: '0xSafe1' }) }))
 
-jest.mock('@/hooks/useSafeAddressFromUrl', () => ({
-  useSafeAddressFromUrl: jest.fn(() => '0xSafe1'),
+vi.mock('@/hooks/useSafeAddressFromUrl', () => ({
+  useSafeAddressFromUrl: vi.fn(() => '0xSafe1'),
 }))
 
-jest.mock('@/hooks/useChainId', () => () => '1')
+vi.mock('@/hooks/useChainId', () => ({ default: () => '1' }))
 
-jest.mock('@/hooks/safes/useAllSafes', () => ({
-  ...jest.requireActual('@/hooks/safes/useAllSafes'),
-  __esModule: true,
+vi.mock('@/hooks/safes/useAllSafes', async () => ({
+  ...(await vi.importActual('@/hooks/safes/useAllSafes')),
   default: () => [],
 }))
 
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
-  default: jest.fn(() => null),
+vi.mock('@/hooks/wallets/useWallet', () => ({
+  default: vi.fn(() => null),
 }))
 
-jest.mock('@/components/common/ConnectWallet/useConnectWallet', () => {
-  const connect = jest.fn()
-  return { __esModule: true, default: () => connect }
+vi.mock('@/components/common/ConnectWallet/useConnectWallet', () => {
+  const connect = vi.fn()
+  return { default: () => connect }
 })
 
-jest.mock('@/store', () => ({
-  useAppDispatch: () => jest.fn(),
+vi.mock('@/store', () => ({
+  useAppDispatch: () => vi.fn(),
   useAppSelector: () => ({}),
 }))
 
@@ -173,17 +173,17 @@ import { useSpaceSafeSelectorItems } from './hooks/useSpaceSafeSelectorItems'
 import { useSpaceBackLink } from './hooks/useSpaceBackLink'
 import { useLockedSafeBarItem } from './hooks/useLockedSafeBarItem'
 
-const mockUsePathname = usePathname as jest.Mock
-const mockUseRouter = useRouter as jest.Mock
-const mockUseIsQualifiedSafe = useIsQualifiedSafe as jest.Mock
-const mockUseSafeAddressFromUrl = useSafeAddressFromUrl as jest.Mock
-const mockUseSpaceSafeSelectorItems = useSpaceSafeSelectorItems as jest.Mock
-const mockUseSpaceBackLink = useSpaceBackLink as jest.Mock
-const mockUseLockedSafeBarItem = useLockedSafeBarItem as jest.Mock
+const mockUsePathname = usePathname as Mock
+const mockUseRouter = useRouter as Mock
+const mockUseIsQualifiedSafe = useIsQualifiedSafe as Mock
+const mockUseSafeAddressFromUrl = useSafeAddressFromUrl as Mock
+const mockUseSpaceSafeSelectorItems = useSpaceSafeSelectorItems as Mock
+const mockUseSpaceBackLink = useSpaceBackLink as Mock
+const mockUseLockedSafeBarItem = useLockedSafeBarItem as Mock
 
 describe('SpaceSafeBar', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockUsePathname.mockReturnValue('/home')
     mockUseRouter.mockReturnValue({ pathname: '/home' })
     mockUseSafeAddressFromUrl.mockReturnValue('0xSafe1')
@@ -191,15 +191,15 @@ describe('SpaceSafeBar', () => {
       workspaceItems: [],
       localItems: mockItems,
       selectedItemId: '1:0xSafe1',
-      handleItemSelect: jest.fn(),
+      handleItemSelect: vi.fn(),
       isError: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
       isInSpaceContext: false,
       hasWallet: true,
     })
     mockUseSpaceBackLink.mockReturnValue({
       space: undefined,
-      handleBackToSpace: jest.fn(),
+      handleBackToSpace: vi.fn(),
     })
   })
 
@@ -296,9 +296,9 @@ describe('SpaceSafeBar', () => {
       workspaceItems: [],
       localItems: [],
       selectedItemId: '',
-      handleItemSelect: jest.fn(),
+      handleItemSelect: vi.fn(),
       isError: true,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
       isInSpaceContext: false,
       hasWallet: true,
     })
@@ -330,9 +330,9 @@ describe('SpaceSafeBar', () => {
       workspaceItems: [],
       localItems: [],
       selectedItemId: '',
-      handleItemSelect: jest.fn(),
+      handleItemSelect: vi.fn(),
       isError: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
       isInSpaceContext: false,
       hasWallet: true,
     })
@@ -351,9 +351,9 @@ describe('SpaceSafeBar', () => {
       workspaceItems: [],
       localItems: [],
       selectedItemId: '',
-      handleItemSelect: jest.fn(),
+      handleItemSelect: vi.fn(),
       isError: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
       isInSpaceContext: false,
       hasWallet: false,
     })
@@ -371,9 +371,9 @@ describe('SpaceSafeBar', () => {
       workspaceItems: [],
       localItems: [],
       selectedItemId: '',
-      handleItemSelect: jest.fn(),
+      handleItemSelect: vi.fn(),
       isError: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
       isInSpaceContext: false,
       hasWallet: false,
     })
@@ -393,13 +393,13 @@ describe('SpaceSafeBar', () => {
       workspaceItems: mockItems,
       localItems: [],
       selectedItemId: '1:0xSafe1',
-      handleItemSelect: jest.fn(),
+      handleItemSelect: vi.fn(),
       isError: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
       isInSpaceContext: true,
       hasWallet: true,
     })
-    mockUseSpaceBackLink.mockReturnValue({ space: { id: 1, name: 'Test Space' }, handleBackToSpace: jest.fn() })
+    mockUseSpaceBackLink.mockReturnValue({ space: { id: 1, name: 'Test Space' }, handleBackToSpace: vi.fn() })
 
     const { getByTestId } = render(<SpaceSafeBar />)
     expect(getByTestId('safe-selector-dropdown').getAttribute('data-has-footer')).toBe('false')
@@ -419,7 +419,7 @@ describe('SpaceSafeBar', () => {
   it('labels the workspace tab "Workspace" when a fallback space is loaded but the safe is not part of it', () => {
     // `useCurrentSpaceId` resolves a fallback space (last-used / first in the list) even when the
     // current safe belongs to no workspace, so `space` is populated while isInSpaceContext is false.
-    mockUseSpaceBackLink.mockReturnValue({ space: { id: 1, name: 'Daniel Test space' }, handleBackToSpace: jest.fn() })
+    mockUseSpaceBackLink.mockReturnValue({ space: { id: 1, name: 'Daniel Test space' }, handleBackToSpace: vi.fn() })
 
     const { getByTestId } = render(<SpaceSafeBar />)
     expect(getByTestId('dropdown-tab-workspace').textContent).toBe('Workspace')
@@ -431,13 +431,13 @@ describe('SpaceSafeBar', () => {
       workspaceItems: mockItems,
       localItems: [],
       selectedItemId: '1:0xSafe1',
-      handleItemSelect: jest.fn(),
+      handleItemSelect: vi.fn(),
       isError: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
       isInSpaceContext: true,
       hasWallet: true,
     })
-    mockUseSpaceBackLink.mockReturnValue({ space: { id: 1, name: 'Test Space' }, handleBackToSpace: jest.fn() })
+    mockUseSpaceBackLink.mockReturnValue({ space: { id: 1, name: 'Test Space' }, handleBackToSpace: vi.fn() })
 
     const { getByTestId } = render(<SpaceSafeBar />)
     expect(getByTestId('dropdown-tab-workspace').textContent).toBe('Test Space (1)')
@@ -464,14 +464,14 @@ describe('SpaceSafeBar', () => {
         },
       ],
       selectedItemId: '1:0xSafe1',
-      handleItemSelect: jest.fn(),
+      handleItemSelect: vi.fn(),
       isError: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
       isInSpaceContext: true,
       hasWallet: true,
     })
     mockUseIsQualifiedSafe.mockReturnValue(true)
-    mockUseSpaceBackLink.mockReturnValue({ space: { id: 1, name: 'Test Space' }, handleBackToSpace: jest.fn() })
+    mockUseSpaceBackLink.mockReturnValue({ space: { id: 1, name: 'Test Space' }, handleBackToSpace: vi.fn() })
 
     const { getByTestId } = render(<SpaceSafeBar />)
     expect(getByTestId('dropdown-tab-workspace').textContent).toBe('Test Space (1)')

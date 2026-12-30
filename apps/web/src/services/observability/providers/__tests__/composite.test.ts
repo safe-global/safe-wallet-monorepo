@@ -1,27 +1,28 @@
+import type { Mock } from 'vitest'
 import { CompositeProvider } from '../composite'
 import type { IObservabilityProvider, ILogger, ObservedError } from '../../types'
 import { MixpanelTracingProvider } from '../mixpanel/provider'
 import { __resetErrorSurfacedDedupeForTests } from '../mixpanel/error-tracking'
 import { mixpanelTrack } from '@/services/analytics/mixpanel'
 
-jest.mock('@/services/analytics/mixpanel', () => ({
-  mixpanelTrack: jest.fn(),
+vi.mock('@/services/analytics/mixpanel', () => ({
+  mixpanelTrack: vi.fn(),
 }))
 
 describe('CompositeProvider', () => {
   const createMockProvider = (name: string): IObservabilityProvider => {
     const mockLogger: ILogger = {
-      info: jest.fn(),
-      warn: jest.fn(),
-      error: jest.fn(),
-      debug: jest.fn(),
+      info: vi.fn(),
+      warn: vi.fn(),
+      error: vi.fn(),
+      debug: vi.fn(),
     }
 
     return {
       name,
-      init: jest.fn().mockResolvedValue(undefined),
-      getLogger: jest.fn().mockReturnValue(mockLogger),
-      captureError: jest.fn(),
+      init: vi.fn().mockResolvedValue(undefined),
+      getLogger: vi.fn().mockReturnValue(mockLogger),
+      captureError: vi.fn(),
     }
   }
 
@@ -71,14 +72,14 @@ describe('CompositeProvider', () => {
     const logger1 = provider1.getLogger()
     const logger2 = provider2.getLogger()
 
-    ;(logger1.error as jest.Mock).mockImplementation(() => {
+    ;(logger1.error as Mock).mockImplementation(() => {
       throw new Error('Provider1 error')
     })
 
     const composite = new CompositeProvider([provider1, provider2])
     const logger = composite.getLogger()
 
-    const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation()
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     expect(() => logger.error('test')).not.toThrow()
     expect(logger2.error).toHaveBeenCalledWith('test', undefined)
@@ -90,12 +91,12 @@ describe('CompositeProvider', () => {
     const provider1 = createMockProvider('Provider1')
     const provider2 = createMockProvider('Provider2')
 
-    ;(provider1.captureError as jest.Mock).mockImplementation(() => {
+    ;(provider1.captureError as Mock).mockImplementation(() => {
       throw new Error('Provider1 error')
     })
 
     const composite = new CompositeProvider([provider1, provider2])
-    const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation()
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     expect(() => composite.captureError(observedError)).not.toThrow()
     expect(provider2.captureError).toHaveBeenCalledWith(observedError)
@@ -107,7 +108,7 @@ describe('CompositeProvider', () => {
     const provider1 = createMockProvider('Provider1')
     const provider2 = createMockProvider('Provider2')
 
-    ;(provider1.init as jest.Mock).mockRejectedValue(new Error('Init failed'))
+    ;(provider1.init as Mock).mockRejectedValue(new Error('Init failed'))
 
     const composite = new CompositeProvider([provider1, provider2])
 
@@ -137,7 +138,7 @@ describe('CompositeProvider', () => {
   // inherit that, or Datadog RUM would lose per-occurrence fidelity.
   it('deduplicates only the Mixpanel sink, leaving sibling providers every occurrence', () => {
     __resetErrorSurfacedDedupeForTests()
-    ;(mixpanelTrack as jest.Mock).mockClear()
+    ;(mixpanelTrack as Mock).mockClear()
 
     const datadogLike = createMockProvider('DatadogLike')
     const composite = new CompositeProvider([datadogLike, new MixpanelTracingProvider()])

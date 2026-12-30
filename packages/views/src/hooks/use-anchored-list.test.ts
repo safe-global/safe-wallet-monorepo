@@ -144,7 +144,7 @@ describe('useAnchoredList', () => {
   })
 
   it('stops listening once unmounted', () => {
-    const remove = jest.spyOn(window, 'removeEventListener')
+    const remove = vi.spyOn(window, 'removeEventListener')
     const { ref } = anchorAt({ top: 100 })
     const { unmount } = renderHook(() => useAnchoredList(ref, true))
 

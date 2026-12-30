@@ -42,7 +42,7 @@ describe('useGlobalSearchFilter', () => {
 
   describe('with callback', () => {
     it('returns all items when query is empty', () => {
-      const filterFn = jest.fn()
+      const filterFn = vi.fn()
       const { result } = renderHook(() => useGlobalSearchFilter(items, '', filterFn))
       expect(result.current).toEqual(items)
       expect(filterFn).not.toHaveBeenCalled()

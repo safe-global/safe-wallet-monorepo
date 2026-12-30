@@ -2,19 +2,19 @@ import { render, screen, fireEvent } from '@/src/tests/test-utils'
 import { TxHistoryList } from './TxHistoryList'
 import type { HistoryTransactionItems } from '@safe-global/store/gateway/types'
 
-jest.mock('@shopify/flash-list', () => {
-  const { FlatList } = require('react-native')
+vi.mock('@shopify/flash-list', async () => {
+  const { FlatList } = await import('react-native')
   return { FlashList: FlatList }
 })
 
 describe('TxHistoryList', () => {
   const defaultProps = {
-    onEndReached: jest.fn(),
+    onEndReached: vi.fn(),
     isLoading: false,
     isLoadingNext: false,
     isError: false,
     refreshing: false,
-    onRefresh: jest.fn(),
+    onRefresh: vi.fn(),
   }
 
   const mockTransactions: HistoryTransactionItems[] = [
@@ -41,7 +41,7 @@ describe('TxHistoryList', () => {
   ]
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('Error handling', () => {
@@ -79,7 +79,7 @@ describe('TxHistoryList', () => {
     })
 
     it('allows swipe-to-retry from error state', () => {
-      const onRefresh = jest.fn()
+      const onRefresh = vi.fn()
 
       render(<TxHistoryList {...defaultProps} isError={true} transactions={undefined} onRefresh={onRefresh} />)
 

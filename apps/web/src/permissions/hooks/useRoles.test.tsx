@@ -10,12 +10,12 @@ import * as useIsSpendingLimitBeneficiary from '@/features/spending-limits/publi
 import type { ConnectedWallet } from '@/hooks/wallets/useOnboard'
 
 describe('useRoles', () => {
-  const useWalletSpy = jest.spyOn(useWallet, 'default')
-  const useIsSafeOwnerSpy = jest.spyOn(useIsSafeOwner, 'default')
-  const useIsNestedSafeOwnerSpy = jest.spyOn(useIsNestedSafeOwner, 'useIsNestedSafeOwner')
-  const useIsWalletProposerSpy = jest.spyOn(useIsWalletProposer, 'useIsWalletProposer')
-  const useIsRecovererSpy = jest.spyOn(useIsRecoverer, 'useIsRecoverer')
-  const useIsSpendingLimitBeneficiarySpy = jest.spyOn(useIsSpendingLimitBeneficiary, 'useIsSpendingLimitBeneficiary')
+  const useWalletSpy = vi.spyOn(useWallet, 'default')
+  const useIsSafeOwnerSpy = vi.spyOn(useIsSafeOwner, 'default')
+  const useIsNestedSafeOwnerSpy = vi.spyOn(useIsNestedSafeOwner, 'useIsNestedSafeOwner')
+  const useIsWalletProposerSpy = vi.spyOn(useIsWalletProposer, 'useIsWalletProposer')
+  const useIsRecovererSpy = vi.spyOn(useIsRecoverer, 'useIsRecoverer')
+  const useIsSpendingLimitBeneficiarySpy = vi.spyOn(useIsSpendingLimitBeneficiary, 'useIsSpendingLimitBeneficiary')
 
   beforeEach(() => {
     useWalletSpy.mockReturnValue({} as unknown as ConnectedWallet)
@@ -34,7 +34,7 @@ describe('useRoles', () => {
     expect(useIsRecovererSpy).toHaveBeenCalledTimes(1)
     expect(useIsSpendingLimitBeneficiarySpy).toHaveBeenCalledTimes(1)
 
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should return correct roles when all conditions are met', () => {

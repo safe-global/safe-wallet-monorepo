@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { renderHook } from '@/tests/test-utils'
 import { buildSafeAccountId, groupSafeAccounts } from '../../../SafeAccountSelector/utils'
 import {
@@ -8,20 +9,19 @@ import { useEligibleSafeAccounts } from '../../../SafeAccountSelector/hooks/useE
 import { useActiveAllowlistSafes } from '../useActiveAllowlistSafes'
 import { useSpendingLimitSafeAccounts } from '../useSpendingLimitSafeAccounts'
 
-jest.mock('../../../SafeAccountSelector/hooks/useEligibleSafeAccounts', () => ({
-  useEligibleSafeAccounts: jest.fn(),
+vi.mock('../../../SafeAccountSelector/hooks/useEligibleSafeAccounts', () => ({
+  useEligibleSafeAccounts: vi.fn(),
 }))
-jest.mock('../useActiveAllowlistSafes', () => ({ useActiveAllowlistSafes: jest.fn() }))
+vi.mock('../useActiveAllowlistSafes', () => ({ useActiveAllowlistSafes: vi.fn() }))
 
-const mockConfigs = jest.fn()
-const mockChainsLoading = jest.fn<boolean, []>()
+const mockConfigs = vi.fn()
+const mockChainsLoading = vi.fn<(...args: []) => boolean>()
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: mockConfigs(), loading: mockChainsLoading() }),
 }))
 
-const mockUseEligibleSafeAccounts = useEligibleSafeAccounts as jest.MockedFunction<typeof useEligibleSafeAccounts>
+const mockUseEligibleSafeAccounts = useEligibleSafeAccounts as MockedFunction<typeof useEligibleSafeAccounts>
 
 const SAFE_A = '0xAAAAaaaaAAaaaaAAAaAAaaaAaAaaaaaAAAaaAAaA'
 const SAFE_B = '0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB'
@@ -63,7 +63,7 @@ const eligible = (accounts: SafeAccountOption[]) =>
     isError: false,
     hasWallet: true,
     signersOnly: false,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
   })
 
 const reasons = (entries: ReturnType<typeof useSpendingLimitSafeAccounts>['accounts']) =>
@@ -75,12 +75,12 @@ describe('useSpendingLimitSafeAccounts', () => {
   beforeEach(() => {
     mockConfigs.mockReturnValue(CHAINS)
     mockChainsLoading.mockReturnValue(false)
-    jest.mocked(useActiveAllowlistSafes).mockReturnValue({ safes: [], isLoading: false })
+    vi.mocked(useActiveAllowlistSafes).mockReturnValue({ safes: [], isLoading: false })
   })
 
   it('should, when a Safe has an active recipient allowlist, disable it on that chain only', () => {
     eligible([option(SEPOLIA), option(POLYGON), option(SEPOLIA, SAFE_B)])
-    jest.mocked(useActiveAllowlistSafes).mockReturnValue({
+    vi.mocked(useActiveAllowlistSafes).mockReturnValue({
       safes: [{ chainId: SEPOLIA, address: SAFE_A.toLowerCase() }],
       isLoading: false,
     })
@@ -96,7 +96,7 @@ describe('useSpendingLimitSafeAccounts', () => {
 
   it('should, while the recipient allowlists load, report loading with no accounts', () => {
     eligible([option(SEPOLIA)])
-    jest.mocked(useActiveAllowlistSafes).mockReturnValue({ safes: [], isLoading: true })
+    vi.mocked(useActiveAllowlistSafes).mockReturnValue({ safes: [], isLoading: true })
 
     const { result } = renderHook(() => useSpendingLimitSafeAccounts())
 
@@ -200,7 +200,7 @@ describe('useSpendingLimitSafeAccounts', () => {
   })
 
   it('passes the loading, error and wallet state through', () => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     mockUseEligibleSafeAccounts.mockReturnValue({
       accounts: [],
       isLoading: true,

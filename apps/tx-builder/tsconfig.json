@@ -18,6 +18,7 @@
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
     "forceConsistentCasingInFileNames": true,
+    "types": ["node", "vite/client", "vitest/globals"],
     "paths": {
       "@safe-global/utils/*": ["../../packages/utils/src/*"]
     }

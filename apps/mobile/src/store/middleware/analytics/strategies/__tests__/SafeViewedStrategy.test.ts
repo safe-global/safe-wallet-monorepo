@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { SafeViewedStrategy } from '../SafeViewedStrategy'
 import { trackEvent } from '@/src/services/analytics'
 import { EventType } from '@/src/services/analytics/types'
@@ -6,30 +7,30 @@ import type { ActionWithPayload } from '@/src/store/utils/strategy/Strategy'
 import type { SafeInfo } from '@/src/types/address'
 import type { MiddlewareAPI, Dispatch } from '@reduxjs/toolkit'
 
-jest.mock('@/src/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/src/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
 
-const mockTrackEvent = jest.mocked(trackEvent)
+const mockTrackEvent = vi.mocked(trackEvent)
 
 describe('SafeViewedStrategy', () => {
   let strategy: SafeViewedStrategy
   let mockStore: MiddlewareAPI<Dispatch, RootState>
-  let mockGetState: jest.Mock
+  let mockGetState: Mock
   let prevState: RootState
 
   beforeEach(() => {
     strategy = new SafeViewedStrategy()
-    mockGetState = jest.fn()
+    mockGetState = vi.fn()
     mockStore = {
-      dispatch: jest.fn(),
+      dispatch: vi.fn(),
       getState: mockGetState,
     } as unknown as MiddlewareAPI<Dispatch, RootState>
 
     prevState = {} as RootState
 
     mockTrackEvent.mockResolvedValue(undefined)
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('setActiveSafe action', () => {

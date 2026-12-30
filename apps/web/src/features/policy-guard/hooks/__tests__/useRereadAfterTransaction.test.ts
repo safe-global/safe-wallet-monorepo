@@ -20,7 +20,7 @@ const buildArgs = (overrides: Partial<GuardSlotsArgs>): GuardSlotsArgs => ({
 type Read = { currentData?: typeof GUARD_SLOTS; error?: Error }
 
 const setup = (initialArgs: GuardSlotsArgs, initialRead: Read = { currentData: GUARD_SLOTS }) => {
-  const refetch = jest.fn()
+  const refetch = vi.fn()
   const { rerender } = renderHook(
     ({ args, read }: { args: GuardSlotsArgs; read: Read }) => useRereadAfterTransaction(args, { ...read, refetch }),
     { initialProps: { args: initialArgs, read: initialRead } },
@@ -30,12 +30,12 @@ const setup = (initialArgs: GuardSlotsArgs, initialRead: Read = { currentData: G
 
 const waitPollingIntervals = (count: number) => {
   for (let i = 0; i < count; i++) {
-    act(() => jest.advanceTimersByTime(POLLING_INTERVAL))
+    act(() => vi.advanceTimersByTime(POLLING_INTERVAL))
   }
 }
 
 describe('useRereadAfterTransaction', () => {
-  beforeEach(() => jest.useFakeTimers({ advanceTimers: false }))
+  beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: false }))
 
   it('should, when the last transaction is four minutes old, read again exactly once', () => {
     const { refetch } = setup(buildArgs({ txHistoryTag: historyTag(4 * MINUTE) }))

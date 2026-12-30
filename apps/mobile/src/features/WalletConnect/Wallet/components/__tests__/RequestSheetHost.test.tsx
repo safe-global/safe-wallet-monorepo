@@ -1,3 +1,6 @@
+import type * as ReactModule from 'react'
+import type * as ReactNativeModule from 'react-native'
+import type { Mock } from 'vitest'
 import type React from 'react'
 import { act, fireEvent, waitFor } from '@testing-library/react-native'
 import { getAddress } from 'ethers'
@@ -8,8 +11,8 @@ import { pushPending, rejectPending, selectPending, walletKitSliceName } from '.
 import type { RootState } from '@/src/store'
 import type { IWalletKit, WalletKitTypes } from '@reown/walletkit'
 
-const mockPresent = jest.fn()
-const mockDismiss = jest.fn()
+const mockPresent = vi.fn()
+const mockDismiss = vi.fn()
 // Captures the latest onDismiss prop so tests can simulate a swipe-down / backdrop dismissal.
 let mockOnDismiss: (() => void | Promise<void>) | undefined
 // Captures the latest modal props so tests can assert sizing configuration.
@@ -18,9 +21,9 @@ let mockModalProps: Record<string, unknown> | undefined
 let mockScrollProps: Record<string, unknown> | undefined
 
 // Local mock to capture imperative present/dismiss + render the footer (overrides the global mock).
-jest.mock('@gorhom/bottom-sheet', () => {
-  const react = jest.requireActual('react')
-  const { View } = jest.requireActual('react-native')
+vi.mock('@gorhom/bottom-sheet', async () => {
+  const react = await vi.importActual<typeof ReactModule>('react')
+  const { View } = await vi.importActual<typeof ReactNativeModule>('react-native')
   const BottomSheetModal = react.forwardRef(
     (
       props: {
@@ -46,7 +49,6 @@ jest.mock('@gorhom/bottom-sheet', () => {
     return <View>{children}</View>
   }
   return {
-    __esModule: true,
     default: View,
     BottomSheetModal,
     BottomSheetModalProvider: View,
@@ -169,9 +171,9 @@ describe('RequestSheetHost', () => {
     // Approve internals (namespaces, toast-on-failure, etc.) are covered by useApproveProposal's
     // own test; here we only assert the footer button is wired to it.
     const walletKit = {
-      approveSession: jest.fn().mockResolvedValue({ topic: 'topic-1', namespaces: {} }),
-      rejectSession: jest.fn().mockResolvedValue(undefined),
-    } as unknown as IWalletKit & { approveSession: jest.Mock }
+      approveSession: vi.fn().mockResolvedValue({ topic: 'topic-1', namespaces: {} }),
+      rejectSession: vi.fn().mockResolvedValue(undefined),
+    } as unknown as IWalletKit & { approveSession: Mock }
     const store = proposalStore(2)
     const { getByTestId } = renderWithStore(<RequestSheetHost walletKit={walletKit} />, store)
 
@@ -188,11 +190,11 @@ describe('RequestSheetHost', () => {
       resolveApprove = res
     })
     const walletKit = {
-      approveSession: jest.fn(() => approvePromise),
-      rejectSession: jest.fn().mockResolvedValue(undefined),
-    } as unknown as IWalletKit & { rejectSession: jest.Mock }
+      approveSession: vi.fn(() => approvePromise),
+      rejectSession: vi.fn().mockResolvedValue(undefined),
+    } as unknown as IWalletKit & { rejectSession: Mock }
     const store = proposalStore(7)
-    const dispatchSpy = jest.spyOn(store, 'dispatch')
+    const dispatchSpy = vi.spyOn(store, 'dispatch')
     const { getByTestId } = renderWithStore(<RequestSheetHost walletKit={walletKit} />, store)
 
     // Start the connect (sets busy); approveSession stays pending.
@@ -241,7 +243,7 @@ describe('RequestSheetHost', () => {
         outstandingRequests: {},
       },
     } as never)
-    const dispatchSpy = jest.spyOn(store, 'dispatch')
+    const dispatchSpy = vi.spyOn(store, 'dispatch')
     renderWithStore(<RequestSheetHost walletKit={fakeWalletKit} />, store)
 
     await act(async () => {
@@ -261,7 +263,7 @@ describe('RequestSheetHost', () => {
         outstandingRequests: {},
       },
     } as never)
-    const dispatchSpy = jest.spyOn(store, 'dispatch')
+    const dispatchSpy = vi.spyOn(store, 'dispatch')
     renderWithStore(<RequestSheetHost walletKit={fakeWalletKit} />, store)
 
     await act(async () => {
@@ -275,7 +277,7 @@ describe('RequestSheetHost', () => {
     const store = createTestStore({
       [walletKitSliceName]: { sessions: {}, pending: [], outstandingRequests: {} },
     } as never)
-    const dispatchSpy = jest.spyOn(store, 'dispatch')
+    const dispatchSpy = vi.spyOn(store, 'dispatch')
     renderWithStore(<RequestSheetHost walletKit={fakeWalletKit} />, store)
 
     await act(async () => {
@@ -296,7 +298,7 @@ describe('RequestSheetHost', () => {
         outstandingRequests: {},
       },
     } as never)
-    const dispatchSpy = jest.spyOn(store, 'dispatch')
+    const dispatchSpy = vi.spyOn(store, 'dispatch')
     const { getByTestId } = renderWithStore(<RequestSheetHost walletKit={fakeWalletKit} />, store)
 
     expect(getByTestId('wc-tx-review')).toBeTruthy()
@@ -324,7 +326,7 @@ describe('RequestSheetHost', () => {
         outstandingRequests: {},
       },
     } as never)
-    const dispatchSpy = jest.spyOn(store, 'dispatch')
+    const dispatchSpy = vi.spyOn(store, 'dispatch')
     const { getByTestId, queryByTestId, getByText } = renderWithStore(
       <RequestSheetHost walletKit={fakeWalletKit} />,
       store,

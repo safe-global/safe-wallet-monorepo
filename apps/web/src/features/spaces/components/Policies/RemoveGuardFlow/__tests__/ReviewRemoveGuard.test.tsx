@@ -11,17 +11,15 @@ import * as useChainsModule from '@/hooks/useChains'
 import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
 import ReviewRemoveGuard from '../ReviewRemoveGuard'
 
-jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
-  useSafeScope: jest.fn(),
+vi.mock('@safe-global/views/components/tx-flow/safe-scope/context', async () => ({
+  ...(await vi.importActual('@safe-global/views/components/tx-flow/safe-scope/context')),
+  useSafeScope: vi.fn(),
 }))
-jest.mock('@/services/tx/tx-sender/create', () => ({ createMultiSendCallOnlyTx: jest.fn() }))
-jest.mock('../../RecipientAllowlistFlow/ReviewStep/AllowlistTransactionCalls', () => ({
-  __esModule: true,
+vi.mock('@/services/tx/tx-sender/create', () => ({ createMultiSendCallOnlyTx: vi.fn() }))
+vi.mock('../../RecipientAllowlistFlow/ReviewStep/AllowlistTransactionCalls', () => ({
   default: () => null,
 }))
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({
-  __esModule: true,
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({
   default: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
 }))
 
@@ -32,15 +30,13 @@ const SAFE = faker.finance.ethereumAddress()
 
 const renderReview = () =>
   render(
-    <SafeTxContext.Provider
-      value={{ setSafeTx: jest.fn(), setSafeTxError: jest.fn() } as unknown as SafeTxContextParams}
-    >
-      <ReviewRemoveGuard onSubmit={jest.fn()} />
+    <SafeTxContext.Provider value={{ setSafeTx: vi.fn(), setSafeTxError: vi.fn() } as unknown as SafeTxContextParams}>
+      <ReviewRemoveGuard onSubmit={vi.fn()} />
     </SafeTxContext.Provider>,
   )
 
 const mockScope = (version: string | undefined, fallbackHandler?: string) =>
-  jest.mocked(useSafeScope).mockReturnValue({
+  vi.mocked(useSafeScope).mockReturnValue({
     chainId: CHAIN_ID,
     safeAddress: SAFE,
     sdk: {},
@@ -49,11 +45,9 @@ const mockScope = (version: string | undefined, fallbackHandler?: string) =>
 
 describe('ReviewRemoveGuard', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
-    jest
-      .mocked(createMultiSendCallOnlyTx)
-      .mockResolvedValue({} as Awaited<ReturnType<typeof createMultiSendCallOnlyTx>>)
+    vi.clearAllMocks()
+    vi.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
+    vi.mocked(createMultiSendCallOnlyTx).mockResolvedValue({} as Awaited<ReturnType<typeof createMultiSendCallOnlyTx>>)
   })
 
   it('should, when a Safe of 1.5.0 removes the guard, batch only emptying both guard slots and setting the CompatibilityFallbackHandler of 1.5.0', async () => {
@@ -100,7 +94,7 @@ describe('ReviewRemoveGuard', () => {
         },
       })
       .build()
-    jest.spyOn(useChainsModule, 'useChain').mockReturnValue(sepolia)
+    vi.spyOn(useChainsModule, 'useChain').mockReturnValue(sepolia)
     mockScope('1.5.0', handler)
 
     renderReview()

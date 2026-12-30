@@ -6,27 +6,28 @@ import { selectNotifications } from '@/store/notificationsSlice'
 import { useAddressBookRequestActions } from '../useAddressBookRequestActions'
 import { useCurrentSpaceId } from '../../public/hooks/useCurrentSpaceId'
 
-const mockApprove = jest.fn()
-const mockReject = jest.fn()
+const mockApprove = vi.fn()
+const mockReject = vi.fn()
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useAddressBookRequestsApproveRequestV1Mutation: () => [mockApprove],
   useAddressBookRequestsRejectRequestV1Mutation: () => [mockReject],
 }))
-jest.mock('../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: jest.fn() }))
+vi.mock('../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: vi.fn() }))
 
 const SPACE_ID = 'space-uuid'
 const ELEVATION_REQUIRED = { status: 403, data: { message: ELEVATION_REQUIRED_ERROR } }
 
 const setup = (spaceId: string | null = SPACE_ID) => {
-  jest.mocked(useCurrentSpaceId).mockReturnValue(spaceId)
+  vi.mocked(useCurrentSpaceId).mockReturnValue(spaceId)
   return renderHook(() => useAddressBookRequestActions()).result
 }
 
 const notifications = () => selectNotifications(getStoreInstance().getState())
 
 describe('useAddressBookRequestActions', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('approves the request and confirms the contact was added', async () => {
     const requestId = faker.number.int()

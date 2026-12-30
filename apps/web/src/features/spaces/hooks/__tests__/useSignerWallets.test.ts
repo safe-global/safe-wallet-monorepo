@@ -9,8 +9,8 @@ import { fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils
 import { setBaseUrl } from '@safe-global/store/gateway/cgwClient'
 import { useSignerWallets } from '../useSignerWallets'
 
-const mockWallet = jest.fn<ConnectedWallet | null, []>()
-jest.mock('@/hooks/wallets/useWallet', () => ({ __esModule: true, default: () => mockWallet() }))
+const mockWallet = vi.fn<(...args: []) => ConnectedWallet | null>()
+vi.mock('@/hooks/wallets/useWallet', () => ({ default: () => mockWallet() }))
 
 const signedIn: RootState['auth'] = {
   sessionExpiresAt: Date.now() + 60 * 60 * 1000,

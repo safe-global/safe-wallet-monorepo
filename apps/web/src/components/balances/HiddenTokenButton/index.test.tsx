@@ -18,9 +18,9 @@ const TestComponent = () => {
 
 describe('HiddenTokenToggle', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     window.localStorage.clear()
-    jest.spyOn(useChainId, 'default').mockReturnValue('5')
+    vi.spyOn(useChainId, 'default').mockReturnValue('5')
   })
 
   test('button disabled if hidden assets are visible', async () => {
@@ -59,9 +59,12 @@ describe('HiddenTokenToggle', () => {
       ],
     }
 
-    jest
-      .spyOn(useBalances, 'default')
-      .mockReturnValue({ balances: mockBalances, loaded: true, loading: false, error: undefined })
+    vi.spyOn(useBalances, 'default').mockReturnValue({
+      balances: mockBalances,
+      loaded: true,
+      loading: false,
+      error: undefined,
+    })
 
     const result = render(<TestComponent />, {
       initialReduxState: {

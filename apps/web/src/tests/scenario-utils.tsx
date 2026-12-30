@@ -12,22 +12,22 @@ import { server } from '@/tests/server'
 const mockRouter = (props: Partial<NextRouter> = {}): NextRouter => ({
   asPath: '/',
   basePath: '/',
-  back: jest.fn(() => Promise.resolve(true)),
-  beforePopState: jest.fn(() => Promise.resolve(true)),
+  back: vi.fn(() => Promise.resolve(true)),
+  beforePopState: vi.fn(() => Promise.resolve(true)),
   events: {
-    on: jest.fn(),
-    off: jest.fn(),
-    emit: jest.fn(),
+    on: vi.fn(),
+    off: vi.fn(),
+    emit: vi.fn(),
   },
   isFallback: false,
   isLocaleDomain: true,
   isPreview: true,
   isReady: true,
   pathname: '/',
-  push: jest.fn(() => Promise.resolve(true)),
-  prefetch: jest.fn(() => Promise.resolve()),
-  reload: jest.fn(() => Promise.resolve(true)),
-  replace: jest.fn(() => Promise.resolve(true)),
+  push: vi.fn(() => Promise.resolve(true)),
+  prefetch: vi.fn(() => Promise.resolve()),
+  reload: vi.fn(() => Promise.resolve(true)),
+  replace: vi.fn(() => Promise.resolve(true)),
   route: '/',
   query: {},
   forward: () => void 0,
@@ -56,7 +56,7 @@ export interface RenderWithScenarioOptions {
   storeOverrides?: Partial<RootState>
   /**
    * Extra MSW handlers registered via server.use() for this render.
-   * They are automatically reset by the global afterEach handler in jest.setup.js.
+   * They are automatically reset by the global afterEach handler in vitest.setup.js.
    */
   handlers?: RequestHandler[]
 }
@@ -65,7 +65,7 @@ export interface RenderWithScenarioOptions {
  * Renders a component with a Redux store pre-populated from a fixture scenario
  * and any additional MSW handlers registered on the global test server.
  *
- * This bridges the Storybook and Jest mock ecosystems: the same fixture data
+ * This bridges the Storybook and Vitest mock ecosystems: the same fixture data
  * used in stories is available in unit tests without managing a separate server.
  *
  * Import from '@/tests/scenario-utils' (not '@/tests/test-utils') to avoid

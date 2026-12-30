@@ -12,23 +12,22 @@ import { hypernativeAuthStatusBuilder } from '@/tests/builders/hypernativeAuthSt
 import { SafeShieldContent } from '../SafeShieldContent'
 
 let mockHasOwnTenderly = false
-jest.mock('../../hooks/useHasOwnTenderly', () => ({ useHasOwnTenderly: () => mockHasOwnTenderly }))
+vi.mock('../../hooks/useHasOwnTenderly', () => ({ useHasOwnTenderly: () => mockHasOwnTenderly }))
 // Explicit stubs: spreading the real module here pulls a circular import chain into the mock factory.
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useCurrentChain: () => ({ chainId: '1', features: ['TX_SIMULATION'] }),
   useHasFeature: () => true,
   useChain: () => undefined,
 }))
-jest.mock('@safe-global/utils/components/tx/security/tenderly/utils', () => ({
-  ...jest.requireActual('@safe-global/utils/components/tx/security/tenderly/utils'),
+vi.mock('@safe-global/utils/components/tx/security/tenderly/utils', async () => ({
+  ...(await vi.importActual('@safe-global/utils/components/tx/security/tenderly/utils')),
   isTxSimulationEnabled: () => true,
 }))
-jest.mock('../useNestedTransaction', () => ({ useNestedTransaction: () => ({ isNested: false }) }))
-jest.mock('@/features/spaces/public/hooks/useSafeProAccess', () => ({
+vi.mock('../useNestedTransaction', () => ({ useNestedTransaction: () => ({ isNested: false }) }))
+vi.mock('@/features/spaces/public/hooks/useSafeProAccess', () => ({
   useSafeProAccess: () => ({ hasProFeatures: false, isLoading: false, spaceId: null }),
 }))
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useSafeInfo', () => ({
   default: () => ({ safe: { chainId: '1', owners: [{ value: '0x00000000000000000000000000000000000000f1' }] } }),
 }))
 

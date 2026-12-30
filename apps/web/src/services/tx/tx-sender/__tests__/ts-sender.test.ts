@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { waitFor } from '@testing-library/react'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import type { SpaceRelayDto } from '@safe-global/store/gateway/AUTO_GENERATED/relay'
@@ -47,76 +48,75 @@ const SIGNER_ADDRESS = '0x1234567890123456789012345678901234567890'
 const TX_HASH = '0x1234567890'
 
 // Mock extractTxInfo
-jest.mock('../../extractTxInfo', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({
+vi.mock('../../extractTxInfo', () => ({
+  default: vi.fn(() => ({
     txParams: {},
     signatures: [],
   })),
 }))
-jest.mock('@/features/safenet-checks/public/services/requestSafenetCheck', () => ({
-  requestSafenetCheck: jest.fn(),
+vi.mock('@/features/safenet-checks/public/services/requestSafenetCheck', () => ({
+  requestSafenetCheck: vi.fn(),
 }))
 
 // Mock Safe SDK
 const mockSafeSDK = {
-  createTransaction: jest.fn(() => ({
+  createTransaction: vi.fn(() => ({
     signatures: new Map(),
-    addSignature: jest.fn(),
+    addSignature: vi.fn(),
     data: {
       nonce: 1,
     },
   })),
-  createRejectionTransaction: jest.fn(() => ({
-    addSignature: jest.fn(),
+  createRejectionTransaction: vi.fn(() => ({
+    addSignature: vi.fn(),
   })),
-  signTransaction: jest.fn(),
-  signTypedData: jest.fn(),
-  signHash: jest.fn(),
-  executeTransaction: jest.fn(() =>
+  signTransaction: vi.fn(),
+  signTypedData: vi.fn(),
+  signHash: vi.fn(),
+  executeTransaction: vi.fn(() =>
     Promise.resolve({
       hash: TX_HASH,
       transactionResponse: {
-        wait: jest.fn(() => Promise.resolve({})),
+        wait: vi.fn(() => Promise.resolve({})),
       },
     }),
   ),
-  connect: jest.fn(() => Promise.resolve(mockSafeSDK)),
-  getChainId: jest.fn(() => Promise.resolve(4)),
-  getAddress: jest.fn(() => '0x0000000000000000000000000000000000000123'),
-  getTransactionHash: jest.fn(() => Promise.resolve('0x1234567890')),
-  getContractVersion: jest.fn(() => Promise.resolve('1.1.1')),
-  getEthAdapter: jest.fn(() => ({
-    getSignerAddress: jest.fn(() => Promise.resolve(SIGNER_ADDRESS)),
+  connect: vi.fn(() => Promise.resolve(mockSafeSDK)),
+  getChainId: vi.fn(() => Promise.resolve(4)),
+  getAddress: vi.fn(() => '0x0000000000000000000000000000000000000123'),
+  getTransactionHash: vi.fn(() => Promise.resolve('0x1234567890')),
+  getContractVersion: vi.fn(() => Promise.resolve('1.1.1')),
+  getEthAdapter: vi.fn(() => ({
+    getSignerAddress: vi.fn(() => Promise.resolve(SIGNER_ADDRESS)),
   })),
 } as unknown as Safe
 
 describe('txSender', () => {
-  beforeAll(() => {
+  beforeAll(async () => {
     const mockBrowserProvider = new BrowserProvider(MockEip1193Provider)
 
-    jest.spyOn(mockBrowserProvider, 'getSigner').mockImplementation(
+    vi.spyOn(mockBrowserProvider, 'getSigner').mockImplementation(
       async () =>
         Promise.resolve({
-          getAddress: jest.fn(() => Promise.resolve('0x0000000000000000000000000000000000000123')),
+          getAddress: vi.fn(() => Promise.resolve('0x0000000000000000000000000000000000000123')),
           provider: MockEip1193Provider,
         }) as unknown as JsonRpcSigner,
     )
 
-    jest.spyOn(web3, 'createWeb3').mockImplementation(() => mockBrowserProvider)
+    vi.spyOn(web3, 'createWeb3').mockImplementation(() => mockBrowserProvider)
 
     setSafeSDK(mockSafeSDK)
 
-    jest.spyOn(txEvents, 'txDispatch')
+    vi.spyOn(txEvents, 'txDispatch')
 
     // Initialize store for tests that need it (e.g., dispatchBatchExecutionRelay)
-    const { makeStore, setStoreInstance } = require('@/store')
+    const { makeStore, setStoreInstance } = await import('@/store')
     const testStore = makeStore({})
     setStoreInstance(testStore)
   })
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('createTx', () => {
@@ -173,7 +173,7 @@ describe('txSender', () => {
       const data = faker.string.hexadecimal({ length: 64, casing: 'lower', prefix: '' })
       const word = (value: number) => value.toString(16).padStart(64, '0')
       const signature = `0x${owner.slice(2).padStart(64, '0')}${word(65)}00${word(32)}${data}`
-      ;(extractTxInfo as jest.Mock).mockReturnValueOnce({ txParams: {}, signatures: { [owner]: signature } })
+      ;(extractTxInfo as Mock).mockReturnValueOnce({ txParams: {}, signatures: { [owner]: signature } })
 
       const tx = await createExistingTx('4', '0x345')
 
@@ -367,7 +367,7 @@ describe('txSender', () => {
     }
 
     it('should send the signature to the confirmations endpoint and dispatch SIGNATURE_PROPOSED', async () => {
-      const proposeHandler = jest.fn()
+      const proposeHandler = vi.fn()
       let capturedBody: unknown
 
       server.use(
@@ -425,7 +425,7 @@ describe('txSender', () => {
     })
 
     it('should add each subsequent signature as a confirmation without re-proposing', async () => {
-      const proposeHandler = jest.fn()
+      const proposeHandler = vi.fn()
       const capturedBodies: unknown[] = []
 
       server.use(
@@ -503,7 +503,7 @@ describe('txSender', () => {
     })
 
     it('should fail without calling the gateway when the sender has not signed', async () => {
-      const confirmationsHandler = jest.fn()
+      const confirmationsHandler = vi.fn()
       server.use(
         http.post(CONFIRMATIONS_URL, () => {
           confirmationsHandler()
@@ -591,7 +591,7 @@ describe('txSender', () => {
     })
 
     it('should throw the non-rejection error if it is the final signing method', async () => {
-      ;(mockSafeSDK.signTransaction as jest.Mock).mockImplementationOnce(() =>
+      ;(mockSafeSDK.signTransaction as Mock).mockImplementationOnce(() =>
         Promise.reject(new Error('failure-specific error')),
       ) // `eth_signTypedData` fails
 
@@ -636,7 +636,7 @@ describe('txSender', () => {
     })
 
     it('signs the typed data of the transaction for a typed-data wallet and adds the signature', async () => {
-      ;(mockSafeSDK.signTypedData as jest.Mock).mockResolvedValueOnce(proposerSignature)
+      ;(mockSafeSDK.signTypedData as Mock).mockResolvedValueOnce(proposerSignature)
       const safeTx = createMockSafeTransaction({ to: '0x123', data: '0x0' })
 
       const signedTx = await dispatchProposerTxSigning(safeTx, proposerWallet('MetaMask'))
@@ -647,7 +647,7 @@ describe('txSender', () => {
     })
 
     it('signs the transaction hash for an eth_sign wallet and adds the signature', async () => {
-      ;(mockSafeSDK.signHash as jest.Mock).mockResolvedValueOnce(proposerSignature)
+      ;(mockSafeSDK.signHash as Mock).mockResolvedValueOnce(proposerSignature)
       const safeTx = createMockSafeTransaction({ to: '0x123', data: '0x0' })
 
       const signedTx = await dispatchProposerTxSigning(safeTx, proposerWallet('Trezor'))
@@ -658,7 +658,7 @@ describe('txSender', () => {
     })
 
     it('propagates a rejected signature without adding one', async () => {
-      ;(mockSafeSDK.signTypedData as jest.Mock).mockRejectedValueOnce(new Error('User rejected'))
+      ;(mockSafeSDK.signTypedData as Mock).mockRejectedValueOnce(new Error('User rejected'))
       const safeTx = createMockSafeTransaction({ to: '0x123', data: '0x0' })
 
       await expect(dispatchProposerTxSigning(safeTx, proposerWallet('MetaMask'))).rejects.toThrow('User rejected')
@@ -669,7 +669,7 @@ describe('txSender', () => {
   describe('dispatchTxExecution', () => {
     it('should execute a tx', async () => {
       const simpleTxWatcherInstance = SimpleTxWatcher.getInstance()
-      const watchTxHashSpy = jest.spyOn(simpleTxWatcherInstance, 'watchTxHash')
+      const watchTxHashSpy = vi.spyOn(simpleTxWatcherInstance, 'watchTxHash')
       watchTxHashSpy.mockImplementation(() => Promise.resolve({ status: 1 } as TransactionReceipt))
 
       const txId = 'tx_id_123'
@@ -715,7 +715,7 @@ describe('txSender', () => {
     })
 
     it('should fail executing a tx', async () => {
-      jest.spyOn(mockSafeSDK, 'executeTransaction').mockImplementationOnce(() => Promise.reject(new Error('error')))
+      vi.spyOn(mockSafeSDK, 'executeTransaction').mockImplementationOnce(() => Promise.reject(new Error('error')))
 
       const txId = 'tx_id_123'
       const safeAddress = toBeHex('0x123', 20)
@@ -743,7 +743,7 @@ describe('txSender', () => {
 
     it('should revert a tx', async () => {
       const simpleTxWatcherInstance = SimpleTxWatcher.getInstance()
-      const watchTxHashSpy = jest.spyOn(simpleTxWatcherInstance, 'watchTxHash')
+      const watchTxHashSpy = vi.spyOn(simpleTxWatcherInstance, 'watchTxHash')
       watchTxHashSpy.mockImplementation(() => Promise.resolve({ status: 0 } as TransactionReceipt))
       const txId = 'tx_id_123'
 
@@ -803,8 +803,8 @@ describe('txSender', () => {
       } as unknown as Parameters<typeof dispatchTxRelay>[1]
       const chain = {} as unknown as Parameters<typeof dispatchTxRelay>[3]
 
-      jest.spyOn(safeContracts, 'getReadOnlyCurrentGnosisSafeContract').mockResolvedValue({
-        encode: jest.fn(() => '0xabcd'),
+      vi.spyOn(safeContracts, 'getReadOnlyCurrentGnosisSafeContract').mockResolvedValue({
+        encode: vi.fn(() => '0xabcd'),
       } as any)
 
       let receivedBody: any
@@ -830,13 +830,13 @@ describe('txSender', () => {
       } as unknown as Parameters<typeof dispatchTxRelay>[1]
       const chain = {} as unknown as Parameters<typeof dispatchTxRelay>[3]
 
-      jest.spyOn(safeContracts, 'getReadOnlyCurrentGnosisSafeContract').mockResolvedValue({
-        encode: jest.fn(() => '0xabcd'),
+      vi.spyOn(safeContracts, 'getReadOnlyCurrentGnosisSafeContract').mockResolvedValue({
+        encode: vi.fn(() => '0xabcd'),
       } as unknown as Awaited<ReturnType<typeof safeContracts.getReadOnlyCurrentGnosisSafeContract>>)
 
       let receivedBody: SpaceRelayDto | undefined
-      const chainRelay = jest.fn()
-      const entitlementsRead = jest.fn()
+      const chainRelay = vi.fn()
+      const entitlementsRead = vi.fn()
       server.use(
         http.post(`${GATEWAY_URL}/v1/chains/5/relay`, () => {
           chainRelay()
@@ -875,10 +875,10 @@ describe('txSender', () => {
         version: '1.3.0',
       } as unknown as Parameters<typeof dispatchTxRelay>[1]
       const chain = {} as unknown as Parameters<typeof dispatchTxRelay>[3]
-      jest.spyOn(safeContracts, 'getReadOnlyCurrentGnosisSafeContract').mockResolvedValue({
-        encode: jest.fn(() => '0xabcd'),
+      vi.spyOn(safeContracts, 'getReadOnlyCurrentGnosisSafeContract').mockResolvedValue({
+        encode: vi.fn(() => '0xabcd'),
       } as unknown as Awaited<ReturnType<typeof safeContracts.getReadOnlyCurrentGnosisSafeContract>>)
-      const entitlementsRead = jest.fn()
+      const entitlementsRead = vi.fn()
       server.use(
         http.post(`${GATEWAY_URL}/v1/spaces/space-1/chains/5/relay`, () =>
           HttpResponse.json(
@@ -936,8 +936,8 @@ describe('txSender', () => {
       )
 
     beforeEach(() => {
-      jest.spyOn(safeContracts, 'getReadOnlyCurrentGnosisSafeContract').mockResolvedValue({
-        encode: jest.fn(() => '0xabcd'),
+      vi.spyOn(safeContracts, 'getReadOnlyCurrentGnosisSafeContract').mockResolvedValue({
+        encode: vi.fn(() => '0xabcd'),
       } as unknown as Awaited<ReturnType<typeof safeContracts.getReadOnlyCurrentGnosisSafeContract>>)
     })
 
@@ -992,7 +992,7 @@ describe('txSender', () => {
     })
 
     it('types a 409 on the space route and re-reads the Workspace entitlements', async () => {
-      const entitlementsRead = jest.fn()
+      const entitlementsRead = vi.fn()
       server.use(
         http.post(`${GATEWAY_URL}/v1/spaces/space-1/chains/5/relay`, () =>
           HttpResponse.json(
@@ -1057,13 +1057,13 @@ describe('txSender', () => {
       const expectedData = '0xfefe'
 
       const multisendContractMock = {
-        encode: jest.fn(() => expectedData),
+        encode: vi.fn(() => expectedData),
         getAddress: () => mockMultisendAddress,
       } as unknown as MultiSendCallOnlyContractImplementationType
 
-      jest
-        .spyOn(safeContracts, 'getReadOnlyMultiSendCallOnlyContract')
-        .mockImplementation(() => multisendContractMock as any)
+      vi.spyOn(safeContracts, 'getReadOnlyMultiSendCallOnlyContract').mockImplementation(
+        () => multisendContractMock as any,
+      )
 
       const mockTaskId = '0xdead1'
 
@@ -1097,7 +1097,7 @@ describe('txSender', () => {
       const safeAddress = toBeHex('0x567', 20)
       const txs = [{ txId: 'multisig_0x01', detailedExecutionInfo: { type: 'MULTISIG' } } as TransactionDetails]
       const multisendContractMock = {
-        encode: jest.fn(() => '0xfefe'),
+        encode: vi.fn(() => '0xfefe'),
         getAddress: () => mockMultisendAddress,
       } as unknown as MultiSendCallOnlyContractImplementationType
 
@@ -1119,7 +1119,7 @@ describe('txSender', () => {
       const safeAddress = toBeHex('0x567', 20)
       const txs = [{ txId: 'multisig_0x01', detailedExecutionInfo: { type: 'MULTISIG' } } as TransactionDetails]
       const multisendContractMock = {
-        encode: jest.fn(() => '0xfefe'),
+        encode: vi.fn(() => '0xfefe'),
         getAddress: () => zeroPadValue('0x1234', 20),
       } as unknown as MultiSendCallOnlyContractImplementationType
       server.use(
@@ -1162,7 +1162,7 @@ describe('txSender', () => {
 
     const captureChildDeclaredOnSend = (response: string) => {
       const seen: Array<DeclaredAttribution | undefined> = []
-      jest.mocked(MockEip1193Provider.request).mockImplementation(async () => {
+      vi.mocked(MockEip1193Provider.request).mockImplementation(async () => {
         seen.push(getChildDeclared(CHILD_SAFE_TX_HASH))
         return response
       })
@@ -1171,7 +1171,7 @@ describe('txSender', () => {
 
     const captureChildWorkspaceNoteOnSend = (response: string) => {
       const seen: Array<WorkspaceNoteProposal | undefined> = []
-      jest.mocked(MockEip1193Provider.request).mockImplementation(async () => {
+      vi.mocked(MockEip1193Provider.request).mockImplementation(async () => {
         seen.push(getChildWorkspaceNote(CHILD_SAFE_TX_HASH))
         return response
       })
@@ -1179,9 +1179,9 @@ describe('txSender', () => {
     }
 
     it('dispatchOnChainSigning emits NESTED_SAFE_TX_CREATED with executed=false when the parent only queues the approveHash', async () => {
-      jest.spyOn(sdk, 'prepareApproveTxHash').mockResolvedValue('0xapprovehashdata')
+      vi.spyOn(sdk, 'prepareApproveTxHash').mockResolvedValue('0xapprovehashdata')
       const parentSafeTxHash = zeroPadValue('0x01', 32)
-      ;(MockEip1193Provider.request as jest.Mock).mockResolvedValue(parentSafeTxHash)
+      ;(MockEip1193Provider.request as Mock).mockResolvedValue(parentSafeTxHash)
 
       const safeTx = await createTx({ to: '0x123', value: '1', data: '0x0', nonce: 1 })
 
@@ -1200,9 +1200,9 @@ describe('txSender', () => {
     })
 
     it('dispatchOnChainSigning emits NESTED_SAFE_TX_CREATED with executed=true when the parent executes immediately', async () => {
-      jest.spyOn(sdk, 'prepareApproveTxHash').mockResolvedValue('0xapprovehashdata')
+      vi.spyOn(sdk, 'prepareApproveTxHash').mockResolvedValue('0xapprovehashdata')
       const onChainTxHash = zeroPadValue('0x02', 32)
-      ;(MockEip1193Provider.request as jest.Mock).mockResolvedValue(onChainTxHash)
+      ;(MockEip1193Provider.request as Mock).mockResolvedValue(onChainTxHash)
 
       const safeTx = await createTx({ to: '0x123', value: '1', data: '0x0', nonce: 1 })
 
@@ -1219,8 +1219,8 @@ describe('txSender', () => {
     })
 
     it('dispatchOnChainSigning does NOT emit NESTED_SAFE_TX_CREATED for a non-Safe smart-account signer', async () => {
-      jest.spyOn(sdk, 'prepareApproveTxHash').mockResolvedValue('0xapprovehashdata')
-      ;(MockEip1193Provider.request as jest.Mock).mockResolvedValue(zeroPadValue('0x05', 32))
+      vi.spyOn(sdk, 'prepareApproveTxHash').mockResolvedValue('0xapprovehashdata')
+      ;(MockEip1193Provider.request as Mock).mockResolvedValue(zeroPadValue('0x05', 32))
 
       const safeTx = await createTx({ to: '0x123', value: '1', data: '0x0', nonce: 1 })
 
@@ -1232,9 +1232,9 @@ describe('txSender', () => {
     })
 
     it('dispatchTxExecution emits NESTED_SAFE_TX_CREATED instead of PROCESSING when a smart-account executor only queues the execTransaction', async () => {
-      jest.spyOn(sdk, 'prepareTxExecution').mockResolvedValue('0xexecdata')
+      vi.spyOn(sdk, 'prepareTxExecution').mockResolvedValue('0xexecdata')
       const parentSafeTxHash = zeroPadValue('0x03', 32)
-      ;(MockEip1193Provider.request as jest.Mock).mockResolvedValue(parentSafeTxHash)
+      ;(MockEip1193Provider.request as Mock).mockResolvedValue(parentSafeTxHash)
 
       const safeTx = await createTx({ to: '0x123', value: '1', data: '0x0', nonce: 1 })
 
@@ -1264,8 +1264,8 @@ describe('txSender', () => {
     })
 
     it('dispatchTxExecution derives and returns the deterministic CGW id when no txId is given', async () => {
-      jest.spyOn(sdk, 'prepareTxExecution').mockResolvedValue('0xexecdata')
-      ;(MockEip1193Provider.request as jest.Mock).mockResolvedValue(zeroPadValue('0x03', 32))
+      vi.spyOn(sdk, 'prepareTxExecution').mockResolvedValue('0xexecdata')
+      ;(MockEip1193Provider.request as Mock).mockResolvedValue(zeroPadValue('0x03', 32))
 
       const safeTx = await createTx({ to: '0x123', value: '1', data: '0x0', nonce: 1 })
       const expectedId = `multisig_${CHILD_SAFE}_0x1234567890`
@@ -1294,11 +1294,11 @@ describe('txSender', () => {
 
       const buildSafeTx = () => createMockSafeTransaction({ to: toBeHex('0x123', 20), data: '0xabcdef', value: '1' })
 
-      const getSentData = (): string => (MockEip1193Provider.request as jest.Mock).mock.calls[0][0].params[0].data
+      const getSentData = (): string => (MockEip1193Provider.request as Mock).mock.calls[0][0].params[0].data
 
       beforeEach(() => {
-        jest.spyOn(sdk, 'prepareApproveTxHash').mockResolvedValue(APPROVE_HASH_CALLDATA)
-        ;(MockEip1193Provider.request as jest.Mock).mockResolvedValue(zeroPadValue('0x01', 32))
+        vi.spyOn(sdk, 'prepareApproveTxHash').mockResolvedValue(APPROVE_HASH_CALLDATA)
+        ;(MockEip1193Provider.request as Mock).mockResolvedValue(zeroPadValue('0x01', 32))
       })
 
       it("exposes the child flow's attribution to the parent Safe only while the approveHash is sent", async () => {
@@ -1419,7 +1419,7 @@ describe('txSender', () => {
 
       const buildSafeTx = () => createMockSafeTransaction({ to: toBeHex('0x123', 20), data: '0xabcdef', value: '1' })
 
-      const getSentData = (): string => (MockEip1193Provider.request as jest.Mock).mock.calls[0][0].params[0].data
+      const getSentData = (): string => (MockEip1193Provider.request as Mock).mock.calls[0][0].params[0].data
 
       const execute = (safeTx: SafeTransaction, isSafeSigner: boolean, safeVersion: string | null) =>
         dispatchTxExecution(
@@ -1437,8 +1437,8 @@ describe('txSender', () => {
         )
 
       beforeEach(() => {
-        jest.spyOn(sdk, 'prepareTxExecution').mockResolvedValue(EXEC_CALLDATA)
-        ;(MockEip1193Provider.request as jest.Mock).mockResolvedValue(zeroPadValue('0x01', 32))
+        vi.spyOn(sdk, 'prepareTxExecution').mockResolvedValue(EXEC_CALLDATA)
+        ;(MockEip1193Provider.request as Mock).mockResolvedValue(zeroPadValue('0x01', 32))
       })
 
       it("exposes the child flow's attribution to the parent Safe only while the execTransaction is sent", async () => {
@@ -1508,7 +1508,7 @@ describe('txSender', () => {
       it('keeps plain calldata when the child Safe is < 1.3.0 or the version is unknown', async () => {
         await execute(buildSafeTx(), true, '1.1.1')
         expect(getSentData()).toBe(EXEC_CALLDATA)
-        ;(MockEip1193Provider.request as jest.Mock).mockClear()
+        ;(MockEip1193Provider.request as Mock).mockClear()
 
         await execute(buildSafeTx(), true, null)
         expect(getSentData()).toBe(EXEC_CALLDATA)
@@ -1538,10 +1538,8 @@ describe('txSender', () => {
       const buildSafeTx = () => createMockSafeTransaction({ to: toBeHex('0x123', 20), data: '0xabcdef', value: '1' })
 
       beforeEach(() => {
-        jest
-          .spyOn(sdk, 'prepareApproveTxHash')
-          .mockResolvedValue(concat(['0xd4d9bdcd', zeroPadValue('0x0badc0de', 32)]))
-        ;(MockEip1193Provider.request as jest.Mock).mockResolvedValue(zeroPadValue('0x01', 32))
+        vi.spyOn(sdk, 'prepareApproveTxHash').mockResolvedValue(concat(['0xd4d9bdcd', zeroPadValue('0x0badc0de', 32)]))
+        ;(MockEip1193Provider.request as Mock).mockResolvedValue(zeroPadValue('0x01', 32))
       })
 
       it('returns the given txId unchanged', async () => {
@@ -1630,17 +1628,17 @@ describe('txSender', () => {
         })
 
       beforeEach(() => {
-        jest.spyOn(sdk, 'prepareApproveTxHash').mockResolvedValue('0xapprovehashdata')
+        vi.spyOn(sdk, 'prepareApproveTxHash').mockResolvedValue('0xapprovehashdata')
       })
 
       it('signs the child hash with the EOA, requests the parent approval, then proposes the signed child', async () => {
         const calls: string[] = []
         const bodies = trackProposals(calls)
-        ;(mockSafeSDK.signTypedData as jest.Mock).mockImplementation(async () => {
+        ;(mockSafeSDK.signTypedData as Mock).mockImplementation(async () => {
           calls.push('sign-child')
           return eoaSignature
         })
-        ;(MockEip1193Provider.request as jest.Mock).mockImplementation(async () => {
+        ;(MockEip1193Provider.request as Mock).mockImplementation(async () => {
           calls.push('approve-hash')
           return PARENT_SAFE_TX_HASH
         })
@@ -1671,8 +1669,8 @@ describe('txSender', () => {
 
       it('proposes the child with the declared attribution', async () => {
         const bodies = trackProposals([])
-        jest.mocked(mockSafeSDK.signTypedData).mockResolvedValue(eoaSignature)
-        jest.mocked(MockEip1193Provider.request).mockResolvedValue(PARENT_SAFE_TX_HASH)
+        vi.mocked(mockSafeSDK.signTypedData).mockResolvedValue(eoaSignature)
+        vi.mocked(MockEip1193Provider.request).mockResolvedValue(PARENT_SAFE_TX_HASH)
         const declared = declaredAttributionBuilder().build()
 
         await createNestedTx(false, declared)
@@ -1696,8 +1694,8 @@ describe('txSender', () => {
             },
           ),
         )
-        jest.mocked(mockSafeSDK.signTypedData).mockResolvedValue(eoaSignature)
-        jest.mocked(MockEip1193Provider.request).mockResolvedValue(PARENT_SAFE_TX_HASH)
+        vi.mocked(mockSafeSDK.signTypedData).mockResolvedValue(eoaSignature)
+        vi.mocked(MockEip1193Provider.request).mockResolvedValue(PARENT_SAFE_TX_HASH)
 
         const txId = await createNestedTx(false, undefined, workspaceNote)
 
@@ -1708,7 +1706,7 @@ describe('txSender', () => {
 
       it("exposes the child flow's attribution to the parent Safe only while the approveHash is sent", async () => {
         trackProposals([])
-        jest.mocked(mockSafeSDK.signTypedData).mockResolvedValue(eoaSignature)
+        vi.mocked(mockSafeSDK.signTypedData).mockResolvedValue(eoaSignature)
         const seen = captureChildDeclaredOnSend(PARENT_SAFE_TX_HASH)
         const declared = declaredAttributionBuilder().build()
 
@@ -1720,8 +1718,8 @@ describe('txSender', () => {
 
       it('marks the tx executed when the parent executes the approveHash immediately', async () => {
         trackProposals([])
-        ;(mockSafeSDK.signTypedData as jest.Mock).mockResolvedValue(eoaSignature)
-        ;(MockEip1193Provider.request as jest.Mock).mockResolvedValue(PARENT_SAFE_TX_HASH)
+        ;(mockSafeSDK.signTypedData as Mock).mockResolvedValue(eoaSignature)
+        ;(MockEip1193Provider.request as Mock).mockResolvedValue(PARENT_SAFE_TX_HASH)
 
         await createNestedTx(true)
 
@@ -1734,8 +1732,8 @@ describe('txSender', () => {
       it('does not propose the child when the parent approval is rejected', async () => {
         const calls: string[] = []
         trackProposals(calls)
-        ;(mockSafeSDK.signTypedData as jest.Mock).mockResolvedValue(eoaSignature)
-        ;(MockEip1193Provider.request as jest.Mock).mockRejectedValue(new Error('User rejected'))
+        ;(mockSafeSDK.signTypedData as Mock).mockResolvedValue(eoaSignature)
+        ;(MockEip1193Provider.request as Mock).mockRejectedValue(new Error('User rejected'))
 
         await expect(createNestedTx()).rejects.toThrow('User rejected')
 
@@ -1746,7 +1744,7 @@ describe('txSender', () => {
       it('does not request the parent approval when the EOA rejects signing the child hash', async () => {
         const calls: string[] = []
         trackProposals(calls)
-        ;(mockSafeSDK.signTypedData as jest.Mock).mockRejectedValue(new Error('User rejected'))
+        ;(mockSafeSDK.signTypedData as Mock).mockRejectedValue(new Error('User rejected'))
 
         await expect(createNestedTx()).rejects.toThrow('User rejected')
 

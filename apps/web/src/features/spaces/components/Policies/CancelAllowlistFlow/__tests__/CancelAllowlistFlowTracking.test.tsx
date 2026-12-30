@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { render } from '@/tests/test-utils'
 import { TxFlow } from '@/components/tx-flow/TxFlow'
@@ -6,16 +7,16 @@ import { POLICY_EVENTS } from '@/services/analytics/events/policies'
 import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import CancelAllowlistFlow, { type CancelAllowlistFlowData } from '..'
 
-jest.mock('@/components/tx-flow/TxFlow', () => ({ TxFlow: jest.fn(() => null) }))
-jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
+vi.mock('@/components/tx-flow/TxFlow', () => ({ TxFlow: vi.fn(() => null) }))
+vi.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
   SafeScopeProvider: ({ children }: { children: React.ReactNode }) => children,
 }))
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
-const mockTxFlow = TxFlow as jest.MockedFunction<typeof TxFlow>
+const mockTxFlow = TxFlow as MockedFunction<typeof TxFlow>
 
 const flowData = (change: CancelAllowlistFlowData['change']): CancelAllowlistFlowData => ({
   chainId: faker.string.numeric(5),
@@ -27,7 +28,7 @@ const flowData = (change: CancelAllowlistFlowData['change']): CancelAllowlistFlo
 
 describe('CancelAllowlistFlow tracking', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it.each([
@@ -59,7 +60,7 @@ describe('CancelAllowlistFlow tracking', () => {
 
   it('tells the caller about the submitted cancel after tracking it', () => {
     const data = flowData('removal')
-    const onSubmit = jest.fn()
+    const onSubmit = vi.fn()
     render(<CancelAllowlistFlow {...data} onSubmit={onSubmit} />)
 
     mockTxFlow.mock.calls[0][0].onSubmit?.({ txId: 'tx', isExecuted: false, data })

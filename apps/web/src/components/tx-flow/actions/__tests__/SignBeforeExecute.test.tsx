@@ -1,3 +1,5 @@
+import type * as SplitMenuButtonModule from '@safe-global/views/components/common/SplitMenuButton'
+import type { MockedFunction } from 'vitest'
 import { type ReactElement } from 'react'
 import { act, render, screen } from '@/tests/test-utils'
 import { faker } from '@faker-js/faker'
@@ -17,81 +19,75 @@ import { useSigner } from '@/hooks/wallets/useWallet'
 import * as walletUtils from '@/utils/wallets'
 import { useImmediatelyExecutable } from '@/components/tx/shared/hooks'
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ configs: [] })),
-  useCurrentChain: jest.fn(() => ({ chainId: '1', features: [] })),
-  useHasFeature: jest.fn(() => false),
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(() => ({ configs: [] })),
+  useCurrentChain: vi.fn(() => ({ chainId: '1', features: [] })),
+  useHasFeature: vi.fn(() => false),
 }))
 
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
-  default: jest.fn(),
-  useSigner: jest.fn(),
+vi.mock('@/hooks/wallets/useWallet', () => ({
+  default: vi.fn(),
+  useSigner: vi.fn(),
 }))
 
-jest.mock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe', () => ({
-  __esModule: true,
-  default: jest.fn(() => false),
+vi.mock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe', () => ({
+  default: vi.fn(() => false),
 }))
 
-jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
-  ...jest.requireActual('@/features/safe-shield/public/hooks/useSafeShield'),
-  useSafeShield: jest.fn(() => ({ needsRiskConfirmation: false, isRiskConfirmed: false })),
+vi.mock('@/features/safe-shield/public/hooks/useSafeShield', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/public/hooks/useSafeShield')),
+  useSafeShield: vi.fn(() => ({ needsRiskConfirmation: false, isRiskConfirmed: false })),
 }))
 
-jest.mock('@/hooks/useTxDetails', () => ({ __esModule: true, default: jest.fn(() => [undefined, undefined, false]) }))
+vi.mock('@/hooks/useTxDetails', () => ({ default: vi.fn(() => [undefined, undefined, false]) }))
 
-jest.mock('@/hooks/useIsSafeOwner', () => ({ __esModule: true, default: jest.fn(() => true) }))
+vi.mock('@/hooks/useIsSafeOwner', () => ({ default: vi.fn(() => true) }))
 
-jest.mock('@/hooks/useProposers', () => ({
-  __esModule: true,
-  default: jest.fn(),
-  useIsWalletProposer: jest.fn(() => false),
+vi.mock('@/hooks/useProposers', () => ({
+  default: vi.fn(),
+  useIsWalletProposer: vi.fn(() => false),
 }))
 
-jest.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useSafeInfo')
 
-jest.mock('@/hooks/useValidateTxData', () => ({ useValidateTxData: jest.fn(() => [undefined, undefined, false]) }))
+vi.mock('@/hooks/useValidateTxData', () => ({ useValidateTxData: vi.fn(() => [undefined, undefined, false]) }))
 
-jest.mock('@/services/local-storage/useLocalStorage', () => ({
-  __esModule: true,
-  default: jest.fn(() => [undefined, jest.fn()]),
+vi.mock('@/services/local-storage/useLocalStorage', () => ({
+  default: vi.fn(() => [undefined, vi.fn()]),
 }))
 
-jest.mock('@/components/tx/shared/hooks', () => ({
-  __esModule: true,
-  useAlreadySigned: jest.fn(() => false),
-  useImmediatelyExecutable: jest.fn(() => false),
-  useValidateNonce: jest.fn(() => true),
-  useIsExecutionLoop: jest.fn(() => false),
-  useTxActions: jest.fn(() => ({
-    signTx: jest.fn(),
-    executeTx: jest.fn(),
-    signProposerTx: jest.fn(),
-    proposeTx: jest.fn(),
+vi.mock('@/components/tx/shared/hooks', () => ({
+  useAlreadySigned: vi.fn(() => false),
+  useImmediatelyExecutable: vi.fn(() => false),
+  useValidateNonce: vi.fn(() => true),
+  useIsExecutionLoop: vi.fn(() => false),
+  useTxActions: vi.fn(() => ({
+    signTx: vi.fn(),
+    executeTx: vi.fn(),
+    signProposerTx: vi.fn(),
+    proposeTx: vi.fn(),
   })),
 }))
 
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWallet', () => ({
   default: ({ children }: { children: (ok: boolean) => ReactElement }) => children(true),
 }))
 
-jest.mock('../Execute/ExecuteForm', () => {
-  const SplitMenuButton = jest.requireActual('@safe-global/views/components/common/SplitMenuButton').default
+vi.mock('../Execute/ExecuteForm', async () => {
+  const SplitMenuButton = (
+    await vi.importActual<typeof SplitMenuButtonModule>('@safe-global/views/components/common/SplitMenuButton')
+  ).default
   return {
-    __esModule: true,
     default: ({ options, slotId }: { options: Array<{ id: string; label?: string }>; slotId?: string }) => (
       <SplitMenuButton options={options} selected={slotId} />
     ),
   }
 })
 
-const mockUseSafeInfo = useSafeInfo as jest.MockedFunction<typeof useSafeInfo>
-const mockUseSigner = useSigner as jest.MockedFunction<typeof useSigner>
-const mockUseImmediatelyExecutable = useImmediatelyExecutable as jest.MockedFunction<typeof useImmediatelyExecutable>
-const mockIsSmartContractWallet = jest.spyOn(walletUtils, 'isSmartContractWallet')
+const mockUseSafeInfo = useSafeInfo as MockedFunction<typeof useSafeInfo>
+const mockUseSigner = useSigner as MockedFunction<typeof useSigner>
+const mockUseImmediatelyExecutable = useImmediatelyExecutable as MockedFunction<typeof useImmediatelyExecutable>
+const mockIsSmartContractWallet = vi.spyOn(walletUtils, 'isSmartContractWallet')
 
 const buildSafeTx = (signatureCount: number): SafeTransaction => {
   const signatures = Array.from({ length: signatureCount }, () => safeSignatureBuilder().build())
@@ -104,16 +100,16 @@ const buildTxId = () => `multisig_${faker.finance.ethereumAddress()}_${faker.str
 
 const buildSafeTxContext = (safeTx: SafeTransaction): SafeTxContextParams => ({
   safeTx,
-  setSafeTx: jest.fn(),
-  setSafeMessage: jest.fn(),
-  setSafeMessageHash: jest.fn(),
-  setSafeTxError: jest.fn(),
-  setNonce: jest.fn(),
-  setNonceNeeded: jest.fn(),
-  setSafeTxGas: jest.fn(),
-  setTxOrigin: jest.fn(),
+  setSafeTx: vi.fn(),
+  setSafeMessage: vi.fn(),
+  setSafeMessageHash: vi.fn(),
+  setSafeTxError: vi.fn(),
+  setNonce: vi.fn(),
+  setNonceNeeded: vi.fn(),
+  setSafeTxGas: vi.fn(),
+  setTxOrigin: vi.fn(),
   isReadOnly: false,
-  setFeeGasToken: jest.fn(),
+  setFeeGasToken: vi.fn(),
 })
 
 const mockSafe = (threshold: number) => {
@@ -189,15 +185,15 @@ const renderSubmit = ({ threshold, signatureCount, isQueued, isExecutable }: Flo
       <TxFlowProvider
         step={0}
         data={undefined}
-        prevStep={jest.fn()}
-        nextStep={jest.fn()}
+        prevStep={vi.fn()}
+        nextStep={vi.fn()}
         txId={isQueued ? buildTxId() : undefined}
         isExecutable={isExecutable}
       >
         <SlotProvider>
           <SignSlot />
           <ExecuteSlot />
-          <ComboSubmit onSubmit={jest.fn()} slotId="" />
+          <ComboSubmit onSubmit={vi.fn()} slotId="" />
         </SlotProvider>
       </TxFlowProvider>
     </SafeTxContext.Provider>,
@@ -208,7 +204,7 @@ const settleSignerCheck = () => act(async () => {})
 
 describe.each(signerCases)('Sign before execute with $name', ({ signer, isSmartContract }) => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseSigner.mockReturnValue({ ...signer, address: faker.finance.ethereumAddress(), provider: null })
     mockIsSmartContractWallet.mockResolvedValue(isSmartContract)
   })
@@ -239,7 +235,7 @@ describe('The last missing signature of an m/n Safe', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it.each(signerCases.filter(({ executesAsLastSigner }) => executesAsLastSigner))(

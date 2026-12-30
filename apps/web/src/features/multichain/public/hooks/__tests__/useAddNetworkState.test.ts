@@ -1,41 +1,25 @@
+import type * as UtilsModule from '../../utils/utils'
+import type { Mock } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(),
-  useCurrentChain: jest.fn(),
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(),
+  useCurrentChain: vi.fn(),
 }))
-jest.mock('@safe-global/utils/features/multichain/hooks/useCompatibleNetworks', () => ({
-  useCompatibleNetworks: jest.fn(),
+vi.mock('@safe-global/utils/features/multichain/hooks/useCompatibleNetworks', () => ({
+  useCompatibleNetworks: vi.fn(),
 }))
-jest.mock('../useSafeCreationData', () => ({
-  useSafeCreationData: jest.fn(),
+vi.mock('../useSafeCreationData', () => ({
+  useSafeCreationData: vi.fn(),
 }))
-jest.mock('../../utils/utils', () => ({
-  get isMultiChainSafeItem() {
-    return jest.requireActual('../../utils/utils').isMultiChainSafeItem
-  },
-  get getSafeSetups() {
-    return jest.requireActual('../../utils/utils').getSafeSetups
-  },
-  get getSharedSetup() {
-    return jest.requireActual('../../utils/utils').getSharedSetup
-  },
-  get getDeviatingSetups() {
-    return jest.requireActual('../../utils/utils').getDeviatingSetups
-  },
-  get predictSafeAddress() {
-    return jest.requireActual('../../utils/utils').predictSafeAddress
-  },
-  get predictAddressBasedOnReplayData() {
-    return jest.requireActual('../../utils/utils').predictAddressBasedOnReplayData
-  },
-  get hasMultiChainCreationFeatures() {
-    return jest.requireActual('../../utils/utils').hasMultiChainCreationFeatures
-  },
-  hasMultiChainAddNetworkFeature: jest.fn(),
-}))
+vi.mock('../../utils/utils', async () => {
+  const actualUtils = await vi.importActual<typeof UtilsModule>('../../utils/utils')
+  return {
+    ...actualUtils,
+    hasMultiChainAddNetworkFeature: vi.fn(),
+  }
+})
 
 import useChains, { useCurrentChain } from '@/hooks/useChains'
 import { useCompatibleNetworks } from '@safe-global/utils/features/multichain/hooks/useCompatibleNetworks'
@@ -65,15 +49,15 @@ const setupDefaults = (
   } = {},
 ) => {
   const currentChainId = overrides.currentChainId ?? '1'
-  ;(useChains as unknown as jest.Mock).mockReturnValue({ configs })
-  ;(useCurrentChain as jest.Mock).mockReturnValue(asChain(currentChainId))
-  ;(useSafeCreationData as jest.Mock).mockReturnValue(
+  ;(useChains as unknown as Mock).mockReturnValue({ configs })
+  ;(useCurrentChain as Mock).mockReturnValue(asChain(currentChainId))
+  ;(useSafeCreationData as Mock).mockReturnValue(
     overrides.creationResult ?? [{ masterCopy: '0xMasterCopy' }, undefined, false],
   )
-  ;(useCompatibleNetworks as jest.Mock).mockReturnValue(
+  ;(useCompatibleNetworks as Mock).mockReturnValue(
     overrides.compatible ?? configs.map((c) => ({ ...c, available: true })),
   )
-  ;(hasMultiChainAddNetworkFeature as jest.Mock).mockImplementation((chain: Chain | undefined) => {
+  ;(hasMultiChainAddNetworkFeature as Mock).mockImplementation((chain: Chain | undefined) => {
     if (!chain) {
       return false
     }
@@ -83,7 +67,7 @@ const setupDefaults = (
 }
 
 describe('useAddNetworkState', () => {
-  beforeEach(() => jest.resetAllMocks())
+  beforeEach(() => vi.resetAllMocks())
 
   it('returns the filtered available networks when everything is ok', () => {
     setupDefaults()

@@ -7,10 +7,10 @@ import SendNftBatch from '../SendNftBatch'
 
 const RECIPIENT = '0x2222222222222222222222222222222222222222'
 
-jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
-  ...jest.requireActual('@/features/safe-shield/public/hooks/useSafeShield'),
-  useSafeShieldForRecipients: jest.fn(),
-  useSafeShieldForAddressPoisoning: jest.fn(),
+vi.mock('@/features/safe-shield/public/hooks/useSafeShield', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/public/hooks/useSafeShield')),
+  useSafeShieldForRecipients: vi.fn(),
+  useSafeShieldForAddressPoisoning: vi.fn(),
 }))
 
 const tokens = [
@@ -19,7 +19,7 @@ const tokens = [
 ]
 
 const renderForm = () => {
-  const onNext = jest.fn()
+  const onNext = vi.fn()
   const txFlow: TxFlowContextType<NftTransferParams> = { ...initialContext, data: { recipient: '', tokens }, onNext }
   render(
     <TxFlowContext.Provider value={txFlow as TxFlowContextType}>

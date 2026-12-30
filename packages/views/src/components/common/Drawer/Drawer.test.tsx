@@ -6,12 +6,12 @@ import { DrawerFooter } from '@safe-global/views/components/common/Drawer/compon
 import { DrawerHeader } from '@safe-global/views/components/common/Drawer/components/DrawerHeader'
 import { useIsMobile } from '@safe-global/views/hooks/use-mobile'
 
-jest.mock('@safe-global/views/hooks/use-mobile', () => ({ useIsMobile: jest.fn(() => false) }))
+vi.mock('@safe-global/views/hooks/use-mobile', () => ({ useIsMobile: vi.fn(() => false) }))
 
 describe('Drawer', () => {
   it('renders the composed header, body and footer', () => {
     render(
-      <Drawer open onClose={jest.fn()} ariaLabel="Test drawer">
+      <Drawer open onClose={vi.fn()} ariaLabel="Test drawer">
         <DrawerHeader media={<span>ICON</span>} title="Drawer title" subtitle="Drawer subtitle" />
         <DrawerBody>Body content</DrawerBody>
         <DrawerFooter>
@@ -30,7 +30,7 @@ describe('Drawer', () => {
 
   it('renders nothing when closed', () => {
     render(
-      <Drawer open={false} onClose={jest.fn()}>
+      <Drawer open={false} onClose={vi.fn()}>
         <DrawerBody>Body content</DrawerBody>
       </Drawer>,
     )
@@ -40,7 +40,7 @@ describe('Drawer', () => {
 
   it('keeps the close button when no header is composed', () => {
     render(
-      <Drawer open onClose={jest.fn()}>
+      <Drawer open onClose={vi.fn()}>
         <DrawerBody>Body content</DrawerBody>
       </Drawer>,
     )
@@ -50,7 +50,7 @@ describe('Drawer', () => {
 
   it('brings the close button back when the header goes away while open', () => {
     const { rerender } = render(
-      <Drawer open onClose={jest.fn()} ariaLabel="Test drawer">
+      <Drawer open onClose={vi.fn()} ariaLabel="Test drawer">
         <DrawerHeader title="Drawer title" />
       </Drawer>,
     )
@@ -58,7 +58,7 @@ describe('Drawer', () => {
     expect(screen.getAllByRole('button', { name: 'Close' })).toHaveLength(1)
 
     rerender(
-      <Drawer open onClose={jest.fn()} ariaLabel="Test drawer">
+      <Drawer open onClose={vi.fn()} ariaLabel="Test drawer">
         <DrawerBody>Body content</DrawerBody>
       </Drawer>,
     )
@@ -69,18 +69,18 @@ describe('Drawer', () => {
 
   it('drops the fallback close while closing, so it never flashes as a header unmounts', () => {
     const { rerender } = render(
-      <Drawer open onClose={jest.fn()}>
+      <Drawer open onClose={vi.fn()}>
         <DrawerHeader title="Allowlist" />
       </Drawer>,
     )
 
-    rerender(<Drawer open={false} onClose={jest.fn()} />)
+    rerender(<Drawer open={false} onClose={vi.fn()} />)
 
     expect(screen.queryByRole('button', { name: 'Close', hidden: true })).not.toBeInTheDocument()
   })
 
   it('calls onClose when the close button is clicked', () => {
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     render(
       <Drawer open onClose={onClose}>
         <DrawerBody>Body content</DrawerBody>
@@ -94,7 +94,7 @@ describe('Drawer', () => {
 
   it('renders the footer outside the body so it stays pinned', () => {
     render(
-      <Drawer open onClose={jest.fn()}>
+      <Drawer open onClose={vi.fn()}>
         <DrawerBody>
           <p>Body content</p>
         </DrawerBody>
@@ -111,7 +111,7 @@ describe('Drawer', () => {
 
   it('leaves the body as the last child only when no footer follows, which is what drops its padding', () => {
     const { rerender } = render(
-      <Drawer open onClose={jest.fn()}>
+      <Drawer open onClose={vi.fn()}>
         <DrawerBody>
           <p>Body content</p>
         </DrawerBody>
@@ -124,7 +124,7 @@ describe('Drawer', () => {
     expect(body?.nextElementSibling).toBeNull()
 
     rerender(
-      <Drawer open onClose={jest.fn()}>
+      <Drawer open onClose={vi.fn()}>
         <DrawerBody>
           <p>Body content</p>
         </DrawerBody>
@@ -139,7 +139,7 @@ describe('Drawer', () => {
 
   it('defaults to the md width and applies the lg width on request', () => {
     const { rerender } = render(
-      <Drawer open onClose={jest.fn()} ariaLabel="Test drawer">
+      <Drawer open onClose={vi.fn()} ariaLabel="Test drawer">
         <DrawerBody>Body content</DrawerBody>
       </Drawer>,
     )
@@ -147,7 +147,7 @@ describe('Drawer', () => {
     expect(screen.getByLabelText('Test drawer')).toHaveClass('data-[side=right]:w-[440px]')
 
     rerender(
-      <Drawer open onClose={jest.fn()} ariaLabel="Test drawer" size="lg">
+      <Drawer open onClose={vi.fn()} ariaLabel="Test drawer" size="lg">
         <DrawerBody>Body content</DrawerBody>
       </Drawer>,
     )
@@ -157,19 +157,16 @@ describe('Drawer', () => {
 
   describe('full screen', () => {
     const renderExpandable = (props: { open?: boolean; onClose?: () => void; expandable?: boolean } = {}) => {
-      const { open = true, onClose = jest.fn(), expandable = true } = props
+      const { open = true, onClose = vi.fn(), expandable = true } = props
       return render(
         <Drawer open={open} onClose={onClose} expandable={expandable} ariaLabel="Transaction">
-          <DrawerHeader
-            title="Send 1,250 USDC"
-            navigation={{ onNext: jest.fn(), hasNext: true, position: '3 of 12' }}
-          />
+          <DrawerHeader title="Send 1,250 USDC" navigation={{ onNext: vi.fn(), hasNext: true, position: '3 of 12' }} />
         </Drawer>,
       )
     }
 
     beforeEach(() => {
-      jest.mocked(useIsMobile).mockReturnValue(false)
+      vi.mocked(useIsMobile).mockReturnValue(false)
     })
 
     it('has no expand button unless the drawer is expandable', () => {
@@ -191,7 +188,7 @@ describe('Drawer', () => {
     })
 
     it('leaves full screen on Escape before closing on the next one', async () => {
-      const onClose = jest.fn()
+      const onClose = vi.fn()
       const user = userEvent.setup()
       renderExpandable({ onClose })
 
@@ -212,12 +209,12 @@ describe('Drawer', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Expand to full screen' }))
 
       rerender(
-        <Drawer open={false} onClose={jest.fn()} expandable ariaLabel="Transaction">
+        <Drawer open={false} onClose={vi.fn()} expandable ariaLabel="Transaction">
           <DrawerHeader title="Send 1,250 USDC" />
         </Drawer>,
       )
       rerender(
-        <Drawer open onClose={jest.fn()} expandable ariaLabel="Transaction">
+        <Drawer open onClose={vi.fn()} expandable ariaLabel="Transaction">
           <DrawerHeader title="Send 1,250 USDC" />
         </Drawer>,
       )
@@ -226,7 +223,7 @@ describe('Drawer', () => {
     })
 
     it('is always full screen on phones, with no expand button', () => {
-      jest.mocked(useIsMobile).mockReturnValue(true)
+      vi.mocked(useIsMobile).mockReturnValue(true)
       renderExpandable()
 
       expect(screen.getByLabelText('Transaction')).toHaveAttribute('data-full-screen', 'true')
@@ -242,7 +239,7 @@ describe('Drawer', () => {
       return (
         <Drawer
           open={open}
-          onClose={jest.fn()}
+          onClose={vi.fn()}
           resizable={resizable}
           expandable={expandable}
           size={size}
@@ -254,7 +251,7 @@ describe('Drawer', () => {
     }
 
     beforeEach(() => {
-      jest.mocked(useIsMobile).mockReturnValue(false)
+      vi.mocked(useIsMobile).mockReturnValue(false)
     })
 
     it('has no handle unless the drawer is resizable', () => {
@@ -325,7 +322,7 @@ describe('Drawer', () => {
 
     it('opens at a default width when given one, and resizes from there', () => {
       render(
-        <Drawer open onClose={jest.fn()} resizable defaultWidth={480} ariaLabel="Transaction">
+        <Drawer open onClose={vi.fn()} resizable defaultWidth={480} ariaLabel="Transaction">
           <DrawerHeader title="Send 1,250 USDC" />
         </Drawer>,
       )
@@ -420,7 +417,7 @@ describe('Drawer', () => {
       expect(screen.queryByRole('separator', { name: 'Resize panel' })).not.toBeInTheDocument()
 
       unmount()
-      jest.mocked(useIsMobile).mockReturnValue(true)
+      vi.mocked(useIsMobile).mockReturnValue(true)
       render(renderResizable())
 
       expect(screen.queryByRole('separator', { name: 'Resize panel' })).not.toBeInTheDocument()

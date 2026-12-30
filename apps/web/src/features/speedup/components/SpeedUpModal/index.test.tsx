@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { waitFor } from '@testing-library/react'
 import { render, fakerChecksummedAddress } from '@/tests/test-utils'
@@ -19,51 +20,47 @@ import { safeScopeContextFor } from '@/tests/mocks/safeScope'
 const SIGNER_ADDRESS = fakerChecksummedAddress()
 const SAFE_ADDRESS = fakerChecksummedAddress()
 
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/wallets/useWallet', () => ({
+  default: vi.fn(),
 }))
 
-jest.mock('@/hooks/wallets/useOnboard', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({})),
+vi.mock('@/hooks/wallets/useOnboard', () => ({
+  default: vi.fn(() => ({})),
 }))
 
-jest.mock('@/hooks/useSafeAddress', () => ({
-  __esModule: true,
-  default: jest.fn(() => SAFE_ADDRESS),
+vi.mock('@/hooks/useSafeAddress', () => ({
+  default: vi.fn(() => SAFE_ADDRESS),
 }))
 
-jest.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useSafeInfo')
 
-jest.mock('@/hooks/useIsWrongChain', () => ({
-  __esModule: true,
-  default: jest.fn(() => false),
+vi.mock('@/hooks/useIsWrongChain', () => ({
+  default: vi.fn(() => false),
 }))
 
-jest.mock('@/hooks/useGasPrice', () => ({
-  __esModule: true,
-  default: jest.fn(() => [{ maxFeePerGas: BigInt(1e9), maxPriorityFeePerGas: BigInt(1e8) }, undefined, false]),
+vi.mock('@/hooks/useGasPrice', () => ({
+  default: vi.fn(() => [{ maxFeePerGas: BigInt(1e9), maxPriorityFeePerGas: BigInt(1e8) }, undefined, false]),
 }))
 
-jest.mock('@/services/tx/tx-sender/create', () => ({
-  ...jest.requireActual('@/services/tx/tx-sender/create'),
-  createExistingTx: jest.fn(),
+vi.mock('@/services/tx/tx-sender/create', async () => ({
+  ...(await vi.importActual('@/services/tx/tx-sender/create')),
+  createExistingTx: vi.fn(),
 }))
-jest.mock('@/services/tx/tx-sender/dispatch', () => ({
-  ...jest.requireActual('@/services/tx/tx-sender/dispatch'),
-  dispatchSafeTxSpeedUp: jest.fn(),
-  dispatchCustomTxSpeedUp: jest.fn(),
-}))
-
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/transactions', () => ({
-  useLazyTransactionsGetTransactionByIdV1Query: jest.fn(() => [jest.fn(() => Promise.resolve({ data: undefined }))]),
+vi.mock('@/services/tx/tx-sender/dispatch', async () => ({
+  ...(await vi.importActual('@/services/tx/tx-sender/dispatch')),
+  dispatchSafeTxSpeedUp: vi.fn(),
+  dispatchCustomTxSpeedUp: vi.fn(),
 }))
 
-const mockUseWallet = useWallet as jest.MockedFunction<typeof useWallet>
-const mockUseSafeInfo = useSafeInfo as jest.MockedFunction<typeof useSafeInfo>
-const mockCreateExistingTx = createExistingTx as jest.MockedFunction<typeof createExistingTx>
-const mockUseIsWrongChain = useIsWrongChain as jest.MockedFunction<typeof useIsWrongChain>
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/transactions', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/transactions')),
+  useLazyTransactionsGetTransactionByIdV1Query: vi.fn(() => [vi.fn(() => Promise.resolve({ data: undefined }))]),
+}))
+
+const mockUseWallet = useWallet as MockedFunction<typeof useWallet>
+const mockUseSafeInfo = useSafeInfo as MockedFunction<typeof useSafeInfo>
+const mockCreateExistingTx = createExistingTx as MockedFunction<typeof createExistingTx>
+const mockUseIsWrongChain = useIsWrongChain as MockedFunction<typeof useIsWrongChain>
 
 const pendingTx: PendingProcessingTx = {
   chainId: '1',
@@ -100,7 +97,7 @@ const renderModal = (scope?: SafeScopeContextValue) =>
     <SafeScopeContext.Provider value={scope}>
       <SpeedUpModal
         open
-        handleClose={jest.fn()}
+        handleClose={vi.fn()}
         pendingTx={pendingTx}
         txId={TX_ID}
         txHash={pendingTx.txHash}
@@ -113,9 +110,9 @@ const renderModal = (scope?: SafeScopeContextValue) =>
 
 describe('SpeedUpModal', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(chainBuilder().with({ chainId: '1' }).build())
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.clearAllMocks()
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(chainBuilder().with({ chainId: '1' }).build())
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
     mockUseIsWrongChain.mockReturnValue(false)
     mockUseWallet.mockReturnValue({ address: SIGNER_ADDRESS, provider: {} } as unknown as ConnectedWallet)
     mockCreateExistingTx.mockResolvedValue({

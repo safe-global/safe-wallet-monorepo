@@ -22,10 +22,9 @@ import { server } from '@/tests/server'
 import { fakerChecksummedAddress, render, renderWithUserEvent, screen, within } from '@/tests/test-utils'
 import TxDetails from './index'
 
-jest.mock('@/hooks/useChainId')
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/useSpendingLimitTokenOptions', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChainId')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useSpendingLimitTokenOptions', () => ({
   default: () => ({ options: [] }),
 }))
 
@@ -79,13 +78,13 @@ describe('TxDetails of a transaction that calls a policy guard', () => {
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('lists the rules that an executed setup batch configured immediately, in place of the generic actions list', async () => {
-    jest
-      .spyOn(useChainsModule, 'useHasFeature')
-      .mockImplementation((feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST)
+    vi.spyOn(useChainsModule, 'useHasFeature').mockImplementation(
+      (feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST,
+    )
     serveExecutedBatch(
       multiSendTxDataBuilder()
         .with({ to: { value: MULTI_SEND_CALL_ONLY }, hexData: setupBatchData(), operation: Operation.DELEGATE })
@@ -101,7 +100,7 @@ describe('TxDetails of a transaction that calls a policy guard', () => {
   }, 15_000)
 
   it('keeps the generic actions list for the same batch while the chain has the allowlist flag off', async () => {
-    jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(false)
+    vi.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(false)
     serveExecutedBatch(
       multiSendTxDataBuilder()
         .with({ to: { value: MULTI_SEND_CALL_ONLY }, hexData: setupBatchData(), operation: Operation.DELEGATE })
@@ -115,9 +114,9 @@ describe('TxDetails of a transaction that calls a policy guard', () => {
   }, 15_000)
 
   it('keeps the generic actions list for a setup batch that also calls another contract', async () => {
-    jest
-      .spyOn(useChainsModule, 'useHasFeature')
-      .mockImplementation((feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST)
+    vi.spyOn(useChainsModule, 'useHasFeature').mockImplementation(
+      (feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST,
+    )
     const transfer = { to: fakerChecksummedAddress(), value: '0', data: '0xa9059cbb' }
     serveExecutedBatch(
       multiSendTxDataBuilder()
@@ -136,9 +135,9 @@ describe('TxDetails of a transaction that calls a policy guard', () => {
   }, 15_000)
 
   it('keeps the generic actions list for a batch that calls no policy guard', async () => {
-    jest
-      .spyOn(useChainsModule, 'useHasFeature')
-      .mockImplementation((feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST)
+    vi.spyOn(useChainsModule, 'useHasFeature').mockImplementation(
+      (feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST,
+    )
     serveExecutedBatch(multiSendTxDataBuilder(basicTypesActions()).build())
 
     render(<TxDetails txSummary={executedSummary()} />)

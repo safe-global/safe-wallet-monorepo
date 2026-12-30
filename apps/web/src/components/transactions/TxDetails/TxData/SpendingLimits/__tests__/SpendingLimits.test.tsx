@@ -28,7 +28,7 @@ const setAllowance = (amount = ONE_AND_A_HALF_USDC, resetTimeMin = ONE_DAY_IN_MI
 const deleteAllowance = () => allowanceCall('deleteAllowance', [beneficiary, usdc.address])
 
 const givenSafeHolds = (tokens: Erc20Token[]) => {
-  jest.spyOn(useBalances, 'default').mockReturnValue({
+  vi.spyOn(useBalances, 'default').mockReturnValue({
     balances: { items: tokens.map((tokenInfo) => balanceBuilder().with({ tokenInfo }).build()), fiatTotal: '0' },
     loaded: true,
     loading: false,
@@ -38,12 +38,12 @@ const givenSafeHolds = (tokens: Erc20Token[]) => {
 
 describe('SpendingLimits', () => {
   beforeEach(() => {
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(chainBuilder().with({ chainId: MAINNET }).build())
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(chainBuilder().with({ chainId: MAINNET }).build())
     givenSafeHolds([usdc])
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('shows the beneficiary, amount and reset time of a new limit', () => {

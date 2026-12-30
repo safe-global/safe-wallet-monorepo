@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`AlreadySigned matches snapshot 1`] = `
+exports[`AlreadySigned > matches snapshot 1`] = `
 <View>
   <View
     style={
@@ -19,16 +19,17 @@ exports[`AlreadySigned matches snapshot 1`] = `
       }
     >
       <Text
+        accessible={true}
         style={
           {
             "color": "#A1A3A7",
             "fontSize": 14,
-            "fontWeight": 400,
+            "fontWeight": "400",
             "marginBottom": 8,
+            "overflow": "hidden",
             "textAlign": "center",
           }
         }
-        suppressHighlighting={true}
       >
         Can be executed once the threshold is reached.
       </Text>

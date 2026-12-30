@@ -14,9 +14,9 @@ import { isTransactionListItem } from '@/utils/transaction-guards'
 import { initialState as settingsInitialState } from '@/store/settingsSlice'
 import PaginatedTxns from '.'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
 // Two short, disjoint slices of the recorded page keep the render well inside the test timeout
@@ -76,7 +76,7 @@ describe('PaginatedTxns with the recorded staging history', () => {
   beforeEach(() => {
     sentinelObservers.length = 0
     Object.defineProperty(window, 'IntersectionObserver', { configurable: true, value: SentinelObserver })
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(sepolia)
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(sepolia)
     server.use(
       http.get(`${GATEWAY_URL}/v1/chains/:chainId/safes/:safeAddress/transactions/history`, () =>
         HttpResponse.json(lastPage),
@@ -85,7 +85,7 @@ describe('PaginatedTxns with the recorded staging history', () => {
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('shows a row for every transaction of a history page', async () => {
@@ -166,7 +166,7 @@ const renderTransfersTo = (recipient: string, onPagesChange?: (pages: QueuedItem
 }
 
 const turnOnOutgoingTransfersFilter = () =>
-  jest
+  vi
     .spyOn(useChains, 'useHasFeature')
     .mockImplementation((feature) => (feature === FEATURES.OUTGOING_TRANSFERS_FILTER ? true : undefined))
 
@@ -175,11 +175,11 @@ describe('PaginatedTxns with the transfers only filter', () => {
     turnOnOutgoingTransfersFilter()
     sentinelObservers.length = 0
     Object.defineProperty(window, 'IntersectionObserver', { configurable: true, value: SentinelObserver })
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(sepolia)
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(sepolia)
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('counts the transfers of every loaded page once the last page is in', async () => {
@@ -239,7 +239,7 @@ describe('PaginatedTxns with the transfers only filter', () => {
     const firstRecipient = fakerChecksummedAddress()
     const secondRecipient = fakerChecksummedAddress()
     serveTransfersByRecipient({ [firstRecipient]: transfers.slice(0, 2), [secondRecipient]: transfers.slice(2, 4) })
-    const onPagesChange = jest.fn()
+    const onPagesChange = vi.fn()
     const searchFor = renderTransfersTo(firstRecipient, onPagesChange)
     await screen.findByText('2 outgoing payments found')
 
@@ -315,7 +315,7 @@ describe('PaginatedTxns with the transfers only filter', () => {
   })
 
   it('asks for untrusted transfers too when suspicious transactions are shown', async () => {
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
     let requested = new URLSearchParams()
     server.use(
       http.get(OUTGOING_TRANSFERS_URL, ({ request }) => {
@@ -339,7 +339,7 @@ describe('PaginatedTxns with the transfers only filter', () => {
 const MULTISIG_TXS_URL = `${GATEWAY_URL}/v1/chains/:chainId/safes/:safeAddress/multisig-transactions`
 const RECIPIENT = '0x23cbCbbC748c961E570Cfc05Ff65554ECB8955E9'
 
-const renderOutgoing = (filter: Record<string, string>, push = jest.fn(() => Promise.resolve(true))) => {
+const renderOutgoing = (filter: Record<string, string>, push = vi.fn(() => Promise.resolve(true))) => {
   render(<PaginatedTxns useTxns={useTxHistory} />, {
     routerProps: {
       pathname: AppRoutes.transactions.history,
@@ -356,11 +356,11 @@ const renderOutgoing = (filter: Record<string, string>, push = jest.fn(() => Pro
 describe('PaginatedTxns hint to show transfers', () => {
   beforeEach(() => {
     turnOnOutgoingTransfersFilter()
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(sepolia)
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(sepolia)
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('switches an empty recipient search to transfers and drops amount and nonce', async () => {
@@ -468,12 +468,12 @@ describe('PaginatedTxns hint to show transfers', () => {
 
 describe('PaginatedTxns with the who was paid search off', () => {
   beforeEach(() => {
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(sepolia)
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(sepolia)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('searches address called for a who was paid link', async () => {

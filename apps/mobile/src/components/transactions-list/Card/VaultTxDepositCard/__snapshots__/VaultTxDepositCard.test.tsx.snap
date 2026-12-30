@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`VaultTxDepositCard renders correctly 1`] = `
+exports[`VaultTxDepositCard > renders correctly 1`] = `
 <View>
   <View
     style={
@@ -11,7 +11,6 @@ exports[`VaultTxDepositCard renders correctly 1`] = `
     testID="theme-light"
   >
     <View
-      collapsable={false}
       style={
         {
           "alignItems": "flex-start",
@@ -85,7 +84,6 @@ exports[`VaultTxDepositCard renders correctly 1`] = `
               <ViewManagerAdapter_ExpoImage
                 accessibilityLabel="USDC"
                 borderRadius={50}
-                containerViewRef={"[React.ref]"}
                 contentFit="cover"
                 contentPosition={
                   {
@@ -94,11 +92,6 @@ exports[`VaultTxDepositCard renders correctly 1`] = `
                   }
                 }
                 flex={1}
-                nativeViewRef={"[React.ref]"}
-                onError={[Function]}
-                onLoad={[Function]}
-                onLoadStart={[Function]}
-                onProgress={[Function]}
                 placeholder={[]}
                 sfEffect={null}
                 source={
@@ -133,55 +126,51 @@ exports[`VaultTxDepositCard renders correctly 1`] = `
               }
             >
               <Text
+                accessible={true}
                 allowFontScaling={false}
                 selectable={false}
                 style={
-                  [
-                    {
-                      "color": "#A1A3A7",
-                      "fontSize": 10,
-                    },
-                    undefined,
-                    {
-                      "fontFamily": "SafeIcons",
-                      "fontStyle": "normal",
-                      "fontWeight": "normal",
-                    },
-                    {},
-                  ]
+                  {
+                    "color": "#A1A3A7",
+                    "fontFamily": "SafeIcons",
+                    "fontSize": 10,
+                    "fontStyle": "normal",
+                    "fontWeight": "normal",
+                    "overflow": "hidden",
+                  }
                 }
                 testID="safe-list-transaction-earn-icon"
               >
                 
               </Text>
               <Text
-                ellipsizeMode="tail"
+                accessible={true}
                 numberOfLines={1}
                 style={
                   {
                     "color": "#A1A3A7",
                     "fontSize": 12,
                     "lineHeight": 20,
+                    "overflow": "hidden",
                   }
                 }
-                suppressHighlighting={true}
               >
                 Earn
               </Text>
             </View>
             <Text
-              ellipsizeMode="tail"
+              accessible={true}
               numberOfLines={1}
               style={
                 {
                   "color": "#121312",
                   "fontSize": 14,
-                  "fontWeight": 600,
+                  "fontWeight": "600",
                   "letterSpacing": -0.01,
                   "lineHeight": 20,
+                  "overflow": "hidden",
                 }
               }
-              suppressHighlighting={true}
             >
               Deposit
             </Text>
@@ -196,13 +185,14 @@ exports[`VaultTxDepositCard renders correctly 1`] = `
           }
         >
           <Text
+            accessible={true}
             style={
               {
                 "color": "#121312",
-                "fontWeight": 700,
+                "fontWeight": "700",
+                "overflow": "hidden",
               }
             }
-            suppressHighlighting={true}
           >
             1
              

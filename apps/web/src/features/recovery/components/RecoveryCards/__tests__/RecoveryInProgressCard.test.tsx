@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { fireEvent, waitFor } from '@testing-library/react'
 
 import { render } from '@/tests/test-utils'
@@ -5,18 +6,18 @@ import { RecoveryInProgressCard } from '../RecoveryInProgressCard'
 import { useRecoveryTxState } from '../../../hooks/useRecoveryTxState'
 import type { RecoveryQueueItem } from '../../../public/types'
 
-jest.mock('../../../hooks/useRecoveryTxState')
+vi.mock('../../../hooks/useRecoveryTxState')
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
-const mockUseRecoveryTxState = useRecoveryTxState as jest.MockedFunction<typeof useRecoveryTxState>
+const mockUseRecoveryTxState = useRecoveryTxState as MockedFunction<typeof useRecoveryTxState>
 
 describe('RecoveryInProgressCard', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('vertical', () => {
@@ -26,7 +27,7 @@ describe('RecoveryInProgressCard', () => {
         remainingSeconds: 0,
       } as any)
 
-      const mockClose = jest.fn()
+      const mockClose = vi.fn()
 
       const { queryByText } = render(
         <RecoveryInProgressCard
@@ -60,7 +61,7 @@ describe('RecoveryInProgressCard', () => {
         remainingSeconds: 0,
       } as any)
 
-      const mockClose = jest.fn()
+      const mockClose = vi.fn()
 
       const { queryByText } = render(
         <RecoveryInProgressCard
@@ -94,7 +95,7 @@ describe('RecoveryInProgressCard', () => {
         remainingSeconds: 420 * 69 * 1337,
       } as any)
 
-      const mockClose = jest.fn()
+      const mockClose = vi.fn()
 
       const { queryByText } = render(
         <RecoveryInProgressCard

@@ -1,11 +1,13 @@
 import { convertToUuid, isValidUuid } from './uuid'
 
 // Mock react-native-quick-crypto
-jest.mock('react-native-quick-crypto', () => ({
-  createHash: jest.fn().mockReturnValue({
-    update: jest.fn().mockReturnThis(),
-    digest: jest.fn().mockReturnValue('abcdef1234567890abcdef1234567890'),
-  }),
+vi.mock('react-native-quick-crypto', () => ({
+  default: {
+    createHash: vi.fn().mockReturnValue({
+      update: vi.fn().mockReturnThis(),
+      digest: vi.fn().mockReturnValue('abcdef1234567890abcdef1234567890'),
+    }),
+  },
 }))
 
 describe('UUID Utilities', () => {

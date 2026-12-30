@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { renderHook, waitFor, mockWeb3Provider } from '@/tests/test-utils'
 import { useIsHypernativeGuard } from '../useIsHypernativeGuard'
 import * as useSafeInfo from '@/hooks/useSafeInfo'
@@ -8,26 +9,26 @@ import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
 import type { JsonRpcProvider } from 'ethers'
 import { logError } from '@/services/exceptions'
 
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
-  logError: jest.fn(),
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
 }))
 
-const mockedLogError = logError as jest.MockedFunction<typeof logError>
+const mockedLogError = logError as MockedFunction<typeof logError>
 
 describe('useIsHypernativeGuard', () => {
   let mockProvider: JsonRpcProvider
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockProvider = mockWeb3Provider([])
-    jest.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(mockProvider)
+    vi.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(mockProvider)
     // Mock useHasFeature to return false by default (ABI check enabled)
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
   })
 
   it('should return loading true when safe is not loaded', () => {
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe: extendedSafeInfoBuilder().build(),
       safeAddress: '0x1234567890123456789012345678901234567890',
       safeLoaded: false,
@@ -42,7 +43,7 @@ describe('useIsHypernativeGuard', () => {
   })
 
   it('should not report loading when there is no Safe to check', () => {
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe: extendedSafeInfoBuilder().build(),
       safeAddress: '',
       safeLoaded: false,
@@ -57,7 +58,7 @@ describe('useIsHypernativeGuard', () => {
   })
 
   it('should return false and not loading when safe has no guard', async () => {
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe: extendedSafeInfoBuilder().with({ guard: null }).build(),
       safeAddress: '0x1234567890123456789012345678901234567890',
       safeLoaded: true,
@@ -74,8 +75,8 @@ describe('useIsHypernativeGuard', () => {
   })
 
   it('should return loading true when provider is not available', () => {
-    jest.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(undefined)
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(undefined)
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe: extendedSafeInfoBuilder()
         .with({
           guard: {
@@ -100,8 +101,8 @@ describe('useIsHypernativeGuard', () => {
   it('should return true when guard is a HypernativeGuard', async () => {
     const guardAddress = '0x4784e9bF408F649D04A0a3294e87B0c74C5A3020'
     const chainId = '10'
-    jest.spyOn(hypernativeGuardCheck, 'isHypernativeGuard').mockResolvedValue(true)
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(hypernativeGuardCheck, 'isHypernativeGuard').mockResolvedValue(true)
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe: extendedSafeInfoBuilder()
         .with({
           chainId,
@@ -131,8 +132,8 @@ describe('useIsHypernativeGuard', () => {
   it('should return false when guard is not a HypernativeGuard', async () => {
     const guardAddress = '0x9999999999999999999999999999999999999999'
     const chainId = '11155111'
-    jest.spyOn(hypernativeGuardCheck, 'isHypernativeGuard').mockResolvedValue(false)
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(hypernativeGuardCheck, 'isHypernativeGuard').mockResolvedValue(false)
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe: extendedSafeInfoBuilder()
         .with({
           chainId,
@@ -162,8 +163,8 @@ describe('useIsHypernativeGuard', () => {
   it('should handle errors gracefully and return false', async () => {
     const guardAddress = '0x4784e9bF408F649D04A0a3294e87B0c74C5A3020'
     const chainId = '1'
-    jest.spyOn(hypernativeGuardCheck, 'isHypernativeGuard').mockRejectedValue(new Error('Network error'))
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(hypernativeGuardCheck, 'isHypernativeGuard').mockRejectedValue(new Error('Network error'))
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe: extendedSafeInfoBuilder()
         .with({
           chainId,
@@ -195,8 +196,8 @@ describe('useIsHypernativeGuard', () => {
 
   it('does not re-report on re-render while the check is failing', async () => {
     const guardAddress = '0x4784e9bF408F649D04A0a3294e87B0c74C5A3020'
-    jest.spyOn(hypernativeGuardCheck, 'isHypernativeGuard').mockRejectedValue(new Error('Network error'))
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(hypernativeGuardCheck, 'isHypernativeGuard').mockRejectedValue(new Error('Network error'))
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe: extendedSafeInfoBuilder()
         .with({
           chainId: '1',
@@ -225,12 +226,12 @@ describe('useIsHypernativeGuard', () => {
     const chainId1 = '11155111'
     const chainId2 = '10'
 
-    const isHypernativeGuardSpy = jest
+    const isHypernativeGuardSpy = vi
       .spyOn(hypernativeGuardCheck, 'isHypernativeGuard')
       .mockResolvedValueOnce(false)
       .mockResolvedValueOnce(true)
 
-    const useSafeInfoSpy = jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    const useSafeInfoSpy = vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe: extendedSafeInfoBuilder()
         .with({
           chainId: chainId1,
@@ -293,12 +294,9 @@ describe('useIsHypernativeGuard', () => {
       resolveFirst = resolve
     })
 
-    jest
-      .spyOn(hypernativeGuardCheck, 'isHypernativeGuard')
-      .mockReturnValueOnce(firstPromise)
-      .mockResolvedValueOnce(false)
+    vi.spyOn(hypernativeGuardCheck, 'isHypernativeGuard').mockReturnValueOnce(firstPromise).mockResolvedValueOnce(false)
 
-    const useSafeInfoSpy = jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    const useSafeInfoSpy = vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe: extendedSafeInfoBuilder()
         .with({
           guard: {
@@ -356,9 +354,9 @@ describe('useIsHypernativeGuard', () => {
 
   it('should reset isHnGuard to false when safe is not loaded', async () => {
     const guardAddress = '0x4784e9bF408F649D04A0a3294e87B0c74C5A3020'
-    jest.spyOn(hypernativeGuardCheck, 'isHypernativeGuard').mockResolvedValue(true)
+    vi.spyOn(hypernativeGuardCheck, 'isHypernativeGuard').mockResolvedValue(true)
 
-    const useSafeInfoSpy = jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    const useSafeInfoSpy = vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe: extendedSafeInfoBuilder()
         .with({
           guard: {
@@ -402,10 +400,10 @@ describe('useIsHypernativeGuard', () => {
 
   it('should reset isHnGuard to false when provider becomes unavailable', async () => {
     const guardAddress = '0x4784e9bF408F649D04A0a3294e87B0c74C5A3020'
-    jest.spyOn(hypernativeGuardCheck, 'isHypernativeGuard').mockResolvedValue(true)
-    const web3Spy = jest.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(mockProvider)
+    vi.spyOn(hypernativeGuardCheck, 'isHypernativeGuard').mockResolvedValue(true)
+    const web3Spy = vi.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(mockProvider)
 
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe: extendedSafeInfoBuilder()
         .with({
           guard: {

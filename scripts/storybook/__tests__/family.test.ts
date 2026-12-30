@@ -10,22 +10,22 @@ import {
 } from '../family'
 
 // Mock fs and typescript modules
-jest.mock('fs', () => ({
-  existsSync: jest.fn(),
-  readFileSync: jest.fn(),
+vi.mock('fs', () => ({
+  existsSync: vi.fn(),
+  readFileSync: vi.fn(),
 }))
 
-jest.mock('typescript', () => ({
-  createSourceFile: jest.fn(() => ({
-    forEachChild: jest.fn(),
+vi.mock('typescript', () => ({
+  createSourceFile: vi.fn(() => ({
+    forEachChild: vi.fn(),
   })),
-  forEachChild: jest.fn(),
+  forEachChild: vi.fn(),
   ScriptTarget: { Latest: 99 },
-  isVariableStatement: jest.fn(() => false),
-  getModifiers: jest.fn(() => []),
+  isVariableStatement: vi.fn(() => false),
+  getModifiers: vi.fn(() => []),
 }))
 
-const mockFs = jest.mocked(require('fs'))
+const mockFs = vi.mocked(await import('fs'))
 
 /**
  * Creates a mock component entry for testing
@@ -88,7 +88,7 @@ function createMockTopLevelGroup(overrides: Partial<TopLevelGroup> = {}): TopLev
 
 describe('family', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockFs.existsSync.mockReturnValue(false)
   })
 

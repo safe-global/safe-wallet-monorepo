@@ -6,25 +6,24 @@ import { executePrivateKeyTx } from './privateKeyExecutor'
 import { PrivateKeyUnavailableError } from './errors'
 import { createMockChain, createMockSafeInfo } from '@safe-global/test'
 
-const mockExecuteTx = jest.fn()
-const mockGetUserNonce = jest.fn()
-const mockGetPrivateKey = jest.fn()
-const mockLoggerError = jest.fn()
+const mockExecuteTx = vi.fn()
+const mockGetUserNonce = vi.fn()
+const mockGetPrivateKey = vi.fn()
+const mockLoggerError = vi.fn()
 
-jest.mock('@/src/services/tx/tx-sender/execute', () => ({
+vi.mock('@/src/services/tx/tx-sender/execute', () => ({
   executeTx: (...args: unknown[]) => mockExecuteTx(...args),
 }))
 
-jest.mock('@/src/services/web3', () => ({
+vi.mock('@/src/services/web3', () => ({
   getUserNonce: (...args: unknown[]) => mockGetUserNonce(...args),
 }))
 
-jest.mock('@/src/hooks/useSign/useSign', () => ({
+vi.mock('@/src/hooks/useSign/useSign', () => ({
   getPrivateKey: (...args: unknown[]) => mockGetPrivateKey(...args),
 }))
 
-jest.mock('@/src/utils/logger', () => ({
-  __esModule: true,
+vi.mock('@/src/utils/logger', () => ({
   default: {
     error: (...args: unknown[]) => mockLoggerError(...args),
   },
@@ -50,7 +49,7 @@ describe('executePrivateKeyTx', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockGetPrivateKey.mockResolvedValue('0xPrivateKey123')
     mockGetUserNonce.mockResolvedValue(10)
     mockExecuteTx.mockResolvedValue({ hash: '0xTransactionHash' })

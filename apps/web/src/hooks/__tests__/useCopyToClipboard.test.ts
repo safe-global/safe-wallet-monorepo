@@ -2,22 +2,22 @@ import { renderHook, act } from '@/tests/test-utils'
 import useCopyToClipboard from '../useCopyToClipboard'
 import { logError } from '@/services/exceptions'
 
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
-  logError: jest.fn(),
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
 }))
 
 describe('useCopyToClipboard', () => {
-  const writeText = jest.fn()
+  const writeText = vi.fn()
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.clearAllMocks()
+    vi.useFakeTimers({ shouldAdvanceTime: false })
     Object.assign(navigator, { clipboard: { writeText } })
   })
 
   afterEach(() => {
-    jest.runOnlyPendingTimers()
+    vi.runOnlyPendingTimers()
   })
 
   it('writes to the clipboard and flips `copied`, then auto-resets', async () => {
@@ -32,7 +32,7 @@ describe('useCopyToClipboard', () => {
     expect(result.current.copied).toBe(true)
 
     act(() => {
-      jest.advanceTimersByTime(2000)
+      vi.advanceTimersByTime(2000)
     })
     expect(result.current.copied).toBe(false)
   })

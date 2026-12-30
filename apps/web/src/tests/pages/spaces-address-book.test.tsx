@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import SpaceAddressBookPage from '../../pages/spaces/address-book'
 import { AppRoutes } from '@/config/routes'
@@ -6,29 +7,27 @@ import * as spacesFeatureUseFeatureRedirect from '@/features/spaces/public/hooks
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { faker } from '@faker-js/faker'
 
-jest.mock('next/router', () => ({
-  useRouter: jest.fn(),
+vi.mock('next/router', () => ({
+  useRouter: vi.fn(),
 }))
 
-jest.mock('@/features/spaces/public/components/SpaceAddressBookPage', () => ({
-  __esModule: true,
+vi.mock('@/features/spaces/public/components/SpaceAddressBookPage', () => ({
   default: ({ spaceId }: { spaceId: string }) => <div data-testid="space-address-book">address book {spaceId}</div>,
 }))
-jest.mock('@/features/spaces/public/hooks/useFeatureRedirect', () => ({
-  ...jest.requireActual('@/features/spaces/public/hooks/useFeatureRedirect'),
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/features/spaces/public/hooks/useFeatureRedirect', async () => ({
+  ...(await vi.importActual('@/features/spaces/public/hooks/useFeatureRedirect')),
+  default: vi.fn(),
 }))
 
 const SPACE_ID = faker.string.uuid()
 
 const setup = ({ isReady = true, spaceId = SPACE_ID }: { isReady?: boolean; spaceId?: string } = {}) => {
-  ;(router.useRouter as jest.Mock).mockReturnValue({ isReady, query: spaceId ? { spaceId } : {} })
+  ;(router.useRouter as Mock).mockReturnValue({ isReady, query: spaceId ? { spaceId } : {} })
 }
 
 describe('SpaceAddressBookPage (/spaces/address-book)', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('redirects to the spaces index when the WORKSPACES_ADDRESS_BOOK_V2 flag is off', () => {

@@ -9,13 +9,13 @@ import { http, HttpResponse } from 'msw'
 import { server } from '@/tests/server'
 import { GATEWAY_URL } from '@/config/gateway'
 
-jest.mock('@/features/hypernative/public/hooks/useHnQueueAssessment', () => ({
-  ...jest.requireActual('@/features/hypernative/public/hooks/useHnQueueAssessment'),
+vi.mock('@/features/hypernative/public/hooks/useHnQueueAssessment', async () => ({
+  ...(await vi.importActual('@/features/hypernative/public/hooks/useHnQueueAssessment')),
   useHnQueueAssessment: () => ({
     assessments: {},
     isLoading: false,
-    setPages: jest.fn(),
-    setTx: jest.fn(),
+    setPages: vi.fn(),
+    setTx: vi.fn(),
   }),
 }))
 
@@ -34,7 +34,7 @@ const txDetails = {
   },
 } as TransactionDetails
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter() {
     return {
       pathname: '/transactions/tx',
@@ -48,7 +48,7 @@ jest.mock('next/router', () => ({
 
 const extendedSafeInfo = extendedSafeInfoBuilder().build()
 
-jest.spyOn(useSafeInfo, 'default').mockImplementation(() => ({
+vi.spyOn(useSafeInfo, 'default').mockImplementation(() => ({
   safeAddress: SAFE_ADDRESS,
   safe: {
     ...extendedSafeInfo,
@@ -61,7 +61,7 @@ jest.spyOn(useSafeInfo, 'default').mockImplementation(() => ({
 
 describe('SingleTx', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('renders <SingleTx />', async () => {

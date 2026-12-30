@@ -16,15 +16,15 @@ import { useStepAdvance } from '../hooks/useStepAdvance'
 import { useTrialSizes } from '../hooks/useTrialSizes'
 import { useWorkspaceDraft } from '../hooks/useWorkspaceDraft'
 
-jest.mock('@/utils/navigation')
+vi.mock('@/utils/navigation')
 
 let mockIsSafePro = false
 let mockIsSurveyEnabled = false
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({
   useIsSafeProEnabled: () => mockIsSafePro,
   useSafeProFlag: () => mockIsSafePro,
 }))
-jest.mock('@/hooks/useIsSurveyEnabled', () => ({ __esModule: true, default: () => mockIsSurveyEnabled }))
+vi.mock('@/hooks/useIsSurveyEnabled', () => ({ default: () => mockIsSurveyEnabled }))
 
 const renderStep = async (step: WizardStepId, changes: Partial<WorkspaceDraft> = {}) => {
   const ownerId = fakeUserId()
@@ -32,7 +32,7 @@ const renderStep = async (step: WizardStepId, changes: Partial<WorkspaceDraft> =
   const draft = workspaceDraftBuilder()
     .with({ ownerId, name: fakeWorkspaceName(), ...changes })
     .build()
-  const push = jest.fn(() => Promise.resolve(true))
+  const push = vi.fn(() => Promise.resolve(true))
   const view = renderHook(
     () => ({ step: useStepAdvance(step), workspace: useWorkspaceDraft(), trial: useTrialSizes() }),
     {
@@ -47,7 +47,7 @@ const renderStep = async (step: WizardStepId, changes: Partial<WorkspaceDraft> =
 describe('useStepAdvance', () => {
   beforeEach(() => {
     localStorage.clear()
-    jest.mocked(navigateTo).mockClear()
+    vi.mocked(navigateTo).mockClear()
   })
 
   it('saves the changes of a middle step and goes to the next step', async () => {

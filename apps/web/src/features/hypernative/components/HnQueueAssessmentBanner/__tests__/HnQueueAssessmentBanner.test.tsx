@@ -1,3 +1,4 @@
+import type * as HypernativeModule from '@/services/analytics/events/hypernative'
 import { render, screen } from '@/tests/test-utils'
 import userEvent from '@testing-library/user-event'
 import { HnQueueAssessmentBanner } from '../HnQueueAssessmentBanner'
@@ -7,35 +8,36 @@ import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import { HYPERNATIVE_SOURCE } from '@/services/analytics/events/hypernative'
 import { Severity } from '@safe-global/utils/features/safe-shield/types'
 
-const mockInitiateLogin = jest.fn()
+const mockInitiateLogin = vi.fn()
 let mockIsSessionRejected = false
 
-jest.mock('../../../public/hooks/useHypernativeOAuth', () => ({
+vi.mock('../../../public/hooks/useHypernativeOAuth', () => ({
   useHypernativeOAuth: () => ({
     initiateLogin: mockInitiateLogin,
     isSessionRejected: mockIsSessionRejected,
   }),
 }))
 
-jest.mock('../../../hooks/useAssessmentUrl', () => ({
+vi.mock('../../../hooks/useAssessmentUrl', () => ({
   useAssessmentUrl: () => 'https://hypernative.io/assessment/123',
 }))
 
-jest.mock('../../../hooks/useHnAssessmentSeverity', () => ({
+vi.mock('../../../hooks/useHnAssessmentSeverity', () => ({
   useHnAssessmentSeverity: () => Severity.WARN,
 }))
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
-jest.mock('@/services/analytics/events/hypernative', () => ({
-  ...jest.requireActual('@/services/analytics/events/hypernative'),
-  HYPERNATIVE_EVENTS: jest.requireActual('@/services/analytics/events/hypernative').HYPERNATIVE_EVENTS,
+vi.mock('@/services/analytics/events/hypernative', async () => ({
+  ...(await vi.importActual('@/services/analytics/events/hypernative')),
+  HYPERNATIVE_EVENTS: (await vi.importActual<typeof HypernativeModule>('@/services/analytics/events/hypernative'))
+    .HYPERNATIVE_EVENTS,
 }))
 
 describe('HnQueueAssessmentBanner', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockIsSessionRejected = false
   })
 

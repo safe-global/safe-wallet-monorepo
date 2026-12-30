@@ -13,10 +13,10 @@ const relayer = (gasPaymentOptions: string[]) =>
   }) as never
 
 describe('useIsPayFromSafeEnabled', () => {
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('is true when the chain relayer offers PAY_FROM_SAFE', () => {
-    jest.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(
+    vi.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(
       chainBuilder()
         .with({ relayer: relayer(['SUBSCRIPTION', 'PAY_FROM_SAFE']) })
         .build(),
@@ -26,7 +26,7 @@ describe('useIsPayFromSafeEnabled', () => {
   })
 
   it('is false when the relayer does not offer it', () => {
-    jest.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(
+    vi.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(
       chainBuilder()
         .with({ relayer: relayer(['SUBSCRIPTION']) })
         .build(),
@@ -36,13 +36,13 @@ describe('useIsPayFromSafeEnabled', () => {
   })
 
   it('is false on a chain without relayer', () => {
-    jest.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(chainBuilder().with({ relayer: null }).build())
+    vi.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(chainBuilder().with({ relayer: null }).build())
 
     expect(renderHook(() => useIsPayFromSafeEnabled()).result.current).toBe(false)
   })
 
   it('is undefined while the chain is unknown', () => {
-    jest.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(undefined)
+    vi.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(undefined)
 
     expect(renderHook(() => useIsPayFromSafeEnabled()).result.current).toBeUndefined()
   })

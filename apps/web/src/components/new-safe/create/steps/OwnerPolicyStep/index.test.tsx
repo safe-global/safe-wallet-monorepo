@@ -13,16 +13,15 @@ import type { NewSafeFormData } from '@/components/new-safe/create'
 import type { NamedAddress } from '@/components/new-safe/create/types'
 import OwnerPolicyStep from '.'
 
-jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: () => '100' }))
-jest.mock('@/services/analytics')
+vi.mock('@/hooks/useChainId', () => ({ default: () => '100' }))
+vi.mock('@/services/analytics')
 
-jest.mock('@/hooks/useAddressResolver', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useAddressResolver', () => ({
   useAddressResolver: () => ({ name: undefined, ens: undefined, resolving: false }),
 }))
 
 // A plain input that runs the row's validator, so the signer rules are checked without driving the autocomplete
-jest.mock('@/components/common/AddressBookInput', () => {
+vi.mock('@/components/common/AddressBookInput', () => {
   const MockAddressBookInput = ({
     name,
     label,
@@ -40,7 +39,7 @@ jest.mock('@/components/common/AddressBookInput', () => {
       </>
     )
   }
-  return { __esModule: true, default: MockAddressBookInput }
+  return { default: MockAddressBookInput }
 })
 
 const CHAIN_ID = '100'
@@ -64,10 +63,10 @@ const renderStep = ({
     threshold,
     safeVersion: LATEST_SAFE_VERSION as SafeVersion,
   }
-  const onBack = jest.fn()
+  const onBack = vi.fn()
 
   render(
-    <OwnerPolicyStep data={data} onSubmit={jest.fn()} onBack={onBack} setStep={jest.fn()} setDynamicHint={jest.fn()} />,
+    <OwnerPolicyStep data={data} onSubmit={vi.fn()} onBack={onBack} setStep={vi.fn()} setDynamicHint={vi.fn()} />,
     { initialReduxState: { addressBook } },
   )
 
@@ -88,12 +87,12 @@ const thresholdOptions = async () => {
 
 describe('OwnerPolicyStep', () => {
   beforeEach(() => {
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockChain)
-    jest.spyOn(useChains, 'useChain').mockReturnValue(mockChain)
-    jest.spyOn(useWallet, 'default').mockReturnValue({ address: WALLET, chainId: CHAIN_ID } as ConnectedWallet)
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockChain)
+    vi.spyOn(useChains, 'useChain').mockReturnValue(mockChain)
+    vi.spyOn(useWallet, 'default').mockReturnValue({ address: WALLET, chainId: CHAIN_ID } as ConnectedWallet)
   })
 
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('prefills the connected wallet as the first signer with its address book name', () => {
     renderStep()

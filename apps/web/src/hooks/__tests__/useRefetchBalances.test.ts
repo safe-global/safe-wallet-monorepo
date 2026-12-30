@@ -27,14 +27,14 @@ describe('useRefetchBalances', () => {
     })
     .build()
 
-  const mockRefetch = jest.fn().mockResolvedValue({})
+  const mockRefetch = vi.fn().mockResolvedValue({})
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
-    jest.spyOn(useChainId, 'default').mockReturnValue(CHAIN_ID)
+    vi.spyOn(useChainId, 'default').mockReturnValue(CHAIN_ID)
 
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe: mockSafe,
       safeAddress: SAFE_ADDRESS,
       safeLoaded: true,
@@ -43,7 +43,7 @@ describe('useRefetchBalances', () => {
     })
 
     // Mock both PORTFOLIO_ENDPOINT (false) and POSITIONS (true) by default
-    jest.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
+    vi.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
       if (feature === FEATURES.PORTFOLIO_ENDPOINT) {
         return false
       }
@@ -52,26 +52,26 @@ describe('useRefetchBalances', () => {
       }
       return false
     })
-    jest.spyOn(useLoadBalances, 'useTokenListSetting').mockReturnValue(true)
+    vi.spyOn(useLoadBalances, 'useTokenListSetting').mockReturnValue(true)
 
-    jest.spyOn(store, 'useAppSelector').mockReturnValue('USD')
+    vi.spyOn(store, 'useAppSelector').mockReturnValue('USD')
 
-    jest.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue({
+    vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue({
       refetch: mockRefetch,
     } as any)
 
-    jest.spyOn(positionsQueries, 'usePositionsGetPositionsV1Query').mockReturnValue({
+    vi.spyOn(positionsQueries, 'usePositionsGetPositionsV1Query').mockReturnValue({
       refetch: mockRefetch,
     } as any)
 
-    jest.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue({
+    vi.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue({
       refetch: mockRefetch,
     } as any)
   })
 
   describe('shouldUsePortfolioEndpoint', () => {
     it('should return false when portfolio feature is disabled', async () => {
-      jest.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
+      vi.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
 
       const { result } = renderHook(() => useRefetchBalances())
 
@@ -81,7 +81,7 @@ describe('useRefetchBalances', () => {
     })
 
     it('should return true when portfolio feature is enabled and positions are enabled', async () => {
-      jest.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
+      vi.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
         if (feature === FEATURES.PORTFOLIO_ENDPOINT) {
           return true
         }
@@ -99,7 +99,7 @@ describe('useRefetchBalances', () => {
     })
 
     it('should return false when positions feature is disabled', async () => {
-      jest.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
+      vi.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
         if (feature === FEATURES.PORTFOLIO_ENDPOINT) {
           return true
         }
@@ -119,9 +119,9 @@ describe('useRefetchBalances', () => {
 
   describe('refetch function', () => {
     it('should call portfolio refetch when portfolio endpoint is enabled', async () => {
-      const portfolioRefetch = jest.fn().mockResolvedValue({})
-      jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
-      jest.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue({
+      const portfolioRefetch = vi.fn().mockResolvedValue({})
+      vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+      vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue({
         refetch: portfolioRefetch,
       } as any)
 
@@ -133,14 +133,14 @@ describe('useRefetchBalances', () => {
     })
 
     it('should call positions and balances refetch functions when portfolio endpoint is disabled', async () => {
-      const positionsRefetch = jest.fn().mockResolvedValue({})
-      const txServiceBalancesRefetch = jest.fn().mockResolvedValue({})
+      const positionsRefetch = vi.fn().mockResolvedValue({})
+      const txServiceBalancesRefetch = vi.fn().mockResolvedValue({})
 
-      jest.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
-      jest.spyOn(positionsQueries, 'usePositionsGetPositionsV1Query').mockReturnValue({
+      vi.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
+      vi.spyOn(positionsQueries, 'usePositionsGetPositionsV1Query').mockReturnValue({
         refetch: positionsRefetch,
       } as any)
-      jest.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue({
+      vi.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue({
         refetch: txServiceBalancesRefetch,
       } as any)
 
@@ -155,9 +155,9 @@ describe('useRefetchBalances', () => {
 
   describe('refetchPositions function', () => {
     it('should call portfolio refetch when portfolio endpoint is enabled', async () => {
-      const portfolioRefetch = jest.fn().mockResolvedValue({})
-      jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
-      jest.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue({
+      const portfolioRefetch = vi.fn().mockResolvedValue({})
+      vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+      vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue({
         refetch: portfolioRefetch,
       } as any)
 
@@ -169,14 +169,14 @@ describe('useRefetchBalances', () => {
     })
 
     it('should only call positions refetch when portfolio endpoint is disabled', async () => {
-      const positionsRefetch = jest.fn().mockResolvedValue({})
-      const txServiceBalancesRefetch = jest.fn().mockResolvedValue({})
+      const positionsRefetch = vi.fn().mockResolvedValue({})
+      const txServiceBalancesRefetch = vi.fn().mockResolvedValue({})
 
-      jest.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
-      jest.spyOn(positionsQueries, 'usePositionsGetPositionsV1Query').mockReturnValue({
+      vi.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
+      vi.spyOn(positionsQueries, 'usePositionsGetPositionsV1Query').mockReturnValue({
         refetch: positionsRefetch,
       } as any)
-      jest.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue({
+      vi.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue({
         refetch: txServiceBalancesRefetch,
       } as any)
 
@@ -207,7 +207,7 @@ describe('useRefetchBalances', () => {
     }
 
     const mockFeatures = (enabled: FEATURES[]) =>
-      jest.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => enabled.includes(feature))
+      vi.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => enabled.includes(feature))
 
     it('refetches the current Safe summary once after refetching its portfolio', async () => {
       mockFeatures([FEATURES.PORTFOLIO_ENDPOINT, FEATURES.POSITIONS])
@@ -233,7 +233,7 @@ describe('useRefetchBalances', () => {
 
     it('sends trusted=false when the user shows all tokens', async () => {
       mockFeatures([])
-      jest.spyOn(useLoadBalances, 'useTokenListSetting').mockReturnValue(false)
+      vi.spyOn(useLoadBalances, 'useTokenListSetting').mockReturnValue(false)
       const requests = recordSummaryRequests()
       const { result } = renderHook(() => useRefetchBalances())
 
@@ -244,7 +244,7 @@ describe('useRefetchBalances', () => {
 
     it('does not refetch the summary of a Safe that is not deployed yet', async () => {
       mockFeatures([])
-      jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfo, 'default').mockReturnValue({
         safe: { ...mockSafe, deployed: false },
         safeAddress: SAFE_ADDRESS,
         safeLoaded: true,

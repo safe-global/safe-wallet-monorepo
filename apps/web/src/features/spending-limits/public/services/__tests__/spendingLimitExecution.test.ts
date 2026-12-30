@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import type Safe from '@safe-global/protocol-kit'
 import type { MetaTransactionData, SafeTransaction } from '@safe-global/types-kit'
 import type { SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
@@ -56,7 +57,7 @@ type DecodedCall = { to: string; name: string; args: unknown[] }
 
 /** The batch handed to `createMultiSendCallOnlyTx`, call by call. */
 const decodeBatch = (): DecodedCall[] => {
-  const [txs] = (txSender.createMultiSendCallOnlyTx as jest.Mock).mock.calls[0] as [MetaTransactionData[]]
+  const [txs] = (txSender.createMultiSendCallOnlyTx as Mock).mock.calls[0] as [MetaTransactionData[]]
   return txs.map((tx) => {
     if (tx.data.startsWith(ENABLE_MODULE_DATA)) {
       return { to: tx.to, name: 'enableModule', args: [] }
@@ -88,19 +89,19 @@ const limitFor = (beneficiary: string, tokenAddress: string, spent = '0') =>
 let mockSDK: Safe
 
 beforeEach(() => {
-  jest.resetAllMocks()
-  jest.spyOn(Date, 'now').mockReturnValue(NOW_MS)
+  vi.resetAllMocks()
+  vi.spyOn(Date, 'now').mockReturnValue(NOW_MS)
   mockSDK = {
-    createEnableModuleTx: jest.fn(async () => ({ data: { data: ENABLE_MODULE_DATA, to: SAFE_ADDRESS } })),
+    createEnableModuleTx: vi.fn(async () => ({ data: { data: ENABLE_MODULE_DATA, to: SAFE_ADDRESS } })),
   } as unknown as Safe
-  jest.spyOn(safeCoreSDK, 'getSafeSDK').mockReturnValue(mockSDK)
-  jest
-    .spyOn(txSender, 'createMultiSendCallOnlyTx')
-    .mockResolvedValue({ data: { to: ZERO_ADDRESS } } as unknown as SafeTransaction)
+  vi.spyOn(safeCoreSDK, 'getSafeSDK').mockReturnValue(mockSDK)
+  vi.spyOn(txSender, 'createMultiSendCallOnlyTx').mockResolvedValue({
+    data: { to: ZERO_ADDRESS },
+  } as unknown as SafeTransaction)
 })
 
 afterAll(() => {
-  jest.restoreAllMocks()
+  vi.restoreAllMocks()
 })
 
 describe('createSpendingLimitsTx', () => {
@@ -195,7 +196,7 @@ describe('createSpendingLimitsTx', () => {
 
   it('builds on the scoped SDK and forwards the scope to the multisend when a scope is passed', async () => {
     const scopedSdk = {
-      createEnableModuleTx: jest.fn(async () => ({ data: { data: ENABLE_MODULE_DATA, to: SAFE_ADDRESS } })),
+      createEnableModuleTx: vi.fn(async () => ({ data: { data: ENABLE_MODULE_DATA, to: SAFE_ADDRESS } })),
     } as unknown as Safe
     const scope = { chainId: REGISTERED_CHAIN_ID, safeAddress: SAFE_ADDRESS, sdk: scopedSdk }
 
@@ -218,7 +219,7 @@ describe('createNewSpendingLimitTx', () => {
   const data: NewSpendingLimitData = { beneficiary: ALICE, tokenAddress: USDC, amount: '12.5', resetTime: '1440' }
 
   it('rejects instead of resolving undefined when the Safe SDK is unavailable', async () => {
-    jest.spyOn(safeCoreSDK, 'getSafeSDK').mockReturnValue(undefined)
+    vi.spyOn(safeCoreSDK, 'getSafeSDK').mockReturnValue(undefined)
 
     await expect(createNewSpendingLimitTx(data, [], REGISTERED_CHAIN_ID, mockChain, [], true, 6)).rejects.toThrow(
       /Safe SDK could not be initialized/,
@@ -247,7 +248,7 @@ describe('createNewSpendingLimitTx', () => {
 
   it('builds on the scoped SDK and forwards the scope when a scope is passed', async () => {
     const scopedSdk = {
-      createEnableModuleTx: jest.fn(async () => ({ data: { data: ENABLE_MODULE_DATA, to: SAFE_ADDRESS } })),
+      createEnableModuleTx: vi.fn(async () => ({ data: { data: ENABLE_MODULE_DATA, to: SAFE_ADDRESS } })),
     } as unknown as Safe
     const scope = { chainId: REGISTERED_CHAIN_ID, safeAddress: SAFE_ADDRESS, sdk: scopedSdk }
 

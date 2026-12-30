@@ -1,13 +1,18 @@
+import type * as SecurityServicesModule from '@/features/security/public/services/securityServices'
 import { render, screen } from '@testing-library/react'
 import WorkspaceHealthCard from '../components/WorkspaceHealthCard/WorkspaceHealthCard'
 import { scanKey } from '@/features/security/public/utils/scanUtils'
 import type { ScanResult } from '@/features/security/public/types'
 import type { SpaceSafeEntry } from '@safe-global/views/features/spaces/components/SecurityHub/types'
 
-jest.mock('@/features/security/public/hooks/useSecurityServices', () => ({
-  useSecurityServices: () =>
-    jest.requireActual('@/features/security/public/services/securityServices').securityServices,
-}))
+vi.mock('@/features/security/public/hooks/useSecurityServices', async () => {
+  const actualSecurityServices = await vi.importActual<typeof SecurityServicesModule>(
+    '@/features/security/public/services/securityServices',
+  )
+  return {
+    useSecurityServices: () => actualSecurityServices.securityServices,
+  }
+})
 
 const mkResult = (status: ScanResult['status'] = 'clear', severity: ScanResult['severity'] = 'Low'): ScanResult => ({
   status,
@@ -39,9 +44,9 @@ const allClear = {
 
 const baseProps = {
   activeFilter: null,
-  onFilterChange: jest.fn(),
+  onFilterChange: vi.fn(),
   lastScannedAt: Date.now(),
-  onRescan: jest.fn(),
+  onRescan: vi.fn(),
 }
 
 describe('WorkspaceHealthCard', () => {

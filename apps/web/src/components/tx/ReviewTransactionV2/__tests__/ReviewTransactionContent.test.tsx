@@ -11,36 +11,34 @@ import ReviewTransactionContent from '../ReviewTransactionContent'
 import { FeePayerContext } from '@/components/tx-flow/FeePayerContext'
 import type { GasPayerSelection } from '@/features/fee-payment/public/hooks/useGasPayerSelection'
 
-const mockUseThreatAnalysis = jest.fn()
+const mockUseThreatAnalysis = vi.fn()
 
-jest.mock('@/features/safe-shield/hooks/useRecipientAnalysis', () => ({
-  useRecipientAnalysis: jest.fn(() => undefined),
+vi.mock('@/features/safe-shield/hooks/useRecipientAnalysis', () => ({
+  useRecipientAnalysis: vi.fn(() => undefined),
 }))
-jest.mock('@/features/safe-shield/hooks/useCounterpartyAnalysis', () => ({
-  useCounterpartyAnalysis: jest.fn(() => ({
+vi.mock('@/features/safe-shield/hooks/useCounterpartyAnalysis', () => ({
+  useCounterpartyAnalysis: vi.fn(() => ({
     recipient: [undefined, undefined, false],
     contract: [undefined, undefined, false],
     deadlock: [undefined, undefined, false],
   })),
 }))
-jest.mock('@/features/safe-shield/hooks/useThreatAnalysis', () => ({
+vi.mock('@/features/safe-shield/hooks/useThreatAnalysis', () => ({
   useThreatAnalysis: () => mockUseThreatAnalysis(),
 }))
-jest.mock('@/features/safe-shield/hooks/useRecipientAnalysisWithPoisoning', () => ({
-  useRecipientAnalysisWithPoisoning: jest.fn(() => [undefined, undefined, false]),
+vi.mock('@/features/safe-shield/hooks/useRecipientAnalysisWithPoisoning', () => ({
+  useRecipientAnalysisWithPoisoning: vi.fn(() => [undefined, undefined, false]),
 }))
 
-jest.mock('@/features/safe-shield/hooks/useUntrustedSafeAnalysis', () => ({
-  __esModule: true,
-  default: () => ({ safeAnalysis: null, addToTrustedList: jest.fn() }),
+vi.mock('@/features/safe-shield/hooks/useUntrustedSafeAnalysis', () => ({
+  default: () => ({ safeAnalysis: null, addToTrustedList: vi.fn() }),
 }))
 
-jest.mock('@/features/spaces/public/hooks/useSafeProAccess', () => ({
+vi.mock('@/features/spaces/public/hooks/useSafeProAccess', () => ({
   useSafeProAccess: () => ({ hasProFeatures: true, isSafePro: true, isLoading: false }),
 }))
 
-jest.mock('@/components/tx/confirmation-views', () => ({
-  __esModule: true,
+vi.mock('@/components/tx/confirmation-views', () => ({
   default: ({ withMultisend, children }: { withMultisend?: boolean; children?: ReactNode }) => (
     <div data-testid="confirmation-view" data-with-multisend={String(withMultisend)}>
       {children}
@@ -48,8 +46,7 @@ jest.mock('@/components/tx/confirmation-views', () => ({
   ),
 }))
 
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWallet', () => ({
   default: ({ children }: { children: (ok: boolean) => ReactElement }) => children(true),
 }))
 
@@ -57,7 +54,7 @@ const renderReview = (
   feePayer: Partial<GasPayerSelection> | null = null,
   { withMultisend }: { withMultisend?: boolean } = {},
 ) => {
-  const onSubmit = jest.fn()
+  const onSubmit = vi.fn()
   const view = renderWithUserEvent(
     <FeePayerContext.Provider value={feePayer as GasPayerSelection | null}>
       <SlotProvider>
@@ -75,7 +72,7 @@ const renderReview = (
 
 describe('ReviewTransactionContent risk gate', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('keeps Continue disabled for a critical threat until the user confirms the risk', async () => {

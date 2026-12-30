@@ -6,7 +6,7 @@ import {
 import { EventType } from '../../../services/analytics/types'
 
 // Mock Firebase Analytics
-jest.mock('@/src/services/analytics/firebaseAnalytics')
+vi.mock('@/src/services/analytics/firebaseAnalytics')
 
 describe('AccountsSheetContainer tracking', () => {
   describe('My accounts screen view tracking', () => {

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import type { EIP1193Provider, OnboardAPI, WalletState } from '@web3-onboard/core'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
@@ -5,28 +6,28 @@ import { getConnectedWallet, switchWallet, trackWalletType } from '../useOnboard
 import { trackEvent } from '@/services/analytics'
 
 // mock wallets
-jest.mock('@/hooks/wallets/wallets', () => ({
-  getDefaultWallets: jest.fn(() => []),
+vi.mock('@/hooks/wallets/wallets', () => ({
+  getDefaultWallets: vi.fn(() => []),
 }))
 
-// mock analytics - using jest.requireActual to avoid hoisting issues
-jest.mock('@/services/analytics/events/wallet', () => ({
+// mock analytics - using vi.importActual to avoid hoisting issues
+vi.mock('@/services/analytics/events/wallet', () => ({
   WALLET_EVENTS: {
     CONNECT: { action: 'connect_wallet' },
     WALLET_CONNECT: { action: 'wallet_connect' },
   },
 }))
-jest.mock('@/services/analytics/mixpanel-events', () => ({
-  ...jest.requireActual('@/services/analytics/mixpanel-events'),
+vi.mock('@/services/analytics/mixpanel-events', async () => ({
+  ...(await vi.importActual('@/services/analytics/mixpanel-events')),
   MixpanelEventParams: {
     EOA_WALLET_LABEL: 'EOA Wallet Label',
     EOA_WALLET_ADDRESS: 'EOA Wallet Address',
     EOA_WALLET_NETWORK: 'EOA Wallet Network',
   },
 }))
-jest.mock('@/services/analytics', () => ({
+vi.mock('@/services/analytics', async () => ({
   ...(
-    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+    (await vi.importActual('@safe-global/test/mocks/analytics')) as { createAnalyticsMock: () => object }
   ).createAnalyticsMock(),
 }))
 
@@ -123,7 +124,7 @@ describe('useOnboard', () => {
 
       const mockOnboard = {
         state: {
-          get: jest.fn().mockReturnValue({
+          get: vi.fn().mockReturnValue({
             wallets: [
               {
                 accounts: [
@@ -142,8 +143,8 @@ describe('useOnboard', () => {
             ],
           }),
         },
-        connectWallet: jest.fn().mockResolvedValue(mockNewState),
-        disconnectWallet: jest.fn(),
+        connectWallet: vi.fn().mockResolvedValue(mockNewState),
+        disconnectWallet: vi.fn(),
       }
 
       await switchWallet(mockOnboard as unknown as OnboardAPI)
@@ -155,7 +156,7 @@ describe('useOnboard', () => {
 
   describe('trackWalletType', () => {
     beforeEach(() => {
-      ;(trackEvent as jest.Mock).mockClear()
+      ;(trackEvent as Mock).mockClear()
     })
 
     it('should track wallet connection with proper Mixpanel parameters', () => {

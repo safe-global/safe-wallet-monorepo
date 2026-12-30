@@ -3,9 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { HnViewMoreOnHypernativeRow } from '../../../public/components/HnViewMoreOnHypernativeRow'
 import { HYPERNATIVE_EVENTS } from '@/services/analytics/events/hypernative'
 
-const trackEventMock = jest.fn()
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
+const trackEventMock = vi.fn()
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
   trackEvent: (...args: unknown[]) => trackEventMock(...args),
 }))
 

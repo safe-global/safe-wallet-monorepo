@@ -13,9 +13,9 @@ import { render, screen, waitFor } from '@/tests/test-utils'
 import { isTransactionListItem } from '@/utils/transaction-guards'
 import ExpandableTransactionItem from './ExpandableTransactionItem'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
 const STATUS_SUCCESS = 'Success'
@@ -150,11 +150,11 @@ const findLoadedDetails = async () => {
 describe('ExpandableTransactionItem with the recorded staging history', () => {
   beforeEach(() => {
     server.use(...createTransactionHandlersFromFixture(GATEWAY_URL))
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(sepolia)
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(sepolia)
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it.each(HISTORY_ROWS)('shows the $name summary', async ({ details: txDetails, summary }) => {
@@ -181,7 +181,7 @@ describe('ExpandableTransactionItem with the recorded staging history', () => {
   })
 
   it('warns about an untrusted token receipt on a chain with the default token list', async () => {
-    jest.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => feature === FEATURES.DEFAULT_TOKENLIST)
+    vi.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => feature === FEATURES.DEFAULT_TOKENLIST)
 
     renderCollapsedRow(RECEIVE_UNTRUSTED_ID)
 

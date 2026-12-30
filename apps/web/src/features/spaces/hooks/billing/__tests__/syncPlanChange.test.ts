@@ -1,15 +1,16 @@
+import type { Mock } from 'vitest'
 import { syncPlanChange } from '../syncPlanChange'
 import { refreshSpaceEntitlements } from '@/services/entitlements/refreshSpaceEntitlements'
 import { cgwApi as billingApi } from '@safe-global/store/gateway/AUTO_GENERATED/billing'
 
-jest.mock('@/services/entitlements/refreshSpaceEntitlements', () => ({ refreshSpaceEntitlements: jest.fn() }))
+vi.mock('@/services/entitlements/refreshSpaceEntitlements', () => ({ refreshSpaceEntitlements: vi.fn() }))
 
-const mockRefresh = refreshSpaceEntitlements as jest.Mock
-const dispatch = jest.fn()
+const mockRefresh = refreshSpaceEntitlements as Mock
+const dispatch = vi.fn()
 const entitlements = (planId: string) => Promise.resolve({ data: { plan: { id: planId } } })
 
 describe('syncPlanChange', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('re-reads the entitlements until they name the new plan, then refetches the billing queries', async () => {
     mockRefresh

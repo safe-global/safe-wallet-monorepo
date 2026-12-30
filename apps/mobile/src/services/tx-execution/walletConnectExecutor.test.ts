@@ -3,30 +3,29 @@ import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import type { Address, SafeInfo } from '@/src/types/address'
 import type { Provider } from '@reown/appkit-common-react-native'
 
-const mockFetchTransactionDetails = jest.fn()
-const mockExtractTxInfo = jest.fn()
-const mockCreateExistingTx = jest.fn()
-const mockGetSafeSDK = jest.fn()
-const mockGetUserNonce = jest.fn()
+const mockFetchTransactionDetails = vi.fn()
+const mockExtractTxInfo = vi.fn()
+const mockCreateExistingTx = vi.fn()
+const mockGetSafeSDK = vi.fn()
+const mockGetUserNonce = vi.fn()
 
-jest.mock('@/src/services/tx/fetchTransactionDetails', () => ({
+vi.mock('@/src/services/tx/fetchTransactionDetails', () => ({
   fetchTransactionDetails: (...args: unknown[]) => mockFetchTransactionDetails(...args),
 }))
-jest.mock('@/src/services/tx/extractTx', () => ({
-  __esModule: true,
+vi.mock('@/src/services/tx/extractTx', () => ({
   default: (...args: unknown[]) => mockExtractTxInfo(...args),
 }))
-jest.mock('@/src/services/tx/tx-sender/create', () => ({
+vi.mock('@/src/services/tx/tx-sender/create', () => ({
   createExistingTx: (...args: unknown[]) => mockCreateExistingTx(...args),
 }))
-jest.mock('@/src/hooks/coreSDK/safeCoreSDK', () => ({
+vi.mock('@/src/hooks/coreSDK/safeCoreSDK', () => ({
   getSafeSDK: () => mockGetSafeSDK(),
 }))
-jest.mock('@/src/services/web3', () => ({
+vi.mock('@/src/services/web3', () => ({
   getUserNonce: (...args: unknown[]) => mockGetUserNonce(...args),
 }))
-jest.mock('@safe-global/protocol-kit', () => ({
-  ...jest.requireActual('@safe-global/protocol-kit'),
+vi.mock('@safe-global/protocol-kit', async () => ({
+  ...(await vi.importActual('@safe-global/protocol-kit')),
   generatePreValidatedSignature: (address: string) => ({
     signer: address,
     data: `pre-validated-${address}`,
@@ -35,12 +34,14 @@ jest.mock('@safe-global/protocol-kit', () => ({
     isContractSignature: false,
   }),
 }))
-jest.mock('@safe-global/utils/utils/addresses', () => ({
+vi.mock('@safe-global/utils/utils/addresses', () => ({
   sameAddress: (a: string, b: string) => a.toLowerCase() === b.toLowerCase(),
 }))
-jest.mock('@/src/utils/logger', () => ({
-  info: jest.fn(),
-  error: jest.fn(),
+vi.mock('@/src/utils/logger', () => ({
+  default: {
+    info: vi.fn(),
+    error: vi.fn(),
+  },
 }))
 
 import { executeWalletConnectTx } from './walletConnectExecutor'
@@ -56,15 +57,15 @@ const mockActiveSafe: SafeInfo = { address: safeAddress, chainId: '1' }
 
 const createMockProvider = (txHash = VALID_TX_HASH): Provider =>
   ({
-    request: jest.fn().mockResolvedValue(txHash),
+    request: vi.fn().mockResolvedValue(txHash),
   }) as unknown as Provider
 
 const createMockSDK = (threshold = 1, owners = [fakeAddress()], approvedOwners: string[] = []) => ({
-  getThreshold: jest.fn().mockResolvedValue(threshold),
-  getOwners: jest.fn().mockResolvedValue(owners),
-  getTransactionHash: jest.fn().mockResolvedValue(faker.string.hexadecimal({ length: 64, prefix: '0x' })),
-  getOwnersWhoApprovedTx: jest.fn().mockResolvedValue(approvedOwners),
-  getEncodedTransaction: jest.fn().mockResolvedValue('0xEncodedData'),
+  getThreshold: vi.fn().mockResolvedValue(threshold),
+  getOwners: vi.fn().mockResolvedValue(owners),
+  getTransactionHash: vi.fn().mockResolvedValue(faker.string.hexadecimal({ length: 64, prefix: '0x' })),
+  getOwnersWhoApprovedTx: vi.fn().mockResolvedValue(approvedOwners),
+  getEncodedTransaction: vi.fn().mockResolvedValue('0xEncodedData'),
 })
 
 const createMockSafeTx = (existingSignatures: string[] = []) => {
@@ -75,7 +76,7 @@ const createMockSafeTx = (existingSignatures: string[] = []) => {
   return {
     data: {},
     signatures,
-    addSignature: jest.fn((sig: { signer: string }) => {
+    addSignature: vi.fn((sig: { signer: string }) => {
       signatures.set(sig.signer.toLowerCase(), sig)
     }),
   }
@@ -86,7 +87,7 @@ describe('executeWalletConnectTx', () => {
   const otherSigner = fakeAddress()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockExtractTxInfo.mockReturnValue({
       txParams: { to: fakeAddress(), value: '0', data: '0x' },
       signatures: { [otherSigner]: '0xSig' },
@@ -190,7 +191,7 @@ describe('executeWalletConnectTx', () => {
   it('should fetch wallet nonce before sending the transaction', async () => {
     const callOrder: string[] = []
     const mockProvider = {
-      request: jest.fn().mockImplementation(() => {
+      request: vi.fn().mockImplementation(() => {
         callOrder.push('provider.request')
         return Promise.resolve(VALID_TX_HASH)
       }),
@@ -228,7 +229,7 @@ describe('executeWalletConnectTx', () => {
     '0xZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ',
   ])('should throw when provider returns invalid tx hash: %s', async (invalidHash) => {
     const mockProvider = {
-      request: jest.fn().mockResolvedValue(invalidHash),
+      request: vi.fn().mockResolvedValue(invalidHash),
     } as unknown as Provider
 
     const mockSDK = createMockSDK(1, [signerAddress])
@@ -251,7 +252,7 @@ describe('executeWalletConnectTx', () => {
 
   it('should handle provider rejection', async () => {
     const mockProvider = {
-      request: jest.fn().mockRejectedValue(new Error('User rejected')),
+      request: vi.fn().mockRejectedValue(new Error('User rejected')),
     } as unknown as Provider
 
     const mockSDK = createMockSDK(1, [signerAddress])

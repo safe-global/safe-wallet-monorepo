@@ -26,10 +26,10 @@ const renderOpenSafeStop = () =>
     <TourStop
       step={OPEN_SAFE_STEP}
       progress={{ current: 4, total: 7 }}
-      onBack={jest.fn()}
-      onNext={jest.fn()}
-      onClose={jest.fn()}
-      onMissingAnchor={jest.fn()}
+      onBack={vi.fn()}
+      onNext={vi.fn()}
+      onClose={vi.fn()}
+      onMissingAnchor={vi.fn()}
     />,
     { routerProps: { pathname: AppRoutes.spaces.safeAccounts, query: { spaceId: '1' } } },
   )

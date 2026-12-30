@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { createListenerMiddleware } from '@reduxjs/toolkit'
 import type { RootState } from '@/store/index'
 import { removeUndeployedSafe } from '../undeployedSafesSlice'
@@ -7,30 +8,30 @@ import { cgwApi as counterfactualSafesApi } from '@safe-global/store/gateway/AUT
 
 // Build a thunk-shaped object whose dispatch result exposes .unwrap() like RTK Query's initiate thunk.
 const makeInitiateMock = (unwrapResult: () => Promise<unknown>) =>
-  jest.fn(() => {
+  vi.fn(() => {
     const action = { type: 'mock-delete-action' } as Record<string, unknown>
     // The listener awaits listenerApi.dispatch(initiate(...)).unwrap()
     // so the dispatched thunk must return an object exposing .unwrap().
     return Object.assign(action, { unwrap: unwrapResult })
   })
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/counterfactual-safes', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/counterfactual-safes', () => ({
   cgwApi: {
     endpoints: {
       counterfactualSafesDeleteV1: {
-        initiate: jest.fn(),
+        initiate: vi.fn(),
       },
     },
   },
 }))
 
-jest.mock('@/services/exceptions', () => ({
+vi.mock('@/services/exceptions', () => ({
   Errors: { _650: '650' },
-  logError: jest.fn(),
+  logError: vi.fn(),
 }))
 
-const initiateMock = counterfactualSafesApi.endpoints.counterfactualSafesDeleteV1.initiate as jest.Mock
-const logErrorMock = jest.requireMock('@/services/exceptions').logError as jest.Mock
+const initiateMock = counterfactualSafesApi.endpoints.counterfactualSafesDeleteV1.initiate as Mock
+const logErrorMock = (await import('@/services/exceptions')).logError as Mock
 
 describe('counterfactualSyncListener', () => {
   const listenerMiddlewareInstance = createListenerMiddleware<RootState>()
@@ -44,12 +45,12 @@ describe('counterfactualSyncListener', () => {
     dispatchImpl: (thunk: unknown) => unknown = (t) => t,
   ) => {
     const listenerApi = {
-      getState: jest.fn(() => state),
-      dispatch: jest.fn(dispatchImpl),
+      getState: vi.fn(() => state),
+      dispatch: vi.fn(dispatchImpl),
     }
     return {
       listenerApi,
-      result: listenerMiddlewareInstance.middleware(listenerApi)(jest.fn())(action),
+      result: listenerMiddlewareInstance.middleware(listenerApi)(vi.fn())(action),
     }
   }
 
@@ -62,7 +63,7 @@ describe('counterfactualSyncListener', () => {
   beforeEach(() => {
     listenerMiddlewareInstance.clearListeners()
     counterfactualSyncListener(listenerMiddlewareInstance)
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     // Default: successful unwrap
     initiateMock.mockImplementation(makeInitiateMock(() => Promise.resolve({ ok: true })))
   })

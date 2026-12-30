@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./DatePickerInput.stories AllowFutureDates 1`] = `
+exports[`./DatePickerInput.stories > AllowFutureDates 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -60,7 +60,7 @@ exports[`./DatePickerInput.stories AllowFutureDates 1`] = `
               data-base-ui-click-trigger=""
               data-size="icon-xs"
               data-slot="popover-trigger"
-              id="base-ui-_r_3_"
+              id="base-ui-_r_n_"
               tabindex="0"
               type="button"
             >
@@ -106,7 +106,7 @@ exports[`./DatePickerInput.stories AllowFutureDates 1`] = `
 </div>
 `;
 
-exports[`./DatePickerInput.stories CalendarOpen 1`] = `
+exports[`./DatePickerInput.stories > CalendarOpen 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -169,7 +169,7 @@ exports[`./DatePickerInput.stories CalendarOpen 1`] = `
                 data-base-ui-click-trigger=""
                 data-size="icon-xs"
                 data-slot="popover-trigger"
-                id="base-ui-_r_7_"
+                id="base-ui-_r_f_"
                 tabindex="0"
                 type="button"
               >
@@ -216,7 +216,7 @@ exports[`./DatePickerInput.stories CalendarOpen 1`] = `
 </div>
 `;
 
-exports[`./DatePickerInput.stories Default 1`] = `
+exports[`./DatePickerInput.stories > Default 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -276,7 +276,7 @@ exports[`./DatePickerInput.stories Default 1`] = `
               data-base-ui-click-trigger=""
               data-size="icon-xs"
               data-slot="popover-trigger"
-              id="base-ui-_r_b_"
+              id="base-ui-_r_3_"
               tabindex="0"
               type="button"
             >
@@ -322,7 +322,7 @@ exports[`./DatePickerInput.stories Default 1`] = `
 </div>
 `;
 
-exports[`./DatePickerInput.stories DisableFutureDates 1`] = `
+exports[`./DatePickerInput.stories > DisableFutureDates 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -382,7 +382,7 @@ exports[`./DatePickerInput.stories DisableFutureDates 1`] = `
               data-base-ui-click-trigger=""
               data-size="icon-xs"
               data-slot="popover-trigger"
-              id="base-ui-_r_f_"
+              id="base-ui-_r_r_"
               tabindex="0"
               type="button"
             >
@@ -428,7 +428,7 @@ exports[`./DatePickerInput.stories DisableFutureDates 1`] = `
 </div>
 `;
 
-exports[`./DatePickerInput.stories InvalidEntry 1`] = `
+exports[`./DatePickerInput.stories > InvalidEntry 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -488,7 +488,7 @@ exports[`./DatePickerInput.stories InvalidEntry 1`] = `
               data-base-ui-click-trigger=""
               data-size="icon-xs"
               data-slot="popover-trigger"
-              id="base-ui-_r_j_"
+              id="base-ui-_r_b_"
               tabindex="0"
               type="button"
             >
@@ -534,7 +534,7 @@ exports[`./DatePickerInput.stories InvalidEntry 1`] = `
 </div>
 `;
 
-exports[`./DatePickerInput.stories SeededOutOfRange 1`] = `
+exports[`./DatePickerInput.stories > SeededOutOfRange 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -597,7 +597,7 @@ exports[`./DatePickerInput.stories SeededOutOfRange 1`] = `
                 data-base-ui-click-trigger=""
                 data-size="icon-xs"
                 data-slot="popover-trigger"
-                id="base-ui-_r_n_"
+                id="base-ui-_r_j_"
                 tabindex="0"
                 type="button"
               >
@@ -644,7 +644,7 @@ exports[`./DatePickerInput.stories SeededOutOfRange 1`] = `
 </div>
 `;
 
-exports[`./DatePickerInput.stories WithValue 1`] = `
+exports[`./DatePickerInput.stories > WithValue 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -707,7 +707,7 @@ exports[`./DatePickerInput.stories WithValue 1`] = `
                 data-base-ui-click-trigger=""
                 data-size="icon-xs"
                 data-slot="popover-trigger"
-                id="base-ui-_r_r_"
+                id="base-ui-_r_7_"
                 tabindex="0"
                 type="button"
               >

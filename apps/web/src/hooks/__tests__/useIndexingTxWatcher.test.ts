@@ -10,7 +10,7 @@ import { transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
 import { act, renderHook, waitFor } from '@/tests/test-utils'
 import { getTransactionDetails } from '@/utils/tx-details'
 
-jest.mock('@/utils/tx-details', () => ({ getTransactionDetails: jest.fn() }))
+vi.mock('@/utils/tx-details', () => ({ getTransactionDetails: vi.fn() }))
 
 const CHAIN_ID = '11155111'
 const SAFE_ADDRESS = faker.finance.ethereumAddress()
@@ -32,18 +32,18 @@ const txWithStatus = (txStatus: TransactionDetails['txStatus']) =>
   transactionDetailsBuilder().with({ txStatus }).build()
 
 const loadSafe = (effectiveChainId: string, effectiveAddress: string) =>
-  jest.spyOn(useEffectiveSafeParamsHook, 'default').mockReturnValue({ effectiveChainId, effectiveAddress })
+  vi.spyOn(useEffectiveSafeParamsHook, 'default').mockReturnValue({ effectiveChainId, effectiveAddress })
 
 describe('useIndexingTxWatcher', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     localStorage.clear()
     loadSafe(CHAIN_ID, '')
   })
 
   it('should send SUCCESS with the pending tx, when an indexing tx of a Safe that is not loaded has left the queue', async () => {
-    jest.mocked(getTransactionDetails).mockResolvedValue(txWithStatus('SUCCESS'))
-    const dispatchSpy = jest.spyOn(txEvents, 'txDispatch')
+    vi.mocked(getTransactionDetails).mockResolvedValue(txWithStatus('SUCCESS'))
+    const dispatchSpy = vi.spyOn(txEvents, 'txDispatch')
 
     renderHook(() => useIndexingTxWatcher(), { initialReduxState: { pendingTxs: indexingTx() } })
 
@@ -69,8 +69,8 @@ describe('useIndexingTxWatcher', () => {
   })
 
   it('should clear the pending tx without SUCCESS, when another transaction took its nonce', async () => {
-    jest.mocked(getTransactionDetails).mockResolvedValue(txWithStatus('CANCELLED'))
-    const dispatchSpy = jest.spyOn(txEvents, 'txDispatch')
+    vi.mocked(getTransactionDetails).mockResolvedValue(txWithStatus('CANCELLED'))
+    const dispatchSpy = vi.spyOn(txEvents, 'txDispatch')
 
     renderHook(() => useIndexingTxWatcher(), { initialReduxState: { pendingTxs: indexingTx() } })
 
@@ -79,13 +79,13 @@ describe('useIndexingTxWatcher', () => {
   })
 
   it('should poll again after the polling interval, when the tx is still queued', async () => {
-    jest.useFakeTimers()
-    jest.mocked(getTransactionDetails).mockResolvedValue(txWithStatus('AWAITING_EXECUTION'))
-    const dispatchSpy = jest.spyOn(txEvents, 'txDispatch')
+    vi.useFakeTimers()
+    vi.mocked(getTransactionDetails).mockResolvedValue(txWithStatus('AWAITING_EXECUTION'))
+    const dispatchSpy = vi.spyOn(txEvents, 'txDispatch')
 
     renderHook(() => useIndexingTxWatcher(), { initialReduxState: { pendingTxs: indexingTx() } })
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(POLLING_INTERVAL)
+      await vi.advanceTimersByTimeAsync(POLLING_INTERVAL)
     })
 
     expect(getTransactionDetails).toHaveBeenCalledTimes(2)

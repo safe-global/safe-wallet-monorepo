@@ -86,7 +86,7 @@ describe('useOverlay', () => {
   })
 
   it('reports each overlay as shown only once it gets the screen', () => {
-    const onTourShown = jest.fn()
+    const onTourShown = vi.fn()
     render(
       <>
         <Overlay name="Tour" kind="guide" onShown={onTourShown} />
@@ -114,7 +114,7 @@ describe('useOverlay', () => {
   })
 
   it('reports an overlay as shown only once it keeps the screen, not when a more important one takes it in the same commit', () => {
-    const onTourShown = jest.fn()
+    const onTourShown = vi.fn()
     render(
       <>
         <ReminderDueOnceAnotherShows />

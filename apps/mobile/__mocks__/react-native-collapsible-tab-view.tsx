@@ -16,7 +16,7 @@ export const Tabs = {
     tabNames: [],
     index: 0,
     routes: [],
-    jumpTo: jest.fn(),
+    jumpTo: vi.fn(),
   }),
   useTabNameContext: () => ({ tabName: 'Tokens' }),
   ScrollView: ({ children }: { children: React.ReactNode }) => <View testID="fallback">{children}</View>,

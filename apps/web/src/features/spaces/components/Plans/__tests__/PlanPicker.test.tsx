@@ -30,7 +30,7 @@ const TIERS = [
 
 describe('PlanPicker', () => {
   it('shows one card whose plan and price follow the picked size, on either billing cycle', async () => {
-    const onSubscribe = jest.fn()
+    const onSubscribe = vi.fn()
     const { user } = renderWithUserEvent(
       <PlanPicker tiers={TIERS} initialSeats={3} location={PlanLocation.LOCKED_MODAL} onSubscribe={onSubscribe} />,
     )

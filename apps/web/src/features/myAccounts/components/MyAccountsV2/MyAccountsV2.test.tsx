@@ -2,64 +2,55 @@ import { render, screen } from '@/tests/test-utils'
 import MyAccountsV2 from './MyAccountsV2'
 import type { UseMigrationPromptReturn } from '../../hooks/useMigrationPrompt'
 
-const mockWallet = jest.fn()
-jest.mock('@/hooks/wallets/useWallet', () => ({ __esModule: true, default: () => mockWallet() }))
+const mockWallet = vi.fn()
+vi.mock('@/hooks/wallets/useWallet', () => ({ default: () => mockWallet() }))
 
-const mockMigration = jest.fn()
-jest.mock('../../hooks/useMigrationPrompt', () => ({ __esModule: true, default: () => mockMigration() }))
+const mockMigration = vi.fn()
+vi.mock('../../hooks/useMigrationPrompt', () => ({ default: () => mockMigration() }))
 
-jest.mock('../../hooks/useTrackedSafesCount', () => ({ __esModule: true, default: () => undefined }))
+vi.mock('../../hooks/useTrackedSafesCount', () => ({ default: () => undefined }))
 
-jest.mock('@/hooks/safes/useAllSafesGrouped', () => ({
-  ...jest.requireActual('@/hooks/safes/useAllSafesGrouped'),
+vi.mock('@/hooks/safes/useAllSafesGrouped', async () => ({
+  ...(await vi.importActual('@/hooks/safes/useAllSafesGrouped')),
   useAllSafesGrouped: () => ({ allMultiChainSafes: [], allSingleSafes: [] }),
 }))
 
-const mockOpen = jest.fn()
-jest.mock('@/components/common/TrustedSafesModal/useTrustedSafesModal', () => ({
-  __esModule: true,
+const mockOpen = vi.fn()
+vi.mock('@/components/common/TrustedSafesModal/useTrustedSafesModal', () => ({
   default: () => ({ open: mockOpen }),
 }))
 
 // Mock leaf children so the test focuses on MyAccountsV2's branching.
-jest.mock('../AccountsNavigation', () => ({ __esModule: true, default: () => <div data-testid="accounts-nav" /> }))
-jest.mock('./components/GetStartedCard', () => ({
-  __esModule: true,
+vi.mock('../AccountsNavigation', () => ({ default: () => <div data-testid="accounts-nav" /> }))
+vi.mock('./components/GetStartedCard', () => ({
   default: () => <div data-testid="get-started-card" />,
 }))
-jest.mock('./components/AccountsSearch', () => ({
-  __esModule: true,
+vi.mock('./components/AccountsSearch', () => ({
   default: () => <div data-testid="accounts-search" />,
 }))
-jest.mock('./components/TrustedAccountsActions', () => ({
-  __esModule: true,
+vi.mock('./components/TrustedAccountsActions', () => ({
   default: () => <div data-testid="trusted-actions" />,
 }))
-jest.mock('./components/AccountsList', () => ({ __esModule: true, default: () => <div data-testid="accounts-list" /> }))
-jest.mock('@/components/common/SafeListSortToggle', () => ({
-  __esModule: true,
+vi.mock('./components/AccountsList', () => ({ default: () => <div data-testid="accounts-list" /> }))
+vi.mock('@/components/common/SafeListSortToggle', () => ({
   default: () => <div data-testid="sort-toggle" />,
 }))
-jest.mock('@/components/common/TrustedSafesModal', () => ({
-  __esModule: true,
+vi.mock('@/components/common/TrustedSafesModal', () => ({
   default: () => <div data-testid="trusted-modal" />,
 }))
-jest.mock('../DataWidget', () => ({ DataWidget: () => <div data-testid="data-widget" /> }))
+vi.mock('../DataWidget', () => ({ DataWidget: () => <div data-testid="data-widget" /> }))
 
-const mockUseIsSafeProAnnouncementEnabled = jest.fn()
-jest.mock('@/features/safe-pro-announcement/public/hooks/useIsSafeProAnnouncementEnabled', () => ({
+const mockUseIsSafeProAnnouncementEnabled = vi.fn()
+vi.mock('@/features/safe-pro-announcement/public/hooks/useIsSafeProAnnouncementEnabled', () => ({
   useIsSafeProAnnouncementEnabled: () => mockUseIsSafeProAnnouncementEnabled(),
 }))
-jest.mock('@/features/safe-pro-announcement/public/components/SafeProBanner', () => ({
-  __esModule: true,
+vi.mock('@/features/safe-pro-announcement/public/components/SafeProBanner', () => ({
   default: () => <div data-testid="safe-pro-banner" />,
 }))
-jest.mock('@/features/safe-pro-announcement/public/components/SafeProWorkspacesBanner', () => ({
-  __esModule: true,
+vi.mock('@/features/safe-pro-announcement/public/components/SafeProWorkspacesBanner', () => ({
   default: () => <div data-testid="safe-pro-workspaces-banner" />,
 }))
-jest.mock('@/components/common/AddTrustedSafesCard', () => ({
-  __esModule: true,
+vi.mock('@/components/common/AddTrustedSafesCard', () => ({
   default: ({ onAdd }: { onAdd: () => void }) => (
     <button data-testid="add-trusted-safes-card" onClick={onAdd}>
       empty state
@@ -78,7 +69,7 @@ const migrationState = (overrides: Partial<UseMigrationPromptReturn>): UseMigrat
 
 describe('MyAccountsV2', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseIsSafeProAnnouncementEnabled.mockReturnValue(false)
   })
 

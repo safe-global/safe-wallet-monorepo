@@ -1,20 +1,23 @@
+import type { MockedFunction } from 'vitest'
 import { render, screen } from '@/tests/test-utils'
 import { trackEvent } from '@/services/analytics'
 import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import DrawerSimulation from '../components/DrawerSimulation'
 
-jest.mock('@/services/analytics', () =>
+vi.mock('@/services/analytics', async () =>
   (
-    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+    (await vi.importActual('@safe-global/test/mocks/analytics')) as { createAnalyticsMock: () => object }
   ).createAnalyticsMock(),
 )
-const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
+const mockTrackEvent = trackEvent as MockedFunction<typeof trackEvent>
 
 describe('DrawerSimulation', () => {
-  beforeEach(() => mockTrackEvent.mockClear())
+  beforeEach(() => {
+    mockTrackEvent.mockClear()
+  })
 
   it('runs the simulation and tracks that it started', () => {
-    const onSimulate = jest.fn()
+    const onSimulate = vi.fn()
     render(<DrawerSimulation state={{ kind: 'ready', onSimulate }} />, { routerProps: { query: { spaceId: '7' } } })
 
     screen.getByRole('button', { name: 'Simulate' }).click()

@@ -8,14 +8,14 @@ const getRootProps = <T,>(props?: T) => ({ ...props }) as T
 describe('FileUpload', () => {
   it('applies the consumer sizing to the dropzone', () => {
     render(
-      <FileUpload fileType={FileTypes.JSON} getRootProps={getRootProps} onRemove={jest.fn()} className="h-[228px]" />,
+      <FileUpload fileType={FileTypes.JSON} getRootProps={getRootProps} onRemove={vi.fn()} className="h-[228px]" />,
     )
 
     expect(screen.getByTestId('file-upload-section')).toHaveClass('h-[228px]')
   })
 
   it('keeps the dropzone content-sized when no sizing is passed', () => {
-    render(<FileUpload fileType={FileTypes.CSV} getRootProps={getRootProps} onRemove={jest.fn()} />)
+    render(<FileUpload fileType={FileTypes.CSV} getRootProps={getRootProps} onRemove={vi.fn()} />)
 
     expect(screen.getByTestId('file-upload-section').className).not.toMatch(/h-/)
   })

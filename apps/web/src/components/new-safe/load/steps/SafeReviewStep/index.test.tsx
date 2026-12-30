@@ -9,15 +9,14 @@ const CHAIN_ID = '11155111'
 
 const mockChain = chainBuilder().with({ chainId: CHAIN_ID, shortName: 'sep', chainName: 'Sepolia' }).build()
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: [mockChain] }),
   useCurrentChain: () => mockChain,
   useChain: () => mockChain,
   useHasFeature: () => false,
 }))
 
-jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: () => CHAIN_ID }))
+vi.mock('@/hooks/useChainId', () => ({ default: () => CHAIN_ID }))
 
 const named = fakerChecksummedAddress()
 const withEns = fakerChecksummedAddress()
@@ -35,8 +34,8 @@ const data: LoadSafeFormData = {
 }
 
 const renderStep = () => {
-  const push = jest.fn()
-  render(<SafeReviewStep data={data} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />, {
+  const push = vi.fn()
+  render(<SafeReviewStep data={data} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />, {
     routerProps: { push },
   })
   return { push }

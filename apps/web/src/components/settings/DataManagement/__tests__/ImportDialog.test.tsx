@@ -4,18 +4,18 @@ import { initialState as settingsInitialState } from '@/store/settingsSlice'
 import { getStoreInstance } from '@/store'
 import { ImportDialog } from '../ImportDialog'
 
-jest.mock('@/services/analytics')
+vi.mock('@/services/analytics')
 
 const CHAIN_ID = '11155111'
 
 const renderDialog = (jsonData: string) => {
-  const onClose = jest.fn()
+  const onClose = vi.fn()
   render(
     <ImportDialog
       fileName="data.json"
       jsonData={jsonData}
-      setFileName={jest.fn()}
-      setJsonData={jest.fn()}
+      setFileName={vi.fn()}
+      setJsonData={vi.fn()}
       onClose={onClose}
     />,
   )

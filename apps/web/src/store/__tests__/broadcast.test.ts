@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { makeStore } from '..'
 import { listenToBroadcast } from '../broadcast'
 
@@ -5,15 +6,15 @@ describe('broadcast middleware', () => {
   beforeEach(() => {
     function BroadcastChannel() {}
     BroadcastChannel.prototype = {
-      addEventListener: jest.fn(),
-      postMessage: jest.fn(),
-      close: jest.fn(),
+      addEventListener: vi.fn(),
+      postMessage: vi.fn(),
+      close: vi.fn(),
     }
     global.BroadcastChannel = BroadcastChannel as any
   })
 
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('broadcastState', () => {
@@ -25,7 +26,7 @@ describe('broadcast middleware', () => {
 
       store.dispatch(action)
 
-      jest.spyOn(global.BroadcastChannel.prototype, 'postMessage')
+      vi.spyOn(global.BroadcastChannel.prototype, 'postMessage')
 
       expect(global.BroadcastChannel.prototype.postMessage).toHaveBeenCalledWith({
         action,
@@ -41,7 +42,7 @@ describe('broadcast middleware', () => {
 
       store.dispatch(action)
 
-      jest.spyOn(global.BroadcastChannel.prototype, 'postMessage')
+      vi.spyOn(global.BroadcastChannel.prototype, 'postMessage')
 
       expect(global.BroadcastChannel.prototype.postMessage).not.toHaveBeenCalled()
     })
@@ -54,7 +55,7 @@ describe('broadcast middleware', () => {
 
       store.dispatch(action)
 
-      jest.spyOn(global.BroadcastChannel.prototype, 'postMessage')
+      vi.spyOn(global.BroadcastChannel.prototype, 'postMessage')
 
       expect(global.BroadcastChannel.prototype.postMessage).not.toHaveBeenCalled()
     })
@@ -77,7 +78,7 @@ describe('broadcast middleware', () => {
 
     it('should close the previous channel when called again', () => {
       const store = makeStore()
-      const { addEventListener, close } = global.BroadcastChannel.prototype as unknown as Record<string, jest.Mock>
+      const { addEventListener, close } = global.BroadcastChannel.prototype as unknown as Record<string, Mock>
 
       listenToBroadcast(store)
 

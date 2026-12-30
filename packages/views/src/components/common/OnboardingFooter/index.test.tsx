@@ -10,14 +10,14 @@ describe('OnboardingFooter', () => {
   })
 
   it('renders both buttons when onBack is given', () => {
-    render(<OnboardingFooter onBack={jest.fn()} continueLabel="Continue" />)
+    render(<OnboardingFooter onBack={vi.fn()} continueLabel="Continue" />)
 
     expect(screen.getByRole('button', { name: /Back/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Continue/ })).toBeInTheDocument()
   })
 
   it('should, when onBack is given, render Back and Continue as two equal halves of one wrapping row', () => {
-    const { container } = render(<OnboardingFooter onBack={jest.fn()} continueLabel="Continue" />)
+    const { container } = render(<OnboardingFooter onBack={vi.fn()} continueLabel="Continue" />)
 
     const footer = container.firstElementChild
     expect(footer).toHaveClass('flex', 'flex-wrap', 'items-center')
@@ -27,7 +27,7 @@ describe('OnboardingFooter', () => {
   })
 
   it('should render no chevrons, which cost width the narrowest footer cannot spare', () => {
-    const { container } = render(<OnboardingFooter onBack={jest.fn()} continueLabel="Continue" />)
+    const { container } = render(<OnboardingFooter onBack={vi.fn()} continueLabel="Continue" />)
 
     expect(container.querySelectorAll('svg')).toHaveLength(0)
   })

@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { render, screen } from '@/tests/test-utils'
 import SafeShieldWidget from '../components/SafeShieldWidget'
 import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
@@ -15,18 +16,17 @@ import type { HypernativeEligibility } from '@/features/hypernative/public/hooks
 import { hypernativeAuthStatusBuilder } from '@/tests/builders/hypernativeAuthStatus'
 import { useCheckSimulation } from '../hooks/useCheckSimulation'
 
-jest.mock('../public/hooks/useSafeShield')
-jest.mock('@/features/hypernative/public/hooks/useHypernativeOAuth', () => ({
-  ...jest.requireActual('@/features/hypernative/public/hooks/useHypernativeOAuth'),
-  useHypernativeOAuth: jest.fn(),
+vi.mock('../public/hooks/useSafeShield')
+vi.mock('@/features/hypernative/public/hooks/useHypernativeOAuth', async () => ({
+  ...(await vi.importActual('@/features/hypernative/public/hooks/useHypernativeOAuth')),
+  useHypernativeOAuth: vi.fn(),
 }))
-jest.mock('@/features/hypernative/public/hooks/useIsHypernativeEligible', () => ({
-  ...jest.requireActual('@/features/hypernative/public/hooks/useIsHypernativeEligible'),
-  useIsHypernativeEligible: jest.fn(),
+vi.mock('@/features/hypernative/public/hooks/useIsHypernativeEligible', async () => ({
+  ...(await vi.importActual('@/features/hypernative/public/hooks/useIsHypernativeEligible')),
+  useIsHypernativeEligible: vi.fn(),
 }))
-jest.mock('../hooks/useCheckSimulation')
-jest.mock('@/features/hypernative/public/components/HnInfoCard', () => ({
-  __esModule: true,
+vi.mock('../hooks/useCheckSimulation')
+vi.mock('@/features/hypernative/public/components/HnInfoCard', () => ({
   default: ({
     hypernativeAuth,
     showActiveStatus = true,
@@ -35,19 +35,17 @@ jest.mock('@/features/hypernative/public/components/HnInfoCard', () => ({
     showActiveStatus?: boolean
   }) => (hypernativeAuth && showActiveStatus ? <span>Hypernative Guardian is active</span> : null),
 }))
-jest.mock('@/features/hypernative/public/components/HnCustomChecksCard', () => ({
-  __esModule: true,
+vi.mock('@/features/hypernative/public/components/HnCustomChecksCard', () => ({
   default: () => null,
 }))
-jest.mock('@/features/safenet-checks/public/components/SafenetChecksSection', () => ({
-  __esModule: true,
+vi.mock('@/features/safenet-checks/public/components/SafenetChecksSection', () => ({
   default: () => null,
 }))
 
-const mockUseSafeShield = useSafeShield as jest.MockedFunction<typeof useSafeShield>
-const mockUseHypernativeOAuth = useHypernativeOAuth as jest.MockedFunction<typeof useHypernativeOAuth>
-const mockUseIsHypernativeEligible = useIsHypernativeEligible as jest.MockedFunction<typeof useIsHypernativeEligible>
-const mockUseCheckSimulation = useCheckSimulation as jest.MockedFunction<typeof useCheckSimulation>
+const mockUseSafeShield = useSafeShield as MockedFunction<typeof useSafeShield>
+const mockUseHypernativeOAuth = useHypernativeOAuth as MockedFunction<typeof useHypernativeOAuth>
+const mockUseIsHypernativeEligible = useIsHypernativeEligible as MockedFunction<typeof useIsHypernativeEligible>
+const mockUseCheckSimulation = useCheckSimulation as MockedFunction<typeof useCheckSimulation>
 
 const emptyRecipient: AsyncResult<RecipientAnalysisResults> = [{}, undefined, false]
 const emptyContract: AsyncResult<ContractAnalysisResults> = [{}, undefined, false]
@@ -72,14 +70,14 @@ const safeShieldResult = (
   safeTx: undefined,
   needsRiskConfirmation: false,
   isRiskConfirmed: false,
-  setIsRiskConfirmed: jest.fn(),
-  setRecipientAddresses: jest.fn(),
-  setPoisoningAddresses: jest.fn(),
-  setSafeTx: jest.fn(),
-  setDraftTx: jest.fn(),
+  setIsRiskConfirmed: vi.fn(),
+  setRecipientAddresses: vi.fn(),
+  setPoisoningAddresses: vi.fn(),
+  setSafeTx: vi.fn(),
+  setDraftTx: vi.fn(),
   guardCheck: { isAllowed: false },
   safeAnalysis: null,
-  addToTrustedList: jest.fn(),
+  addToTrustedList: vi.fn(),
   hasProFeatures: true,
   isSafePro: true,
   isOffchainMessage: false,

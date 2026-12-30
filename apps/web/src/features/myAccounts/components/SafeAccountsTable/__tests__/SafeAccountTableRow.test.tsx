@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import type { DraggableProvidedDragHandleProps } from '@hello-pangea/dnd'
 import { fireEvent, render, screen } from '@/tests/test-utils'
 import SafeAccountTableRow, { type RowCheckbox } from '../SafeAccountTableRow'
@@ -11,31 +12,29 @@ import type { AccountLine } from '../../../public/hooks/useSafeAccountRows'
 // Keep the heavy per-cell widgets out of the way; this suite covers row-level link/selection wiring.
 // Stub the lazy overview fetch — its own suite covers it (and it needs an IntersectionObserver). The
 // spy lets us assert the group-vs-child fetch gating (`enabled`) without a real store/observer.
-const mockUseRowOverviews: jest.Mock = jest.fn(() => ({ current: null }))
-jest.mock('../useRowOverviews', () => ({
+const mockUseRowOverviews: Mock = vi.fn(() => ({ current: null }))
+vi.mock('../useRowOverviews', () => ({
   useRowOverviews: (...args: unknown[]) => mockUseRowOverviews(...args),
 }))
-jest.mock('@safe-global/views/components/common/Identicon', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/components/common/Identicon', () => ({
   default: () => <div data-testid="identicon" />,
 }))
-jest.mock('../../../public/components/AccountItem', () => ({
+vi.mock('../../../public/components/AccountItem', () => ({
   AccountItem: { Icon: () => null, ChainBadge: () => null, ContextMenu: () => null },
 }))
-jest.mock('@safe-global/views/components/common/AccountBadges', () => ({
+vi.mock('@safe-global/views/components/common/AccountBadges', () => ({
   PendingBadge: () => null,
   ThresholdBadge: () => null,
 }))
-jest.mock('@/components/common/FiatBalance', () => ({ __esModule: true, default: () => null }))
-jest.mock('../cells', () => ({ WorkspaceAvatars: () => null }))
-jest.mock('@/components/common/SafeListContextMenu/MultiAccountContextMenu', () => ({
-  __esModule: true,
+vi.mock('@/components/common/FiatBalance', () => ({ default: () => null }))
+vi.mock('../cells', () => ({ WorkspaceAvatars: () => null }))
+vi.mock('@/components/common/SafeListContextMenu/MultiAccountContextMenu', () => ({
   default: () => null,
 }))
 // Mock the module, not the barrel: the re-export picks this up while the rest of `@/features/spaces`
 // stays real. Import stays on the barrel — the deep path is a lint-restricted import from here.
-jest.mock('@/features/spaces/public/hooks/useAddressBookWriteScope', () => ({ useAddressBookWriteScope: jest.fn() }))
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/features/spaces/public/hooks/useAddressBookWriteScope', () => ({ useAddressBookWriteScope: vi.fn() }))
+vi.mock('@/hooks/useChains', () => ({
   useChain: () => ({
     chainId: '1',
     blockExplorerUriTemplate: {
@@ -80,7 +79,7 @@ const renderRow = (props: Partial<Parameters<typeof SafeAccountTableRow>[0]>) =>
   render(
     <table>
       <tbody>
-        <SafeAccountTableRow line={leaf()} columns={columns} onOverviewsLoaded={jest.fn()} {...props} />
+        <SafeAccountTableRow line={leaf()} columns={columns} onOverviewsLoaded={vi.fn()} {...props} />
       </tbody>
     </table>,
   )
@@ -95,7 +94,7 @@ const checkbox = (over: Partial<RowCheckbox> = {}): RowCheckbox => ({
 describe('SafeAccountTableRow', () => {
   beforeEach(() => {
     mockUseRowOverviews.mockClear()
-    ;(useAddressBookWriteScope as jest.Mock).mockReturnValue({ scope: 'local', canRename: true })
+    ;(useAddressBookWriteScope as Mock).mockReturnValue({ scope: 'local', canRename: true })
   })
 
   it('renders the name as a navigation link when not in selection mode', () => {
@@ -104,7 +103,7 @@ describe('SafeAccountTableRow', () => {
   })
 
   it('does not nest the explorer link inside the row navigation link (invalid <a> in <a>)', () => {
-    renderRow({ onRename: jest.fn() })
+    renderRow({ onRename: vi.fn() })
 
     const rowLink = screen.getByTestId('account-row-link')
     expect(rowLink).not.toContainElement(screen.getByTestId('safe-item-row-explorer-link'))
@@ -125,7 +124,7 @@ describe('SafeAccountTableRow', () => {
   })
 
   it('does not navigate in selection mode — the whole row toggles the checkbox instead', () => {
-    const onSelectToggle = jest.fn()
+    const onSelectToggle = vi.fn()
     renderRow({ checkbox: checkbox(), onSelectToggle })
 
     expect(screen.queryByTestId('account-row-link')).not.toBeInTheDocument()
@@ -135,7 +134,7 @@ describe('SafeAccountTableRow', () => {
   })
 
   it('toggles off a selected row on click', () => {
-    const onSelectToggle = jest.fn()
+    const onSelectToggle = vi.fn()
     renderRow({ checkbox: checkbox({ checked: true }), onSelectToggle })
 
     screen.getByTestId('account-table-row').click()
@@ -143,7 +142,7 @@ describe('SafeAccountTableRow', () => {
   })
 
   it('does not toggle a disabled row on click', () => {
-    const onSelectToggle = jest.fn()
+    const onSelectToggle = vi.fn()
     renderRow({ checkbox: checkbox({ disabled: true }), onSelectToggle })
 
     screen.getByTestId('account-table-row').click()
@@ -157,11 +156,11 @@ describe('SafeAccountTableRow', () => {
       { id: 'balance', label: 'Balance', sortable: false },
     ]
 
-    const renderNavRow = (props: Partial<Parameters<typeof SafeAccountTableRow>[0]>, push = jest.fn()) => {
+    const renderNavRow = (props: Partial<Parameters<typeof SafeAccountTableRow>[0]>, push = vi.fn()) => {
       render(
         <table>
           <tbody>
-            <SafeAccountTableRow line={leaf()} columns={navColumns} onOverviewsLoaded={jest.fn()} {...props} />
+            <SafeAccountTableRow line={leaf()} columns={navColumns} onOverviewsLoaded={vi.fn()} {...props} />
           </tbody>
         </table>,
         { routerProps: { push } },
@@ -170,7 +169,7 @@ describe('SafeAccountTableRow', () => {
     }
 
     it('navigates to the safe and tracks the click when a non-interactive cell is clicked', () => {
-      const onLinkClick = jest.fn()
+      const onLinkClick = vi.fn()
       const push = renderNavRow({ onLinkClick })
 
       fireEvent.click(screen.getByTestId('account-cell-balance'))
@@ -180,7 +179,7 @@ describe('SafeAccountTableRow', () => {
     })
 
     it('does not navigate when an in-row affordance (explorer link) is clicked', () => {
-      const onLinkClick = jest.fn()
+      const onLinkClick = vi.fn()
       const push = renderNavRow({ onLinkClick })
 
       fireEvent.click(screen.getByTestId('safe-item-row-explorer-link'))
@@ -190,8 +189,8 @@ describe('SafeAccountTableRow', () => {
     })
 
     it('toggles a group row instead of navigating when its body is clicked', () => {
-      const onToggle = jest.fn()
-      const push = jest.fn()
+      const onToggle = vi.fn()
+      const push = vi.fn()
       render(
         <table>
           <tbody>
@@ -199,7 +198,7 @@ describe('SafeAccountTableRow', () => {
               line={leaf({ variant: 'group', expandable: true, href: undefined })}
               columns={navColumns}
               onToggle={onToggle}
-              onOverviewsLoaded={jest.fn()}
+              onOverviewsLoaded={vi.fn()}
             />
           </tbody>
         </table>,
@@ -220,7 +219,7 @@ describe('SafeAccountTableRow', () => {
       render(
         <table>
           <tbody>
-            <SafeAccountTableRow line={leaf(over)} columns={balanceColumns} onOverviewsLoaded={jest.fn()} />
+            <SafeAccountTableRow line={leaf(over)} columns={balanceColumns} onOverviewsLoaded={vi.fn()} />
           </tbody>
         </table>,
       )
@@ -242,7 +241,7 @@ describe('SafeAccountTableRow', () => {
   })
 
   it('reveals a copy button and explorer link on the address line', () => {
-    renderRow({ checkbox: checkbox(), onSelectToggle: jest.fn() })
+    renderRow({ checkbox: checkbox(), onSelectToggle: vi.fn() })
 
     expect(screen.getByRole('button', { name: 'Copy address' })).toBeInTheDocument()
     expect(screen.getByTestId('safe-item-row-explorer-link')).toHaveAttribute(
@@ -274,7 +273,7 @@ describe('SafeAccountTableRow', () => {
   })
 
   it('shows the rename pencil and calls onRename with the row when provided', () => {
-    const onRename = jest.fn()
+    const onRename = vi.fn()
     renderRow({ onRename })
 
     fireEvent.click(screen.getByTestId('safe-item-rename-btn'))
@@ -287,8 +286,8 @@ describe('SafeAccountTableRow', () => {
   })
 
   it('omits the rename pencil for a member who may not rename a workspace Safe', () => {
-    ;(useAddressBookWriteScope as jest.Mock).mockReturnValue({ scope: 'local', canRename: false })
-    renderRow({ onRename: jest.fn() })
+    ;(useAddressBookWriteScope as Mock).mockReturnValue({ scope: 'local', canRename: false })
+    renderRow({ onRename: vi.fn() })
 
     expect(screen.queryByTestId('safe-item-rename-btn')).not.toBeInTheDocument()
   })
@@ -316,7 +315,7 @@ describe('SafeAccountTableRow', () => {
     it('renders the grip alongside the checkbox in selection mode (Manage list)', () => {
       renderRow({
         checkbox: checkbox(),
-        onSelectToggle: jest.fn(),
+        onSelectToggle: vi.fn(),
         rowDraggableProps: {} as never,
         dragHandleProps: {} as DraggableProvidedDragHandleProps,
       })

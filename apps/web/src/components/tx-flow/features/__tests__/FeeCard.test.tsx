@@ -28,9 +28,8 @@ const PREVIEW_URL = `${GATEWAY_URL}/v1/chains/1/fees/${SAFE}/preview`
 // 117,154 gas: 0.000117154 ETH at 1 gwei (shown as 0.00012), or 0.117154 USDC at 1 base unit per gas.
 const FEE_GAS = { safeTxGas: '43644', baseGas: '73510' }
 
-const mockUseWallet = jest.fn<ConnectedWallet | null, []>()
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
+const mockUseWallet = vi.fn<(...args: []) => ConnectedWallet | null>()
+vi.mock('@/hooks/wallets/useWallet', () => ({
   default: () => mockUseWallet(),
   useSigner: () => null,
 }))
@@ -42,16 +41,14 @@ const mockChain = {
   relayer: { type: 'RELAY_FEE', gasPaymentOptions: ['PAY_FROM_SAFE'] },
   features: [],
 }
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: [mockChain], loading: false }),
   useChain: () => mockChain,
   useCurrentChain: () => mockChain,
   useHasFeature: () => false,
 }))
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useSafeInfo', () => ({
   default: () => ({
     safe: { threshold: 2, chainId: '1', deployed: true, address: { value: SAFE } },
     safeAddress: SAFE,
@@ -59,29 +56,26 @@ jest.mock('@/hooks/useSafeInfo', () => ({
   }),
 }))
 
-const mockBalances = jest.fn()
-jest.mock('@/hooks/useBalances', () => ({
-  __esModule: true,
+const mockBalances = vi.fn()
+vi.mock('@/hooks/useBalances', () => ({
   default: () => ({ balances: mockBalances(), loaded: true, loading: false }),
 }))
-jest.mock('@/hooks/loadables/useTrustedTokenBalances', () => ({
+vi.mock('@/hooks/loadables/useTrustedTokenBalances', () => ({
   useTrustedTokenBalances: () => [mockBalances(), undefined, false],
 }))
 
-jest.mock('@/hooks/useGasLimit', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useGasLimit', () => ({
   default: () => ({ gasLimit: BigInt(100000), gasLimitLoading: false }),
 }))
-jest.mock('@/hooks/useGasPrice', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useGasPrice', () => ({
   default: () => [{ maxFeePerGas: BigInt(1000000000), maxPriorityFeePerGas: undefined }, undefined, false],
 }))
 
-jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
-  useSafeShieldForTxData: jest.fn(),
+vi.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
+  useSafeShieldForTxData: vi.fn(),
 }))
 
-jest.mock('@/features/spaces/public/hooks/useSafeSponsoredTxs', () => ({
+vi.mock('@/features/spaces/public/hooks/useSafeSponsoredTxs', () => ({
   useSafeSponsoredTxs: () => ({ isPro: false, left: undefined, meter: undefined }),
 }))
 

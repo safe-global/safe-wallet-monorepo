@@ -16,7 +16,7 @@ describe('SafeProModalFrame', () => {
   })
 
   it('shows the close button when asked and reports the dismissal', () => {
-    const onOpenChange = jest.fn()
+    const onOpenChange = vi.fn()
     render(
       <SafeProModalFrame open onOpenChange={onOpenChange} showCloseButton>
         <p>Body</p>

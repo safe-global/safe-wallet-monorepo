@@ -18,14 +18,6 @@ describe('WcConnectionState component tests', () => {
     url: DAPP_URL,
   }
 
-  jest.mock('@safe-global/views/components/safe-apps/SafeAppIconCard', () => {
-    const MockSafeAppIconCard = (props: { alt: string }) => (
-      <div data-testid="mock-safe-app-icon-card">{`${props.alt} TestdApp Logo`}</div>
-    )
-    MockSafeAppIconCard.displayName = 'MockSafeAppIconCard'
-    return MockSafeAppIconCard
-  })
-
   it('Verify successful connection state is rendered correctly', () => {
     render(<WcConnectionState metadata={mockMetadata} isDelete={false} />)
 

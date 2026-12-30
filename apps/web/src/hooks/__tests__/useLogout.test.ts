@@ -1,6 +1,8 @@
 /**
- * @jest-environment-options {"url": "http://localhost:3000/"}
+ * @vitest-environment-options {"url": "http://localhost:3000/"}
  */
+import type * as GatewayModule from '@/config/gateway'
+import type { Mock, MockInstance, MockedFunction } from 'vitest'
 import { act } from '@testing-library/react'
 import { renderHook } from '@/tests/test-utils'
 import local from '@/services/local-storage/local'
@@ -13,44 +15,44 @@ import useWallet from '@/hooks/wallets/useWallet'
 import type { ConnectedWallet } from '@/hooks/wallets/useOnboard'
 import type { OnboardAPI } from '@web3-onboard/core'
 
-jest.mock('@/config/gateway', () => {
-  const { gatewayUrl } = jest.requireActual('@/config/gateway')
+vi.mock('@/config/gateway', async () => {
+  const { gatewayUrl } = await vi.importActual<typeof GatewayModule>('@/config/gateway')
   const base = 'https://safe-client.safe.global'
   return { GATEWAY_URL: base, gatewayUrl: (path: string) => gatewayUrl(path, base) }
 })
 
-jest.mock('@/hooks/wallets/useOnboard')
-jest.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/wallets/useOnboard')
+vi.mock('@/hooks/wallets/useWallet')
 
-const mockUseOnboard = useOnboard as jest.MockedFunction<typeof useOnboard>
-const mockUseWallet = useWallet as jest.MockedFunction<typeof useWallet>
+const mockUseOnboard = useOnboard as MockedFunction<typeof useOnboard>
+const mockUseWallet = useWallet as MockedFunction<typeof useWallet>
 
 describe('useLogout', () => {
   const originalLocation = { href: window.location.href }
-  let submitSpy: jest.Mock
-  let appendChildSpy: jest.SpyInstance
-  let removeChildSpy: jest.SpyInstance
+  let submitSpy: Mock
+  let appendChildSpy: MockInstance
+  let removeChildSpy: MockInstance
   let capturedForm: HTMLFormElement | null = null
-  let disconnectWalletSpy: jest.Mock
+  let disconnectWalletSpy: Mock
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     sessionStorage.clear()
     capturedForm = null
 
-    disconnectWalletSpy = jest.fn().mockResolvedValue(undefined)
+    disconnectWalletSpy = vi.fn().mockResolvedValue(undefined)
     mockUseOnboard.mockReturnValue({ disconnectWallet: disconnectWalletSpy } as unknown as OnboardAPI)
     mockUseWallet.mockReturnValue(null)
 
-    submitSpy = jest.fn()
-    appendChildSpy = jest.spyOn(document.body, 'appendChild').mockImplementation((node) => {
+    submitSpy = vi.fn()
+    appendChildSpy = vi.spyOn(document.body, 'appendChild').mockImplementation((node) => {
       if (node instanceof HTMLFormElement) {
         capturedForm = node
         node.submit = submitSpy
       }
       return node
     })
-    removeChildSpy = jest.spyOn(document.body, 'removeChild').mockImplementation((node) => node)
+    removeChildSpy = vi.spyOn(document.body, 'removeChild').mockImplementation((node) => node)
   })
 
   afterEach(() => {

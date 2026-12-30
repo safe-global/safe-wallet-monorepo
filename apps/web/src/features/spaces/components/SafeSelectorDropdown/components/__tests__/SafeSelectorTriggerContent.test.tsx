@@ -2,39 +2,37 @@ import { render } from '@testing-library/react'
 import SafeSelectorTriggerContent from '../SafeSelectorTriggerContent'
 import type { SafeItemData } from '@safe-global/views/features/spaces/components/SafeSelectorDropdown/types'
 
-const mockUseSafeDisplayName = jest.fn()
-const mockUseChain = jest.fn()
-const mockUseIsHypernativeGuard = jest.fn()
+const mockUseSafeDisplayName = vi.fn()
+const mockUseChain = vi.fn()
+const mockUseIsHypernativeGuard = vi.fn()
 
-jest.mock('@/hooks/useSafeDisplayName', () => ({
+vi.mock('@/hooks/useSafeDisplayName', () => ({
   useSafeDisplayName: (...args: unknown[]) => mockUseSafeDisplayName(...args),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   useChain: (...args: unknown[]) => mockUseChain(...args),
   useHasFeature: () => false,
 }))
 
-jest.mock('@/features/hypernative/public/hooks/useIsHypernativeGuard', () => ({
+vi.mock('@/features/hypernative/public/hooks/useIsHypernativeGuard', () => ({
   useIsHypernativeGuard: (...args: unknown[]) => mockUseIsHypernativeGuard(...args),
 }))
 
-jest.mock('@/features/hypernative/public/components/SafeHeaderHnTooltip', () => ({
-  __esModule: true,
+vi.mock('@/features/hypernative/public/components/SafeHeaderHnTooltip', () => ({
   default: () => null,
 }))
 
-jest.mock('../SafeBalanceBlock', () => {
+vi.mock('../SafeBalanceBlock', () => {
   const Mock = () => <div data-testid="safe-balance-block" />
   Mock.displayName = 'SafeBalanceBlock'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
 
-jest.mock('@/components/settings/EnvironmentVariables/EnvHintButton', () => {
+vi.mock('@/components/settings/EnvironmentVariables/EnvHintButton', () => {
   const Mock = () => null
   Mock.displayName = 'EnvHintButton'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
 
 const createItem = (overrides: Partial<SafeItemData> = {}): SafeItemData => ({
@@ -53,7 +51,7 @@ const createItem = (overrides: Partial<SafeItemData> = {}): SafeItemData => ({
 
 describe('SafeSelectorTriggerContent', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockUseSafeDisplayName.mockReturnValue('')
     mockUseChain.mockReturnValue(undefined)
     mockUseIsHypernativeGuard.mockReturnValue({ isHypernativeGuard: false, loading: false })

@@ -19,7 +19,7 @@ describe('stepUpSlice', () => {
     [stepUpPopupOpened(), 'waiting'],
     [stepUpPopupBlocked(), 'blocked'],
     [stepUpFailed(), 'failed'],
-  ])('moves to the status of %p', (action, status) => {
+  ])('moves to the status of %o', (action, status) => {
     expect(reducer(undefined, action)).toEqual({ status })
   })
 

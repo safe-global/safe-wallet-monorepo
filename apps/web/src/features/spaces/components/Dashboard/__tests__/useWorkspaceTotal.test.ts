@@ -6,8 +6,7 @@ import { GATEWAY_URL } from '@/config/gateway'
 import { safeItemBuilder } from '@/tests/builders/safeItem'
 import { useWorkspaceTotal } from '../useWorkspaceTotal'
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: [] }),
   useHasFeature: () => false,
 }))

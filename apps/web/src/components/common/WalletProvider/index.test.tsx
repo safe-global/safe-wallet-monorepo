@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import type { ReactNode } from 'react'
 import { http, HttpResponse } from 'msw'
 import { userEvent } from '@testing-library/user-event'
@@ -16,12 +17,12 @@ import * as nestedSafeWalletModule from '@/utils/nested-safe-wallet'
 import ParentSafeNonce from '@/components/tx-flow/features/SignerSelect/ParentSafeNonce'
 import WalletProvider from '.'
 
-jest.mock('@/hooks/useChains')
-jest.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useChains')
+vi.mock('@/hooks/useSafeInfo')
 
-const mockUseCurrentChain = jest.requireMock('@/hooks/useChains').useCurrentChain as jest.Mock
-const mockUseChains = jest.requireMock('@/hooks/useChains').default as jest.Mock
-const mockUseSafeInfo = jest.requireMock('@/hooks/useSafeInfo').default as jest.Mock
+const mockUseCurrentChain = (await import('@/hooks/useChains')).useCurrentChain as Mock
+const mockUseChains = (await import('@/hooks/useChains')).default as Mock
+const mockUseSafeInfo = (await import('@/hooks/useSafeInfo')).default as Mock
 
 const CURRENT_CHAIN_ID = '1'
 const OTHER_CHAIN_ID = '137'
@@ -51,7 +52,7 @@ const mockOnboard = (initialWallets: WalletState[]) => {
       }),
     },
   }
-  jest.spyOn(useOnboardModule, 'default').mockReturnValue(onboard as unknown as OnboardAPI)
+  vi.spyOn(useOnboardModule, 'default').mockReturnValue(onboard as unknown as OnboardAPI)
 
   return (next: WalletState[]) =>
     act(() => {
@@ -104,8 +105,8 @@ const renderWalletContext = () => renderHook(() => useWalletContext(), { wrapper
 
 describe('WalletProvider', () => {
   beforeEach(() => {
-    jest.restoreAllMocks()
-    jest.spyOn(useOnboardModule, 'useIsWalletReady').mockReturnValue(true)
+    vi.restoreAllMocks()
+    vi.spyOn(useOnboardModule, 'useIsWalletReady').mockReturnValue(true)
     setCurrentChain(CURRENT_CHAIN_ID)
   })
 
@@ -267,7 +268,7 @@ describe('WalletProvider', () => {
     })
 
     it('gives the nested Safe signer the latest parent Safe nonce without rebuilding the signer', async () => {
-      const getNestedWalletSpy = jest.spyOn(nestedSafeWalletModule, 'getNestedWallet')
+      const getNestedWalletSpy = vi.spyOn(nestedSafeWalletModule, 'getNestedWallet')
       const nestedSafeAddress = fakerChecksummedAddress()
       mockOnboard([walletState(fakerChecksummedAddress(), CURRENT_CHAIN_ID)])
       mockCgwSafes([safeAt(nestedSafeAddress, CURRENT_CHAIN_ID, 2)])
@@ -316,7 +317,7 @@ describe('WalletProvider', () => {
     })
 
     it('gives the signer the parent Safe nonce chosen in the review step after that step unmounts', async () => {
-      const getNestedWalletSpy = jest.spyOn(nestedSafeWalletModule, 'getNestedWallet')
+      const getNestedWalletSpy = vi.spyOn(nestedSafeWalletModule, 'getNestedWallet')
       const parentSafeAddress = fakerChecksummedAddress()
       mockOnboard([walletState(fakerChecksummedAddress(), CURRENT_CHAIN_ID)])
       mockCgwSafes([safeAt(parentSafeAddress, CURRENT_CHAIN_ID, 2)])

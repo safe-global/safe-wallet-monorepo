@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { render, screen } from '@/tests/test-utils'
 import TxStatusWidget from '.'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
@@ -14,21 +15,18 @@ import { useIsWalletProposer } from '@/hooks/useProposers'
 
 const mockWalletAddress = faker.finance.ethereumAddress()
 
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/useIsSafeOwner', () => ({ __esModule: true, default: jest.fn(() => true) }))
-jest.mock('@/hooks/useProposers', () => ({
-  __esModule: true,
-  default: jest.fn(),
-  useIsWalletProposer: jest.fn(() => false),
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useIsSafeOwner', () => ({ default: vi.fn(() => true) }))
+vi.mock('@/hooks/useProposers', () => ({
+  default: vi.fn(),
+  useIsWalletProposer: vi.fn(() => false),
 }))
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ address: mockWalletAddress, chainId: '1' })),
-  useSigner: jest.fn(() => ({ address: mockWalletAddress, chainId: '1' })),
+vi.mock('@/hooks/wallets/useWallet', () => ({
+  default: vi.fn(() => ({ address: mockWalletAddress, chainId: '1' })),
+  useSigner: vi.fn(() => ({ address: mockWalletAddress, chainId: '1' })),
 }))
-jest.mock('@/components/tx/shared/hooks', () => ({
-  __esModule: true,
-  useAlreadySigned: jest.fn(() => false),
+vi.mock('@/components/tx/shared/hooks', () => ({
+  useAlreadySigned: vi.fn(() => false),
 }))
 
 const createTxSummary = (confirmationsSubmitted: number, confirmationsRequired: number) =>
@@ -41,8 +39,8 @@ const createTxSummary = (confirmationsSubmitted: number, confirmationsRequired: 
     })
     .build()
 
-const mockUseSafeInfo = useSafeInfo as jest.MockedFunction<typeof useSafeInfo>
-const mockUseAlreadySigned = useAlreadySigned as jest.MockedFunction<typeof useAlreadySigned>
+const mockUseSafeInfo = useSafeInfo as MockedFunction<typeof useSafeInfo>
+const mockUseAlreadySigned = useAlreadySigned as MockedFunction<typeof useAlreadySigned>
 const safeInfo = extendedSafeInfoBuilder().build()
 
 const safeTxContext = {
@@ -68,10 +66,10 @@ const renderWidget = (threshold: number, props: Parameters<typeof TxStatusWidget
 
 describe('TxStatusWidget', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseAlreadySigned.mockReturnValue(false)
-    jest.mocked(useIsSafeOwner).mockReturnValue(true)
-    jest.mocked(useIsWalletProposer).mockReturnValue(false)
+    vi.mocked(useIsSafeOwner).mockReturnValue(true)
+    vi.mocked(useIsWalletProposer).mockReturnValue(false)
   })
 
   it('shows a Sign step before Execute on a 1/n Safe', () => {
@@ -125,11 +123,11 @@ describe('TxStatusWidget', () => {
 
   describe('for a proposer', () => {
     beforeEach(() => {
-      jest.mocked(useIsWalletProposer).mockReturnValue(true)
+      vi.mocked(useIsWalletProposer).mockReturnValue(true)
     })
 
     it('shows no Sign step and leaves the confirmation open when a proposer who is not an owner creates a tx', () => {
-      jest.mocked(useIsSafeOwner).mockReturnValue(false)
+      vi.mocked(useIsSafeOwner).mockReturnValue(false)
 
       renderWidget(1)
 

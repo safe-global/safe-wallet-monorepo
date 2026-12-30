@@ -7,12 +7,11 @@ import { portfolioSummaryBuilder } from '@/tests/builders/portfolioSummary'
 import useSafePortfolioSummary from '@/features/portfolio/public/hooks/useSafePortfolioSummary'
 import useSafeTotalBalance from '../useSafeTotalBalance'
 
-jest.mock('@/hooks/useVisibleBalances', () => ({
-  useVisibleBalances: jest.fn(),
+vi.mock('@/hooks/useVisibleBalances', () => ({
+  useVisibleBalances: vi.fn(),
 }))
-jest.mock('@/features/portfolio/public/hooks/useSafePortfolioSummary', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/features/portfolio/public/hooks/useSafePortfolioSummary', () => ({
+  default: vi.fn(),
 }))
 
 const VISIBLE_TOTAL = faker.finance.amount()
@@ -20,7 +19,7 @@ const HELD = balanceBuilder().build()
 const EMPTY = balanceBuilder().with({ balance: '0' }).build()
 
 const mockBalances = (fiatTotal: string, items = [HELD], loaded = true) =>
-  jest.mocked(useVisibleBalances).mockReturnValue({
+  vi.mocked(useVisibleBalances).mockReturnValue({
     balances: { fiatTotal, items },
     loaded,
     loading: !loaded,
@@ -32,7 +31,7 @@ const mockSummary = (state: {
   summary?: Pick<PortfolioSummary, 'fiatTotal'>
   isLoading?: boolean
 }) =>
-  jest.mocked(useSafePortfolioSummary).mockReturnValue({
+  vi.mocked(useSafePortfolioSummary).mockReturnValue({
     isEnabled: state.isEnabled,
     summary: state.summary && portfolioSummaryBuilder().with(state.summary).build(),
     isLoading: state.isLoading ?? false,
@@ -40,7 +39,7 @@ const mockSummary = (state: {
 
 describe('useSafeTotalBalance', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockBalances(VISIBLE_TOTAL)
     mockSummary({ isEnabled: false })
   })

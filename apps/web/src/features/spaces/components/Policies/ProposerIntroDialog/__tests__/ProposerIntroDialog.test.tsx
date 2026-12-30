@@ -11,14 +11,14 @@ const StatefulIntro = ({ onProceed }: { onProceed: () => void }) => {
 
 describe('ProposerIntroDialog', () => {
   it('names the policy and what it does', () => {
-    render(<ProposerIntroDialog open onOpenChange={jest.fn()} onProceed={jest.fn()} />)
+    render(<ProposerIntroDialog open onOpenChange={vi.fn()} onProceed={vi.fn()} />)
 
     expect(screen.getByRole('heading', { name: /Proposer role/ })).toBeInTheDocument()
     expect(screen.getByText('Let teammates without signing rights propose transactions.')).toBeInTheDocument()
   })
 
   it('explains that a proposer can suggest but not approve or execute', () => {
-    render(<ProposerIntroDialog open onOpenChange={jest.fn()} onProceed={jest.fn()} />)
+    render(<ProposerIntroDialog open onOpenChange={vi.fn()} onProceed={vi.fn()} />)
 
     expect(
       screen.getByText('Proposers can suggest transactions but cannot approve or execute them.'),
@@ -26,7 +26,7 @@ describe('ProposerIntroDialog', () => {
   })
 
   it('explains that preparation is separated from approval without losing security', () => {
-    render(<ProposerIntroDialog open onOpenChange={jest.fn()} onProceed={jest.fn()} />)
+    render(<ProposerIntroDialog open onOpenChange={vi.fn()} onProceed={vi.fn()} />)
 
     expect(
       screen.getByText('Separate transaction preparation from transaction approval while maintaining security.'),
@@ -34,7 +34,7 @@ describe('ProposerIntroDialog', () => {
   })
 
   it('explains that changes still require owner signatures', () => {
-    render(<ProposerIntroDialog open onOpenChange={jest.fn()} onProceed={jest.fn()} />)
+    render(<ProposerIntroDialog open onOpenChange={vi.fn()} onProceed={vi.fn()} />)
 
     expect(
       screen.getByText('Any changes require owner signatures, and all permissions are managed through Safe{Wallet}.'),
@@ -42,7 +42,7 @@ describe('ProposerIntroDialog', () => {
   })
 
   it('previews the end result: transactions, signers and proposers', () => {
-    render(<ProposerIntroDialog open onOpenChange={jest.fn()} onProceed={jest.fn()} />)
+    render(<ProposerIntroDialog open onOpenChange={vi.fn()} onProceed={vi.fn()} />)
 
     expect(screen.getByTestId('proposer-preview')).toBeInTheDocument()
     expect(screen.getByText('Transactions')).toBeInTheDocument()
@@ -52,7 +52,7 @@ describe('ProposerIntroDialog', () => {
   })
 
   it('links the title icon to the proposers article', () => {
-    render(<ProposerIntroDialog open onOpenChange={jest.fn()} onProceed={jest.fn()} />)
+    render(<ProposerIntroDialog open onOpenChange={vi.fn()} onProceed={vi.fn()} />)
 
     expect(screen.getByRole('link', { name: 'Learn more about proposers' })).toHaveAttribute(
       'href',
@@ -61,8 +61,8 @@ describe('ProposerIntroDialog', () => {
   })
 
   it('proceeds to the flow on the primary action', async () => {
-    const onProceed = jest.fn()
-    const { user } = renderWithUserEvent(<ProposerIntroDialog open onOpenChange={jest.fn()} onProceed={onProceed} />)
+    const onProceed = vi.fn()
+    const { user } = renderWithUserEvent(<ProposerIntroDialog open onOpenChange={vi.fn()} onProceed={onProceed} />)
 
     await user.click(screen.getByRole('button', { name: 'Set up proposer' }))
 
@@ -70,7 +70,7 @@ describe('ProposerIntroDialog', () => {
   })
 
   it('closes without proceeding when dismissed', async () => {
-    const onProceed = jest.fn()
+    const onProceed = vi.fn()
     const { user } = renderWithUserEvent(<StatefulIntro onProceed={onProceed} />)
 
     await user.click(screen.getByRole('button', { name: 'Close' }))
@@ -80,7 +80,7 @@ describe('ProposerIntroDialog', () => {
   })
 
   it('renders nothing while closed', () => {
-    render(<ProposerIntroDialog open={false} onOpenChange={jest.fn()} onProceed={jest.fn()} />)
+    render(<ProposerIntroDialog open={false} onOpenChange={vi.fn()} onProceed={vi.fn()} />)
 
     expect(screen.queryByTestId('proposer-intro-dialog')).not.toBeInTheDocument()
   })

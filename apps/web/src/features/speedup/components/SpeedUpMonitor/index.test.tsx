@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { act, render, screen } from '@/tests/test-utils'
@@ -8,10 +9,10 @@ import { connectedWalletBuilder } from '@/tests/builders/wallet'
 import * as wallets from '@/utils/wallets'
 import SpeedUpMonitor from '.'
 
-jest.mock('@/hooks/wallets/useWallet', () => ({ __esModule: true, default: jest.fn() }))
+vi.mock('@/hooks/wallets/useWallet', () => ({ default: vi.fn() }))
 const mockProvider = {}
-jest.mock('@/hooks/wallets/web3ReadOnly', () => ({ useWeb3ReadOnly: () => mockProvider }))
-jest.mock('../SpeedUpModal', () => ({ __esModule: true, default: () => null }))
+vi.mock('@/hooks/wallets/web3ReadOnly', () => ({ useWeb3ReadOnly: () => mockProvider }))
+vi.mock('../SpeedUpModal', () => ({ default: () => null }))
 
 const NOW = new Date('2026-11-23T12:00:00.000Z').getTime()
 const signerAddress = checksumAddress(faker.finance.ethereumAddress())
@@ -28,18 +29,18 @@ const pendingTx: PendingProcessingTx = {
   signerAddress,
 }
 
-const settle = () => act(() => jest.advanceTimersByTimeAsync(0))
+const settle = () => act(() => vi.advanceTimersByTimeAsync(0))
 
 describe('SpeedUpMonitor', () => {
   beforeEach(() => {
-    jest.setSystemTime(NOW)
-    jest.clearAllMocks()
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
-    jest.spyOn(wallets, 'isSmartContract').mockResolvedValue(false)
-    ;(useWallet as jest.Mock).mockReturnValue(connectedWalletBuilder().with({ address: signerAddress }).build())
+    vi.setSystemTime(NOW)
+    vi.clearAllMocks()
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(wallets, 'isSmartContract').mockResolvedValue(false)
+    ;(useWallet as Mock).mockReturnValue(connectedWalletBuilder().with({ address: signerAddress }).build())
   })
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('shows the row button with the nonce in its name and the hint in its tooltip', async () => {
@@ -51,26 +52,26 @@ describe('SpeedUpMonitor', () => {
     act(() => {
       button.focus()
     })
-    await act(() => jest.advanceTimersByTimeAsync(200))
+    await act(() => vi.advanceTimersByTimeAsync(200))
 
     expect(await screen.findByText('Fee may be too low.')).toBeInTheDocument()
   })
 
   it('skips its own check of the signer when the caller passes the availability, and reports it showed once', async () => {
-    const onShow = jest.fn()
+    const onShow = vi.fn()
 
     render(
       <SpeedUpMonitor txId="tx" pendingTx={pendingTx} modalTrigger="rowButton" hint="hint" available onShow={onShow} />,
     )
     await settle()
-    await act(() => jest.advanceTimersByTimeAsync(3_000))
+    await act(() => vi.advanceTimersByTimeAsync(3_000))
 
     expect(wallets.isSmartContract).not.toHaveBeenCalled()
     expect(onShow).toHaveBeenCalledTimes(1)
   })
 
   it('renders nothing and does not report showing when the caller says it is unavailable', async () => {
-    const onShow = jest.fn()
+    const onShow = vi.fn()
 
     const { container } = render(
       <SpeedUpMonitor txId="tx" pendingTx={pendingTx} modalTrigger="rowButton" available={false} onShow={onShow} />,

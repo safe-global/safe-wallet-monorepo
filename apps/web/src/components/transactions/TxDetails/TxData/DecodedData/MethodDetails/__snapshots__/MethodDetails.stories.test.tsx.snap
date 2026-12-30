@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./MethodDetails.stories AllAbiTypes 1`] = `
+exports[`./MethodDetails.stories > AllAbiTypes 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -84,7 +84,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_1_"
+                              id="base-ui-_r_1h_"
                             >
                               <span
                                 class="monospace"
@@ -155,7 +155,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_3_"
+                              id="base-ui-_r_1j_"
                             >
                               <span
                                 class="monospace"
@@ -226,7 +226,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_5_"
+                              id="base-ui-_r_1l_"
                             >
                               <span
                                 class="monospace"
@@ -297,7 +297,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_7_"
+                              id="base-ui-_r_1n_"
                             >
                               <span
                                 class="monospace"
@@ -368,7 +368,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_9_"
+                              id="base-ui-_r_1p_"
                             >
                               <span
                                 class="monospace"
@@ -439,7 +439,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_b_"
+                              id="base-ui-_r_1r_"
                             >
                               <span
                                 class="monospace"
@@ -510,7 +510,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_d_"
+                              id="base-ui-_r_1t_"
                             >
                               <span
                                 class="monospace"
@@ -527,7 +527,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_f_"
+                              id="base-ui-_r_1v_"
                             >
                               <span
                                 class="monospace"
@@ -544,7 +544,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_h_"
+                              id="base-ui-_r_21_"
                             >
                               <span
                                 class="monospace"
@@ -615,7 +615,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_j_"
+                              id="base-ui-_r_23_"
                             >
                               <span
                                 class="monospace"
@@ -632,7 +632,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_l_"
+                              id="base-ui-_r_25_"
                             >
                               <span
                                 class="monospace"
@@ -649,7 +649,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_n_"
+                              id="base-ui-_r_27_"
                             >
                               <span
                                 class="monospace"
@@ -720,7 +720,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_p_"
+                              id="base-ui-_r_29_"
                             >
                               <span
                                 class="monospace"
@@ -737,7 +737,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_r_"
+                              id="base-ui-_r_2b_"
                             >
                               <span
                                 class="monospace"
@@ -754,7 +754,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_t_"
+                              id="base-ui-_r_2d_"
                             >
                               <span
                                 class="monospace"
@@ -825,7 +825,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_v_"
+                              id="base-ui-_r_2f_"
                             >
                               <span
                                 class="monospace"
@@ -842,7 +842,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_11_"
+                              id="base-ui-_r_2h_"
                             >
                               <span
                                 class="monospace"
@@ -859,7 +859,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_13_"
+                              id="base-ui-_r_2j_"
                             >
                               <span
                                 class="monospace"
@@ -930,7 +930,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_15_"
+                              id="base-ui-_r_2l_"
                             >
                               <span
                                 class="monospace"
@@ -947,7 +947,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_17_"
+                              id="base-ui-_r_2n_"
                             >
                               <span
                                 class="monospace"
@@ -964,7 +964,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_19_"
+                              id="base-ui-_r_2p_"
                             >
                               <span
                                 class="monospace"
@@ -1035,7 +1035,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_1b_"
+                              id="base-ui-_r_2r_"
                             >
                               <span
                                 class="monospace"
@@ -1052,7 +1052,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_1d_"
+                              id="base-ui-_r_2t_"
                             >
                               <span
                                 class="monospace"
@@ -1069,7 +1069,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_1f_"
+                              id="base-ui-_r_2v_"
                             >
                               <span
                                 class="monospace"
@@ -1691,7 +1691,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                                   aria-label="Copy to clipboard"
                                   class="inline-flex cursor-pointer"
                                   data-slot="tooltip-trigger"
-                                  id="base-ui-_r_1h_"
+                                  id="base-ui-_r_31_"
                                 >
                                   <span>
                                     0x
@@ -1714,7 +1714,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                                   data-slot="tooltip-trigger"
                                   data-testid="explorer-btn"
                                   href="https://rinkeby.etherscan.io/address/0x29C08A5c9e6959caAfaB5Ab8432aCD4d09dEcE3F"
-                                  id="base-ui-_r_1j_"
+                                  id="base-ui-_r_33_"
                                   rel="noreferrer"
                                   target="_blank"
                                 >
@@ -1784,7 +1784,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                             aria-label="Copy to clipboard"
                             class="inline-flex cursor-pointer"
                             data-slot="tooltip-trigger"
-                            id="base-ui-_r_1l_"
+                            id="base-ui-_r_35_"
                           >
                             <span
                               class="monospace"
@@ -1893,7 +1893,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                                           aria-label="Copy to clipboard"
                                           class="inline-flex cursor-pointer"
                                           data-slot="tooltip-trigger"
-                                          id="base-ui-_r_1n_"
+                                          id="base-ui-_r_37_"
                                         >
                                           <span
                                             class="monospace"
@@ -1923,7 +1923,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                                           aria-label="Copy to clipboard"
                                           class="inline-flex cursor-pointer"
                                           data-slot="tooltip-trigger"
-                                          id="base-ui-_r_1p_"
+                                          id="base-ui-_r_39_"
                                         >
                                           <span
                                             class="monospace"
@@ -2002,7 +2002,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_1r_"
+                              id="base-ui-_r_3b_"
                             >
                               <span
                                 class="monospace"
@@ -2019,7 +2019,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_1t_"
+                              id="base-ui-_r_3d_"
                             >
                               <span
                                 class="monospace"
@@ -2036,7 +2036,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_1v_"
+                              id="base-ui-_r_3f_"
                             >
                               <span
                                 class="monospace"
@@ -2053,7 +2053,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_21_"
+                              id="base-ui-_r_3h_"
                             >
                               <span
                                 class="monospace"
@@ -2177,7 +2177,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                                           aria-label="Copy to clipboard"
                                           class="inline-flex cursor-pointer"
                                           data-slot="tooltip-trigger"
-                                          id="base-ui-_r_23_"
+                                          id="base-ui-_r_3j_"
                                         >
                                           <span
                                             class="monospace"
@@ -2207,7 +2207,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                                           aria-label="Copy to clipboard"
                                           class="inline-flex cursor-pointer"
                                           data-slot="tooltip-trigger"
-                                          id="base-ui-_r_25_"
+                                          id="base-ui-_r_3l_"
                                         >
                                           <span
                                             class="monospace"
@@ -2315,7 +2315,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                                           aria-label="Copy to clipboard"
                                           class="inline-flex cursor-pointer"
                                           data-slot="tooltip-trigger"
-                                          id="base-ui-_r_27_"
+                                          id="base-ui-_r_3n_"
                                         >
                                           <span
                                             class="monospace"
@@ -2332,7 +2332,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                                           aria-label="Copy to clipboard"
                                           class="inline-flex cursor-pointer"
                                           data-slot="tooltip-trigger"
-                                          id="base-ui-_r_29_"
+                                          id="base-ui-_r_3p_"
                                         >
                                           <span
                                             class="monospace"
@@ -2374,7 +2374,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                                           aria-label="Copy to clipboard"
                                           class="inline-flex cursor-pointer"
                                           data-slot="tooltip-trigger"
-                                          id="base-ui-_r_2b_"
+                                          id="base-ui-_r_3r_"
                                         >
                                           <span
                                             class="monospace"
@@ -2391,7 +2391,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                                           aria-label="Copy to clipboard"
                                           class="inline-flex cursor-pointer"
                                           data-slot="tooltip-trigger"
-                                          id="base-ui-_r_2d_"
+                                          id="base-ui-_r_3t_"
                                         >
                                           <span
                                             class="monospace"
@@ -2421,7 +2421,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                                           aria-label="Copy to clipboard"
                                           class="inline-flex cursor-pointer"
                                           data-slot="tooltip-trigger"
-                                          id="base-ui-_r_2f_"
+                                          id="base-ui-_r_3v_"
                                         >
                                           <span
                                             class="monospace"
@@ -2438,7 +2438,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                                           aria-label="Copy to clipboard"
                                           class="inline-flex cursor-pointer"
                                           data-slot="tooltip-trigger"
-                                          id="base-ui-_r_2h_"
+                                          id="base-ui-_r_41_"
                                         >
                                           <span
                                             class="monospace"
@@ -2542,7 +2542,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_2j_"
+                              id="base-ui-_r_43_"
                             >
                               <span
                                 class="monospace"
@@ -2559,7 +2559,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_2l_"
+                              id="base-ui-_r_45_"
                             >
                               <span
                                 class="monospace"
@@ -2576,7 +2576,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_2n_"
+                              id="base-ui-_r_47_"
                             >
                               <span
                                 class="monospace"
@@ -2593,7 +2593,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_2p_"
+                              id="base-ui-_r_49_"
                             >
                               <span
                                 class="monospace"
@@ -2677,7 +2677,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_2r_"
+                              id="base-ui-_r_4b_"
                             >
                               <span
                                 class="monospace"
@@ -2694,7 +2694,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_2t_"
+                              id="base-ui-_r_4d_"
                             >
                               <span
                                 class="monospace"
@@ -2778,7 +2778,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_2v_"
+                              id="base-ui-_r_4f_"
                             >
                               <span
                                 class="monospace"
@@ -2795,7 +2795,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_31_"
+                              id="base-ui-_r_4h_"
                             >
                               <span
                                 class="monospace"
@@ -2812,7 +2812,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_33_"
+                              id="base-ui-_r_4j_"
                             >
                               <span
                                 class="monospace"
@@ -2829,7 +2829,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_35_"
+                              id="base-ui-_r_4l_"
                             >
                               <span
                                 class="monospace"
@@ -2846,7 +2846,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_37_"
+                              id="base-ui-_r_4n_"
                             >
                               <span
                                 class="monospace"
@@ -2992,7 +2992,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_39_"
+                              id="base-ui-_r_4p_"
                             >
                               <span
                                 class="monospace"
@@ -3009,7 +3009,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_3b_"
+                              id="base-ui-_r_4r_"
                             >
                               <span
                                 class="monospace"
@@ -3026,7 +3026,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_3d_"
+                              id="base-ui-_r_4t_"
                             >
                               <span
                                 class="monospace"
@@ -3110,7 +3110,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_3f_"
+                              id="base-ui-_r_4v_"
                             >
                               <span
                                 class="monospace"
@@ -3127,7 +3127,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_3h_"
+                              id="base-ui-_r_51_"
                             >
                               <span
                                 class="monospace"
@@ -3144,7 +3144,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_3j_"
+                              id="base-ui-_r_53_"
                             >
                               <span
                                 class="monospace"
@@ -3161,7 +3161,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_3l_"
+                              id="base-ui-_r_55_"
                             >
                               <span
                                 class="monospace"
@@ -3254,7 +3254,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                                       aria-label="Copy to clipboard"
                                       class="inline-flex cursor-pointer"
                                       data-slot="tooltip-trigger"
-                                      id="base-ui-_r_3n_"
+                                      id="base-ui-_r_57_"
                                     >
                                       <b>
                                         rin
@@ -3269,7 +3269,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                                     aria-label="Copy to clipboard"
                                     class="inline-flex cursor-pointer"
                                     data-slot="tooltip-trigger"
-                                    id="base-ui-_r_3p_"
+                                    id="base-ui-_r_59_"
                                   >
                                     <button
                                       aria-label="Copy to clipboard"
@@ -3293,7 +3293,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                                       data-slot="tooltip-trigger"
                                       data-testid="explorer-btn"
                                       href="https://rinkeby.etherscan.io/address/0x29C08A5c9e6959caAfaB5Ab8432aCD4d09dEcE3F"
-                                      id="base-ui-_r_3r_"
+                                      id="base-ui-_r_5b_"
                                       rel="noreferrer"
                                       target="_blank"
                                     >
@@ -3390,7 +3390,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                                       aria-label="Copy to clipboard"
                                       class="inline-flex cursor-pointer"
                                       data-slot="tooltip-trigger"
-                                      id="base-ui-_r_3t_"
+                                      id="base-ui-_r_5d_"
                                     >
                                       <b>
                                         rin
@@ -3405,7 +3405,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                                     aria-label="Copy to clipboard"
                                     class="inline-flex cursor-pointer"
                                     data-slot="tooltip-trigger"
-                                    id="base-ui-_r_3v_"
+                                    id="base-ui-_r_5f_"
                                   >
                                     <button
                                       aria-label="Copy to clipboard"
@@ -3429,7 +3429,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                                       data-slot="tooltip-trigger"
                                       data-testid="explorer-btn"
                                       href="https://rinkeby.etherscan.io/address/0x29C08A5c9e6959caAfaB5Ab8432aCD4d09dEcE3F"
-                                      id="base-ui-_r_41_"
+                                      id="base-ui-_r_5h_"
                                       rel="noreferrer"
                                       target="_blank"
                                     >
@@ -3459,7 +3459,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                                       aria-label="Copy to clipboard"
                                       class="inline-flex cursor-pointer"
                                       data-slot="tooltip-trigger"
-                                      id="base-ui-_r_43_"
+                                      id="base-ui-_r_5j_"
                                     >
                                       <b>
                                         rin
@@ -3474,7 +3474,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                                     aria-label="Copy to clipboard"
                                     class="inline-flex cursor-pointer"
                                     data-slot="tooltip-trigger"
-                                    id="base-ui-_r_45_"
+                                    id="base-ui-_r_5l_"
                                   >
                                     <button
                                       aria-label="Copy to clipboard"
@@ -3498,7 +3498,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                                       data-slot="tooltip-trigger"
                                       data-testid="explorer-btn"
                                       href="https://rinkeby.etherscan.io/address/0x29C08A5c9e6959caAfaB5Ab8432aCD4d09dEcE3F"
-                                      id="base-ui-_r_47_"
+                                      id="base-ui-_r_5n_"
                                       rel="noreferrer"
                                       target="_blank"
                                     >
@@ -3586,7 +3586,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_49_"
+                              id="base-ui-_r_5p_"
                             >
                               <span
                                 class="monospace"
@@ -3603,7 +3603,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_4b_"
+                              id="base-ui-_r_5r_"
                             >
                               <span
                                 class="monospace"
@@ -3687,7 +3687,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_4d_"
+                              id="base-ui-_r_5t_"
                             >
                               <span
                                 class="monospace"
@@ -3704,7 +3704,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_4f_"
+                              id="base-ui-_r_5v_"
                             >
                               <span
                                 class="monospace"
@@ -3721,7 +3721,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_4h_"
+                              id="base-ui-_r_61_"
                             >
                               <span
                                 class="monospace"
@@ -3738,7 +3738,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_4j_"
+                              id="base-ui-_r_63_"
                             >
                               <span
                                 class="monospace"
@@ -3755,7 +3755,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_4l_"
+                              id="base-ui-_r_65_"
                             >
                               <span
                                 class="monospace"
@@ -3903,7 +3903,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_4n_"
+                              id="base-ui-_r_67_"
                             >
                               <span
                                 class="monospace"
@@ -3925,7 +3925,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_4p_"
+                              id="base-ui-_r_69_"
                             >
                               <span
                                 class="monospace"
@@ -4012,7 +4012,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                             aria-label="Copy to clipboard"
                             class="inline-flex cursor-pointer"
                             data-slot="tooltip-trigger"
-                            id="base-ui-_r_4r_"
+                            id="base-ui-_r_6b_"
                           >
                             <span
                               class="monospace"
@@ -4094,7 +4094,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_4t_"
+                              id="base-ui-_r_6d_"
                             >
                               <span
                                 class="monospace"
@@ -4111,7 +4111,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_4v_"
+                              id="base-ui-_r_6f_"
                             >
                               <span
                                 class="monospace"
@@ -4128,7 +4128,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_51_"
+                              id="base-ui-_r_6h_"
                             >
                               <span
                                 class="monospace"
@@ -4212,7 +4212,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_53_"
+                              id="base-ui-_r_6j_"
                             >
                               <span
                                 class="monospace"
@@ -4229,7 +4229,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_55_"
+                              id="base-ui-_r_6l_"
                             >
                               <span
                                 class="monospace"
@@ -4246,7 +4246,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_57_"
+                              id="base-ui-_r_6n_"
                             >
                               <span
                                 class="monospace"
@@ -4328,7 +4328,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                             aria-label="Copy to clipboard"
                             class="inline-flex cursor-pointer"
                             data-slot="tooltip-trigger"
-                            id="base-ui-_r_59_"
+                            id="base-ui-_r_6p_"
                           >
                             <span
                               class="monospace"
@@ -4410,7 +4410,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_5b_"
+                              id="base-ui-_r_6r_"
                             >
                               <span
                                 class="monospace"
@@ -4432,7 +4432,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_5d_"
+                              id="base-ui-_r_6t_"
                             >
                               <span
                                 class="monospace"
@@ -4454,7 +4454,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_5f_"
+                              id="base-ui-_r_6v_"
                             >
                               <span
                                 class="monospace"
@@ -4543,7 +4543,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_5h_"
+                              id="base-ui-_r_71_"
                             >
                               <span
                                 class="monospace"
@@ -4560,7 +4560,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_5j_"
+                              id="base-ui-_r_73_"
                             >
                               <span
                                 class="monospace"
@@ -4577,7 +4577,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_5l_"
+                              id="base-ui-_r_75_"
                             >
                               <span
                                 class="monospace"
@@ -4661,7 +4661,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_5n_"
+                              id="base-ui-_r_77_"
                             >
                               <span
                                 class="monospace"
@@ -4678,7 +4678,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_5p_"
+                              id="base-ui-_r_79_"
                             >
                               <span
                                 class="monospace"
@@ -4695,7 +4695,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_5r_"
+                              id="base-ui-_r_7b_"
                             >
                               <span
                                 class="monospace"
@@ -4777,7 +4777,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                             aria-label="Copy to clipboard"
                             class="inline-flex cursor-pointer"
                             data-slot="tooltip-trigger"
-                            id="base-ui-_r_5t_"
+                            id="base-ui-_r_7d_"
                           >
                             <span
                               class="monospace"
@@ -4859,7 +4859,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_5v_"
+                              id="base-ui-_r_7f_"
                             >
                               <span
                                 class="monospace"
@@ -4876,7 +4876,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_61_"
+                              id="base-ui-_r_7h_"
                             >
                               <span
                                 class="monospace"
@@ -4893,7 +4893,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
                               aria-label="Copy to clipboard"
                               class="inline-flex cursor-pointer"
                               data-slot="tooltip-trigger"
-                              id="base-ui-_r_63_"
+                              id="base-ui-_r_7j_"
                             >
                               <span
                                 class="monospace"
@@ -4982,7 +4982,7 @@ exports[`./MethodDetails.stories AllAbiTypes 1`] = `
 </div>
 `;
 
-exports[`./MethodDetails.stories Default 1`] = `
+exports[`./MethodDetails.stories > Default 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -5055,7 +5055,7 @@ exports[`./MethodDetails.stories Default 1`] = `
                           aria-label="Copy to clipboard"
                           class="inline-flex cursor-pointer"
                           data-slot="tooltip-trigger"
-                          id="base-ui-_r_65_"
+                          id="base-ui-_r_1_"
                         >
                           <span
                             class="monospace"
@@ -5126,7 +5126,7 @@ exports[`./MethodDetails.stories Default 1`] = `
                           aria-label="Copy to clipboard"
                           class="inline-flex cursor-pointer"
                           data-slot="tooltip-trigger"
-                          id="base-ui-_r_67_"
+                          id="base-ui-_r_3_"
                         >
                           <span
                             class="monospace"
@@ -5197,7 +5197,7 @@ exports[`./MethodDetails.stories Default 1`] = `
                           aria-label="Copy to clipboard"
                           class="inline-flex cursor-pointer"
                           data-slot="tooltip-trigger"
-                          id="base-ui-_r_69_"
+                          id="base-ui-_r_5_"
                         >
                           <span
                             class="monospace"
@@ -5268,7 +5268,7 @@ exports[`./MethodDetails.stories Default 1`] = `
                           aria-label="Copy to clipboard"
                           class="inline-flex cursor-pointer"
                           data-slot="tooltip-trigger"
-                          id="base-ui-_r_6b_"
+                          id="base-ui-_r_7_"
                         >
                           <span
                             class="monospace"
@@ -5339,7 +5339,7 @@ exports[`./MethodDetails.stories Default 1`] = `
                           aria-label="Copy to clipboard"
                           class="inline-flex cursor-pointer"
                           data-slot="tooltip-trigger"
-                          id="base-ui-_r_6d_"
+                          id="base-ui-_r_9_"
                         >
                           <span
                             class="monospace"
@@ -5410,7 +5410,7 @@ exports[`./MethodDetails.stories Default 1`] = `
                           aria-label="Copy to clipboard"
                           class="inline-flex cursor-pointer"
                           data-slot="tooltip-trigger"
-                          id="base-ui-_r_6f_"
+                          id="base-ui-_r_b_"
                         >
                           <span
                             class="monospace"
@@ -5481,7 +5481,7 @@ exports[`./MethodDetails.stories Default 1`] = `
                           aria-label="Copy to clipboard"
                           class="inline-flex cursor-pointer"
                           data-slot="tooltip-trigger"
-                          id="base-ui-_r_6h_"
+                          id="base-ui-_r_d_"
                         >
                           <span
                             class="monospace"
@@ -5498,7 +5498,7 @@ exports[`./MethodDetails.stories Default 1`] = `
                           aria-label="Copy to clipboard"
                           class="inline-flex cursor-pointer"
                           data-slot="tooltip-trigger"
-                          id="base-ui-_r_6j_"
+                          id="base-ui-_r_f_"
                         >
                           <span
                             class="monospace"
@@ -5515,7 +5515,7 @@ exports[`./MethodDetails.stories Default 1`] = `
                           aria-label="Copy to clipboard"
                           class="inline-flex cursor-pointer"
                           data-slot="tooltip-trigger"
-                          id="base-ui-_r_6l_"
+                          id="base-ui-_r_h_"
                         >
                           <span
                             class="monospace"
@@ -5586,7 +5586,7 @@ exports[`./MethodDetails.stories Default 1`] = `
                           aria-label="Copy to clipboard"
                           class="inline-flex cursor-pointer"
                           data-slot="tooltip-trigger"
-                          id="base-ui-_r_6n_"
+                          id="base-ui-_r_j_"
                         >
                           <span
                             class="monospace"
@@ -5603,7 +5603,7 @@ exports[`./MethodDetails.stories Default 1`] = `
                           aria-label="Copy to clipboard"
                           class="inline-flex cursor-pointer"
                           data-slot="tooltip-trigger"
-                          id="base-ui-_r_6p_"
+                          id="base-ui-_r_l_"
                         >
                           <span
                             class="monospace"
@@ -5620,7 +5620,7 @@ exports[`./MethodDetails.stories Default 1`] = `
                           aria-label="Copy to clipboard"
                           class="inline-flex cursor-pointer"
                           data-slot="tooltip-trigger"
-                          id="base-ui-_r_6r_"
+                          id="base-ui-_r_n_"
                         >
                           <span
                             class="monospace"
@@ -5691,7 +5691,7 @@ exports[`./MethodDetails.stories Default 1`] = `
                           aria-label="Copy to clipboard"
                           class="inline-flex cursor-pointer"
                           data-slot="tooltip-trigger"
-                          id="base-ui-_r_6t_"
+                          id="base-ui-_r_p_"
                         >
                           <span
                             class="monospace"
@@ -5708,7 +5708,7 @@ exports[`./MethodDetails.stories Default 1`] = `
                           aria-label="Copy to clipboard"
                           class="inline-flex cursor-pointer"
                           data-slot="tooltip-trigger"
-                          id="base-ui-_r_6v_"
+                          id="base-ui-_r_r_"
                         >
                           <span
                             class="monospace"
@@ -5725,7 +5725,7 @@ exports[`./MethodDetails.stories Default 1`] = `
                           aria-label="Copy to clipboard"
                           class="inline-flex cursor-pointer"
                           data-slot="tooltip-trigger"
-                          id="base-ui-_r_71_"
+                          id="base-ui-_r_t_"
                         >
                           <span
                             class="monospace"
@@ -5796,7 +5796,7 @@ exports[`./MethodDetails.stories Default 1`] = `
                           aria-label="Copy to clipboard"
                           class="inline-flex cursor-pointer"
                           data-slot="tooltip-trigger"
-                          id="base-ui-_r_73_"
+                          id="base-ui-_r_v_"
                         >
                           <span
                             class="monospace"
@@ -5813,7 +5813,7 @@ exports[`./MethodDetails.stories Default 1`] = `
                           aria-label="Copy to clipboard"
                           class="inline-flex cursor-pointer"
                           data-slot="tooltip-trigger"
-                          id="base-ui-_r_75_"
+                          id="base-ui-_r_11_"
                         >
                           <span
                             class="monospace"
@@ -5830,7 +5830,7 @@ exports[`./MethodDetails.stories Default 1`] = `
                           aria-label="Copy to clipboard"
                           class="inline-flex cursor-pointer"
                           data-slot="tooltip-trigger"
-                          id="base-ui-_r_77_"
+                          id="base-ui-_r_13_"
                         >
                           <span
                             class="monospace"
@@ -5901,7 +5901,7 @@ exports[`./MethodDetails.stories Default 1`] = `
                           aria-label="Copy to clipboard"
                           class="inline-flex cursor-pointer"
                           data-slot="tooltip-trigger"
-                          id="base-ui-_r_79_"
+                          id="base-ui-_r_15_"
                         >
                           <span
                             class="monospace"
@@ -5918,7 +5918,7 @@ exports[`./MethodDetails.stories Default 1`] = `
                           aria-label="Copy to clipboard"
                           class="inline-flex cursor-pointer"
                           data-slot="tooltip-trigger"
-                          id="base-ui-_r_7b_"
+                          id="base-ui-_r_17_"
                         >
                           <span
                             class="monospace"
@@ -5935,7 +5935,7 @@ exports[`./MethodDetails.stories Default 1`] = `
                           aria-label="Copy to clipboard"
                           class="inline-flex cursor-pointer"
                           data-slot="tooltip-trigger"
-                          id="base-ui-_r_7d_"
+                          id="base-ui-_r_19_"
                         >
                           <span
                             class="monospace"
@@ -6006,7 +6006,7 @@ exports[`./MethodDetails.stories Default 1`] = `
                           aria-label="Copy to clipboard"
                           class="inline-flex cursor-pointer"
                           data-slot="tooltip-trigger"
-                          id="base-ui-_r_7f_"
+                          id="base-ui-_r_1b_"
                         >
                           <span
                             class="monospace"
@@ -6023,7 +6023,7 @@ exports[`./MethodDetails.stories Default 1`] = `
                           aria-label="Copy to clipboard"
                           class="inline-flex cursor-pointer"
                           data-slot="tooltip-trigger"
-                          id="base-ui-_r_7h_"
+                          id="base-ui-_r_1d_"
                         >
                           <span
                             class="monospace"
@@ -6040,7 +6040,7 @@ exports[`./MethodDetails.stories Default 1`] = `
                           aria-label="Copy to clipboard"
                           class="inline-flex cursor-pointer"
                           data-slot="tooltip-trigger"
-                          id="base-ui-_r_7j_"
+                          id="base-ui-_r_1f_"
                         >
                           <span
                             class="monospace"
@@ -6063,7 +6063,7 @@ exports[`./MethodDetails.stories Default 1`] = `
 </div>
 `;
 
-exports[`./MethodDetails.stories MalformedValues 1`] = `
+exports[`./MethodDetails.stories > MalformedValues 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

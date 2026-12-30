@@ -1,21 +1,19 @@
+import type { MockedFunction } from 'vitest'
 import { render, fireEvent } from '@/src/tests/test-utils'
 import { ShowAllAddress } from './ShowAllAddress'
 import { faker } from '@faker-js/faker'
 import * as useCopyAndDispatchToastHook from '@/src/hooks/useCopyAndDispatchToast'
 
-jest.mock('@/src/hooks/useCopyAndDispatchToast')
-jest.mock('react-native/Libraries/Linking/Linking', () => ({
-  openURL: jest.fn(),
-}))
+vi.mock('@/src/hooks/useCopyAndDispatchToast')
 
 describe('ShowAllAddress', () => {
-  const mockUseCopyAndDispatchToast = useCopyAndDispatchToastHook.useCopyAndDispatchToast as jest.MockedFunction<
+  const mockUseCopyAndDispatchToast = useCopyAndDispatchToastHook.useCopyAndDispatchToast as MockedFunction<
     typeof useCopyAndDispatchToastHook.useCopyAndDispatchToast
   >
-  const mockCopyAndDispatchToast = jest.fn()
+  const mockCopyAndDispatchToast = vi.fn()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseCopyAndDispatchToast.mockReturnValue(mockCopyAndDispatchToast)
   })
 

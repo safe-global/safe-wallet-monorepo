@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import type { ReactNode } from 'react'
 import type { SafeTransaction } from '@safe-global/types-kit'
 import type Safe from '@safe-global/protocol-kit'
@@ -15,30 +16,28 @@ import {
 } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/constants'
 import ReviewEnableModule, { type EnableModuleFlowData } from '../ReviewEnableModule'
 
-jest.mock('@/components/tx-flow/TxFlowStep', () => ({ TxFlowStep: jest.fn(({ children }) => <>{children}</>) }))
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({
-  __esModule: true,
-  default: jest.fn(({ title, children }: { title?: string; children?: ReactNode }) => (
+vi.mock('@/components/tx-flow/TxFlowStep', () => ({ TxFlowStep: vi.fn(({ children }) => <>{children}</>) }))
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({
+  default: vi.fn(({ title, children }: { title?: string; children?: ReactNode }) => (
     <div data-testid="review-transaction" data-title={title}>
       {children}
     </div>
   )),
 }))
-jest.mock('@/components/tx/ReviewTransactionV2/ReviewTransactionSkeleton', () => ({
-  __esModule: true,
+vi.mock('@/components/tx/ReviewTransactionV2/ReviewTransactionSkeleton', () => ({
   default: () => <div data-testid="review-skeleton" />,
 }))
-jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
-  useSafeScope: jest.fn(),
+vi.mock('@safe-global/views/components/tx-flow/safe-scope/context', async () => ({
+  ...(await vi.importActual('@safe-global/views/components/tx-flow/safe-scope/context')),
+  useSafeScope: vi.fn(),
 }))
-jest.mock('@/hooks/useAddressBook', () => ({ __esModule: true, default: () => ({}) }))
-jest.mock('@/components/common/ChainIndicator', () => {
+vi.mock('@/hooks/useAddressBook', () => ({ default: () => ({}) }))
+vi.mock('@/components/common/ChainIndicator', () => {
   const Mock = ({ chainId }: { chainId: string }) => <img data-testid="chain-logo-img" alt={`chain-${chainId}`} />
   Mock.displayName = 'ChainIndicator'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
-jest.mock('../../hooks/useSpendingLimitSafeAccounts', () => ({
+vi.mock('../../hooks/useSpendingLimitSafeAccounts', () => ({
   useSpendingLimitSafeAccounts: () => ({ accounts: [], isLoading: false, isError: false, hasWallet: true }),
 }))
 
@@ -47,10 +46,10 @@ const MODULE = getAllowanceModuleDeployment({ version: '0.1.0' })?.networkAddres
 const OTHER_MODULE = '0x000000000000000000000000000000000000dEaD'
 
 const builtTx = { data: { to: SAFE } } as unknown as SafeTransaction
-const createEnableModuleTx = jest.fn()
-const setSafeTx = jest.fn()
-const setSafeTxError = jest.fn()
-const mockUseSafeScope = useSafeScope as jest.MockedFunction<typeof useSafeScope>
+const createEnableModuleTx = vi.fn()
+const setSafeTx = vi.fn()
+const setSafeTxError = vi.fn()
+const mockUseSafeScope = useSafeScope as MockedFunction<typeof useSafeScope>
 const sdk = { createEnableModuleTx } as unknown as Safe
 
 const scopeWith = (modules: string[] = [OTHER_MODULE]) => ({
@@ -68,14 +67,14 @@ const scopeWith = (modules: string[] = [OTHER_MODULE]) => ({
 const safeTxContext = (overrides: Partial<SafeTxContextParams> = {}): SafeTxContextParams => ({
   setSafeTx,
   setSafeTxError,
-  setSafeMessage: jest.fn(),
-  setSafeMessageHash: jest.fn(),
-  setNonce: jest.fn(),
-  setNonceNeeded: jest.fn(),
-  setSafeTxGas: jest.fn(),
-  setTxOrigin: jest.fn(),
+  setSafeMessage: vi.fn(),
+  setSafeMessageHash: vi.fn(),
+  setNonce: vi.fn(),
+  setNonceNeeded: vi.fn(),
+  setSafeTxGas: vi.fn(),
+  setTxOrigin: vi.fn(),
   isReadOnly: false,
-  setFeeGasToken: jest.fn(),
+  setFeeGasToken: vi.fn(),
   ...overrides,
 })
 
@@ -86,7 +85,7 @@ const renderReview = (moduleAddress = MODULE, safeTxOverrides: Partial<SafeTxCon
   const tree = () => (
     <TxFlowContext.Provider value={{ ...initialContext, data } as TxFlowContextType}>
       <SafeTxContext.Provider value={safeTxContext(safeTxOverrides)}>
-        <ReviewEnableModule onSubmit={jest.fn()} />
+        <ReviewEnableModule onSubmit={vi.fn()} />
       </SafeTxContext.Provider>
     </TxFlowContext.Provider>
   )
@@ -97,7 +96,7 @@ const renderReview = (moduleAddress = MODULE, safeTxOverrides: Partial<SafeTxCon
 
 describe('ReviewEnableModule', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseSafeScope.mockReturnValue(scopeWith())
     createEnableModuleTx.mockResolvedValue(builtTx)
   })

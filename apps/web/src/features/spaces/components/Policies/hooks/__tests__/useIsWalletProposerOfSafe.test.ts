@@ -8,14 +8,14 @@ import { server } from '@/tests/server'
 import { advanceClock, fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
 import { useIsWalletProposerOfSafe } from '../useIsWalletProposerOfSafe'
 
-jest.mock('@/hooks/wallets/useWallet', () => ({ __esModule: true, default: jest.fn() }))
-jest.mock('@/hooks/useChains', () => ({ useChain: jest.fn(), useHasFeature: jest.fn() }))
+vi.mock('@/hooks/wallets/useWallet', () => ({ default: vi.fn() }))
+vi.mock('@/hooks/useChains', () => ({ useChain: vi.fn(), useHasFeature: vi.fn() }))
 
-const { useChain } = jest.requireMock<Record<'useChain', jest.Mock>>('@/hooks/useChains')
+const { useChain } = await import('@/hooks/useChains')
 
 describe('useIsWalletProposerOfSafe', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should, when the queue service lists the connected wallet as a proposer of the Safe, return true', async () => {
@@ -25,8 +25,8 @@ describe('useIsWalletProposerOfSafe', () => {
       .with({ chainId: '1', features: [FEATURES.QUEUE_SERVICE] })
       .build()
     mockWallet({ address: walletAddress })
-    useChain.mockImplementation((chainId: string) => (chainId === '1' ? queueServiceChain : undefined))
-    const requestedProposersOf = jest.fn()
+    vi.mocked(useChain).mockImplementation((chainId: string) => (chainId === '1' ? queueServiceChain : undefined))
+    const requestedProposersOf = vi.fn()
     server.use(
       http.get(`${GATEWAY_URL}/v3/chains/1/delegates`, ({ request }) => {
         requestedProposersOf(new URL(request.url).searchParams.get('safe'))
@@ -47,8 +47,8 @@ describe('useIsWalletProposerOfSafe', () => {
     const safe = { chainId: '1', address: fakerChecksummedAddress() }
     const transactionServiceChain = chainBuilder().with({ chainId: '1', features: [] }).build()
     mockWallet({ address: walletAddress })
-    useChain.mockImplementation((chainId: string) => (chainId === '1' ? transactionServiceChain : undefined))
-    const requestedProposersOf = jest.fn()
+    vi.mocked(useChain).mockImplementation((chainId: string) => (chainId === '1' ? transactionServiceChain : undefined))
+    const requestedProposersOf = vi.fn()
     server.use(
       http.get(`${GATEWAY_URL}/v2/chains/1/delegates`, ({ request }) => {
         requestedProposersOf(new URL(request.url).searchParams.get('safe'))
@@ -70,7 +70,7 @@ describe('useIsWalletProposerOfSafe', () => {
       .with({ chainId: '1', features: [FEATURES.QUEUE_SERVICE] })
       .build()
     mockWallet({ address: fakerChecksummedAddress() })
-    useChain.mockImplementation((chainId: string) => (chainId === '1' ? queueServiceChain : undefined))
+    vi.mocked(useChain).mockImplementation((chainId: string) => (chainId === '1' ? queueServiceChain : undefined))
     server.use(
       http.get(`${GATEWAY_URL}/v3/chains/1/delegates`, () =>
         HttpResponse.json({
@@ -92,8 +92,8 @@ describe('useIsWalletProposerOfSafe', () => {
       .with({ chainId: '1', features: [FEATURES.QUEUE_SERVICE] })
       .build()
     mockWallet({ address: fakerChecksummedAddress() })
-    useChain.mockImplementation((chainId: string) => (chainId === '1' ? queueServiceChain : undefined))
-    const requestedProposers = jest.fn()
+    vi.mocked(useChain).mockImplementation((chainId: string) => (chainId === '1' ? queueServiceChain : undefined))
+    const requestedProposers = vi.fn()
     server.use(
       http.get(`${GATEWAY_URL}/v3/chains/1/delegates`, async () => {
         requestedProposers()
@@ -114,8 +114,8 @@ describe('useIsWalletProposerOfSafe', () => {
       .with({ chainId: '1', features: [FEATURES.QUEUE_SERVICE] })
       .build()
     mockWallet({ address: fakerChecksummedAddress() })
-    useChain.mockImplementation((chainId: string) => (chainId === '1' ? queueServiceChain : undefined))
-    const requestedProposers = jest.fn()
+    vi.mocked(useChain).mockImplementation((chainId: string) => (chainId === '1' ? queueServiceChain : undefined))
+    const requestedProposers = vi.fn()
     server.use(
       http.get(`${GATEWAY_URL}/v3/chains/1/delegates`, () => {
         requestedProposers()
@@ -137,8 +137,8 @@ describe('useIsWalletProposerOfSafe', () => {
       .with({ chainId: '1', features: [FEATURES.QUEUE_SERVICE] })
       .build()
     mockWallet({ address: walletAddress })
-    useChain.mockImplementation((chainId: string) => (chainId === '1' ? queueServiceChain : undefined))
-    const requestedProposers = jest.fn()
+    vi.mocked(useChain).mockImplementation((chainId: string) => (chainId === '1' ? queueServiceChain : undefined))
+    const requestedProposers = vi.fn()
     server.use(
       http.get(`${GATEWAY_URL}/v3/chains/1/delegates`, () => {
         requestedProposers()
@@ -161,8 +161,8 @@ describe('useIsWalletProposerOfSafe', () => {
       .with({ chainId: '1', features: [FEATURES.QUEUE_SERVICE] })
       .build()
     mockWallet(null)
-    useChain.mockImplementation((chainId: string) => (chainId === '1' ? queueServiceChain : undefined))
-    const requestedProposers = jest.fn()
+    vi.mocked(useChain).mockImplementation((chainId: string) => (chainId === '1' ? queueServiceChain : undefined))
+    const requestedProposers = vi.fn()
     server.use(
       http.get(`${GATEWAY_URL}/v3/chains/1/delegates`, () => {
         requestedProposers()
@@ -181,8 +181,8 @@ describe('useIsWalletProposerOfSafe', () => {
     const walletAddress = fakerChecksummedAddress()
     const safe = { chainId: '1', address: fakerChecksummedAddress() }
     mockWallet({ address: walletAddress })
-    useChain.mockReturnValue(undefined)
-    const requestedProposers = jest.fn()
+    vi.mocked(useChain).mockReturnValue(undefined)
+    const requestedProposers = vi.fn()
     server.use(
       http.get(`${GATEWAY_URL}/v2/chains/1/delegates`, () => {
         requestedProposers()
@@ -213,7 +213,7 @@ describe('useIsWalletProposerOfSafe', () => {
       .with({ chainId: '1', features: [FEATURES.QUEUE_SERVICE] })
       .build()
     mockWallet({ address: walletAddress })
-    useChain.mockImplementation((chainId: string) => (chainId === '1' ? queueServiceChain : undefined))
+    vi.mocked(useChain).mockImplementation((chainId: string) => (chainId === '1' ? queueServiceChain : undefined))
     server.use(
       http.get(`${GATEWAY_URL}/v3/chains/1/delegates`, async ({ request }) => {
         if (new URL(request.url).searchParams.get('safe') === loadingSafe.address) {

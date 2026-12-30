@@ -6,12 +6,16 @@ import { getRpcErrorContext } from '../rpcEndpointInfo'
 const INFURA_TOKEN = 'a1b2c3d4e5f60718293a4b5c6d7e8f90'
 const SAFE_APPS_INFURA_TOKEN = 'f0e9d8c7b6a504132435465768798a0b'
 
-jest.mock('ethers', () => ({
-  JsonRpcProvider: jest.fn().mockImplementation((url: string) => ({ url })),
-  BrowserProvider: jest.fn().mockImplementation(() => ({ kind: 'browser' })),
+vi.mock('ethers', () => ({
+  JsonRpcProvider: vi.fn(function (url: string) {
+    return { url }
+  }),
+  BrowserProvider: vi.fn(function () {
+    return { kind: 'browser' }
+  }),
 }))
 
-jest.mock('@safe-global/utils/config/constants', () => ({
+vi.mock('@safe-global/utils/config/constants', () => ({
   INFURA_TOKEN: 'a1b2c3d4e5f60718293a4b5c6d7e8f90',
   SAFE_APPS_INFURA_TOKEN: 'f0e9d8c7b6a504132435465768798a0b',
 }))
@@ -74,9 +78,9 @@ describe('createSafeAppsWeb3Provider endpoint attribution', () => {
 
 describe('missing Infura token', () => {
   it('builds no provider rather than one with an empty token in its URL', async () => {
-    jest.resetModules()
-    jest.doMock('@safe-global/utils/config/constants', () => ({ INFURA_TOKEN: '', SAFE_APPS_INFURA_TOKEN: '' }))
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.resetModules()
+    vi.doMock('@safe-global/utils/config/constants', () => ({ INFURA_TOKEN: '', SAFE_APPS_INFURA_TOKEN: '' }))
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
     const { createWeb3ReadOnly: create, createSafeAppsWeb3Provider: createSafeApps } = await import('../web3')
 

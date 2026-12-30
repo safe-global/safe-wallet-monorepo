@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { Errors, CodedException, logError, __resetLogThrottleForTests } from '..'
 import type ErrorCodes from '@safe-global/utils/services/exceptions/ErrorCodes'
 import { ErrorDomain, ErrorLayer, ErrorType } from '@safe-global/utils/services/exceptions/errorTaxonomy'
@@ -5,18 +6,18 @@ import { ErrorDomain, ErrorLayer, ErrorType } from '@safe-global/utils/services/
 const defaultPublicIsProduction = process.env.NEXT_PUBLIC_IS_PRODUCTION
 describe('CodedException', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.useFakeTimers({ shouldAdvanceTime: false })
     process.env.NEXT_PUBLIC_IS_PRODUCTION = 'false'
-    jest.resetModules()
-    jest.clearAllMocks()
-    jest.spyOn(console, 'warn').mockImplementation(() => {})
-    jest.spyOn(console, 'error').mockImplementation(() => {})
+    vi.resetModules()
+    vi.clearAllMocks()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.spyOn(console, 'error').mockImplementation(() => {})
     __resetLogThrottleForTests()
   })
 
   afterAll(() => {
     process.env.NEXT_PUBLIC_IS_PRODUCTION = defaultPublicIsProduction
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('throws an error if code is not found', () => {
@@ -95,12 +96,11 @@ describe('CodedException', () => {
 
     it('forwards to logger.warn in production (NOT addError)', async () => {
       process.env.NEXT_PUBLIC_IS_PRODUCTION = 'true'
-      const mockWarn = jest.fn()
-      const mockError = jest.fn()
-      jest.doMock('@/services/observability', () => ({
-        __esModule: true,
-        ...jest.requireActual('@/services/observability'),
-        logger: { info: jest.fn(), warn: mockWarn, error: mockError, debug: jest.fn() },
+      const mockWarn = vi.fn()
+      const mockError = vi.fn()
+      vi.doMock('@/services/observability', async () => ({
+        ...(await vi.importActual('@/services/observability')),
+        logger: { info: vi.fn(), warn: mockWarn, error: mockError, debug: vi.fn() },
       }))
 
       const { logError, Errors } = await import('..')
@@ -119,11 +119,10 @@ describe('CodedException', () => {
     })
 
     it('does not forward to logger in non-production envs', async () => {
-      const mockWarn = jest.fn()
-      jest.doMock('@/services/observability', () => ({
-        __esModule: true,
-        ...jest.requireActual('@/services/observability'),
-        logger: { info: jest.fn(), warn: mockWarn, error: jest.fn(), debug: jest.fn() },
+      const mockWarn = vi.fn()
+      vi.doMock('@/services/observability', async () => ({
+        ...(await vi.importActual('@/services/observability')),
+        logger: { info: vi.fn(), warn: mockWarn, error: vi.fn(), debug: vi.fn() },
       }))
 
       const { logError, Errors } = await import('..')
@@ -146,13 +145,12 @@ describe('CodedException', () => {
 
     it('throttles what goes out to observability, not only the console', async () => {
       process.env.NEXT_PUBLIC_IS_PRODUCTION = 'true'
-      const mockWarn = jest.fn()
-      const captureError = jest.fn()
-      jest.doMock('@/services/observability', () => ({
-        __esModule: true,
-        ...jest.requireActual('@/services/observability'),
+      const mockWarn = vi.fn()
+      const captureError = vi.fn()
+      vi.doMock('@/services/observability', async () => ({
+        ...(await vi.importActual('@/services/observability')),
         captureError,
-        logger: { info: jest.fn(), warn: mockWarn, error: jest.fn(), debug: jest.fn() },
+        logger: { info: vi.fn(), warn: mockWarn, error: vi.fn(), debug: vi.fn() },
       }))
       const { logError, Errors } = await import('..')
 
@@ -167,11 +165,11 @@ describe('CodedException', () => {
       const { logError, Errors } = await import('..')
 
       logError(Errors._601, 'rpc down')
-      jest.advanceTimersByTime(60_000 - 1)
+      vi.advanceTimersByTime(60_000 - 1)
       logError(Errors._601, 'rpc down')
       expect(console.warn).toHaveBeenCalledTimes(1)
 
-      jest.advanceTimersByTime(1)
+      vi.advanceTimersByTime(1)
       logError(Errors._601, 'rpc down')
       expect(console.warn).toHaveBeenCalledTimes(2)
     })
@@ -221,7 +219,7 @@ describe('CodedException', () => {
 
         // One distinct failure too many: the tracker makes room for it.
         logError(Errors._601, 'rpc down #newest')
-        ;(console.warn as jest.Mock).mockClear()
+        ;(console.warn as Mock).mockClear()
 
         // Everything but the oldest is still tracked, so still throttled.
         logError(Errors._601, `rpc down #${MAX_THROTTLED_KEYS - 1}`)
@@ -235,14 +233,14 @@ describe('CodedException', () => {
 
       it('stops the tracker growing however many distinct failures come in', () => {
         fillTracker(Errors._601, MAX_THROTTLED_KEYS * 3)
-        ;(console.warn as jest.Mock).mockClear()
+        ;(console.warn as Mock).mockClear()
 
         // Everything but the last MAX_THROTTLED_KEYS has been dropped, so the
         // earliest failures report again while the most recent stay throttled.
         logError(Errors._601, 'rpc down #0')
         logError(Errors._601, `rpc down #${MAX_THROTTLED_KEYS}`)
         expect(console.warn).toHaveBeenCalledTimes(2)
-        ;(console.warn as jest.Mock).mockClear()
+        ;(console.warn as Mock).mockClear()
 
         logError(Errors._601, `rpc down #${MAX_THROTTLED_KEYS * 3 - 1}`)
         expect(console.warn).not.toHaveBeenCalled()
@@ -252,9 +250,9 @@ describe('CodedException', () => {
         fillTracker(Errors._601, MAX_THROTTLED_KEYS - 1)
 
         // One live entry, added a full window after the rest, fills the tracker.
-        jest.advanceTimersByTime(60_000)
+        vi.advanceTimersByTime(60_000)
         logError(Errors._601, 'rpc down #live')
-        ;(console.warn as jest.Mock).mockClear()
+        ;(console.warn as Mock).mockClear()
 
         // The next distinct failure finds the tracker full: the expired entries go,
         // and the one that reported recently is kept — so it is still throttled.
@@ -267,12 +265,11 @@ describe('CodedException', () => {
     })
   })
 
-  const mockObservability = (captureError: jest.Mock, logger?: Record<string, jest.Mock>) => {
-    jest.doMock('@/services/observability', () => ({
-      __esModule: true,
-      ...jest.requireActual('@/services/observability'),
+  const mockObservability = (captureError: Mock, logger?: Record<string, Mock>) => {
+    vi.doMock('@/services/observability', async () => ({
+      ...(await vi.importActual('@/services/observability')),
       captureError,
-      logger: logger ?? { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
+      logger: logger ?? { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
     }))
   }
 
@@ -280,9 +277,9 @@ describe('CodedException', () => {
     it('logs at error level AND reports a user-facing error to observability on production', async () => {
       process.env.NEXT_PUBLIC_IS_PRODUCTION = 'true'
 
-      const mockCaptureError = jest.fn()
-      const mockError = jest.fn()
-      mockObservability(mockCaptureError, { info: jest.fn(), warn: jest.fn(), error: mockError, debug: jest.fn() })
+      const mockCaptureError = vi.fn()
+      const mockError = vi.fn()
+      mockObservability(mockCaptureError, { info: vi.fn(), warn: vi.fn(), error: mockError, debug: vi.fn() })
 
       const { trackError, Errors } = await import('..')
 
@@ -313,7 +310,7 @@ describe('CodedException', () => {
 
     it('tags the Datadog error with the refined domain/type/layer (on-chain revert)', async () => {
       process.env.NEXT_PUBLIC_IS_PRODUCTION = 'true'
-      const mockCaptureError = jest.fn()
+      const mockCaptureError = vi.fn()
       mockObservability(mockCaptureError)
 
       const { trackError, Errors } = await import('..')
@@ -332,7 +329,7 @@ describe('CodedException', () => {
 
     it('tags the Datadog error with what the Ledger actually said (WA-3243)', async () => {
       process.env.NEXT_PUBLIC_IS_PRODUCTION = 'true'
-      const mockCaptureError = jest.fn()
+      const mockCaptureError = vi.fn()
       mockObservability(mockCaptureError)
 
       const { trackError, Errors } = await import('..')
@@ -367,7 +364,7 @@ describe('CodedException', () => {
 
     it('tags the status word a device exchange error reports', async () => {
       process.env.NEXT_PUBLIC_IS_PRODUCTION = 'true'
-      const mockCaptureError = jest.fn()
+      const mockCaptureError = vi.fn()
       mockObservability(mockCaptureError)
 
       const { trackError, Errors } = await import('..')
@@ -384,7 +381,7 @@ describe('CodedException', () => {
 
     it('leaves the Ledger tags off an error no device raised', async () => {
       process.env.NEXT_PUBLIC_IS_PRODUCTION = 'true'
-      const mockCaptureError = jest.fn()
+      const mockCaptureError = vi.fn()
       mockObservability(mockCaptureError)
 
       const { trackError, Errors } = await import('..')
@@ -397,9 +394,9 @@ describe('CodedException', () => {
 
     it('merges RPC endpoint context into the Datadog tags', async () => {
       process.env.NEXT_PUBLIC_IS_PRODUCTION = 'true'
-      const mockCaptureError = jest.fn()
-      const mockError = jest.fn()
-      mockObservability(mockCaptureError, { info: jest.fn(), warn: jest.fn(), error: mockError, debug: jest.fn() })
+      const mockCaptureError = vi.fn()
+      const mockError = vi.fn()
+      mockObservability(mockCaptureError, { info: vi.fn(), warn: vi.fn(), error: mockError, debug: vi.fn() })
 
       const { trackError, Errors } = await import('..')
 
@@ -424,7 +421,7 @@ describe('CodedException', () => {
 
     it('extracts the HTTP status from the thrown error into the Datadog tags', async () => {
       process.env.NEXT_PUBLIC_IS_PRODUCTION = 'true'
-      const mockCaptureError = jest.fn()
+      const mockCaptureError = vi.fn()
       mockObservability(mockCaptureError)
 
       const { trackError, Errors } = await import('..')
@@ -440,7 +437,7 @@ describe('CodedException', () => {
 
     it('extracts a structural status property from the thrown error', async () => {
       process.env.NEXT_PUBLIC_IS_PRODUCTION = 'true'
-      const mockCaptureError = jest.fn()
+      const mockCaptureError = vi.fn()
       mockObservability(mockCaptureError)
 
       const { trackError, Errors } = await import('..')
@@ -455,7 +452,7 @@ describe('CodedException', () => {
 
     it('lets an explicit call-site httpStatus override the extracted one', async () => {
       process.env.NEXT_PUBLIC_IS_PRODUCTION = 'true'
-      const mockCaptureError = jest.fn()
+      const mockCaptureError = vi.fn()
       mockObservability(mockCaptureError)
 
       const { trackError, Errors } = await import('..')
@@ -470,7 +467,7 @@ describe('CodedException', () => {
 
     it('omits the HTTP status tag when not provided', async () => {
       process.env.NEXT_PUBLIC_IS_PRODUCTION = 'true'
-      const mockCaptureError = jest.fn()
+      const mockCaptureError = vi.fn()
       mockObservability(mockCaptureError)
 
       const { trackError, Errors } = await import('..')
@@ -481,7 +478,7 @@ describe('CodedException', () => {
 
     it('omits RPC tags when no endpoint context is provided', async () => {
       process.env.NEXT_PUBLIC_IS_PRODUCTION = 'true'
-      const mockCaptureError = jest.fn()
+      const mockCaptureError = vi.fn()
       mockObservability(mockCaptureError)
 
       const { trackError, Errors } = await import('..')
@@ -493,7 +490,7 @@ describe('CodedException', () => {
     })
 
     it('does not track in non-production envs', async () => {
-      const mockCaptureError = jest.fn()
+      const mockCaptureError = vi.fn()
       mockObservability(mockCaptureError)
 
       const { trackError, Errors } = await import('..')
@@ -507,11 +504,11 @@ describe('CodedException', () => {
   describe('User-driven outcomes (WA-2950)', () => {
     it('downgrades a tracked user rejection to an info action (no error, no Error Surfaced)', async () => {
       process.env.NEXT_PUBLIC_IS_PRODUCTION = 'true'
-      const mockCaptureError = jest.fn()
-      const mockInfo = jest.fn()
-      const mockWarn = jest.fn()
-      const mockError = jest.fn()
-      mockObservability(mockCaptureError, { info: mockInfo, warn: mockWarn, error: mockError, debug: jest.fn() })
+      const mockCaptureError = vi.fn()
+      const mockInfo = vi.fn()
+      const mockWarn = vi.fn()
+      const mockError = vi.fn()
+      mockObservability(mockCaptureError, { info: mockInfo, warn: mockWarn, error: mockError, debug: vi.fn() })
 
       const { trackError, Errors } = await import('..')
 
@@ -529,10 +526,10 @@ describe('CodedException', () => {
 
     it('downgrades a tracked WalletConnect expiry to an info action', async () => {
       process.env.NEXT_PUBLIC_IS_PRODUCTION = 'true'
-      const mockCaptureError = jest.fn()
-      const mockInfo = jest.fn()
-      const mockError = jest.fn()
-      mockObservability(mockCaptureError, { info: mockInfo, warn: jest.fn(), error: mockError, debug: jest.fn() })
+      const mockCaptureError = vi.fn()
+      const mockInfo = vi.fn()
+      const mockError = vi.fn()
+      mockObservability(mockCaptureError, { info: mockInfo, warn: vi.fn(), error: mockError, debug: vi.fn() })
 
       const { trackError, Errors } = await import('..')
 
@@ -548,9 +545,9 @@ describe('CodedException', () => {
 
     it('keeps a genuine execution failure on the error path', async () => {
       process.env.NEXT_PUBLIC_IS_PRODUCTION = 'true'
-      const mockCaptureError = jest.fn()
-      const mockError = jest.fn()
-      mockObservability(mockCaptureError, { info: jest.fn(), warn: jest.fn(), error: mockError, debug: jest.fn() })
+      const mockCaptureError = vi.fn()
+      const mockError = vi.fn()
+      mockObservability(mockCaptureError, { info: vi.fn(), warn: vi.fn(), error: mockError, debug: vi.fn() })
 
       const { trackError, Errors } = await import('..')
 
@@ -564,7 +561,7 @@ describe('CodedException', () => {
   describe('Error Surfaced analytics', () => {
     it('reports a user-facing error to observability when tracking in production', async () => {
       process.env.NEXT_PUBLIC_IS_PRODUCTION = 'true'
-      const captureError = jest.fn()
+      const captureError = vi.fn()
       mockObservability(captureError)
       const { trackError, Errors } = await import('..')
 
@@ -574,7 +571,7 @@ describe('CodedException', () => {
 
     it('reports a non-user-facing error to observability when logging in production', async () => {
       process.env.NEXT_PUBLIC_IS_PRODUCTION = 'true'
-      const captureError = jest.fn()
+      const captureError = vi.fn()
       mockObservability(captureError)
       const { logError, Errors } = await import('..')
 
@@ -583,7 +580,7 @@ describe('CodedException', () => {
     })
 
     it('does not report an error in non-production envs', async () => {
-      const captureError = jest.fn()
+      const captureError = vi.fn()
       mockObservability(captureError)
       const { trackError, logError, Errors } = await import('..')
 
@@ -594,7 +591,7 @@ describe('CodedException', () => {
 
     it('forwards call-site context (e.g. txHash) to observability', async () => {
       process.env.NEXT_PUBLIC_IS_PRODUCTION = 'true'
-      const captureError = jest.fn()
+      const captureError = vi.fn()
       mockObservability(captureError)
       const { trackError, Errors } = await import('..')
 

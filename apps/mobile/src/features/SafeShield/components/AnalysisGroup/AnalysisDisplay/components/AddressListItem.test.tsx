@@ -1,25 +1,26 @@
+import type { MockedFunction } from 'vitest'
 import { render } from '@/src/tests/test-utils'
 import { AddressListItem } from './AddressListItem'
 import { faker } from '@faker-js/faker'
 import { getExplorerLink } from '@safe-global/utils/utils/gateway'
 import * as useDisplayNameHook from '@/src/hooks/useDisplayName'
 
-jest.mock('@/src/hooks/useDisplayName')
+vi.mock('@/src/hooks/useDisplayName')
 
 describe('AddressListItem', () => {
-  const mockUseDisplayName = useDisplayNameHook.useDisplayName as jest.MockedFunction<
+  const mockUseDisplayName = useDisplayNameHook.useDisplayName as MockedFunction<
     typeof useDisplayNameHook.useDisplayName
   >
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseDisplayName.mockReturnValue({ displayName: null, address: '', logoUri: null, nameSource: null })
   })
 
   it('should render address without display name', () => {
     const address = faker.finance.ethereumAddress()
-    const onCopy = jest.fn()
-    const onOpenExplorer = jest.fn()
+    const onCopy = vi.fn()
+    const onOpenExplorer = vi.fn()
 
     const { getByText } = render(
       <AddressListItem
@@ -44,8 +45,8 @@ describe('AddressListItem', () => {
       nameSource: null,
     })
 
-    const onCopy = jest.fn()
-    const onOpenExplorer = jest.fn()
+    const onCopy = vi.fn()
+    const onOpenExplorer = vi.fn()
 
     const { getByText } = render(
       <AddressListItem
@@ -63,8 +64,8 @@ describe('AddressListItem', () => {
 
   it('should call onCopy when address is pressed', () => {
     const address = faker.finance.ethereumAddress()
-    const onCopy = jest.fn()
-    const onOpenExplorer = jest.fn()
+    const onCopy = vi.fn()
+    const onOpenExplorer = vi.fn()
 
     const { getByText } = render(
       <AddressListItem
@@ -95,8 +96,8 @@ describe('AddressListItem', () => {
       txHash: 'https://etherscan.io/tx/{{txHash}}',
       api: 'https://api.etherscan.io/api',
     })
-    const onCopy = jest.fn()
-    const onOpenExplorer = jest.fn()
+    const onCopy = vi.fn()
+    const onOpenExplorer = vi.fn()
 
     const { getByText } = render(
       <AddressListItem
@@ -115,8 +116,8 @@ describe('AddressListItem', () => {
 
   it('should highlight address when copiedIndex matches index', () => {
     const address = faker.finance.ethereumAddress()
-    const onCopy = jest.fn()
-    const onOpenExplorer = jest.fn()
+    const onCopy = vi.fn()
+    const onOpenExplorer = vi.fn()
 
     const { getByText } = render(
       <AddressListItem address={address} index={1} copiedIndex={1} onCopy={onCopy} onOpenExplorer={onOpenExplorer} />,
@@ -128,8 +129,8 @@ describe('AddressListItem', () => {
 
   it('should not highlight address when copiedIndex does not match', () => {
     const address = faker.finance.ethereumAddress()
-    const onCopy = jest.fn()
-    const onOpenExplorer = jest.fn()
+    const onCopy = vi.fn()
+    const onOpenExplorer = vi.fn()
 
     const { getByText } = render(
       <AddressListItem address={address} index={1} copiedIndex={0} onCopy={onCopy} onOpenExplorer={onOpenExplorer} />,

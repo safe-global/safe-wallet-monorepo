@@ -1,3 +1,5 @@
+import type * as ErrorsModule from '@/src/services/key-storage/errors'
+import type { Mock } from 'vitest'
 import type { CategorizedOwners } from '../editAccountHelpers'
 import {
   isOwnerInOtherSafes,
@@ -25,15 +27,15 @@ import {
 import { removeSigner } from '@/src/store/signersSlice'
 import Logger from '@/src/utils/logger'
 
-jest.mock('@/src/services/key-storage', () => {
-  const actual = jest.requireActual('@/src/services/key-storage/errors')
+vi.mock('@/src/services/key-storage', async () => {
+  const actual = await vi.importActual<typeof ErrorsModule>('@/src/services/key-storage/errors')
   return {
     keyStorageService: {
-      storePrivateKey: jest.fn(),
-      getPrivateKey: jest.fn(),
-      removePrivateKey: jest.fn(),
+      storePrivateKey: vi.fn(),
+      getPrivateKey: vi.fn(),
+      removePrivateKey: vi.fn(),
     },
-    walletService: { createMnemonicAccount: jest.fn() },
+    walletService: { createMnemonicAccount: vi.fn() },
     BiometryInvalidationError: actual.BiometryInvalidationError,
     MissingWrappingKeyError: actual.MissingWrappingKeyError,
     MissingStoredKeyError: actual.MissingStoredKeyError,
@@ -41,10 +43,9 @@ jest.mock('@/src/services/key-storage', () => {
   }
 })
 
-jest.mock('@/src/utils/logger', () => ({
-  __esModule: true,
-  default: { error: jest.fn(), warn: jest.fn(), info: jest.fn(), trace: jest.fn() },
-  error: jest.fn(),
+vi.mock('@/src/utils/logger', () => ({
+  default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), trace: vi.fn() },
+  error: vi.fn(),
 }))
 
 describe('editAccountHelpers', () => {
@@ -97,7 +98,7 @@ describe('editAccountHelpers', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('isOwnerInOtherSafes', () => {
@@ -220,11 +221,11 @@ describe('editAccountHelpers', () => {
 
   describe('cleanupSinglePrivateKey', () => {
     it('should successfully cleanup a single private key', async () => {
-      const mockDispatch = jest.fn() as unknown as AppDispatch
-      const mockRemoveAllDelegatesForOwner = jest.fn().mockResolvedValue({ success: true })
+      const mockDispatch = vi.fn() as unknown as AppDispatch
+      const mockRemoveAllDelegatesForOwner = vi.fn().mockResolvedValue({ success: true })
 
-      ;(keyStorageService.getPrivateKey as jest.Mock).mockResolvedValue('private-key-data')
-      ;(keyStorageService.removePrivateKey as jest.Mock).mockResolvedValue(undefined)
+      ;(keyStorageService.getPrivateKey as Mock).mockResolvedValue('private-key-data')
+      ;(keyStorageService.removePrivateKey as Mock).mockResolvedValue(undefined)
 
       const result = await cleanupSinglePrivateKey(mockAddress1, mockRemoveAllDelegatesForOwner, mockDispatch)
 
@@ -235,10 +236,10 @@ describe('editAccountHelpers', () => {
     })
 
     it('should NOT wipe the signer when getPrivateKey returns undefined without invalidation', async () => {
-      const mockDispatch = jest.fn() as unknown as AppDispatch
-      const mockRemoveAllDelegatesForOwner = jest.fn()
+      const mockDispatch = vi.fn() as unknown as AppDispatch
+      const mockRemoveAllDelegatesForOwner = vi.fn()
 
-      ;(keyStorageService.getPrivateKey as jest.Mock).mockResolvedValue(null)
+      ;(keyStorageService.getPrivateKey as Mock).mockResolvedValue(null)
 
       const result = await cleanupSinglePrivateKey(mockAddress1, mockRemoveAllDelegatesForOwner, mockDispatch)
 
@@ -250,8 +251,8 @@ describe('editAccountHelpers', () => {
     })
 
     it('should handle delegate removal failure', async () => {
-      const mockDispatch = jest.fn() as unknown as AppDispatch
-      const mockRemoveAllDelegatesForOwner = jest.fn().mockResolvedValue({
+      const mockDispatch = vi.fn() as unknown as AppDispatch
+      const mockRemoveAllDelegatesForOwner = vi.fn().mockResolvedValue({
         success: false,
         error: {
           message: 'Failed to remove delegates',
@@ -259,7 +260,7 @@ describe('editAccountHelpers', () => {
         },
       })
 
-      ;(keyStorageService.getPrivateKey as jest.Mock).mockResolvedValue('private-key-data')
+      ;(keyStorageService.getPrivateKey as Mock).mockResolvedValue('private-key-data')
 
       const result = await cleanupSinglePrivateKey(mockAddress1, mockRemoveAllDelegatesForOwner, mockDispatch)
 
@@ -271,10 +272,10 @@ describe('editAccountHelpers', () => {
     })
 
     it('should handle keychain errors', async () => {
-      const mockDispatch = jest.fn() as unknown as AppDispatch
-      const mockRemoveAllDelegatesForOwner = jest.fn()
+      const mockDispatch = vi.fn() as unknown as AppDispatch
+      const mockRemoveAllDelegatesForOwner = vi.fn()
 
-      ;(keyStorageService.getPrivateKey as jest.Mock).mockRejectedValue(new Error('Keychain error'))
+      ;(keyStorageService.getPrivateKey as Mock).mockRejectedValue(new Error('Keychain error'))
 
       const result = await cleanupSinglePrivateKey(mockAddress1, mockRemoveAllDelegatesForOwner, mockDispatch)
 
@@ -289,11 +290,11 @@ describe('editAccountHelpers', () => {
 
   describe('cleanupPrivateKeysForOwners', () => {
     it('should successfully cleanup private keys for owners', async () => {
-      const mockDispatch = jest.fn() as unknown as AppDispatch
-      const mockRemoveAllDelegatesForOwner = jest.fn().mockResolvedValue({ success: true })
+      const mockDispatch = vi.fn() as unknown as AppDispatch
+      const mockRemoveAllDelegatesForOwner = vi.fn().mockResolvedValue({ success: true })
 
-      ;(keyStorageService.getPrivateKey as jest.Mock).mockResolvedValue('private-key-data')
-      ;(keyStorageService.removePrivateKey as jest.Mock).mockResolvedValue(undefined)
+      ;(keyStorageService.getPrivateKey as Mock).mockResolvedValue('private-key-data')
+      ;(keyStorageService.removePrivateKey as Mock).mockResolvedValue(undefined)
 
       await cleanupPrivateKeysForOwners([mockAddress1, mockAddress2], mockRemoveAllDelegatesForOwner, mockDispatch)
 
@@ -305,8 +306,8 @@ describe('editAccountHelpers', () => {
     })
 
     it('should handle delegate removal failure gracefully', async () => {
-      const mockDispatch = jest.fn() as unknown as AppDispatch
-      const mockRemoveAllDelegatesForOwner = jest.fn().mockResolvedValue({
+      const mockDispatch = vi.fn() as unknown as AppDispatch
+      const mockRemoveAllDelegatesForOwner = vi.fn().mockResolvedValue({
         success: false,
         error: {
           message: 'Failed to remove delegates',
@@ -314,7 +315,7 @@ describe('editAccountHelpers', () => {
         },
       })
 
-      ;(keyStorageService.getPrivateKey as jest.Mock).mockResolvedValue('private-key-data')
+      ;(keyStorageService.getPrivateKey as Mock).mockResolvedValue('private-key-data')
 
       await cleanupPrivateKeysForOwners([mockAddress1], mockRemoveAllDelegatesForOwner, mockDispatch)
 
@@ -330,10 +331,10 @@ describe('editAccountHelpers', () => {
     })
 
     it('should report STORAGE_ERROR when getPrivateKey returns undefined without invalidation', async () => {
-      const mockDispatch = jest.fn() as unknown as AppDispatch
-      const mockRemoveAllDelegatesForOwner = jest.fn()
+      const mockDispatch = vi.fn() as unknown as AppDispatch
+      const mockRemoveAllDelegatesForOwner = vi.fn()
 
-      ;(keyStorageService.getPrivateKey as jest.Mock).mockResolvedValue(null)
+      ;(keyStorageService.getPrivateKey as Mock).mockResolvedValue(null)
 
       await cleanupPrivateKeysForOwners([mockAddress1], mockRemoveAllDelegatesForOwner, mockDispatch)
 
@@ -343,15 +344,15 @@ describe('editAccountHelpers', () => {
     })
 
     it.each([BiometryInvalidationError, MissingWrappingKeyError])(
-      'removes an unavailable signer: %p',
+      'removes an unavailable signer: %o',
       async (UnavailableKeyError) => {
-        const mockDispatch = jest.fn() as unknown as AppDispatch
-        const mockRemoveAllDelegatesForOwner = jest.fn()
+        const mockDispatch = vi.fn() as unknown as AppDispatch
+        const mockRemoveAllDelegatesForOwner = vi.fn()
 
-        ;(keyStorageService.getPrivateKey as jest.Mock).mockRejectedValue(
+        ;(keyStorageService.getPrivateKey as Mock).mockRejectedValue(
           new UnavailableKeyError(new Error('Wrapping key unavailable')),
         )
-        ;(keyStorageService.removePrivateKey as jest.Mock).mockResolvedValue(undefined)
+        ;(keyStorageService.removePrivateKey as Mock).mockResolvedValue(undefined)
 
         const result = await cleanupSinglePrivateKey(mockAddress1, mockRemoveAllDelegatesForOwner, mockDispatch)
 
@@ -364,10 +365,10 @@ describe('editAccountHelpers', () => {
     )
 
     it('retains the signer record if unavailable-key removal fails', async () => {
-      const dispatch = jest.fn() as unknown as AppDispatch
-      const removeDelegates = jest.fn()
-      jest.mocked(keyStorageService.getPrivateKey).mockRejectedValue(new MissingWrappingKeyError(undefined))
-      jest.mocked(keyStorageService.removePrivateKey).mockRejectedValue(new Error('Authentication cancelled'))
+      const dispatch = vi.fn() as unknown as AppDispatch
+      const removeDelegates = vi.fn()
+      vi.mocked(keyStorageService.getPrivateKey).mockRejectedValue(new MissingWrappingKeyError(undefined))
+      vi.mocked(keyStorageService.removePrivateKey).mockRejectedValue(new Error('Authentication cancelled'))
 
       const result = await cleanupSinglePrivateKey(mockAddress1, removeDelegates, dispatch)
 
@@ -378,9 +379,9 @@ describe('editAccountHelpers', () => {
 
     it('removes a signer with confirmed missing storage after independent authentication', async () => {
       const store = createTestStore({ signers: { [mockAddress1]: mockSigners[mockAddress1] } })
-      const removeDelegates = jest.fn()
-      jest.mocked(keyStorageService.getPrivateKey).mockRejectedValue(new MissingStoredKeyError())
-      jest.mocked(keyStorageService.removePrivateKey).mockResolvedValue(undefined)
+      const removeDelegates = vi.fn()
+      vi.mocked(keyStorageService.getPrivateKey).mockRejectedValue(new MissingStoredKeyError())
+      vi.mocked(keyStorageService.removePrivateKey).mockResolvedValue(undefined)
 
       const result = await cleanupSinglePrivateKey(mockAddress1, removeDelegates, store.dispatch)
 
@@ -393,24 +394,24 @@ describe('editAccountHelpers', () => {
 
     it('shows a safe authentication error and retains a signer with missing storage on cancellation', async () => {
       const store = createTestStore({ signers: { [mockAddress1]: mockSigners[mockAddress1] } })
-      jest.mocked(keyStorageService.getPrivateKey).mockRejectedValue(new MissingStoredKeyError())
+      vi.mocked(keyStorageService.getPrivateKey).mockRejectedValue(new MissingStoredKeyError())
       const error = new KeyStorageError(
         Object.assign(new Error('localized'), { code: 'E_AUTHENTICATION_-2' }),
         'remove',
       )
-      jest.mocked(keyStorageService.removePrivateKey).mockRejectedValue(error)
+      vi.mocked(keyStorageService.removePrivateKey).mockRejectedValue(error)
 
-      const result = await cleanupSinglePrivateKey(mockAddress1, jest.fn(), store.dispatch)
+      const result = await cleanupSinglePrivateKey(mockAddress1, vi.fn(), store.dispatch)
 
       expect(result.error?.message).toBe(error.message)
       expect(store.getState().signers[mockAddress1]).toBeDefined()
     })
 
     it('should handle keychain errors gracefully', async () => {
-      const mockDispatch = jest.fn() as unknown as AppDispatch
-      const mockRemoveAllDelegatesForOwner = jest.fn()
+      const mockDispatch = vi.fn() as unknown as AppDispatch
+      const mockRemoveAllDelegatesForOwner = vi.fn()
 
-      ;(keyStorageService.getPrivateKey as jest.Mock).mockRejectedValue(new Error('Keychain error'))
+      ;(keyStorageService.getPrivateKey as Mock).mockRejectedValue(new Error('Keychain error'))
 
       await cleanupPrivateKeysForOwners([mockAddress1], mockRemoveAllDelegatesForOwner, mockDispatch)
 
@@ -427,14 +428,14 @@ describe('editAccountHelpers', () => {
     })
 
     it('should handle mixed success and failure scenarios', async () => {
-      const mockDispatch = jest.fn() as unknown as AppDispatch
-      const mockRemoveAllDelegatesForOwner = jest
+      const mockDispatch = vi.fn() as unknown as AppDispatch
+      const mockRemoveAllDelegatesForOwner = vi
         .fn()
         .mockResolvedValueOnce({ success: true }) // First call succeeds
         .mockResolvedValueOnce({ success: false, error: { message: 'Network error' } }) // Second call fails
 
-      ;(keyStorageService.getPrivateKey as jest.Mock).mockResolvedValue('private-key-data')
-      ;(keyStorageService.removePrivateKey as jest.Mock).mockResolvedValue(undefined)
+      ;(keyStorageService.getPrivateKey as Mock).mockResolvedValue('private-key-data')
+      ;(keyStorageService.removePrivateKey as Mock).mockResolvedValue(undefined)
 
       const result = await cleanupPrivateKeysForOwners(
         [mockAddress1, mockAddress2],
@@ -455,14 +456,13 @@ describe('editAccountHelpers', () => {
     })
 
     it.each([false, true])('preserves skipped cleanup when another signer fails: %s', async (fails) => {
-      jest
-        .mocked(keyStorageService.getPrivateKey)
+      vi.mocked(keyStorageService.getPrivateKey)
         .mockRejectedValueOnce(new MissingWrappingKeyError(undefined))
         .mockResolvedValueOnce('available-key')
-      jest.mocked(keyStorageService.removePrivateKey).mockResolvedValue(undefined)
-      const removeDelegates = jest.fn().mockResolvedValue({ success: !fails })
+      vi.mocked(keyStorageService.removePrivateKey).mockResolvedValue(undefined)
+      const removeDelegates = vi.fn().mockResolvedValue({ success: !fails })
 
-      const result = await cleanupPrivateKeysForOwners([mockAddress1, mockAddress2], removeDelegates, jest.fn())
+      const result = await cleanupPrivateKeysForOwners([mockAddress1, mockAddress2], removeDelegates, vi.fn())
 
       expect(result.success).toBe(!fails)
       expect(result.data?.delegateCleanupSkipped ?? result.error?.details?.delegateCleanupSkipped).toBe(true)
@@ -470,8 +470,8 @@ describe('editAccountHelpers', () => {
     })
 
     it('should handle empty owner list', async () => {
-      const mockDispatch = jest.fn() as unknown as AppDispatch
-      const mockRemoveAllDelegatesForOwner = jest.fn()
+      const mockDispatch = vi.fn() as unknown as AppDispatch
+      const mockRemoveAllDelegatesForOwner = vi.fn()
 
       const result = await cleanupPrivateKeysForOwners([], mockRemoveAllDelegatesForOwner, mockDispatch)
 
@@ -484,13 +484,13 @@ describe('editAccountHelpers', () => {
     })
 
     it('should handle all cleanup failures', async () => {
-      const mockDispatch = jest.fn() as unknown as AppDispatch
-      const mockRemoveAllDelegatesForOwner = jest.fn().mockResolvedValue({
+      const mockDispatch = vi.fn() as unknown as AppDispatch
+      const mockRemoveAllDelegatesForOwner = vi.fn().mockResolvedValue({
         success: false,
         error: { message: 'All delegates failed' },
       })
 
-      ;(keyStorageService.getPrivateKey as jest.Mock).mockResolvedValue('private-key-data')
+      ;(keyStorageService.getPrivateKey as Mock).mockResolvedValue('private-key-data')
 
       const result = await cleanupPrivateKeysForOwners(
         [mockAddress1, mockAddress2],
@@ -565,7 +565,7 @@ describe('editAccountHelpers', () => {
 
   describe('cleanupLedgerSigners', () => {
     it('should successfully remove ledger signers from store', () => {
-      const mockDispatch = jest.fn() as unknown as AppDispatch
+      const mockDispatch = vi.fn() as unknown as AppDispatch
       const ledgerAddresses = [mockAddress3]
 
       const result = cleanupLedgerSigners(ledgerAddresses, mockDispatch)
@@ -576,7 +576,7 @@ describe('editAccountHelpers', () => {
     })
 
     it('should handle multiple ledger signers', () => {
-      const mockDispatch = jest.fn() as unknown as AppDispatch
+      const mockDispatch = vi.fn() as unknown as AppDispatch
       const mockAddress4 = '0x4444444444444444444444444444444444444444' as Address
       const ledgerAddresses = [mockAddress3, mockAddress4]
 
@@ -589,7 +589,7 @@ describe('editAccountHelpers', () => {
     })
 
     it('should handle empty ledger addresses array', () => {
-      const mockDispatch = jest.fn() as unknown as AppDispatch
+      const mockDispatch = vi.fn() as unknown as AppDispatch
       const ledgerAddresses: Address[] = []
 
       const result = cleanupLedgerSigners(ledgerAddresses, mockDispatch)
@@ -600,7 +600,7 @@ describe('editAccountHelpers', () => {
     })
 
     it('should handle dispatch errors', () => {
-      const mockDispatch = jest.fn().mockImplementation(() => {
+      const mockDispatch = vi.fn().mockImplementation(() => {
         throw new Error('Redux error')
       }) as unknown as AppDispatch
       const ledgerAddresses = [mockAddress3]
@@ -615,18 +615,18 @@ describe('editAccountHelpers', () => {
   describe('handleSafeDeletion', () => {
     it('waits for the skipped-cleanup disclosure before removing the Safe', async () => {
       const store = createTestStore({ safes: mockSafesInfo })
-      jest.mocked(keyStorageService.getPrivateKey).mockRejectedValue(new MissingWrappingKeyError(undefined))
-      jest.mocked(keyStorageService.removePrivateKey).mockResolvedValue(undefined)
-      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+      vi.mocked(keyStorageService.getPrivateKey).mockRejectedValue(new MissingWrappingKeyError(undefined))
+      vi.mocked(keyStorageService.removePrivateKey).mockResolvedValue(undefined)
+      const alert = vi.spyOn(Alert, 'alert').mockImplementation(() => undefined)
 
       try {
         const deleting = handleSafeDeletion({
           address: mockSafeAddress1,
           allSafesInfo: mockSafesInfo,
           allSigners: mockSigners,
-          removeAllDelegatesForOwner: jest.fn(),
+          removeAllDelegatesForOwner: vi.fn(),
           deletionContext: {
-            navigation: { dispatch: jest.fn(), getState: jest.fn(), getParent: jest.fn() },
+            navigation: { dispatch: vi.fn(), getState: vi.fn(), getParent: vi.fn() },
             activeSafe: null,
             safes: mockSafesInfo,
           },

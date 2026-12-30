@@ -4,23 +4,23 @@ import { getAddress } from 'ethers'
 import { ReconnectError } from '../ReconnectError'
 
 const mockExpectedAddress = getAddress(faker.finance.ethereumAddress())
-const mockReconnect = jest.fn()
-const mockDismiss = jest.fn()
+const mockReconnect = vi.fn()
+const mockDismiss = vi.fn()
 
-jest.mock('expo-router', () => ({
+vi.mock('expo-router', () => ({
   router: {
     dismiss: (...args: unknown[]) => mockDismiss(...args),
   },
   useLocalSearchParams: () => ({ address: mockExpectedAddress }),
 }))
 
-jest.mock('@/src/features/WalletConnect/Signer/context/WalletConnectContext', () => ({
+vi.mock('@/src/features/WalletConnect/Signer/context/WalletConnectContext', () => ({
   useWalletConnectContext: () => ({ reconnect: mockReconnect }),
 }))
 
 describe('ReconnectError', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('renders error message and retry button', () => {

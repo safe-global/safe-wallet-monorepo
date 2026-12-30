@@ -1,3 +1,4 @@
+import type * as UtilsModule from '@/features/multichain/public/utils/utils'
 import type { DataDecoded, TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { renderHook } from '@testing-library/react'
 
@@ -248,39 +249,22 @@ describe('getSetupFromDataDecoded', () => {
   })
 })
 
-jest.mock('@/features/multichain/public/utils/utils', () => ({
-  get isMultiChainSafeItem() {
-    return jest.requireActual('@/features/multichain/public/utils/utils').isMultiChainSafeItem
-  },
-  get getSafeSetups() {
-    return jest.requireActual('@/features/multichain/public/utils/utils').getSafeSetups
-  },
-  get getSharedSetup() {
-    return jest.requireActual('@/features/multichain/public/utils/utils').getSharedSetup
-  },
-  get getDeviatingSetups() {
-    return jest.requireActual('@/features/multichain/public/utils/utils').getDeviatingSetups
-  },
-  get predictAddressBasedOnReplayData() {
-    return jest.requireActual('@/features/multichain/public/utils/utils').predictAddressBasedOnReplayData
-  },
-  get hasMultiChainCreationFeatures() {
-    return jest.requireActual('@/features/multichain/public/utils/utils').hasMultiChainCreationFeatures
-  },
-  get hasMultiChainAddNetworkFeature() {
-    return jest.requireActual('@/features/multichain/public/utils/utils').hasMultiChainAddNetworkFeature
-  },
-  predictSafeAddress: jest.fn(),
-}))
-jest.mock('@/hooks/wallets/web3ReadOnly', () => ({
-  ...jest.requireActual('@/hooks/wallets/web3ReadOnly'),
+vi.mock('@/features/multichain/public/utils/utils', async () => {
+  const actualUtils = await vi.importActual<typeof UtilsModule>('@/features/multichain/public/utils/utils')
+  return {
+    ...actualUtils,
+    predictSafeAddress: vi.fn(),
+  }
+})
+vi.mock('@/hooks/wallets/web3ReadOnly', async () => ({
+  ...(await vi.importActual('@/hooks/wallets/web3ReadOnly')),
   useWeb3ReadOnly: () => {
     return 'Mock provider'
   },
 }))
 
 describe('usePredictSafeAddressFromTxDetails', () => {
-  const mockPredictSafeAddress = jest.mocked(predictSafeAddress)
+  const mockPredictSafeAddress = vi.mocked(predictSafeAddress)
 
   beforeEach(() => {
     mockPredictSafeAddress.mockClear()

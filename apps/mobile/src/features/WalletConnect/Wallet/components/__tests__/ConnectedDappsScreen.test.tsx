@@ -1,25 +1,28 @@
+import type * as ReactModule from 'react'
+import type * as ReactNativeModule from 'react-native'
+import type { Mock } from 'vitest'
 import type { SessionTypes } from '@walletconnect/types'
 import { renderWithStore, createTestStore, fireEvent, act } from '@/src/tests/test-utils'
 import { removeSession } from '../../store/walletKitSlice'
 import { ConnectedDappsScreen } from '../ConnectedDappsScreen'
 
-const mockDisconnect = jest.fn()
+const mockDisconnect = vi.fn()
 let mockBusyTopic: string | null = null
-jest.mock('../../hooks/useDisconnectSession', () => ({
+vi.mock('../../hooks/useDisconnectSession', () => ({
   useDisconnectSession: () => ({ disconnect: mockDisconnect, busyTopic: mockBusyTopic }),
 }))
 
 // One fake swipeable handle per row (keyed by topic) so tests can assert which row got closed
 // when another one swipes open.
-const mockSwipeHandles: Record<string, { close: jest.Mock }> = {}
+const mockSwipeHandles: Record<string, { close: Mock }> = {}
 
 // Stub the row: expose a menu-disconnect trigger, a swipe trigger, and a swipe-open-drag trigger,
 // so the screen's selection + single-open-swipe wiring is observable without the native menu /
 // swipe gesture internals. The first two route through onRequestDisconnect, mirroring the real
 // row; onSwipeCleanup fires on unmount with the row's handle, also mirroring the real row.
-jest.mock('../ConnectedDappRow', () => {
-  const react = jest.requireActual('react')
-  const { Text } = jest.requireActual('react-native')
+vi.mock('../ConnectedDappRow', async () => {
+  const react = await vi.importActual<typeof ReactModule>('react')
+  const { Text } = await vi.importActual<typeof ReactNativeModule>('react-native')
   return {
     ConnectedDappRow: ({
       session,
@@ -32,7 +35,7 @@ jest.mock('../ConnectedDappRow', () => {
       onSwipeOpenStart?: (methods: { close: () => void }) => void
       onSwipeCleanup?: (methods: { close: () => void }) => void
     }) => {
-      mockSwipeHandles[session.topic] ??= { close: jest.fn() }
+      mockSwipeHandles[session.topic] ??= { close: vi.fn() }
       const handle = mockSwipeHandles[session.topic]
       react.useEffect(() => () => onSwipeCleanup?.(handle), [onSwipeCleanup, handle])
       return (
@@ -53,8 +56,8 @@ jest.mock('../ConnectedDappRow', () => {
 })
 
 // Stub the confirm sheet: render the pending dApp name + an inline confirm trigger.
-jest.mock('../DisconnectConfirmModal', () => {
-  const { Text, View } = jest.requireActual('react-native')
+vi.mock('../DisconnectConfirmModal', async () => {
+  const { Text, View } = await vi.importActual<typeof ReactNativeModule>('react-native')
   return {
     DisconnectConfirmModal: ({ dapp, onConfirm }: { dapp: { name: string } | null; onConfirm: () => void }) =>
       dapp ? (

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { DdRum } from 'expo-datadog'
 import {
   trackDatadogView,
@@ -6,12 +7,12 @@ import {
   __resetDatadogViewStateForTests,
 } from './datadogAnalytics'
 
-const startView = DdRum.startView as jest.Mock
-const stopView = DdRum.stopView as jest.Mock
+const startView = DdRum.startView as Mock
+const stopView = DdRum.stopView as Mock
 
 describe('datadogAnalytics', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     __resetDatadogViewStateForTests()
   })
 
@@ -89,7 +90,7 @@ describe('datadogAnalytics', () => {
 
   it('track -> background -> resume issues exactly one stop and one fresh start', () => {
     trackDatadogView('/transactions', '/transactions')
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
     stopActiveDatadogView()
     resumeActiveDatadogView()

@@ -1,16 +1,27 @@
-// Used for __tests__/testing-library.js
-// Learn more: https://github.com/testing-library/jest-dom
-import '@testing-library/jest-dom'
-import { configure } from '@testing-library/react'
+// Copies Date's methods when it loads, so it must load before the fake clock replaces Date
+import '@date-fns/tz'
+import '@testing-library/jest-dom/vitest'
+import { configure, getConfig } from '@testing-library/react'
 import { server } from '@/tests/server'
 import { faker } from '@faker-js/faker'
-import { FAKE_CLOCK_START } from './jest.clock.cjs'
+import { FAKE_CLOCK_START } from './vitest.clock'
 
 // Seed faker for deterministic test data
 faker.seed(123)
 
-// waitFor and findBy* give up after 1 s by default, which slow CI runners exceed
-configure({ asyncUtilTimeout: process.env.CI ? 3_000 : 1_000 })
+// The first import of a lazy component takes real time, which moves the clock past the default timeout of 1 s
+configure({ asyncUtilTimeout: process.env.CI ? 10_000 : 5_000 })
+
+// The fake clock would run waitFor and findBy* out of time while a lazy component is still being imported
+const { unstable_advanceTimersWrapper: advanceInAct } = getConfig()
+configure({
+  unstable_advanceTimersWrapper: async (advance) => {
+    await advanceInAct(advance)
+    await vi.dynamicImportSettled()
+    // Runs the effects of what rendered meanwhile, so the next check does not see a half-finished update
+    await advanceInAct(async () => {})
+  },
+})
 
 // jsdom lacks the Pointer Events API that Base UI components (shadcn/ui) rely on.
 // Polyfill only what's missing so interaction tests (e.g. clicking a Base UI Checkbox)
@@ -61,7 +72,7 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
   }
 }
 
-// jest-fixed-jsdom exposes Node's BroadcastChannel, whose open port (from makeStore) keeps Jest from exiting
+// Node's BroadcastChannel has an open port (from makeStore) that keeps the worker from exiting
 globalThis.BroadcastChannel = class BroadcastChannel {
   postMessage() {}
   addEventListener() {}
@@ -84,25 +95,21 @@ if (typeof Document !== 'undefined') {
   })
 }
 
-jest.mock('@web3-onboard/coinbase', () => jest.fn())
-jest.mock('@web3-onboard/injected-wallets', () => ({ ProviderLabel: { MetaMask: 'MetaMask' } }))
-jest.mock('@web3-onboard/walletconnect', () => jest.fn())
+vi.mock('@web3-onboard/coinbase', () => ({ default: vi.fn() }))
+vi.mock('@web3-onboard/injected-wallets', () => ({ ProviderLabel: { MetaMask: 'MetaMask' } }))
+vi.mock('@web3-onboard/walletconnect', () => ({ default: vi.fn() }))
 
 // Mock Datadog RUM SDK to prevent it from loading during tests
-jest.mock(
-  '@datadog/browser-rum',
-  () => ({
-    datadogRum: {
-      init: jest.fn(),
-      addAction: jest.fn(),
-      addError: jest.fn(),
-      setGlobalContextProperty: jest.fn(),
-      getInitConfiguration: jest.fn(),
-      setTrackingConsent: jest.fn(),
-    },
-  }),
-  { virtual: true },
-)
+vi.mock('@datadog/browser-rum', () => ({
+  datadogRum: {
+    init: vi.fn(),
+    addAction: vi.fn(),
+    addError: vi.fn(),
+    setGlobalContextProperty: vi.fn(),
+    getInitConfiguration: vi.fn(),
+    setTrackingConsent: vi.fn(),
+  },
+}))
 
 const mockOnboardState = {
   chains: [],
@@ -111,46 +118,44 @@ const mockOnboardState = {
   accountCenter: {},
 }
 
-jest.mock('@web3-onboard/core', () => () => ({
-  connectWallet: jest.fn(),
-  disconnectWallet: jest.fn(),
-  setChain: jest.fn(),
-  state: {
-    select: (key) => ({
-      subscribe: (next) => {
-        next(mockOnboardState[key])
+vi.mock('@web3-onboard/core', () => ({
+  default: () => ({
+    connectWallet: vi.fn(),
+    disconnectWallet: vi.fn(),
+    setChain: vi.fn(),
+    state: {
+      select: (key) => ({
+        subscribe: (next) => {
+          next(mockOnboardState[key])
 
-        return {
-          unsubscribe: jest.fn(),
-        }
-      },
-    }),
-    get: () => mockOnboardState,
-  },
+          return {
+            unsubscribe: vi.fn(),
+          }
+        },
+      }),
+      get: () => mockOnboardState,
+    },
+  }),
 }))
 
-// This is required for jest.spyOn to work with imported modules.
-// After Next 13, imported modules have `configurable: false` for named exports,
-// which means that `jest.spyOn` cannot modify the exported function.
-const defineProperty = Object.defineProperty
-Object.defineProperty = (obj, prop, desc) => {
-  if (prop !== 'prototype') {
-    desc.configurable = true
-  }
-  return defineProperty(obj, prop, desc)
-}
+// Installed before the test file loads, so module-level timers run on the fake clock too
+vi.useFakeTimers()
 
 beforeAll(() => {
   server.listen({ onUnhandledRequest: 'error' })
 })
 
-// Jest installs the fake clock once per file, so each test puts it back and resets it to the configured start
+// A test can remove or move the fake clock, so each test puts it back and resets it to the configured start
 beforeEach(() => {
-  if (!Object.prototype.hasOwnProperty.call(setTimeout, 'clock')) {
-    jest.useFakeTimers()
+  if (!vi.isFakeTimers()) {
+    vi.useFakeTimers()
   }
-  jest.setSystemTime(FAKE_CLOCK_START)
+  vi.setSystemTime(FAKE_CLOCK_START)
 })
 
 afterEach(() => server.resetHandlers())
-afterAll(() => server.close())
+afterAll(() => {
+  server.close()
+  // Stops the clock, so no timer fires after the environment is torn down
+  vi.useRealTimers()
+})

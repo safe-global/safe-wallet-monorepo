@@ -23,11 +23,10 @@ import { fakerChecksummedAddress, fireEvent, render, screen, waitFor } from '@/t
 import PolicyGuardRules, { type PolicyGuardRulesProps } from '../index'
 import RequestedConfigurations from '../RequestedConfigurations'
 
-jest.mock('@/hooks/useChainId')
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/useChains')
-jest.mock('@/hooks/useSpendingLimitTokenOptions', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChainId')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useChains')
+vi.mock('@/hooks/useSpendingLimitTokenOptions', () => ({
   default: () => ({ options: [] }),
 }))
 

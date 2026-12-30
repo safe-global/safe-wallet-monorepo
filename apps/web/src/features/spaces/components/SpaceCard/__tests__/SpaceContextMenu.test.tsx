@@ -6,21 +6,21 @@ import { downloadCsv } from '../../../utils/downloadCsv'
 import { showNotification } from '@/store/notificationsSlice'
 import { useSpaceDeletionGuard } from '../../../hooks/billing/useSpaceDeletionGuard'
 
-const mockFetchAddressBook = jest.fn()
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/spaces'),
+const mockFetchAddressBook = vi.fn()
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/spaces')),
   useLazyAddressBooksGetAddressBookItemsV1Query: () => [mockFetchAddressBook, { isFetching: false }],
 }))
-jest.mock('../../../utils/downloadCsv', () => ({
-  downloadCsv: jest.fn(),
+vi.mock('../../../utils/downloadCsv', () => ({
+  downloadCsv: vi.fn(),
 }))
-jest.mock('@/store/notificationsSlice', () => ({
-  ...jest.requireActual('@/store/notificationsSlice'),
-  showNotification: jest.fn(() => ({ type: 'test/notification' })),
+vi.mock('@/store/notificationsSlice', async () => ({
+  ...(await vi.importActual('@/store/notificationsSlice')),
+  showNotification: vi.fn(() => ({ type: 'test/notification' })),
 }))
 
-jest.mock('../../../hooks/billing/useSpaceDeletionGuard', () => ({
-  useSpaceDeletionGuard: jest.fn(() => ({ isDeletionBlocked: false })),
+vi.mock('../../../hooks/billing/useSpaceDeletionGuard', () => ({
+  useSpaceDeletionGuard: vi.fn(() => ({ isDeletionBlocked: false })),
 }))
 
 const space = { uuid: 'space-1', name: 'Acme Inc', members: [] } as unknown as GetSpaceResponse
@@ -32,7 +32,7 @@ const openMenu = async () => {
 }
 
 describe('SpaceContextMenu', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('downloads the shared address book fetched from the CGW as CSV', async () => {
     mockFetchAddressBook.mockReturnValue({
@@ -80,7 +80,7 @@ describe('SpaceContextMenu', () => {
   })
 
   it('disables removing a space whose subscription is still live', async () => {
-    jest.mocked(useSpaceDeletionGuard).mockReturnValue({
+    vi.mocked(useSpaceDeletionGuard).mockReturnValue({
       isDeletionBlocked: true,
       blockedReason: 'Cancel the subscription before deleting this Workspace.',
     })

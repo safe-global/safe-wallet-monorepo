@@ -8,28 +8,27 @@ import { useClock } from '../../hooks/useClock'
 import { NOW, seedRecoveryScenario, type RecoveryScenarioName } from '../../public/utils/test-helpers'
 import type { RecoveryQueueItem } from '../../public/types'
 
-jest.mock('../../hooks/useClock')
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/hooks/useIsSafeOwner')
-jest.mock('@/hooks/useIsWrongChain')
-jest.mock('@/hooks/useProposers')
-jest.mock('@/hooks/useIsNestedSafeOwner')
-jest.mock('@/hooks/coreSDK/safeCoreSDK')
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/useChains')
-jest.mock('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary', () => ({
-  ...jest.requireActual('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary'),
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('../../hooks/useClock')
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/useIsSafeOwner')
+vi.mock('@/hooks/useIsWrongChain')
+vi.mock('@/hooks/useProposers')
+vi.mock('@/hooks/useIsNestedSafeOwner')
+vi.mock('@/hooks/coreSDK/safeCoreSDK')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useChains')
+vi.mock('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary', async () => ({
+  ...(await vi.importActual('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary')),
+  default: vi.fn(),
 }))
 
 const REVIEW_WINDOW_REASON = 'You can execute the recovery after the specified review window'
 const PREVIOUS_PROPOSALS_REASON = 'Previous recovery proposals must be executed or cancelled first'
 
-const setTxFlow = jest.fn()
+const setTxFlow = vi.fn()
 
 const renderButton = (recovery: RecoveryQueueItem) => {
-  const txModal: TxModalContextType = { txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }
+  const txModal: TxModalContextType = { txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }
 
   return renderWithUserEvent(
     <TxModalContext.Provider value={txModal}>
@@ -40,8 +39,8 @@ const renderButton = (recovery: RecoveryQueueItem) => {
 
 describe('ExecuteRecoveryButton', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.mocked(useClock).mockReturnValue(NOW)
+    vi.clearAllMocks()
+    vi.mocked(useClock).mockReturnValue(NOW)
     mockSafeInfo({ deployed: true })
     mockCurrentChain({ chainName: 'Sepolia' })
   })

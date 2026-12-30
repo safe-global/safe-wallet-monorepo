@@ -9,18 +9,17 @@ import { PendingStatus } from '@/store/pendingTxsSlice'
 import type { ExtendedSafeInfo } from '@safe-global/store/slices/SafeInfo/types'
 import RejectTxButton from '.'
 
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/hooks/useIsSafeOwner')
-jest.mock('@/hooks/useIsWrongChain')
-jest.mock('@/hooks/useProposers')
-jest.mock('@/hooks/useIsNestedSafeOwner')
-jest.mock('@/hooks/coreSDK/safeCoreSDK')
-jest.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/useIsSafeOwner')
+vi.mock('@/hooks/useIsWrongChain')
+vi.mock('@/hooks/useProposers')
+vi.mock('@/hooks/useIsNestedSafeOwner')
+vi.mock('@/hooks/coreSDK/safeCoreSDK')
+vi.mock('@/hooks/useSafeInfo')
 
-jest.mock('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary', () => ({
-  ...jest.requireActual('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary'),
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary', async () => ({
+  ...(await vi.importActual('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary')),
+  default: vi.fn(),
 }))
 
 const NOT_CONNECTED = 'Please connect your wallet'
@@ -33,7 +32,7 @@ describe('RejectTxButton', () => {
   let safe: ExtendedSafeInfo
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     safe = mockSafeInfo({ deployed: true })
   })
 

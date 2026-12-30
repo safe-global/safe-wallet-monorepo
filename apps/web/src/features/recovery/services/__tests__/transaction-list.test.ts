@@ -9,9 +9,9 @@ import { getRecoveredSafeInfo } from '../transaction-list'
 import { checksumAddress, sameAddress } from '@safe-global/utils/utils/addresses'
 import { Errors, logError } from '@/services/exceptions'
 
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
-  logError: jest.fn(),
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
 }))
 
 describe('getRecoveredSafeInfo', () => {

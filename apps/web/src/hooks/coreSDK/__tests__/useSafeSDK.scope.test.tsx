@@ -20,8 +20,8 @@ const withScope = (sdk: Safe | undefined) =>
             safeLoading: false,
             sdk,
           },
-          setScope: jest.fn(),
-          clearScope: jest.fn(),
+          setScope: vi.fn(),
+          clearScope: vi.fn(),
         }}
       >
         {children}

@@ -210,8 +210,8 @@ describe('next-router compat beforePopState', () => {
     render(<RouterProvider router={router} />)
     expect(await screen.findByText('spaces page')).toBeInTheDocument()
 
-    const first = jest.fn(() => true)
-    const second = jest.fn(() => true)
+    const first = vi.fn(() => true)
+    const second = vi.fn(() => true)
     capturedRouter!.beforePopState(first)
     capturedRouter!.beforePopState(second)
 

@@ -3,55 +3,54 @@ import { ELEVATION_REQUIRED_ERROR } from '@/features/oidc-auth/public/utils/elev
 import { Errors } from '@/services/exceptions'
 import { useAddSafeToSpace } from '../useAddSafeToSpace'
 
-const mockAddSafeToSpace = jest.fn()
-const mockDispatch = jest.fn()
-const mockUseSafeInfo = jest.fn()
-const mockUseCurrentChain = jest.fn()
-const mockLogError = jest.fn()
-const mockRouter = { pathname: '/home', query: {} as Record<string, string | string[]>, replace: jest.fn() }
-const mockUseSafeLinkQuery = jest.fn()
+const mockAddSafeToSpace = vi.fn()
+const mockDispatch = vi.fn()
+const mockUseSafeInfo = vi.fn()
+const mockUseCurrentChain = vi.fn()
+const mockLogError = vi.fn()
+const mockRouter = { pathname: '/home', query: {} as Record<string, string | string[]>, replace: vi.fn() }
+const mockUseSafeLinkQuery = vi.fn()
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => mockRouter,
 }))
 
-jest.mock('@/hooks/useSafeLinkQuery', () => ({
+vi.mock('@/hooks/useSafeLinkQuery', () => ({
   useSafeLinkQuery: () => mockUseSafeLinkQuery(),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
   useSpaceSafesCreateV1Mutation: () => [mockAddSafeToSpace],
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/entitlements', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/entitlements', () => ({
   cgwApi: { util: { invalidateTags: (tags: string[]) => ({ type: 'cgwApi/invalidateTags', payload: tags }) } },
 }))
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useSafeInfo', () => ({
   default: () => mockUseSafeInfo(),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useCurrentChain: () => mockUseCurrentChain(),
 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppDispatch: () => mockDispatch,
 }))
 
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
   logError: (...args: unknown[]) => mockLogError(...args),
 }))
 
-jest.mock('@/store/notificationsSlice', () => ({
+vi.mock('@/store/notificationsSlice', () => ({
   showNotification: (payload: unknown) => ({ type: 'notifications/add', payload }),
 }))
 
 describe('useAddSafeToSpace', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseSafeInfo.mockReturnValue({ safe: { address: { value: '0xSafe' } } })
     mockUseCurrentChain.mockReturnValue({ chainId: '1' })
     mockAddSafeToSpace.mockResolvedValue({ data: {} })

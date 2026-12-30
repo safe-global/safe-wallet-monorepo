@@ -1,27 +1,28 @@
+import type { Mock } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { useGetChainsConfigV2Query } from '@safe-global/store/gateway'
 import { useLaunchScreen, MIN_DISPLAY_MS, MAX_DISPLAY_MS } from './useLaunchScreen'
 
-jest.mock('@safe-global/store/gateway', () => ({
-  useGetChainsConfigV2Query: jest.fn(),
+vi.mock('@safe-global/store/gateway', () => ({
+  useGetChainsConfigV2Query: vi.fn(),
 }))
 
-const mockChainsQuery = useGetChainsConfigV2Query as unknown as jest.Mock
+const mockChainsQuery = useGetChainsConfigV2Query as unknown as Mock
 
 const setChainsState = (state: { isSuccess?: boolean; isError?: boolean }) =>
   mockChainsQuery.mockReturnValue({ isSuccess: false, isError: false, ...state })
 
 describe('useLaunchScreen', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.useFakeTimers({ shouldAdvanceTime: false })
     setChainsState({}) // still loading
   })
 
   afterEach(() => {
     act(() => {
-      jest.runOnlyPendingTimers()
+      vi.runOnlyPendingTimers()
     })
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('is visible on first mount', () => {
@@ -32,7 +33,7 @@ describe('useLaunchScreen', () => {
   it('stays visible while the chains config is still loading, even past the min display', () => {
     const { result } = renderHook(() => useLaunchScreen())
     act(() => {
-      jest.advanceTimersByTime(MIN_DISPLAY_MS + 100)
+      vi.advanceTimersByTime(MIN_DISPLAY_MS + 100)
     })
     expect(result.current.visible).toBe(true)
   })
@@ -41,7 +42,7 @@ describe('useLaunchScreen', () => {
     setChainsState({ isSuccess: true })
     const { result } = renderHook(() => useLaunchScreen())
     act(() => {
-      jest.advanceTimersByTime(MIN_DISPLAY_MS - 100)
+      vi.advanceTimersByTime(MIN_DISPLAY_MS - 100)
     })
     expect(result.current.visible).toBe(true)
   })
@@ -50,7 +51,7 @@ describe('useLaunchScreen', () => {
     setChainsState({ isSuccess: true })
     const { result } = renderHook(() => useLaunchScreen())
     act(() => {
-      jest.advanceTimersByTime(MIN_DISPLAY_MS)
+      vi.advanceTimersByTime(MIN_DISPLAY_MS)
     })
     expect(result.current.visible).toBe(false)
   })
@@ -59,7 +60,7 @@ describe('useLaunchScreen', () => {
     setChainsState({ isError: true })
     const { result } = renderHook(() => useLaunchScreen())
     act(() => {
-      jest.advanceTimersByTime(MIN_DISPLAY_MS)
+      vi.advanceTimersByTime(MIN_DISPLAY_MS)
     })
     expect(result.current.visible).toBe(false)
   })
@@ -67,7 +68,7 @@ describe('useLaunchScreen', () => {
   it('hides via the safety timeout even if the chains config never settles', () => {
     const { result } = renderHook(() => useLaunchScreen())
     act(() => {
-      jest.advanceTimersByTime(MAX_DISPLAY_MS)
+      vi.advanceTimersByTime(MAX_DISPLAY_MS)
     })
     expect(result.current.visible).toBe(false)
   })
@@ -76,7 +77,7 @@ describe('useLaunchScreen', () => {
     setChainsState({ isSuccess: true })
     const { result, rerender } = renderHook(() => useLaunchScreen())
     act(() => {
-      jest.advanceTimersByTime(MIN_DISPLAY_MS)
+      vi.advanceTimersByTime(MIN_DISPLAY_MS)
     })
     expect(result.current.visible).toBe(false)
 
@@ -84,7 +85,7 @@ describe('useLaunchScreen', () => {
     setChainsState({})
     rerender()
     act(() => {
-      jest.advanceTimersByTime(1000)
+      vi.advanceTimersByTime(1000)
     })
     expect(result.current.visible).toBe(false)
   })

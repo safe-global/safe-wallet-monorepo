@@ -21,26 +21,26 @@ import { LS_NAMESPACE } from '@/config/constants'
 import * as chainHooks from '@/hooks/useChains'
 import { chainBuilder } from '@/tests/builders/chains'
 
-jest.mock('next/navigation', () => ({
-  ...jest.requireActual('next/navigation'),
-  useParams: jest.fn(() => ({ safe: 'matic:0x0000000000000000000000000000000000000000' })),
+vi.mock('next/navigation', async () => ({
+  ...(await vi.importActual('next/navigation')),
+  useParams: vi.fn(() => ({ safe: 'matic:0x0000000000000000000000000000000000000000' })),
 }))
 
 describe('AppsPage', () => {
   beforeEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     window.localStorage.clear()
 
     const mockChain = chainBuilder().with({ chainId: '137', shortName: 'matic', chainName: 'Polygon' }).build()
 
-    jest.spyOn(chainHooks, 'default').mockImplementation(() => ({
+    vi.spyOn(chainHooks, 'default').mockImplementation(() => ({
       configs: [mockChain],
       error: undefined,
       loading: false,
     }))
-    jest.spyOn(chainHooks, 'useChain').mockImplementation(() => mockChain)
-    jest.spyOn(chainHooks, 'useCurrentChain').mockImplementation(() => mockChain)
-    jest.spyOn(chainHooks, 'useHasFeature').mockImplementation(() => true)
+    vi.spyOn(chainHooks, 'useChain').mockImplementation(() => mockChain)
+    vi.spyOn(chainHooks, 'useCurrentChain').mockImplementation(() => mockChain)
+    vi.spyOn(chainHooks, 'useHasFeature').mockImplementation(() => true)
   })
 
   describe('Safe Apps List Page', () => {
@@ -299,7 +299,7 @@ describe('AppsPage', () => {
     it('adds a Custom Safe App', async () => {
       const APP_URL = 'https://apps.safe.global/test-custom-app'
 
-      jest.spyOn(safeAppsService, 'fetchSafeAppFromManifest').mockResolvedValueOnce({
+      vi.spyOn(safeAppsService, 'fetchSafeAppFromManifest').mockResolvedValueOnce({
         id: 12345,
         url: APP_URL,
         name: 'Custom test Safe app',
@@ -397,7 +397,7 @@ describe('AppsPage', () => {
     it('Requires risk acknowledgment checkbox to add the app', async () => {
       const APP_URL = 'https://apps.safe.global/test-custom-app'
 
-      jest.spyOn(safeAppsService, 'fetchSafeAppFromManifest').mockResolvedValueOnce({
+      vi.spyOn(safeAppsService, 'fetchSafeAppFromManifest').mockResolvedValueOnce({
         id: 12345,
         url: APP_URL,
         name: 'Custom test Safe app',
@@ -446,7 +446,7 @@ describe('AppsPage', () => {
     it('allows removing custom apps', async () => {
       const APP_URL = 'https://apps.safe.global/test-custom-app'
 
-      jest.spyOn(safeAppsService, 'fetchSafeAppFromManifest').mockResolvedValueOnce({
+      vi.spyOn(safeAppsService, 'fetchSafeAppFromManifest').mockResolvedValueOnce({
         id: 12345,
         url: APP_URL,
         name: 'Custom test Safe app',
@@ -513,7 +513,7 @@ describe('AppsPage', () => {
 
   describe('feature gate', () => {
     it('renders nothing while the chains config is still loading (feature === undefined)', () => {
-      jest.spyOn(chainHooks, 'useHasFeature').mockImplementation(() => undefined)
+      vi.spyOn(chainHooks, 'useHasFeature').mockImplementation(() => undefined)
 
       render(<AppsPage />, {
         routerProps: { pathname: '/apps', query: { safe: 'matic:0x0000000000000000000000000000000000000000' } },
@@ -524,7 +524,7 @@ describe('AppsPage', () => {
     })
 
     it('shows the not-available message when Safe Apps are disabled (feature === false)', () => {
-      jest.spyOn(chainHooks, 'useHasFeature').mockImplementation(() => false)
+      vi.spyOn(chainHooks, 'useHasFeature').mockImplementation(() => false)
 
       render(<AppsPage />, {
         routerProps: { pathname: '/apps', query: { safe: 'matic:0x0000000000000000000000000000000000000000' } },

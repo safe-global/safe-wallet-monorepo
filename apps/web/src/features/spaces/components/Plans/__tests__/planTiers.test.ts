@@ -88,7 +88,7 @@ describe('planTiers', () => {
     [10, '10 Safe accounts'],
     ['unlimited', 'Unlimited Safe accounts'],
     [null, 'Safe accounts'],
-  ] as const)('labels seats %p as %p', (seats, label) => {
+  ] as const)('labels seats %o as %o', (seats, label) => {
     expect(seatsLabel(seats)).toBe(label)
   })
 

@@ -15,15 +15,15 @@ describe('useParentSafeThreshold', () => {
   ]
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(useChainIdModule, 'default').mockReturnValue(chainId)
+    vi.clearAllMocks()
+    vi.spyOn(useChainIdModule, 'default').mockReturnValue(chainId)
   })
 
   it('should return undefined values when no safe address is provided', () => {
-    jest.spyOn(safesQueries, 'useSafesGetSafeV1Query').mockReturnValue({
+    vi.spyOn(safesQueries, 'useSafesGetSafeV1Query').mockReturnValue({
       data: undefined,
       isLoading: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     } as ReturnType<typeof safesQueries.useSafesGetSafeV1Query>)
 
     const { result } = renderHook(() => useParentSafeThreshold(undefined))
@@ -37,10 +37,10 @@ describe('useParentSafeThreshold', () => {
   })
 
   it('should return isLoading=true while loading', () => {
-    jest.spyOn(safesQueries, 'useSafesGetSafeV1Query').mockReturnValue({
+    vi.spyOn(safesQueries, 'useSafesGetSafeV1Query').mockReturnValue({
       data: undefined,
       isLoading: true,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     } as ReturnType<typeof safesQueries.useSafesGetSafeV1Query>)
 
     const { result } = renderHook(() => useParentSafeThreshold(parentSafeAddress))
@@ -54,7 +54,7 @@ describe('useParentSafeThreshold', () => {
   })
 
   it('should return threshold and owners when parent safe data is available', () => {
-    jest.spyOn(safesQueries, 'useSafesGetSafeV1Query').mockReturnValue({
+    vi.spyOn(safesQueries, 'useSafesGetSafeV1Query').mockReturnValue({
       data: {
         threshold: 2,
         owners,
@@ -72,7 +72,7 @@ describe('useParentSafeThreshold', () => {
         messagesTag: '0',
       },
       isLoading: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     } as ReturnType<typeof safesQueries.useSafesGetSafeV1Query>)
 
     const { result } = renderHook(() => useParentSafeThreshold(parentSafeAddress))
@@ -86,7 +86,7 @@ describe('useParentSafeThreshold', () => {
   })
 
   it('should query with the provided safe address', () => {
-    const mockQuery = jest.spyOn(safesQueries, 'useSafesGetSafeV1Query').mockReturnValue({
+    const mockQuery = vi.spyOn(safesQueries, 'useSafesGetSafeV1Query').mockReturnValue({
       data: {
         threshold: 1,
         owners: owners.slice(0, 1),
@@ -104,7 +104,7 @@ describe('useParentSafeThreshold', () => {
         messagesTag: '0',
       },
       isLoading: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     } as ReturnType<typeof safesQueries.useSafesGetSafeV1Query>)
 
     const { result } = renderHook(() => useParentSafeThreshold(parentSafeAddress))
@@ -114,10 +114,10 @@ describe('useParentSafeThreshold', () => {
   })
 
   it('should skip query when no safe address is provided', () => {
-    const mockQuery = jest.spyOn(safesQueries, 'useSafesGetSafeV1Query').mockReturnValue({
+    const mockQuery = vi.spyOn(safesQueries, 'useSafesGetSafeV1Query').mockReturnValue({
       data: undefined,
       isLoading: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     } as ReturnType<typeof safesQueries.useSafesGetSafeV1Query>)
 
     renderHook(() => useParentSafeThreshold(undefined))

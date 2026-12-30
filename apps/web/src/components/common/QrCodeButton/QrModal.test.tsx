@@ -6,8 +6,7 @@ import * as useSafeAddressModule from '@/hooks/useSafeAddress'
 import QrModal from './QrModal'
 
 // jsdom has no canvas, so the QR code shows the value it encodes as an attribute
-jest.mock('qrcode.react', () => ({
-  __esModule: true,
+vi.mock('qrcode.react', () => ({
   QRCodeCanvas: ({ value }: { value: string }) => <canvas role="img" aria-label="QR code" data-value={value} />,
 }))
 
@@ -15,9 +14,9 @@ const SAFE_ADDRESS = fakerChecksummedAddress()
 const CHAIN = chainBuilder().with({ chainId: '11155111', chainName: 'Sepolia', shortName: 'sep' }).build()
 
 const renderQrModal = () => {
-  jest.spyOn(useSafeAddressModule, 'default').mockReturnValue(SAFE_ADDRESS)
-  jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(CHAIN)
-  const onClose = jest.fn()
+  vi.spyOn(useSafeAddressModule, 'default').mockReturnValue(SAFE_ADDRESS)
+  vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(CHAIN)
+  const onClose = vi.fn()
   render(<QrModal onClose={onClose} />)
   return { onClose }
 }
@@ -25,7 +24,7 @@ const renderQrModal = () => {
 describe('QrModal', () => {
   // The prefix setting is persisted, so a test that turns it on would leak into the next one
   beforeEach(() => window.localStorage.clear())
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('shows the Safe address in a QR code and warns that only this network is supported', async () => {
     renderQrModal()

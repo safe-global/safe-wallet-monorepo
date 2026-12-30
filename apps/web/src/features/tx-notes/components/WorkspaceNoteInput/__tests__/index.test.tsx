@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { fireEvent, waitFor, screen } from '@testing-library/react'
 import { render } from '@/tests/test-utils'
@@ -15,20 +16,20 @@ import {
 } from '@/services/analytics/mixpanel-events'
 
 // Mock analytics
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
-jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: jest.fn() }))
-jest.mock('../../../public/hooks/useIsWorkspacePro', () => ({ useIsWorkspacePro: jest.fn() }))
-jest.mock('@/services/analytics/events/modals', () => ({
-  ...jest.requireActual('@/services/analytics/events/modals'),
+vi.mock('@/hooks/useChainId', () => ({ default: vi.fn() }))
+vi.mock('../../../public/hooks/useIsWorkspacePro', () => ({ useIsWorkspacePro: vi.fn() }))
+vi.mock('@/services/analytics/events/modals', async () => ({
+  ...(await vi.importActual('@/services/analytics/events/modals')),
   MODALS_EVENTS: {
     SUBMIT_WORKSPACE_NOTE: { category: 'modals', action: 'submit_workspace_note' },
   },
 }))
 
-const mockUseChainId = jest.requireMock('@/hooks/useChainId').default as jest.Mock
-const mockUseIsWorkspacePro = jest.requireMock('../../../public/hooks/useIsWorkspacePro').useIsWorkspacePro as jest.Mock
+const mockUseChainId = (await import('@/hooks/useChainId')).default as Mock
+const mockUseIsWorkspacePro = (await import('../../../public/hooks/useIsWorkspacePro')).useIsWorkspacePro as Mock
 const CHAIN_ID = faker.string.numeric(3)
 
 const promptWithoutPro = {
@@ -48,7 +49,7 @@ const accessStateBuilder = (overrides: Partial<WorkspaceNoteAccessState> = {}): 
 })
 
 describe('WorkspaceNoteInput', () => {
-  const mockOnChange = jest.fn()
+  const mockOnChange = vi.fn()
   let accessState: WorkspaceNoteAccessState
 
   // Helper functions to reduce code duplication
@@ -69,7 +70,7 @@ describe('WorkspaceNoteInput', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseChainId.mockReturnValue(CHAIN_ID)
     mockUseIsWorkspacePro.mockReturnValue(undefined)
     accessState = accessStateBuilder()

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import userEvent from '@testing-library/user-event'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
@@ -13,31 +14,30 @@ import { chainBuilder } from '@/tests/builders/chains'
 import { render, screen, waitFor, within } from '@/tests/test-utils'
 import SuggestedTab from '../SuggestedTab'
 
-jest.mock('@safe-global/views/hooks/use-mobile', () => ({ useIsMobile: () => false }))
-jest.mock('../../../public/hooks/useUpsertWorkspaceSafeName', () => ({
-  ...jest.requireActual('../../../public/hooks/useUpsertWorkspaceSafeName'),
-  useUpsertWorkspaceSafeNames: jest.fn(),
+vi.mock('@safe-global/views/hooks/use-mobile', () => ({ useIsMobile: () => false }))
+vi.mock('../../../public/hooks/useUpsertWorkspaceSafeName', async () => ({
+  ...(await vi.importActual('../../../public/hooks/useUpsertWorkspaceSafeName')),
+  useUpsertWorkspaceSafeNames: vi.fn(),
 }))
-jest.mock('../../../public/hooks/useWorkspaceAddressBookLabel', () => ({ useWorkspaceAddressBookLabel: jest.fn() }))
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ configs: [] })),
-  useCurrentChain: jest.fn(),
+vi.mock('../../../public/hooks/useWorkspaceAddressBookLabel', () => ({ useWorkspaceAddressBookLabel: vi.fn() }))
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(() => ({ configs: [] })),
+  useCurrentChain: vi.fn(),
 }))
-const mockTrackEvent = jest.fn()
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
+const mockTrackEvent = vi.fn()
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
   trackEvent: (...args: unknown[]) => mockTrackEvent(...args),
 }))
-jest.mock('@safe-global/views/components/common/Identicon', () => {
+vi.mock('@safe-global/views/components/common/Identicon', () => {
   const Identicon = () => <span data-testid="identicon" />
-  return Identicon
+  return { default: Identicon }
 })
-jest.mock('../../SpaceAddressBook/RequestToAddButton', () => {
+vi.mock('../../SpaceAddressBook/RequestToAddButton', () => {
   const RequestToAddButton = ({ name, location }: { name: string; location?: string }) => (
     <button data-location={location}>Request {name}</button>
   )
-  return RequestToAddButton
+  return { default: RequestToAddButton }
 })
 
 const BOOK_LABEL = `${faker.company.name()} address book`
@@ -64,7 +64,7 @@ const renderTab = (props: Partial<Props> = {}) =>
       suggestions={[]}
       isLoading={false}
       isError={false}
-      onReload={jest.fn()}
+      onReload={vi.fn()}
       isAdmin
       isInvited={false}
       isPrivateAddressBookEnabled
@@ -73,8 +73,8 @@ const renderTab = (props: Partial<Props> = {}) =>
   )
 
 const mockUpsert = (result: { error?: string } = {}) => {
-  const upsert = jest.fn().mockResolvedValue(result)
-  ;(useUpsertWorkspaceSafeNames as jest.Mock).mockReturnValue(upsert)
+  const upsert = vi.fn().mockResolvedValue(result)
+  ;(useUpsertWorkspaceSafeNames as Mock).mockReturnValue(upsert)
   return upsert
 }
 
@@ -103,10 +103,10 @@ const uniqueSuggestion = () =>
 
 describe('SuggestedTab', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUpsert()
-    ;(useWorkspaceAddressBookLabel as jest.Mock).mockReturnValue(BOOK_LABEL)
-    ;(useCurrentChain as jest.Mock).mockReturnValue(chainBuilder().build())
+    ;(useWorkspaceAddressBookLabel as Mock).mockReturnValue(BOOK_LABEL)
+    ;(useCurrentChain as Mock).mockReturnValue(chainBuilder().build())
   })
 
   it('shows loading and no suggestions while the book loads', () => {
@@ -117,7 +117,7 @@ describe('SuggestedTab', () => {
   })
 
   it('shows the load error with a reload button', async () => {
-    const onReload = jest.fn()
+    const onReload = vi.fn()
     renderTab({ isError: true, onReload })
 
     await userEvent.click(within(screen.getByTestId('suggestions-error')).getByRole('button', { name: 'Reload' }))
@@ -181,7 +181,7 @@ describe('SuggestedTab', () => {
 
   it('keeps the dialog open while the save is in progress', async () => {
     let finishSave: (result: { error?: string }) => void = () => {}
-    ;(useUpsertWorkspaceSafeNames as jest.Mock).mockReturnValue(
+    ;(useUpsertWorkspaceSafeNames as Mock).mockReturnValue(
       () => new Promise<{ error?: string }>((resolve) => (finishSave = resolve)),
     )
     renderTab({ suggestions: [suggestionBuilder().build()] })

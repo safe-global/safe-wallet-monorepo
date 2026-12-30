@@ -4,31 +4,29 @@ import GlobalSearchModal from '../GlobalSearchModal'
 import type { RootState } from '@/store'
 import { mockWallet } from '@/tests/mocks/hooks'
 
-jest.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/wallets/useWallet')
 
-const mockUseIsSwapFeatureEnabled = jest.fn().mockReturnValue(true)
-jest.mock('@/features/swap/public/hooks/useIsSwapFeatureEnabled', () => ({
-  __esModule: true,
+const mockUseIsSwapFeatureEnabled = vi.fn().mockReturnValue(true)
+vi.mock('@/features/swap/public/hooks/useIsSwapFeatureEnabled', () => ({
   default: () => mockUseIsSwapFeatureEnabled(),
 }))
 
-jest.mock('@/features/spaces/public/hooks/useSpaceSafes', () => ({
+vi.mock('@/features/spaces/public/hooks/useSpaceSafes', () => ({
   useSpaceSafes: () => ({ allSafes: [], isLoading: false }),
 }))
-jest.mock('@/features/spaces/public/hooks/useCurrentSpaceId', () => ({
+vi.mock('@/features/spaces/public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => null,
 }))
-jest.mock('@/features/spaces/public/hooks/useIsQualifiedSafe', () => ({
-  __esModule: true,
+vi.mock('@/features/spaces/public/hooks/useIsQualifiedSafe', () => ({
   default: () => false,
 }))
 
-jest.mock('@/hooks/safes/useAllSafesGrouped', () => ({
-  ...jest.requireActual('@/hooks/safes/useAllSafesGrouped'),
+vi.mock('@/hooks/safes/useAllSafesGrouped', async () => ({
+  ...(await vi.importActual('@/hooks/safes/useAllSafesGrouped')),
   useAllSafesGrouped: () => ({ allMultiChainSafes: [], allSingleSafes: [] }),
   flattenSafeItems: (items: unknown[]) => items,
 }))
-jest.mock('@/hooks/safes/isMultiChainSafeItem', () => ({
+vi.mock('@/hooks/safes/isMultiChainSafeItem', () => ({
   isMultiChainSafeItem: () => false,
 }))
 

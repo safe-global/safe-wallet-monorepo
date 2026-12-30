@@ -1,23 +1,23 @@
-jest.mock('@/src/hooks/useDisplayName', () => ({
-  useDisplayName: jest.fn(),
+vi.mock('@/src/hooks/useDisplayName', () => ({
+  useDisplayName: vi.fn(),
 }))
 
-jest.mock('@/src/features/ConfirmTx/hooks/useOpenExplorer', () => ({
-  useOpenExplorer: jest.fn(() => jest.fn()),
+vi.mock('@/src/features/ConfirmTx/hooks/useOpenExplorer', () => ({
+  useOpenExplorer: vi.fn(() => vi.fn()),
 }))
 
-const { useDisplayName } = require('@/src/hooks/useDisplayName')
+const { useDisplayName } = await import('@/src/hooks/useDisplayName')
 
 describe('HashDisplay - Visual Identifier and Sizing', () => {
   const testAddress = '0x1234567890abcdef1234567890abcdef12345678'
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('showVisualIdentifier prop behavior', () => {
     it('should show logo when available and showVisualIdentifier is true', () => {
-      useDisplayName.mockReturnValue({
+      vi.mocked(useDisplayName).mockReturnValue({
         displayName: 'Test Contract',
         address: testAddress,
         logoUri: 'https://example.com/logo.png',
@@ -36,7 +36,7 @@ describe('HashDisplay - Visual Identifier and Sizing', () => {
     })
 
     it('should show identicon fallback when no logo is available', () => {
-      useDisplayName.mockReturnValue({
+      vi.mocked(useDisplayName).mockReturnValue({
         displayName: null,
         address: testAddress,
         logoUri: null,
@@ -55,7 +55,7 @@ describe('HashDisplay - Visual Identifier and Sizing', () => {
     })
 
     it('should not show any visual identifier when showVisualIdentifier is false', () => {
-      useDisplayName.mockReturnValue({
+      vi.mocked(useDisplayName).mockReturnValue({
         displayName: 'Test Contract',
         address: testAddress,
         logoUri: 'https://example.com/logo.png',
@@ -76,7 +76,7 @@ describe('HashDisplay - Visual Identifier and Sizing', () => {
 
   describe('size variants', () => {
     it('should handle all size variants correctly', () => {
-      useDisplayName.mockReturnValue({
+      vi.mocked(useDisplayName).mockReturnValue({
         displayName: 'Test Contract',
         address: testAddress,
         logoUri: 'https://example.com/logo.png',
@@ -97,7 +97,7 @@ describe('HashDisplay - Visual Identifier and Sizing', () => {
     })
 
     it('should default to md size when no size is specified', () => {
-      useDisplayName.mockReturnValue({
+      vi.mocked(useDisplayName).mockReturnValue({
         displayName: 'Test Contract',
         address: testAddress,
         logoUri: null,
@@ -116,7 +116,7 @@ describe('HashDisplay - Visual Identifier and Sizing', () => {
 
   describe('iconColor prop behavior', () => {
     it('should accept iconColor prop for both copy and external link icons', () => {
-      useDisplayName.mockReturnValue({
+      vi.mocked(useDisplayName).mockReturnValue({
         displayName: 'Test Contract',
         address: testAddress,
         logoUri: null,
@@ -137,7 +137,7 @@ describe('HashDisplay - Visual Identifier and Sizing', () => {
     })
 
     it('should default to $textSecondaryLight when no iconColor is specified', () => {
-      useDisplayName.mockReturnValue({
+      vi.mocked(useDisplayName).mockReturnValue({
         displayName: 'Test Contract',
         address: testAddress,
         logoUri: null,

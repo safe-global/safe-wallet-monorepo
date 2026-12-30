@@ -8,8 +8,10 @@ import { apiSliceWithChainsConfig } from '@safe-global/store/gateway/chains'
 import { act } from '@testing-library/react-native'
 import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 
+const mockedLogger = await import('@/src/utils/logger')
+
 describe('useAddressOwnershipValidation', () => {
-  const mockLogger = require('@/src/utils/logger').default
+  const mockLogger = mockedLogger.default
   let mockAddress: `0x${string}`
   let mockSafeAddress: `0x${string}`
   let mockChainId: string
@@ -17,7 +19,7 @@ describe('useAddressOwnershipValidation', () => {
   let mockOwners: { value: string; name?: string; logoUri?: string }[]
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     server.resetHandlers()
 
     mockAddress = faker.finance.ethereumAddress() as `0x${string}`

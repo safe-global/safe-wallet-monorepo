@@ -1,5 +1,5 @@
 /**
- * @jest-environment-options {"url": "https://app.safe.global/"}
+ * @vitest-environment-options {"url": "https://app.safe.global/"}
  */
 import { toBeHex } from 'ethers'
 import { http, HttpResponse } from 'msw'

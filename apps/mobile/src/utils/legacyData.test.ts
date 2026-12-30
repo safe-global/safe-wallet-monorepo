@@ -1,5 +1,5 @@
 import crypto from 'crypto'
-jest.mock('react-native-quick-crypto', () => require('crypto'))
+vi.mock('react-native-quick-crypto', async () => await import('crypto'))
 import type { SecuredDataFile, SerializedDataFile } from './legacyData'
 import {
   decodeLegacyData,

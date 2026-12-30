@@ -1,23 +1,24 @@
+import type * as UseSpaceMembersModule from '../../public/hooks/useSpaceMembers'
 import { render, screen } from '@testing-library/react'
 import AuthState from './index'
 import { SPACE_REFRESH_OPTIONS } from '../../hooks/refreshOptions'
 
-const mockUseSpacesGetOneV1Query = jest.fn()
-const mockUseUsersGetWithWalletsV1Query = jest.fn()
-const mockDispatch = jest.fn()
-const mockReplace = jest.fn()
-const mockIsUnauthorized = jest.fn()
-const mockUseSpaceQueuePolling = jest.fn()
+const mockUseSpacesGetOneV1Query = vi.fn()
+const mockUseUsersGetWithWalletsV1Query = vi.fn()
+const mockDispatch = vi.fn()
+const mockReplace = vi.fn()
+const mockIsUnauthorized = vi.fn()
+const mockUseSpaceQueuePolling = vi.fn()
 let mockPathname = '/spaces/security'
 let mockIsAuthenticated = true
 let mockIsOidcLoginPending = false
 let mockIsSessionCheckPending = false
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({ replace: mockReplace, pathname: mockPathname }),
 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppSelector: (selector: string) => {
     if (selector === 'isAuthenticated') {
       return mockIsAuthenticated
@@ -33,102 +34,69 @@ jest.mock('@/store', () => ({
   useAppDispatch: () => mockDispatch,
 }))
 
-jest.mock('@/store/authSlice', () => ({
+vi.mock('@/store/authSlice', () => ({
   isAuthenticated: 'isAuthenticated',
   selectIsOidcLoginPending: 'selectIsOidcLoginPending',
   selectIsSessionCheckPending: 'selectIsSessionCheckPending',
 }))
 
-jest.mock('../../public/store/spaceNavigationSlice', () => ({
-  ...jest.requireActual('../../public/store/spaceNavigationSlice'),
+vi.mock('../../public/store/spaceNavigationSlice', async () => ({
+  ...(await vi.importActual('../../public/store/spaceNavigationSlice')),
   setLastUsedSpaceOrigin: (origin: { path: string; spaceId: string } | null) => ({
     type: 'setLastUsedSpaceOrigin',
     payload: origin,
   }),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useSpacesGetOneV1Query: (...args: unknown[]) => mockUseSpacesGetOneV1Query(...args),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
   useUsersGetWithWalletsV1Query: (...args: unknown[]) => mockUseUsersGetWithWalletsV1Query(...args),
 }))
 
-jest.mock('../UnauthorizedState', () => ({
-  __esModule: true,
+vi.mock('../UnauthorizedState', () => ({
   default: () => <div data-testid="unauthorized" />,
 }))
 
-jest.mock('../LoadingState', () => ({
-  __esModule: true,
+vi.mock('../LoadingState', () => ({
   default: () => <div data-testid="loading" />,
 }))
 
-jest.mock('../../utils', () => ({
+vi.mock('../../utils', () => ({
   isUnauthorized: (...args: unknown[]) => mockIsUnauthorized(...args),
 }))
 
-jest.mock('@/config/routes', () => ({
+vi.mock('@/config/routes', () => ({
   AppRoutes: { welcome: { spaces: '/welcome/spaces' }, spaces: { index: '/spaces', plans: '/spaces/plans' } },
 }))
 
-jest.mock('../../public/hooks/useSpaceMembers', () => ({
-  get MEMBER_ALIAS_MAX_LENGTH() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').MEMBER_ALIAS_MAX_LENGTH
-  },
-  get getMemberDisplayName() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').getMemberDisplayName
-  },
-  get sanitizeMemberAlias() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').sanitizeMemberAlias
-  },
-  get isAdmin() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').isAdmin
-  },
-  get isActiveAdmin() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').isActiveAdmin
-  },
-  get isInviteExpired() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').isInviteExpired
-  },
-  get useSpaceMembersByStatus() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').useSpaceMembersByStatus
-  },
-  get useCurrentMembership() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').useCurrentMembership
-  },
-  get useCurrentMemberProfile() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').useCurrentMemberProfile
-  },
-  get useIsActiveMember() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').useIsActiveMember
-  },
-  get useIsAdmin() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').useIsAdmin
-  },
-  get useIsInvited() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').useIsInvited
-  },
-  MemberStatus: { ACTIVE: 'ACTIVE' },
-}))
+vi.mock('../../public/hooks/useSpaceMembers', async () => {
+  const actualUseSpaceMembers = await vi.importActual<typeof UseSpaceMembersModule>(
+    '../../public/hooks/useSpaceMembers',
+  )
+  return {
+    ...actualUseSpaceMembers,
+    MemberStatus: { ACTIVE: 'ACTIVE' },
+  }
+})
 
-jest.mock('../../hooks/useSpaceQueuePolling', () => ({
+vi.mock('../../hooks/useSpaceQueuePolling', () => ({
   useSpaceQueuePolling: () => mockUseSpaceQueuePolling(),
 }))
 
-jest.mock('../Plans/TrialEndingModal', () => ({
-  __esModule: true,
+vi.mock('../Plans/TrialEndingModal', () => ({
   default: ({ spaceId }: { spaceId: string }) => <div data-testid="trial-ending-modal" data-space={spaceId} />,
 }))
-jest.mock('../Plans/WorkspaceLockModal', () => ({
-  __esModule: true,
+vi.mock('../Plans/WorkspaceLockModal', () => ({
   default: ({ spaceId }: { spaceId: string }) => <div data-testid="workspace-lock-modal" data-space={spaceId} />,
 }))
 
 describe('AuthState', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockIsAuthenticated = true
     mockIsOidcLoginPending = false
     mockIsSessionCheckPending = false
@@ -386,7 +354,7 @@ describe('AuthState', () => {
   })
 
   it('shows the loading state without redirecting while the session is being verified after the Workspace refused the user', () => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     mockIsSessionCheckPending = true
     mockIsUnauthorized.mockReturnValue(true)
     mockUseSpacesGetOneV1Query.mockReturnValue({
@@ -409,7 +377,7 @@ describe('AuthState', () => {
   })
 
   it('requests the Workspace again during a session check when its last refresh failed', () => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     mockIsSessionCheckPending = true
     mockUseSpacesGetOneV1Query.mockReturnValue({
       currentData: { uuid: 'uuid-1', members: [{ user: { id: 'u1' }, status: 'ACTIVE' }] },

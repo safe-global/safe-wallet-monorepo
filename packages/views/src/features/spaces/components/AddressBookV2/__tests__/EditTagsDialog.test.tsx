@@ -14,14 +14,14 @@ const buildContact = (tagIds: number[]) => ({
 })
 
 const renderDialog = (props: Partial<Parameters<typeof EditTagsDialog>[0]> = {}) => {
-  const onSave = jest.fn()
+  const onSave = vi.fn()
   const contact = buildContact([vendor.id])
   render(
     <EditTagsDialog
       contact={contact}
       workspaceTags={[vendor, internal]}
       onSave={onSave}
-      onClose={jest.fn()}
+      onClose={vi.fn()}
       {...props}
     />,
   )
@@ -68,7 +68,7 @@ describe('EditTagsDialog', () => {
   })
 
   it('closes on Cancel without saving', async () => {
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     const { onSave } = renderDialog({ onClose })
 
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))

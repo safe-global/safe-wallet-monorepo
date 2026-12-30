@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { useContext, useState, type ReactElement, type ReactNode } from 'react'
 import { act, renderHook, waitFor } from '@/tests/test-utils'
 import { safeInfoBuilder } from '@/tests/builders/safe'
@@ -29,17 +30,17 @@ const setUrlSafe = (safe: typeof sepoliaSafe | undefined, sdk = safe && sdkFor(s
   urlSdk = sdk
 }
 
-const TxModal = ({ setTxFlow, children }: { setTxFlow: jest.Mock; children: ReactNode }) => {
+const TxModal = ({ setTxFlow, children }: { setTxFlow: Mock; children: ReactNode }) => {
   const [txFlow, setFlow] = useState<ReactElement>()
   setTxFlow.mockImplementation((flow?: ReactElement) => setFlow(flow))
   return (
-    <TxModalContext.Provider value={{ txFlow, setTxFlow, setFullWidth: jest.fn() }}>{children}</TxModalContext.Provider>
+    <TxModalContext.Provider value={{ txFlow, setTxFlow, setFullWidth: vi.fn() }}>{children}</TxModalContext.Provider>
   )
 }
 
 const renderOpener = (onFlowOpen?: () => void) => {
   const setTxFlow = mockSetTxFlow()
-  const replace = jest.fn().mockResolvedValue(true)
+  const replace = vi.fn().mockResolvedValue(true)
   const wrapper = ({ children }: { children: ReactNode }) => (
     <TxModal setTxFlow={setTxFlow}>
       <UrlSafeTxFlowOpener onFlowOpen={onFlowOpen}>{children}</UrlSafeTxFlowOpener>
@@ -55,7 +56,7 @@ const renderOpener = (onFlowOpen?: () => void) => {
 describe('UrlSafeTxFlowOpener', () => {
   beforeEach(() => {
     setUrlSafe(undefined)
-    jest.spyOn(useSafeInfoModule, 'default').mockImplementation(
+    vi.spyOn(useSafeInfoModule, 'default').mockImplementation(
       () =>
         ({
           safe: urlSafe ?? safeInfoBuilder().build(),
@@ -64,11 +65,11 @@ describe('UrlSafeTxFlowOpener', () => {
           safeLoading: false,
         }) as ReturnType<typeof useSafeInfoModule.default>,
     )
-    jest.spyOn(safeCoreSDK, 'useSafeSDK').mockImplementation(() => urlSdk)
+    vi.spyOn(safeCoreSDK, 'useSafeSDK').mockImplementation(() => urlSdk)
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('puts the row Safe in the URL', () => {
@@ -115,7 +116,7 @@ describe('UrlSafeTxFlowOpener', () => {
 
   it('calls onFlowOpen right before the flow opens, not while it waits for the Safe', async () => {
     let flowOpenBefore: boolean | undefined
-    const onFlowOpen = jest.fn()
+    const onFlowOpen = vi.fn()
     const { result, rerender, setTxFlow } = renderOpener(() => {
       flowOpenBefore = setTxFlow.mock.calls.length > 0
       onFlowOpen()
@@ -134,7 +135,7 @@ describe('UrlSafeTxFlowOpener', () => {
 
   it('passes the caller onClose to the flow', async () => {
     const { result, rerender, setTxFlow } = renderOpener()
-    const onClose = jest.fn()
+    const onClose = vi.fn()
 
     act(() => result.current?.(target, <Flow />, onClose))
     setUrlSafe(sepoliaSafe)
@@ -163,7 +164,7 @@ describe('UrlSafeTxFlowOpener', () => {
   })
 
   it('shows an error and clears the URL Safe when the SDK fails', async () => {
-    const notify = jest.spyOn(notifications, 'showNotification')
+    const notify = vi.spyOn(notifications, 'showNotification')
     const { result, rerender, setTxFlow, replace } = renderOpener()
 
     act(() => result.current?.(target, <Flow />))
@@ -178,11 +179,11 @@ describe('UrlSafeTxFlowOpener', () => {
   })
 
   it('shows an error when the Safe never loads', () => {
-    const notify = jest.spyOn(notifications, 'showNotification')
+    const notify = vi.spyOn(notifications, 'showNotification')
     const { result, setTxFlow } = renderOpener()
 
     act(() => result.current?.(target, <Flow />))
-    act(() => jest.advanceTimersByTime(LOAD_TIMEOUT_MS))
+    act(() => vi.advanceTimersByTime(LOAD_TIMEOUT_MS))
 
     expect(notify).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error' }))
     expect(setTxFlow).not.toHaveBeenCalled()

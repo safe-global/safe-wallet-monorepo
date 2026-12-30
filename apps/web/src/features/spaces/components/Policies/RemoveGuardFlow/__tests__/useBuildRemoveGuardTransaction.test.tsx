@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import type { ReactNode } from 'react'
 import { faker } from '@faker-js/faker'
 import { renderHook, waitFor } from '@/tests/test-utils'
@@ -9,19 +10,19 @@ import * as useChainsModule from '@/hooks/useChains'
 import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
 import { useBuildRemoveGuardTransaction } from '../useBuildRemoveGuardTransaction'
 
-jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
-  useSafeScope: jest.fn(),
+vi.mock('@safe-global/views/components/tx-flow/safe-scope/context', async () => ({
+  ...(await vi.importActual('@safe-global/views/components/tx-flow/safe-scope/context')),
+  useSafeScope: vi.fn(),
 }))
-jest.mock('@/services/tx/tx-sender/create', () => ({ createMultiSendCallOnlyTx: jest.fn() }))
+vi.mock('@/services/tx/tx-sender/create', () => ({ createMultiSendCallOnlyTx: vi.fn() }))
 
 const SAFE = faker.finance.ethereumAddress()
 const HANDLER = faker.finance.ethereumAddress()
 const scope = { chainId: '11155111', safeAddress: SAFE, sdk: {} }
 const builtTx = { data: { to: SAFE } }
 
-const setSafeTx = jest.fn()
-const setSafeTxError = jest.fn()
+const setSafeTx = vi.fn()
+const setSafeTxError = vi.fn()
 const wrapper = ({ children }: { children: ReactNode }) => (
   <SafeTxContext.Provider value={{ setSafeTx, setSafeTxError } as unknown as SafeTxContextParams}>
     {children}
@@ -30,10 +31,10 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 
 describe('useBuildRemoveGuardTransaction', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(useSafeScope as jest.Mock).mockReturnValue(scope)
-    jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
-    ;(createMultiSendCallOnlyTx as jest.Mock).mockResolvedValue(builtTx)
+    vi.clearAllMocks()
+    ;(useSafeScope as Mock).mockReturnValue(scope)
+    vi.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
+    ;(createMultiSendCallOnlyTx as Mock).mockResolvedValue(builtTx)
   })
 
   it('should batch emptying both guard slots and setting the fallback handler back, when the Safe SDK is ready', async () => {
@@ -57,7 +58,7 @@ describe('useBuildRemoveGuardTransaction', () => {
   })
 
   it('should not build, when the Safe SDK is not ready', () => {
-    ;(useSafeScope as jest.Mock).mockReturnValue({ ...scope, sdk: undefined })
+    ;(useSafeScope as Mock).mockReturnValue({ ...scope, sdk: undefined })
     renderHook(() => useBuildRemoveGuardTransaction(HANDLER), { wrapper })
 
     expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
@@ -65,7 +66,7 @@ describe('useBuildRemoveGuardTransaction', () => {
 
   it('should report the failure, when the batch cannot be built', async () => {
     const error = new Error('Could not encode')
-    ;(createMultiSendCallOnlyTx as jest.Mock).mockRejectedValue(error)
+    ;(createMultiSendCallOnlyTx as Mock).mockRejectedValue(error)
     renderHook(() => useBuildRemoveGuardTransaction(HANDLER), { wrapper })
 
     await waitFor(() => expect(setSafeTxError).toHaveBeenCalledWith(error))

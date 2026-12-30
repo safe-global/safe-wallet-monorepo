@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./ImageFallback.stories LargeSize 1`] = `
+exports[`./ImageFallback.stories > LargeSize 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -17,7 +17,7 @@ exports[`./ImageFallback.stories LargeSize 1`] = `
 </div>
 `;
 
-exports[`./ImageFallback.stories SmallSize 1`] = `
+exports[`./ImageFallback.stories > SmallSize 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -34,7 +34,7 @@ exports[`./ImageFallback.stories SmallSize 1`] = `
 </div>
 `;
 
-exports[`./ImageFallback.stories WithFallbackComponent 1`] = `
+exports[`./ImageFallback.stories > WithFallbackComponent 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -51,7 +51,7 @@ exports[`./ImageFallback.stories WithFallbackComponent 1`] = `
 </div>
 `;
 
-exports[`./ImageFallback.stories WithFallbackSrc 1`] = `
+exports[`./ImageFallback.stories > WithFallbackSrc 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -68,7 +68,7 @@ exports[`./ImageFallback.stories WithFallbackSrc 1`] = `
 </div>
 `;
 
-exports[`./ImageFallback.stories WithValidImage 1`] = `
+exports[`./ImageFallback.stories > WithValidImage 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

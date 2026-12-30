@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { renderHook, waitFor } from '@/tests/test-utils'
 import useLoadBalances from '@/hooks/loadables/useLoadBalances'
 import * as useSafeInfo from '@/hooks/useSafeInfo'
@@ -16,20 +17,20 @@ import { toBeHex } from 'ethers'
 import type { Portfolio } from '@safe-global/store/gateway/AUTO_GENERATED/portfolios'
 import type { Balances } from '@safe-global/store/gateway/AUTO_GENERATED/balances'
 
-jest.mock('@/hooks/useCurrency')
+vi.mock('@/hooks/useCurrency')
 
 type MockQueryResult<T> = {
   currentData: T | undefined
   isLoading: boolean
   error: unknown
-  refetch: jest.Mock
+  refetch: Mock
 }
 
 const mockQueryResult = <T>(overrides: Partial<MockQueryResult<T>> = {}): MockQueryResult<T> => ({
   currentData: undefined,
   isLoading: false,
   error: undefined,
-  refetch: jest.fn(),
+  refetch: vi.fn(),
   ...overrides,
 })
 
@@ -124,10 +125,10 @@ describe('useLoadBalances', () => {
     .build()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     localStorage.clear()
 
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe: mockDeployedSafe,
       safeAddress: SAFE_ADDRESS,
       safeLoaded: true,
@@ -135,7 +136,7 @@ describe('useLoadBalances', () => {
       safeError: undefined,
     })
 
-    jest.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
+    vi.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
       if (feature === FEATURES.PORTFOLIO_ENDPOINT) {
         return mockChain.features.includes(FEATURES.PORTFOLIO_ENDPOINT) ? true : false
       }
@@ -145,7 +146,7 @@ describe('useLoadBalances', () => {
       return false
     })
 
-    jest.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
+    vi.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
       selector({
         chains: {
           data: [mockChain],
@@ -167,20 +168,20 @@ describe('useLoadBalances', () => {
       } as unknown as store.RootState),
     )
 
-    jest.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue(mockQueryResult<Balances>())
+    vi.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue(mockQueryResult<Balances>())
 
-    jest.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(mockQueryResult<Portfolio>())
+    vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(mockQueryResult<Portfolio>())
 
-    jest.spyOn(useCounterfactualBalances, 'useCounterfactualBalances').mockReturnValue([undefined, undefined, false])
+    vi.spyOn(useCounterfactualBalances, 'useCounterfactualBalances').mockReturnValue([undefined, undefined, false])
   })
 
   describe('transaction service endpoint', () => {
     it('should return transaction service balances when portfolio endpoint is disabled', async () => {
       const mockBalances = createMockTxServiceBalances()
 
-      jest
-        .spyOn(balancesQueries, 'useBalancesGetBalancesV1Query')
-        .mockReturnValue(mockQueryResult({ currentData: mockBalances }))
+      vi.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue(
+        mockQueryResult({ currentData: mockBalances }),
+      )
 
       const { result } = renderHook(() => useLoadBalances())
 
@@ -201,7 +202,7 @@ describe('useLoadBalances', () => {
     it('should return counterfactual balances for counterfactual safe with transaction service endpoint', async () => {
       const mockCfBalances = createMockCounterfactualBalances()
 
-      jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfo, 'default').mockReturnValue({
         safe: mockCounterfactualSafe,
         safeAddress: SAFE_ADDRESS,
         safeLoaded: true,
@@ -209,9 +210,11 @@ describe('useLoadBalances', () => {
         safeError: undefined,
       })
 
-      jest
-        .spyOn(useCounterfactualBalances, 'useCounterfactualBalances')
-        .mockReturnValue([mockCfBalances, undefined, false])
+      vi.spyOn(useCounterfactualBalances, 'useCounterfactualBalances').mockReturnValue([
+        mockCfBalances,
+        undefined,
+        false,
+      ])
 
       const { result } = renderHook(() => useLoadBalances())
 
@@ -232,9 +235,7 @@ describe('useLoadBalances', () => {
     it('should handle transaction service endpoint errors', async () => {
       const mockError = new Error('Transaction service endpoint error')
 
-      jest
-        .spyOn(balancesQueries, 'useBalancesGetBalancesV1Query')
-        .mockReturnValue(mockQueryResult({ error: mockError }))
+      vi.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue(mockQueryResult({ error: mockError }))
 
       const { result } = renderHook(() => useLoadBalances())
 
@@ -252,7 +253,7 @@ describe('useLoadBalances', () => {
 
   describe('portfolio endpoint', () => {
     beforeEach(() => {
-      jest.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
+      vi.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
         if (feature === FEATURES.PORTFOLIO_ENDPOINT) {
           return true
         }
@@ -263,7 +264,7 @@ describe('useLoadBalances', () => {
       })
 
       // Set token list to TRUSTED to use portfolio endpoint (ALL uses transaction service)
-      jest.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
+      vi.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
         selector({
           chains: {
             data: [mockChain],
@@ -289,9 +290,9 @@ describe('useLoadBalances', () => {
     it('should return portfolio balances when portfolio endpoint is enabled', async () => {
       const mockPortfolio = createMockPortfolio()
 
-      jest
-        .spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query')
-        .mockReturnValue(mockQueryResult({ currentData: mockPortfolio }))
+      vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(
+        mockQueryResult({ currentData: mockPortfolio }),
+      )
 
       const { result } = renderHook(() => useLoadBalances())
 
@@ -315,7 +316,7 @@ describe('useLoadBalances', () => {
       const mockPortfolio = createMockEmptyPortfolio()
       const mockCfBalances = createMockCounterfactualBalances()
 
-      jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfo, 'default').mockReturnValue({
         safe: mockCounterfactualSafe,
         safeAddress: SAFE_ADDRESS,
         safeLoaded: true,
@@ -323,13 +324,15 @@ describe('useLoadBalances', () => {
         safeError: undefined,
       })
 
-      jest
-        .spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query')
-        .mockReturnValue(mockQueryResult({ currentData: mockPortfolio }))
+      vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(
+        mockQueryResult({ currentData: mockPortfolio }),
+      )
 
-      jest
-        .spyOn(useCounterfactualBalances, 'useCounterfactualBalances')
-        .mockReturnValue([mockCfBalances, undefined, false])
+      vi.spyOn(useCounterfactualBalances, 'useCounterfactualBalances').mockReturnValue([
+        mockCfBalances,
+        undefined,
+        false,
+      ])
 
       const { result } = renderHook(() => useLoadBalances())
 
@@ -350,7 +353,7 @@ describe('useLoadBalances', () => {
     it('should return portfolio balances for counterfactual safe with non-empty portfolio', async () => {
       const mockPortfolio = createMockPortfolio()
 
-      jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfo, 'default').mockReturnValue({
         safe: mockCounterfactualSafe,
         safeAddress: SAFE_ADDRESS,
         safeLoaded: true,
@@ -358,9 +361,9 @@ describe('useLoadBalances', () => {
         safeError: undefined,
       })
 
-      jest
-        .spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query')
-        .mockReturnValue(mockQueryResult({ currentData: mockPortfolio }))
+      vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(
+        mockQueryResult({ currentData: mockPortfolio }),
+      )
 
       const { result } = renderHook(() => useLoadBalances())
 
@@ -379,13 +382,13 @@ describe('useLoadBalances', () => {
       const mockPortfolioError = new Error('Portfolio endpoint error')
       const mockTxServiceBalances = createMockTxServiceBalances()
 
-      jest
-        .spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query')
-        .mockReturnValue(mockQueryResult({ error: mockPortfolioError }))
+      vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(
+        mockQueryResult({ error: mockPortfolioError }),
+      )
 
-      jest
-        .spyOn(balancesQueries, 'useBalancesGetBalancesV1Query')
-        .mockReturnValue(mockQueryResult({ currentData: mockTxServiceBalances }))
+      vi.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue(
+        mockQueryResult({ currentData: mockTxServiceBalances }),
+      )
 
       const { result } = renderHook(() => useLoadBalances())
 
@@ -404,13 +407,13 @@ describe('useLoadBalances', () => {
       const mockPortfolioError = new Error('Portfolio endpoint error')
       const mockTxServiceError = new Error('Transaction service endpoint error')
 
-      jest
-        .spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query')
-        .mockReturnValue(mockQueryResult({ error: mockPortfolioError }))
+      vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(
+        mockQueryResult({ error: mockPortfolioError }),
+      )
 
-      jest
-        .spyOn(balancesQueries, 'useBalancesGetBalancesV1Query')
-        .mockReturnValue(mockQueryResult({ error: mockTxServiceError }))
+      vi.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue(
+        mockQueryResult({ error: mockTxServiceError }),
+      )
 
       const { result } = renderHook(() => useLoadBalances())
 
@@ -425,9 +428,9 @@ describe('useLoadBalances', () => {
     })
 
     it('should handle loading state', async () => {
-      jest
-        .spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query')
-        .mockReturnValue(mockQueryResult({ isLoading: true }))
+      vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(
+        mockQueryResult({ isLoading: true }),
+      )
 
       const { result } = renderHook(() => useLoadBalances())
 
@@ -435,7 +438,7 @@ describe('useLoadBalances', () => {
     })
 
     it('is loading, not empty, while the currency is not known yet', () => {
-      const currency = jest.spyOn(useCurrency, 'default').mockReturnValue(undefined)
+      const currency = vi.spyOn(useCurrency, 'default').mockReturnValue(undefined)
 
       const { result } = renderHook(() => useLoadBalances())
 
@@ -448,7 +451,7 @@ describe('useLoadBalances', () => {
       const mockPortfolio = createMockPortfolio()
 
       // Set token list to ALL
-      jest.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
+      vi.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
         selector({
           chains: {
             data: [mockChain],
@@ -470,11 +473,11 @@ describe('useLoadBalances', () => {
         } as unknown as store.RootState),
       )
 
-      const balancesSpy = jest
+      const balancesSpy = vi
         .spyOn(balancesQueries, 'useBalancesGetBalancesV1Query')
         .mockReturnValue(mockQueryResult({ currentData: mockTxServiceBalances }))
 
-      const portfolioSpy = jest
+      const portfolioSpy = vi
         .spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query')
         .mockReturnValue(mockQueryResult({ currentData: mockPortfolio }))
 
@@ -513,9 +516,9 @@ describe('useLoadBalances', () => {
     it('should not set isAllTokensMode when "Default tokens" is selected', async () => {
       const mockPortfolio = createMockPortfolio()
 
-      jest
-        .spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query')
-        .mockReturnValue(mockQueryResult({ currentData: mockPortfolio }))
+      vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(
+        mockQueryResult({ currentData: mockPortfolio }),
+      )
 
       const { result } = renderHook(() => useLoadBalances())
 
@@ -533,7 +536,7 @@ describe('useLoadBalances', () => {
       const mockPortfolio = createMockPortfolio()
 
       // Set token list to TRUSTED
-      jest.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
+      vi.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
         selector({
           chains: {
             data: [mockChain],
@@ -555,13 +558,13 @@ describe('useLoadBalances', () => {
         } as unknown as store.RootState),
       )
 
-      jest
-        .spyOn(balancesQueries, 'useBalancesGetBalancesV1Query')
-        .mockReturnValue(mockQueryResult({ currentData: mockTxServiceBalances }))
+      vi.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockReturnValue(
+        mockQueryResult({ currentData: mockTxServiceBalances }),
+      )
 
-      jest
-        .spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query')
-        .mockReturnValue(mockQueryResult({ currentData: mockPortfolio }))
+      vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(
+        mockQueryResult({ currentData: mockPortfolio }),
+      )
 
       const { result } = renderHook(() => useLoadBalances())
 
@@ -606,9 +609,9 @@ describe('useLoadBalances', () => {
         positionBalances: [],
       }
 
-      jest
-        .spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query')
-        .mockReturnValue(mockQueryResult({ currentData: mockPortfolio }))
+      vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(
+        mockQueryResult({ currentData: mockPortfolio }),
+      )
 
       const { result } = renderHook(() => useLoadBalances())
 
@@ -631,7 +634,7 @@ describe('useLoadBalances', () => {
         .with({ chainId: CHAIN_ID, features: [FEATURES.PORTFOLIO_ENDPOINT] })
         .build()
 
-      jest.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
+      vi.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
         if (feature === FEATURES.PORTFOLIO_ENDPOINT) {
           return true
         }
@@ -641,7 +644,7 @@ describe('useLoadBalances', () => {
         return false
       })
 
-      jest.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(mockQueryResult<Portfolio>())
+      vi.spyOn(portfolioQueries, 'usePortfolioGetPortfolioV1Query').mockReturnValue(mockQueryResult<Portfolio>())
 
       const { result } = renderHook(() => useLoadBalances())
 
@@ -651,7 +654,7 @@ describe('useLoadBalances', () => {
     })
 
     it('should handle missing safe address', async () => {
-      jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfo, 'default').mockReturnValue({
         safe: mockDeployedSafe,
         safeAddress: '',
         safeLoaded: true,
@@ -671,7 +674,7 @@ describe('useLoadBalances', () => {
         .with({ chainId: CHAIN_ID, features: [FEATURES.PORTFOLIO_ENDPOINT] })
         .build()
 
-      jest.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
+      vi.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
         if (feature === FEATURES.PORTFOLIO_ENDPOINT) {
           return true
         }
@@ -681,7 +684,7 @@ describe('useLoadBalances', () => {
         return false
       })
 
-      jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfo, 'default').mockReturnValue({
         safe: { ...mockDeployedSafe, chainId: '' },
         safeAddress: SAFE_ADDRESS,
         safeLoaded: true,

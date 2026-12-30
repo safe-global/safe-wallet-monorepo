@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { fakerChecksummedAddress } from '@/tests/test-utils'
 import ErrorCodes from '@safe-global/utils/services/exceptions/ErrorCodes'
 import {
@@ -7,8 +8,8 @@ import {
   type SaveWorkspaceSafesArgs,
 } from '../saveWorkspaceSafes'
 
-const mockLogError = jest.fn()
-jest.mock('@/services/exceptions', () => ({
+const mockLogError = vi.fn()
+vi.mock('@/services/exceptions', () => ({
   logError: (...args: unknown[]) => mockLogError(...args),
 }))
 
@@ -21,8 +22,8 @@ const setup = (overrides: Partial<SaveWorkspaceSafesArgs> = {}) => {
   const args: SaveWorkspaceSafesArgs = {
     safesToAdd: [safe()],
     safesToRemove: [safe()],
-    addSafes: jest.fn().mockResolvedValue(ok),
-    removeSafes: jest.fn().mockResolvedValue(ok),
+    addSafes: vi.fn().mockResolvedValue(ok),
+    removeSafes: vi.fn().mockResolvedValue(ok),
     ...overrides,
   }
   return args
@@ -38,8 +39,8 @@ describe('saveWorkspaceSafes', () => {
 
     await expect(saveWorkspaceSafes(args)).resolves.toEqual({ status: 'saved' })
 
-    const removeOrder = (args.removeSafes as jest.Mock).mock.invocationCallOrder[0]
-    const addOrder = (args.addSafes as jest.Mock).mock.invocationCallOrder[0]
+    const removeOrder = (args.removeSafes as Mock).mock.invocationCallOrder[0]
+    const addOrder = (args.addSafes as Mock).mock.invocationCallOrder[0]
     expect(removeOrder).toBeLessThan(addOrder)
     expect(args.removeSafes).toHaveBeenCalledWith({ safes: args.safesToRemove })
     expect(args.addSafes).toHaveBeenCalledWith({ safes: args.safesToAdd, addressBookItems: undefined })
@@ -53,35 +54,35 @@ describe('saveWorkspaceSafes', () => {
   })
 
   it('does not add anything when the remove fails', async () => {
-    const args = setup({ removeSafes: jest.fn().mockResolvedValue(failure('Remove failed')) })
+    const args = setup({ removeSafes: vi.fn().mockResolvedValue(failure('Remove failed')) })
 
     await expect(saveWorkspaceSafes(args)).resolves.toMatchObject({ status: 'failed', message: 'Remove failed' })
     expect(args.addSafes).not.toHaveBeenCalled()
   })
 
   it('asks for verification when the remove needs it, without adding anything', async () => {
-    const args = setup({ removeSafes: jest.fn().mockResolvedValue(elevationRequired) })
+    const args = setup({ removeSafes: vi.fn().mockResolvedValue(elevationRequired) })
 
     await expect(saveWorkspaceSafes(args)).resolves.toEqual({ status: 'elevation-required' })
     expect(args.addSafes).not.toHaveBeenCalled()
   })
 
   it('asks for verification when an add-only save needs it', async () => {
-    const args = setup({ safesToRemove: [], addSafes: jest.fn().mockResolvedValue(elevationRequired) })
+    const args = setup({ safesToRemove: [], addSafes: vi.fn().mockResolvedValue(elevationRequired) })
 
     await expect(saveWorkspaceSafes(args)).resolves.toEqual({ status: 'elevation-required' })
     expect(args.addSafes).toHaveBeenCalledTimes(1)
   })
 
   it('reports an add-only failure without a restore', async () => {
-    const args = setup({ safesToRemove: [], addSafes: jest.fn().mockResolvedValue(failure('Add failed')) })
+    const args = setup({ safesToRemove: [], addSafes: vi.fn().mockResolvedValue(failure('Add failed')) })
 
     await expect(saveWorkspaceSafes(args)).resolves.toMatchObject({ status: 'failed', message: 'Add failed' })
     expect(args.addSafes).toHaveBeenCalledTimes(1)
   })
 
   it('adds the removed Safes back when the add fails', async () => {
-    const addSafes = jest.fn().mockResolvedValueOnce(failure('Add failed')).mockResolvedValueOnce(ok)
+    const addSafes = vi.fn().mockResolvedValueOnce(failure('Add failed')).mockResolvedValueOnce(ok)
     const args = setup({ addSafes })
 
     await expect(saveWorkspaceSafes(args)).resolves.toMatchObject({ status: 'failed', message: 'Add failed' })
@@ -90,7 +91,7 @@ describe('saveWorkspaceSafes', () => {
   })
 
   it('adds the removed Safes back when the add needs verification that was not completed', async () => {
-    const addSafes = jest.fn().mockResolvedValueOnce(elevationRequired).mockResolvedValueOnce(ok)
+    const addSafes = vi.fn().mockResolvedValueOnce(elevationRequired).mockResolvedValueOnce(ok)
     const args = setup({ addSafes })
 
     await expect(saveWorkspaceSafes(args)).resolves.toMatchObject({
@@ -102,7 +103,7 @@ describe('saveWorkspaceSafes', () => {
 
   it('says the Safes are gone and logs the error when they cannot be added back', async () => {
     const restoreFailure = failure('Restore failed')
-    const addSafes = jest.fn().mockResolvedValueOnce(failure('Add failed')).mockResolvedValueOnce(restoreFailure)
+    const addSafes = vi.fn().mockResolvedValueOnce(failure('Add failed')).mockResolvedValueOnce(restoreFailure)
     const args = setup({ addSafes })
 
     await expect(saveWorkspaceSafes(args)).resolves.toMatchObject({
@@ -113,7 +114,7 @@ describe('saveWorkspaceSafes', () => {
   })
 
   it('says the Safes are gone when the restore also needs verification that was not completed', async () => {
-    const addSafes = jest.fn().mockResolvedValue(elevationRequired)
+    const addSafes = vi.fn().mockResolvedValue(elevationRequired)
     const args = setup({ addSafes })
 
     await expect(saveWorkspaceSafes(args)).resolves.toMatchObject({

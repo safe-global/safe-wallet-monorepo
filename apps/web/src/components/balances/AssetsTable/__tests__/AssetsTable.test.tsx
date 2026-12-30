@@ -18,28 +18,26 @@ import { FEATURES } from '@safe-global/utils/utils/chains'
 import { mockHasFeature } from '@/tests/mocks/hooks'
 import AssetsTable from '../index'
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ configs: [] })),
-  useChain: jest.fn(),
-  useCurrentChain: jest.fn(),
-  useHasFeature: jest.fn(),
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(() => ({ configs: [] })),
+  useChain: vi.fn(),
+  useCurrentChain: vi.fn(),
+  useHasFeature: vi.fn(),
 }))
 
 // jsdom has no canvas, so the QR code shows the value it encodes as an attribute
-jest.mock('qrcode.react', () => ({
-  __esModule: true,
+vi.mock('qrcode.react', () => ({
   QRCodeCanvas: ({ value }: { value: string }) => <canvas role="img" aria-label="QR code" data-value={value} />,
 }))
 
-const mockUseIsMobile = jest.fn(() => false)
-jest.mock('@safe-global/views/hooks/use-mobile', () => ({ useIsMobile: () => mockUseIsMobile() }))
+const mockUseIsMobile = vi.fn(() => false)
+vi.mock('@safe-global/views/hooks/use-mobile', () => ({ useIsMobile: () => mockUseIsMobile() }))
 
-const mockUseSafeTokenEnabled = jest.fn(() => false)
-jest.mock('@/hooks/useSafeTokenEnabled', () => ({ useSafeTokenEnabled: () => mockUseSafeTokenEnabled() }))
+const mockUseSafeTokenEnabled = vi.fn(() => false)
+vi.mock('@/hooks/useSafeTokenEnabled', () => ({ useSafeTokenEnabled: () => mockUseSafeTokenEnabled() }))
 
-jest.mock('@/hooks/useOpenSafenetStakingApp', () => ({
-  useOpenSafenetStakingApp: () => ({ openSafenetStakingApp: jest.fn(), isNavigating: false }),
+vi.mock('@/hooks/useOpenSafenetStakingApp', () => ({
+  useOpenSafenetStakingApp: () => ({ openSafenetStakingApp: vi.fn(), isNavigating: false }),
 }))
 
 const DEFAULT_SETTINGS = {
@@ -69,7 +67,7 @@ const renderAssetsTable = (
   const { balances, loading = false, showHiddenAssets = false } = options
 
   if (balances !== undefined) {
-    jest.spyOn(useBalancesModule, 'default').mockReturnValue({
+    vi.spyOn(useBalancesModule, 'default').mockReturnValue({
       balances,
       loading,
       loaded: !loading,
@@ -85,15 +83,15 @@ const renderAssetsTable = (
 describe('AssetsTable', () => {
   beforeEach(() => {
     window.localStorage.clear()
-    jest.clearAllMocks()
-    jest.spyOn(useChainIdModule, 'default').mockReturnValue('5')
+    vi.clearAllMocks()
+    vi.spyOn(useChainIdModule, 'default').mockReturnValue('5')
     mockUseIsMobile.mockReturnValue(false)
     mockUseSafeTokenEnabled.mockReturnValue(false)
     mockHasFeature(false)
-    jest.mocked(useChains.useCurrentChain).mockReturnValue(undefined)
+    vi.mocked(useChains.useCurrentChain).mockReturnValue(undefined)
   })
 
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   describe('empty state', () => {
     it('shows AddFundsCTA when balances list is empty', () => {
@@ -128,8 +126,8 @@ describe('AssetsTable', () => {
 
     it('shows the Safe address in a QR code and drops the chain prefix when the switch is turned off', async () => {
       const safeAddress = fakerChecksummedAddress()
-      jest.spyOn(useSafeAddressModule, 'default').mockReturnValue(safeAddress)
-      jest.mocked(useChains.useCurrentChain).mockReturnValue(chainBuilder().with({ shortName: 'gor' }).build())
+      vi.spyOn(useSafeAddressModule, 'default').mockReturnValue(safeAddress)
+      vi.mocked(useChains.useCurrentChain).mockReturnValue(chainBuilder().with({ shortName: 'gor' }).build())
 
       renderAssetsTable({ balances: balancesFixtures.empty })
 
@@ -189,7 +187,7 @@ describe('AssetsTable', () => {
     })
 
     it('links each ERC-20 token name to the block explorer and leaves the native token unlinked', async () => {
-      jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(
+      vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(
         chainBuilder()
           .with({
             features: [],
@@ -223,7 +221,7 @@ describe('AssetsTable', () => {
     })
 
     it('shows token values in the selected currency', async () => {
-      jest.spyOn(useBalancesModule, 'default').mockReturnValue({
+      vi.spyOn(useBalancesModule, 'default').mockReturnValue({
         balances: balancesBuilder()
           .with({ items: [balanceBuilder().with({ fiatBalance: '100' }).build()] })
           .build(),
@@ -240,7 +238,7 @@ describe('AssetsTable', () => {
     })
 
     it('shows -- as the value of a token without a price', async () => {
-      jest.spyOn(useBalancesModule, 'default').mockReturnValue({
+      vi.spyOn(useBalancesModule, 'default').mockReturnValue({
         balances: balancesBuilder()
           .with({
             items: [
@@ -357,14 +355,14 @@ describe('AssetsTable', () => {
       .build()
 
     it('shows all tokens in showHiddenAssets mode', async () => {
-      jest.spyOn(useBalancesModule, 'default').mockReturnValue({
+      vi.spyOn(useBalancesModule, 'default').mockReturnValue({
         balances: balanceWithTwoTokens,
         loading: false,
         loaded: true,
         error: undefined,
       })
 
-      render(<AssetsTable showHiddenAssets={true} setShowHiddenAssets={jest.fn()} />, {
+      render(<AssetsTable showHiddenAssets={true} setShowHiddenAssets={vi.fn()} />, {
         initialReduxState: {
           settings: {
             ...DEFAULT_SETTINGS,
@@ -380,14 +378,14 @@ describe('AssetsTable', () => {
     })
 
     it('hides tokens that are in the hidden list in normal mode', async () => {
-      jest.spyOn(useBalancesModule, 'default').mockReturnValue({
+      vi.spyOn(useBalancesModule, 'default').mockReturnValue({
         balances: balanceWithTwoTokens,
         loading: false,
         loaded: true,
         error: undefined,
       })
 
-      render(<AssetsTable showHiddenAssets={false} setShowHiddenAssets={jest.fn()} />, {
+      render(<AssetsTable showHiddenAssets={false} setShowHiddenAssets={vi.fn()} />, {
         initialReduxState: {
           settings: {
             ...DEFAULT_SETTINGS,
@@ -426,7 +424,7 @@ describe('AssetsTable', () => {
         .build()
 
     beforeEach(() => {
-      jest.spyOn(useChainIdModule, 'default').mockReturnValue(MAINNET)
+      vi.spyOn(useChainIdModule, 'default').mockReturnValue(MAINNET)
     })
 
     it('shows the Safenet staking icon on the SAFE row and none on the native row', async () => {

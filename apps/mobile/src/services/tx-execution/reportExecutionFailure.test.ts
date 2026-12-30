@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { DdRum, ErrorSource } from 'expo-datadog'
 import { BiometryInvalidationError } from '@/src/services/key-storage/errors'
 import { ExecutionMethod } from '@/src/features/HowToExecuteSheet/types'
@@ -6,7 +7,7 @@ import { reportExecutionFailure } from './reportExecutionFailure'
 
 describe('reportExecutionFailure', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('reports a failure with the shared error taxonomy and execution context', () => {
@@ -34,7 +35,7 @@ describe('reportExecutionFailure', () => {
 
     reportExecutionFailure(error, ExecutionMethod.WITH_WC, '137')
 
-    const [message, , stack] = (DdRum.addError as jest.Mock).mock.calls[0]
+    const [message, , stack] = (DdRum.addError as Mock).mock.calls[0]
     expect(message).toBe('WalletConnect returned an invalid transaction hash: [redacted]')
     expect(stack).not.toContain(address)
   })

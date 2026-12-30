@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { generateTypedData } from '../generateTypedData'
 import { generateTypedData as generateTypedDataProtocolKit } from '@safe-global/protocol-kit'
 import { isEIP712TypedData } from '../../../../utils/safe-messages'
@@ -6,13 +7,13 @@ import type { SafeTransaction } from '@safe-global/types-kit'
 import type { TypedData } from '@safe-global/store/gateway/AUTO_GENERATED/safe-shield'
 import { faker } from '@faker-js/faker'
 
-jest.mock('@safe-global/protocol-kit')
-jest.mock('../../../../utils/safe-messages')
-jest.mock('../../../../utils/web3')
+vi.mock('@safe-global/protocol-kit')
+vi.mock('../../../../utils/safe-messages')
+vi.mock('../../../../utils/web3')
 
-const mockIsEIP712TypedData = isEIP712TypedData as unknown as jest.Mock
-const mockNormalizeTypedData = normalizeTypedData as unknown as jest.Mock
-const mockGenerateTypedDataProtocolKit = generateTypedDataProtocolKit as unknown as jest.Mock
+const mockIsEIP712TypedData = isEIP712TypedData as unknown as Mock
+const mockNormalizeTypedData = normalizeTypedData as unknown as Mock
+const mockGenerateTypedDataProtocolKit = generateTypedDataProtocolKit as unknown as Mock
 
 describe('generateTypedData', () => {
   const mockSafeAddress = faker.finance.ethereumAddress() as `0x${string}`
@@ -20,7 +21,7 @@ describe('generateTypedData', () => {
   const mockSafeVersion = '1.4.1'
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('when data is TypedData (EIP-712)', () => {
@@ -103,9 +104,9 @@ describe('generateTypedData', () => {
         nonce: 1,
       },
       signatures: new Map(),
-      getSignature: jest.fn(),
-      addSignature: jest.fn(),
-      encodedSignatures: jest.fn(),
+      getSignature: vi.fn(),
+      addSignature: vi.fn(),
+      encodedSignatures: vi.fn(),
     }
 
     const mockGeneratedTypedData: TypedData = {

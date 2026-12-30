@@ -20,21 +20,19 @@ import SpaceQueueTable from '.'
 
 const mockRenders: Record<string, number> = {}
 
-jest.mock('@safe-global/views/hooks/use-mobile', () => ({ useIsMobile: () => false }))
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/hooks/use-mobile', () => ({ useIsMobile: () => false }))
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: [], loading: false }),
   useCurrentChain: () => undefined,
   useHasFeature: () => false,
   useChain: () => undefined,
 }))
-jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
+vi.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
   SafeScopeProvider: (props: { children: ReactNode }) => <>{props.children}</>,
 }))
-jest.mock('@/hooks/useSafeDisplayName', () => ({ useSafeDisplayName: () => '' }))
-jest.mock('../QueueTxDrawer', () => ({ __esModule: true, default: () => null }))
-jest.mock('../SpaceQueueRow', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useSafeDisplayName', () => ({ useSafeDisplayName: () => '' }))
+vi.mock('../QueueTxDrawer', () => ({ default: () => null }))
+vi.mock('../SpaceQueueRow', () => ({
   default: function CountingRow({ item }: { item: SpaceTransactionQueuedItem }) {
     mockUseQueueGoTo()
     mockUseRowHighlight(item.transaction.id)
@@ -97,13 +95,20 @@ const MemoTable = memo(SpaceQueueTable)
 describe('row renders while the drawer opens and steps', () => {
   afterEach(() => {
     Object.keys(mockRenders).forEach((id) => delete mockRenders[id])
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('re-renders only the rows that become or stop being the open one, however the router changes', () => {
-    jest
-      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
-      .mockReturnValue({ height: 56, width: 1240, top: 0, left: 0, right: 1240, bottom: 56, x: 0, y: 0 } as DOMRect)
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      height: 56,
+      width: 1240,
+      top: 0,
+      left: 0,
+      right: 1240,
+      bottom: 56,
+      x: 0,
+      y: 0,
+    } as DOMRect)
     const items = Array.from({ length: 30 }, (_, index) => tx(index + 1))
     const sections = [
       { safeAddress: checksumAddress(faker.finance.ethereumAddress()), chains: [{ chainId: '1', items }] },

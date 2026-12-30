@@ -1,11 +1,12 @@
+import type { Mock } from 'vitest'
 import { createMMKV } from 'react-native-mmkv'
 import { createMmkvStorage } from '../mmkvStorageAdapter'
 
-// react-native-mmkv is mocked in apps/mobile/src/tests/jest.setup.tsx with
+// react-native-mmkv is mocked in apps/mobile/src/tests/vitest.setup.tsx with
 // a shared in-memory Map across all createMMKV() instances. Clearing
 // between tests prevents key leakage.
 beforeEach(() => {
-  ;(createMMKV as jest.Mock).mockClear()
+  ;(createMMKV as Mock).mockClear()
   // Wipe the shared map by clearing any keys this test may have set.
   // We do this via the raw mock so each test starts clean.
   const raw = createMMKV({ id: 'reset' })

@@ -2,8 +2,8 @@ import { act, render, screen, fireEvent } from '@testing-library/react'
 import { faker } from '@faker-js/faker'
 import PaginatedDataTable, { type DataTableColumn } from './index'
 
-const mockUseIsMobile = jest.fn(() => false)
-jest.mock('@safe-global/views/hooks/use-mobile', () => ({ useIsMobile: () => mockUseIsMobile() }))
+const mockUseIsMobile = vi.fn(() => false)
+vi.mock('@safe-global/views/hooks/use-mobile', () => ({ useIsMobile: () => mockUseIsMobile() }))
 
 const columns: DataTableColumn<string>[] = [{ id: 'value', header: 'Value', cell: (row) => row }]
 
@@ -84,7 +84,7 @@ describe('PaginatedDataTable', () => {
             getRowKey={(row) => row}
             selectable
             selectedKeys={new Set()}
-            onSelectionChange={jest.fn()}
+            onSelectionChange={vi.fn()}
           />,
         )
         container.setWidth(350)
@@ -388,7 +388,7 @@ describe('PaginatedDataTable', () => {
     })
 
     it('should, when a cell is clicked, report that row', () => {
-      const onRowClick = jest.fn()
+      const onRowClick = vi.fn()
 
       render(clickableTable(onRowClick))
       fireEvent.click(screen.getByText('b'))
@@ -398,7 +398,7 @@ describe('PaginatedDataTable', () => {
     })
 
     it('should, when a control inside the row is clicked, leave the click to that control', () => {
-      const onRowClick = jest.fn()
+      const onRowClick = vi.fn()
 
       render(clickableTable(onRowClick))
       fireEvent.click(screen.getByRole('button', { name: 'Open a' }))
@@ -407,7 +407,7 @@ describe('PaginatedDataTable', () => {
     })
 
     it('should, when rows are clickable, keep them table rows rather than buttons', () => {
-      render(clickableTable(jest.fn()))
+      render(clickableTable(vi.fn()))
 
       expect(screen.getAllByRole('row')[1]).not.toHaveAttribute('role', 'button')
       expect(screen.getAllByRole('row')[1]).toHaveClass('cursor-pointer')
@@ -415,7 +415,7 @@ describe('PaginatedDataTable', () => {
 
     it('should, when the mobile detail toggle is used, expand the row without reporting a click', () => {
       mockUseIsMobile.mockReturnValue(true)
-      const onRowClick = jest.fn()
+      const onRowClick = vi.fn()
 
       render(
         <PaginatedDataTable
@@ -460,7 +460,7 @@ describe('PaginatedDataTable', () => {
 
     it('reports the toggled row key through onSelectionChange', () => {
       const rows = makeKeys(3)
-      const onSelectionChange = jest.fn()
+      const onSelectionChange = vi.fn()
 
       render(selectableTable(rows, { selectedKeys: new Set(), onSelectionChange }))
       fireEvent.click(screen.getByRole('checkbox', { name: `Select ${rows[1]}` }))
@@ -470,7 +470,7 @@ describe('PaginatedDataTable', () => {
 
     it('selects only the current page from the header checkbox', () => {
       const rows = makeKeys(30)
-      const onSelectionChange = jest.fn()
+      const onSelectionChange = vi.fn()
 
       render(selectableTable(rows, { pageSize: 25, selectedKeys: new Set(), onSelectionChange }))
       fireEvent.click(screen.getByRole('checkbox', { name: 'Select all rows on this page' }))
@@ -480,7 +480,7 @@ describe('PaginatedDataTable', () => {
 
     it('clears the page when every row on it is selected', () => {
       const rows = makeKeys(3)
-      const onSelectionChange = jest.fn()
+      const onSelectionChange = vi.fn()
 
       render(selectableTable(rows, { selectedKeys: new Set(rows), onSelectionChange }))
       fireEvent.click(screen.getByRole('checkbox', { name: 'Deselect all rows on this page' }))
@@ -491,7 +491,7 @@ describe('PaginatedDataTable', () => {
     it('keeps the selection on other pages when the current page is cleared', () => {
       const rows = makeKeys(30)
       const onOtherPage = rows[27]
-      const onSelectionChange = jest.fn()
+      const onSelectionChange = vi.fn()
 
       render(
         selectableTable(rows, {
@@ -508,16 +508,16 @@ describe('PaginatedDataTable', () => {
     it('shows the header checkbox as mixed when only some rows on the page are selected', () => {
       const rows = makeKeys(3)
 
-      render(selectableTable(rows, { selectedKeys: new Set([rows[0]]), onSelectionChange: jest.fn() }))
+      render(selectableTable(rows, { selectedKeys: new Set([rows[0]]), onSelectionChange: vi.fn() }))
 
       expect(screen.getByRole('checkbox', { name: 'Select all rows on this page' })).toBePartiallyChecked()
     })
 
     it('does not fire onRowClick when a checkbox is clicked', () => {
       const rows = makeKeys(2)
-      const onRowClick = jest.fn()
+      const onRowClick = vi.fn()
 
-      render(selectableTable(rows, { selectedKeys: new Set(), onSelectionChange: jest.fn(), onRowClick }))
+      render(selectableTable(rows, { selectedKeys: new Set(), onSelectionChange: vi.fn(), onRowClick }))
       fireEvent.click(screen.getByRole('checkbox', { name: `Select ${rows[0]}` }))
 
       expect(onRowClick).not.toHaveBeenCalled()

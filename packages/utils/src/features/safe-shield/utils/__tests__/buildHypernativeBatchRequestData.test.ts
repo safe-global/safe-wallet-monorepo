@@ -3,7 +3,7 @@ import { buildHypernativeBatchRequestData } from '../buildHypernativeBatchReques
 
 describe('buildHypernativeBatchRequestData', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should build request with valid hashes', () => {

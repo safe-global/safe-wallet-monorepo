@@ -2,7 +2,7 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import CopyAddressButton from '../CopyAddressButton'
 
 describe('CopyAddressButton', () => {
-  const writeText = jest.fn()
+  const writeText = vi.fn()
   const originalClipboard = navigator.clipboard
 
   beforeAll(() => {
@@ -29,7 +29,7 @@ describe('CopyAddressButton', () => {
   })
 
   it('copies the address and invokes the onCopy callback on click', () => {
-    const onCopy = jest.fn()
+    const onCopy = vi.fn()
     render(<CopyAddressButton address="0xdeadbeef" onCopy={onCopy} />)
     fireEvent.click(screen.getByTestId('copy-address-btn'))
     expect(writeText).toHaveBeenCalledWith('0xdeadbeef')
@@ -37,7 +37,7 @@ describe('CopyAddressButton', () => {
   })
 
   it('copies once per pointer-driven click (pointerdown + click do not double-fire)', () => {
-    const onCopy = jest.fn()
+    const onCopy = vi.fn()
     render(<CopyAddressButton address="0xdeadbeef" onCopy={onCopy} />)
     const btn = screen.getByTestId('copy-address-btn')
     fireEvent.pointerDown(btn)

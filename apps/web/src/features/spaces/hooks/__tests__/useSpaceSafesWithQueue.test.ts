@@ -4,7 +4,7 @@ import { faker } from '@faker-js/faker'
 import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import type { SafeItem } from '@safe-global/views/hooks/safes/types'
 
-jest.mock('@/hooks/useCurrency')
+vi.mock('@/hooks/useCurrency')
 
 // ---------------------------------------------------------------------------
 // Mocks
@@ -12,16 +12,16 @@ jest.mock('@/hooks/useCurrency')
 
 let mockCurrency = 'usd'
 
-const mockUseSpaceSafes = jest.fn()
-jest.mock('../../public/hooks/useSpaceSafes', () => ({
+const mockUseSpaceSafes = vi.fn()
+vi.mock('../../public/hooks/useSpaceSafes', () => ({
   useSpaceSafes: () => mockUseSpaceSafes(),
 }))
 
-jest.mock('@/store/settingsSlice', () => ({
+vi.mock('@/store/settingsSlice', () => ({
   selectCurrency: 'selectCurrency',
 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppSelector: (selector: string) => {
     if (selector === 'selectCurrency') {
       return mockCurrency
@@ -30,13 +30,13 @@ jest.mock('@/store', () => ({
   },
 }))
 
-jest.mock('@/hooks/safes/useAllSafesGrouped', () => ({
-  ...jest.requireActual('@/hooks/safes/useAllSafesGrouped'),
+vi.mock('@/hooks/safes/useAllSafesGrouped', async () => ({
+  ...(await vi.importActual('@/hooks/safes/useAllSafesGrouped')),
   flattenSafeItems: (items: unknown[]) => items,
 }))
 
-const mockUseGetMultipleSafeOverviewsQuery = jest.fn()
-jest.mock('@/store/api/gateway', () => ({
+const mockUseGetMultipleSafeOverviewsQuery = vi.fn()
+vi.mock('@/store/api/gateway', () => ({
   useGetMultipleSafeOverviewsQuery: (...args: unknown[]) => mockUseGetMultipleSafeOverviewsQuery(...args),
 }))
 
@@ -96,7 +96,7 @@ const setupDefaults = ({
 
 describe('useSpaceSafesWithQueue', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should return empty array and not loading when no overviews', () => {

@@ -4,23 +4,23 @@ import { faker } from '@faker-js/faker'
 import { trackEvent } from '@/services/analytics'
 import { SAFE_SHIELD_EVENTS } from '@/services/analytics/events/safe-shield'
 
-const mockReportFalseResult = jest.fn()
-jest.mock('../../../hooks/useReportFalseResult', () => ({
+const mockReportFalseResult = vi.fn()
+vi.mock('../../../hooks/useReportFalseResult', () => ({
   useReportFalseResult: () => ({
     reportFalseResult: mockReportFalseResult,
     isLoading: false,
   }),
 }))
 
-jest.mock('@/services/analytics', () =>
+vi.mock('@/services/analytics', async () =>
   (
-    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+    (await vi.importActual('@safe-global/test/mocks/analytics')) as { createAnalyticsMock: () => object }
   ).createAnalyticsMock(),
 )
 
 describe('ReportFalseResultModal', () => {
   const mockRequestId = faker.string.uuid()
-  const mockOnClose = jest.fn()
+  const mockOnClose = vi.fn()
 
   const defaultProps = {
     open: true,
@@ -29,7 +29,7 @@ describe('ReportFalseResultModal', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('Rendering', () => {

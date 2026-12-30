@@ -10,10 +10,10 @@ const renderWithSigner = (signer: SignerWallet | null) => {
       value={{
         connectedWallet: null,
         signer,
-        setSignerAddress: jest.fn(),
+        setSignerAddress: vi.fn(),
         getParentSafeNonce: () => undefined,
-        setParentSafeNonce: jest.fn(),
-        clearParentSafeNonce: jest.fn(),
+        setParentSafeNonce: vi.fn(),
+        clearParentSafeNonce: vi.fn(),
         isReady: true,
       }}
     >

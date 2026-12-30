@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import type { CowSwapWidgetParams } from '@cowprotocol/widget-lib'
 import {
   CowWidgetEvents,
@@ -19,28 +20,27 @@ import { useCurrentChain } from '@/hooks/useChains'
 import { chainBuilder } from '@/tests/builders/chains'
 import SwapWidget from '.'
 
-jest.mock('@cowprotocol/widget-react', () => ({
-  CowSwapWidget: jest.fn(() => <div data-testid="cow-swap-widget" />),
+vi.mock('@cowprotocol/widget-react', () => ({
+  CowSwapWidget: vi.fn(() => <div data-testid="cow-swap-widget" />),
 }))
-jest.mock('@/hooks/safe-apps/useCustomAppCommunicator')
-jest.mock('../../useSwapConsent')
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/useChainId')
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  useCurrentChain: jest.fn(),
-  useHasFeature: jest.fn(),
+vi.mock('@/hooks/safe-apps/useCustomAppCommunicator')
+vi.mock('../../useSwapConsent')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useChainId')
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/useChains', () => ({
+  useCurrentChain: vi.fn(),
+  useHasFeature: vi.fn(),
 }))
-jest.mock('@/store/api/ofac', () => ({
-  ...jest.requireActual('@/store/api/ofac'),
-  useGetIsSanctionedQuery: jest.fn(),
+vi.mock('@/store/api/ofac', async () => ({
+  ...(await vi.importActual('@/store/api/ofac')),
+  useGetIsSanctionedQuery: vi.fn(),
 }))
 
-const mockCowSwapWidget = jest.requireMock('@cowprotocol/widget-react').CowSwapWidget as jest.Mock
-const mockUseGetIsSanctionedQuery = jest.requireMock('@/store/api/ofac').useGetIsSanctionedQuery as jest.Mock
-const mockUseSwapConsent = jest.requireMock('../../useSwapConsent').default as jest.Mock
-const acceptConsent = jest.fn()
+const mockCowSwapWidget = (await import('@cowprotocol/widget-react')).CowSwapWidget as Mock
+const mockUseGetIsSanctionedQuery = (await import('@/store/api/ofac')).useGetIsSanctionedQuery as Mock
+const mockUseSwapConsent = (await import('../../useSwapConsent')).default as Mock
+const acceptConsent = vi.fn()
 
 type WidgetProps = { params: CowSwapWidgetParams; listeners: CowWidgetEventListeners }
 
@@ -90,7 +90,7 @@ describe('SwapWidget', () => {
   let walletAddress: string
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     giveConsent(false)
     safeAddress = mockSafeInfo().address.value
     walletAddress = mockWallet()!.address
@@ -154,7 +154,7 @@ describe('SwapWidget', () => {
 
   it('declares its proposals as coming from a widget', () => {
     const chain = chainBuilder().build()
-    jest.mocked(useCurrentChain).mockReturnValue(chain)
+    vi.mocked(useCurrentChain).mockReturnValue(chain)
 
     renderAcceptedWidget()
 

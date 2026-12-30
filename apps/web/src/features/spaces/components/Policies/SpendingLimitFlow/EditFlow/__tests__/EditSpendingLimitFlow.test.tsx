@@ -1,3 +1,4 @@
+import type { Mock, MockedFunction } from 'vitest'
 import type { ReactNode } from 'react'
 import { getAddress } from 'ethers'
 import { render, renderWithUserEvent, screen } from '@/tests/test-utils'
@@ -15,15 +16,15 @@ const SAFE = getAddress('0x1000000000000000000000000000000000000001')
 const ALICE = getAddress('0x00000000000000000000000000000000000000a1')
 const USDC = getAddress('0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48')
 
-jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
+vi.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
   SafeScopeProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
-jest.mock('../../ExistingSpendingLimitsProvider', () => ({
+vi.mock('../../ExistingSpendingLimitsProvider', () => ({
   ExistingSpendingLimitsProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
-  useExistingSpendingLimits: jest.fn(),
+  useExistingSpendingLimits: vi.fn(),
 }))
-jest.mock('@/components/tx-flow/TxFlow', () => ({
-  TxFlow: jest.fn(() => {
+vi.mock('@/components/tx-flow/TxFlow', () => ({
+  TxFlow: vi.fn(() => {
     const addToken = mockUseAddCustomToken()
     const tokens = mockUseCustomTokens('11155111')
     return (
@@ -36,15 +37,15 @@ jest.mock('@/components/tx-flow/TxFlow', () => ({
     )
   }),
 }))
-jest.mock('../../CreateStep', () => ({ __esModule: true, default: () => <div /> }))
-jest.mock('../../ReviewStep', () => ({ __esModule: true, default: () => <div /> }))
+vi.mock('../../CreateStep', () => ({ default: () => <div /> }))
+vi.mock('../../ReviewStep', () => ({ default: () => <div /> }))
 
 const mockCustomToken = tokenOptionBuilder().with({ group: 'custom', symbol: 'NEW' }).build()
-const mockUseExisting = useExistingSpendingLimits as jest.MockedFunction<typeof useExistingSpendingLimits>
-const mockTxFlow = TxFlow as unknown as jest.Mock
+const mockUseExisting = useExistingSpendingLimits as MockedFunction<typeof useExistingSpendingLimits>
+const mockTxFlow = TxFlow as unknown as Mock
 
 describe('EditSpendingLimitFlow', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('does not open the flow until the chain has answered', () => {
     mockUseExisting.mockReturnValue({ loading: true })

@@ -5,52 +5,51 @@ import type { ConnectedWallet } from '@/hooks/wallets/useOnboard'
 import { rememberRpcEndpoint, WALLET_RPC_ENDPOINT_INFO } from '@/hooks/wallets/rpcEndpointInfo'
 import ErrorCodes from '@safe-global/utils/services/exceptions/ErrorCodes'
 
-const mockLogError = jest.fn()
-jest.mock('../exceptions', () => ({
+const mockLogError = vi.fn()
+vi.mock('../exceptions', () => ({
   logError: (...args: unknown[]) => mockLogError(...args),
 }))
 
-const mockFetchNonce = jest.fn()
-const mockVerify = jest.fn()
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/auth', () => ({
+const mockFetchNonce = vi.fn()
+const mockVerify = vi.fn()
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/auth', () => ({
   useLazyAuthGetNonceV1Query: () => [mockFetchNonce],
   useAuthVerifyV1Mutation: () => [mockVerify],
 }))
 
-const mockUseWeb3 = jest.fn()
-jest.mock('@/hooks/wallets/web3ReadOnly', () => ({
+const mockUseWeb3 = vi.fn()
+vi.mock('@/hooks/wallets/web3ReadOnly', () => ({
   useWeb3: () => mockUseWeb3(),
 }))
 
-const mockUseWallet = jest.fn()
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
+const mockUseWallet = vi.fn()
+vi.mock('@/hooks/wallets/useWallet', () => ({
   default: () => mockUseWallet(),
 }))
 
-const mockCreateWeb3 = jest.fn()
-jest.mock('@/hooks/wallets/web3', () => ({
+const mockCreateWeb3 = vi.fn()
+vi.mock('@/hooks/wallets/web3', () => ({
   createWeb3: (provider: unknown) => mockCreateWeb3(provider),
 }))
 
 describe('useSiwe', () => {
-  const walletProvider = { request: jest.fn() }
+  const walletProvider = { request: vi.fn() }
   const wallet = { label: 'MetaMask', provider: walletProvider } as unknown as ConnectedWallet
 
   const buildProvider = () => {
     const signer = {
       address: '0x0000000000000000000000000000000000000abc',
-      signMessage: jest.fn().mockResolvedValue('0xsig'),
+      signMessage: vi.fn().mockResolvedValue('0xsig'),
     }
     return {
-      getNetwork: jest.fn().mockResolvedValue({ chainId: 1n }),
-      getSigner: jest.fn().mockResolvedValue(signer),
-      send: jest.fn(),
+      getNetwork: vi.fn().mockResolvedValue({ chainId: 1n }),
+      getSigner: vi.fn().mockResolvedValue(signer),
+      send: vi.fn(),
     }
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockFetchNonce.mockResolvedValue({ data: { nonce: 'nonce-123' } })
     mockVerify.mockReturnValue({ data: true })
     mockUseWallet.mockReturnValue(wallet)

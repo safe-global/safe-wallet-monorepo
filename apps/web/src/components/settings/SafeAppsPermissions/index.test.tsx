@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import type { Permission } from '@safe-global/safe-apps-sdk/dist/types/types/permissions'
 import { act, fireEvent, render, renderHook, screen, within } from '@/tests/test-utils'
@@ -10,7 +11,7 @@ import local from '@/services/local-storage/local'
 import { PermissionStatus } from '@safe-global/views/components/safe-apps/types'
 import type { SafeApp } from '@safe-global/store/gateway/AUTO_GENERATED/safe-apps'
 
-jest.mock('@/hooks/safe-apps/useSafeApps')
+vi.mock('@/hooks/safe-apps/useSafeApps')
 
 const BROWSER_PERMISSIONS_KEY = 'SafeApps__browserPermissions'
 const SAFE_PERMISSIONS_KEY = 'SafeApps__safePermissions'
@@ -82,8 +83,8 @@ const clickRowLink = (origin: string, name: string): void => {
 
 describe('SafeAppsPermissions', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(useSafeApps as jest.MockedFunction<typeof useSafeApps>).mockReturnValue({
+    vi.clearAllMocks()
+    ;(useSafeApps as MockedFunction<typeof useSafeApps>).mockReturnValue({
       allSafeApps: [safeApp],
       pinnedSafeApps: [],
       pinnedSafeAppIds: new Set(),
@@ -92,10 +93,10 @@ describe('SafeAppsPermissions', () => {
       rankedSafeApps: [safeApp],
       remoteSafeAppsLoading: false,
       customSafeAppsLoading: false,
-      addCustomApp: jest.fn(),
-      togglePin: jest.fn(),
-      removeCustomApp: jest.fn(),
-      getSafeAppByUrl: jest.fn(),
+      addCustomApp: vi.fn(),
+      togglePin: vi.fn(),
+      removeCustomApp: vi.fn(),
+      getSafeAppByUrl: vi.fn(),
       currentSafeApp: undefined,
     } as ReturnType<typeof useSafeApps>)
 

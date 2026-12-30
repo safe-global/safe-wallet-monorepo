@@ -2,8 +2,8 @@ import { render, screen, fireEvent } from '@/src/tests/test-utils'
 import { ManageTokensSheet } from './ManageTokensSheet'
 
 describe('ManageTokensSheet', () => {
-  const mockOnToggleShowAllTokens = jest.fn()
-  const mockOnToggleHideDust = jest.fn()
+  const mockOnToggleShowAllTokens = vi.fn()
+  const mockOnToggleHideDust = vi.fn()
 
   const defaultProps = {
     showAllTokens: false,
@@ -13,7 +13,7 @@ describe('ManageTokensSheet', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should render both toggle labels', () => {

@@ -16,16 +16,16 @@ import {
 } from '../../../public/utils/allowlistPolicies'
 import PoliciesList from '../PoliciesList'
 
-const mockResolveName = jest.fn()
+const mockResolveName = vi.fn()
 
-jest.mock('@/hooks/useAllAddressBooks', () => ({
+vi.mock('@/hooks/useAllAddressBooks', () => ({
   useAddressBookItem: () => undefined,
   useSafeNameResolver: () => mockResolveName,
 }))
 
 let mockIsAllowlistAvailable = true
 
-jest.mock('@/features/policy-guard/public/hooks/useAllowlistAvailability', () => ({
+vi.mock('@/features/policy-guard/public/hooks/useAllowlistAvailability', () => ({
   useIsAllowlistAvailableInSpace: () => mockIsAllowlistAvailable,
 }))
 
@@ -251,7 +251,7 @@ describe('PoliciesList', () => {
   })
 
   it('should, when Add policy is clicked, ask the caller to open the create flow', () => {
-    const onAddPolicy = jest.fn()
+    const onAddPolicy = vi.fn()
 
     render(<PoliciesList policies={mockPolicies()} onAddPolicy={onAddPolicy} />)
     fireEvent.click(screen.getByTestId('add-policy-button'))

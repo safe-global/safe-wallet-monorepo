@@ -17,7 +17,7 @@ describe('RenderAfterMount', () => {
   it('should, when hydrating empty server HTML, render the children without a hydration error', async () => {
     const container = document.createElement('div')
     document.body.appendChild(container)
-    const onRecoverableError = jest.fn()
+    const onRecoverableError = vi.fn()
 
     try {
       await act(async () => {

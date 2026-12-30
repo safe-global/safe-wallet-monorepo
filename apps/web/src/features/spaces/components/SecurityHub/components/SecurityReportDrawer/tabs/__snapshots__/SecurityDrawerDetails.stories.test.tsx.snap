@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./SecurityDrawerDetails.stories Default 1`] = `
+exports[`./SecurityDrawerDetails.stories > Default 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -467,7 +467,7 @@ exports[`./SecurityDrawerDetails.stories Default 1`] = `
 </div>
 `;
 
-exports[`./SecurityDrawerDetails.stories Loading 1`] = `
+exports[`./SecurityDrawerDetails.stories > Loading 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

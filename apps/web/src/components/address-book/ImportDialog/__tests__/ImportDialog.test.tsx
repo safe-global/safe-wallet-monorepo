@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import userEvent from '@testing-library/user-event'
 import { fakerChecksummedAddress, fakerLookalikeAddress, render, screen, waitFor, within } from '@/tests/test-utils'
@@ -9,9 +10,9 @@ import { getStoreInstance } from '@/store'
 import { RTK_QUERY_ERROR_MESSAGES } from '@/utils/rtkQuery'
 import ImportDialog from '..'
 
-jest.mock('@/services/analytics/events/addressPoisoning')
-jest.mock('@/services/analytics/mixpanel-events')
-jest.mock('@/services/analytics')
+vi.mock('@/services/analytics/events/addressPoisoning')
+vi.mock('@/services/analytics/mixpanel-events')
+vi.mock('@/services/analytics')
 
 const CHAIN_ID = '11155111'
 const HEADER = 'address,name,chainId'
@@ -19,7 +20,7 @@ const HEADER = 'address,name,chainId'
 const csvFile = (rows: string[]) => new File([[HEADER, ...rows].join('\n')], 'address-book.csv', { type: 'text/csv' })
 
 const renderDialog = (options?: Parameters<typeof render>[1]) => {
-  const handleClose = jest.fn()
+  const handleClose = vi.fn()
   render(<ImportDialog handleClose={handleClose} />, options)
   const input = document.body.querySelector('input[type="file"]') as HTMLInputElement
   return { handleClose, input }
@@ -126,10 +127,10 @@ describe('ImportDialog look-alike check', () => {
   const confirmDialog = () => screen.findByRole('dialog', { name: 'Similar addresses detected' })
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     // An imported look-alike is persisted and would be hydrated back as a saved address in the next test.
     localStorage.clear()
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
   })
 
   it('says how many addresses in the file look like other addresses', async () => {
@@ -197,7 +198,7 @@ describe('ImportDialog look-alike check', () => {
   })
 
   it('imports straight away when the ADDRESS_POISONING_PROTECTION flag is off', async () => {
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
     const { input } = renderDialog({ initialReduxState })
 
     await uploadAndImport(input, csvFile(rows(lookalike, clean)))
@@ -250,8 +251,8 @@ describe('ImportDialog look-alike check', () => {
 })
 
 describe('ImportDialog with its own import', () => {
-  const renderWithImport = (props: { validateRows?: jest.Mock; onImport: jest.Mock }) => {
-    const handleClose = jest.fn()
+  const renderWithImport = (props: { validateRows?: Mock; onImport: Mock }) => {
+    const handleClose = vi.fn()
     render(<ImportDialog handleClose={handleClose} {...props} />)
     const input = document.body.querySelector('input[type="file"]') as HTMLInputElement
     return { handleClose, input }
@@ -263,7 +264,7 @@ describe('ImportDialog with its own import', () => {
 
   it('hands the rows to onImport instead of the local address book, then closes', async () => {
     const address = fakerChecksummedAddress()
-    const onImport = jest.fn().mockResolvedValue({ done: true })
+    const onImport = vi.fn().mockResolvedValue({ done: true })
     const { handleClose, input } = renderWithImport({ onImport })
 
     await uploadAndImport(input, csvFile([`${address},Treasury,${CHAIN_ID}`]))
@@ -274,7 +275,7 @@ describe('ImportDialog with its own import', () => {
   })
 
   it('shows the error onImport returns and lets the user try again', async () => {
-    const onImport = jest
+    const onImport = vi
       .fn()
       .mockResolvedValueOnce({ done: false, error: 'The import failed' })
       .mockResolvedValueOnce({ done: true })
@@ -291,7 +292,7 @@ describe('ImportDialog with its own import', () => {
   })
 
   it('stays open with the file and no error when onImport is not done', async () => {
-    const onImport = jest.fn().mockResolvedValue({ done: false })
+    const onImport = vi.fn().mockResolvedValue({ done: false })
     const { handleClose, input } = renderWithImport({ onImport })
 
     await uploadAndImport(input, csvFile([`${fakerChecksummedAddress()},Treasury,${CHAIN_ID}`]))
@@ -303,7 +304,7 @@ describe('ImportDialog with its own import', () => {
   })
 
   it('shows a generic error and lets the user try again when onImport throws', async () => {
-    const onImport = jest.fn().mockRejectedValue(new Error('toWorkspaceImport broke'))
+    const onImport = vi.fn().mockRejectedValue(new Error('toWorkspaceImport broke'))
     const { handleClose, input } = renderWithImport({ onImport })
 
     await uploadAndImport(input, csvFile([`${fakerChecksummedAddress()},Treasury,${CHAIN_ID}`]))
@@ -314,8 +315,8 @@ describe('ImportDialog with its own import', () => {
   })
 
   it('blocks the file with the reason validateRows gives', async () => {
-    const validateRows = jest.fn().mockReturnValue('Row 2: chain 999 is not supported')
-    const onImport = jest.fn()
+    const validateRows = vi.fn().mockReturnValue('Row 2: chain 999 is not supported')
+    const onImport = vi.fn()
     const { input } = renderWithImport({ validateRows, onImport })
 
     await userEvent.setup().upload(input, csvFile([`${fakerChecksummedAddress()},Treasury,999`]))

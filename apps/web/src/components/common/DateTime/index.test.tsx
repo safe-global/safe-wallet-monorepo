@@ -1,18 +1,19 @@
+import type { Mock } from 'vitest'
 import { render } from '@/tests/test-utils'
 
 import DateTime from '.'
 import { formatDateTime, formatTime } from '@safe-global/utils/utils/date'
 import { useTxFilter } from '@/utils/tx-history-filter'
 
-jest.mock('@/utils/tx-history-filter', () => ({
-  useTxFilter: jest.fn(() => [null, jest.fn()]),
+vi.mock('@/utils/tx-history-filter', () => ({
+  useTxFilter: vi.fn(() => [null, vi.fn()]),
 }))
 
 describe('DateTime', () => {
   beforeEach(() => {
     // A date far from a daylight saving change, so "3 days ago" does not depend on the timezone
-    jest.useFakeTimers({ advanceTimers: false })
-    jest.setSystemTime(Date.parse('01.01.2023'))
+    vi.useFakeTimers({ shouldAdvanceTime: false })
+    vi.setSystemTime(Date.parse('01.01.2023'))
   })
 
   it('should render the relative time before threshold on the queue', () => {
@@ -59,7 +60,7 @@ describe('DateTime', () => {
   })
 
   it('should render the relative time before threshold on the filter', () => {
-    ;(useTxFilter as jest.Mock).mockImplementation(() => [{ type: 'Incoming', filter: {} }])
+    ;(useTxFilter as Mock).mockImplementation(() => [{ type: 'Incoming', filter: {} }])
 
     const date = new Date()
     const days = 3
@@ -74,7 +75,7 @@ describe('DateTime', () => {
   })
 
   it('should render the full date and time after threshold on the filter', () => {
-    ;(useTxFilter as jest.Mock).mockImplementation(() => [{ type: 'Incoming', filter: {} }])
+    ;(useTxFilter as Mock).mockImplementation(() => [{ type: 'Incoming', filter: {} }])
 
     const date = new Date()
     const days = 61

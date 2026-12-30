@@ -1,15 +1,15 @@
 /**
- * @jest-environment node
+ * @vitest-environment node
  */
 const mockProvider = {
   name: 'Mock',
-  init: jest.fn().mockResolvedValue(undefined),
-  getLogger: jest.fn(),
-  captureError: jest.fn(),
+  init: vi.fn().mockResolvedValue(undefined),
+  getLogger: vi.fn(),
+  captureError: vi.fn(),
 }
 
-jest.mock('../factory', () => ({
-  createObservabilityProvider: jest.fn(() => mockProvider),
+vi.mock('../factory', () => ({
+  createObservabilityProvider: vi.fn(() => mockProvider),
 }))
 
 import { initObservability } from '../index'

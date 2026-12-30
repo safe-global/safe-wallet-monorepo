@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { act, render, waitFor } from '@testing-library/react'
 import type { ChainInfo as SdkChainInfo } from '@safe-global/safe-apps-sdk'
 import type { ChainInfo as GatewayChainInfo } from '@safe-global/safe-gateway-typescript-sdk'
@@ -8,37 +9,38 @@ import NetworkProvider, { useNetwork } from './networkContext'
 const RESOLVED_ADDRESS = '0x1f9090aaE28b8a3dCeaDf281B0F12828e676c326'
 const BASE_COIN_TYPE = (0x80000000 | 8453) >>> 0
 
-const mockResolveName = jest.fn()
-const mockDestroy = jest.fn()
-const mockGetChainInfo = jest.fn()
+const mockResolveName = vi.fn()
+const mockDestroy = vi.fn()
+const mockGetChainInfo = vi.fn()
 // Stable across renders: the provider effect is keyed on `sdk.safe`
 const mockSafeAppsSDK = {
   sdk: { safe: { getChainInfo: mockGetChainInfo } },
   safe: { safeAddress: '0x0000000000000000000000000000000000000001', chainId: 1 },
 }
 
-jest.mock('@safe-global/safe-apps-react-sdk', () => ({
+vi.mock('@safe-global/safe-apps-react-sdk', () => ({
   useSafeAppsSDK: () => mockSafeAppsSDK,
 }))
 
-jest.mock('@safe-global/safe-gateway-typescript-sdk', () => ({
-  ...jest.requireActual('@safe-global/safe-gateway-typescript-sdk'),
-  getChainConfig: jest.fn(),
+vi.mock('@safe-global/safe-gateway-typescript-sdk', async () => ({
+  ...(await vi.importActual('@safe-global/safe-gateway-typescript-sdk')),
+  getChainConfig: vi.fn(),
 }))
 
-jest.mock('@safe-global/safe-apps-provider', () => ({
-  SafeAppProvider: jest.fn(),
+vi.mock('@safe-global/safe-apps-provider', () => ({
+  SafeAppProvider: vi.fn(),
 }))
 
-jest.mock('../lib/interfaceRepository', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('../lib/interfaceRepository', () => ({
+  default: vi.fn(),
 }))
 
-jest.mock('ethers', () => ({
-  ...jest.requireActual('ethers'),
-  BrowserProvider: jest.fn(),
-  JsonRpcProvider: jest.fn(() => ({ resolveName: mockResolveName, destroy: mockDestroy })),
+vi.mock('ethers', async () => ({
+  ...(await vi.importActual('ethers')),
+  BrowserProvider: vi.fn(),
+  JsonRpcProvider: vi.fn(function () {
+    return { resolveName: mockResolveName, destroy: mockDestroy }
+  }),
 }))
 
 const sdkChain = (chainId: string): SdkChainInfo =>
@@ -80,7 +82,7 @@ const renderNetwork = () =>
 const resolve = (name: string) => act(async () => latest?.getAddressFromDomain(name)) as Promise<string | undefined>
 
 const mockChains = (...chains: GatewayChainInfo[]) => {
-  ;(getChainConfig as jest.Mock).mockImplementation((chainId: string) => {
+  ;(getChainConfig as Mock).mockImplementation((chainId: string) => {
     const chain = chains.find((c) => c.chainId === chainId)
     return chain ? Promise.resolve(chain) : Promise.reject(new Error(`no config for ${chainId}`))
   })
@@ -88,10 +90,10 @@ const mockChains = (...chains: GatewayChainInfo[]) => {
 
 describe('NetworkProvider ENS hub', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     latest = undefined
     mockResolveName.mockResolvedValue(RESOLVED_ADDRESS)
-    jest.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(console, 'error').mockImplementation(() => {})
   })
 
   it('resolves names for a production Safe on the mainnet hub with the target chain coin type', async () => {

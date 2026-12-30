@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { type ReactElement } from 'react'
 import { render as renderTestUtils } from '@/tests/test-utils'
 import { ComboSubmit } from '../ComboSubmit'
@@ -13,10 +14,10 @@ import * as useValidateTxData from '@/hooks/useValidateTxData'
 import { COULD_NOT_SUBMIT_RETRY_MESSAGE } from '@/components/tx/TxSubmitError'
 import { faker } from '@faker-js/faker'
 
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/services/local-storage/useLocalStorage')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/services/local-storage/useLocalStorage')
 
-const mockUseSafeInfo = useSafeInfo as jest.MockedFunction<typeof useSafeInfo>
+const mockUseSafeInfo = useSafeInfo as MockedFunction<typeof useSafeInfo>
 
 const render = (ui: ReactElement, txFlowContext: Partial<TxFlowContextType> = {}, safeTxContext: any = {}) => {
   return renderTestUtils(
@@ -47,26 +48,26 @@ describe('ComboSubmit', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseSafeInfo.mockReturnValue(mockSafeInfo as any)
-    jest.spyOn(useValidateTxData, 'useValidateTxData').mockReturnValue([undefined, undefined, false])
+    vi.spyOn(useValidateTxData, 'useValidateTxData').mockReturnValue([undefined, undefined, false])
 
     // Mock useSlot to return sign and execute options
-    jest.spyOn(slotsHooksUseSlot, 'useSlot').mockReturnValue([
+    vi.spyOn(slotsHooksUseSlot, 'useSlot').mockReturnValue([
       { id: 'sign', label: 'Sign', Component: () => null },
       { id: 'execute', label: 'Execute', Component: () => null },
     ] as any)
   })
 
-  it('auto-selects Execute when available and no stored preference', () => {
-    jest.spyOn(slotsHooksUseSlotIds, 'useSlotIds').mockReturnValue(['sign', 'execute'])
+  it('auto-selects Execute when available and no stored preference', async () => {
+    vi.spyOn(slotsHooksUseSlotIds, 'useSlotIds').mockReturnValue(['sign', 'execute'])
 
     // Mock localStorage to return undefined (no stored preference)
-    const mockUseLocalStorage = require('@/services/local-storage/useLocalStorage').default
-    mockUseLocalStorage.mockReturnValue([undefined, jest.fn()])
+    const mockUseLocalStorage = (await import('@/services/local-storage/useLocalStorage')).default
+    vi.mocked(mockUseLocalStorage).mockReturnValue([undefined, vi.fn()])
 
     const { container } = render(
-      <ComboSubmit onSubmit={jest.fn()} slotId="" />,
+      <ComboSubmit onSubmit={vi.fn()} slotId="" />,
       { canExecute: true },
       { safeTx: safeTransaction },
     )
@@ -75,14 +76,14 @@ describe('ComboSubmit', () => {
     expect(container).toBeInTheDocument()
   })
 
-  it('shows the last signature notice when the signature completes the threshold', () => {
-    jest.spyOn(slotsHooksUseSlotIds, 'useSlotIds').mockReturnValue(['sign'])
+  it('shows the last signature notice when the signature completes the threshold', async () => {
+    vi.spyOn(slotsHooksUseSlotIds, 'useSlotIds').mockReturnValue(['sign'])
 
-    const mockUseLocalStorage = require('@/services/local-storage/useLocalStorage').default
-    mockUseLocalStorage.mockReturnValue([undefined, jest.fn()])
+    const mockUseLocalStorage = (await import('@/services/local-storage/useLocalStorage')).default
+    vi.mocked(mockUseLocalStorage).mockReturnValue([undefined, vi.fn()])
 
     const { getByText } = render(
-      <ComboSubmit onSubmit={jest.fn()} slotId="" />,
+      <ComboSubmit onSubmit={vi.fn()} slotId="" />,
       { canExecute: true, isLastSignature: true },
       { safeTx: safeTransaction },
     )
@@ -90,14 +91,14 @@ describe('ComboSubmit', () => {
     expect(getByText(/You're providing the last signature/)).toBeInTheDocument()
   })
 
-  it('shows the last signature notice when the last signer of an m/n Safe picks Sign over Execute', () => {
-    jest.spyOn(slotsHooksUseSlotIds, 'useSlotIds').mockReturnValue(['sign', 'execute'])
+  it('shows the last signature notice when the last signer of an m/n Safe picks Sign over Execute', async () => {
+    vi.spyOn(slotsHooksUseSlotIds, 'useSlotIds').mockReturnValue(['sign', 'execute'])
 
-    const mockUseLocalStorage = require('@/services/local-storage/useLocalStorage').default
-    mockUseLocalStorage.mockReturnValue(['sign', jest.fn()])
+    const mockUseLocalStorage = (await import('@/services/local-storage/useLocalStorage')).default
+    vi.mocked(mockUseLocalStorage).mockReturnValue(['sign', vi.fn()])
 
     const { getByText } = render(
-      <ComboSubmit onSubmit={jest.fn()} slotId="" />,
+      <ComboSubmit onSubmit={vi.fn()} slotId="" />,
       { canExecute: true, isLastSignature: true, willSignBeforeExecute: false },
       { safeTx: safeTransaction },
     )
@@ -105,14 +106,14 @@ describe('ComboSubmit', () => {
     expect(getByText(/You're providing the last signature/)).toBeInTheDocument()
   })
 
-  it('does not show the last signature notice when the signature does not complete the threshold', () => {
-    jest.spyOn(slotsHooksUseSlotIds, 'useSlotIds').mockReturnValue(['sign', 'execute'])
+  it('does not show the last signature notice when the signature does not complete the threshold', async () => {
+    vi.spyOn(slotsHooksUseSlotIds, 'useSlotIds').mockReturnValue(['sign', 'execute'])
 
-    const mockUseLocalStorage = require('@/services/local-storage/useLocalStorage').default
-    mockUseLocalStorage.mockReturnValue(['sign', jest.fn()])
+    const mockUseLocalStorage = (await import('@/services/local-storage/useLocalStorage')).default
+    vi.mocked(mockUseLocalStorage).mockReturnValue(['sign', vi.fn()])
 
     const { queryByText } = render(
-      <ComboSubmit onSubmit={jest.fn()} slotId="" />,
+      <ComboSubmit onSubmit={vi.fn()} slotId="" />,
       { canExecute: true, isLastSignature: false },
       { safeTx: safeTransaction },
     )
@@ -120,14 +121,14 @@ describe('ComboSubmit', () => {
     expect(queryByText(/You're providing the last signature/)).not.toBeInTheDocument()
   })
 
-  it('does not show the last signature notice when another action is selected', () => {
-    jest.spyOn(slotsHooksUseSlotIds, 'useSlotIds').mockReturnValue(['sign', 'executeThroughRole'])
+  it('does not show the last signature notice when another action is selected', async () => {
+    vi.spyOn(slotsHooksUseSlotIds, 'useSlotIds').mockReturnValue(['sign', 'executeThroughRole'])
 
-    const mockUseLocalStorage = require('@/services/local-storage/useLocalStorage').default
-    mockUseLocalStorage.mockReturnValue([undefined, jest.fn()])
+    const mockUseLocalStorage = (await import('@/services/local-storage/useLocalStorage')).default
+    vi.mocked(mockUseLocalStorage).mockReturnValue([undefined, vi.fn()])
 
     const { queryByText } = render(
-      <ComboSubmit onSubmit={jest.fn()} slotId="" />,
+      <ComboSubmit onSubmit={vi.fn()} slotId="" />,
       { canExecute: true, isLastSignature: true },
       { safeTx: safeTransaction },
     )
@@ -135,15 +136,15 @@ describe('ComboSubmit', () => {
     expect(queryByText(/You're providing the last signature/)).not.toBeInTheDocument()
   })
 
-  it('falls back to first option when stored action is not available', () => {
-    jest.spyOn(slotsHooksUseSlotIds, 'useSlotIds').mockReturnValue(['sign'])
+  it('falls back to first option when stored action is not available', async () => {
+    vi.spyOn(slotsHooksUseSlotIds, 'useSlotIds').mockReturnValue(['sign'])
 
-    const mockUseLocalStorage = require('@/services/local-storage/useLocalStorage').default
+    const mockUseLocalStorage = (await import('@/services/local-storage/useLocalStorage')).default
     // Stored action is 'execute' but it's not available in current slots
-    mockUseLocalStorage.mockReturnValue(['execute', jest.fn()])
+    vi.mocked(mockUseLocalStorage).mockReturnValue(['execute', vi.fn()])
 
     const { container } = render(
-      <ComboSubmit onSubmit={jest.fn()} slotId="" />,
+      <ComboSubmit onSubmit={vi.fn()} slotId="" />,
       { canExecute: false },
       { safeTx: safeTransaction },
     )
@@ -152,19 +153,19 @@ describe('ComboSubmit', () => {
     expect(container).toBeInTheDocument()
   })
 
-  it('does not auto-select Execute when validation is loading', () => {
-    jest.spyOn(slotsHooksUseSlotIds, 'useSlotIds').mockReturnValue(['sign', 'execute'])
+  it('does not auto-select Execute when validation is loading', async () => {
+    vi.spyOn(slotsHooksUseSlotIds, 'useSlotIds').mockReturnValue(['sign', 'execute'])
 
     // Mock validation loading state (third parameter is loading)
-    jest.spyOn(useValidateTxData, 'useValidateTxData').mockReturnValue([undefined, undefined, true])
+    vi.spyOn(useValidateTxData, 'useValidateTxData').mockReturnValue([undefined, undefined, true])
 
     // Mock localStorage to return undefined (no stored preference)
-    const mockUseLocalStorage = require('@/services/local-storage/useLocalStorage').default
-    const mockSetSubmitAction = jest.fn()
-    mockUseLocalStorage.mockReturnValue([undefined, mockSetSubmitAction])
+    const mockUseLocalStorage = (await import('@/services/local-storage/useLocalStorage')).default
+    const mockSetSubmitAction = vi.fn()
+    vi.mocked(mockUseLocalStorage).mockReturnValue([undefined, mockSetSubmitAction])
 
     const { container } = render(
-      <ComboSubmit onSubmit={jest.fn()} slotId="" />,
+      <ComboSubmit onSubmit={vi.fn()} slotId="" />,
       { canExecute: true },
       { safeTx: safeTransaction },
     )
@@ -175,13 +176,13 @@ describe('ComboSubmit', () => {
     expect(mockSetSubmitAction).not.toHaveBeenCalled()
   })
 
-  it('shows the execution error', () => {
-    jest.spyOn(slotsHooksUseSlotIds, 'useSlotIds').mockReturnValue(['sign', 'execute'])
-    const mockUseLocalStorage = require('@/services/local-storage/useLocalStorage').default
-    mockUseLocalStorage.mockReturnValue([undefined, jest.fn()])
+  it('shows the execution error', async () => {
+    vi.spyOn(slotsHooksUseSlotIds, 'useSlotIds').mockReturnValue(['sign', 'execute'])
+    const mockUseLocalStorage = (await import('@/services/local-storage/useLocalStorage')).default
+    vi.mocked(mockUseLocalStorage).mockReturnValue([undefined, vi.fn()])
 
     const { getByText } = render(
-      <ComboSubmit onSubmit={jest.fn()} slotId="" />,
+      <ComboSubmit onSubmit={vi.fn()} slotId="" />,
       { canExecute: true, submitError: new Error(faker.lorem.sentence()) },
       { safeTx: safeTransaction },
     )
@@ -189,13 +190,13 @@ describe('ComboSubmit', () => {
     expect(getByText(COULD_NOT_SUBMIT_RETRY_MESSAGE)).toBeInTheDocument()
   })
 
-  it('shows a wallet rejection', () => {
-    jest.spyOn(slotsHooksUseSlotIds, 'useSlotIds').mockReturnValue(['sign', 'execute'])
-    const mockUseLocalStorage = require('@/services/local-storage/useLocalStorage').default
-    mockUseLocalStorage.mockReturnValue([undefined, jest.fn()])
+  it('shows a wallet rejection', async () => {
+    vi.spyOn(slotsHooksUseSlotIds, 'useSlotIds').mockReturnValue(['sign', 'execute'])
+    const mockUseLocalStorage = (await import('@/services/local-storage/useLocalStorage')).default
+    vi.mocked(mockUseLocalStorage).mockReturnValue([undefined, vi.fn()])
 
     const { getByText } = render(
-      <ComboSubmit onSubmit={jest.fn()} slotId="" />,
+      <ComboSubmit onSubmit={vi.fn()} slotId="" />,
       { canExecute: true, isRejectedByUser: true },
       { safeTx: safeTransaction },
     )

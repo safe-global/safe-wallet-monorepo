@@ -5,15 +5,15 @@ import type { SafeScopeContextValue } from '@safe-global/views/components/tx-flo
 import TokenTransferFlow from '../TokenTransfer'
 import NewTxFlow from '.'
 
-jest.mock('@/components/tx-flow/common/TxButton', () => ({
+vi.mock('@/components/tx-flow/common/TxButton', () => ({
   SendTokensButton: ({ onClick }: { onClick: () => void }) => <button onClick={onClick}>Send tokens</button>,
   MakeASwapButton: () => null,
   TxBuilderButton: () => null,
 }))
 
-jest.mock('../TokenTransfer', () => ({ __esModule: true, default: () => null }))
+vi.mock('../TokenTransfer', () => ({ default: () => null }))
 
-jest.mock('@/components/common/ChainIndicator', () => ({ __esModule: true, default: () => null }))
+vi.mock('@/components/common/ChainIndicator', () => ({ default: () => null }))
 
 const renderFlow = (scope?: SafeScopeContextValue) => {
   const setTxFlow = mockSetTxFlow()

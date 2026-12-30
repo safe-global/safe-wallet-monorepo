@@ -11,12 +11,12 @@ const mockSafeState = {
 }
 
 // Mock active safe selector to use the mutable state
-jest.mock('@/src/store/hooks/activeSafe', () => ({
+vi.mock('@/src/store/hooks/activeSafe', () => ({
   useDefinedActiveSafe: () => mockSafeState.safe,
 }))
 
-jest.mock('@shopify/flash-list', () => {
-  const { FlatList } = require('react-native')
+vi.mock('@shopify/flash-list', async () => {
+  const { FlatList } = await import('react-native')
   return { FlashList: FlatList }
 })
 

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { waitFor } from '@testing-library/react-native'
 import { renderWithStore, createTestStore } from '@/src/tests/test-utils'
 import { WalletKitController } from '../WalletKitController'
@@ -5,16 +6,15 @@ import { walletKitSliceName } from '../store/walletKitSlice'
 import type { IWalletKit } from '@reown/walletkit'
 
 // Feature gate: on by default so the controller initialises; individual tests flip it off.
-const mockUseHasFeature = jest.fn(() => true)
-jest.mock('@/src/hooks/useHasFeature', () => ({ useHasFeature: () => mockUseHasFeature() }))
+const mockUseHasFeature = vi.fn(() => true)
+vi.mock('@/src/hooks/useHasFeature', () => ({ useHasFeature: () => mockUseHasFeature() }))
 
 // expo-linking: capture the registered url handler so we can fire events manually.
-// Variables referenced inside jest.mock factories must be named with mock* prefix (Jest hoisting rule).
 let mockUrlHandler: ((e: { url: string }) => void) | undefined
-const mockGetInitialURL = jest.fn().mockResolvedValue(null)
-const mockRemoveSub = jest.fn()
-jest.mock('expo-linking', () => ({
-  addEventListener: jest.fn((_type: string, cb: (e: { url: string }) => void) => {
+const mockGetInitialURL = vi.fn().mockResolvedValue(null)
+const mockRemoveSub = vi.fn()
+vi.mock('expo-linking', () => ({
+  addEventListener: vi.fn((_type: string, cb: (e: { url: string }) => void) => {
     mockUrlHandler = cb
     return { remove: mockRemoveSub }
   }),
@@ -22,25 +22,25 @@ jest.mock('expo-linking', () => ({
 }))
 
 // Isolate from the heavy children — covered by their own tests.
-jest.mock('../components/RequestSheetHost', () => ({ RequestSheetHost: () => null }))
-jest.mock('../hooks/useActiveSafeBinding', () => ({ useActiveSafeBinding: jest.fn() }))
+vi.mock('../components/RequestSheetHost', () => ({ RequestSheetHost: () => null }))
+vi.mock('../hooks/useActiveSafeBinding', () => ({ useActiveSafeBinding: vi.fn() }))
 
 let listeners: Record<string, (arg: unknown) => void> = {}
 const session = { topic: 'seeded-topic' }
 const mockWalletKit = {
-  getActiveSessions: jest.fn(() => ({ 'seeded-topic': session })),
-  getPendingSessionRequests: jest.fn(() => []),
-  on: jest.fn((event: string, cb: (arg: unknown) => void) => {
+  getActiveSessions: vi.fn(() => ({ 'seeded-topic': session })),
+  getPendingSessionRequests: vi.fn(() => []),
+  on: vi.fn((event: string, cb: (arg: unknown) => void) => {
     listeners[event] = cb
   }),
-  off: jest.fn(),
-  pair: jest.fn().mockResolvedValue(undefined),
-  rejectSessionAuthenticate: jest.fn().mockResolvedValue(undefined),
-  respondSessionRequest: jest.fn().mockResolvedValue(undefined),
-} as unknown as IWalletKit & Record<string, jest.Mock>
+  off: vi.fn(),
+  pair: vi.fn().mockResolvedValue(undefined),
+  rejectSessionAuthenticate: vi.fn().mockResolvedValue(undefined),
+  respondSessionRequest: vi.fn().mockResolvedValue(undefined),
+} as unknown as IWalletKit & Record<string, Mock>
 
-const mockGetWalletKit = jest.fn(() => Promise.resolve(mockWalletKit))
-jest.mock('../walletKit', () => ({ getWalletKit: () => mockGetWalletKit() }))
+const mockGetWalletKit = vi.fn(() => Promise.resolve(mockWalletKit))
+vi.mock('../walletKit', () => ({ getWalletKit: () => mockGetWalletKit() }))
 
 const renderController = () => {
   const store = createTestStore({
@@ -54,7 +54,7 @@ describe('WalletKitController', () => {
   beforeEach(() => {
     mockUrlHandler = undefined
     listeners = {}
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseHasFeature.mockReturnValue(true)
     mockGetInitialURL.mockResolvedValue(null)
   })
@@ -71,7 +71,7 @@ describe('WalletKitController', () => {
   })
 
   it('rejects restored tx requests with malformed params instead of seeding them', async () => {
-    ;(mockWalletKit.getPendingSessionRequests as jest.Mock).mockReturnValueOnce([
+    ;(mockWalletKit.getPendingSessionRequests as Mock).mockReturnValueOnce([
       // Malformed: empty calls bundle — would crash extractCalls / compose downstream.
       {
         id: 11,
@@ -98,7 +98,7 @@ describe('WalletKitController', () => {
   it('subscribes to all six session events', async () => {
     renderController()
     await waitFor(() => expect(mockWalletKit.on).toHaveBeenCalled())
-    const events = (mockWalletKit.on as jest.Mock).mock.calls.map((c) => c[0])
+    const events = (mockWalletKit.on as Mock).mock.calls.map((c) => c[0])
     expect(events).toEqual(
       expect.arrayContaining([
         'session_proposal',
@@ -131,7 +131,7 @@ describe('WalletKitController', () => {
     await waitFor(() => expect(mockUrlHandler).toBeDefined())
     mockUrlHandler?.({ url: 'https://app.safe.global/foo' })
     // handleUrl returns early (synchronously) for non-wc: URLs; flush microtasks rather
-    // than a real timer (global jest.useFakeTimers() would hang a setTimeout).
+    // than a real timer (global vi.useFakeTimers() would hang a setTimeout).
     await Promise.resolve()
     expect(mockWalletKit.pair).not.toHaveBeenCalled()
   })

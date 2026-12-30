@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { useRouter } from 'next/router'
 import { AppRoutes } from '@/config/routes'
@@ -5,18 +6,17 @@ import { TxModalContext, type TxModalContextType } from '@/components/tx-flow'
 import { useSafeAppUrl } from '@/hooks/safe-apps/useSafeAppUrl'
 import SpaceNestedSafesButton from './SpaceNestedSafesButton'
 
-jest.mock('next/router', () => ({
-  useRouter: jest.fn(),
+vi.mock('next/router', () => ({
+  useRouter: vi.fn(),
 }))
-jest.mock('@/hooks/safe-apps/useSafeAppUrl', () => ({
-  useSafeAppUrl: jest.fn(),
+vi.mock('@/hooks/safe-apps/useSafeAppUrl', () => ({
+  useSafeAppUrl: vi.fn(),
 }))
 
-const mockStartFiltering = jest.fn()
+const mockStartFiltering = vi.fn()
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({
+vi.mock('@/hooks/useSafeInfo', () => ({
+  default: vi.fn(() => ({
     safe: {
       chainId: '1',
       address: { value: '0xSafe1' },
@@ -25,35 +25,35 @@ jest.mock('@/hooks/useSafeInfo', () => ({
   })),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  useHasFeature: jest.fn(),
+vi.mock('@/hooks/useChains', () => ({
+  useHasFeature: vi.fn(),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/owners', () => ({
-  useOwnersGetSafesByOwnerV1Query: jest.fn(),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/owners', () => ({
+  useOwnersGetSafesByOwnerV1Query: vi.fn(),
 }))
 
-jest.mock('@/hooks/useNestedSafesVisibility', () => ({
-  useNestedSafesVisibility: jest.fn(),
+vi.mock('@/hooks/useNestedSafesVisibility', () => ({
+  useNestedSafesVisibility: vi.fn(),
 }))
 
-jest.mock('@/components/nested-safes/NestedSafesPopover', () => ({
+vi.mock('@/components/nested-safes/NestedSafesPopover', () => ({
   NestedSafesPopover: (props: Record<string, unknown>) => (
     <div data-testid="nested-safes-popover" data-open={String(!!props.anchorEl)} />
   ),
 }))
 
-jest.mock('@/components/common/Track', () => {
+vi.mock('@/components/common/Track', () => {
   const MockTrack = ({ children, ...props }: { children: React.ReactNode } & Record<string, unknown>) => (
     <div data-testid="track" data-action={props.action as string} data-label={props.label as string}>
       {children}
     </div>
   )
   MockTrack.displayName = 'Track'
-  return { __esModule: true, default: MockTrack }
+  return { default: MockTrack }
 })
 
-jest.mock('@safe-global/views/components/ui/tooltip', () => ({
+vi.mock('@safe-global/views/components/ui/tooltip', () => ({
   Tooltip: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   TooltipTrigger: ({ children, render }: { children: React.ReactNode; render: React.ReactElement }) => (
     <div>
@@ -69,17 +69,17 @@ import { useHasFeature } from '@/hooks/useChains'
 import { useOwnersGetSafesByOwnerV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/owners'
 import { useNestedSafesVisibility } from '@/hooks/useNestedSafesVisibility'
 
-const mockUseSafeInfo = useSafeInfo as jest.Mock
-const mockUseHasFeature = useHasFeature as jest.Mock
-const mockUseOwnersQuery = useOwnersGetSafesByOwnerV1Query as jest.Mock
-const mockUseNestedSafesVisibility = useNestedSafesVisibility as jest.Mock
+const mockUseSafeInfo = useSafeInfo as Mock
+const mockUseHasFeature = useHasFeature as Mock
+const mockUseOwnersQuery = useOwnersGetSafesByOwnerV1Query as Mock
+const mockUseNestedSafesVisibility = useNestedSafesVisibility as Mock
 
 describe('SpaceNestedSafesButton', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
-    jest.mocked(useRouter).mockReturnValue({ pathname: '/', query: {} } as unknown as ReturnType<typeof useRouter>)
-    jest.mocked(useSafeAppUrl).mockReturnValue(undefined)
+    vi.mocked(useRouter).mockReturnValue({ pathname: '/', query: {} } as unknown as ReturnType<typeof useRouter>)
+    vi.mocked(useSafeAppUrl).mockReturnValue(undefined)
     mockUseSafeInfo.mockReturnValue({
       safe: { chainId: '1', address: { value: '0xSafe1' }, deployed: true },
     })
@@ -208,8 +208,8 @@ describe('SpaceNestedSafesButton', () => {
     const renderWithTxFlow = (txFlow: TxModalContextType['txFlow']) => {
       const value: TxModalContextType = {
         txFlow,
-        setTxFlow: jest.fn(),
-        setFullWidth: jest.fn(),
+        setTxFlow: vi.fn(),
+        setFullWidth: vi.fn(),
       }
       return render(
         <TxModalContext.Provider value={value}>
@@ -264,11 +264,11 @@ describe('SpaceNestedSafesButton', () => {
 
   describe('disabled while inside an opened Safe App', () => {
     it('disables the button on /apps/open with an appUrl', () => {
-      jest.mocked(useRouter).mockReturnValue({
+      vi.mocked(useRouter).mockReturnValue({
         pathname: AppRoutes.apps.open,
         query: { appUrl: 'https://example-safe-app.test' },
       } as unknown as ReturnType<typeof useRouter>)
-      jest.mocked(useSafeAppUrl).mockReturnValue('https://example-safe-app.test')
+      vi.mocked(useSafeAppUrl).mockReturnValue('https://example-safe-app.test')
 
       render(<SpaceNestedSafesButton />)
 
@@ -278,9 +278,9 @@ describe('SpaceNestedSafesButton', () => {
     })
 
     it('does not disable the button on /apps/open without an appUrl', () => {
-      jest
-        .mocked(useRouter)
-        .mockReturnValue({ pathname: AppRoutes.apps.open, query: {} } as unknown as ReturnType<typeof useRouter>)
+      vi.mocked(useRouter).mockReturnValue({ pathname: AppRoutes.apps.open, query: {} } as unknown as ReturnType<
+        typeof useRouter
+      >)
 
       render(<SpaceNestedSafesButton />)
 
@@ -290,7 +290,7 @@ describe('SpaceNestedSafesButton', () => {
     })
 
     it('does not disable the button on /apps/custom', () => {
-      jest.mocked(useRouter).mockReturnValue({
+      vi.mocked(useRouter).mockReturnValue({
         pathname: AppRoutes.apps.custom,
         query: { safe: 'eth:0xSafe1' },
       } as unknown as ReturnType<typeof useRouter>)

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { act, renderHook } from '@/tests/test-utils'
@@ -7,17 +8,17 @@ import { getStoreInstance } from '@/store'
 import { ASSETS_EVENTS } from '@/services/analytics/events/assets'
 import { useAssetsToolbar } from './useAssetsToolbar'
 
-jest.mock('@/hooks/useAllAddressBooks', () => ({ useSafeNameResolver: jest.fn() }))
-jest.mock('@/hooks/useChains', () => ({ __esModule: true, default: jest.fn() }))
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
+vi.mock('@/hooks/useAllAddressBooks', () => ({ useSafeNameResolver: vi.fn() }))
+vi.mock('@/hooks/useChains', () => ({ default: vi.fn() }))
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
   trackEvent: (...args: unknown[]) => mockTrackEvent(...args),
 }))
 
-const mockTrackEvent = jest.fn()
+const mockTrackEvent = vi.fn()
 
-const mockUseSafeNameResolver = jest.requireMock('@/hooks/useAllAddressBooks').useSafeNameResolver as jest.Mock
-const mockUseChains = jest.requireMock('@/hooks/useChains').default as jest.Mock
+const mockUseSafeNameResolver = (await import('@/hooks/useAllAddressBooks')).useSafeNameResolver as Mock
+const mockUseChains = (await import('@/hooks/useChains')).default as Mock
 
 const NO_FILTERS = { safes: [], chainIds: [] }
 
@@ -33,7 +34,7 @@ const givenChains = (...featuresPerChain: FEATURES[][]) =>
   })
 
 const renderToolbar = (tokenList?: TOKEN_LISTS, chainIds = ['1']) =>
-  renderHook(() => useAssetsToolbar([{ address: faker.finance.ethereumAddress(), chainIds }], NO_FILTERS, jest.fn()), {
+  renderHook(() => useAssetsToolbar([{ address: faker.finance.ethereumAddress(), chainIds }], NO_FILTERS, vi.fn()), {
     initialReduxState: { settings: { ...initialSettings, tokenList } } as never,
   })
 
@@ -49,7 +50,7 @@ describe('useAssetsToolbar', () => {
     mockUseSafeNameResolver.mockReturnValue((_: string, chainId?: string) => (chainId === '1' ? 'Treasury' : ''))
 
     const { result } = renderHook(() =>
-      useAssetsToolbar([{ address, chainIds: ['1'] }], { safes: [address], chainIds: [] }, jest.fn()),
+      useAssetsToolbar([{ address, chainIds: ['1'] }], { safes: [address], chainIds: [] }, vi.fn()),
     )
 
     expect(result.current.chips.safes).toEqual([{ safeAddress: address, name: 'Treasury' }])
@@ -62,7 +63,7 @@ describe('useAssetsToolbar', () => {
     )
 
     const { result } = renderHook(() =>
-      useAssetsToolbar([{ address, chainIds: ['1'], name: 'Treasury' }], { safes: [address], chainIds: [] }, jest.fn()),
+      useAssetsToolbar([{ address, chainIds: ['1'], name: 'Treasury' }], { safes: [address], chainIds: [] }, vi.fn()),
     )
 
     expect(result.current.safe.options.map(({ name }) => name)).toEqual(['Treasury'])

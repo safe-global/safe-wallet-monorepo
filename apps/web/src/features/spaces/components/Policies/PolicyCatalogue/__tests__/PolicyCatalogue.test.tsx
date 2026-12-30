@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { render, renderWithUserEvent, screen, within } from '@/tests/test-utils'
 import { trackEvent } from '@/services/analytics'
 import { POLICY_EVENTS } from '@/services/analytics/events/policies'
@@ -5,16 +6,16 @@ import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
 import PolicyCatalogue from '../index'
 import { mockStarterPlan } from '../../mocks/plan'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
-const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
+const mockTrackEvent = trackEvent as MockedFunction<typeof trackEvent>
 
 describe('PolicyCatalogue', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('renders the three tiles in the designed order, Spending limit first', () => {
@@ -56,7 +57,7 @@ describe('PolicyCatalogue', () => {
   })
 
   it('opens the flow of the clicked tile', async () => {
-    const onSelect = jest.fn()
+    const onSelect = vi.fn()
     const { user } = renderWithUserEvent(<PolicyCatalogue onSelect={onSelect} />)
 
     await user.click(screen.getByRole('button', { name: 'Set policy: Proposer role' }))
@@ -65,7 +66,7 @@ describe('PolicyCatalogue', () => {
   })
 
   it('should, when the feedback tile is clicked, report the suggestion id', async () => {
-    const onSelect = jest.fn()
+    const onSelect = vi.fn()
     const { user } = renderWithUserEvent(<PolicyCatalogue onSelect={onSelect} />)
 
     await user.click(screen.getByRole('button', { name: 'Give feedback: Something missing?' }))
@@ -74,7 +75,7 @@ describe('PolicyCatalogue', () => {
   })
 
   it('should, when locked, render a counter and a Set policy button on each policy tile', () => {
-    render(<PolicyCatalogue locked={{ ...mockStarterPlan, onUpgrade: jest.fn() }} />)
+    render(<PolicyCatalogue locked={{ ...mockStarterPlan, onUpgrade: vi.fn() }} />)
 
     expect(screen.getAllByTestId('policy-account-count')).toHaveLength(2)
     expect(screen.getByRole('button', { name: 'Set policy: Spending limit' })).toBeInTheDocument()
@@ -82,15 +83,15 @@ describe('PolicyCatalogue', () => {
   })
 
   it('should, when locked, render no Something missing? tile', () => {
-    render(<PolicyCatalogue locked={{ ...mockStarterPlan, onUpgrade: jest.fn() }} />)
+    render(<PolicyCatalogue locked={{ ...mockStarterPlan, onUpgrade: vi.fn() }} />)
 
     expect(screen.queryByTestId('policy-catalogue-tile-suggestion')).not.toBeInTheDocument()
     expect(screen.queryByText('Something missing?')).not.toBeInTheDocument()
   })
 
   it('should, when a locked tile is clicked, call onUpgrade and not onSelect', async () => {
-    const onUpgrade = jest.fn()
-    const onSelect = jest.fn()
+    const onUpgrade = vi.fn()
+    const onSelect = vi.fn()
     const { user } = renderWithUserEvent(
       <PolicyCatalogue onSelect={onSelect} locked={{ ...mockStarterPlan, onUpgrade }} />,
     )
@@ -102,7 +103,7 @@ describe('PolicyCatalogue', () => {
   })
 
   it('should, when a locked tile is clicked, still track the click', async () => {
-    const { user } = renderWithUserEvent(<PolicyCatalogue locked={{ ...mockStarterPlan, onUpgrade: jest.fn() }} />)
+    const { user } = renderWithUserEvent(<PolicyCatalogue locked={{ ...mockStarterPlan, onUpgrade: vi.fn() }} />)
 
     await user.click(within(screen.getByTestId('policy-catalogue-tile-spending-limit')).getByRole('button'))
 
@@ -113,8 +114,8 @@ describe('PolicyCatalogue', () => {
   })
 
   it('should, when only the proposer is locked, open the spending limit and lead the proposer to the upgrade', async () => {
-    const onUpgrade = jest.fn()
-    const onSelect = jest.fn()
+    const onUpgrade = vi.fn()
+    const onSelect = vi.fn()
     const { user } = renderWithUserEvent(
       <PolicyCatalogue onSelect={onSelect} locked={{ ...mockStarterPlan, lockedPolicies: ['proposer'], onUpgrade }} />,
     )
@@ -150,7 +151,7 @@ describe('PolicyCatalogue', () => {
     })
 
     it('opens the allowlist flow', async () => {
-      const onSelect = jest.fn()
+      const onSelect = vi.fn()
       const { user } = renderWithUserEvent(<PolicyCatalogue isAllowlistAvailable onSelect={onSelect} />)
 
       await user.click(screen.getByRole('button', { name: 'Set policy: Recipient allowlist' }))

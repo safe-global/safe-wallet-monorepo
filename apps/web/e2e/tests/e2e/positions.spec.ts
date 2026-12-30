@@ -2,7 +2,7 @@
  * Assets › Positions shows the DeFi positions that Zerion reports for a Safe, through the gateway's portfolio.
  *
  * Runs only on the isolated stack, where the gateway calls a local Zerion (infra/mocks/zerion-api.ts). This checks
- * that the pieces work together; the page's rendering (groups, rows, position types, loans) has its Jest tests in
+ * that the pieces work together; the page's rendering (groups, rows, position types, loans) has its Vitest tests in
  * src/features/positions.
  */
 import { test, expect } from '../../src/fixtures/test.fixture'

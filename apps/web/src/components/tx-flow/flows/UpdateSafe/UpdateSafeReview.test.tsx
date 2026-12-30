@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { act, advanceClock, render, waitFor } from '@/tests/test-utils'
 import { UpdateSafeReview } from './UpdateSafeReview'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
@@ -6,33 +7,32 @@ import { setSafeSDK } from '@/hooks/coreSDK/safeCoreSDK'
 import { safeSDKCreating } from '@/tests/mocks/safeSDK'
 import { safeTxBuilder } from '@/tests/builders/safeTx'
 
-jest.mock('@/services/tx/safeUpdateParams')
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/useChains')
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({
-  __esModule: true,
+vi.mock('@/services/tx/safeUpdateParams')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useChains')
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({
   default: () => null,
 }))
 
-const mockCreateUpdateSafeTxs = jest.mocked(createUpdateSafeTxs)
-const mockUseSafeInfo = jest.requireMock('@/hooks/useSafeInfo').default as jest.Mock
-const mockUseCurrentChain = jest.requireMock('@/hooks/useChains').useCurrentChain as jest.Mock
+const mockCreateUpdateSafeTxs = vi.mocked(createUpdateSafeTxs)
+const mockUseSafeInfo = (await import('@/hooks/useSafeInfo')).default as Mock
+const mockUseCurrentChain = (await import('@/hooks/useChains')).useCurrentChain as Mock
 
 const MIGRATION_TX = { to: '0x6439e7ABD8Bb915A5263094784C5CF561c4172AC', data: '0xed007fc6', value: '0' }
 
 describe('UpdateSafeReview', () => {
-  const setSafeTx = jest.fn()
-  const setSafeTxError = jest.fn()
+  const setSafeTx = vi.fn()
+  const setSafeTxError = vi.fn()
 
   const renderWithContext = () =>
     render(
       <SafeTxContext.Provider value={{ setSafeTx, setSafeTxError } as never}>
-        <UpdateSafeReview onSubmit={jest.fn()} />
+        <UpdateSafeReview onSubmit={vi.fn()} />
       </SafeTxContext.Provider>,
     )
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseSafeInfo.mockReturnValue({ safe: { version: '1.4.1', chainId: '1' }, safeLoaded: true })
     mockUseCurrentChain.mockReturnValue({ chainId: '1', recommendedMasterCopyVersion: '1.5.0' })
   })

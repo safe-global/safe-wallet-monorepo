@@ -16,64 +16,58 @@ import type { DeclaredAttribution } from '@safe-global/utils/utils/declaredAttri
 import { declaredAttributionBuilder } from '@/tests/builders/declaredAttribution'
 import { useIsWorkspacePro } from '@/features/tx-notes/public/hooks/useIsWorkspacePro'
 
-jest.mock('@/components/tx-flow/actions/ExecuteThroughRole/ExecuteThroughRoleForm/hooks', () => ({
-  ...jest.requireActual('@/components/tx-flow/actions/ExecuteThroughRole/ExecuteThroughRoleForm/hooks'),
-  useRoles: jest.fn(() => []),
+vi.mock('@/components/tx-flow/actions/ExecuteThroughRole/ExecuteThroughRoleForm/hooks', async () => ({
+  ...(await vi.importActual('@/components/tx-flow/actions/ExecuteThroughRole/ExecuteThroughRoleForm/hooks')),
+  useRoles: vi.fn(() => []),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ configs: [] })),
-  useCurrentChain: jest.fn(() => ({ chainId: '1', features: [] })),
-  useHasFeature: jest.fn(() => false),
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(() => ({ configs: [] })),
+  useCurrentChain: vi.fn(() => ({ chainId: '1', features: [] })),
+  useHasFeature: vi.fn(() => false),
 }))
 
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
-  default: jest.fn(),
-  useSigner: jest.fn(() => undefined),
+vi.mock('@/hooks/wallets/useWallet', () => ({
+  default: vi.fn(),
+  useSigner: vi.fn(() => undefined),
 }))
 
-jest.mock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe', () => ({
-  __esModule: true,
-  default: jest.fn(() => false),
+vi.mock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe', () => ({
+  default: vi.fn(() => false),
 }))
 
-jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
-  ...jest.requireActual('@/features/safe-shield/public/hooks/useSafeShield'),
-  useSafeShield: jest.fn(() => ({ needsRiskConfirmation: false, isRiskConfirmed: false })),
+vi.mock('@/features/safe-shield/public/hooks/useSafeShield', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/public/hooks/useSafeShield')),
+  useSafeShield: vi.fn(() => ({ needsRiskConfirmation: false, isRiskConfirmed: false })),
 }))
 
-jest.mock('@/hooks/useTxDetails', () => ({ __esModule: true, default: jest.fn(() => [undefined, undefined, false]) }))
+vi.mock('@/hooks/useTxDetails', () => ({ default: vi.fn(() => [undefined, undefined, false]) }))
 
-jest.mock('@/features/tx-notes/public/hooks/useIsWorkspacePro', () => ({ useIsWorkspacePro: jest.fn() }))
+vi.mock('@/features/tx-notes/public/hooks/useIsWorkspacePro', () => ({ useIsWorkspacePro: vi.fn() }))
 
-jest.mock('@/hooks/useIsSafeOwner', () => ({ __esModule: true, default: jest.fn(() => true) }))
+vi.mock('@/hooks/useIsSafeOwner', () => ({ default: vi.fn(() => true) }))
 
-jest.mock('@/hooks/useProposers', () => ({
-  __esModule: true,
-  default: jest.fn(),
-  useIsWalletProposer: jest.fn(() => false),
+vi.mock('@/hooks/useProposers', () => ({
+  default: vi.fn(),
+  useIsWalletProposer: vi.fn(() => false),
 }))
 
-jest.mock('@/components/tx/shared/hooks', () => ({
-  __esModule: true,
-  useAlreadySigned: jest.fn(() => false),
-  useImmediatelyExecutable: jest.fn(() => true),
-  useValidateNonce: jest.fn(() => true),
-  useIsExecutionLoop: jest.fn(() => false),
-  useTxActions: jest.fn(),
+vi.mock('@/components/tx/shared/hooks', () => ({
+  useAlreadySigned: vi.fn(() => false),
+  useImmediatelyExecutable: vi.fn(() => true),
+  useValidateNonce: vi.fn(() => true),
+  useIsExecutionLoop: vi.fn(() => false),
+  useTxActions: vi.fn(),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/transactions', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/transactions'),
-  useLazyTransactionsGetTransactionByIdV1Query: jest.fn(() => [jest.fn().mockResolvedValue({ data: undefined })]),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/transactions', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/transactions')),
+  useLazyTransactionsGetTransactionByIdV1Query: vi.fn(() => [vi.fn().mockResolvedValue({ data: undefined })]),
 }))
 
-jest.mock('@/components/tx/shared/tracking', () => ({
-  __esModule: true,
-  ...jest.requireActual('@/components/tx/shared/tracking'),
-  trackTxEvents: jest.fn(),
+vi.mock('@/components/tx/shared/tracking', async () => ({
+  ...(await vi.importActual('@/components/tx/shared/tracking')),
+  trackTxEvents: vi.fn(),
 }))
 
 describe('TxFlowProvider', () => {
@@ -106,8 +100,8 @@ describe('TxFlowProvider', () => {
         <TxFlowProvider
           step={0}
           data={undefined}
-          prevStep={jest.fn()}
-          nextStep={jest.fn()}
+          prevStep={vi.fn()}
+          nextStep={vi.fn()}
           txId={txId}
           onContinueToExecute={onContinueToExecute}
           isExecutable={isExecutable}
@@ -124,7 +118,7 @@ describe('TxFlowProvider', () => {
 
   it('exposes the signed transaction id while still treating the flow as a creation', () => {
     const signedTxId = `multisig_${faker.finance.ethereumAddress()}_${faker.string.hexadecimal({ length: 64 })}`
-    const onContinueToExecute = jest.fn()
+    const onContinueToExecute = vi.fn()
     const { result } = renderContext({ onContinueToExecute })
 
     expect(result.current.txId).toBeUndefined()
@@ -204,10 +198,10 @@ describe('TxFlowProvider', () => {
 
   describe('trackTxEvent', () => {
     const buildTxId = () => `multisig_${faker.finance.ethereumAddress()}_${faker.string.hexadecimal({ length: 64 })}`
-    const isCreationArg = () => jest.mocked(trackTxEvents).mock.calls[0][1]
+    const isCreationArg = () => vi.mocked(trackTxEvents).mock.calls[0][1]
 
     beforeEach(() => {
-      jest.mocked(trackTxEvents).mockClear()
+      vi.mocked(trackTxEvents).mockClear()
     })
 
     it('tracks a new tx as a creation', async () => {
@@ -245,7 +239,7 @@ describe('TxFlowProvider', () => {
     })
 
     it('reports a sponsored execution as sponsored, from the payer the user picked', async () => {
-      const gasPaymentSourceArg = () => jest.mocked(trackTxEvents).mock.calls[0][9]
+      const gasPaymentSourceArg = () => vi.mocked(trackTxEvents).mock.calls[0][9]
       const { result } = renderContext({})
 
       act(() => result.current.setGasPaymentOption('FREE_DAILY_LIMIT'))
@@ -258,8 +252,8 @@ describe('TxFlowProvider', () => {
 
     it.each([true, false, undefined])('reports whether the Workspace is on Pro as %s', async (isWorkspacePro) => {
       const IS_WORKSPACE_PRO_ARG = 11
-      const isWorkspaceProArg = () => jest.mocked(trackTxEvents).mock.calls[0][IS_WORKSPACE_PRO_ARG]
-      jest.mocked(useIsWorkspacePro).mockReturnValue(isWorkspacePro)
+      const isWorkspaceProArg = () => vi.mocked(trackTxEvents).mock.calls[0][IS_WORKSPACE_PRO_ARG]
+      vi.mocked(useIsWorkspacePro).mockReturnValue(isWorkspacePro)
       const { result } = renderContext({})
 
       act(() => {
@@ -273,13 +267,13 @@ describe('TxFlowProvider', () => {
 
   describe('with the in-app nested Safe signer', () => {
     beforeEach(() => {
-      jest.mocked(useSigner).mockReturnValue({
+      vi.mocked(useSigner).mockReturnValue({
         address: faker.finance.ethereumAddress(),
         chainId: '1',
         provider: null,
         isSafe: true,
       })
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safe: { ...extendedSafeInfoBuilder().build(), threshold: 1 },
         safeAddress: faker.finance.ethereumAddress(),
         safeLoaded: true,
@@ -288,8 +282,8 @@ describe('TxFlowProvider', () => {
     })
 
     afterEach(() => {
-      jest.mocked(useSigner).mockReturnValue(null)
-      jest.restoreAllMocks()
+      vi.mocked(useSigner).mockReturnValue(null)
+      vi.restoreAllMocks()
     })
 
     it('does not offer execution of a new unsigned tx', () => {
@@ -308,7 +302,7 @@ describe('TxFlowProvider', () => {
     })
 
     it('does not offer execution to the last signer of an m/n Safe', () => {
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safe: { ...extendedSafeInfoBuilder().build(), threshold: 2 },
         safeAddress: faker.finance.ethereumAddress(),
         safeLoaded: true,
@@ -332,7 +326,7 @@ describe('TxFlowProvider', () => {
   describe('with an EOA signer', () => {
     const existingTxId = `multisig_${faker.finance.ethereumAddress()}_${faker.string.hexadecimal({ length: 64 })}`
     const mockThreshold = (threshold: number) =>
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safe: { ...extendedSafeInfoBuilder().build(), threshold },
         safeAddress: faker.finance.ethereumAddress(),
         safeLoaded: true,
@@ -342,8 +336,8 @@ describe('TxFlowProvider', () => {
     const settleSmartContractCheck = () => act(async () => {})
 
     beforeEach(() => {
-      jest.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(false)
-      jest.mocked(useSigner).mockReturnValue({
+      vi.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(false)
+      vi.mocked(useSigner).mockReturnValue({
         address: faker.finance.ethereumAddress(),
         chainId: '1',
         provider: null,
@@ -352,9 +346,9 @@ describe('TxFlowProvider', () => {
     })
 
     afterEach(() => {
-      jest.mocked(useSigner).mockReturnValue(null)
-      jest.mocked(useAlreadySigned).mockReturnValue(false)
-      jest.restoreAllMocks()
+      vi.mocked(useSigner).mockReturnValue(null)
+      vi.mocked(useAlreadySigned).mockReturnValue(false)
+      vi.restoreAllMocks()
     })
 
     it('signs before executing a new unsigned tx on a 1/n Safe', async () => {
@@ -384,7 +378,7 @@ describe('TxFlowProvider', () => {
 
     it('does not sign before executing an m/n tx the signer already signed', async () => {
       mockThreshold(3)
-      jest.mocked(useAlreadySigned).mockReturnValue(true)
+      vi.mocked(useAlreadySigned).mockReturnValue(true)
       const { result } = renderContext({ txId: existingTxId, isExecutable: true, safeTx: createSafeTx(2) })
 
       await settleSmartContractCheck()
@@ -402,7 +396,7 @@ describe('TxFlowProvider', () => {
 
     it('offers direct execution to a smart-contract last signer on an m/n Safe', async () => {
       mockThreshold(3)
-      jest.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(true)
+      vi.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(true)
       const { result } = renderContext({ txId: existingTxId, isExecutable: true, safeTx: createSafeTx(2) })
 
       await settleSmartContractCheck()
@@ -412,7 +406,7 @@ describe('TxFlowProvider', () => {
 
     it('does not offer execution of a new unsigned tx to a smart-contract signer on a 1/n Safe', async () => {
       mockThreshold(1)
-      jest.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(true)
+      vi.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(true)
       const { result } = renderContext({ safeTx: createSafeTx(0) })
 
       await waitFor(() => expect(result.current.canExecute).toBe(false))
@@ -421,7 +415,7 @@ describe('TxFlowProvider', () => {
 
     it('offers execution of a fully signed tx to a smart-contract signer', async () => {
       mockThreshold(3)
-      jest.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(true)
+      vi.spyOn(walletUtils, 'isSmartContractWallet').mockResolvedValue(true)
       const { result } = renderContext({ txId: existingTxId, isExecutable: true, safeTx: createSafeTx(3) })
 
       await settleSmartContractCheck()
@@ -433,14 +427,14 @@ describe('TxFlowProvider', () => {
     const existingTxId = `multisig_${faker.finance.ethereumAddress()}_${faker.string.hexadecimal({ length: 64 })}`
 
     beforeEach(() => {
-      jest.mocked(useSigner).mockReturnValue({
+      vi.mocked(useSigner).mockReturnValue({
         address: faker.finance.ethereumAddress(),
         chainId: '1',
         provider: null,
         isConnectedSafe: true,
         threshold: 1,
       })
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safe: { ...extendedSafeInfoBuilder().build(), threshold: 1 },
         safeAddress: faker.finance.ethereumAddress(),
         safeLoaded: true,
@@ -449,8 +443,8 @@ describe('TxFlowProvider', () => {
     })
 
     afterEach(() => {
-      jest.mocked(useSigner).mockReturnValue(null)
-      jest.restoreAllMocks()
+      vi.mocked(useSigner).mockReturnValue(null)
+      vi.restoreAllMocks()
     })
 
     it('does not offer execution of a new unsigned tx', () => {

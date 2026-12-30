@@ -7,7 +7,7 @@ import type { RecoveryQueueItem } from '../../public/types'
 
 describe('useRecoveryTxState', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.useFakeTimers({ shouldAdvanceTime: false })
 
     store.setStore({
       state: [undefined, undefined, false],
@@ -17,7 +17,7 @@ describe('useRecoveryTxState', () => {
 
   describe('Next', () => {
     it('should handle multiple Delay Modifiers', () => {
-      jest.setSystemTime(0)
+      vi.setSystemTime(0)
 
       const delayModifierAddress1 = faker.finance.ethereumAddress()
       const nextTxHash1 = faker.string.hexadecimal({ length: 10 })
@@ -65,7 +65,7 @@ describe('useRecoveryTxState', () => {
     })
 
     it('should return correct values when validFrom is in the future and expiresAt is in the future', () => {
-      jest.setSystemTime(0)
+      vi.setSystemTime(0)
 
       const delayModifierAddress = faker.finance.ethereumAddress()
       const nextTxHash = faker.string.hexadecimal({ length: 10 })
@@ -105,7 +105,7 @@ describe('useRecoveryTxState', () => {
     })
 
     it('should keep a cooldown past the latest JS date waiting with a finite countdown (WA-3903)', () => {
-      jest.setSystemTime(0)
+      vi.setSystemTime(0)
 
       const delayModifierAddress = faker.finance.ethereumAddress()
       const cooldownSeconds = BigInt(86_400_000_000_000)
@@ -144,7 +144,7 @@ describe('useRecoveryTxState', () => {
     })
 
     it('should return correct values when validFrom is in the past and expiresAt is in the future', () => {
-      jest.setSystemTime(1_000)
+      vi.setSystemTime(1_000)
 
       const delayModifierAddress = faker.finance.ethereumAddress()
       const nextTxHash = faker.string.hexadecimal({ length: 10 })
@@ -184,7 +184,7 @@ describe('useRecoveryTxState', () => {
     })
 
     it('should return correct values when validFrom is in the past and expiresAt is in the past', () => {
-      jest.setSystemTime(1_000)
+      vi.setSystemTime(1_000)
 
       const delayModifierAddress = faker.finance.ethereumAddress()
       const nextTxHash = faker.string.hexadecimal({ length: 10 })
@@ -224,7 +224,7 @@ describe('useRecoveryTxState', () => {
     })
 
     it('should return correct values when validFrom is in the past and there is no expiration', () => {
-      jest.setSystemTime(1_000)
+      vi.setSystemTime(1_000)
 
       const delayModifierAddress = faker.finance.ethereumAddress()
       const nextTxHash = faker.string.hexadecimal({ length: 10 })
@@ -264,7 +264,7 @@ describe('useRecoveryTxState', () => {
     })
 
     it('should return pending if the transaction hash is set as pending', () => {
-      jest.setSystemTime(0)
+      vi.setSystemTime(0)
 
       const delayModifierAddress = faker.finance.ethereumAddress()
       const nextTxHash = faker.string.hexadecimal({ length: 10 })
@@ -306,7 +306,7 @@ describe('useRecoveryTxState', () => {
 
   describe('Queue', () => {
     it('should handle multiple Delay Modifiers', () => {
-      jest.setSystemTime(0)
+      vi.setSystemTime(0)
 
       const delayModifierAddress1 = faker.finance.ethereumAddress()
 
@@ -371,7 +371,7 @@ describe('useRecoveryTxState', () => {
     })
 
     it('should return correct values when validFrom is in the future and expiresAt is in the future', () => {
-      jest.setSystemTime(0)
+      vi.setSystemTime(0)
 
       const delayModifierAddress = faker.finance.ethereumAddress()
 
@@ -417,7 +417,7 @@ describe('useRecoveryTxState', () => {
     })
 
     it('should return correct values when validFrom is in the past and expiresAt is in the future', () => {
-      jest.setSystemTime(1_000)
+      vi.setSystemTime(1_000)
 
       const delayModifierAddress = faker.finance.ethereumAddress()
 
@@ -463,7 +463,7 @@ describe('useRecoveryTxState', () => {
     })
 
     it('should return correct values when validFrom is in the past and expiresAt is in the past', () => {
-      jest.setSystemTime(1_000)
+      vi.setSystemTime(1_000)
 
       const delayModifierAddress = faker.finance.ethereumAddress()
 

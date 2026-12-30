@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { getAddress } from 'ethers'
 import { faker } from '@faker-js/faker'
 import { act } from '@testing-library/react-native'
@@ -33,9 +34,9 @@ describe('useApproveProposal', () => {
   it('approves the proposal, stores the session, and clears the pending item', async () => {
     const session = { topic: 'topic-1', namespaces: {} }
     const wk = {
-      approveSession: jest.fn().mockResolvedValue(session),
-      rejectSession: jest.fn().mockResolvedValue(undefined),
-    } as unknown as IWalletKit & { approveSession: jest.Mock }
+      approveSession: vi.fn().mockResolvedValue(session),
+      rejectSession: vi.fn().mockResolvedValue(undefined),
+    } as unknown as IWalletKit & { approveSession: Mock }
     const store = storeWithSafe()
     const { result } = renderHookWithStore(() => useApproveProposal(wk), store)
 
@@ -56,9 +57,9 @@ describe('useApproveProposal', () => {
 
   it('shows an error toast and rejects when approveSession fails', async () => {
     const wk = {
-      approveSession: jest.fn().mockRejectedValue(new Error('boom')),
-      rejectSession: jest.fn().mockResolvedValue(undefined),
-    } as unknown as IWalletKit & { rejectSession: jest.Mock }
+      approveSession: vi.fn().mockRejectedValue(new Error('boom')),
+      rejectSession: vi.fn().mockResolvedValue(undefined),
+    } as unknown as IWalletKit & { rejectSession: Mock }
     const store = storeWithSafe()
     const { result } = renderHookWithStore(() => useApproveProposal(wk), store)
 
@@ -74,9 +75,9 @@ describe('useApproveProposal', () => {
 
   it('rejects without approving when there is no active Safe', async () => {
     const wk = {
-      approveSession: jest.fn(),
-      rejectSession: jest.fn().mockResolvedValue(undefined),
-    } as unknown as IWalletKit & { approveSession: jest.Mock; rejectSession: jest.Mock }
+      approveSession: vi.fn(),
+      rejectSession: vi.fn().mockResolvedValue(undefined),
+    } as unknown as IWalletKit & { approveSession: Mock; rejectSession: Mock }
     const { result } = renderHookWithStore(() => useApproveProposal(wk), createTestStore({}))
 
     await act(async () => {

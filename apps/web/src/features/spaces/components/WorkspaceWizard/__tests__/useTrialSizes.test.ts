@@ -5,7 +5,7 @@ import { renderHook, waitFor } from '@/tests/test-utils'
 import { useTrialSizes } from '../hooks/useTrialSizes'
 
 let mockIsSafePro = true
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({
   useIsSafeProEnabled: () => mockIsSafePro,
 }))
 

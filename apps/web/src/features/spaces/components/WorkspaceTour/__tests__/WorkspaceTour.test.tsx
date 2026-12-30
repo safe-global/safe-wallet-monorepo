@@ -8,42 +8,41 @@ import WorkspaceTourSection from '../WorkspaceTourSection'
 import { useWorkspaceTourOpen } from '../hooks/useWorkspaceTourOpen'
 import { WORKSPACE_TOUR_SEEN_KEY } from '../hooks/useWorkspaceTourVisit'
 
-const mockIsTourFlagOn = jest.fn()
-const mockIsBelowMd = jest.fn()
-const mockIsSpaceRoute = jest.fn()
-const mockIsActiveMember = jest.fn()
-const mockWorkspaceLock = jest.fn()
+const mockIsTourFlagOn = vi.fn()
+const mockIsBelowMd = vi.fn()
+const mockIsSpaceRoute = vi.fn()
+const mockIsActiveMember = vi.fn()
+const mockWorkspaceLock = vi.fn()
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ configs: [] })),
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(() => ({ configs: [] })),
   useHasFeature: () => mockIsTourFlagOn(),
 }))
 
-jest.mock('@/hooks/useMediaQuery', () => ({
-  ...jest.requireActual('@/hooks/useMediaQuery'),
+vi.mock('@/hooks/useMediaQuery', async () => ({
+  ...(await vi.importActual('@/hooks/useMediaQuery')),
   useIsBelowMd: () => mockIsBelowMd(),
 }))
 
-jest.mock('@/hooks/useIsSpaceRoute', () => ({ useIsSpaceRoute: () => mockIsSpaceRoute() }))
+vi.mock('@/hooks/useIsSpaceRoute', () => ({ useIsSpaceRoute: () => mockIsSpaceRoute() }))
 
 const mockSpaceId = faker.string.numeric(3)
 
-jest.mock('../../../public/hooks/useSpaceMembers', () => ({
-  ...jest.requireActual('../../../public/hooks/useSpaceMembers'),
+vi.mock('../../../public/hooks/useSpaceMembers', async () => ({
+  ...(await vi.importActual('../../../public/hooks/useSpaceMembers')),
   useIsActiveMember: () => mockIsActiveMember(),
 }))
 
-jest.mock('../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: () => mockSpaceId }))
+vi.mock('../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: () => mockSpaceId }))
 
-jest.mock('../../../hooks/useWorkspaceLock', () => ({ useWorkspaceLock: () => mockWorkspaceLock() }))
+vi.mock('../../../hooks/useWorkspaceLock', () => ({ useWorkspaceLock: () => mockWorkspaceLock() }))
 
-const mockCheckoutReturn = jest.fn()
-jest.mock('../../../hooks/billing/useCheckoutReturn', () => ({
+const mockCheckoutReturn = vi.fn()
+vi.mock('../../../hooks/billing/useCheckoutReturn', () => ({
   useCheckoutReturn: () => mockCheckoutReturn(),
 }))
-jest.mock('../../../hooks/billing/useBillingSpaceId', () => ({ useBillingSpaceId: () => mockSpaceId }))
-jest.mock('../../../hooks/useSpacePlan', () => ({ useSpacePlan: () => ({ plan: null, refetch: jest.fn() }) }))
+vi.mock('../../../hooks/billing/useBillingSpaceId', () => ({ useBillingSpaceId: () => mockSpaceId }))
+vi.mock('../../../hooks/useSpacePlan', () => ({ useSpacePlan: () => ({ plan: null, refetch: vi.fn() }) }))
 
 const UNLOCKED = { isResolving: false, isError: false, isLocked: false }
 
@@ -57,7 +56,7 @@ const tourWithSettingsSection = (
 const renderTour = (ui = tourWithSettingsSection, query: Record<string, string> = {}) =>
   render(ui, { routerProps: { pathname: '/spaces', query: { spaceId: mockSpaceId, ...query } } })
 
-const NO_CHECKOUT = { status: 'idle', subscription: undefined, dismiss: jest.fn(), retry: jest.fn() }
+const NO_CHECKOUT = { status: 'idle', subscription: undefined, dismiss: vi.fn(), retry: vi.fn() }
 const TRIAL_CHECKOUT = {
   ...NO_CHECKOUT,
   status: 'complete',

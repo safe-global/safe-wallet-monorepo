@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./index.stories Cancelled 1`] = `
+exports[`./index.stories > Cancelled 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -44,7 +44,7 @@ exports[`./index.stories Cancelled 1`] = `
 </div>
 `;
 
-exports[`./index.stories Expired 1`] = `
+exports[`./index.stories > Expired 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -88,7 +88,7 @@ exports[`./index.stories Expired 1`] = `
 </div>
 `;
 
-exports[`./index.stories Filled 1`] = `
+exports[`./index.stories > Filled 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -132,7 +132,7 @@ exports[`./index.stories Filled 1`] = `
 </div>
 `;
 
-exports[`./index.stories Open 1`] = `
+exports[`./index.stories > Open 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -176,7 +176,7 @@ exports[`./index.stories Open 1`] = `
 </div>
 `;
 
-exports[`./index.stories PartiallyFilled 1`] = `
+exports[`./index.stories > PartiallyFilled 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -220,7 +220,7 @@ exports[`./index.stories PartiallyFilled 1`] = `
 </div>
 `;
 
-exports[`./index.stories Pending 1`] = `
+exports[`./index.stories > Pending 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

@@ -1,26 +1,26 @@
 import { render, screen } from '@/tests/test-utils'
 import SwitchAuthenticatorSection from '../SwitchAuthenticatorSection'
 
-const mockUseHasFeature = jest.fn(() => true)
-const mockUseAuthenticators = jest.fn()
+const mockUseHasFeature = vi.fn(() => true)
+const mockUseAuthenticators = vi.fn()
 
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useHasFeature: () => mockUseHasFeature(),
 }))
 
-jest.mock('../../../hooks/useAuthenticators', () => ({
+vi.mock('../../../hooks/useAuthenticators', () => ({
   useAuthenticators: () => mockUseAuthenticators(),
 }))
 
 describe('SwitchAuthenticatorSection', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseHasFeature.mockReturnValue(true)
     mockUseAuthenticators.mockReturnValue({
       isOidcSession: true,
       authenticators: [{ id: '1', type: 'totp', createdAt: '2026-04-22T00:00:00.000Z' }],
       error: undefined,
-      enrollNewAuthenticator: jest.fn(),
+      enrollNewAuthenticator: vi.fn(),
     })
   })
 
@@ -52,7 +52,7 @@ describe('SwitchAuthenticatorSection', () => {
       isOidcSession: true,
       authenticators: [],
       error: undefined,
-      enrollNewAuthenticator: jest.fn(),
+      enrollNewAuthenticator: vi.fn(),
     })
 
     render(<SwitchAuthenticatorSection />)

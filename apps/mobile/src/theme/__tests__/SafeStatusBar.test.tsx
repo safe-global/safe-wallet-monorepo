@@ -2,19 +2,19 @@ import { render } from '@testing-library/react-native'
 import { StatusBar } from 'expo-status-bar'
 import { SafeStatusBar } from '../SafeStatusBar'
 
-const mockUseTheme = jest.fn()
-jest.mock('@/src/theme/hooks/useTheme', () => ({
+const mockUseTheme = vi.fn()
+vi.mock('@/src/theme/hooks/useTheme', () => ({
   useTheme: () => ({ isDark: mockUseTheme() }),
 }))
 
-const mockUseSegments = jest.fn()
-jest.mock('expo-router', () => ({
+const mockUseSegments = vi.fn()
+vi.mock('expo-router', () => ({
   useSegments: () => mockUseSegments(),
 }))
 
 describe('SafeStatusBar', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('renders light style for dark screens regardless of theme', () => {

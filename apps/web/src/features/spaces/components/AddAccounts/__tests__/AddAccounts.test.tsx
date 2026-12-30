@@ -1,13 +1,12 @@
+import type * as UseSpaceMembersModule from '../../../public/hooks/useSpaceMembers'
 import { act, fireEvent, render, screen, waitFor, within } from '@/tests/test-utils'
 import AddAccounts from '../index'
 
-jest.mock('@/features/address-poisoning/public/hooks/useSimilarityClusters', () => ({
-  __esModule: true,
+vi.mock('@/features/address-poisoning/public/hooks/useSimilarityClusters', () => ({
   default: () => ({ flagged: new Set<string>(), groupIdByAddress: new Map<string, string>() }),
 }))
 
-jest.mock('../AddManually', () => ({
-  __esModule: true,
+vi.mock('../AddManually', () => ({
   default: ({
     disabled,
     handleAddSafe,
@@ -26,8 +25,8 @@ jest.mock('../AddManually', () => ({
 }))
 
 // The heavy accounts table is exercised in its own suite; here we only need to observe the items it receives.
-jest.mock('@/features/myAccounts/public/components/SafeAccountsTable', () => ({
-  __esModule: true,
+vi.mock('@/features/myAccounts/public/components/SafeAccountsTable', async () => ({
+  ...(await vi.importActual('@/features/myAccounts/public/components/SafeAccountsTable')),
   default: (props: {
     items: Array<{ chainId: string; address: string; safes?: unknown[] }>
     selection?: { onToggle: (line: unknown, next: boolean) => void; isAtLimit?: boolean }
@@ -62,15 +61,13 @@ jest.mock('@/features/myAccounts/public/components/SafeAccountsTable', () => ({
   ),
 }))
 
-const mockTrustedOpen = jest.fn()
-const mockTrustedClose = jest.fn()
-jest.mock('@/components/common/TrustedSafesModal/useTrustedSafesModal', () => ({
-  __esModule: true,
+const mockTrustedOpen = vi.fn()
+const mockTrustedClose = vi.fn()
+vi.mock('@/components/common/TrustedSafesModal/useTrustedSafesModal', () => ({
   default: () => ({ open: mockTrustedOpen, close: mockTrustedClose, isOpen: false }),
 }))
 
-jest.mock('@/components/common/TrustedSafesModal/ManageTrustedSafesContent', () => ({
-  __esModule: true,
+vi.mock('@/components/common/TrustedSafesModal/ManageTrustedSafesContent', () => ({
   default: ({ onSecondary, onSaved }: { onSecondary: () => void; onSaved?: () => void }) => (
     <div data-testid="manage-trusted-content">
       <button data-testid="manage-content-back" onClick={onSecondary}>
@@ -83,39 +80,35 @@ jest.mock('@/components/common/TrustedSafesModal/ManageTrustedSafesContent', () 
   ),
 }))
 
-jest.mock('@/components/common/Track', () => ({
-  __esModule: true,
+vi.mock('@/components/common/Track', () => ({
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }))
 
 let mockWalletValue: { address: string } | null = { address: '0xWallet' }
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
+vi.mock('@/hooks/wallets/useWallet', () => ({
   default: () => mockWalletValue,
 }))
 
 let mockChainConfigs = [{ chainId: '1' }]
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: mockChainConfigs }),
 }))
 
 let mockAllOwned: Record<string, string[]> = {}
-const mockUseAllOwnedSafes = jest.fn<readonly [Record<string, string[]>, boolean], [string]>(() => [
+const mockUseAllOwnedSafes = vi.fn<(...args: [string]) => readonly [Record<string, string[]>, boolean]>(() => [
   mockAllOwned,
   false,
 ])
-jest.mock('@/hooks/safes/useAllOwnedSafes', () => ({
-  __esModule: true,
+vi.mock('@/hooks/safes/useAllOwnedSafes', () => ({
   default: (address: string) => mockUseAllOwnedSafes(address),
 }))
-jest.mock('@/hooks/safes/useSafesSearch', () => ({
+vi.mock('@/hooks/safes/useSafesSearch', () => ({
   useSafesSearch: (safes: Array<{ address: string }>, query: string) =>
     query ? safes.filter((safe) => safe.address.includes(query)) : safes,
 }))
 
-const mockRefreshSpaceEntitlements = jest.fn()
-jest.mock('@/services/entitlements/refreshSpaceEntitlements', () => ({
+const mockRefreshSpaceEntitlements = vi.fn()
+vi.mock('@/services/entitlements/refreshSpaceEntitlements', () => ({
   refreshSpaceEntitlements: (...args: unknown[]) => mockRefreshSpaceEntitlements(...args),
 }))
 
@@ -123,102 +116,76 @@ let mockIsAdmin = true
 let mockSpaceSafes: Array<{ chainId: string; address: string }> = []
 let mockSpaceSafesLoading = false
 let mockSafeLimit: { limit: number | null | undefined; isError: boolean } = { limit: 40, isError: false }
-const mockRetryLimit = jest.fn()
-jest.mock('../../../public/hooks/useSpaceSafeLimit', () => ({
+const mockRetryLimit = vi.fn()
+vi.mock('../../../public/hooks/useSpaceSafeLimit', () => ({
   useSpaceSafeLimit: () => ({ ...mockSafeLimit, isLoading: false, retry: mockRetryLimit }),
 }))
-jest.mock('../../../hooks/useSeatUpsell', () => ({
+vi.mock('../../../hooks/useSeatUpsell', () => ({
   useSeatUpsell: () => ({ isSafePro: false, tierName: undefined, limit: null, plansHref: '/spaces/plans' }),
 }))
 
 let mockSpaceAddressBook: Array<{ address: string; name: string; chainIds: string[] }> = []
 let mockAddressBookError = false
-const mockUpsertWorkspaceNames = jest.fn().mockResolvedValue({})
-const mockPrepareNames = jest.fn<{ items?: unknown[]; error?: string }, [unknown[]]>((items) => ({ items }))
+const mockUpsertWorkspaceNames = vi.fn().mockResolvedValue({})
+const mockPrepareNames = vi.fn<(...args: [unknown[]]) => { items?: unknown[]; error?: string }>((items) => ({ items }))
 let mockSpaceId: string | null = '1'
-jest.mock('../../../public/hooks/useCurrentSpaceId', () => ({
+vi.mock('../../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => mockSpaceId,
 }))
-jest.mock('../../../public/hooks/useSpaceMembers', () => ({
-  get MemberStatus() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').MemberStatus
-  },
-  get MEMBER_ALIAS_MAX_LENGTH() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').MEMBER_ALIAS_MAX_LENGTH
-  },
-  get getMemberDisplayName() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').getMemberDisplayName
-  },
-  get sanitizeMemberAlias() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').sanitizeMemberAlias
-  },
-  get isAdmin() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isAdmin
-  },
-  get isActiveAdmin() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isActiveAdmin
-  },
-  get isInviteExpired() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isInviteExpired
-  },
-  get useSpaceMembersByStatus() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useSpaceMembersByStatus
-  },
-  get useCurrentMembership() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useCurrentMembership
-  },
-  get useCurrentMemberProfile() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useCurrentMemberProfile
-  },
-  get useIsActiveMember() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useIsActiveMember
-  },
-  get useIsInvited() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useIsInvited
-  },
-  useIsAdmin: () => mockIsAdmin,
-}))
-jest.mock('../../../public/hooks/useSpaceSafes', () => ({
+vi.mock('../../../public/hooks/useSpaceMembers', async () => {
+  const actualUseSpaceMembers = await vi.importActual<typeof UseSpaceMembersModule>(
+    '../../../public/hooks/useSpaceMembers',
+  )
+  return {
+    ...actualUseSpaceMembers,
+    useIsAdmin: () => mockIsAdmin,
+  }
+})
+vi.mock('../../../public/hooks/useSpaceSafes', () => ({
   useSpaceSafes: () => ({ allSafes: mockSpaceSafes, isLoading: mockSpaceSafesLoading }),
 }))
-jest.mock('../../../public/hooks/useIsQualifiedSafe', () => ({
-  __esModule: true,
+vi.mock('../../../public/hooks/useIsQualifiedSafe', () => ({
   default: () => false,
 }))
-jest.mock('../../../public/hooks/useGetSpaceAddressBook', () => ({
-  ...jest.requireActual('../../../public/hooks/useGetSpaceAddressBook'),
+vi.mock('../../../public/hooks/useGetSpaceAddressBook', async () => ({
+  ...(await vi.importActual('../../../public/hooks/useGetSpaceAddressBook')),
   useSpaceAddressBookState: () => ({ items: mockSpaceAddressBook, isLoading: false, isError: mockAddressBookError }),
 }))
-jest.mock('../../../public/hooks/useUpsertWorkspaceSafeName', () => ({
-  ...jest.requireActual('../../../public/hooks/useUpsertWorkspaceSafeName'),
+vi.mock('../../../public/hooks/useUpsertWorkspaceSafeName', async () => ({
+  ...(await vi.importActual('../../../public/hooks/useUpsertWorkspaceSafeName')),
   useUpsertWorkspaceSafeNames: () => mockUpsertWorkspaceNames,
   usePrepareWorkspaceSafeNames: () => mockPrepareNames,
 }))
-jest.mock('../../../utils', () => ({
-  ...jest.requireActual('../../../utils'),
+vi.mock('../../../utils', async () => ({
+  ...(await vi.importActual('../../../utils')),
   getChainIdsParam: () => '',
 }))
 
 // The naming fields are covered by their own suite; this stub enters a name through the shared form.
 let mockEnteredName = 'Treasury'
-jest.mock('../../NameAccounts/NameAccountsFields', () => ({
-  ...jest.requireActual('../../NameAccounts/NameAccountsFields'),
-  __esModule: true,
-  default: function NameAccountsFields({ items }: { items: Array<{ address: string }> }) {
-    const { useEffect } = require('react')
-    const { useFormContext } = require('react-hook-form')
-    const { setValue } = useFormContext()
-    useEffect(() => {
-      items.forEach((item) => setValue(`names.${item.address.toLowerCase()}`, mockEnteredName))
-    }, [items, setValue])
-    return <div data-testid="name-accounts-fields" data-count={items.length} />
-  },
-}))
+vi.mock('../../NameAccounts/NameAccountsFields', async () => {
+  const mockedReactHookForm = await import('react-hook-form')
 
-const mockAddSafesToSpace = jest.fn()
-const mockRemoveSafesFromSpace = jest.fn()
+  const mockedReact = await import('react')
+  return {
+    ...(await vi.importActual('../../NameAccounts/NameAccountsFields')),
+    default: function NameAccountsFields({ items }: { items: Array<{ address: string }> }) {
+      const { useEffect } = mockedReact
+      const { useFormContext } = mockedReactHookForm
+      const { setValue } = useFormContext()
+      useEffect(() => {
+        items.forEach((item) => setValue(`names.${item.address.toLowerCase()}`, mockEnteredName))
+      }, [items, setValue])
+      return <div data-testid="name-accounts-fields" data-count={items.length} />
+    },
+  }
+})
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+const mockAddSafesToSpace = vi.fn()
+const mockRemoveSafesFromSpace = vi.fn()
+
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useSpaceSafesCreateV1Mutation: () => [mockAddSafesToSpace, {}],
   useSpaceSafesDeleteV1Mutation: () => [mockRemoveSafesFromSpace, {}],
 }))
@@ -233,7 +200,7 @@ const withTrusted = {
 
 describe('AddAccounts — wallet connection state', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockChainConfigs = [{ chainId: '1' }]
     mockWalletValue = { address: '0xWallet' }
     mockAllOwned = {}
@@ -301,13 +268,13 @@ describe('AddAccounts — wallet connection state', () => {
     render(<AddAccounts externalOpen onExternalClose={() => {}} />, withTrusted)
 
     fireEvent.change(screen.getByTestId('add-accounts-search-input'), { target: { value: '5678' } })
-    act(() => jest.advanceTimersByTime(300))
+    act(() => vi.advanceTimersByTime(300))
 
     expect(screen.getByTestId('add-accounts-workspace-table')).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Add from My accounts' })).not.toBeInTheDocument()
 
     fireEvent.change(screen.getByTestId('add-accounts-search-input'), { target: { value: 'ffff' } })
-    act(() => jest.advanceTimersByTime(300))
+    act(() => vi.advanceTimersByTime(300))
 
     expect(screen.getByText('No safes match your search')).toBeInTheDocument()
   })
@@ -336,7 +303,7 @@ describe('AddAccounts — wallet connection state', () => {
 
 describe('AddAccounts — Safe account limit', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockWalletValue = { address: '0xWallet' }
     mockAllOwned = {}
     mockIsAdmin = true
@@ -458,7 +425,7 @@ describe('AddAccounts — Safe account limit', () => {
 
 describe('AddAccounts — manage trusted safes view switch', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockWalletValue = { address: '0xWallet' }
     mockAllOwned = {}
     mockIsAdmin = true
@@ -503,7 +470,7 @@ describe('AddAccounts — admin guard on submit', () => {
   })
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockWalletValue = { address: '0xWallet' }
     mockAllOwned = {}
     mockIsAdmin = true
@@ -588,7 +555,7 @@ describe('AddAccounts — naming step', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockWalletValue = { address: '0xWallet' }
     mockAllOwned = {}
     mockIsAdmin = true

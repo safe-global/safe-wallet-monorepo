@@ -9,7 +9,7 @@ import * as balancesQueries from '@safe-global/store/gateway/AUTO_GENERATED/bala
 import { TOKEN_LISTS } from '@/store/settingsSlice'
 import * as useChains from '@/hooks/useChains'
 
-jest.mock('@/hooks/useCurrency')
+vi.mock('@/hooks/useCurrency')
 
 const safeAddress = toBeHex('0x1234', 20)
 
@@ -97,14 +97,14 @@ const mockBalanceAllTokens = {
 
 describe('useLoadBalances', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     localStorage.clear()
-    jest.spyOn(useChainId, 'default').mockReturnValue('5')
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
+    vi.spyOn(useChainId, 'default').mockReturnValue('5')
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
   })
 
   test('without selected Safe', async () => {
-    jest.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
+    vi.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
       selector({
         session: {
           lastChainId: '5',
@@ -135,14 +135,14 @@ describe('useLoadBalances', () => {
   })
 
   test('pass correct currency and reload on currency change', async () => {
-    jest.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockImplementation(() => ({
+    vi.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockImplementation(() => ({
       currentData: mockBalanceEUR,
       isLoading: false,
       error: undefined,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     }))
 
-    const mockSelector = jest.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
+    const mockSelector = vi.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
       selector({
         safeInfo: mockSafeInfo,
         settings: {
@@ -163,11 +163,11 @@ describe('useLoadBalances', () => {
       expect(result.current[1]).toBeUndefined()
     })
 
-    jest.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockImplementation(() => ({
+    vi.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockImplementation(() => ({
       currentData: mockBalanceUSD,
       isLoading: false,
       error: undefined,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     }))
 
     mockSelector.mockImplementation((selector) =>
@@ -194,14 +194,14 @@ describe('useLoadBalances', () => {
   })
 
   test('only use default list if feature is enabled', async () => {
-    const balancesQuerySpy = jest.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockImplementation(() => ({
+    const balancesQuerySpy = vi.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockImplementation(() => ({
       currentData: mockBalanceAllTokens,
       isLoading: false,
       error: undefined,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     }))
 
-    jest.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
+    vi.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
       selector({
         safeInfo: mockSafeInfo,
         settings: {
@@ -234,14 +234,14 @@ describe('useLoadBalances', () => {
   })
 
   test('use trusted filter for default list and reload on settings change', async () => {
-    jest.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockImplementation(() => ({
+    vi.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockImplementation(() => ({
       currentData: mockBalanceDefaultList,
       isLoading: false,
       error: undefined,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     }))
 
-    const mockSelector = jest.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
+    const mockSelector = vi.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
       selector({
         session: {
           lastChainId: '5',
@@ -265,11 +265,11 @@ describe('useLoadBalances', () => {
       expect(result.current[1]).toBeUndefined()
     })
 
-    jest.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockImplementation(() => ({
+    vi.spyOn(balancesQueries, 'useBalancesGetBalancesV1Query').mockImplementation(() => ({
       currentData: mockBalanceAllTokens,
       isLoading: false,
       error: undefined,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     }))
 
     mockSelector.mockImplementation((selector) =>

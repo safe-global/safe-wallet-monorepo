@@ -4,7 +4,7 @@ import SpaceAssetsToolbar, { type SpaceAssetsToolbarProps } from './SpaceAssetsT
 
 type AllTokens = NonNullable<SpaceAssetsToolbarProps['tokens']>['allTokens']
 
-const withTokens = (allTokens?: AllTokens, hideDust = { hideDust: true, onToggleHideDust: jest.fn() }) => ({
+const withTokens = (allTokens?: AllTokens, hideDust = { hideDust: true, onToggleHideDust: vi.fn() }) => ({
   ...hideDust,
   dustThreshold: 0.01,
   allTokens,
@@ -13,19 +13,19 @@ const withTokens = (allTokens?: AllTokens, hideDust = { hideDust: true, onToggle
 const renderToolbar = (tokens?: SpaceAssetsToolbarProps['tokens']) =>
   render(
     <SpaceAssetsToolbar
-      safe={{ options: [], onToggle: jest.fn() }}
-      network={{ options: [], onToggle: jest.fn() }}
+      safe={{ options: [], onToggle: vi.fn() }}
+      network={{ options: [], onToggle: vi.fn() }}
       chips={{ safes: [], networkNames: [] }}
-      onRemove={jest.fn()}
-      onClear={jest.fn()}
+      onRemove={vi.fn()}
+      onClear={vi.fn()}
       tokens={tokens}
     />,
   )
 
 describe('SpaceAssetsToolbar', () => {
   it('turns on "Show all tokens" from Manage tokens', async () => {
-    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
-    const onToggleShowAll = jest.fn()
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const onToggleShowAll = vi.fn()
     renderToolbar(withTokens({ showAll: false, onToggleShowAll, learnMoreHref: 'https://help.safe.global' }))
 
     await user.click(screen.getByRole('button', { name: 'Manage tokens' }))
@@ -35,14 +35,14 @@ describe('SpaceAssetsToolbar', () => {
   })
 
   it('turns off "Show all tokens" with the keyboard', async () => {
-    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
-    const onToggleShowAll = jest.fn()
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const onToggleShowAll = vi.fn()
     renderToolbar(withTokens({ showAll: true, onToggleShowAll, learnMoreHref: 'https://help.safe.global' }))
 
     screen.getByRole('button', { name: 'Manage tokens' }).focus()
     await user.keyboard('{ArrowDown}')
     await act(async () => {
-      jest.advanceTimersByTime(100)
+      vi.advanceTimersByTime(100)
     })
     expect(screen.getByRole('menuitemcheckbox', { name: 'Show all tokens' })).toHaveFocus()
     await user.keyboard('{Enter}')
@@ -51,9 +51,9 @@ describe('SpaceAssetsToolbar', () => {
   })
 
   it('links to the help article about default tokens', async () => {
-    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     renderToolbar(
-      withTokens({ showAll: false, onToggleShowAll: jest.fn(), learnMoreHref: 'https://help.safe.global/spam' }),
+      withTokens({ showAll: false, onToggleShowAll: vi.fn(), learnMoreHref: 'https://help.safe.global/spam' }),
     )
 
     await user.click(screen.getByRole('button', { name: 'Manage tokens' }))
@@ -65,8 +65,8 @@ describe('SpaceAssetsToolbar', () => {
   })
 
   it('turns off "Hide small balances" from Manage tokens', async () => {
-    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
-    const onToggleHideDust = jest.fn()
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const onToggleHideDust = vi.fn()
     renderToolbar(withTokens(undefined, { hideDust: true, onToggleHideDust }))
 
     await user.click(screen.getByRole('button', { name: 'Manage tokens' }))
@@ -76,7 +76,7 @@ describe('SpaceAssetsToolbar', () => {
   })
 
   it('has only "Hide small balances" where no network has a default token list', async () => {
-    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     renderToolbar(withTokens())
 
     await user.click(screen.getByRole('button', { name: 'Manage tokens' }))

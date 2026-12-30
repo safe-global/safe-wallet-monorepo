@@ -10,14 +10,13 @@ import { useCurrencySettings } from './useCurrencySettings'
 const SPACE_ID = faker.string.uuid()
 const SAFES = [safeItemBuilder().build()]
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: [] }),
   useHasFeature: () => false,
 }))
-jest.mock('../../../../public/hooks/useSpaceMembers', () => ({ useIsAdmin: () => true }))
-const mockSpaceSafes = jest.fn()
-jest.mock('../../../../public/hooks/useSpaceSafes', () => ({ useSpaceSafes: () => mockSpaceSafes() }))
+vi.mock('../../../../public/hooks/useSpaceMembers', () => ({ useIsAdmin: () => true }))
+const mockSpaceSafes = vi.fn()
+vi.mock('../../../../public/hooks/useSpaceSafes', () => ({ useSpaceSafes: () => mockSpaceSafes() }))
 
 describe('useCurrencySettings', () => {
   beforeEach(() => {

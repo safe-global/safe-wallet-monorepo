@@ -21,7 +21,7 @@ const FormWrapper = ({ children }: { children: ReactNode }) => {
 }
 
 const givenPermissions = ({ standard, spendingLimit }: { standard: boolean; spendingLimit: boolean }) => {
-  jest.spyOn(useHasPermission, 'useHasPermission').mockImplementation((...args) => {
+  vi.spyOn(useHasPermission, 'useHasPermission').mockImplementation((...args) => {
     const [permission] = args
     if (permission === Permission.CreateTransaction) {
       return standard
@@ -51,7 +51,7 @@ describe('SpendingLimitRow', () => {
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('shows the amount left on the spending limit with the token symbol', () => {

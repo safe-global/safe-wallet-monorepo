@@ -7,14 +7,13 @@
     "@safe-global/store": "workspace:^",
     "@safe-global/types-kit": "^4.0.1",
     "ethers": "6.17.0",
-    "jest": "^30.5.2",
-    "msw": "^2.7.3",
-    "ts-jest": "^29.4.6"
+    "msw": "^2.7.3"
   },
   "devDependencies": {
-    "jest-transform-stub": "2.0.0",
     "sharp": "^0.35.5",
-    "typescript": "npm:@typescript/typescript6@^6.0.2"
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vite": "8.3.7",
+    "vitest": "5.1.2"
   },
   "license": "MIT",
   "private": true

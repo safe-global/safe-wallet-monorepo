@@ -2,8 +2,8 @@ import { render } from '@/tests/test-utils'
 import { withoutUpdatesConsent, withUpdatesConsent } from '@/tests/whatsNew'
 import WhatsNewUpdatesFrame from './index'
 
-jest.mock('@/config/constants', () => ({
-  ...jest.requireActual('@/config/constants'),
+vi.mock('@/config/constants', async () => ({
+  ...(await vi.importActual('@/config/constants')),
   BEAMER_ID: 'product-id',
 }))
 
@@ -28,7 +28,7 @@ describe('WhatsNewUpdatesFrame', () => {
   it("should, when Beamer's updates page has loaded, ask it to start listening for new posts", () => {
     const { container } = render(<WhatsNewUpdatesFrame />, withUpdatesConsent)
     const frame = container.querySelector<HTMLIFrameElement>(UPDATES_FRAME_SELECTOR)
-    const postMessage = jest.spyOn(frame?.contentWindow as Window, 'postMessage').mockImplementation(() => {})
+    const postMessage = vi.spyOn(frame?.contentWindow as Window, 'postMessage').mockImplementation(() => {})
 
     frame?.dispatchEvent(new Event('load'))
 

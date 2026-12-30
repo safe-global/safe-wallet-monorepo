@@ -11,7 +11,7 @@ describe('useShowHypernativeAssessment', () => {
   const mockSafe = extendedSafeInfoBuilder().with({ chainId: '1' }).build()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   const defaultMocks = {
@@ -35,13 +35,13 @@ describe('useShowHypernativeAssessment', () => {
 
   const setupMocks = (overrides: Partial<typeof defaultMocks> = {}) => {
     const mocks = { ...defaultMocks, ...overrides }
-    jest.spyOn(useSafeInfoHook, 'default').mockReturnValue(mocks.useSafeInfo)
-    jest.spyOn(useIsHypernativeEligibleHook, 'useIsHypernativeEligible').mockReturnValue(mocks.useIsHypernativeEligible)
-    jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(mocks.useIsHypernativeFeature)
-    jest
-      .spyOn(useIsHypernativeQueueScanFeatureHook, 'useIsHypernativeQueueScanFeature')
-      .mockReturnValue(mocks.useIsHypernativeQueueScanFeature)
-    jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(mocks.useIsSafeOwner)
+    vi.spyOn(useSafeInfoHook, 'default').mockReturnValue(mocks.useSafeInfo)
+    vi.spyOn(useIsHypernativeEligibleHook, 'useIsHypernativeEligible').mockReturnValue(mocks.useIsHypernativeEligible)
+    vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(mocks.useIsHypernativeFeature)
+    vi.spyOn(useIsHypernativeQueueScanFeatureHook, 'useIsHypernativeQueueScanFeature').mockReturnValue(
+      mocks.useIsHypernativeQueueScanFeature,
+    )
+    vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(mocks.useIsSafeOwner)
   }
 
   describe('when all conditions are met', () => {

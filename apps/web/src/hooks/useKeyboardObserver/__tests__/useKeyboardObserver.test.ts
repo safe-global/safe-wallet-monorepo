@@ -4,11 +4,11 @@ import * as globalSearchSlice from '@/features/global-search/public/store/global
 
 describe('useKeyboardObserver', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('dispatches toggleGlobalSearch on Cmd+K', () => {
-    const spy = jest.spyOn(globalSearchSlice, 'toggleGlobalSearch')
+    const spy = vi.spyOn(globalSearchSlice, 'toggleGlobalSearch')
 
     renderHook(() => useKeyboardObserver())
 
@@ -18,7 +18,7 @@ describe('useKeyboardObserver', () => {
   })
 
   it('dispatches toggleGlobalSearch on Ctrl+K', () => {
-    const spy = jest.spyOn(globalSearchSlice, 'toggleGlobalSearch')
+    const spy = vi.spyOn(globalSearchSlice, 'toggleGlobalSearch')
 
     renderHook(() => useKeyboardObserver())
 
@@ -28,7 +28,7 @@ describe('useKeyboardObserver', () => {
   })
 
   it('does not dispatch on K without modifier', () => {
-    const spy = jest.spyOn(globalSearchSlice, 'toggleGlobalSearch')
+    const spy = vi.spyOn(globalSearchSlice, 'toggleGlobalSearch')
 
     renderHook(() => useKeyboardObserver())
 

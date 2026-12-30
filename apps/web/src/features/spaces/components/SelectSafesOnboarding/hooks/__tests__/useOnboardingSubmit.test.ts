@@ -1,3 +1,5 @@
+import type * as SpacesModule from '@/services/analytics/events/spaces'
+import type * as UseAllSafesGroupedModule from '@/hooks/safes/useAllSafesGrouped'
 import { renderHook, act, waitFor } from '@testing-library/react'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import useOnboardingSubmit from '../useOnboardingSubmit'
@@ -8,72 +10,70 @@ import { getGenericErrorWithStatus } from '@/utils/rtkQuery'
 
 const mockChains: Chain[] = []
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: mockChains }),
 }))
 
-const mockAddSafesToSpace = jest.fn().mockResolvedValue({ data: {} })
-const mockRemoveSafesFromSpace = jest.fn().mockResolvedValue({ data: {} })
-const mockTrackEvent = jest.fn()
+const mockAddSafesToSpace = vi.fn().mockResolvedValue({ data: {} })
+const mockRemoveSafesFromSpace = vi.fn().mockResolvedValue({ data: {} })
+const mockTrackEvent = vi.fn()
 
 let mockSpaceSafes: Array<SafeItem | MultiChainSafeItem> = []
 let mockRouterQuery: Record<string, string> = {}
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({ query: mockRouterQuery, isReady: true }),
 }))
 
-jest.mock('@/hooks/useSafeAddressFromUrl', () => ({
+vi.mock('@/hooks/useSafeAddressFromUrl', () => ({
   useSafeQueryParam: () => {
     const safe = mockRouterQuery.safe
     return typeof safe === 'string' ? safe : ''
   },
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useSpaceSafesCreateV1Mutation: () => [mockAddSafesToSpace],
   useSpaceSafesDeleteV1Mutation: () => [mockRemoveSafesFromSpace],
 }))
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
   trackEvent: (...args: unknown[]) => mockTrackEvent(...args),
 }))
 
-jest.mock('@/services/analytics/events/spaces', () => ({
-  ...jest.requireActual('@/services/analytics/events/spaces'),
+vi.mock('@/services/analytics/events/spaces', async () => ({
+  ...(await vi.importActual('@/services/analytics/events/spaces')),
   SPACE_EVENTS: {
-    ...jest.requireActual('@/services/analytics/events/spaces').SPACE_EVENTS,
+    ...(await vi.importActual<typeof SpacesModule>('@/services/analytics/events/spaces')).SPACE_EVENTS,
     ADD_ACCOUNTS: { action: 'add_accounts', category: 'spaces' },
   },
 }))
 
-jest.mock('../../../../public/hooks/useSpaceSafes', () => ({
+vi.mock('../../../../public/hooks/useSpaceSafes', () => ({
   useSpaceSafes: () => ({ allSafes: mockSpaceSafes }),
 }))
 
-// The grouping helpers are resolved lazily: requiring the real barrel while it is being mocked
-// trips its import cycle before initialization.
-jest.mock('@/hooks/safes/useAllSafesGrouped', () => ({
-  ...jest.requireActual('@/hooks/safes/useAllSafesGrouped'),
-  flattenSafeItems: (items: Array<SafeItem | MultiChainSafeItem>) =>
-    items.flatMap((item) => ('safes' in item ? item.safes : [item])),
-  _getMultiChainAccounts: (...args: unknown[]) =>
-    jest.requireActual('@/hooks/safes/useAllSafesGrouped')._getMultiChainAccounts(...args),
-  _getSingleChainAccounts: (...args: unknown[]) =>
-    jest.requireActual('@/hooks/safes/useAllSafesGrouped')._getSingleChainAccounts(...args),
-}))
-jest.mock('@/hooks/safes/isMultiChainSafeItem', () => ({
+vi.mock('@/hooks/safes/useAllSafesGrouped', async () => {
+  const actualUseAllSafesGrouped = await vi.importActual<typeof UseAllSafesGroupedModule>(
+    '@/hooks/safes/useAllSafesGrouped',
+  )
+  return {
+    ...actualUseAllSafesGrouped,
+    flattenSafeItems: (items: Array<SafeItem | MultiChainSafeItem>) =>
+      items.flatMap((item) => ('safes' in item ? item.safes : [item])),
+  }
+})
+vi.mock('@/hooks/safes/isMultiChainSafeItem', () => ({
   isMultiChainSafeItem: (safe: SafeItem | MultiChainSafeItem) => 'safes' in safe,
 }))
 
 let mockSpaceAddressBook: Array<{ address: string; name: string; chainIds: string[] }> = []
 let mockAddressBookError = false
-const mockPrepareNames = jest.fn<{ items?: unknown[]; error?: string }, [unknown[]]>((items) => ({ items }))
+const mockPrepareNames = vi.fn<(...args: [unknown[]]) => { items?: unknown[]; error?: string }>((items) => ({ items }))
 
-jest.mock('../../../../public/hooks/useGetSpaceAddressBook', () => ({
-  __esModule: true,
+vi.mock('../../../../public/hooks/useGetSpaceAddressBook', () => ({
   default: () => mockSpaceAddressBook,
   useSpaceAddressBookState: () => ({
     items: mockSpaceAddressBook,
@@ -82,20 +82,20 @@ jest.mock('../../../../public/hooks/useGetSpaceAddressBook', () => ({
   }),
 }))
 
-jest.mock('../../../../public/hooks/useUpsertWorkspaceSafeName', () => ({
-  ...jest.requireActual('../../../../public/hooks/useUpsertWorkspaceSafeName'),
+vi.mock('../../../../public/hooks/useUpsertWorkspaceSafeName', async () => ({
+  ...(await vi.importActual('../../../../public/hooks/useUpsertWorkspaceSafeName')),
   usePrepareWorkspaceSafeNames: () => mockPrepareNames,
 }))
 
-const mockDispatch = jest.fn()
+const mockDispatch = vi.fn()
 let mockAddedSafes: Record<string, Record<string, unknown>> = {}
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppDispatch: () => mockDispatch,
   useAppSelector: (selector: (state: unknown) => unknown) => selector(undefined),
 }))
 
-jest.mock('@/store/addedSafesSlice', () => ({
+vi.mock('@/store/addedSafesSlice', () => ({
   addOrUpdateSafe: (payload: unknown) => ({ type: 'addedSafes/addOrUpdateSafe', payload }),
   selectAllAddedSafes: () => mockAddedSafes,
 }))
@@ -109,10 +109,10 @@ const buildMultiChainSafeItem = (address: string, chainIds: string[]): MultiChai
   }) as MultiChainSafeItem
 
 describe('useOnboardingSubmit', () => {
-  const onSuccess = jest.fn()
+  const onSuccess = vi.fn()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockSpaceSafes = []
     mockRouterQuery = {}
     mockAddedSafes = {}
@@ -617,11 +617,11 @@ describe('useOnboardingSubmit', () => {
 })
 
 describe('useOnboardingSubmit — naming step', () => {
-  const onSuccess = jest.fn()
+  const onSuccess = vi.fn()
   const ADDRESS = '0xAaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaA'
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockSpaceSafes = []
     mockRouterQuery = {}
     mockAddedSafes = {}
@@ -779,10 +779,10 @@ describe('useOnboardingSubmit — naming step', () => {
 })
 
 describe('useOnboardingSubmit — verification cancel', () => {
-  const onSuccess = jest.fn()
+  const onSuccess = vi.fn()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockSpaceSafes = []
     mockSpaceAddressBook = [{ address: '0xnew', name: 'Named', chainIds: ['1'] }]
     mockAddressBookError = false

@@ -3,54 +3,52 @@ import type { SafeInfo } from '@/src/types/address'
 import type { SafeVersion } from '@safe-global/types-kit'
 import { LedgerSafeSigningService } from './ledger-safe-signing.service'
 
-const mockGetCurrentSession = jest.fn()
-const mockSignTypedData = jest.fn()
-const mockFetchTransactionDetails = jest.fn()
-const mockExtractTxInfo = jest.fn()
-const mockCreateExistingTx = jest.fn()
-const mockGenerateTypedData = jest.fn()
-const mockLoggerError = jest.fn()
-const mockLoggerInfo = jest.fn()
-const mockTypedDataEncoderHash = jest.fn()
+const mockGetCurrentSession = vi.fn()
+const mockSignTypedData = vi.fn()
+const mockFetchTransactionDetails = vi.fn()
+const mockExtractTxInfo = vi.fn()
+const mockCreateExistingTx = vi.fn()
+const mockGenerateTypedData = vi.fn()
+const mockLoggerError = vi.fn()
+const mockLoggerInfo = vi.fn()
+const mockTypedDataEncoderHash = vi.fn()
 
-jest.mock('./ledger-dmk.service', () => ({
+vi.mock('./ledger-dmk.service', () => ({
   ledgerDMKService: {
     getCurrentSession: () => mockGetCurrentSession(),
   },
 }))
 
-jest.mock('./ledger-ethereum.service', () => ({
+vi.mock('./ledger-ethereum.service', () => ({
   ledgerEthereumService: {
     signTypedData: (...args: unknown[]) => mockSignTypedData(...args),
   },
 }))
 
-jest.mock('../tx/fetchTransactionDetails', () => ({
+vi.mock('../tx/fetchTransactionDetails', () => ({
   fetchTransactionDetails: (...args: unknown[]) => mockFetchTransactionDetails(...args),
 }))
 
-jest.mock('../tx/extractTx', () => ({
-  __esModule: true,
+vi.mock('../tx/extractTx', () => ({
   default: (...args: unknown[]) => mockExtractTxInfo(...args),
 }))
 
-jest.mock('../tx/tx-sender/create', () => ({
+vi.mock('../tx/tx-sender/create', () => ({
   createExistingTx: (...args: unknown[]) => mockCreateExistingTx(...args),
 }))
 
-jest.mock('@safe-global/protocol-kit', () => ({
-  ...jest.requireActual('@safe-global/protocol-kit'),
+vi.mock('@safe-global/protocol-kit', async () => ({
+  ...(await vi.importActual('@safe-global/protocol-kit')),
   generateTypedData: (...args: unknown[]) => mockGenerateTypedData(...args),
 }))
 
-jest.mock('ethers', () => ({
+vi.mock('ethers', () => ({
   TypedDataEncoder: {
     hash: (...args: unknown[]) => mockTypedDataEncoderHash(...args),
   },
 }))
 
-jest.mock('@/src/utils/logger', () => ({
-  __esModule: true,
+vi.mock('@/src/utils/logger', () => ({
   default: {
     error: (...args: unknown[]) => mockLoggerError(...args),
     info: (...args: unknown[]) => mockLoggerInfo(...args),
@@ -108,7 +106,7 @@ describe('LedgerSafeSigningService', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
     mockGetCurrentSession.mockReturnValue(mockSessionId)
     mockFetchTransactionDetails.mockResolvedValue({ id: 'tx123' })

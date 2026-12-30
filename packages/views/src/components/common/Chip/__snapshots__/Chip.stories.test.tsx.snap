@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./Chip.stories CustomLabel 1`] = `
+exports[`./Chip.stories > CustomLabel 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -18,7 +18,7 @@ exports[`./Chip.stories CustomLabel 1`] = `
 </div>
 `;
 
-exports[`./Chip.stories Default 1`] = `
+exports[`./Chip.stories > Default 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -36,7 +36,7 @@ exports[`./Chip.stories Default 1`] = `
 </div>
 `;
 
-exports[`./Chip.stories NormalFontWeight 1`] = `
+exports[`./Chip.stories > NormalFontWeight 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -54,7 +54,7 @@ exports[`./Chip.stories NormalFontWeight 1`] = `
 </div>
 `;
 
-exports[`./Chip.stories WithCustomStyling 1`] = `
+exports[`./Chip.stories > WithCustomStyling 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

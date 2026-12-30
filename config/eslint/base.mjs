@@ -51,18 +51,13 @@ export default [
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['jest.*.{js,cjs,mjs}'],
-    languageOptions: { globals: { ...globals.node, ...globals.jest } },
+    files: ['vitest.*.{js,mjs}'],
+    languageOptions: { globals: { ...globals.node, ...globals.vitest } },
   },
   {
     // CommonJS can only load modules with require().
     files: ['**/*.cjs'],
     languageOptions: { sourceType: 'commonjs' },
-    rules: { '@typescript-eslint/no-require-imports': 'off' },
-  },
-  {
-    // Jest loads a .js config as CommonJS in the packages without "type": "module".
-    files: ['jest.*.js'],
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   noExplicitAny,

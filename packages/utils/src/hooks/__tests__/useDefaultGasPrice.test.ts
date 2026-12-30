@@ -3,11 +3,11 @@ import { type FeeData } from 'ethers'
 import { useDefaultGasPrice, getTotalFee, getTotalFeeFormatted } from '@safe-global/utils/hooks/useDefaultGasPrice'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 
-const mockGetFeeData = jest.fn()
-const mockFetchFn = jest.fn()
+const mockGetFeeData = vi.fn()
+const mockFetchFn = vi.fn()
 
-jest.mock('@safe-global/utils/hooks/useIntervalCounter', () => ({
-  useIntervalCounter: jest.fn(() => [0, jest.fn()]),
+vi.mock('@safe-global/utils/hooks/useIntervalCounter', () => ({
+  useIntervalCounter: vi.fn(() => [0, vi.fn()]),
 }))
 
 const makeFeeData = (overrides: Partial<FeeData> = {}): FeeData =>
@@ -41,7 +41,7 @@ describe('useDefaultGasPrice', () => {
   const originalFetch = global.fetch
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockGetFeeData.mockResolvedValue(makeFeeData())
     global.fetch = mockFetchFn
   })
@@ -125,7 +125,7 @@ describe('useDefaultGasPrice', () => {
       mockFetchReject(new Error('network error'))
       mockFetchOk({ result: { fast: 25 } })
 
-      const logError = jest.fn()
+      const logError = vi.fn()
       const { result } = renderHook(() =>
         useDefaultGasPrice(chain, makeProvider(), { isSpeedUp: false, withPooling: false, logError }),
       )
@@ -285,7 +285,7 @@ describe('useDefaultGasPrice', () => {
       mockFetchOk({ result: {} })
       mockFetchOk({ result: { fast: 30 } })
 
-      const logError = jest.fn()
+      const logError = vi.fn()
       const { result } = renderHook(() =>
         useDefaultGasPrice(chain, makeProvider(), { isSpeedUp: false, withPooling: false, logError }),
       )

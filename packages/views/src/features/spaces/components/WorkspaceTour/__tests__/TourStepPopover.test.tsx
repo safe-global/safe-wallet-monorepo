@@ -6,7 +6,7 @@ const anchor = {
 }
 
 const renderStep = () => {
-  const onClose = jest.fn()
+  const onClose = vi.fn()
   render(
     <>
       <TourStepPopover
@@ -14,8 +14,8 @@ const renderStep = () => {
         placement={{ side: 'bottom', align: 'start' }}
         content={{ title: 'Workspace contacts', body: 'Shared with everyone.' }}
         progress={{ current: 5, total: 7 }}
-        onBack={jest.fn()}
-        onNext={jest.fn()}
+        onBack={vi.fn()}
+        onNext={vi.fn()}
         onClose={onClose}
       />
     </>,

@@ -5,8 +5,8 @@ import * as deployments from '@safe-global/utils/services/contracts/deployments'
 import { chainBuilder } from '@/tests/builders/chains'
 import { getLatestSafeVersion } from '@safe-global/utils/utils/chains'
 
-jest.mock('@safe-global/safe-deployments', () => ({
-  ...jest.requireActual('@safe-global/safe-deployments'),
+vi.mock('@safe-global/safe-deployments', async () => ({
+  ...(await vi.importActual('@safe-global/safe-deployments')),
 }))
 
 const mainnetInfo = chainBuilder().with({ chainId: '1', l2: false, recommendedMasterCopyVersion: '1.4.1' }).build()
@@ -22,11 +22,11 @@ const latestSafeVersion = getLatestSafeVersion(mainnetInfo)
 
 describe('deployments', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('tryDeploymentVersions', () => {
-    const getSafeSpy = jest.spyOn(safeDeployments, 'getSafeSingletonDeployment')
+    const getSafeSpy = vi.spyOn(safeDeployments, 'getSafeSingletonDeployment')
 
     it('should call the deployment getter with a supported version/network', () => {
       deployments._tryDeploymentVersions(

@@ -6,16 +6,16 @@ import type { FeePayerView, GasFeeDetails } from '@safe-global/views/features/fe
 import { useGasFeeDetails } from '../useGasFeeDetails'
 import type { GasPayerSelection } from '../useGasPayerSelection'
 
-const mockIsEIP1559 = jest.fn(() => true)
+const mockIsEIP1559 = vi.fn(() => true)
 
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useCurrentChain: () => ({ chainId: '1', features: [], nativeCurrency: { symbol: 'ETH', decimals: 18 } }),
   useHasFeature: () => mockIsEIP1559(),
 }))
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
 const GWEI = 1_000_000_000n
@@ -41,7 +41,7 @@ const buildSelection = (overrides: Partial<GasPayerSelection> = {}): GasPayerSel
   ({
     view: baseView,
     choice: 'WALLET',
-    setChoice: jest.fn(),
+    setChoice: vi.fn(),
     isLocked: false,
     isPayFromSafe: false,
     isQuoteLoading: false,
@@ -54,7 +54,7 @@ const buildSelection = (overrides: Partial<GasPayerSelection> = {}): GasPayerSel
 type DetailsProps = Partial<Parameters<typeof useGasFeeDetails>[0]>
 
 const renderDetails = (props: DetailsProps = {}) => {
-  const onParamsChange = jest.fn()
+  const onParamsChange = vi.fn()
   const hook = renderHook(
     (overrides: DetailsProps) =>
       useGasFeeDetails({
@@ -73,7 +73,9 @@ const asEdit = (details?: GasFeeDetails) => details as Extract<GasFeeDetails, { 
 const asView = (details?: GasFeeDetails) => details as Extract<GasFeeDetails, { mode: 'view' }>
 
 describe('useGasFeeDetails', () => {
-  beforeEach(() => mockIsEIP1559.mockReturnValue(true))
+  beforeEach(() => {
+    mockIsEIP1559.mockReturnValue(true)
+  })
 
   it('prices the gas fee with the settings the signer will submit', () => {
     const { result } = renderDetails({ params: { ...estimate, gasLimit: 200_000n } })

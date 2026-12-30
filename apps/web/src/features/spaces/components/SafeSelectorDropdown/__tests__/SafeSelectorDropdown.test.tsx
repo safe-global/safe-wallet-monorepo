@@ -16,23 +16,20 @@ import type { SafeItemData } from '@safe-global/views/features/spaces/components
  * closed state before the event finishes bubbling (verified in a real browser: the trigger's
  * aria-expanded reads `true` in the capture phase and `false` in the bubble phase of one press).
  * The trigger-content mock replays that ordering so the delegation guard is exercised for real.
- * `mock`-prefixed so babel-plugin-jest-hoist allows the jest.mock factories to reach it.
  */
 const mockDismissOnPress: { current: (() => void) | null } = { current: null }
 
-jest.mock('next/router', () => ({
-  useRouter: jest.fn(),
+vi.mock('next/router', () => ({
+  useRouter: vi.fn(),
 }))
-jest.mock('@/hooks/safe-apps/useSafeAppUrl', () => ({
-  useSafeAppUrl: jest.fn(),
+vi.mock('@/hooks/safe-apps/useSafeAppUrl', () => ({
+  useSafeAppUrl: vi.fn(),
 }))
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(),
 }))
 
-jest.mock('@safe-global/views/components/ui/tooltip', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/components/ui/tooltip', () => ({
   Tooltip: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
   TooltipTrigger: ({
     children,
@@ -51,8 +48,8 @@ jest.mock('@safe-global/views/components/ui/tooltip', () => ({
   ),
 }))
 
-jest.mock('../components/SafeSelectorTriggerContent', () => {
-  const { useEffect, useRef } = jest.requireActual<typeof ReactModule>('react')
+vi.mock('../components/SafeSelectorTriggerContent', async () => {
+  const { useEffect, useRef } = await vi.importActual<typeof ReactModule>('react')
 
   const MockTriggerContent = ({ selectedItem }: { selectedItem: { chains: Array<{ shortName: string }> } }) => {
     const inertRef = useRef<HTMLSpanElement>(null)
@@ -86,11 +83,10 @@ jest.mock('../components/SafeSelectorTriggerContent', () => {
   }
   MockTriggerContent.displayName = 'SafeSelectorTriggerContent'
 
-  return { __esModule: true, default: MockTriggerContent }
+  return { default: MockTriggerContent }
 })
 
-jest.mock('../components/SafeDropdownContainer', () => ({
-  __esModule: true,
+vi.mock('../components/SafeDropdownContainer', () => ({
   default: () => null,
 }))
 
@@ -99,8 +95,8 @@ jest.mock('../components/SafeDropdownContainer', () => ({
  * then again with the previous id (e.g. before the router updates selectedItemId).
  * See SafeSelectorDropdown + SpaceSafeBar: selection is driven by the URL async.
  */
-jest.mock('@safe-global/views/components/ui/select', () => {
-  const { flushSync } = jest.requireActual<typeof ReactDomModule>('react-dom')
+vi.mock('@safe-global/views/components/ui/select', async () => {
+  const { flushSync } = await vi.importActual<typeof ReactDomModule>('react-dom')
   const NEW_ID = '2:0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
   const PREV_ID = '1:0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 
@@ -110,7 +106,6 @@ jest.mock('@safe-global/views/components/ui/select', () => {
   const noneDetails = () => ({ reason: 'none' as const, cancel: () => {} })
 
   return {
-    __esModule: true,
     Select: ({
       children,
       value,
@@ -217,11 +212,11 @@ function SafeSelectorWithSpaceSafeBarNavigation({
 
 describe('SafeSelectorDropdown', () => {
   beforeEach(() => {
-    jest
-      .mocked(useRouter)
-      .mockReturnValue({ push: jest.fn(), pathname: '/', query: {} } as unknown as ReturnType<typeof useRouter>)
-    jest.mocked(useSafeAppUrl).mockReturnValue(undefined)
-    jest.mocked(useChains).mockReturnValue({
+    vi.mocked(useRouter).mockReturnValue({ push: vi.fn(), pathname: '/', query: {} } as unknown as ReturnType<
+      typeof useRouter
+    >)
+    vi.mocked(useSafeAppUrl).mockReturnValue(undefined)
+    vi.mocked(useChains).mockReturnValue({
       configs: [
         { chainId: '1', shortName: 'eth', chainName: 'Ethereum', chainLogoUri: null },
         { chainId: '137', shortName: 'matic', chainName: 'Polygon', chainLogoUri: null },
@@ -233,7 +228,7 @@ describe('SafeSelectorDropdown', () => {
     it('keeps inline Safe actions outside the select trigger button', () => {
       const itemA = createItem()
       const { container } = render(
-        <SafeSelectorDropdown items={[itemA]} selectedItemId={itemA.id} onItemSelect={jest.fn()} />,
+        <SafeSelectorDropdown items={[itemA]} selectedItemId={itemA.id} onItemSelect={vi.fn()} />,
       )
 
       expect(container.querySelector('[data-testid="open-safes-icon"] a')).not.toBeInTheDocument()
@@ -241,7 +236,7 @@ describe('SafeSelectorDropdown', () => {
 
     it('forwards user item-press picks to onItemSelect', async () => {
       const user = userEvent.setup()
-      const onItemSelect = jest.fn()
+      const onItemSelect = vi.fn()
       const itemA = createItem()
       const itemB = createItem({
         id: '2:0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
@@ -265,10 +260,10 @@ describe('SafeSelectorDropdown', () => {
      * navigation, otherwise the user gets bounced back to whichever safe was selected on first mount.
      */
     it('ignores base-ui auto-reset (reason=none) and does not navigate', async () => {
-      const mockPush = jest.fn()
-      jest
-        .mocked(useRouter)
-        .mockReturnValue({ push: mockPush, pathname: '/', query: {} } as unknown as ReturnType<typeof useRouter>)
+      const mockPush = vi.fn()
+      vi.mocked(useRouter).mockReturnValue({ push: mockPush, pathname: '/', query: {} } as unknown as ReturnType<
+        typeof useRouter
+      >)
 
       const user = userEvent.setup()
       const itemA = createItem()
@@ -303,7 +298,7 @@ describe('SafeSelectorDropdown', () => {
           items={[itemA]}
           selectedItemId="999:0xnotfound"
           isLoading={false}
-          onItemSelect={jest.fn()}
+          onItemSelect={vi.fn()}
         />,
       )
 
@@ -320,7 +315,7 @@ describe('SafeSelectorDropdown', () => {
           items={[itemA]}
           selectedItemId="999:0xnotfound"
           isLoading={false}
-          onItemSelect={jest.fn()}
+          onItemSelect={vi.fn()}
         />,
       )
 
@@ -334,7 +329,7 @@ describe('SafeSelectorDropdown', () => {
         <SafeSelectorDropdown
           items={[itemA]}
           selectedItemId="137:0xe7255eE8D8A47ee01864241e7475C5c7A9792401"
-          onItemSelect={jest.fn()}
+          onItemSelect={vi.fn()}
         />,
       )
 
@@ -345,7 +340,7 @@ describe('SafeSelectorDropdown', () => {
 
     it('forwards the user pick even from the fallback trigger', async () => {
       const user = userEvent.setup()
-      const onItemSelect = jest.fn()
+      const onItemSelect = vi.fn()
       const itemA = createItem()
       const itemB = createItem({
         id: '2:0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
@@ -373,7 +368,7 @@ describe('SafeSelectorDropdown', () => {
     })
 
     it('shows the load error when items are empty and isError is true', () => {
-      const onRetry = jest.fn()
+      const onRetry = vi.fn()
       render(
         <SafeSelectorDropdown items={[]} selectedItemId="1:0xa" isLoading={false} isError={true} onRetry={onRetry} />,
       )
@@ -389,10 +384,10 @@ describe('SafeSelectorDropdown', () => {
     })
 
     it('performs exactly one router.push across pick → rerender → base-ui auto-reset', async () => {
-      const mockPush = jest.fn()
-      jest
-        .mocked(useRouter)
-        .mockReturnValue({ push: mockPush, pathname: '/', query: {} } as unknown as ReturnType<typeof useRouter>)
+      const mockPush = vi.fn()
+      vi.mocked(useRouter).mockReturnValue({ push: mockPush, pathname: '/', query: {} } as unknown as ReturnType<
+        typeof useRouter
+      >)
 
       const user = userEvent.setup()
       const itemA = createItem()
@@ -436,8 +431,8 @@ describe('SafeSelectorDropdown', () => {
 
     const renderOpenable = () => {
       const itemA = createItem()
-      render(<SafeSelectorDropdown items={[itemA, itemB]} selectedItemId={itemA.id} onItemSelect={jest.fn()} />)
-      const triggerClicks = jest.fn()
+      render(<SafeSelectorDropdown items={[itemA, itemB]} selectedItemId={itemA.id} onItemSelect={vi.fn()} />)
+      const triggerClicks = vi.fn()
       screen.getByTestId('open-safes-icon').addEventListener('click', triggerClicks)
       return { triggerClicks }
     }
@@ -480,15 +475,15 @@ describe('SafeSelectorDropdown', () => {
       const itemA = createItem()
       const value: TxModalContextType = {
         txFlow: <div data-testid="active-tx-flow" />,
-        setTxFlow: jest.fn(),
-        setFullWidth: jest.fn(),
+        setTxFlow: vi.fn(),
+        setFullWidth: vi.fn(),
       }
       render(
         <TxModalContext.Provider value={value}>
-          <SafeSelectorDropdown items={[itemA, itemB]} selectedItemId={itemA.id} onItemSelect={jest.fn()} />
+          <SafeSelectorDropdown items={[itemA, itemB]} selectedItemId={itemA.id} onItemSelect={vi.fn()} />
         </TxModalContext.Provider>,
       )
-      const triggerClicks = jest.fn()
+      const triggerClicks = vi.fn()
       screen.getByTestId('open-safes-icon').addEventListener('click', triggerClicks)
 
       await user.click(screen.getByTestId('inert-display-text'))
@@ -499,8 +494,8 @@ describe('SafeSelectorDropdown', () => {
     it('does not forward clicks when only one safe makes the row inert', async () => {
       const user = userEvent.setup()
       const itemA = createItem()
-      render(<SafeSelectorDropdown items={[itemA]} selectedItemId={itemA.id} onItemSelect={jest.fn()} />)
-      const triggerClicks = jest.fn()
+      render(<SafeSelectorDropdown items={[itemA]} selectedItemId={itemA.id} onItemSelect={vi.fn()} />)
+      const triggerClicks = vi.fn()
       screen.getByTestId('open-safes-icon').addEventListener('click', triggerClicks)
 
       await user.click(screen.getByTestId('inert-display-text'))
@@ -514,12 +509,12 @@ describe('SafeSelectorDropdown', () => {
       const itemA = createItem()
       const value: TxModalContextType = {
         txFlow,
-        setTxFlow: jest.fn(),
-        setFullWidth: jest.fn(),
+        setTxFlow: vi.fn(),
+        setFullWidth: vi.fn(),
       }
       return render(
         <TxModalContext.Provider value={value}>
-          <SafeSelectorDropdown items={[itemA]} selectedItemId={itemA.id} onItemSelect={jest.fn()} />
+          <SafeSelectorDropdown items={[itemA]} selectedItemId={itemA.id} onItemSelect={vi.fn()} />
         </TxModalContext.Provider>,
       )
     }
@@ -599,15 +594,15 @@ describe('SafeSelectorDropdown', () => {
 
   describe('disabled while inside an opened Safe App', () => {
     const renderAtRoute = (pathname: string, query: Record<string, string> = {}) => {
-      jest
-        .mocked(useRouter)
-        .mockReturnValue({ push: jest.fn(), pathname, query } as unknown as ReturnType<typeof useRouter>)
+      vi.mocked(useRouter).mockReturnValue({ push: vi.fn(), pathname, query } as unknown as ReturnType<
+        typeof useRouter
+      >)
       const itemA = createItem()
-      return render(<SafeSelectorDropdown items={[itemA]} selectedItemId={itemA.id} onItemSelect={jest.fn()} />)
+      return render(<SafeSelectorDropdown items={[itemA]} selectedItemId={itemA.id} onItemSelect={vi.fn()} />)
     }
 
     it('keeps the Select forced closed and shows the tooltip on /apps/open when an appUrl is present', () => {
-      jest.mocked(useSafeAppUrl).mockReturnValue('https://example-safe-app.test')
+      vi.mocked(useSafeAppUrl).mockReturnValue('https://example-safe-app.test')
       renderAtRoute(AppRoutes.apps.open, { appUrl: 'https://example-safe-app.test' })
 
       const selectRoot = screen.getByTestId('mock-select-root')

@@ -4,23 +4,23 @@ import { EnhancedSidebar } from '../index'
 import type { SpaceItem } from '@safe-global/views/features/spaces/components/Sidebar/types'
 
 // Mock the sidebar components
-jest.mock('@safe-global/views/components/ui/sidebar', () => ({
+vi.mock('@safe-global/views/components/ui/sidebar', () => ({
   Sidebar: ({ children, className }: { children: ReactNode; className?: string }) => (
     <div className={className}>{children}</div>
   ),
   SidebarHeader: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }))
 
-jest.mock('../SidebarTopBar/SidebarTopBar', () => ({
+vi.mock('../SidebarTopBar/SidebarTopBar', () => ({
   SidebarTopBar: () => <div>Top Bar</div>,
 }))
 
-jest.mock('../SidebarCommonFooter/SidebarCommonFooter', () => ({
+vi.mock('../SidebarCommonFooter/SidebarCommonFooter', () => ({
   SidebarCommonFooter: () => <div>Footer</div>,
 }))
 
-jest.mock('../variants', () => ({
-  getSidebarVariant: jest.fn((type) => {
+vi.mock('../variants', () => ({
+  getSidebarVariant: vi.fn((type) => {
     if (type === 'spaces') {
       const SpacesVariant = () => <div>Spaces Variant</div>
       SpacesVariant.displayName = 'SpacesVariant'

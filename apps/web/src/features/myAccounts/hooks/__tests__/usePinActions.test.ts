@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { renderHook, act } from '@/tests/test-utils'
 import { usePinActions } from '../usePinActions'
 import { safeItemBuilder } from '@/tests/builders/safeItem'
@@ -6,9 +7,9 @@ import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/saf
 import * as analytics from '@/services/analytics'
 import * as overview from '@/services/analytics/events/overview'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
 const buildSafeOverview = (chainId: string, address: string): SafeOverview =>
@@ -21,10 +22,10 @@ const buildSafeOverview = (chainId: string, address: string): SafeOverview =>
   }) as SafeOverview
 
 describe('usePinActions', () => {
-  const mockTrackEvent = analytics.trackEvent as jest.Mock
+  const mockTrackEvent = analytics.trackEvent as Mock
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('addToPinnedList', () => {

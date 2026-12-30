@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./SecuritySafesTable.stories MultichainSafe 1`] = `
+exports[`./SecuritySafesTable.stories > MultichainSafe 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 0px;"
 >
@@ -14,7 +14,7 @@ exports[`./SecuritySafesTable.stories MultichainSafe 1`] = `
 </div>
 `;
 
-exports[`./SecuritySafesTable.stories Scanning 1`] = `
+exports[`./SecuritySafesTable.stories > Scanning 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 0px;"
 >
@@ -28,7 +28,7 @@ exports[`./SecuritySafesTable.stories Scanning 1`] = `
 </div>
 `;
 
-exports[`./SecuritySafesTable.stories SingleChainSafes 1`] = `
+exports[`./SecuritySafesTable.stories > SingleChainSafes 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 0px;"
 >
@@ -42,7 +42,7 @@ exports[`./SecuritySafesTable.stories SingleChainSafes 1`] = `
 </div>
 `;
 
-exports[`./SecuritySafesTable.stories UpdateAvailable 1`] = `
+exports[`./SecuritySafesTable.stories > UpdateAvailable 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 0px;"
 >

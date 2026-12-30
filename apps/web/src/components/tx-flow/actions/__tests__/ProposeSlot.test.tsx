@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { type PropsWithChildren, type ReactElement } from 'react'
 import { fireEvent, render, renderHook, waitFor } from '@/tests/test-utils'
 import TxFlowProvider from '@/components/tx-flow/TxFlowProvider'
@@ -18,53 +19,48 @@ import { useIsWalletProposer } from '@/hooks/useProposers'
 import { useTxActions } from '@/components/tx/shared/hooks'
 import { getTxOrigin } from '@/utils/transactions'
 
-jest.mock('@/components/tx-flow/actions/ExecuteThroughRole/ExecuteThroughRoleForm/hooks', () => ({
-  ...jest.requireActual('@/components/tx-flow/actions/ExecuteThroughRole/ExecuteThroughRoleForm/hooks'),
-  useRoles: jest.fn(() => []),
+vi.mock('@/components/tx-flow/actions/ExecuteThroughRole/ExecuteThroughRoleForm/hooks', async () => ({
+  ...(await vi.importActual('@/components/tx-flow/actions/ExecuteThroughRole/ExecuteThroughRoleForm/hooks')),
+  useRoles: vi.fn(() => []),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ configs: [] })),
-  useCurrentChain: jest.fn(() => ({ chainId: '1', features: [] })),
-  useHasFeature: jest.fn(() => false),
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(() => ({ configs: [] })),
+  useCurrentChain: vi.fn(() => ({ chainId: '1', features: [] })),
+  useHasFeature: vi.fn(() => false),
 }))
 
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ address: '0x1234567890000000000000000000000000000009', chainId: '1' })),
-  useSigner: jest.fn(() => ({ address: '0x1234567890000000000000000000000000000009' })),
+vi.mock('@/hooks/wallets/useWallet', () => ({
+  default: vi.fn(() => ({ address: '0x1234567890000000000000000000000000000009', chainId: '1' })),
+  useSigner: vi.fn(() => ({ address: '0x1234567890000000000000000000000000000009' })),
 }))
 
-jest.mock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe', () => ({
-  __esModule: true,
-  default: jest.fn(() => false),
+vi.mock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe', () => ({
+  default: vi.fn(() => false),
 }))
 
-jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
-  ...jest.requireActual('@/features/safe-shield/public/hooks/useSafeShield'),
-  useSafeShield: jest.fn(() => ({ needsRiskConfirmation: false, isRiskConfirmed: false })),
+vi.mock('@/features/safe-shield/public/hooks/useSafeShield', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/public/hooks/useSafeShield')),
+  useSafeShield: vi.fn(() => ({ needsRiskConfirmation: false, isRiskConfirmed: false })),
 }))
 
-jest.mock('@/hooks/useTxDetails', () => ({ __esModule: true, default: jest.fn(() => [undefined, undefined, false]) }))
+vi.mock('@/hooks/useTxDetails', () => ({ default: vi.fn(() => [undefined, undefined, false]) }))
 
-jest.mock('@/hooks/useIsSafeOwner', () => ({ __esModule: true, default: jest.fn() }))
+vi.mock('@/hooks/useIsSafeOwner', () => ({ default: vi.fn() }))
 
-jest.mock('@/hooks/useProposers', () => ({ __esModule: true, default: jest.fn(), useIsWalletProposer: jest.fn() }))
+vi.mock('@/hooks/useProposers', () => ({ default: vi.fn(), useIsWalletProposer: vi.fn() }))
 
-jest.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useSafeInfo')
 
-jest.mock('@/components/tx/shared/hooks', () => ({
-  __esModule: true,
-  useAlreadySigned: jest.fn(() => false),
-  useImmediatelyExecutable: jest.fn(() => false),
-  useValidateNonce: jest.fn(() => true),
-  useIsExecutionLoop: jest.fn(() => false),
-  useTxActions: jest.fn(),
+vi.mock('@/components/tx/shared/hooks', () => ({
+  useAlreadySigned: vi.fn(() => false),
+  useImmediatelyExecutable: vi.fn(() => false),
+  useValidateNonce: vi.fn(() => true),
+  useIsExecutionLoop: vi.fn(() => false),
+  useTxActions: vi.fn(),
 }))
 
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWallet', () => ({
   default: ({ children }: { children: (ok: boolean) => ReactElement }) => children(true),
 }))
 
@@ -73,31 +69,31 @@ const TX_ORIGIN = getTxOrigin({ url: 'https://apps.safe.global/tx-builder', name
 const safeTx = createMockSafeTransaction({ to: '0x1', data: '0x', operation: OperationType.Call })
 const safeInfo = extendedSafeInfoBuilder().build()
 
-const mockUseSafeInfo = useSafeInfo as jest.MockedFunction<typeof useSafeInfo>
-const mockUseIsSafeOwner = useIsSafeOwner as jest.MockedFunction<typeof useIsSafeOwner>
-const mockUseIsWalletProposer = useIsWalletProposer as jest.MockedFunction<typeof useIsWalletProposer>
-const mockUseTxActions = useTxActions as jest.MockedFunction<typeof useTxActions>
+const mockUseSafeInfo = useSafeInfo as MockedFunction<typeof useSafeInfo>
+const mockUseIsSafeOwner = useIsSafeOwner as MockedFunction<typeof useIsSafeOwner>
+const mockUseIsWalletProposer = useIsWalletProposer as MockedFunction<typeof useIsWalletProposer>
+const mockUseTxActions = useTxActions as MockedFunction<typeof useTxActions>
 
-const signProposerTx = jest.fn()
+const signProposerTx = vi.fn()
 
 const safeTxContext: SafeTxContextParams = {
   safeTx,
-  setSafeTx: jest.fn(),
-  setSafeMessage: jest.fn(),
-  setSafeMessageHash: jest.fn(),
-  setSafeTxError: jest.fn(),
-  setNonce: jest.fn(),
-  setNonceNeeded: jest.fn(),
-  setSafeTxGas: jest.fn(),
+  setSafeTx: vi.fn(),
+  setSafeMessage: vi.fn(),
+  setSafeMessageHash: vi.fn(),
+  setSafeTxError: vi.fn(),
+  setNonce: vi.fn(),
+  setNonceNeeded: vi.fn(),
+  setSafeTxGas: vi.fn(),
   txOrigin: TX_ORIGIN,
-  setTxOrigin: jest.fn(),
+  setTxOrigin: vi.fn(),
   isReadOnly: false,
-  setFeeGasToken: jest.fn(),
+  setFeeGasToken: vi.fn(),
 }
 
 describe('Propose slot', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseSafeInfo.mockReturnValue({
       safe: { ...safeInfo, threshold: 2, nonce: 1 },
       safeAddress: safeInfo.address.value,
@@ -116,8 +112,8 @@ describe('Propose slot', () => {
         <TxFlowProvider
           step={0}
           data={undefined}
-          prevStep={jest.fn()}
-          nextStep={jest.fn()}
+          prevStep={vi.fn()}
+          nextStep={vi.fn()}
           txId={txId}
           isExecutable={isExecutable}
         >
@@ -187,7 +183,7 @@ describe('Propose slot', () => {
   describe('ProposerForm', () => {
     it('proposes the transaction with the Safe App origin', async () => {
       signProposerTx.mockResolvedValue('multisig_0x1_0x2')
-      const onSubmit = jest.fn()
+      const onSubmit = vi.fn()
 
       const { getByTestId } = render(<ProposerForm safeTx={safeTx} origin={TX_ORIGIN} onSubmit={onSubmit} />)
 
@@ -200,7 +196,7 @@ describe('Propose slot', () => {
     })
 
     it('disables the submit button while the transaction is not built yet', () => {
-      const { getByTestId } = render(<ProposerForm origin={TX_ORIGIN} onSubmit={jest.fn()} />)
+      const { getByTestId } = render(<ProposerForm origin={TX_ORIGIN} onSubmit={vi.fn()} />)
 
       expect(getByTestId('sign-btn')).toBeDisabled()
     })

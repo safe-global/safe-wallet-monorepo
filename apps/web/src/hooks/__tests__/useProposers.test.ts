@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { faker } from '@faker-js/faker'
 import type { DelegatePage } from '@safe-global/store/gateway/AUTO_GENERATED/delegates'
@@ -6,14 +7,14 @@ import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { mockSafeInfo, mockWallet } from '@/tests/mocks/hooks'
 import useProposers, { useGetIsWalletProposer, useIsWalletProposer } from '../useProposers'
 
-jest.mock('@/hooks/useSafeInfo', () => ({ __esModule: true, default: jest.fn() }))
-jest.mock('@/hooks/wallets/useWallet', () => ({ __esModule: true, default: jest.fn() }))
-jest.mock('@/hooks/useChains', () => ({ useChain: jest.fn(), useHasFeature: jest.fn() }))
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/delegates', () => ({
-  useDelegatesGetDelegatesV2Query: jest.fn(),
-  useDelegatesGetDelegatesV3Query: jest.fn(),
-  useLazyDelegatesGetDelegatesV2Query: jest.fn(),
-  useLazyDelegatesGetDelegatesV3Query: jest.fn(),
+vi.mock('@/hooks/useSafeInfo', () => ({ default: vi.fn() }))
+vi.mock('@/hooks/wallets/useWallet', () => ({ default: vi.fn() }))
+vi.mock('@/hooks/useChains', () => ({ useChain: vi.fn(), useHasFeature: vi.fn() }))
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/delegates', () => ({
+  useDelegatesGetDelegatesV2Query: vi.fn(),
+  useDelegatesGetDelegatesV3Query: vi.fn(),
+  useLazyDelegatesGetDelegatesV2Query: vi.fn(),
+  useLazyDelegatesGetDelegatesV3Query: vi.fn(),
 }))
 
 const {
@@ -21,17 +22,9 @@ const {
   useDelegatesGetDelegatesV3Query,
   useLazyDelegatesGetDelegatesV2Query,
   useLazyDelegatesGetDelegatesV3Query,
-} = jest.requireMock<
-  Record<
-    | 'useDelegatesGetDelegatesV2Query'
-    | 'useDelegatesGetDelegatesV3Query'
-    | 'useLazyDelegatesGetDelegatesV2Query'
-    | 'useLazyDelegatesGetDelegatesV3Query',
-    jest.Mock
-  >
->('@safe-global/store/gateway/AUTO_GENERATED/delegates')
+} = await import('@safe-global/store/gateway/AUTO_GENERATED/delegates')
 
-const { useHasFeature } = jest.requireMock<Record<'useHasFeature', jest.Mock>>('@/hooks/useChains')
+const { useHasFeature } = await import('@/hooks/useChains')
 
 const proposerAddress = checksumAddress(faker.finance.ethereumAddress())
 const otherAddress = checksumAddress(faker.finance.ethereumAddress())
@@ -59,25 +52,25 @@ describe.each([
 ])('useProposers on a $service chain', ({ isQueueService, query, lazyQuery, otherQuery, otherLazyQuery }) => {
   let safeInfo: ReturnType<typeof mockSafeInfo>
 
-  const mockUnwrap = jest.fn()
-  const mockFetchProposers = jest.fn(() => ({ unwrap: mockUnwrap }))
-  const mockFetchOtherProposers = jest.fn(() => ({ unwrap: mockUnwrap }))
+  const mockUnwrap = vi.fn()
+  const mockFetchProposers = vi.fn(() => ({ unwrap: mockUnwrap }))
+  const mockFetchOtherProposers = vi.fn(() => ({ unwrap: mockUnwrap }))
 
   const mockProposersData = (data?: DelegatePage) => {
-    query.mockReturnValue({ data })
+    ;(query as Mock).mockReturnValue({ data })
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     safeInfo = mockSafeInfo()
     mockWallet({ address: proposerAddress })
-    useHasFeature.mockReturnValue(isQueueService)
+    vi.mocked(useHasFeature).mockReturnValue(isQueueService)
     mockProposersData(proposerPage)
-    otherQuery.mockReturnValue({ data: undefined })
+    ;(otherQuery as Mock).mockReturnValue({ data: undefined })
     mockUnwrap.mockResolvedValue(proposerPage)
     mockFetchProposers.mockReturnValue({ unwrap: mockUnwrap })
-    lazyQuery.mockReturnValue([mockFetchProposers])
-    otherLazyQuery.mockReturnValue([mockFetchOtherProposers])
+    ;(lazyQuery as Mock).mockReturnValue([mockFetchProposers])
+    ;(otherLazyQuery as Mock).mockReturnValue([mockFetchOtherProposers])
   })
 
   describe('useProposers', () => {
@@ -184,12 +177,12 @@ describe.each([
 
 describe('useProposers while the chain config is loading', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockSafeInfo()
     mockWallet({ address: proposerAddress })
-    useHasFeature.mockReturnValue(undefined)
-    useDelegatesGetDelegatesV2Query.mockReturnValue({ data: undefined })
-    useDelegatesGetDelegatesV3Query.mockReturnValue({ data: undefined })
+    vi.mocked(useHasFeature).mockReturnValue(undefined)
+    ;(useDelegatesGetDelegatesV2Query as Mock).mockReturnValue({ data: undefined })
+    ;(useDelegatesGetDelegatesV3Query as Mock).mockReturnValue({ data: undefined })
   })
 
   it('fetches from neither service', () => {

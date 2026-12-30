@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { render, screen } from '@/tests/test-utils'
 import OpenApprovalsWarning from '../OpenApprovalsWarning'
 
-jest.mock('@safe-global/views/components/ui/tooltip', () => ({
+vi.mock('@safe-global/views/components/ui/tooltip', () => ({
   Tooltip: ({ children }: { children: ReactNode }) => <>{children}</>,
   TooltipTrigger: ({ children, render }: { children: ReactNode; render: ReactElement }) =>
     cloneElement(render, {}, children),
@@ -12,7 +12,7 @@ jest.mock('@safe-global/views/components/ui/tooltip', () => ({
 
 describe('OpenApprovalsWarning', () => {
   it('should, when rendered, show the title and the text, and the details behind the info icon', () => {
-    render(<OpenApprovalsWarning onRevoke={jest.fn()} />)
+    render(<OpenApprovalsWarning onRevoke={vi.fn()} />)
 
     expect(screen.getByText('Your Safe may have open approvals')).toBeInTheDocument()
     expect(screen.getByText('Make sure to revoke them all before proceeding')).toBeInTheDocument()
@@ -23,7 +23,7 @@ describe('OpenApprovalsWarning', () => {
   })
 
   it('should, when Revoke approvals is clicked, call onRevoke', async () => {
-    const onRevoke = jest.fn()
+    const onRevoke = vi.fn()
     render(<OpenApprovalsWarning onRevoke={onRevoke} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Revoke approvals' }))

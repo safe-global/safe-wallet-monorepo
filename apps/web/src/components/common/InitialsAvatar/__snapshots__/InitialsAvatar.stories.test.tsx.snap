@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./InitialsAvatar.stories AllSizes 1`] = `
+exports[`./InitialsAvatar.stories > AllSizes 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -39,7 +39,7 @@ exports[`./InitialsAvatar.stories AllSizes 1`] = `
 </div>
 `;
 
-exports[`./InitialsAvatar.stories Default 1`] = `
+exports[`./InitialsAvatar.stories > Default 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -56,7 +56,7 @@ exports[`./InitialsAvatar.stories Default 1`] = `
 </div>
 `;
 
-exports[`./InitialsAvatar.stories DifferentNames 1`] = `
+exports[`./InitialsAvatar.stories > DifferentNames 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -101,7 +101,7 @@ exports[`./InitialsAvatar.stories DifferentNames 1`] = `
 </div>
 `;
 
-exports[`./InitialsAvatar.stories Large 1`] = `
+exports[`./InitialsAvatar.stories > Large 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -118,7 +118,7 @@ exports[`./InitialsAvatar.stories Large 1`] = `
 </div>
 `;
 
-exports[`./InitialsAvatar.stories Medium 1`] = `
+exports[`./InitialsAvatar.stories > Medium 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -135,7 +135,7 @@ exports[`./InitialsAvatar.stories Medium 1`] = `
 </div>
 `;
 
-exports[`./InitialsAvatar.stories Rounded 1`] = `
+exports[`./InitialsAvatar.stories > Rounded 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -152,7 +152,7 @@ exports[`./InitialsAvatar.stories Rounded 1`] = `
 </div>
 `;
 
-exports[`./InitialsAvatar.stories Small 1`] = `
+exports[`./InitialsAvatar.stories > Small 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -169,7 +169,7 @@ exports[`./InitialsAvatar.stories Small 1`] = `
 </div>
 `;
 
-exports[`./InitialsAvatar.stories XSmall 1`] = `
+exports[`./InitialsAvatar.stories > XSmall 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

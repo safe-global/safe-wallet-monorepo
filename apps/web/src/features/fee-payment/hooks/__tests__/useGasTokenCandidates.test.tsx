@@ -77,15 +77,15 @@ const mockBalances = (items: unknown[]): ReturnType<typeof useTrustedTokenBalanc
   [{ fiatTotal: '0', items: items as never }, undefined, false] as never
 
 const mockGasTokens = (tokens: Array<{ address: string; symbol: string }> | undefined) =>
-  jest
+  vi
     .spyOn(gatewayApi, 'useGetGasTokensQuery')
     .mockReturnValue({ data: tokens } as unknown as ReturnType<typeof gatewayApi.useGetGasTokensQuery>)
 
 describe('useGasTokenCandidates', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
-    jest.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(mainnetChain)
-    jest.spyOn(useSafeInfoModule, 'default').mockReturnValue({
+    vi.resetAllMocks()
+    vi.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(mainnetChain)
+    vi.spyOn(useSafeInfoModule, 'default').mockReturnValue({
       safe: mockSafe,
       safeAddress: mockSafe.address.value,
       safeLoaded: true,
@@ -99,9 +99,9 @@ describe('useGasTokenCandidates', () => {
   })
 
   it('returns empty candidates when tx is undefined', () => {
-    jest
-      .spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances')
-      .mockReturnValue(mockBalances([tokenBalance({ address: ETH_ADDRESS, symbol: 'ETH', type: 'NATIVE_TOKEN' })]))
+    vi.spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances').mockReturnValue(
+      mockBalances([tokenBalance({ address: ETH_ADDRESS, symbol: 'ETH', type: 'NATIVE_TOKEN' })]),
+    )
 
     const { result } = renderHook(() => useGasTokenCandidates(undefined))
 
@@ -110,7 +110,7 @@ describe('useGasTokenCandidates', () => {
   })
 
   it('returns empty candidates when Safe holds no tokens', () => {
-    jest.spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances').mockReturnValue(mockBalances([]))
+    vi.spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances').mockReturnValue(mockBalances([]))
 
     const { result } = renderHook(() => useGasTokenCandidates(tx))
 
@@ -118,14 +118,12 @@ describe('useGasTokenCandidates', () => {
   })
 
   it('excludes tokens with zero balance', () => {
-    jest
-      .spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances')
-      .mockReturnValue(
-        mockBalances([
-          tokenBalance({ address: ETH_ADDRESS, symbol: 'ETH', type: 'NATIVE_TOKEN' }),
-          tokenBalance({ address: USDC_MAINNET, symbol: 'USDC', decimals: 6, balance: '0' }),
-        ]),
-      )
+    vi.spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances').mockReturnValue(
+      mockBalances([
+        tokenBalance({ address: ETH_ADDRESS, symbol: 'ETH', type: 'NATIVE_TOKEN' }),
+        tokenBalance({ address: USDC_MAINNET, symbol: 'USDC', decimals: 6, balance: '0' }),
+      ]),
+    )
 
     const { result } = renderHook(() => useGasTokenCandidates(tx))
 
@@ -133,15 +131,13 @@ describe('useGasTokenCandidates', () => {
   })
 
   it('excludes a held ERC-20 the fee service does not accept', () => {
-    jest
-      .spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances')
-      .mockReturnValue(
-        mockBalances([
-          tokenBalance({ address: ETH_ADDRESS, symbol: 'ETH', type: 'NATIVE_TOKEN' }),
-          tokenBalance({ address: USDC_MAINNET, symbol: 'USDC', decimals: 6 }),
-          tokenBalance({ address: UNLISTED_TOKEN, symbol: 'UNLISTED' }),
-        ]),
-      )
+    vi.spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances').mockReturnValue(
+      mockBalances([
+        tokenBalance({ address: ETH_ADDRESS, symbol: 'ETH', type: 'NATIVE_TOKEN' }),
+        tokenBalance({ address: USDC_MAINNET, symbol: 'USDC', decimals: 6 }),
+        tokenBalance({ address: UNLISTED_TOKEN, symbol: 'UNLISTED' }),
+      ]),
+    )
 
     const { result } = renderHook(() => useGasTokenCandidates(tx))
 
@@ -149,11 +145,9 @@ describe('useGasTokenCandidates', () => {
   })
 
   it('matches a gas token whatever the casing the balances use', () => {
-    jest
-      .spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances')
-      .mockReturnValue(
-        mockBalances([tokenBalance({ address: USDC_MAINNET.toLowerCase(), symbol: 'USDC', decimals: 6 })]),
-      )
+    vi.spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances').mockReturnValue(
+      mockBalances([tokenBalance({ address: USDC_MAINNET.toLowerCase(), symbol: 'USDC', decimals: 6 })]),
+    )
 
     const { result } = renderHook(() => useGasTokenCandidates(tx))
 
@@ -161,7 +155,7 @@ describe('useGasTokenCandidates', () => {
   })
 
   it('puts the native token first, then the rest by fiat value', () => {
-    jest.spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances').mockReturnValue(
+    vi.spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances').mockReturnValue(
       mockBalances([
         tokenBalance({ address: DAI_MAINNET, symbol: 'DAI', fiatBalance: '40' }),
         tokenBalance({ address: USDT_MAINNET, symbol: 'USDT', decimals: 6, fiatBalance: '900' }),
@@ -179,14 +173,12 @@ describe('useGasTokenCandidates', () => {
 
   it('surfaces only the native token on a chain with no gas tokens', () => {
     mockGasTokens([])
-    jest
-      .spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances')
-      .mockReturnValue(
-        mockBalances([
-          tokenBalance({ address: ETH_ADDRESS, symbol: 'ETH', type: 'NATIVE_TOKEN' }),
-          tokenBalance({ address: USDC_MAINNET, symbol: 'USDC', decimals: 6 }),
-        ]),
-      )
+    vi.spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances').mockReturnValue(
+      mockBalances([
+        tokenBalance({ address: ETH_ADDRESS, symbol: 'ETH', type: 'NATIVE_TOKEN' }),
+        tokenBalance({ address: USDC_MAINNET, symbol: 'USDC', decimals: 6 }),
+      ]),
+    )
 
     const { result } = renderHook(() => useGasTokenCandidates(tx))
 
@@ -196,14 +188,12 @@ describe('useGasTokenCandidates', () => {
 
   it('offers the native token while the gas token list is loading or failed', () => {
     mockGasTokens(undefined)
-    jest
-      .spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances')
-      .mockReturnValue(
-        mockBalances([
-          tokenBalance({ address: ETH_ADDRESS, symbol: 'ETH', type: 'NATIVE_TOKEN' }),
-          tokenBalance({ address: USDC_MAINNET, symbol: 'USDC', decimals: 6 }),
-        ]),
-      )
+    vi.spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances').mockReturnValue(
+      mockBalances([
+        tokenBalance({ address: ETH_ADDRESS, symbol: 'ETH', type: 'NATIVE_TOKEN' }),
+        tokenBalance({ address: USDC_MAINNET, symbol: 'USDC', decimals: 6 }),
+      ]),
+    )
 
     const { result } = renderHook(() => useGasTokenCandidates(tx))
 
@@ -213,11 +203,11 @@ describe('useGasTokenCandidates', () => {
   })
 
   it('skips the gas token request until the chain is known', () => {
-    jest.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(undefined)
+    vi.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(undefined)
     const query = mockGasTokens([])
-    jest
-      .spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances')
-      .mockReturnValue(mockBalances([tokenBalance({ address: ETH_ADDRESS, symbol: 'ETH', type: 'NATIVE_TOKEN' })]))
+    vi.spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances').mockReturnValue(
+      mockBalances([tokenBalance({ address: ETH_ADDRESS, symbol: 'ETH', type: 'NATIVE_TOKEN' })]),
+    )
 
     const { result } = renderHook(() => useGasTokenCandidates(tx))
 
@@ -226,11 +216,11 @@ describe('useGasTokenCandidates', () => {
   })
 
   it('skips the gas token request on a chain without Pay from Safe', () => {
-    jest.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue({ ...mainnetChain, relayer: null })
+    vi.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue({ ...mainnetChain, relayer: null })
     const query = mockGasTokens(undefined)
-    jest
-      .spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances')
-      .mockReturnValue(mockBalances([tokenBalance({ address: ETH_ADDRESS, symbol: 'ETH', type: 'NATIVE_TOKEN' })]))
+    vi.spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances').mockReturnValue(
+      mockBalances([tokenBalance({ address: ETH_ADDRESS, symbol: 'ETH', type: 'NATIVE_TOKEN' })]),
+    )
 
     const { result } = renderHook(() => useGasTokenCandidates(tx))
 
@@ -240,9 +230,9 @@ describe('useGasTokenCandidates', () => {
 
   it('requests the gas tokens of a chain with Pay from Safe', () => {
     const query = mockGasTokens([])
-    jest
-      .spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances')
-      .mockReturnValue(mockBalances([tokenBalance({ address: ETH_ADDRESS, symbol: 'ETH', type: 'NATIVE_TOKEN' })]))
+    vi.spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances').mockReturnValue(
+      mockBalances([tokenBalance({ address: ETH_ADDRESS, symbol: 'ETH', type: 'NATIVE_TOKEN' })]),
+    )
 
     renderHook(() => useGasTokenCandidates(tx))
 
@@ -253,13 +243,11 @@ describe('useGasTokenCandidates', () => {
     // Some chains return the native token with type 'NATIVE_TOKEN' but a chain-specific address
     // (Polygon's precompile is 0x…1010). The filter must trust `type` and not require ZERO_ADDRESS.
     const POLYGON_NATIVE_PRECOMPILE = '0x0000000000000000000000000000000000001010'
-    jest.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(polygonChain)
+    vi.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(polygonChain)
     mockGasTokens([])
-    jest
-      .spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances')
-      .mockReturnValue(
-        mockBalances([tokenBalance({ address: POLYGON_NATIVE_PRECOMPILE, symbol: 'POL', type: 'NATIVE_TOKEN' })]),
-      )
+    vi.spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances').mockReturnValue(
+      mockBalances([tokenBalance({ address: POLYGON_NATIVE_PRECOMPILE, symbol: 'POL', type: 'NATIVE_TOKEN' })]),
+    )
 
     const { result } = renderHook(() => useGasTokenCandidates(tx))
 
@@ -268,9 +256,9 @@ describe('useGasTokenCandidates', () => {
   })
 
   it('uses chain config logoUri for the native token (avoids broken TX Service URL)', () => {
-    jest
-      .spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances')
-      .mockReturnValue(mockBalances([tokenBalance({ address: ETH_ADDRESS, symbol: 'ETH', type: 'NATIVE_TOKEN' })]))
+    vi.spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances').mockReturnValue(
+      mockBalances([tokenBalance({ address: ETH_ADDRESS, symbol: 'ETH', type: 'NATIVE_TOKEN' })]),
+    )
 
     const { result } = renderHook(() => useGasTokenCandidates(tx))
 
@@ -278,9 +266,9 @@ describe('useGasTokenCandidates', () => {
   })
 
   it('resolves candidates synchronously (no /fees/preview probes)', () => {
-    jest
-      .spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances')
-      .mockReturnValue(mockBalances([tokenBalance({ address: ETH_ADDRESS, symbol: 'ETH', type: 'NATIVE_TOKEN' })]))
+    vi.spyOn(useTrustedTokenBalancesModule, 'useTrustedTokenBalances').mockReturnValue(
+      mockBalances([tokenBalance({ address: ETH_ADDRESS, symbol: 'ETH', type: 'NATIVE_TOKEN' })]),
+    )
 
     const { result } = renderHook(() => useGasTokenCandidates(tx))
 

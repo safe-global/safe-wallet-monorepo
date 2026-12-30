@@ -10,7 +10,7 @@ const options: FacetOption[] = [
 
 describe('FacetOptionList', () => {
   it('lists the options with their counts when opened', async () => {
-    render(<FacetOptionList label="Role" options={options} value={[]} onChange={jest.fn()} />)
+    render(<FacetOptionList label="Role" options={options} value={[]} onChange={vi.fn()} />)
 
     expect(screen.getByRole('option', { name: /Workspace account/ })).toHaveTextContent('3')
     expect(screen.getByRole('option', { name: /Signer/ })).toHaveTextContent('5')
@@ -18,7 +18,7 @@ describe('FacetOptionList', () => {
   })
 
   it('toggles an option', async () => {
-    const onChange = jest.fn()
+    const onChange = vi.fn()
     render(<FacetOptionList label="Role" options={options} value={['safe']} onChange={onChange} />)
 
     expect(screen.getByRole('option', { name: /Workspace account/ })).toHaveAttribute('aria-selected', 'true')
@@ -32,7 +32,7 @@ describe('FacetOptionList', () => {
   })
 
   it('filters the options by the search text', async () => {
-    render(<FacetOptionList label="Role" options={options} value={[]} onChange={jest.fn()} searchable />)
+    render(<FacetOptionList label="Role" options={options} value={[]} onChange={vi.fn()} searchable />)
 
     await userEvent.type(screen.getByRole('searchbox'), 'sign')
 
@@ -41,9 +41,9 @@ describe('FacetOptionList', () => {
   })
 
   it('offers to create an unknown value when onCreate is provided', async () => {
-    const onCreate = jest.fn()
+    const onCreate = vi.fn()
     render(
-      <FacetOptionList label="Role" options={options} value={[]} onChange={jest.fn()} searchable onCreate={onCreate} />,
+      <FacetOptionList label="Role" options={options} value={[]} onChange={vi.fn()} searchable onCreate={onCreate} />,
     )
 
     await userEvent.type(screen.getByRole('searchbox'), 'Vendor')
@@ -58,9 +58,9 @@ describe('FacetOptionList', () => {
         label="Role"
         options={options}
         value={[]}
-        onChange={jest.fn()}
+        onChange={vi.fn()}
         searchable
-        onCreate={jest.fn()}
+        onCreate={vi.fn()}
         renderCreateLabel={(text) => <span data-testid="create-preview">{text}</span>}
       />,
     )
@@ -73,14 +73,7 @@ describe('FacetOptionList', () => {
 
   it('lists the Create row after the options the search matched', async () => {
     render(
-      <FacetOptionList
-        label="Role"
-        options={options}
-        value={[]}
-        onChange={jest.fn()}
-        searchable
-        onCreate={jest.fn()}
-      />,
+      <FacetOptionList label="Role" options={options} value={[]} onChange={vi.fn()} searchable onCreate={vi.fn()} />,
     )
 
     await userEvent.type(screen.getByRole('searchbox'), 'Sign')
@@ -93,9 +86,9 @@ describe('FacetOptionList', () => {
   })
 
   it('creates on Enter and clears the search once created', async () => {
-    const onCreate = jest.fn().mockResolvedValue(true)
+    const onCreate = vi.fn().mockResolvedValue(true)
     render(
-      <FacetOptionList label="Role" options={options} value={[]} onChange={jest.fn()} searchable onCreate={onCreate} />,
+      <FacetOptionList label="Role" options={options} value={[]} onChange={vi.fn()} searchable onCreate={onCreate} />,
     )
 
     await userEvent.type(screen.getByRole('searchbox'), 'Vendor{Enter}')
@@ -105,9 +98,9 @@ describe('FacetOptionList', () => {
   })
 
   it('keeps the search text when the create is refused', async () => {
-    const onCreate = jest.fn().mockResolvedValue(false)
+    const onCreate = vi.fn().mockResolvedValue(false)
     render(
-      <FacetOptionList label="Role" options={options} value={[]} onChange={jest.fn()} searchable onCreate={onCreate} />,
+      <FacetOptionList label="Role" options={options} value={[]} onChange={vi.fn()} searchable onCreate={onCreate} />,
     )
 
     await userEvent.type(screen.getByRole('searchbox'), 'Vendor')
@@ -119,14 +112,7 @@ describe('FacetOptionList', () => {
 
   it('does not offer to create a value that already exists, ignoring case', async () => {
     render(
-      <FacetOptionList
-        label="Role"
-        options={options}
-        value={[]}
-        onChange={jest.fn()}
-        searchable
-        onCreate={jest.fn()}
-      />,
+      <FacetOptionList label="Role" options={options} value={[]} onChange={vi.fn()} searchable onCreate={vi.fn()} />,
     )
 
     await userEvent.type(screen.getByRole('searchbox'), 'signer')
@@ -135,15 +121,9 @@ describe('FacetOptionList', () => {
   })
 
   it('renames an option on Enter with the trimmed text and closes the editor', async () => {
-    const onRenameOption = jest.fn().mockResolvedValue(undefined)
+    const onRenameOption = vi.fn().mockResolvedValue(undefined)
     render(
-      <FacetOptionList
-        label="Role"
-        options={options}
-        value={[]}
-        onChange={jest.fn()}
-        onRenameOption={onRenameOption}
-      />,
+      <FacetOptionList label="Role" options={options} value={[]} onChange={vi.fn()} onRenameOption={onRenameOption} />,
     )
 
     await userEvent.click(screen.getByRole('button', { name: 'Rename Signer' }))
@@ -158,15 +138,9 @@ describe('FacetOptionList', () => {
   })
 
   it('keeps the editor open and shows the error when the rename is rejected', async () => {
-    const onRenameOption = jest.fn().mockResolvedValue('Tags cannot be empty')
+    const onRenameOption = vi.fn().mockResolvedValue('Tags cannot be empty')
     render(
-      <FacetOptionList
-        label="Role"
-        options={options}
-        value={[]}
-        onChange={jest.fn()}
-        onRenameOption={onRenameOption}
-      />,
+      <FacetOptionList label="Role" options={options} value={[]} onChange={vi.fn()} onRenameOption={onRenameOption} />,
     )
 
     await userEvent.click(screen.getByRole('button', { name: 'Rename Signer' }))
@@ -178,15 +152,9 @@ describe('FacetOptionList', () => {
   })
 
   it('cancels the rename on Escape without calling the handler', async () => {
-    const onRenameOption = jest.fn()
+    const onRenameOption = vi.fn()
     render(
-      <FacetOptionList
-        label="Role"
-        options={options}
-        value={[]}
-        onChange={jest.fn()}
-        onRenameOption={onRenameOption}
-      />,
+      <FacetOptionList label="Role" options={options} value={[]} onChange={vi.fn()} onRenameOption={onRenameOption} />,
     )
 
     await userEvent.click(screen.getByRole('button', { name: 'Rename Signer' }))
@@ -198,13 +166,13 @@ describe('FacetOptionList', () => {
   })
 
   it('asks for confirmation before deleting an option', async () => {
-    const onDeleteOption = jest.fn()
+    const onDeleteOption = vi.fn()
     render(
       <FacetOptionList
         label="Role"
         options={options}
         value={[]}
-        onChange={jest.fn()}
+        onChange={vi.fn()}
         onDeleteOption={onDeleteOption}
         deleteConfirmation={(option) => `Remove ${option.value} from ${option.count} contacts?`}
       />,
@@ -225,7 +193,7 @@ describe('FacetOptionList', () => {
   })
 
   it('shows no rename or delete actions without handlers', async () => {
-    render(<FacetOptionList label="Role" options={options} value={[]} onChange={jest.fn()} />)
+    render(<FacetOptionList label="Role" options={options} value={[]} onChange={vi.fn()} />)
 
     expect(screen.queryByRole('button', { name: /^Rename/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument()

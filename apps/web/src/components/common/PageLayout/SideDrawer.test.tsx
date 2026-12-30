@@ -1,12 +1,12 @@
 import { act, render } from '@/tests/test-utils'
 import SideDrawer from './SideDrawer'
 
-jest.mock('@/features/spaces/public/components/SpacesEnhancedSidebar', () => ({
+vi.mock('@/features/spaces/public/components/SpacesEnhancedSidebar', () => ({
   SpacesEnhancedSidebar: () => <div data-testid="sidebar" />,
 }))
 
-jest.mock('@/hooks/useIsSidebarRoute', () => ({
-  useIsSidebarRoute: jest.fn(() => [false, false]),
+vi.mock('@/hooks/useIsSidebarRoute', () => ({
+  useIsSidebarRoute: vi.fn(() => [false, false]),
 }))
 
 const BELOW_MD = '(max-width:899.95px)'
@@ -51,14 +51,14 @@ const setupMatchMedia = () => {
 describe('SideDrawer', () => {
   const originalMatchMedia = window.matchMedia
 
-  beforeEach(() => jest.useFakeTimers({ advanceTimers: false }))
+  beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: false }))
   afterEach(() => {
     window.matchMedia = originalMatchMedia
   })
 
   it('renders the persistent sidebar from md up', () => {
     setupMatchMedia()
-    const { container } = render(<SideDrawer isOpen onToggle={jest.fn()} />)
+    const { container } = render(<SideDrawer isOpen onToggle={vi.fn()} />)
 
     expect(container.querySelector('aside')).toBeInTheDocument()
     expect(document.querySelector('[data-slot="sheet-content"]')).not.toBeInTheDocument()
@@ -72,7 +72,7 @@ describe('SideDrawer', () => {
    */
   it('does not flash the overlay drawer when the viewport shrinks past md', () => {
     const media = setupMatchMedia()
-    render(<SideDrawer isOpen onToggle={jest.fn()} />)
+    render(<SideDrawer isOpen onToggle={vi.fn()} />)
 
     media.shrinkToMobile()
 
@@ -82,12 +82,12 @@ describe('SideDrawer', () => {
 
   it('opens the overlay drawer on mobile once the resize window has passed', () => {
     const media = setupMatchMedia()
-    const { rerender } = render(<SideDrawer isOpen={false} onToggle={jest.fn()} />)
+    const { rerender } = render(<SideDrawer isOpen={false} onToggle={vi.fn()} />)
 
     media.shrinkToMobile()
-    act(() => jest.advanceTimersByTime(300))
+    act(() => vi.advanceTimersByTime(300))
 
-    rerender(<SideDrawer isOpen onToggle={jest.fn()} />)
+    rerender(<SideDrawer isOpen onToggle={vi.fn()} />)
 
     expect(document.querySelector('[data-slot="sheet-content"]')).toBeInTheDocument()
   })

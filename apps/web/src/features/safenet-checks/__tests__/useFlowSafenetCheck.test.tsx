@@ -7,12 +7,12 @@ import { buildCheckView } from '@safe-global/utils/features/safenet-checks/build
 import { multisigExecutionDetailsBuilder, transactionDetailsBuilder } from '@/tests/builders/transactionDetails'
 import { useFlowSafenetCheck } from '../useFlowSafenetCheck'
 
-jest.mock('@safe-global/utils/features/safenet-checks/hooks', () => ({
-  ...jest.requireActual('@safe-global/utils/features/safenet-checks/hooks'),
-  useSafenetCheck: jest.fn(),
+vi.mock('@safe-global/utils/features/safenet-checks/hooks', async () => ({
+  ...(await vi.importActual('@safe-global/utils/features/safenet-checks/hooks')),
+  useSafenetCheck: vi.fn(),
 }))
 
-const mockUseSafenetCheck = jest.mocked(useSafenetCheck)
+const mockUseSafenetCheck = vi.mocked(useSafenetCheck)
 
 const renderInFlow = (flow: Partial<TxFlowContextType>, enabled?: boolean) =>
   renderHook(() => useFlowSafenetCheck(enabled), {

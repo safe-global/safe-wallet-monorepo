@@ -3,11 +3,11 @@ import { WhatsNewDrawer } from '../WhatsNewDrawer'
 
 describe('WhatsNewDrawer', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('loads the Beamer feed for the product and the current host when open', () => {
-    render(<WhatsNewDrawer productId="product-id" open onClose={jest.fn()} />)
+    render(<WhatsNewDrawer productId="product-id" open onClose={vi.fn()} />)
 
     const feedUrl = new URL(screen.getByTitle("What's new").getAttribute('src') ?? '')
     expect(feedUrl.origin + feedUrl.pathname).toBe('https://app.getbeamer.com/news')
@@ -16,7 +16,7 @@ describe('WhatsNewDrawer', () => {
   })
 
   it('sandboxes the feed without top navigation', () => {
-    render(<WhatsNewDrawer productId="product-id" open onClose={jest.fn()} />)
+    render(<WhatsNewDrawer productId="product-id" open onClose={vi.fn()} />)
 
     expect(screen.getByTitle("What's new")).toHaveAttribute(
       'sandbox',
@@ -25,7 +25,7 @@ describe('WhatsNewDrawer', () => {
   })
 
   it("closes when Beamer's feed asks to hide", () => {
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     render(<WhatsNewDrawer productId="product-id" open onClose={onClose} />)
 
     window.dispatchEvent(new MessageEvent('message', { origin: 'https://app.getbeamer.com', data: 'hide' }))
@@ -34,7 +34,7 @@ describe('WhatsNewDrawer', () => {
   })
 
   it('ignores hide messages from other origins', () => {
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     render(<WhatsNewDrawer productId="product-id" open onClose={onClose} />)
 
     window.dispatchEvent(new MessageEvent('message', { origin: 'https://evil.example', data: 'hide' }))
@@ -43,8 +43,8 @@ describe('WhatsNewDrawer', () => {
   })
 
   it("should, when Beamer's feed asks to open an https link, open it in a new tab", () => {
-    const open = jest.spyOn(window, 'open').mockImplementation(() => null)
-    render(<WhatsNewDrawer productId="product-id" open onClose={jest.fn()} />)
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    render(<WhatsNewDrawer productId="product-id" open onClose={vi.fn()} />)
 
     window.dispatchEvent(
       new MessageEvent('message', {
@@ -57,8 +57,8 @@ describe('WhatsNewDrawer', () => {
   })
 
   it("should, when Beamer's feed asks to open a link in the same window, still open it in a new tab", () => {
-    const open = jest.spyOn(window, 'open').mockImplementation(() => null)
-    render(<WhatsNewDrawer productId="product-id" open onClose={jest.fn()} />)
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    render(<WhatsNewDrawer productId="product-id" open onClose={vi.fn()} />)
 
     window.dispatchEvent(
       new MessageEvent('message', {
@@ -71,8 +71,8 @@ describe('WhatsNewDrawer', () => {
   })
 
   it("should, when Beamer's feed asks to open a link that is not https, not open it", () => {
-    const open = jest.spyOn(window, 'open').mockImplementation(() => null)
-    render(<WhatsNewDrawer productId="product-id" open onClose={jest.fn()} />)
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    render(<WhatsNewDrawer productId="product-id" open onClose={vi.fn()} />)
 
     window.dispatchEvent(
       new MessageEvent('message', {
@@ -85,8 +85,8 @@ describe('WhatsNewDrawer', () => {
   })
 
   it('should, when a link request comes from another origin, not open it', () => {
-    const open = jest.spyOn(window, 'open').mockImplementation(() => null)
-    render(<WhatsNewDrawer productId="product-id" open onClose={jest.fn()} />)
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    render(<WhatsNewDrawer productId="product-id" open onClose={vi.fn()} />)
 
     window.dispatchEvent(
       new MessageEvent('message', {
@@ -99,7 +99,7 @@ describe('WhatsNewDrawer', () => {
   })
 
   it('does not load the feed while closed', () => {
-    render(<WhatsNewDrawer productId="product-id" open={false} onClose={jest.fn()} />)
+    render(<WhatsNewDrawer productId="product-id" open={false} onClose={vi.fn()} />)
 
     expect(screen.queryByTitle("What's new")).not.toBeInTheDocument()
   })

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import type { BaseQueryApi } from '@reduxjs/toolkit/query/react'
 import * as cgwClient from './cgwClient'
@@ -18,7 +19,7 @@ describe('cgwClient hooks', () => {
     originalFetch = global.fetch
     // Mock fetch for all tests in this describe block
     // Ensure the mocked response has a headers object for the prepareHeaders test
-    global.fetch = jest.fn().mockResolvedValue(
+    global.fetch = vi.fn().mockResolvedValue(
       new Response('{}', { status: 200, headers: new Headers() }), // Headers need to be mutable for set
     )
 
@@ -27,9 +28,9 @@ describe('cgwClient hooks', () => {
     cgwClient.setHandleResponseHook(() => {})
 
     testApi = {
-      dispatch: jest.fn(),
-      getState: jest.fn(),
-      abort: jest.fn(),
+      dispatch: vi.fn(),
+      getState: vi.fn(),
+      abort: vi.fn(),
       signal: new AbortController().signal,
       type: 'query' as const, // Ensure 'type' is treated as a literal type
       endpoint: 'testEndpoint',
@@ -43,7 +44,7 @@ describe('cgwClient hooks', () => {
   })
 
   it('should call custom prepareHeadersHook and set header when fetchBaseQuery is used', async () => {
-    const mockHeaderFunction = jest.fn((headers: Headers) => {
+    const mockHeaderFunction = vi.fn((headers: Headers) => {
       headers.set('X-Test-Header', 'test-value')
       return headers
     })
@@ -54,7 +55,7 @@ describe('cgwClient hooks', () => {
 
     expect(mockHeaderFunction).toHaveBeenCalled()
 
-    const mockFetch = global.fetch as jest.Mock
+    const mockFetch = global.fetch as Mock
     expect(mockFetch).toHaveBeenCalled()
     const request = mockFetch.mock.calls[0][0] as Request
     expect(request.headers.get('X-Test-Header')).toBe('test-value')
@@ -63,7 +64,7 @@ describe('cgwClient hooks', () => {
   it('sends no Content-Type on a GET so the browser skips the CORS preflight', async () => {
     await cgwClient.dynamicBaseQuery('/v1/test-get', testApi, {})
 
-    const request = (global.fetch as jest.Mock).mock.calls[0][0] as Request
+    const request = (global.fetch as Mock).mock.calls[0][0] as Request
     expect(request.method).toBe('GET')
     expect(request.headers.get('Content-Type')).toBeNull()
     expect(request.headers.get('Accept')).toBe('application/json')
@@ -74,18 +75,18 @@ describe('cgwClient hooks', () => {
 
     await cgwClient.dynamicBaseQuery({ url: '/v1/test-post', method: 'POST', body }, testApi, {})
 
-    const request = (global.fetch as jest.Mock).mock.calls[0][0] as Request
+    const request = (global.fetch as Mock).mock.calls[0][0] as Request
     expect(request.headers.get('Content-Type')).toBe('application/json')
     expect(await request.json()).toEqual(body)
   })
 
   it('should call custom handleResponseHook when fetchBaseQuery is used', async () => {
-    const mockResponseFunction = jest.fn()
+    const mockResponseFunction = vi.fn()
     cgwClient.setHandleResponseHook(mockResponseFunction)
 
     await cgwClient.dynamicBaseQuery('/test-response', testApi, {})
 
-    const mockFetch = global.fetch as jest.Mock
+    const mockFetch = global.fetch as Mock
     expect(mockFetch).toHaveBeenCalled()
 
     expect(mockResponseFunction).toHaveBeenCalled()

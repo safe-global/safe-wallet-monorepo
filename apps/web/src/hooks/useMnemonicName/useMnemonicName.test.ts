@@ -5,7 +5,7 @@ import { chainBuilder } from '@/tests/builders/chains'
 const mockChain = chainBuilder().build()
 
 // Mock useCurrentChain hook
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useCurrentChain: () => mockChain,
 }))
 

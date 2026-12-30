@@ -25,7 +25,7 @@ describe('useSimulation()', () => {
   })
 
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   it('should have the correct initial values', () => {
@@ -42,13 +42,13 @@ describe('useSimulation()', () => {
     const safeAddress = '0x57CB13cbef735FbDD65f5f2866638c546464E45F'
     const chainId = '4'
 
-    global.fetch = jest.fn()
+    global.fetch = vi.fn()
 
-    const mockFetch = jest.spyOn(global, 'fetch')
+    const mockFetch = vi.spyOn(global, 'fetch')
 
     mockFetch.mockImplementation(() => Promise.reject(new Error('404 not found')))
 
-    jest.spyOn(utils, 'getSimulationPayload').mockImplementation(() =>
+    vi.spyOn(utils, 'getSimulationPayload').mockImplementation(() =>
       Promise.resolve({
         input: '0x123',
         to: '0x123',
@@ -113,11 +113,11 @@ describe('useSimulation()', () => {
       },
     } as any as TenderlySimulation
 
-    global.fetch = jest.fn().mockImplementation(setupFetchStub(mockAnswer))
+    global.fetch = vi.fn().mockImplementation(setupFetchStub(mockAnswer))
 
-    const mockFetch = jest.spyOn(global, 'fetch')
+    const mockFetch = vi.spyOn(global, 'fetch')
 
-    jest.spyOn(utils, 'getSimulationPayload').mockImplementation(() =>
+    vi.spyOn(utils, 'getSimulationPayload').mockImplementation(() =>
       Promise.resolve({
         input: '0x123',
         to: '0x123',
@@ -183,11 +183,11 @@ describe('useSimulation()', () => {
       },
     } as any as TenderlySimulation
 
-    global.fetch = jest.fn().mockImplementation(setupFetchStub(mockAnswer))
+    global.fetch = vi.fn().mockImplementation(setupFetchStub(mockAnswer))
 
-    const mockFetch = jest.spyOn(global, 'fetch')
+    const mockFetch = vi.spyOn(global, 'fetch')
 
-    jest.spyOn(utils, 'getSimulationPayload').mockImplementation(() =>
+    vi.spyOn(utils, 'getSimulationPayload').mockImplementation(() =>
       Promise.resolve({
         input: '0x123',
         to: '0x123',
@@ -241,13 +241,13 @@ describe('useSimulation()', () => {
       safeLoading: false,
       sdk: {} as Safe,
     }
-    const getSimulationPayloadSpy = jest
+    const getSimulationPayloadSpy = vi
       .spyOn(utils, 'getSimulationPayload')
       .mockRejectedValue(new Error('stop after the payload'))
 
     const { result } = renderHook(() => useSimulation(), {
       wrapper: ({ children }: { children: ReactNode }) => (
-        <SafeScopeContext.Provider value={{ scope, setScope: jest.fn(), clearScope: jest.fn() }}>
+        <SafeScopeContext.Provider value={{ scope, setScope: vi.fn(), clearScope: vi.fn() }}>
           {children}
         </SafeScopeContext.Provider>
       ),
@@ -266,7 +266,7 @@ describe('useSimulation()', () => {
   })
 
   it('builds the payload without a scope outside a Space-level flow', async () => {
-    const getSimulationPayloadSpy = jest
+    const getSimulationPayloadSpy = vi
       .spyOn(utils, 'getSimulationPayload')
       .mockRejectedValue(new Error('stop after the payload'))
 

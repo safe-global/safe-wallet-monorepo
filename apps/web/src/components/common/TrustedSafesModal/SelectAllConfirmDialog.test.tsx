@@ -14,14 +14,14 @@ describe('SelectAllConfirmDialog', () => {
   const defaultProps = {
     open: true,
     similarAddresses,
-    onConfirm: jest.fn(),
-    onSkip: jest.fn(),
-    onCancel: jest.fn(),
+    onConfirm: vi.fn(),
+    onSkip: vi.fn(),
+    onCancel: vi.fn(),
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(useChains, 'useChain').mockReturnValue(undefined)
+    vi.clearAllMocks()
+    vi.spyOn(useChains, 'useChain').mockReturnValue(undefined)
   })
 
   it('lists every flagged address with its name', () => {
@@ -51,7 +51,7 @@ describe('SelectAllConfirmDialog', () => {
   })
 
   it('shows the addresses without a chain prefix', () => {
-    jest.spyOn(useChains, 'useChain').mockReturnValue(chainBuilder().with({ shortName: 'eth' }).build())
+    vi.spyOn(useChains, 'useChain').mockReturnValue(chainBuilder().with({ shortName: 'eth' }).build())
 
     render(<SelectAllConfirmDialog {...defaultProps} />)
 

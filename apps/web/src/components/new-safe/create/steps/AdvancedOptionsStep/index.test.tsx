@@ -33,7 +33,7 @@ const mockData: NewSafeFormData = {
 }
 
 const renderStep = () =>
-  render(<AdvancedOptionsStep data={mockData} onSubmit={jest.fn()} onBack={jest.fn()} setStep={jest.fn()} />)
+  render(<AdvancedOptionsStep data={mockData} onSubmit={vi.fn()} onBack={vi.fn()} setStep={vi.fn()} />)
 
 const getReceiverField = () => screen.getByLabelText('Payment receiver')
 
@@ -41,20 +41,18 @@ const getFieldContainer = (input: HTMLElement) => input.closest('[data-slot="fie
 
 describe('AdvancedOptionsStep', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockChain)
-    jest.spyOn(useWallet, 'default').mockReturnValue({ address: ZERO_ADDRESS } as ConnectedWallet)
-    jest
-      .spyOn(web3ReadOnly, 'useWeb3ReadOnly')
-      .mockReturnValue({ provider: {} as Eip1193Provider } as unknown as ReturnType<
-        typeof web3ReadOnly.useWeb3ReadOnly
-      >)
-    jest
-      .spyOn(createLogic, 'createNewUndeployedSafeWithoutSalt')
-      .mockReturnValue({ safeVersion: LATEST_SAFE_VERSION } as Omit<ReplayedSafeProps, 'saltNonce'>)
-    jest.spyOn(multichain, 'predictAddressBasedOnReplayData').mockResolvedValue(PREDICTED_ADDRESS)
-    jest.spyOn(wallets, 'isSmartContract').mockResolvedValue(false)
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockChain)
+    vi.spyOn(useWallet, 'default').mockReturnValue({ address: ZERO_ADDRESS } as ConnectedWallet)
+    vi.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue({
+      provider: {} as Eip1193Provider,
+    } as unknown as ReturnType<typeof web3ReadOnly.useWeb3ReadOnly>)
+    vi.spyOn(createLogic, 'createNewUndeployedSafeWithoutSalt').mockReturnValue({
+      safeVersion: LATEST_SAFE_VERSION,
+    } as Omit<ReplayedSafeProps, 'saltNonce'>)
+    vi.spyOn(multichain, 'predictAddressBasedOnReplayData').mockResolvedValue(PREDICTED_ADDRESS)
+    vi.spyOn(wallets, 'isSmartContract').mockResolvedValue(false)
   })
 
   it('marks the payment receiver invalid when it is cleared', async () => {
@@ -76,7 +74,7 @@ describe('AdvancedOptionsStep', () => {
   })
 
   it('warns about an already deployed Safe for a valid payment receiver', async () => {
-    jest.spyOn(wallets, 'isSmartContract').mockResolvedValue(true)
+    vi.spyOn(wallets, 'isSmartContract').mockResolvedValue(true)
 
     renderStep()
 
@@ -87,7 +85,7 @@ describe('AdvancedOptionsStep', () => {
   })
 
   it('does not let an empty payment receiver swallow the already deployed warning', async () => {
-    jest.spyOn(wallets, 'isSmartContract').mockResolvedValue(true)
+    vi.spyOn(wallets, 'isSmartContract').mockResolvedValue(true)
 
     renderStep()
 

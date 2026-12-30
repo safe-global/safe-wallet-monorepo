@@ -1,3 +1,6 @@
+import type * as AllowlistConfigurationsModule from '@/features/policy-guard/public/services/allowlistConfigurations'
+import type * as PolicyEngineDeploymentsModule from '@/features/policy-guard/public/services/policyEngineDeployments'
+import type { Mock } from 'vitest'
 import type { ReactNode } from 'react'
 import type { MetaTransactionData } from '@safe-global/types-kit'
 import { act, fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
@@ -26,36 +29,48 @@ import {
 } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { useBuildAllowlistTransaction } from '../useBuildAllowlistTransaction'
 
-const mockServices = jest.requireActual('@/features/policy-guard/public/services/allowlistConfigurations')
+const mockServices = await vi.importActual<typeof AllowlistConfigurationsModule>(
+  '@/features/policy-guard/public/services/allowlistConfigurations',
+)
 
-jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
-  useSafeScope: jest.fn(),
+vi.mock('@safe-global/views/components/tx-flow/safe-scope/context', async () => ({
+  ...(await vi.importActual('@safe-global/views/components/tx-flow/safe-scope/context')),
+  useSafeScope: vi.fn(),
 }))
-jest.mock('@/features/policy-guard/public/hooks/usePolicyGuard', () => ({
-  ...jest.requireActual('@/features/policy-guard/public/hooks/usePolicyGuard'),
-  usePolicyGuard: jest.fn(),
+vi.mock('@/features/policy-guard/public/hooks/usePolicyGuard', async () => ({
+  ...(await vi.importActual('@/features/policy-guard/public/hooks/usePolicyGuard')),
+  usePolicyGuard: vi.fn(),
 }))
-const mockBuildConfigurations = jest.fn()
-jest.mock('@/features/policy-guard/public/services/allowlistConfigurations', () => {
-  const actual = jest.requireActual('@/features/policy-guard/public/services/allowlistConfigurations')
+const mockBuildConfigurations = vi.fn()
+vi.mock('@/features/policy-guard/public/services/allowlistConfigurations', async () => {
+  const actual = await vi.importActual<typeof AllowlistConfigurationsModule>(
+    '@/features/policy-guard/public/services/allowlistConfigurations',
+  )
   return { ...actual, buildAllowlistConfigurations: (...args: unknown[]) => mockBuildConfigurations(...args) }
 })
-const mockConfiguredGuard = jest.fn()
-jest.mock('@/features/policy-guard/public/services/policyEngineDeployments', () => {
-  const actual = jest.requireActual('@/features/policy-guard/public/services/policyEngineDeployments')
+const mockConfiguredGuard = vi.fn()
+vi.mock('@/features/policy-guard/public/services/policyEngineDeployments', async () => {
+  const actual = await vi.importActual<typeof PolicyEngineDeploymentsModule>(
+    '@/features/policy-guard/public/services/policyEngineDeployments',
+  )
   return { ...actual, getPolicyGuardAddress: (chainId: string) => mockConfiguredGuard(chainId) }
 })
-jest.mock('@/services/tx/tx-sender/create', () => ({ createMultiSendCallOnlyTx: jest.fn() }))
-jest.mock('../../../hooks/useHeldRequests', () => ({ useHeldRequests: jest.fn() }))
+vi.mock('@/services/tx/tx-sender/create', () => ({ createMultiSendCallOnlyTx: vi.fn() }))
+vi.mock('../../../hooks/useHeldRequests', () => ({ useHeldRequests: vi.fn() }))
+
+const actualPolicyEngineDeployments = await vi.importActual<typeof PolicyEngineDeploymentsModule>(
+  '@/features/policy-guard/public/services/policyEngineDeployments',
+)
 
 const CHAIN_ID = '11155111'
 const CHAIN_WITHOUT_GUARD = '999999'
 const POLICY_GUARD_DELAY_5MIN_EXPIRY_7D = '0x670AD3afc0D4349070C5047B1Ac127BFa1Ee961B'
 const POLICY_GUARD_DELAY_10MIN_EXPIRY_7D = '0x7768b510C8550E35DB85410842F9C85A8C88d97c'
-const CONFIGURED_GUARD: string = jest
-  .requireActual('@/features/policy-guard/public/services/policyEngineDeployments')
-  .getPolicyGuardAddress(CHAIN_ID)
+const CONFIGURED_GUARD = (
+  await vi.importActual<typeof PolicyEngineDeploymentsModule>(
+    '@/features/policy-guard/public/services/policyEngineDeployments',
+  )
+).getPolicyGuardAddress(CHAIN_ID) as string
 const OFFICIAL_TOKEN_CALLBACK_HANDLER = '0x54e86d004d71a8D2112ec75FaCE57D730b0433F3'
 const SAFE = fakerChecksummedAddress()
 const TOKEN = fakerChecksummedAddress()
@@ -65,8 +80,8 @@ const erc20Rules: AllowlistRule[] = [{ tokenAddress: TOKEN, recipients: [RECIPIE
 const nativeRules: AllowlistRule[] = [{ tokenAddress: ZERO_ADDRESS, recipients: [RECIPIENT] }]
 const builtTx = { data: { to: SAFE } }
 
-const setSafeTx = jest.fn()
-const setSafeTxError = jest.fn()
+const setSafeTx = vi.fn()
+const setSafeTxError = vi.fn()
 const wrapper = ({ children }: { children: ReactNode }) => (
   <SafeTxContext.Provider value={{ setSafeTx, setSafeTxError } as unknown as SafeTxContextParams}>
     {children}
@@ -74,26 +89,24 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 )
 
 const mockGuard = (result: Partial<UsePolicyGuardResult>) =>
-  (usePolicyGuard as jest.Mock).mockReturnValue({ isLoading: false, isRetrying: false, refetch: jest.fn(), ...result })
+  (usePolicyGuard as Mock).mockReturnValue({ isLoading: false, isRetrying: false, refetch: vi.fn(), ...result })
 
-const mockFeature = (isReady = true) => jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(isReady)
+const mockFeature = (isReady = true) => vi.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(isReady)
 
 const txSetCount = () => setSafeTx.mock.calls.filter(([tx]) => tx !== undefined).length
-const sentBatch = () => (createMultiSendCallOnlyTx as jest.Mock).mock.calls.at(-1)[0] as MetaTransactionData[]
+const sentBatch = () => (createMultiSendCallOnlyTx as Mock).mock.calls.at(-1)?.[0] as MetaTransactionData[]
 const sentTargets = () => sentBatch().map(({ to }) => to)
 
 describe('useBuildAllowlistTransaction', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockConfiguredGuard.mockImplementation((chainId: string) =>
-      jest
-        .requireActual('@/features/policy-guard/public/services/policyEngineDeployments')
-        .getPolicyGuardAddress(chainId),
+      actualPolicyEngineDeployments.getPolicyGuardAddress(chainId),
     )
     mockBuildConfigurations.mockImplementation(mockServices.buildAllowlistConfigurations)
-    ;(useSafeScope as jest.Mock).mockReturnValue(scope)
-    ;(createMultiSendCallOnlyTx as jest.Mock).mockResolvedValue(builtTx)
-    jest.mocked(useHeldRequests).mockReturnValue({ roots: [] })
+    ;(useSafeScope as Mock).mockReturnValue(scope)
+    ;(createMultiSendCallOnlyTx as Mock).mockResolvedValue(builtTx)
+    vi.mocked(useHeldRequests).mockReturnValue({ roots: [] })
     mockFeature()
   })
 
@@ -103,7 +116,7 @@ describe('useBuildAllowlistTransaction', () => {
     await waitFor(() => expect(result.current.root).toBeDefined())
     const root = result.current.root as string
 
-    jest.mocked(useHeldRequests).mockReturnValue({ roots: [root] })
+    vi.mocked(useHeldRequests).mockReturnValue({ roots: [root] })
     rerender()
 
     expect(useHeldRequests).toHaveBeenLastCalledWith(CHAIN_ID, SAFE, POLICY_GUARD_DELAY_5MIN_EXPIRY_7D)
@@ -125,7 +138,7 @@ describe('useBuildAllowlistTransaction', () => {
 
   it('should, when the requests that the guard holds cannot be read, set the read error and no transaction', () => {
     mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
-    jest.mocked(useHeldRequests).mockReturnValue({ error: new Error('CGW down') })
+    vi.mocked(useHeldRequests).mockReturnValue({ error: new Error('CGW down') })
     const { result } = renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
     expect(setSafeTxError).toHaveBeenCalledWith(expect.objectContaining({ message: GUARD_READ_ERROR }))
@@ -135,7 +148,7 @@ describe('useBuildAllowlistTransaction', () => {
 
   it('should, when the requests that the guard holds are loading, set neither a transaction nor an error', () => {
     mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
-    jest.mocked(useHeldRequests).mockReturnValue({})
+    vi.mocked(useHeldRequests).mockReturnValue({})
     renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
     expect(setSafeTxError).not.toHaveBeenCalledWith(expect.anything())
@@ -166,7 +179,7 @@ describe('useBuildAllowlistTransaction', () => {
   })
 
   it('should, when the Safe already uses the TokenCallbackHandler, leave the fallback handler change out', async () => {
-    ;(useSafeScope as jest.Mock).mockReturnValue({
+    ;(useSafeScope as Mock).mockReturnValue({
       ...scope,
       safe: { fallbackHandler: { value: OFFICIAL_TOKEN_CALLBACK_HANDLER } },
     })
@@ -240,7 +253,7 @@ describe('useBuildAllowlistTransaction', () => {
     await waitFor(() => expect(txSetCount()).toBe(1))
     setSafeTx.mockClear()
 
-    ;(useSafeScope as jest.Mock).mockReturnValue({ ...scope, safeAddress: fakerChecksummedAddress() })
+    ;(useSafeScope as Mock).mockReturnValue({ ...scope, safeAddress: fakerChecksummedAddress() })
     mockGuard({ isLoading: true })
     rerender()
 
@@ -289,7 +302,7 @@ describe('useBuildAllowlistTransaction', () => {
     ['the Safe SDK is not ready', { chainId: CHAIN_ID, safeAddress: SAFE }],
     ['no Safe is in scope', undefined],
   ])('should, when %s, build nothing and set no error', (_, safeScope) => {
-    ;(useSafeScope as jest.Mock).mockReturnValue(safeScope)
+    ;(useSafeScope as Mock).mockReturnValue(safeScope)
     mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
 
     renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
@@ -324,7 +337,7 @@ describe('useBuildAllowlistTransaction', () => {
 
   it('sets the error when creating the transaction fails', async () => {
     mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
-    ;(createMultiSendCallOnlyTx as jest.Mock).mockRejectedValue(new Error('sdk failed'))
+    ;(createMultiSendCallOnlyTx as Mock).mockRejectedValue(new Error('sdk failed'))
     const { result } = renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 
     await waitFor(() => expect(setSafeTxError).toHaveBeenCalledWith(expect.objectContaining({ message: 'sdk failed' })))
@@ -339,7 +352,7 @@ describe('useBuildAllowlistTransaction', () => {
     setSafeTx.mockClear()
 
     const knownTx = { data: { to: 'known' } }
-    ;(createMultiSendCallOnlyTx as jest.Mock).mockResolvedValue(knownTx)
+    ;(createMultiSendCallOnlyTx as Mock).mockResolvedValue(knownTx)
     mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
     rerender()
 
@@ -352,7 +365,7 @@ describe('useBuildAllowlistTransaction', () => {
     const newerTx = { data: { to: SAFE, nonce: 2 } }
     let finishEarlier: (tx: typeof earlierTx) => void = () => {}
     let finishNewer: (tx: typeof newerTx) => void = () => {}
-    ;(createMultiSendCallOnlyTx as jest.Mock)
+    ;(createMultiSendCallOnlyTx as Mock)
       .mockReturnValueOnce(new Promise((resolve) => (finishEarlier = resolve)))
       .mockReturnValueOnce(new Promise((resolve) => (finishNewer = resolve)))
     mockGuard({ state: { status: 'known', guardAddress: POLICY_GUARD_DELAY_5MIN_EXPIRY_7D } })
@@ -416,7 +429,9 @@ describe('useBuildAllowlistTransaction', () => {
   })
 
   describe('when the configured delay has no deployment on the chain', () => {
-    beforeEach(() => mockConfiguredGuard.mockReturnValue(undefined))
+    beforeEach(() => {
+      mockConfiguredGuard.mockReturnValue(undefined)
+    })
 
     it('sets the error when no guard is set up', () => {
       mockGuard({ state: { status: 'none' } })
@@ -436,7 +451,7 @@ describe('useBuildAllowlistTransaction', () => {
   })
 
   it('sets the error when the chain has no policy guard', () => {
-    ;(useSafeScope as jest.Mock).mockReturnValue({ ...scope, chainId: CHAIN_WITHOUT_GUARD })
+    ;(useSafeScope as Mock).mockReturnValue({ ...scope, chainId: CHAIN_WITHOUT_GUARD })
     mockGuard({})
     renderHook(() => useBuildAllowlistTransaction(erc20Rules), { wrapper })
 

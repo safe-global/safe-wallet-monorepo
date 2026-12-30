@@ -13,13 +13,12 @@ import type Safe from '@safe-global/protocol-kit'
 import { safeScopeContextFor } from '@/tests/mocks/safeScope'
 import RejectTx from './RejectTx'
 
-jest.mock('@/services/tx/tx-sender/create')
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({
-  __esModule: true,
+vi.mock('@/services/tx/tx-sender/create')
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
-const mockCreateRejectTx = jest.mocked(createRejectTx)
+const mockCreateRejectTx = vi.mocked(createRejectTx)
 
 const safeTxContext = safeTxContextBuilder().build()
 const { setSafeTx, setSafeTxError, setNonce } = safeTxContext
@@ -29,7 +28,7 @@ const renderRejectTx = (txNonce: number | undefined, scope?: SafeScopeContextVal
     <SafeScopeContext.Provider value={scope}>
       <TxFlowContext.Provider value={{ ...initialTxFlowContext, txNonce }}>
         <SafeTxContext.Provider value={safeTxContext}>
-          <RejectTx onSubmit={jest.fn()} />
+          <RejectTx onSubmit={vi.fn()} />
         </SafeTxContext.Provider>
       </TxFlowContext.Provider>
     </SafeScopeContext.Provider>,
@@ -39,7 +38,7 @@ const scopeTarget = () => ({ chainId: faker.string.numeric(3), safeAddress: fake
 
 describe('RejectTx', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     setSafeSDK({} as Safe)
   })
 

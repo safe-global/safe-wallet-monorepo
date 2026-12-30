@@ -2,10 +2,10 @@ import { render, screen, waitFor } from '@/tests/test-utils'
 import userEvent from '@testing-library/user-event'
 import SafenetStakeButton from './SafenetStakeButton'
 
-const mockOpenSafenetStakingApp = jest.fn()
+const mockOpenSafenetStakingApp = vi.fn()
 let mockIsNavigating = false
 
-jest.mock('@/hooks/useOpenSafenetStakingApp', () => ({
+vi.mock('@/hooks/useOpenSafenetStakingApp', () => ({
   useOpenSafenetStakingApp: () => ({
     openSafenetStakingApp: mockOpenSafenetStakingApp,
     isNavigating: mockIsNavigating,
@@ -14,7 +14,7 @@ jest.mock('@/hooks/useOpenSafenetStakingApp', () => ({
 
 describe('SafenetStakeButton', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockIsNavigating = false
   })
 

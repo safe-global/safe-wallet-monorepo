@@ -4,28 +4,26 @@ import NotificationsPopover, { type NotificationsPopoverRef } from './Notificati
 import type { Notification } from '@/store/notificationsSlice'
 import type { RootState } from '@/store'
 
-jest.mock('@/components/settings/PushNotifications/hooks/useShowNotificationsRenewalMessage', () => ({
-  useShowNotificationsRenewalMessage: jest.fn(),
+vi.mock('@/components/settings/PushNotifications/hooks/useShowNotificationsRenewalMessage', () => ({
+  useShowNotificationsRenewalMessage: vi.fn(),
 }))
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
-jest.mock('@/services/analytics/events/overview', () => ({
-  ...jest.requireActual('@/services/analytics/events/overview'),
+vi.mock('@/services/analytics/events/overview', async () => ({
+  ...(await vi.importActual('@/services/analytics/events/overview')),
   OVERVIEW_EVENTS: { NOTIFICATION_CENTER: 'notification_center' },
 }))
 
-jest.mock(
-  '@/components/notification-center/NotificationCenterList',
-  () =>
-    function NotificationCenterList() {
-      return <div>NotificationCenterList</div>
-    },
-)
+vi.mock('@/components/notification-center/NotificationCenterList', () => ({
+  default: function NotificationCenterList() {
+    return <div>NotificationCenterList</div>
+  },
+}))
 
-jest.mock('@/hooks/useChains', () => ({
-  useHasFeature: jest.fn().mockReturnValue(false),
+vi.mock('@/hooks/useChains', () => ({
+  useHasFeature: vi.fn().mockReturnValue(false),
 }))
 
 const createNotification = (overrides: Partial<Notification> = {}): Notification => ({
@@ -53,7 +51,7 @@ function PopoverOpener() {
 
 describe('NotificationsPopover', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('renders data-testid="notifications-title" when open', () => {
@@ -86,9 +84,9 @@ describe('NotificationsPopover', () => {
     expect(screen.queryByText('Clear all')).not.toBeInTheDocument()
   })
 
-  it('renders data-testid="notifications-button" when push notifications feature is enabled', () => {
-    const { useHasFeature } = require('@/hooks/useChains')
-    useHasFeature.mockReturnValue(true)
+  it('renders data-testid="notifications-button" when push notifications feature is enabled', async () => {
+    const { useHasFeature } = await import('@/hooks/useChains')
+    vi.mocked(useHasFeature).mockReturnValue(true)
 
     render(<PopoverOpener />)
     fireEvent.click(screen.getByTestId('open-trigger'))
@@ -97,9 +95,9 @@ describe('NotificationsPopover', () => {
     expect(screen.getByTestId('notifications-button')).toHaveTextContent('Push notifications settings')
   })
 
-  it('does not render push notifications settings when feature is disabled', () => {
-    const { useHasFeature } = require('@/hooks/useChains')
-    useHasFeature.mockReturnValue(false)
+  it('does not render push notifications settings when feature is disabled', async () => {
+    const { useHasFeature } = await import('@/hooks/useChains')
+    vi.mocked(useHasFeature).mockReturnValue(false)
 
     render(<PopoverOpener />)
     fireEvent.click(screen.getByTestId('open-trigger'))

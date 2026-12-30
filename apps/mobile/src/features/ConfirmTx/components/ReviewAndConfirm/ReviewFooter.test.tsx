@@ -17,12 +17,12 @@ const renderWithProviders = (component: React.ReactElement) => {
 }
 
 // Mock SelectSigner to avoid FlashList issues
-jest.mock('@/src/components/SelectSigner', () => ({
+vi.mock('@/src/components/SelectSigner', () => ({
   SelectSigner: () => null,
 }))
 
 // Mock WalletConnectGate to avoid @reown/appkit-react-native ESM issues
-jest.mock('@/src/features/WalletConnect/Signer/components/WalletConnectGate', () => ({
+vi.mock('@/src/features/WalletConnect/Signer/components/WalletConnectGate', () => ({
   WalletConnectGate: ({ children }: { children: React.ReactNode }) => children,
 }))
 
@@ -34,7 +34,7 @@ describe('ReviewFooter', () => {
     type: 'private-key',
   }
 
-  const mockOnConfirmPress = jest.fn()
+  const mockOnConfirmPress = vi.fn()
 
   const defaultProps = {
     txId: 'test-tx-id',
@@ -44,7 +44,7 @@ describe('ReviewFooter', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('Button state and text', () => {

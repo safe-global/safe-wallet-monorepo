@@ -4,8 +4,7 @@ import { type ReactNode } from 'react'
 import { chainBuilder } from '@/tests/builders/chains'
 import NetworkInput from './index'
 
-jest.mock('@/components/common/ChainIndicator', () => ({
-  __esModule: true,
+vi.mock('@/components/common/ChainIndicator', () => ({
   default: ({ chainId }: { chainId: string }) => <span>Chain {chainId}</span>,
 }))
 

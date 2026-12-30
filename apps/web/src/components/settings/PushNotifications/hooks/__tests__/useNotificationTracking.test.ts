@@ -9,9 +9,9 @@ import { WebhookType } from '@/service-workers/firebase-messaging/webhook-types'
 import { renderHook, waitFor } from '@/tests/test-utils'
 import { useNotificationTracking } from '../useNotificationTracking'
 
-jest.mock('@/services/analytics', () =>
+vi.mock('@/services/analytics', async () =>
   (
-    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+    (await vi.importActual('@safe-global/test/mocks/analytics')) as { createAnalyticsMock: () => object }
   ).createAnalyticsMock(),
 )
 
@@ -19,12 +19,12 @@ describe('useNotificationTracking', () => {
   beforeEach(() => {
     // Reset indexedDB
     indexedDB = new IDBFactory()
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should not track if the feature flag is disabled', async () => {
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
-    jest.spyOn(tracking, 'trackEvent')
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
+    vi.spyOn(tracking, 'trackEvent')
 
     renderHook(() => useNotificationTracking())
 
@@ -32,8 +32,8 @@ describe('useNotificationTracking', () => {
   })
 
   it('should track all cached events and clear the cache', async () => {
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
-    jest.spyOn(tracking, 'trackEvent')
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(tracking, 'trackEvent')
 
     const cache = {
       [`1:${WebhookType.INCOMING_ETHER}`]: {
@@ -86,8 +86,8 @@ describe('useNotificationTracking', () => {
   })
 
   it('should not track if no cache exists', async () => {
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
-    jest.spyOn(tracking, 'trackEvent')
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(tracking, 'trackEvent')
 
     const _entries = await entries(createNotificationTrackingIndexedDb())
     expect(_entries).toStrictEqual([])

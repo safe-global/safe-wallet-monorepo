@@ -19,32 +19,31 @@ const mockChain = chainBuilder()
   .build()
 
 // Mock hooks
-jest.mock('@/utils/navigation')
+vi.mock('@/utils/navigation')
 
-jest.mock('@/hooks/useChainId', () => ({
-  __esModule: true,
-  default: jest.fn(() => '1'),
+vi.mock('@/hooks/useChainId', () => ({
+  default: vi.fn(() => '1'),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  useCurrentChain: jest.fn(() => mockChain),
+vi.mock('@/hooks/useChains', () => ({
+  useCurrentChain: vi.fn(() => mockChain),
 }))
 
-const mockUseSafeProAccess = jest.fn<Partial<ReturnType<typeof useSafeProAccess>>, []>(() => ({
+const mockUseSafeProAccess = vi.fn<(...args: []) => Partial<ReturnType<typeof useSafeProAccess>>>(() => ({
   hasProFeatures: false,
   isLoading: false,
   spaceId: null,
 }))
-jest.mock('@/features/spaces/public/hooks/useSafeProAccess', () => ({
+vi.mock('@/features/spaces/public/hooks/useSafeProAccess', () => ({
   useSafeProAccess: () => mockUseSafeProAccess(),
 }))
 
 // Mock analytics
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
-jest.mock('@/services/analytics/events/settings', () => ({
-  ...jest.requireActual('@/services/analytics/events/settings'),
+vi.mock('@/services/analytics/events/settings', async () => ({
+  ...(await vi.importActual('@/services/analytics/events/settings')),
   SETTINGS_EVENTS: {
     ENV_VARIABLES: {
       SAVE: { category: 'settings', action: 'env_variables_save' },
@@ -66,12 +65,12 @@ describe('EnvironmentVariables', () => {
   const mockTenderlyToken = faker.string.alphanumeric(32)
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseSafeProAccess.mockReturnValue({ hasProFeatures: false, isLoading: false, spaceId: null })
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     localStorage.clear()
   })
 

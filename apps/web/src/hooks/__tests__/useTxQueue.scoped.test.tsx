@@ -18,8 +18,8 @@ const scopeWrapper = (target?: SafeScopeTarget) => {
     scope: target
       ? { ...target, scopeKey: `${target.chainId}:${target.safeAddress}`, safeLoaded: true, safeLoading: false }
       : undefined,
-    setScope: jest.fn(),
-    clearScope: jest.fn(),
+    setScope: vi.fn(),
+    clearScope: vi.fn(),
   }
   const Wrapper = ({ children }: { children: ReactNode }) => (
     <SafeScopeContext.Provider value={value}>{children}</SafeScopeContext.Provider>

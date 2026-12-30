@@ -39,9 +39,9 @@ const TestComponent = () => {
 describe('AssetsTable', () => {
   beforeEach(() => {
     window.localStorage.clear()
-    jest.clearAllMocks()
-    jest.spyOn(useChainId, 'default').mockReturnValue('5')
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.clearAllMocks()
+    vi.spyOn(useChainId, 'default').mockReturnValue('5')
+    vi.useFakeTimers({ shouldAdvanceTime: false })
   })
 
   test('select and deselect hidden assets', async () => {
@@ -78,9 +78,12 @@ describe('AssetsTable', () => {
       ],
     }
 
-    jest
-      .spyOn(useBalances, 'default')
-      .mockReturnValue({ balances: mockBalances, loaded: true, loading: false, error: undefined })
+    vi.spyOn(useBalances, 'default').mockReturnValue({
+      balances: mockBalances,
+      loaded: true,
+      loading: false,
+      error: undefined,
+    })
 
     const result = render(<TestComponent />, {
       initialReduxState: {
@@ -168,9 +171,12 @@ describe('AssetsTable', () => {
       ],
     }
 
-    jest
-      .spyOn(useBalances, 'default')
-      .mockReturnValue({ balances: mockBalances, loaded: true, loading: false, error: undefined })
+    vi.spyOn(useBalances, 'default').mockReturnValue({
+      balances: mockBalances,
+      loaded: true,
+      loading: false,
+      error: undefined,
+    })
 
     const result = render(<TestComponent />, {
       initialReduxState: {
@@ -254,9 +260,12 @@ describe('AssetsTable', () => {
       ],
     }
 
-    jest
-      .spyOn(useBalances, 'default')
-      .mockReturnValue({ balances: mockBalances, loaded: true, loading: false, error: undefined })
+    vi.spyOn(useBalances, 'default').mockReturnValue({
+      balances: mockBalances,
+      loaded: true,
+      loading: false,
+      error: undefined,
+    })
 
     const result = render(<TestComponent />, {
       initialReduxState: {
@@ -341,9 +350,12 @@ describe('AssetsTable', () => {
       ],
     }
 
-    jest
-      .spyOn(useBalances, 'default')
-      .mockReturnValue({ balances: mockBalances, loaded: true, loading: false, error: undefined })
+    vi.spyOn(useBalances, 'default').mockReturnValue({
+      balances: mockBalances,
+      loaded: true,
+      loading: false,
+      error: undefined,
+    })
 
     const result = render(<TestComponent />, {
       initialReduxState: {
@@ -454,9 +466,12 @@ describe('AssetsTable', () => {
       ],
     }
 
-    jest
-      .spyOn(useBalances, 'default')
-      .mockReturnValue({ balances: mockBalances, loaded: true, loading: false, error: undefined })
+    vi.spyOn(useBalances, 'default').mockReturnValue({
+      balances: mockBalances,
+      loaded: true,
+      loading: false,
+      error: undefined,
+    })
 
     const result = render(<TestComponent />, {
       initialReduxState: {
@@ -510,9 +525,12 @@ describe('AssetsTable', () => {
       ],
     }
 
-    jest
-      .spyOn(useBalances, 'default')
-      .mockReturnValue({ balances: mockBalances, loaded: true, loading: false, error: undefined })
+    vi.spyOn(useBalances, 'default').mockReturnValue({
+      balances: mockBalances,
+      loaded: true,
+      loading: false,
+      error: undefined,
+    })
 
     const result = render(<TestComponent />, {
       initialReduxState: {

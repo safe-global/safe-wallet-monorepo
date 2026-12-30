@@ -38,13 +38,12 @@ const MULTI_SEND =
 
 const mockResolveName = (address: string): string => (address === RECIPIENT ? 'Alice' : '')
 
-jest.mock('@/hooks/useChainId')
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/useSpendingLimitTokenOptions', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChainId')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useSpendingLimitTokenOptions', () => ({
   default: () => ({ options: [] }),
 }))
-jest.mock('@/hooks/useAllAddressBooks', () => ({
+vi.mock('@/hooks/useAllAddressBooks', () => ({
   ContactSource: { space: 'space', local: 'local' },
   useAddressBookItem: () => undefined,
   useMergedAddressBooks: () => ({ list: [], has: () => false, get: () => undefined }),
@@ -83,7 +82,7 @@ const actionLabels = () => screen.getAllByTestId('action-item').map((item) => it
 
 describe('AllowlistTransactionCalls', () => {
   beforeEach(() => {
-    jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
     mockChainId(CHAIN_ID)
     mockSafeInfo({ address: { value: SAFE } })
   })
@@ -348,7 +347,7 @@ describe('AllowlistTransactionCalls', () => {
   })
 
   it('should, when the allowlist flag is off, render nothing', () => {
-    jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(false)
+    vi.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(false)
     const safeTx = safeTxOf(encoders.createApplyConfigurationTx(GUARD, [configurationFor([RECIPIENT])]))
 
     const { container } = render(<AllowlistTransactionCalls safeTx={safeTx} />)

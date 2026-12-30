@@ -73,7 +73,7 @@ describe('DrawerSection', () => {
     })
 
     it('follows a controlled open state and reports toggles', () => {
-      const onOpenChange = jest.fn()
+      const onOpenChange = vi.fn()
       const { rerender } = render(
         <DrawerSection title="Summary" collapsible open={false} onOpenChange={onOpenChange}>
           Section content

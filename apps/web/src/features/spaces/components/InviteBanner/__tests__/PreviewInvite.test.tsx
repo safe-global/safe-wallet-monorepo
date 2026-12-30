@@ -17,15 +17,15 @@ const buildSpaceWithInviter = (invitedByName?: string) =>
     })
     .build()
 
-const mockUseUsersGetWithWalletsV1Query = jest.fn()
-const mockUseSpacesGetOneV1Query = jest.fn()
-const mockUseCurrentSpaceId = jest.fn()
+const mockUseUsersGetWithWalletsV1Query = vi.fn()
+const mockUseSpacesGetOneV1Query = vi.fn()
+const mockUseCurrentSpaceId = vi.fn()
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
 
-jest.mock('@/services/analytics/events/spaces', () => ({
+vi.mock('@/services/analytics/events/spaces', () => ({
   SPACE_EVENTS: {
     ACCEPT_INVITE: { action: 'accept invite', category: 'spaces' },
     DECLINE_INVITE: { action: 'decline invite', category: 'spaces' },
@@ -33,60 +33,56 @@ jest.mock('@/services/analytics/events/spaces', () => ({
   SPACE_LABELS: { preview_banner: 'preview_banner' },
 }))
 
-jest.mock('@/store', () => ({
-  useAppSelector: jest.fn(() => true),
-  useAppDispatch: () => jest.fn(),
+vi.mock('@/store', () => ({
+  useAppSelector: vi.fn(() => true),
+  useAppDispatch: () => vi.fn(),
 }))
 
-jest.mock('@/store/authSlice', () => ({
-  isAuthenticated: jest.fn(),
+vi.mock('@/store/authSlice', () => ({
+  isAuthenticated: vi.fn(),
 }))
 
-jest.mock('@/hooks/useDarkMode', () => ({
+vi.mock('@/hooks/useDarkMode', () => ({
   useDarkMode: () => false,
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useSpacesGetOneV1Query: (...args: unknown[]) => mockUseSpacesGetOneV1Query(...args),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
   useUsersGetWithWalletsV1Query: (...args: unknown[]) => mockUseUsersGetWithWalletsV1Query(...args),
 }))
 
-jest.mock('../../../public/hooks/useCurrentSpaceId', () => ({
+vi.mock('../../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => mockUseCurrentSpaceId(),
 }))
 
-jest.mock('../Inviter', () => ({
-  __esModule: true,
+vi.mock('../Inviter', () => ({
   default: ({ invitedByName }: { invitedByName: string | undefined }) =>
     invitedByName ? <div data-testid="inviter">{invitedByName}</div> : null,
 }))
 
-jest.mock('../AcceptButton', () => ({
-  __esModule: true,
+vi.mock('../AcceptButton', () => ({
   default: () => <button data-testid="accept-button">Accept</button>,
 }))
 
-jest.mock('../DeclineButton', () => ({
-  __esModule: true,
+vi.mock('../DeclineButton', () => ({
   default: () => <button data-testid="decline-button">Decline</button>,
 }))
 
-jest.mock('@/components/common/InitialsAvatar', () => ({
-  __esModule: true,
+vi.mock('@/components/common/InitialsAvatar', () => ({
   default: ({ name }: { name: string }) => <div data-testid="initials-avatar" data-name={name} />,
 }))
 
-jest.mock('@/components/common/Track', () => ({
-  __esModule: true,
+vi.mock('@/components/common/Track', () => ({
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }))
 
 describe('PreviewInvite', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseCurrentSpaceId.mockReturnValue('42')
     mockUseSpacesGetOneV1Query.mockReturnValue({ currentData: spaceBuilder().build() })
     mockUseUsersGetWithWalletsV1Query.mockReturnValue({ currentData: { id: CURRENT_USER_ID } })

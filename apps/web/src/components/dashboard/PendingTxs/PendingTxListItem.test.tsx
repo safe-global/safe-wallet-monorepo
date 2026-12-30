@@ -5,13 +5,12 @@ import PendingTxListItem from './PendingTxListItem'
 
 // Child components rely on the address book / chain config; mock them so the test
 // stays focused on what PendingTxListItem itself renders (link target + signer badge).
-jest.mock('@/components/transactions/TxType', () => ({
+vi.mock('@/components/transactions/TxType', () => ({
   TxTypeIcon: () => <span data-testid="tx-type-icon" />,
   TxTypeText: () => <span>Transaction Builder</span>,
 }))
 
-jest.mock('@/components/transactions/TxInfo', () => ({
-  __esModule: true,
+vi.mock('@/components/transactions/TxInfo', () => ({
   default: () => <span>2 actions</span>,
 }))
 

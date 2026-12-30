@@ -2,8 +2,8 @@ import { render, screen, fireEvent } from '@/src/tests/test-utils'
 import { ProtocolSection } from './ProtocolSection'
 import type { Protocol } from '@safe-global/store/gateway/AUTO_GENERATED/positions'
 
-const mockPush = jest.fn()
-jest.mock('expo-router', () => ({
+const mockPush = vi.fn()
+vi.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
 }))
 
@@ -47,7 +47,7 @@ describe('ProtocolSection', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('renders protocol name', () => {

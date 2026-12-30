@@ -29,7 +29,7 @@ describe('PeerAddress', () => {
   })
 
   it('copies the address to the clipboard', async () => {
-    const writeText = jest.fn(() => Promise.resolve())
+    const writeText = vi.fn(() => Promise.resolve())
     const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
     try {

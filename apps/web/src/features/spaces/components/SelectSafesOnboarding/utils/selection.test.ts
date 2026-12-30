@@ -37,7 +37,7 @@ describe('getSelectedLeafKeys', () => {
 })
 
 describe('applySafeSelectionToggle', () => {
-  const makeSetValue = () => jest.fn() as unknown as UseFormSetValue<AddAccountsFormValues>
+  const makeSetValue = () => vi.fn() as unknown as UseFormSetValue<AddAccountsFormValues>
 
   it('cascades a group toggle to the parent key and every child', () => {
     const setValue = makeSetValue()

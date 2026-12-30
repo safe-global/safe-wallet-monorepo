@@ -16,21 +16,20 @@ import * as sharedTxHooks from '@/components/tx/shared/hooks'
 import * as txSender from '@/services/tx/tx-sender/create'
 import TokenTransferFlow from '..'
 
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({
-  __esModule: true,
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({
   default: function ReviewedValue() {
     const { safeTx } = useContext(SafeTxContext)
     return <output data-testid="reviewed-value">{safeTx?.data.value}</output>
   },
 }))
-jest.mock('@/features/ledger/public/components/LedgerHashComparison', () => ({ __esModule: true, default: () => null }))
+vi.mock('@/features/ledger/public/components/LedgerHashComparison', () => ({ default: () => null }))
 
 describe('TokenTransferFlow back from the review', () => {
   beforeEach(() => setSafeSDK({} as Safe))
 
   afterEach(() => {
     act(() => setSafeSDK(undefined))
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('should, when the user goes back from the review and changes the amount, review a transaction with the new amount', async () => {
@@ -56,12 +55,14 @@ describe('TokenTransferFlow back from the review', () => {
         return HttpResponse.json({ jsonrpc: '2.0', id, result: AbiCoder.defaultAbiCoder().encode(['bool'], [false]) })
       }),
     )
-    jest
-      .spyOn(trustedTokenBalances, 'useTrustedTokenBalances')
-      .mockReturnValue([{ fiatTotal: '0', items: [eth] }, undefined, false])
-    jest.spyOn(sharedTxHooks, 'useRecommendedNonce').mockReturnValue(undefined)
-    jest.spyOn(sharedTxHooks, 'useSafeTxGas').mockReturnValue(undefined)
-    jest.spyOn(txSender, 'createMultiSendCallOnlyTx').mockImplementation(async ([transfer]) =>
+    vi.spyOn(trustedTokenBalances, 'useTrustedTokenBalances').mockReturnValue([
+      { fiatTotal: '0', items: [eth] },
+      undefined,
+      false,
+    ])
+    vi.spyOn(sharedTxHooks, 'useRecommendedNonce').mockReturnValue(undefined)
+    vi.spyOn(sharedTxHooks, 'useSafeTxGas').mockReturnValue(undefined)
+    vi.spyOn(txSender, 'createMultiSendCallOnlyTx').mockImplementation(async ([transfer]) =>
       safeTxBuilder()
         .with({
           data: safeTxDataBuilder()

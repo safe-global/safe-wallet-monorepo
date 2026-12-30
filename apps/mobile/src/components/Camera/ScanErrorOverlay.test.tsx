@@ -3,7 +3,7 @@ import { ScanErrorOverlay } from './ScanErrorOverlay'
 
 describe('ScanErrorOverlay', () => {
   it('renders the message and fires onTryAgain when the button is pressed', () => {
-    const onTryAgain = jest.fn()
+    const onTryAgain = vi.fn()
     const { getByText, getByTestId } = render(
       <ScanErrorOverlay message="Not a valid address" onTryAgain={onTryAgain} testID="scan-try-again" />,
     )

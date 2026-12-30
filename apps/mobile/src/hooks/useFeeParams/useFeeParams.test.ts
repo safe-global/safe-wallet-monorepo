@@ -7,37 +7,35 @@ import type { Address } from '@/src/types/address'
 import { apiSliceWithChainsConfig } from '@safe-global/store/gateway/chains'
 import { CONFIG_SERVICE_KEY } from '@/src/config/constants'
 
-const mockUseWeb3ReadOnly = jest.fn()
-const mockUseDefaultGasPrice = jest.fn()
-const mockUseAsync = jest.fn()
-const mockUseGasLimit = jest.fn()
-const mockUseSafeSDK = jest.fn()
-const mockUseSafeTx = jest.fn()
+const mockUseWeb3ReadOnly = vi.fn()
+const mockUseDefaultGasPrice = vi.fn()
+const mockUseAsync = vi.fn()
+const mockUseGasLimit = vi.fn()
+const mockUseSafeSDK = vi.fn()
+const mockUseSafeTx = vi.fn()
 
-jest.mock('@/src/hooks/wallets/web3', () => ({
+vi.mock('@/src/hooks/wallets/web3', () => ({
   useWeb3ReadOnly: () => mockUseWeb3ReadOnly(),
-  getUserNonce: jest.fn(),
+  getUserNonce: vi.fn(),
 }))
 
-jest.mock('@safe-global/utils/hooks/useDefaultGasPrice', () => ({
+vi.mock('@safe-global/utils/hooks/useDefaultGasPrice', () => ({
   useDefaultGasPrice: (...args: unknown[]) => mockUseDefaultGasPrice(...args),
 }))
 
-jest.mock('@safe-global/utils/hooks/useAsync', () => ({
-  __esModule: true,
+vi.mock('@safe-global/utils/hooks/useAsync', () => ({
   default: (...args: unknown[]) => mockUseAsync(...args),
 }))
 
-jest.mock('@safe-global/utils/hooks/useDefaultGasLimit', () => ({
+vi.mock('@safe-global/utils/hooks/useDefaultGasLimit', () => ({
   useGasLimit: (...args: unknown[]) => mockUseGasLimit(...args),
 }))
 
-jest.mock('@/src/hooks/coreSDK/safeCoreSDK', () => ({
+vi.mock('@/src/hooks/coreSDK/safeCoreSDK', () => ({
   useSafeSDK: () => mockUseSafeSDK(),
 }))
 
-jest.mock('@/src/hooks/useSafeTx', () => ({
-  __esModule: true,
+vi.mock('@/src/hooks/useSafeTx', () => ({
   default: (...args: unknown[]) => mockUseSafeTx(...args),
 }))
 
@@ -80,7 +78,7 @@ describe('useFeeParams', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseWeb3ReadOnly.mockReturnValue({})
     mockUseDefaultGasPrice.mockReturnValue([mockGasPrice, undefined, false])
     mockUseAsync.mockReturnValue([10, undefined, false])
@@ -299,7 +297,7 @@ describe('useFeeParams', () => {
     })
 
     it('should pass logError to useDefaultGasPrice', async () => {
-      const logError = jest.fn()
+      const logError = vi.fn()
       const store = await createStoreWithChains()
       renderHookWithStore(() => useFeeParams(mockTxDetails, null, { logError }), store)
 
@@ -311,7 +309,7 @@ describe('useFeeParams', () => {
     })
 
     it('should pass logError to useGasLimit', async () => {
-      const logError = jest.fn()
+      const logError = vi.fn()
       const store = await createStoreWithChains()
       renderHookWithStore(() => useFeeParams(mockTxDetails, null, { logError }), store)
 

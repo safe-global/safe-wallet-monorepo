@@ -26,7 +26,7 @@ describe('SafeProAnnouncementModal', () => {
   })
 
   it('closes when Got it is clicked', async () => {
-    const onOpenChange = jest.fn()
+    const onOpenChange = vi.fn()
     render(<SafeProAnnouncementModal open onOpenChange={onOpenChange} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Got it' }))

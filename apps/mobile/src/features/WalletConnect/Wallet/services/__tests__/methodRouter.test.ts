@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import type { WalletKitTypes } from '@reown/walletkit'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { getSdkError } from '@walletconnect/utils'
@@ -12,11 +13,11 @@ import {
 import { proxyReadOnlyCall } from '../readRpcProxy'
 
 // Keep the real allow-list guard (isReadOnlyMethod) but stub the network call.
-jest.mock('../readRpcProxy', () => ({
-  ...jest.requireActual('../readRpcProxy'),
-  proxyReadOnlyCall: jest.fn(),
+vi.mock('../readRpcProxy', async () => ({
+  ...(await vi.importActual('../readRpcProxy')),
+  proxyReadOnlyCall: vi.fn(),
 }))
-const mockProxyReadOnlyCall = proxyReadOnlyCall as jest.Mock
+const mockProxyReadOnlyCall = proxyReadOnlyCall as Mock
 
 // Contains hex letters so casing-sensitivity tests actually exercise a different string.
 const SAFE_ADDRESS = '0xAbCd111111111111111111111111111111111111'
@@ -34,15 +35,15 @@ const makeRequest = (method: string, params: unknown[] = [], chainId = 'eip155:1
 const makeCtx = (request: WalletKitTypes.SessionRequest, overrides: Partial<RouteContext> = {}): RouteContext =>
   ({
     request,
-    dispatch: jest.fn(),
-    getState: jest.fn(),
+    dispatch: vi.fn(),
+    getState: vi.fn(),
     activeChain: chain,
     activeSafeAddress: SAFE_ADDRESS,
     hasSigner: true,
     deployedChainIds: ['1', '137'],
-    switchActiveChainByCaip2: jest.fn().mockResolvedValue({ ok: true }),
-    getCallsStatus: jest.fn(),
-    navigateToCallsStatus: jest.fn(),
+    switchActiveChainByCaip2: vi.fn().mockResolvedValue({ ok: true }),
+    getCallsStatus: vi.fn(),
+    navigateToCallsStatus: vi.fn(),
     ...overrides,
   }) as unknown as RouteContext
 
@@ -216,7 +217,7 @@ describe('routeSessionRequest — read-only + wallet-control branches', () => {
 
   describe('wallet_switchEthereumChain', () => {
     it('switches to a deployed chain and responds null', async () => {
-      const switchActiveChainByCaip2 = jest.fn().mockResolvedValue({ ok: true })
+      const switchActiveChainByCaip2 = vi.fn().mockResolvedValue({ ok: true })
       const res = await routeSessionRequest(
         makeCtx(makeRequest('wallet_switchEthereumChain', [{ chainId: '0x89' }]), { switchActiveChainByCaip2 }),
       )
@@ -225,7 +226,7 @@ describe('routeSessionRequest — read-only + wallet-control branches', () => {
     })
 
     it('responds 4901 for a non-deployed chain', async () => {
-      const switchActiveChainByCaip2 = jest.fn().mockResolvedValue({ ok: false, reason: 'NOT_DEPLOYED' })
+      const switchActiveChainByCaip2 = vi.fn().mockResolvedValue({ ok: false, reason: 'NOT_DEPLOYED' })
       const res = await routeSessionRequest(
         makeCtx(makeRequest('wallet_switchEthereumChain', [{ chainId: '0x89' }]), { switchActiveChainByCaip2 }),
       )
@@ -238,7 +239,7 @@ describe('routeSessionRequest — read-only + wallet-control branches', () => {
     })
 
     it('responds -32602 (not a NOT_DEPLOYED reject) for a malformed hex chainId', async () => {
-      const switchActiveChainByCaip2 = jest.fn().mockResolvedValue({ ok: true })
+      const switchActiveChainByCaip2 = vi.fn().mockResolvedValue({ ok: true })
       const res = await routeSessionRequest(
         makeCtx(makeRequest('wallet_switchEthereumChain', [{ chainId: '0xZZ' }]), { switchActiveChainByCaip2 }),
       )
@@ -290,7 +291,7 @@ describe('routeSessionRequest — read-only + wallet-control branches', () => {
     })
 
     it('warns (cold start) when no deployed chains are known, but not on a genuine miss', async () => {
-      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
 
       // deployedChainIds non-empty but the requested chain isn't among them → legitimate {}, no warn.
       await routeSessionRequest(
@@ -322,7 +323,7 @@ describe('routeSessionRequest — read-only + wallet-control branches', () => {
   describe('wallet_getCallsStatus', () => {
     it('returns the status envelope from getCallsStatus', async () => {
       const envelope = { version: '2.0.0', id: '0xhash', chainId: '0x1', status: 200, atomic: true }
-      const getCallsStatus = jest.fn().mockResolvedValue(envelope)
+      const getCallsStatus = vi.fn().mockResolvedValue(envelope)
       const res = await routeSessionRequest(
         makeCtx(makeRequest('wallet_getCallsStatus', ['0xhash']), { getCallsStatus }),
       )
@@ -331,7 +332,7 @@ describe('routeSessionRequest — read-only + wallet-control branches', () => {
     })
 
     it('maps a thrown lookup to -32000 with the reason preserved', async () => {
-      const getCallsStatus = jest.fn().mockRejectedValue(new Error('Transaction not found'))
+      const getCallsStatus = vi.fn().mockRejectedValue(new Error('Transaction not found'))
       const res = await routeSessionRequest(
         makeCtx(makeRequest('wallet_getCallsStatus', ['0xunknown']), { getCallsStatus }),
       )
@@ -343,7 +344,7 @@ describe('routeSessionRequest — read-only + wallet-control branches', () => {
 
   describe('wallet_showCallsStatus', () => {
     it('navigates and responds null', async () => {
-      const navigateToCallsStatus = jest.fn()
+      const navigateToCallsStatus = vi.fn()
       const res = await routeSessionRequest(
         makeCtx(makeRequest('wallet_showCallsStatus', ['0xhash']), { navigateToCallsStatus }),
       )

@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./UnreadBadge.stories Dot 1`] = `
+exports[`./UnreadBadge.stories > Dot 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -47,7 +47,7 @@ exports[`./UnreadBadge.stories Dot 1`] = `
 </div>
 `;
 
-exports[`./UnreadBadge.stories HighCount 1`] = `
+exports[`./UnreadBadge.stories > HighCount 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -96,7 +96,7 @@ exports[`./UnreadBadge.stories HighCount 1`] = `
 </div>
 `;
 
-exports[`./UnreadBadge.stories Invisible 1`] = `
+exports[`./UnreadBadge.stories > Invisible 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -138,7 +138,7 @@ exports[`./UnreadBadge.stories Invisible 1`] = `
 </div>
 `;
 
-exports[`./UnreadBadge.stories WithCount 1`] = `
+exports[`./UnreadBadge.stories > WithCount 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

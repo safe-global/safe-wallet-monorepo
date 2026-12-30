@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { parseUnits } from 'ethers'
 import { decodeMultiSendData, encodeMultiSendData } from '@safe-global/protocol-kit'
@@ -17,20 +18,20 @@ import { getVerifiedSafeSDK, previewAndStashDraft } from './draft'
 import { rebuildDraftWithApproval } from './rebuildDraftWithApproval'
 import { generateDeclaredAttribution } from '@/src/tests/factories/declaredAttribution'
 
-jest.mock('./draft', () => ({
-  getVerifiedSafeSDK: jest.fn(),
-  previewAndStashDraft: jest.fn(),
+vi.mock('./draft', () => ({
+  getVerifiedSafeSDK: vi.fn(),
+  previewAndStashDraft: vi.fn(),
 }))
 
-const mockGetVerifiedSafeSDK = getVerifiedSafeSDK as jest.MockedFunction<typeof getVerifiedSafeSDK>
-const mockPreviewAndStashDraft = previewAndStashDraft as jest.MockedFunction<typeof previewAndStashDraft>
+const mockGetVerifiedSafeSDK = getVerifiedSafeSDK as MockedFunction<typeof getVerifiedSafeSDK>
+const mockPreviewAndStashDraft = previewAndStashDraft as MockedFunction<typeof previewAndStashDraft>
 
 const MULTISEND_INTERFACE = Multi_send__factory.createInterface()
 
 const tokenAddress = faker.finance.ethereumAddress()
 const spender = faker.finance.ethereumAddress()
 const safe = { owners: [], threshold: 1 }
-const dispatch = jest.fn() as unknown as AppDispatch
+const dispatch = vi.fn() as unknown as AppDispatch
 
 const buildApproval = (overrides: Partial<ApprovalInfo> = {}): ApprovalInfo => ({
   tokenInfo: { address: tokenAddress, symbol: 'USDC', decimals: 6, type: TokenType.ERC20 },
@@ -53,10 +54,10 @@ const buildDraft = (buildParams: Partial<DraftTx['buildParams']>): DraftTx => ({
 })
 
 describe('rebuildDraftWithApproval', () => {
-  const createTransaction = jest.fn()
+  const createTransaction = vi.fn()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     createTransaction.mockResolvedValue({ data: {} })
     mockGetVerifiedSafeSDK.mockResolvedValue({ createTransaction } as unknown as Awaited<
       ReturnType<typeof getVerifiedSafeSDK>

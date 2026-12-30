@@ -12,7 +12,7 @@ import { useRouterGuard } from '@/hooks/useRouterGuard'
 import { useFlowActivationGuard } from '@/hooks/useRouterGuard/activationGuards/useFlowActivationGuard'
 import CreateSpaceOnboarding from './index'
 
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => true, useSafeProFlag: () => true }))
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => true, useSafeProFlag: () => true }))
 
 type Location = { pathname: string; query: Record<string, string> }
 type Url = string | { pathname?: string; query?: Record<string, string> }
@@ -56,12 +56,12 @@ const App = ({ initialPath }: { initialPath: string }): ReactElement => {
       isPreview: false,
       push: navigate,
       replace: navigate,
-      reload: jest.fn(),
-      back: jest.fn(),
-      forward: jest.fn(),
-      prefetch: jest.fn(() => Promise.resolve()),
-      beforePopState: jest.fn(),
-      events: { on: jest.fn(), off: jest.fn(), emit: jest.fn() },
+      reload: vi.fn(),
+      back: vi.fn(),
+      forward: vi.fn(),
+      prefetch: vi.fn(() => Promise.resolve()),
+      beforePopState: vi.fn(),
+      events: { on: vi.fn(), off: vi.fn(), emit: vi.fn() },
     }
   }, [location])
 
@@ -69,10 +69,10 @@ const App = ({ initialPath }: { initialPath: string }): ReactElement => {
     () => ({
       connectedWallet: null,
       signer: null,
-      setSignerAddress: jest.fn(),
+      setSignerAddress: vi.fn(),
       getParentSafeNonce: () => undefined,
-      setParentSafeNonce: jest.fn(),
-      clearParentSafeNonce: jest.fn(),
+      setParentSafeNonce: vi.fn(),
+      clearParentSafeNonce: vi.fn(),
       isReady: isWalletReady,
     }),
     [isWalletReady],

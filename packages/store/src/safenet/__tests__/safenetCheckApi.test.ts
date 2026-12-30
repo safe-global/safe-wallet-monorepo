@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { configureStore, type UnknownAction } from '@reduxjs/toolkit'
 import { createMockChain } from '@safe-global/test'
@@ -27,12 +28,12 @@ import {
   type SafenetCheckSliceState,
 } from '../safenetCheckSlice'
 
-jest.mock('@safe-global/utils/features/safenet-checks', () => ({
-  ...jest.requireActual('@safe-global/utils/features/safenet-checks'),
-  getSafenetReader: jest.fn(),
+vi.mock('@safe-global/utils/features/safenet-checks', async () => ({
+  ...(await vi.importActual('@safe-global/utils/features/safenet-checks')),
+  getSafenetReader: vi.fn(),
 }))
 
-const mockedGetReader = getSafenetReader as jest.MockedFunction<typeof getSafenetReader>
+const mockedGetReader = getSafenetReader as MockedFunction<typeof getSafenetReader>
 
 const HASH = ('0x' + 'cd'.repeat(32)) as `0x${string}`
 const REQUEST_ID = ('0x' + 'ef'.repeat(32)) as `0x${string}`
@@ -45,7 +46,7 @@ const TARGET = { chainId: CHAIN_ID, safeAddress: SAFE }
 const BOUND = { chainId: CHAIN_ID, safe: SAFE }
 const IDENTITY = { safeTxHash: HASH, ...TARGET }
 
-const fakeReader = { fetchCheckState: jest.fn(), verifyAttestation: jest.fn(), blockTimeMs: jest.fn() }
+const fakeReader = { fetchCheckState: vi.fn(), verifyAttestation: vi.fn(), blockTimeMs: vi.fn() }
 
 const baseRead = (over: Partial<CheckReadResult> = {}): CheckReadResult => ({
   safeTxHash: HASH,
@@ -547,13 +548,13 @@ describe('safenetCheckApi.getSafenetCheck', () => {
   })
 
   describe('attestation binding', () => {
-    beforeEach(() =>
+    beforeEach(() => {
       fakeReader.verifyAttestation.mockResolvedValue({
         status: AttestationVerificationStatus.VERIFIED,
         signatureId: REQUEST_ID,
         message: REQUEST_ID,
-      }),
-    )
+      })
+    })
 
     it('accepts an attestation naming the Safe being viewed', async () => {
       fakeReader.fetchCheckState.mockResolvedValue(baseRead({ events: [attestedEvent({ ...BOUND })] }))

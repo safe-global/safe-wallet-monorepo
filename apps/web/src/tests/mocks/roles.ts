@@ -50,9 +50,9 @@ const ROLE_FLAGS: Record<TestRole, RoleFlags> = {
 const INITIALIZED_SDK = {} as Safe
 
 const asMock = <T extends (...args: never[]) => unknown>(hook: T) => {
-  const mocked = jest.mocked(hook)
-  if (!jest.isMockFunction(hook)) {
-    throw new Error(`mockRole: ${hook.name} is not mocked. Mock its module with jest.mock().`)
+  const mocked = vi.mocked(hook)
+  if (!vi.isMockFunction(hook)) {
+    throw new Error(`mockRole: ${hook.name} is not mocked. Mock its module with vi.mock().`)
   }
   return mocked
 }

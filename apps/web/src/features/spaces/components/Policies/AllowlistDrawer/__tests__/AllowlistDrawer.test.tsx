@@ -42,30 +42,30 @@ import type { AllowlistRow } from '../../utils/allowlistStatus'
 import type { ActiveAllowlistPolicy, AllowlistDrawerPolicy } from '../resolveState'
 import AllowlistDrawer, { type AllowlistDrawerProps } from '../AllowlistDrawer'
 
-jest.mock('@/components/common/ChainIndicator', () => {
+vi.mock('@/components/common/ChainIndicator', () => {
   const Mock = ({ chainId }: { chainId: string }) => <img data-testid="chain-logo-img" alt={`chain-${chainId}`} />
   Mock.displayName = 'ChainIndicator'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
 
-const mockGuardDelay = jest.fn()
+const mockGuardDelay = vi.fn()
 
-jest.mock('@/features/policy-guard/public/hooks/usePolicyGuardDelay', () => ({
+vi.mock('@/features/policy-guard/public/hooks/usePolicyGuardDelay', () => ({
   usePolicyGuardDelay: (...args: unknown[]) => mockGuardDelay(...args),
 }))
 
-const mockReviewTransaction = jest.fn()
-const mockEdit = jest.fn()
+const mockReviewTransaction = vi.fn()
+const mockEdit = vi.fn()
 
 const mockAllowlistPolicyWithChange = (scheduledChange: AllowlistScheduledChange) =>
   asActivePolicy(mockAllowlistPolicy({ scheduledChange }))
 
 const SHARED = {
   open: true,
-  onClose: jest.fn(),
+  onClose: vi.fn(),
   safe: { address: '0x8675B754342754A30A2AeF474D114d8460bca19b', name: 'Treasury' },
   overview: { lastUpdated: 'Oct 12, 2026', enforcedBy: 'Safe policy contract' },
-  onConnectWallet: jest.fn(),
+  onConnectWallet: vi.fn(),
 }
 
 const setup = (policy: AllowlistDrawerPolicy, viewer: Viewer = MOCK_VIEWERS.signer) =>
@@ -86,12 +86,14 @@ const setup = (policy: AllowlistDrawerPolicy, viewer: Viewer = MOCK_VIEWERS.sign
           viewer={viewer}
           names={{ [MOCK_ADDRESSES.alice]: 'Alice Contractor' }}
           onEdit={mockEdit}
-          onRemove={jest.fn()}
-          onRemoveGuard={jest.fn()}
+          onRemove={vi.fn()}
+          onRemoveGuard={vi.fn()}
         />,
       )
 
-beforeEach(() => mockGuardDelay.mockReturnValue(POLICY_GUARD_DELAY_SECONDS))
+beforeEach(() => {
+  mockGuardDelay.mockReturnValue(POLICY_GUARD_DELAY_SECONDS)
+})
 
 describe('AllowlistDrawer', () => {
   it('should, when the allowlist is active, show one island per token with the recipients of that token', () => {
@@ -216,7 +218,7 @@ describe('AllowlistDrawer', () => {
         policy={mockActiveAllowlist()}
         viewer={MOCK_VIEWERS.signer}
         onEdit={mockEdit}
-        onRemove={jest.fn()}
+        onRemove={vi.fn()}
         isChangeInProgress
       />,
     )
@@ -254,7 +256,7 @@ describe('AllowlistDrawer', () => {
           policy={policy}
           viewer={MOCK_VIEWERS.signer}
           onEdit={mockEdit}
-          onRemove={jest.fn()}
+          onRemove={vi.fn()}
           queuedTransaction={{ safeTxHash, isExpired }}
         />,
       )
@@ -297,7 +299,7 @@ describe('AllowlistDrawer', () => {
         viewer={viewer}
         isLocked={isLocked}
         onEdit={mockEdit}
-        onRemove={jest.fn()}
+        onRemove={vi.fn()}
         queuedTransaction={{ safeTxHash, isExpired: true }}
       />,
     )
@@ -324,7 +326,7 @@ describe('AllowlistDrawer', () => {
 
   it('should disable Edit, when no edit flow is passed in', () => {
     render(
-      <AllowlistDrawer {...SHARED} policy={mockActiveAllowlist()} viewer={MOCK_VIEWERS.signer} onRemove={jest.fn()} />,
+      <AllowlistDrawer {...SHARED} policy={mockActiveAllowlist()} viewer={MOCK_VIEWERS.signer} onRemove={vi.fn()} />,
     )
 
     expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled()
@@ -337,8 +339,8 @@ describe('AllowlistDrawer', () => {
         {...SHARED}
         policy={mockActiveAllowlist()}
         viewer={MOCK_VIEWERS.signer}
-        onEdit={jest.fn()}
-        onRemove={jest.fn()}
+        onEdit={vi.fn()}
+        onRemove={vi.fn()}
         isLocked
       />,
     )
@@ -354,8 +356,8 @@ describe('AllowlistDrawer', () => {
         {...SHARED}
         policy={mockActiveAllowlist()}
         viewer={MOCK_VIEWERS.signer}
-        onEdit={jest.fn()}
-        onRemove={jest.fn()}
+        onEdit={vi.fn()}
+        onRemove={vi.fn()}
         isLocked
       />,
     )
@@ -419,7 +421,7 @@ describe('AllowlistDrawer', () => {
         {...SHARED}
         policy={policy}
         viewer={MOCK_VIEWERS.signer}
-        onReviewTransaction={jest.fn()}
+        onReviewTransaction={vi.fn()}
         isBehindLowerNonce
       />,
     )
@@ -450,7 +452,7 @@ describe('AllowlistDrawer', () => {
         {...SHARED}
         policy={policy}
         viewer={MOCK_VIEWERS.signer}
-        onReviewTransaction={jest.fn()}
+        onReviewTransaction={vi.fn()}
         isBehindLowerNonce="loading"
       />,
     )
@@ -468,7 +470,7 @@ describe('AllowlistDrawer', () => {
         {...SHARED}
         policy={mockPendingAllowlist({ step: 'apply', operation: 'update', confirmationsSubmitted: 2 })}
         viewer={MOCK_VIEWERS.signer}
-        onReviewTransaction={jest.fn()}
+        onReviewTransaction={vi.fn()}
         isBehindLowerNonce="failed"
       />,
     )
@@ -479,7 +481,7 @@ describe('AllowlistDrawer', () => {
   })
 
   it('should, when a fully signed transaction is next in the queue, let the viewer review it to execute', async () => {
-    const onReviewTransaction = jest.fn()
+    const onReviewTransaction = vi.fn()
     const { user } = renderWithUserEvent(
       <AllowlistDrawer
         {...SHARED}
@@ -499,7 +501,7 @@ describe('AllowlistDrawer', () => {
   })
 
   it('asks a viewer without a wallet to connect one', async () => {
-    const onConnectWallet = jest.fn()
+    const onConnectWallet = vi.fn()
     const { user } = renderWithUserEvent(
       <AllowlistDrawer
         {...SHARED}
@@ -526,14 +528,14 @@ describe('AllowlistDrawer', () => {
   })
 
   it('should, when the wallet is a proposer, offer Edit and Remove and start the edit', async () => {
-    const onEdit = jest.fn()
+    const onEdit = vi.fn()
     const { user } = renderWithUserEvent(
       <AllowlistDrawer
         {...SHARED}
         policy={mockActiveAllowlist()}
         viewer={MOCK_VIEWERS.proposer}
         onEdit={onEdit}
-        onRemove={jest.fn()}
+        onRemove={vi.fn()}
       />,
     )
 
@@ -550,8 +552,8 @@ describe('AllowlistDrawer', () => {
         {...SHARED}
         policy={mockActiveAllowlist()}
         viewer={{ ...MOCK_VIEWERS.nonSigner, isProposer: undefined }}
-        onEdit={jest.fn()}
-        onRemove={jest.fn()}
+        onEdit={vi.fn()}
+        onRemove={vi.fn()}
       />,
     )
 
@@ -760,11 +762,11 @@ describe('AllowlistDrawer', () => {
       })
 
     beforeEach(() => {
-      jest.spyOn(Date, 'now').mockReturnValue(NOW)
+      vi.spyOn(Date, 'now').mockReturnValue(NOW)
     })
 
     afterEach(() => {
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     it('counts down the waiting period, with the apply button disabled', () => {
@@ -819,7 +821,7 @@ describe('AllowlistDrawer', () => {
     })
 
     it("names the Safe's signatures and the deadline once the delay is over, and lets a signer apply", async () => {
-      const onApply = jest.fn()
+      const onApply = vi.fn()
       const { user } = renderWithUserEvent(
         <AllowlistDrawer
           {...SHARED}
@@ -863,7 +865,7 @@ describe('AllowlistDrawer', () => {
           {...SHARED}
           policy={mockReadyToApplyAllowlist()}
           viewer={MOCK_VIEWERS.nonSigner}
-          onApply={jest.fn()}
+          onApply={vi.fn()}
         />,
       )
 
@@ -877,7 +879,7 @@ describe('AllowlistDrawer', () => {
       ['waits out the delay', change('create', 1 / 6, 168)],
       ['is ready to apply', change('create', -1, 167)],
     ])('should offer no cancel of a new allowlist that %s', (_, policy) => {
-      render(<AllowlistDrawer {...SHARED} policy={policy} viewer={MOCK_VIEWERS.signer} onCancel={jest.fn()} />)
+      render(<AllowlistDrawer {...SHARED} policy={policy} viewer={MOCK_VIEWERS.signer} onCancel={vi.fn()} />)
 
       expect(screen.queryByRole('button', { name: /^Cancel/ })).not.toBeInTheDocument()
     })
@@ -902,7 +904,7 @@ describe('AllowlistDrawer', () => {
           {...SHARED}
           policy={change('create', -1, 167)}
           viewer={MOCK_VIEWERS.signer}
-          onApply={jest.fn()}
+          onApply={vi.fn()}
           isLocked
         />,
       )
@@ -917,7 +919,7 @@ describe('AllowlistDrawer', () => {
           {...SHARED}
           policy={change('update', -1, 167)}
           viewer={MOCK_VIEWERS.signer}
-          onApply={jest.fn()}
+          onApply={vi.fn()}
           isLocked
         />,
       )
@@ -933,7 +935,7 @@ describe('AllowlistDrawer', () => {
           {...SHARED}
           policy={change('update', -1, 167)}
           viewer={MOCK_VIEWERS.nonSigner}
-          onApply={jest.fn()}
+          onApply={vi.fn()}
           isLocked
         />,
       )
@@ -964,7 +966,7 @@ describe('AllowlistDrawer', () => {
     })
 
     it('should, when the apply of an expired request is still queued, let a signer reject it', async () => {
-      const onReject = jest.fn()
+      const onReject = vi.fn()
       const { user } = renderWithUserEvent(
         <AllowlistDrawer
           {...SHARED}
@@ -987,7 +989,7 @@ describe('AllowlistDrawer', () => {
           {...SHARED}
           policy={mockExpiredRequestAllowlist('create')}
           viewer={MOCK_VIEWERS.signer}
-          onDiscard={jest.fn()}
+          onDiscard={vi.fn()}
         />,
       )
 
@@ -996,7 +998,7 @@ describe('AllowlistDrawer', () => {
     })
 
     it('should, when a first setup expired, let the viewer discard it', async () => {
-      const onDiscard = jest.fn()
+      const onDiscard = vi.fn()
       const { user } = renderWithUserEvent(
         <AllowlistDrawer
           {...SHARED}
@@ -1020,7 +1022,7 @@ describe('AllowlistDrawer', () => {
     })
 
     it('should, when the plan of the Workspace does not include policies and a first setup expired, disable Discard and ask for the upgrade', async () => {
-      const onDiscard = jest.fn()
+      const onDiscard = vi.fn()
       const { user } = renderWithUserEvent(
         <AllowlistDrawer
           {...SHARED}
@@ -1123,7 +1125,7 @@ describe('AllowlistDrawer', () => {
   })
 
   it('should say the allowlist is removed, show the guard removal as pending and offer to remove the guard, when an applied removal waits for it', async () => {
-    const onRemoveGuard = jest.fn()
+    const onRemoveGuard = vi.fn()
     const { user } = renderWithUserEvent(
       <AllowlistDrawer
         {...SHARED}
@@ -1189,7 +1191,7 @@ describe('AllowlistDrawer', () => {
         {...SHARED}
         policy={mockAllowlistAwaitingGuardRemoval()}
         viewer={MOCK_VIEWERS.signer}
-        onRemoveGuard={jest.fn()}
+        onRemoveGuard={vi.fn()}
         guardRemovalCheck="other-module-guard"
       />,
     )
@@ -1208,7 +1210,7 @@ describe('AllowlistDrawer', () => {
         {...SHARED}
         policy={mockAllowlistAwaitingGuardRemoval()}
         viewer={MOCK_VIEWERS.signer}
-        onRemoveGuard={jest.fn()}
+        onRemoveGuard={vi.fn()}
         isLocked
       />,
     )
@@ -1224,7 +1226,7 @@ describe('AllowlistDrawer', () => {
         {...SHARED}
         policy={mockAllowlistAwaitingGuardRemoval()}
         viewer={MOCK_VIEWERS.nonSigner}
-        onRemoveGuard={jest.fn()}
+        onRemoveGuard={vi.fn()}
         isLocked
       />,
     )
@@ -1249,7 +1251,7 @@ describe('AllowlistDrawer', () => {
   })
 
   it('should, when only the module guard slot is empty, say the allowlist is not fully applied, read partially enforced and let a signer remove it', async () => {
-    const onRemove = jest.fn()
+    const onRemove = vi.fn()
     const { user } = renderWithUserEvent(
       <AllowlistDrawer
         {...SHARED}
@@ -1286,7 +1288,7 @@ describe('AllowlistDrawer', () => {
         {...SHARED}
         policy={mockPartlyEnabledAllowlist('module')}
         viewer={MOCK_VIEWERS.signer}
-        onRemove={jest.fn()}
+        onRemove={vi.fn()}
         isLocked
       />,
     )
@@ -1302,7 +1304,7 @@ describe('AllowlistDrawer', () => {
         {...SHARED}
         policy={mockPartlyEnabledAllowlist('module')}
         viewer={MOCK_VIEWERS.nonSigner}
-        onRemove={jest.fn()}
+        onRemove={vi.fn()}
         isLocked
       />,
     )
@@ -1315,7 +1317,7 @@ describe('AllowlistDrawer', () => {
   })
 
   it('should, when only the transaction guard slot is empty, say the allowlist is not fully applied, read partially enforced and let a signer remove it', async () => {
-    const onRemove = jest.fn()
+    const onRemove = vi.fn()
     const { user } = renderWithUserEvent(
       <AllowlistDrawer
         {...SHARED}
@@ -1344,7 +1346,7 @@ describe('AllowlistDrawer', () => {
         {...SHARED}
         policy={mockPartlyEnabledAllowlist('transaction')}
         viewer={MOCK_VIEWERS.signer}
-        onRemove={jest.fn()}
+        onRemove={vi.fn()}
         isLocked
       />,
     )
@@ -1443,7 +1445,7 @@ describe('AllowlistDrawer', () => {
       mockPendingAllowlist({ operation, step: 'apply', expiresAt: undefined })
 
     it('should, while an edit waits out the delay, let a signer start its cancel under the disabled apply', async () => {
-      const onCancel = jest.fn()
+      const onCancel = vi.fn()
       const { user } = renderWithUserEvent(
         <AllowlistDrawer
           {...SHARED}
@@ -1465,7 +1467,7 @@ describe('AllowlistDrawer', () => {
           {...SHARED}
           policy={mockAllowlistRemovalScheduled()}
           viewer={MOCK_VIEWERS.signer}
-          onCancel={jest.fn()}
+          onCancel={vi.fn()}
         />,
       )
 
@@ -1478,8 +1480,8 @@ describe('AllowlistDrawer', () => {
           {...SHARED}
           policy={mockReadyToApplyAllowlist('update')}
           viewer={MOCK_VIEWERS.signer}
-          onApply={jest.fn()}
-          onCancel={jest.fn()}
+          onApply={vi.fn()}
+          onCancel={vi.fn()}
         />,
       )
 
@@ -1505,8 +1507,8 @@ describe('AllowlistDrawer', () => {
           <AllowlistDrawer
             {...SHARED}
             policy={mockReadyToApplyAllowlist('update')}
-            onApply={jest.fn()}
-            onCancel={jest.fn()}
+            onApply={vi.fn()}
+            onCancel={vi.fn()}
             {...props}
           />,
         )
@@ -1524,7 +1526,7 @@ describe('AllowlistDrawer', () => {
           {...SHARED}
           policy={mockAllowlistChangePending()}
           viewer={MOCK_VIEWERS.proposer}
-          onCancel={jest.fn()}
+          onCancel={vi.fn()}
         />,
       )
 
@@ -1543,7 +1545,7 @@ describe('AllowlistDrawer', () => {
           {...SHARED}
           policy={mockAllowlistChangePending()}
           viewer={MOCK_VIEWERS.nonSigner}
-          onCancel={jest.fn()}
+          onCancel={vi.fn()}
         />,
       )
 
@@ -1554,14 +1556,14 @@ describe('AllowlistDrawer', () => {
     })
 
     it('should, when no wallet is connected while the delay runs, offer to connect one in place of the cancel', async () => {
-      const onConnectWallet = jest.fn()
+      const onConnectWallet = vi.fn()
       const { user } = renderWithUserEvent(
         <AllowlistDrawer
           {...SHARED}
           policy={mockAllowlistChangePending()}
           viewer={MOCK_VIEWERS.disconnected}
           onConnectWallet={onConnectWallet}
-          onCancel={jest.fn()}
+          onCancel={vi.fn()}
         />,
       )
 
@@ -1580,9 +1582,7 @@ describe('AllowlistDrawer', () => {
     ])(
       'should, when the plan of the Workspace does not include policies, disable the cancel of %s and ask for the upgrade',
       (_, policy, label, upgradeLine) => {
-        render(
-          <AllowlistDrawer {...SHARED} policy={policy} viewer={MOCK_VIEWERS.signer} onCancel={jest.fn()} isLocked />,
-        )
+        render(<AllowlistDrawer {...SHARED} policy={policy} viewer={MOCK_VIEWERS.signer} onCancel={vi.fn()} isLocked />)
 
         expect(screen.getByRole('button', { name: label })).toBeDisabled()
         expect(screen.getByTestId('cancel-change-hint')).toHaveTextContent(upgradeLine)
@@ -1595,7 +1595,7 @@ describe('AllowlistDrawer', () => {
           {...SHARED}
           policy={mockAllowlistChangePending()}
           viewer={MOCK_VIEWERS.nonSigner}
-          onCancel={jest.fn()}
+          onCancel={vi.fn()}
           isLocked
         />,
       )
@@ -1611,7 +1611,7 @@ describe('AllowlistDrawer', () => {
           {...SHARED}
           policy={mockExpiredRequestAllowlist('update')}
           viewer={MOCK_VIEWERS.signer}
-          onCancel={jest.fn()}
+          onCancel={vi.fn()}
         />,
       )
 
@@ -1625,13 +1625,13 @@ describe('AllowlistDrawer', () => {
     ] as const)(
       'should, when the apply of %s is queued, let a signer start the cancel under Review transaction',
       async (_, operation, label) => {
-        const onCancel = jest.fn()
+        const onCancel = vi.fn()
         const { user } = renderWithUserEvent(
           <AllowlistDrawer
             {...SHARED}
             policy={queuedApply(operation)}
             viewer={MOCK_VIEWERS.signer}
-            onReviewTransaction={jest.fn()}
+            onReviewTransaction={vi.fn()}
             onCancel={onCancel}
           />,
         )
@@ -1650,7 +1650,7 @@ describe('AllowlistDrawer', () => {
           policy={queuedApply('update')}
           viewer={MOCK_VIEWERS.proposer}
           transactionLink="https://app.safe.global/transactions/tx?id=0x4b7e"
-          onCancel={jest.fn()}
+          onCancel={vi.fn()}
         />,
       )
 
@@ -1664,7 +1664,7 @@ describe('AllowlistDrawer', () => {
           {...SHARED}
           policy={queuedApply('update')}
           viewer={MOCK_VIEWERS.signerWhoSigned}
-          onCancel={jest.fn()}
+          onCancel={vi.fn()}
         />,
       )
 
@@ -1678,8 +1678,8 @@ describe('AllowlistDrawer', () => {
           {...SHARED}
           policy={queuedApply('update')}
           viewer={MOCK_VIEWERS.signer}
-          onReviewTransaction={jest.fn()}
-          onCancel={jest.fn()}
+          onReviewTransaction={vi.fn()}
+          onCancel={vi.fn()}
           isLocked
         />,
       )
@@ -1694,8 +1694,8 @@ describe('AllowlistDrawer', () => {
           {...SHARED}
           policy={mockPendingAllowlist({ operation: 'update', step: 'request' })}
           viewer={MOCK_VIEWERS.signer}
-          onReviewTransaction={jest.fn()}
-          onCancel={jest.fn()}
+          onReviewTransaction={vi.fn()}
+          onCancel={vi.fn()}
         />,
       )
 
@@ -1729,7 +1729,7 @@ describe('AllowlistDrawer on the row of a queued cancel', () => {
     ['an edit', mockAllowlistChangePending(), 'edit', 'policy-change-cancel-edit', 'Cancel edit'],
     ['a removal', mockAllowlistRemovalScheduled(), 'removal', 'policy-change-cancel-removal', 'Cancel removal'],
   ])('when the cancel of %s has one of two signatures', (_, change, name, tagId, tag) => {
-    const renderCancel = (onReviewTransaction = jest.fn()) =>
+    const renderCancel = (onReviewTransaction = vi.fn()) =>
       renderQueued({
         policy: mockAllowlistCancel(change, { confirmationsSubmitted: 1, confirmationsRequired: 2 }),
         viewer: MOCK_VIEWERS.signer,
@@ -1754,7 +1754,7 @@ describe('AllowlistDrawer on the row of a queued cancel', () => {
     })
 
     it('should let a signer review it', async () => {
-      const onReviewTransaction = jest.fn()
+      const onReviewTransaction = vi.fn()
       const { user } = renderCancel(onReviewTransaction)
 
       await user.click(screen.getByRole('button', { name: 'Review transaction' }))
@@ -1767,9 +1767,9 @@ describe('AllowlistDrawer on the row of a queued cancel', () => {
     renderQueued({
       policy: mockAllowlistCancel(mockAllowlistChangePending()),
       viewer: MOCK_VIEWERS.signer,
-      onReviewTransaction: jest.fn(),
-      onCancel: jest.fn(),
-      onReject: jest.fn(),
+      onReviewTransaction: vi.fn(),
+      onCancel: vi.fn(),
+      onReject: vi.fn(),
     })
 
     expect(screen.queryByTestId('cancel-change')).not.toBeInTheDocument()
@@ -1788,7 +1788,7 @@ describe('AllowlistDrawer on the row of a queued cancel', () => {
   })
 
   it('should ask a viewer without a wallet to connect a signer', async () => {
-    const onConnectWallet = jest.fn()
+    const onConnectWallet = vi.fn()
     const { user } = renderQueued({
       policy: mockAllowlistCancel(mockAllowlistChangePending()),
       viewer: MOCK_VIEWERS.disconnected,
@@ -1808,7 +1808,7 @@ describe('AllowlistDrawer on the row of a queued cancel', () => {
         confirmationsRequired: 2,
       }),
       viewer: MOCK_VIEWERS.signer,
-      onReviewTransaction: jest.fn(),
+      onReviewTransaction: vi.fn(),
       isBehindLowerNonce: false,
     })
 
@@ -1824,7 +1824,7 @@ describe('AllowlistDrawer on the row of a queued cancel', () => {
         confirmationsRequired: 2,
       }),
       viewer: MOCK_VIEWERS.signer,
-      onReviewTransaction: jest.fn(),
+      onReviewTransaction: vi.fn(),
       isBehindLowerNonce: true,
     })
 
@@ -1845,7 +1845,7 @@ describe('AllowlistDrawer on the row of a queued cancel', () => {
         policy: executedCancelOf(change),
         viewer: MOCK_VIEWERS.signer,
         transactionLink: TRANSACTION_LINK,
-        onReviewTransaction: jest.fn(),
+        onReviewTransaction: vi.fn(),
       })
 
       expect(screen.getByText('The transaction was executed.')).toBeInTheDocument()
@@ -1860,7 +1860,7 @@ describe('AllowlistDrawer on the row of a queued cancel', () => {
       policy: { ...mockAllowlistCancel(mockAllowlistChangePending()), status: 'failed' },
       viewer: MOCK_VIEWERS.signer,
       failureReason: 'replaced',
-      onReviewTransaction: jest.fn(),
+      onReviewTransaction: vi.fn(),
     })
 
     expect(screen.getByRole('alert')).toHaveTextContent(
@@ -1878,8 +1878,8 @@ describe('AllowlistDrawer on the row of a cancel that competes with the apply', 
       policy: mockAllowlistCancel(apply, { nonce: 43 }),
       viewer: MOCK_VIEWERS.signer,
       related: { cancelledChange: apply },
-      onOpenPolicy: jest.fn(),
-      onReviewTransaction: jest.fn(),
+      onOpenPolicy: vi.fn(),
+      onReviewTransaction: vi.fn(),
     })
 
     expect(screen.getByTestId('cancel-notice')).toHaveTextContent(
@@ -1936,8 +1936,8 @@ describe('AllowlistDrawer on the row of a cancel whose change expired', () => {
     'The edit expired and can no longer be applied. Signers can clean up this cancel: delete it, reject it on chain or replace it.'
 
   it('should say the change expired and let a signer reject the cancel beside its review', async () => {
-    const onReject = jest.fn()
-    const onReviewTransaction = jest.fn()
+    const onReject = vi.fn()
+    const onReviewTransaction = vi.fn()
     const { user } = renderQueued({
       policy: mockAllowlistCancel(EXPIRED_EDIT),
       viewer: MOCK_VIEWERS.signer,
@@ -1971,8 +1971,8 @@ describe('AllowlistDrawer on the row of a cancel whose change expired', () => {
       policy: mockAllowlistCancel(EXPIRED_EDIT, { confirmationsSubmitted: 2, confirmationsRequired: 2 }),
       viewer: MOCK_VIEWERS.signer,
       related: { cancelledChange: EXPIRED_EDIT },
-      onReject: jest.fn(),
-      onReviewTransaction: jest.fn(),
+      onReject: vi.fn(),
+      onReviewTransaction: vi.fn(),
       isBehindLowerNonce: false,
     })
 
@@ -1987,7 +1987,7 @@ describe('AllowlistDrawer on the row of a cancel whose change expired', () => {
       viewer: MOCK_VIEWERS.proposer,
       related: { cancelledChange: EXPIRED_EDIT },
       transactionLink: TRANSACTION_LINK,
-      onReject: jest.fn(),
+      onReject: vi.fn(),
     })
 
     expect(screen.getByRole('button', { name: 'Copy transaction link' })).toBeInTheDocument()
@@ -1999,7 +1999,7 @@ describe('AllowlistDrawer on the row of a cancel whose change expired', () => {
       policy: mockAllowlistCancel(EXPIRED_EDIT),
       viewer: MOCK_VIEWERS.signerWhoSigned,
       related: { cancelledChange: EXPIRED_EDIT },
-      onReject: jest.fn(),
+      onReject: vi.fn(),
     })
 
     expect(screen.getByRole('button', { name: 'Reject transaction' })).toBeEnabled()
@@ -2011,7 +2011,7 @@ describe('AllowlistDrawer on the row of a cancel whose change expired', () => {
       policy: mockAllowlistCancel(EXPIRED_EDIT),
       viewer: MOCK_VIEWERS.signer,
       related: { cancelledChange: EXPIRED_EDIT },
-      onReviewTransaction: jest.fn(),
+      onReviewTransaction: vi.fn(),
     })
 
     expect(screen.getByRole('button', { name: 'Reject transaction' })).toBeDisabled()
@@ -2026,7 +2026,7 @@ describe('AllowlistDrawer on the row of a cancel whose change expired', () => {
       viewer,
       related: { cancelledChange: EXPIRED_EDIT },
       transactionLink: TRANSACTION_LINK,
-      onReject: jest.fn(),
+      onReject: vi.fn(),
     })
 
     expect(screen.getByTestId('cancel-notice')).toHaveTextContent(EXPIRED_NOTICE)
@@ -2043,15 +2043,15 @@ describe('AllowlistDrawer on the row of a change with a queued cancel', () => {
         policy,
         viewer: MOCK_VIEWERS.signer,
         related: { cancel: mockAllowlistCancel(policy) },
-        onApply: jest.fn(),
-        onOpenPolicy: jest.fn(),
-        onCancel: jest.fn(),
+        onApply: vi.fn(),
+        onOpenPolicy: vi.fn(),
+        onCancel: vi.fn(),
         ...handlers,
       })
     }
 
     it('should still let a signer apply it', async () => {
-      const onApply = jest.fn()
+      const onApply = vi.fn()
       const { user } = renderReadyToApply({ onApply })
 
       await user.click(screen.getByRole('button', { name: 'Review transaction' }))
@@ -2067,7 +2067,7 @@ describe('AllowlistDrawer on the row of a change with a queued cancel', () => {
     })
 
     it('should open the row of the cancel, when View cancel is clicked', async () => {
-      const onOpenPolicy = jest.fn()
+      const onOpenPolicy = vi.fn()
       const { user } = renderReadyToApply({ onOpenPolicy })
 
       await user.click(screen.getByTestId('cancel-notice-link'))
@@ -2089,7 +2089,7 @@ describe('AllowlistDrawer on the row of a change with a queued cancel', () => {
       policy,
       viewer: MOCK_VIEWERS.disconnected,
       related: { cancel: mockAllowlistCancel(policy) },
-      onOpenPolicy: jest.fn(),
+      onOpenPolicy: vi.fn(),
     })
 
     expect(screen.getByRole('button', { name: 'Connect wallet' })).toBeEnabled()
@@ -2107,8 +2107,8 @@ describe('AllowlistDrawer on the row of a change with a queued cancel', () => {
       policy,
       viewer: MOCK_VIEWERS.signer,
       related: { cancel: mockAllowlistCancel(policy) },
-      onOpenPolicy: jest.fn(),
-      onCancel: jest.fn(),
+      onOpenPolicy: vi.fn(),
+      onCancel: vi.fn(),
     })
 
     expect(screen.getByTestId('cancel-notice')).toHaveTextContent(line)
@@ -2135,15 +2135,15 @@ describe('AllowlistDrawer on the row of a change with a queued cancel', () => {
         policy: apply,
         viewer: MOCK_VIEWERS.signer,
         related: { cancel: mockAllowlistCancel(apply, { nonce: CANCEL_NONCE }) },
-        onReviewTransaction: jest.fn(),
-        onOpenPolicy: jest.fn(),
-        onCancel: jest.fn(),
+        onReviewTransaction: vi.fn(),
+        onOpenPolicy: vi.fn(),
+        onCancel: vi.fn(),
         ...handlers,
       })
     }
 
     it('should keep the review of the apply', async () => {
-      const onReviewTransaction = jest.fn()
+      const onReviewTransaction = vi.fn()
       const { user } = renderQueuedApply({ onReviewTransaction })
 
       await user.click(screen.getByRole('button', { name: 'Review transaction' }))
@@ -2158,7 +2158,7 @@ describe('AllowlistDrawer on the row of a change with a queued cancel', () => {
     })
 
     it('should open the row of the cancel, when View cancel is clicked', async () => {
-      const onOpenPolicy = jest.fn()
+      const onOpenPolicy = vi.fn()
       const { user } = renderQueuedApply({ onOpenPolicy })
 
       await user.click(screen.getByRole('button', { name: 'View cancel' }))
@@ -2180,8 +2180,8 @@ describe('AllowlistDrawer on the row of a change with a queued cancel', () => {
       policy: apply,
       viewer: MOCK_VIEWERS.signer,
       related: { cancel: mockAllowlistCancel(apply, { nonce: 43 }) },
-      onReviewTransaction: jest.fn(),
-      onOpenPolicy: jest.fn(),
+      onReviewTransaction: vi.fn(),
+      onOpenPolicy: vi.fn(),
     })
 
     expect(screen.getByTestId('cancel-notice')).toHaveTextContent(
@@ -2197,9 +2197,9 @@ describe('AllowlistDrawer on the row of a change with a queued cancel', () => {
       policy,
       viewer: MOCK_VIEWERS.signer,
       related: { cancel: { ...mockAllowlistCancel(policy), status: 'failed' } },
-      onApply: jest.fn(),
-      onOpenPolicy: jest.fn(),
-      onCancel: jest.fn(),
+      onApply: vi.fn(),
+      onOpenPolicy: vi.fn(),
+      onCancel: vi.fn(),
     })
 
     expect(screen.getByRole('button', { name: 'Cancel edit' })).toBeEnabled()
@@ -2216,9 +2216,9 @@ describe('AllowlistDrawer on the row of a change whose cancel is executed', () =
       policy,
       viewer: MOCK_VIEWERS.signer,
       related: { cancel: executedCancelOf(policy) },
-      onApply: jest.fn(),
-      onOpenPolicy: jest.fn(),
-      onCancel: jest.fn(),
+      onApply: vi.fn(),
+      onOpenPolicy: vi.fn(),
+      onCancel: vi.fn(),
     })
 
     expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
@@ -2236,9 +2236,9 @@ describe('AllowlistDrawer on the row of a change whose cancel is executed', () =
       policy: apply,
       viewer: MOCK_VIEWERS.signer,
       related: { cancel: executedCancelOf(apply) },
-      onReviewTransaction: jest.fn(),
-      onOpenPolicy: jest.fn(),
-      onCancel: jest.fn(),
+      onReviewTransaction: vi.fn(),
+      onOpenPolicy: vi.fn(),
+      onCancel: vi.fn(),
     })
 
     expect(screen.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
@@ -2257,13 +2257,13 @@ describe('AllowlistDrawer on an expired change', () => {
     ['an edit', 'update', 'Your changes expired', 'To change the rules, edit the allowlist again.'],
     ['a removal', 'remove', 'Your removal expired', 'To remove the allowlist, request the removal again.'],
   ] as const)('when %s expired and nothing of it is left in the queue', (_, operation, title, helper) => {
-    const renderExpired = (onDiscard = jest.fn()) =>
+    const renderExpired = (onDiscard = vi.fn()) =>
       renderChange({
         policy: mockExpiredRequestAllowlist(operation),
         viewer: MOCK_VIEWERS.signer,
         related: { hasQueuedApply: false },
-        onReject: jest.fn(),
-        onCancel: jest.fn(),
+        onReject: vi.fn(),
+        onCancel: vi.fn(),
         onDiscard,
       })
 
@@ -2282,7 +2282,7 @@ describe('AllowlistDrawer on an expired change', () => {
     })
 
     it('should let the viewer discard it', async () => {
-      const onDiscard = jest.fn()
+      const onDiscard = vi.fn()
       const { user } = renderExpired(onDiscard)
 
       await user.click(screen.getByRole('button', { name: 'Discard' }))
@@ -2292,7 +2292,7 @@ describe('AllowlistDrawer on an expired change', () => {
   })
 
   it('should, when its apply is still queued, ask a signer to reject it to clean up the queue', async () => {
-    const onReject = jest.fn()
+    const onReject = vi.fn()
     const { user } = renderChange({
       policy: mockExpiredRequestAllowlist('update'),
       viewer: MOCK_VIEWERS.signer,
@@ -2316,7 +2316,7 @@ describe('AllowlistDrawer on an expired change', () => {
       policy: mockExpiredRequestAllowlist('update'),
       viewer: MOCK_VIEWERS.proposer,
       related: QUEUED_APPLY,
-      onReject: jest.fn(),
+      onReject: vi.fn(),
     })
 
     expect(screen.getByRole('button', { name: 'Reject transaction' })).toBeEnabled()
@@ -2327,7 +2327,7 @@ describe('AllowlistDrawer on an expired change', () => {
       policy: mockExpiredRequestAllowlist('update'),
       viewer: MOCK_VIEWERS.signer,
       related: QUEUED_APPLY,
-      onReject: jest.fn(),
+      onReject: vi.fn(),
       isLocked: true,
     })
 
@@ -2338,7 +2338,7 @@ describe('AllowlistDrawer on an expired change', () => {
     renderQueued({
       policy: queuedApplyAt(7),
       viewer: MOCK_VIEWERS.signer,
-      onReviewTransaction: jest.fn(),
+      onReviewTransaction: vi.fn(),
       isBehindLowerNonce: false,
       isLocked: true,
     })
@@ -2347,12 +2347,12 @@ describe('AllowlistDrawer on an expired change', () => {
   })
 
   it('should, when no wallet is connected, ask for one to reject the queued apply', async () => {
-    const onConnectWallet = jest.fn()
+    const onConnectWallet = vi.fn()
     const { user } = renderChange({
       policy: mockExpiredRequestAllowlist('update'),
       viewer: MOCK_VIEWERS.disconnected,
       related: QUEUED_APPLY,
-      onReject: jest.fn(),
+      onReject: vi.fn(),
       onConnectWallet,
     })
 
@@ -2372,7 +2372,7 @@ describe('AllowlistDrawer on an expired change', () => {
       policy: mockExpiredRequestAllowlist('update'),
       viewer: MOCK_VIEWERS.nonSigner,
       related: QUEUED_APPLY,
-      onReject: jest.fn(),
+      onReject: vi.fn(),
     })
 
     expect(screen.getByRole('button', { name: 'Reject transaction' })).toBeDisabled()
@@ -2396,8 +2396,8 @@ describe('AllowlistDrawer on an expired change', () => {
       policy,
       viewer: MOCK_VIEWERS.signer,
       related: { cancel: mockAllowlistCancel(policy) },
-      onOpenPolicy: jest.fn(),
-      onDiscard: jest.fn(),
+      onOpenPolicy: vi.fn(),
+      onDiscard: vi.fn(),
     })
 
     expect(screen.getByTestId('cancel-notice')).toHaveTextContent('A cancel of this edit is queued. View cancel')
@@ -2415,8 +2415,8 @@ describe('AllowlistDrawer on an expired change', () => {
       policy,
       viewer: MOCK_VIEWERS.signer,
       related: { cancel: mockAllowlistCancel(policy) },
-      onOpenPolicy: jest.fn(),
-      onDiscard: jest.fn(),
+      onOpenPolicy: vi.fn(),
+      onDiscard: vi.fn(),
       isLocked: true,
     })
 

@@ -3,11 +3,11 @@ import { faker } from '@faker-js/faker'
 import * as useOutreachSafeHook from '../../public/hooks/useIsOutreachSafe'
 import * as useChainsHook from '@/hooks/useChains'
 import * as useLocalStorageHook from '@/services/local-storage/useLocalStorage'
-import { renderHook, waitFor } from '@/tests/test-utils'
+import { renderHook } from '@/tests/test-utils'
 import { useIsTargetedFeature } from '../useIsTargetedFeature'
 import type { TargetedFeatures } from '../useIsTargetedFeature'
 
-jest.mock('../../constants', () => ({
+vi.mock('../../constants', () => ({
   TARGETED_FEATURES: [
     { id: 1, feature: 'FEATURE_1' },
     { id: 2, feature: 'FEATURE_2' },
@@ -19,14 +19,14 @@ const targetedFeatures = ['FEATURE_1', 'FEATURE_2', 'FEATURE_3']
 
 describe('useIsTargetedFeature', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('returns true if the Safe is targeted and the feature is enabled', () => {
     const feature = faker.helpers.arrayElement(targetedFeatures)
-    jest.spyOn(useChainsHook, 'useHasFeature').mockReturnValue(true)
-    jest.spyOn(useOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false })
-    jest.spyOn(useLocalStorageHook, 'default').mockReturnValue([[feature], jest.fn()])
+    vi.spyOn(useChainsHook, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false })
+    vi.spyOn(useLocalStorageHook, 'default').mockReturnValue([[feature], vi.fn()])
 
     const { result } = renderHook(() => useIsTargetedFeature(feature as TargetedFeatures))
 
@@ -35,9 +35,9 @@ describe('useIsTargetedFeature', () => {
 
   it('returns true if the the feature is unlocked and enabled', () => {
     const feature = faker.helpers.arrayElement(targetedFeatures)
-    jest.spyOn(useChainsHook, 'useHasFeature').mockReturnValue(true)
-    jest.spyOn(useOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: false, loading: false })
-    jest.spyOn(useLocalStorageHook, 'default').mockReturnValue([[feature], jest.fn()])
+    vi.spyOn(useChainsHook, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: false, loading: false })
+    vi.spyOn(useLocalStorageHook, 'default').mockReturnValue([[feature], vi.fn()])
 
     const { result } = renderHook(() => useIsTargetedFeature(feature as TargetedFeatures))
 
@@ -46,9 +46,9 @@ describe('useIsTargetedFeature', () => {
 
   it('returns false if the Safe is targeted but the feature is disabled', () => {
     const feature = faker.helpers.arrayElement(targetedFeatures)
-    jest.spyOn(useChainsHook, 'useHasFeature').mockReturnValue(false)
-    jest.spyOn(useOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false })
-    jest.spyOn(useLocalStorageHook, 'default').mockReturnValue([[], jest.fn()])
+    vi.spyOn(useChainsHook, 'useHasFeature').mockReturnValue(false)
+    vi.spyOn(useOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false })
+    vi.spyOn(useLocalStorageHook, 'default').mockReturnValue([[], vi.fn()])
 
     const { result } = renderHook(() => useIsTargetedFeature(feature as TargetedFeatures))
 
@@ -57,9 +57,9 @@ describe('useIsTargetedFeature', () => {
 
   it('returns false if the Safe is targeted and the feature is unlocked', () => {
     const feature = faker.helpers.arrayElement(targetedFeatures)
-    jest.spyOn(useChainsHook, 'useHasFeature').mockReturnValue(false)
-    jest.spyOn(useOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false })
-    jest.spyOn(useLocalStorageHook, 'default').mockReturnValue([[feature], jest.fn()])
+    vi.spyOn(useChainsHook, 'useHasFeature').mockReturnValue(false)
+    vi.spyOn(useOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false })
+    vi.spyOn(useLocalStorageHook, 'default').mockReturnValue([[feature], vi.fn()])
 
     const { result } = renderHook(() => useIsTargetedFeature(feature as TargetedFeatures))
 
@@ -68,24 +68,22 @@ describe('useIsTargetedFeature', () => {
 
   it('caches targeted/enabled features', () => {
     const feature = faker.helpers.arrayElement(targetedFeatures)
-    const setLocalStorageMock = jest.fn()
-    jest.spyOn(useChainsHook, 'useHasFeature').mockReturnValue(true)
-    jest.spyOn(useOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false })
-    jest.spyOn(useLocalStorageHook, 'default').mockReturnValue([[feature], setLocalStorageMock])
+    const setLocalStorageMock = vi.fn()
+    vi.spyOn(useChainsHook, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false })
+    vi.spyOn(useLocalStorageHook, 'default').mockReturnValue([[], setLocalStorageMock])
 
     renderHook(() => useIsTargetedFeature(feature as TargetedFeatures))
 
-    waitFor(() => {
-      expect(setLocalStorageMock).toHaveBeenCalledWith([feature])
-    })
+    expect(setLocalStorageMock).toHaveBeenCalledWith([feature])
   })
 
   it('does not unlock features while outreach targeting is loading', () => {
     const feature = faker.helpers.arrayElement(targetedFeatures)
-    const setLocalStorageMock = jest.fn()
-    jest.spyOn(useChainsHook, 'useHasFeature').mockReturnValue(true)
-    jest.spyOn(useOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: true })
-    jest.spyOn(useLocalStorageHook, 'default').mockReturnValue([[], setLocalStorageMock])
+    const setLocalStorageMock = vi.fn()
+    vi.spyOn(useChainsHook, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: true })
+    vi.spyOn(useLocalStorageHook, 'default').mockReturnValue([[], setLocalStorageMock])
 
     const { result } = renderHook(() => useIsTargetedFeature(feature as TargetedFeatures))
 

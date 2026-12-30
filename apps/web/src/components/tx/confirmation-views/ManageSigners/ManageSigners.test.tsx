@@ -8,10 +8,11 @@ import * as useSafeInfo from '@/hooks/useSafeInfo'
 import * as useChains from '@/hooks/useChains'
 import { ManageSigners } from '.'
 
-jest.mock('@/features/multichain/hooks/useIsMultichainSafe')
+const mockUseIsMultichainSafe = vi.hoisted(() => vi.fn())
+vi.mock('@/features/multichain/hooks/useIsMultichainSafe', () => ({
+  useIsMultichainSafe: mockUseIsMultichainSafe,
+}))
 
-const mockUseIsMultichainSafe = jest.requireMock('@/features/multichain/hooks/useIsMultichainSafe')
-  .useIsMultichainSafe as jest.Mock
 const safeInterface = Safe__factory.createInterface()
 
 const ownerA = fakerChecksummedAddress()
@@ -29,14 +30,14 @@ const renderManageSigners = (hexData: string) =>
 
 describe('ManageSigners', () => {
   beforeEach(() => {
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safeAddress: safe.address.value,
       safe,
       safeError: undefined,
       safeLoading: false,
       safeLoaded: true,
     })
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(chainBuilder().with({ chainName: 'Sepolia' }).build())
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(chainBuilder().with({ chainName: 'Sepolia' }).build())
   })
 
   it.each([

@@ -2,26 +2,26 @@ import { act, renderHook } from '@testing-library/react'
 import { cgwApi as spacesApi } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { useChangePlan } from '../useChangePlan'
 
-const mockTriggerPreview = jest.fn()
-const mockUpdate = jest.fn()
-const mockUseSpaceSubscription = jest.fn()
-const mockBillingSpaceId = jest.fn<string | null, []>()
+const mockTriggerPreview = vi.fn()
+const mockUpdate = vi.fn()
+const mockUseSpaceSubscription = vi.fn()
+const mockBillingSpaceId = vi.fn<(...args: []) => string | null>()
 let mockPreviewState: Record<string, unknown> = { data: undefined, isFetching: false, error: undefined }
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/billing', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/billing'),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/billing', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/billing')),
   useLazyBillingPreviewSubscriptionUpdateV1Query: () => [mockTriggerPreview, mockPreviewState],
   useBillingUpdateSubscriptionV1Mutation: () => [mockUpdate, { isLoading: false, error: undefined }],
 }))
-jest.mock('../useBillingSpaceId', () => ({ useBillingSpaceId: () => mockBillingSpaceId() }))
-const mockDispatch = jest.fn()
-jest.mock('@/store', () => ({ useAppDispatch: () => mockDispatch }))
-jest.mock('../useSpaceSubscription', () => ({ useSpaceSubscription: () => mockUseSpaceSubscription() }))
+vi.mock('../useBillingSpaceId', () => ({ useBillingSpaceId: () => mockBillingSpaceId() }))
+const mockDispatch = vi.fn()
+vi.mock('@/store', () => ({ useAppDispatch: () => mockDispatch }))
+vi.mock('../useSpaceSubscription', () => ({ useSpaceSubscription: () => mockUseSpaceSubscription() }))
 
 const SPACE_ID = '11111111-1111-1111-1111-111111111111'
 
 describe('useChangePlan', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockBillingSpaceId.mockReturnValue(SPACE_ID)
     mockUseSpaceSubscription.mockReturnValue({ subscription: { id: 'sub_1' }, status: 'trialing' })
     mockPreviewState = { data: undefined, isFetching: false, error: undefined }

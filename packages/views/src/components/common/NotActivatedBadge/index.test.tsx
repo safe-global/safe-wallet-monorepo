@@ -28,7 +28,7 @@ describe('NotActivatedBadge', () => {
   })
 
   it('forwards a click handler to the trigger', () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
     render(<NotActivatedBadge onClick={onClick} />)
 
     fireEvent.click(screen.getByTestId('not-activated-badge'))

@@ -3,13 +3,13 @@ import { recordBeamerRequests, withoutUpdatesConsent, withUpdatesConsent } from 
 import local from '@/services/local-storage/local'
 import { useWhatsNewUpdates } from '../useWhatsNewUpdates'
 
-jest.mock('@/config/constants', () => ({
-  ...jest.requireActual('@/config/constants'),
+vi.mock('@/config/constants', async () => ({
+  ...(await vi.importActual('@/config/constants')),
   BEAMER_ID: 'product-id',
 }))
 
 describe('useWhatsNewUpdates', () => {
-  beforeEach(() => jest.useFakeTimers({ advanceTimers: false }))
+  beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: false }))
 
   afterEach(() => {
     clearLocalStorageKey('whatsNewLastSeen')
@@ -19,7 +19,7 @@ describe('useWhatsNewUpdates', () => {
     const requests = recordBeamerRequests(() => ({ number: 2 }))
 
     const { result } = renderHook(() => useWhatsNewUpdates(), withoutUpdatesConsent)
-    await act(() => jest.advanceTimersByTimeAsync(60 * 1000))
+    await act(() => vi.advanceTimersByTimeAsync(60 * 1000))
 
     expect(requests).toHaveLength(0)
     expect(result.current.unreadCount).toBe(0)

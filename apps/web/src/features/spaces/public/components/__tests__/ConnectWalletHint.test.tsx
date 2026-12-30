@@ -1,15 +1,14 @@
 import { fireEvent, render, screen } from '@/tests/test-utils'
 import ConnectWalletHint from '../ConnectWalletHint'
 
-const mockConnectWallet = jest.fn()
-jest.mock('@/components/common/ConnectWallet/useConnectWallet', () => ({
-  __esModule: true,
+const mockConnectWallet = vi.fn()
+vi.mock('@/components/common/ConnectWallet/useConnectWallet', () => ({
   default: () => mockConnectWallet,
 }))
 
 describe('ConnectWalletHint', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('renders the hint copy and a Connect button with the given test id', () => {

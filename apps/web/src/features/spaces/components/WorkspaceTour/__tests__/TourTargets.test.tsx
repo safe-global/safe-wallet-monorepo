@@ -12,8 +12,8 @@ import { TOUR_STEPS } from '../constants'
 import type { TourStep } from '../types'
 
 let mockPathname = ''
-jest.mock('next/navigation', () => ({
-  ...jest.requireActual('next/navigation'),
+vi.mock('next/navigation', async () => ({
+  ...(await vi.importActual('next/navigation')),
   usePathname: () => mockPathname,
 }))
 
@@ -71,9 +71,9 @@ describe('Workspace tour targets', () => {
     // jsdom has no IntersectionObserver; the Safe rows use one to load their details lazily.
     window.IntersectionObserver = NoopIntersectionObserver as unknown as typeof IntersectionObserver
     const { useHasFeature } = chainHooks
-    jest
-      .spyOn(chainHooks, 'useHasFeature')
-      .mockImplementation((feature) => TOUR_PAGE_FEATURES.includes(feature) || useHasFeature(feature))
+    vi.spyOn(chainHooks, 'useHasFeature').mockImplementation(
+      (feature) => TOUR_PAGE_FEATURES.includes(feature) || useHasFeature(feature),
+    )
   })
 
   it('has a page for every step', () => {

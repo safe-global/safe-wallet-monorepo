@@ -7,18 +7,18 @@ describe('useWalletConnectSearchParamUri', () => {
   const mockRouter = {
     pathname: '/',
     query: {},
-    replace: jest.fn(),
+    replace: vi.fn(),
   } as unknown as router.NextRouter
 
   beforeEach(() => {
     mockRouter.pathname = '/'
     mockRouter.query = {}
 
-    jest.spyOn(router, 'useRouter').mockReturnValue(mockRouter)
+    vi.spyOn(router, 'useRouter').mockReturnValue(mockRouter)
   })
 
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should return null when wc uri search param is not present', () => {

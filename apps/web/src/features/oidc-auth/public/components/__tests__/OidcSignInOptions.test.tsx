@@ -1,48 +1,33 @@
-import type * as RtlPure from '@testing-library/react/pure'
-import type * as UseChains from '@/hooks/useChains'
+import { render, screen } from '@testing-library/react'
 import type OidcSignInOptionsComponent from '../OidcSignInOptions'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 
-jest.mock('../../../components/GoogleSignInButton', () => ({
-  __esModule: true,
+vi.mock('../../../components/GoogleSignInButton', () => ({
   default: () => <button data-testid="google-login-btn">Continue with Google</button>,
 }))
-jest.mock('../../../components/EmailSignInButton', () => ({
-  __esModule: true,
+vi.mock('../../../components/EmailSignInButton', () => ({
   default: () => <button data-testid="email-login-btn">Continue with email</button>,
 }))
 
-type Loaded = {
-  rtl: typeof RtlPure
-  OidcSignInOptions: typeof OidcSignInOptionsComponent
-}
-
-// dynamic() keeps the first loaded component, so each test loads the wrapper, React and RTL in a fresh registry.
-const loadWithOidcFlag = (enabled: boolean | undefined): Loaded => {
-  let loaded!: Loaded
-  jest.isolateModules(() => {
-    const useChains: typeof UseChains = require('@/hooks/useChains')
-    jest
-      .spyOn(useChains, 'useHasFeature')
-      .mockImplementation((feature) => (feature === FEATURES.OIDC_AUTH ? enabled : false))
-    loaded = { rtl: require('@testing-library/react/pure'), OidcSignInOptions: require('../OidcSignInOptions').default }
-  })
-  return loaded
+// dynamic() keeps the first loaded component, so each test loads the wrapper in a fresh registry.
+const loadWithOidcFlag = async (enabled: boolean | undefined): Promise<typeof OidcSignInOptionsComponent> => {
+  vi.resetModules()
+  const useChains = await import('@/hooks/useChains')
+  vi.spyOn(useChains, 'useHasFeature').mockImplementation((feature) =>
+    feature === FEATURES.OIDC_AUTH ? enabled : false,
+  )
+  return (await import('../OidcSignInOptions')).default
 }
 
 describe('OidcSignInOptions', () => {
-  let cleanup: () => void = () => undefined
-
   afterEach(() => {
-    cleanup()
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
-  it.each([false, undefined])('renders nothing while the OIDC flag is %s', (enabled) => {
-    const { rtl, OidcSignInOptions } = loadWithOidcFlag(enabled)
-    cleanup = rtl.cleanup
+  it.each([false, undefined])('renders nothing while the OIDC flag is %s', async (enabled) => {
+    const OidcSignInOptions = await loadWithOidcFlag(enabled)
 
-    const { container } = rtl.render(<OidcSignInOptions />)
+    const { container } = render(<OidcSignInOptions />)
 
     expect(container).toBeEmptyDOMElement()
   })
@@ -50,15 +35,14 @@ describe('OidcSignInOptions', () => {
   it.each(['first', 'second'])(
     'shows no divider while the chunk loads, then the divider and both buttons (%s mount)',
     async () => {
-      const { rtl, OidcSignInOptions } = loadWithOidcFlag(true)
-      cleanup = rtl.cleanup
+      const OidcSignInOptions = await loadWithOidcFlag(true)
 
-      rtl.render(<OidcSignInOptions />)
+      render(<OidcSignInOptions />)
 
-      expect(rtl.screen.queryByText('OR')).not.toBeInTheDocument()
-      expect(await rtl.screen.findByText('OR')).toBeInTheDocument()
-      expect(rtl.screen.getByTestId('google-login-btn')).toBeInTheDocument()
-      expect(rtl.screen.getByTestId('email-login-btn')).toBeInTheDocument()
+      expect(screen.queryByText('OR')).not.toBeInTheDocument()
+      expect(await screen.findByText('OR')).toBeInTheDocument()
+      expect(screen.getByTestId('google-login-btn')).toBeInTheDocument()
+      expect(screen.getByTestId('email-login-btn')).toBeInTheDocument()
     },
   )
 })

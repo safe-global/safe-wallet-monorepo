@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import useDeployGasLimit from '../useDeployGasLimit'
 import type { ConnectedWallet } from '@/hooks/wallets/useOnboard'
 import * as onboard from '@/hooks/wallets/useOnboard'
@@ -14,39 +15,39 @@ import type { OnboardAPI } from '@web3-onboard/core'
 import { faker } from '@faker-js/faker'
 import type * as SafeDeploymentsModule from '@safe-global/safe-deployments'
 
-const safeDeploymentsAccessors = jest.requireActual('@safe-global/safe-deployments/dist/accessors') as Pick<
+const safeDeploymentsAccessors = (await vi.importActual('@safe-global/safe-deployments/dist/accessors')) as Pick<
   typeof SafeDeploymentsModule,
   'getSimulateTxAccessorDeployment'
 >
 
-jest.mock('@safe-global/protocol-kit', () => {
-  const actual = jest.requireActual('@safe-global/protocol-kit')
+vi.mock('@safe-global/protocol-kit', async () => {
+  const actual = await vi.importActual<typeof protocolKit>('@safe-global/protocol-kit')
 
   return {
     ...actual,
-    estimateSafeDeploymentGas: jest.fn(actual.estimateSafeDeploymentGas),
-    estimateTxBaseGas: jest.fn(actual.estimateTxBaseGas),
-    estimateSafeTxGas: jest.fn(actual.estimateSafeTxGas),
-    getCompatibilityFallbackHandlerContract: jest.fn(actual.getCompatibilityFallbackHandlerContract),
+    estimateSafeDeploymentGas: vi.fn(actual.estimateSafeDeploymentGas),
+    estimateTxBaseGas: vi.fn(actual.estimateTxBaseGas),
+    estimateSafeTxGas: vi.fn(actual.estimateSafeTxGas),
+    getCompatibilityFallbackHandlerContract: vi.fn(actual.getCompatibilityFallbackHandlerContract),
   }
 })
 
 describe('useDeployGasLimit hook', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
 
-    jest.spyOn(useWallet, 'default').mockReturnValue({} as ConnectedWallet)
+    vi.spyOn(useWallet, 'default').mockReturnValue({} as ConnectedWallet)
   })
 
   it('returns undefined in onboard is not initialized', () => {
-    jest.spyOn(onboard, 'default').mockReturnValue(undefined)
+    vi.spyOn(onboard, 'default').mockReturnValue(undefined)
     const { result } = renderHook(() => useDeployGasLimit())
 
     expect(result.current.gasLimit).toBeUndefined()
   })
 
   it('returns undefined in there is no wallet connected', () => {
-    jest.spyOn(useWallet, 'default').mockReturnValue(null)
+    vi.spyOn(useWallet, 'default').mockReturnValue(null)
     const { result } = renderHook(() => useDeployGasLimit())
 
     expect(result.current.gasLimit).toBeUndefined()
@@ -55,9 +56,9 @@ describe('useDeployGasLimit hook', () => {
   it('returns safe deployment gas estimation', async () => {
     const mockGas = '100'
     const mockOnboard = {} as OnboardAPI
-    jest.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
-    jest.spyOn(sdk, 'getSafeSDKWithSigner').mockImplementation(jest.fn())
-    const mockEstimateSafeDeploymentGas = protocolKit.estimateSafeDeploymentGas as jest.MockedFunction<
+    vi.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
+    vi.spyOn(sdk, 'getSafeSDKWithSigner').mockImplementation(vi.fn())
+    const mockEstimateSafeDeploymentGas = protocolKit.estimateSafeDeploymentGas as MockedFunction<
       typeof protocolKit.estimateSafeDeploymentGas
     >
     mockEstimateSafeDeploymentGas.mockResolvedValue(mockGas)
@@ -72,18 +73,14 @@ describe('useDeployGasLimit hook', () => {
 
   it('does not estimate safeTxGas if there is no safeTx and returns 0 for them instead', async () => {
     const mockOnboard = {} as OnboardAPI
-    jest.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
-    jest.spyOn(sdk, 'getSafeSDKWithSigner').mockImplementation(jest.fn())
+    vi.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
+    vi.spyOn(sdk, 'getSafeSDKWithSigner').mockImplementation(vi.fn())
     ;(
-      protocolKit.estimateSafeDeploymentGas as jest.MockedFunction<typeof protocolKit.estimateSafeDeploymentGas>
+      protocolKit.estimateSafeDeploymentGas as MockedFunction<typeof protocolKit.estimateSafeDeploymentGas>
     ).mockResolvedValue('100')
 
-    const mockEstimateTxBaseGas = protocolKit.estimateTxBaseGas as jest.MockedFunction<
-      typeof protocolKit.estimateTxBaseGas
-    >
-    const mockEstimateSafeTxGas = protocolKit.estimateSafeTxGas as jest.MockedFunction<
-      typeof protocolKit.estimateSafeTxGas
-    >
+    const mockEstimateTxBaseGas = protocolKit.estimateTxBaseGas as MockedFunction<typeof protocolKit.estimateTxBaseGas>
+    const mockEstimateSafeTxGas = protocolKit.estimateSafeTxGas as MockedFunction<typeof protocolKit.estimateSafeTxGas>
 
     const { result } = renderHook(() => useDeployGasLimit())
 
@@ -96,15 +93,15 @@ describe('useDeployGasLimit hook', () => {
 
   it('returns the totalFee', async () => {
     const mockOnboard = {} as OnboardAPI
-    jest.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
-    jest.spyOn(sdk, 'getSafeSDKWithSigner').mockResolvedValue({
-      getThreshold: jest.fn(),
-      getNonce: jest.fn(),
+    vi.spyOn(onboard, 'default').mockReturnValue(mockOnboard)
+    vi.spyOn(sdk, 'getSafeSDKWithSigner').mockResolvedValue({
+      getThreshold: vi.fn(),
+      getNonce: vi.fn(),
       getSafeProvider: () => ({
         estimateGas: () => Promise.resolve('420000'),
         getSignerAddress: () => Promise.resolve(faker.finance.ethereumAddress()),
       }),
-      getChainId: jest.fn(),
+      getChainId: vi.fn(),
       getContractManager: () =>
         ({
           contractNetworks: {},
@@ -125,23 +122,21 @@ describe('useDeployGasLimit hook', () => {
         }),
     } as unknown as Safe)
     ;(
-      protocolKit.getCompatibilityFallbackHandlerContract as jest.MockedFunction<
+      protocolKit.getCompatibilityFallbackHandlerContract as MockedFunction<
         typeof protocolKit.getCompatibilityFallbackHandlerContract
       >
     ).mockResolvedValue({
       encode: () => '0x3456',
     } as unknown as CompatibilityFallbackHandlerContractImplementationType)
-    const getSimulateTxAccessorDeploymentSpy = jest
+    const getSimulateTxAccessorDeploymentSpy = vi
       .spyOn(safeDeploymentsAccessors, 'getSimulateTxAccessorDeployment')
       .mockReturnValue({
         defaultAddress: '0x3d4BA2E0884aa488718476ca2FB8Efc291A46199',
       } as unknown as ReturnType<typeof safeDeploymentsAccessors.getSimulateTxAccessorDeployment>)
     ;(
-      protocolKit.estimateSafeDeploymentGas as jest.MockedFunction<typeof protocolKit.estimateSafeDeploymentGas>
+      protocolKit.estimateSafeDeploymentGas as MockedFunction<typeof protocolKit.estimateSafeDeploymentGas>
     ).mockResolvedValue('100')
-    ;(protocolKit.estimateTxBaseGas as jest.MockedFunction<typeof protocolKit.estimateTxBaseGas>).mockResolvedValue(
-      '21000',
-    )
+    ;(protocolKit.estimateTxBaseGas as MockedFunction<typeof protocolKit.estimateTxBaseGas>).mockResolvedValue('21000')
 
     const safeTx = safeTxBuilder().build()
     const { result } = renderHook(() => useDeployGasLimit(safeTx))

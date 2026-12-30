@@ -17,27 +17,25 @@ import ImportWorkspaceCsv from '../ImportWorkspaceCsv'
 
 const SPACE_ID = '7'
 
-jest.mock('../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: () => SPACE_ID }))
-jest.mock('../../../public/hooks/useWorkspaceAddressBookLabel', () => ({
+vi.mock('../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: () => SPACE_ID }))
+vi.mock('../../../public/hooks/useWorkspaceAddressBookLabel', () => ({
   useWorkspaceAddressBookLabel: () => 'the Workspace address book',
 }))
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: [{ chainId: '1' } as Chain, { chainId: '100' } as Chain] }),
   useHasFeature: () => false,
   useCurrentChain: () => undefined,
 }))
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
-const upsert = jest.fn()
-jest
-  .spyOn(spacesRTK, 'useAddressBooksUpsertAddressBookItemsV1Mutation')
-  .mockReturnValue([upsert, { reset: jest.fn() }] as unknown as ReturnType<
-    typeof spacesRTK.useAddressBooksUpsertAddressBookItemsV1Mutation
-  >)
+const upsert = vi.fn()
+vi.spyOn(spacesRTK, 'useAddressBooksUpsertAddressBookItemsV1Mutation').mockReturnValue([
+  upsert,
+  { reset: vi.fn() },
+] as unknown as ReturnType<typeof spacesRTK.useAddressBooksUpsertAddressBookItemsV1Mutation>)
 
 const newAddress = () => checksumAddress(faker.finance.ethereumAddress())
 
@@ -68,7 +66,7 @@ const importMessages = () =>
 
 describe('ImportWorkspaceCsv', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     upsert.mockResolvedValue({ data: [] })
   })
 

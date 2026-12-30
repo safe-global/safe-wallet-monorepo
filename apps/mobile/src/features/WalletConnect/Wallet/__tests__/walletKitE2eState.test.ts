@@ -31,7 +31,7 @@ describe('walletKitE2eState', () => {
   })
 
   it('notifies subscribers on change and stops after unsubscribe', () => {
-    const listener = jest.fn()
+    const listener = vi.fn()
     const unsubscribe = walletKitE2eState.subscribe(listener)
 
     walletKitE2eState.set({ pairBehavior: 'reject' })

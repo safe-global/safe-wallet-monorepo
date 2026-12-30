@@ -67,9 +67,9 @@ describe('NetworkMultiSelector', () => {
   ]
 
   it('should be possible to select and deselect networks', async () => {
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockChains[0])
-    jest.spyOn(useChains, 'default').mockReturnValue({ configs: mockChains, loading: false })
-    jest.spyOn(useChains, 'useChain').mockImplementation((chainId) => mockChains.find((c) => c.chainId === chainId))
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockChains[0])
+    vi.spyOn(useChains, 'default').mockReturnValue({ configs: mockChains, loading: false })
+    vi.spyOn(useChains, 'useChain').mockImplementation((chainId) => mockChains.find((c) => c.chainId === chainId))
 
     const { getByRole, queryByText, getByText, getByTestId, getAllByRole } = render(<TestForm />)
     const input = getByRole('combobox')
@@ -166,9 +166,9 @@ describe('NetworkMultiSelector', () => {
   })
 
   it('should disable all other chains when zkSync gets selected first', async () => {
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockChains[0])
-    jest.spyOn(useChains, 'default').mockReturnValue({ configs: mockChains, loading: false })
-    jest.spyOn(useChains, 'useChain').mockImplementation((chainId) => mockChains.find((c) => c.chainId === chainId))
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockChains[0])
+    vi.spyOn(useChains, 'default').mockReturnValue({ configs: mockChains, loading: false })
+    vi.spyOn(useChains, 'useChain').mockImplementation((chainId) => mockChains.find((c) => c.chainId === chainId))
 
     const { getByRole, queryByText, getByText, getAllByRole } = render(<TestForm />)
     const input = getByRole('combobox')
@@ -207,16 +207,16 @@ describe('NetworkMultiSelector', () => {
   })
 
   it('should switch the router chain if a new network is selected', async () => {
-    const mockRouterReplace = jest.fn()
-    jest.spyOn(router, 'useRouter').mockReturnValue({
+    const mockRouterReplace = vi.fn()
+    vi.spyOn(router, 'useRouter').mockReturnValue({
       replace: mockRouterReplace,
       query: { chain: 'eth' },
       pathname: '/new-safe/create',
     } as unknown as router.NextRouter)
 
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockChains[0])
-    jest.spyOn(useChains, 'default').mockReturnValue({ configs: mockChains, loading: false })
-    jest.spyOn(useChains, 'useChain').mockImplementation((chainId) => mockChains.find((c) => c.chainId === chainId))
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockChains[0])
+    vi.spyOn(useChains, 'default').mockReturnValue({ configs: mockChains, loading: false })
+    vi.spyOn(useChains, 'useChain').mockImplementation((chainId) => mockChains.find((c) => c.chainId === chainId))
 
     const { getByRole, queryByText, getByText, getAllByRole } = render(<TestForm />)
     const input = getByRole('combobox')
@@ -255,9 +255,9 @@ describe('NetworkMultiSelector', () => {
   })
 
   it('should only allow single chain selection if advanced flow', async () => {
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockChains[0])
-    jest.spyOn(useChains, 'default').mockReturnValue({ configs: mockChains, loading: false })
-    jest.spyOn(useChains, 'useChain').mockImplementation((chainId) => mockChains.find((c) => c.chainId === chainId))
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockChains[0])
+    vi.spyOn(useChains, 'default').mockReturnValue({ configs: mockChains, loading: false })
+    vi.spyOn(useChains, 'useChain').mockImplementation((chainId) => mockChains.find((c) => c.chainId === chainId))
 
     const { getByRole, queryByText, getByText, getByTestId, getAllByRole } = render(<TestForm isAdvancedFlow />)
     const input = getByRole('combobox')
@@ -309,16 +309,16 @@ describe('NetworkMultiSelector', () => {
     { key: 'appUrl', value: 'https://example.com' },
     { key: 'safeViewRedirectURL', value: 'https://redirect.example.com' },
   ])('should keep the $key query param when switching chains', async ({ key, value }) => {
-    const mockRouterReplace = jest.fn()
-    jest.spyOn(router, 'useRouter').mockReturnValue({
+    const mockRouterReplace = vi.fn()
+    vi.spyOn(router, 'useRouter').mockReturnValue({
       replace: mockRouterReplace,
       query: { chain: 'eth', [key]: value },
       pathname: '/new-safe/create',
     } as unknown as router.NextRouter)
 
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockChains[0])
-    jest.spyOn(useChains, 'default').mockReturnValue({ configs: mockChains, loading: false })
-    jest.spyOn(useChains, 'useChain').mockImplementation((chainId) => mockChains.find((c) => c.chainId === chainId))
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockChains[0])
+    vi.spyOn(useChains, 'default').mockReturnValue({ configs: mockChains, loading: false })
+    vi.spyOn(useChains, 'useChain').mockImplementation((chainId) => mockChains.find((c) => c.chainId === chainId))
 
     const { getByRole, getByText, getAllByRole, queryByText } = render(<TestForm />)
     const input = getByRole('combobox')
@@ -354,16 +354,16 @@ describe('NetworkMultiSelector', () => {
     { key: 'appUrl', value: 'https://example.com' },
     { key: 'safeViewRedirectURL', value: 'https://redirect.example.com' },
   ])('should keep the $key query param when switching chains', async ({ key, value }) => {
-    const mockRouterReplace = jest.fn()
-    jest.spyOn(router, 'useRouter').mockReturnValue({
+    const mockRouterReplace = vi.fn()
+    vi.spyOn(router, 'useRouter').mockReturnValue({
       replace: mockRouterReplace,
       query: { chain: 'eth', [key]: value },
       pathname: '/new-safe/create',
     } as unknown as router.NextRouter)
 
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockChains[0])
-    jest.spyOn(useChains, 'default').mockReturnValue({ configs: mockChains, loading: false })
-    jest.spyOn(useChains, 'useChain').mockImplementation((chainId) => mockChains.find((c) => c.chainId === chainId))
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockChains[0])
+    vi.spyOn(useChains, 'default').mockReturnValue({ configs: mockChains, loading: false })
+    vi.spyOn(useChains, 'useChain').mockImplementation((chainId) => mockChains.find((c) => c.chainId === chainId))
 
     const { getByRole, getByText, getAllByRole, queryByText } = render(<TestForm />)
     const input = getByRole('combobox')

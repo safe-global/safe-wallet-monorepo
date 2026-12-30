@@ -12,15 +12,13 @@ import { mockChainId, mockHasFeature, mockSafeInfo } from '@/tests/mocks/hooks'
 import { fakerChecksummedAddress, render, screen } from '@/tests/test-utils'
 import ConfirmQueuedTx from './ConfirmQueuedTx'
 
-jest.mock('@/hooks/useChainId')
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/useChains')
-jest.mock('@/hooks/useSpendingLimitTokenOptions', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChainId')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useChains')
+vi.mock('@/hooks/useSpendingLimitTokenOptions', () => ({
   default: () => ({ options: [] }),
 }))
-jest.mock('./ConfirmProposedTx', () => ({
-  __esModule: true,
+vi.mock('./ConfirmProposedTx', () => ({
   default: ({ children, withMultisend }: { children?: ReactNode; withMultisend?: boolean }) => (
     <div data-testid="proposed-tx" data-with-multisend={String(withMultisend)}>
       {children}
@@ -38,7 +36,7 @@ const renderReviewOf = ({ to, data, operation = OperationType.Call }: MetaTransa
 
   return render(
     <SafeTxContext.Provider value={{ safeTx } as unknown as SafeTxContextParams}>
-      <ConfirmQueuedTx onSubmit={jest.fn()} />
+      <ConfirmQueuedTx onSubmit={vi.fn()} />
     </SafeTxContext.Provider>,
   )
 }

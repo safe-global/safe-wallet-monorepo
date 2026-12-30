@@ -1,3 +1,4 @@
+import type { Mock, MockedFunction } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import useGetSpaceAuditLog from '../useGetSpaceAuditLog'
 import useGetSpaceAuditLogActors from '../useGetSpaceAuditLogActors'
@@ -8,25 +9,26 @@ import {
   useSpaceAuditGetAuditLogActorsV1Query,
 } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 
-jest.mock('@/store', () => ({
-  useAppSelector: jest.fn(),
+vi.mock('@/store', () => ({
+  useAppSelector: vi.fn(),
 }))
-jest.mock('../../public/hooks/useCurrentSpaceId', () => ({
-  useCurrentSpaceId: jest.fn(),
+vi.mock('../../public/hooks/useCurrentSpaceId', () => ({
+  useCurrentSpaceId: vi.fn(),
 }))
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
-  useSpaceAuditGetAuditLogV1Query: jest.fn(() => ({})),
-  useSpaceAuditGetAuditLogActorsV1Query: jest.fn(() => ({})),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
+  useSpaceAuditGetAuditLogV1Query: vi.fn(() => ({})),
+  useSpaceAuditGetAuditLogActorsV1Query: vi.fn(() => ({})),
 }))
 
-const mockUseAppSelector = useAppSelector as jest.MockedFunction<typeof useAppSelector>
-const mockUseCurrentSpaceId = useCurrentSpaceId as jest.MockedFunction<typeof useCurrentSpaceId>
-const mockAuditQuery = useSpaceAuditGetAuditLogV1Query as jest.Mock
-const mockActorsQuery = useSpaceAuditGetAuditLogActorsV1Query as jest.Mock
+const mockUseAppSelector = useAppSelector as MockedFunction<typeof useAppSelector>
+const mockUseCurrentSpaceId = useCurrentSpaceId as MockedFunction<typeof useCurrentSpaceId>
+const mockAuditQuery = useSpaceAuditGetAuditLogV1Query as Mock
+const mockActorsQuery = useSpaceAuditGetAuditLogActorsV1Query as Mock
 
 describe('useGetSpaceAuditLog / useGetSpaceAuditLogActors skip behavior', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it.each([

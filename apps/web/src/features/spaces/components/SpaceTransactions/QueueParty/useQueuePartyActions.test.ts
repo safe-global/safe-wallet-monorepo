@@ -10,10 +10,10 @@ const mockChain = chainBuilder()
     blockExplorerUriTemplate: { address: 'https://etherscan.io/address/{{address}}', txHash: '', api: '' },
   })
   .build()
-jest.mock('@/hooks/useChains', () => ({ useChain: () => mockChain }))
+vi.mock('@/hooks/useChains', () => ({ useChain: () => mockChain }))
 
-const mockAdd = jest.fn()
-jest.mock('./AddToAddressBook', () => ({ useAddToAddressBook: () => mockAdd }))
+const mockAdd = vi.fn()
+vi.mock('./AddToAddressBook', () => ({ useAddToAddressBook: () => mockAdd }))
 
 describe('getExplorerName', () => {
   it.each([
@@ -38,7 +38,7 @@ describe('useQueuePartyActions', () => {
   })
 
   it('copies the address and reports it', async () => {
-    const writeText = jest.fn().mockResolvedValue(undefined)
+    const writeText = vi.fn().mockResolvedValue(undefined)
     Object.assign(navigator, { clipboard: { writeText } })
     const { result } = renderHook(() => useQueuePartyActions(ADDRESS, '1', true))
 

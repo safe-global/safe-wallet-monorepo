@@ -15,24 +15,24 @@ const originalClipboard = { ...global.navigator.clipboard }
 const MOCK_SAFE_ADDRESS = '0x0000000000000000000000000000000000005AFE'
 const MOCK_CHAIN_ID = '4'
 
-jest.mock('@/hooks/useAllAddressBooks')
-jest.mock('@/hooks/useChainId')
-jest.mock('@/hooks/useChains')
-jest.mock('@/hooks/useDarkMode')
+vi.mock('@/hooks/useAllAddressBooks')
+vi.mock('@/hooks/useChainId')
+vi.mock('@/hooks/useChains')
+vi.mock('@/hooks/useDarkMode')
 
 describe('EthHashInfo', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
-    jest.spyOn(useDarkMode, 'useDarkMode').mockReturnValue(false)
+    vi.spyOn(useDarkMode, 'useDarkMode').mockReturnValue(false)
 
-    jest.spyOn(useAllAddressBooks, 'default').mockImplementation(() => ({
+    vi.spyOn(useAllAddressBooks, 'default').mockImplementation(() => ({
       [MOCK_CHAIN_ID]: {
         [MOCK_SAFE_ADDRESS]: 'Address book name',
       },
     }))
 
-    jest.spyOn(useAllAddressBooks, 'useAddressBookItem').mockImplementation(() => ({
+    vi.spyOn(useAllAddressBooks, 'useAddressBookItem').mockImplementation(() => ({
       name: 'Address book name',
       chainIds: [MOCK_CHAIN_ID],
       tagIds: [],
@@ -48,7 +48,7 @@ describe('EthHashInfo', () => {
 
     //@ts-ignore
     global.navigator.clipboard = {
-      writeText: jest.fn(() => Promise.resolve()),
+      writeText: vi.fn(() => Promise.resolve()),
     }
   })
 
@@ -73,9 +73,9 @@ describe('EthHashInfo', () => {
 
   describe('prefix', () => {
     it('renders the current chain prefix by default', () => {
-      jest.spyOn(useChainId, 'default').mockReturnValue('4')
+      vi.spyOn(useChainId, 'default').mockReturnValue('4')
 
-      jest.spyOn(useChains, 'useChain').mockReturnValue({ chainId: '4', shortName: 'rin' } as Chain)
+      vi.spyOn(useChains, 'useChain').mockReturnValue({ chainId: '4', shortName: 'rin' } as Chain)
 
       const { queryByText } = render(<EthHashInfo address={MOCK_SAFE_ADDRESS} />)
 
@@ -83,7 +83,7 @@ describe('EthHashInfo', () => {
     })
 
     it('renders the chain prefix associated with the given chainId', () => {
-      jest.spyOn(useChains, 'useChain').mockReturnValue({ chainId: '100', shortName: 'gno' } as Chain)
+      vi.spyOn(useChains, 'useChain').mockReturnValue({ chainId: '100', shortName: 'gno' } as Chain)
 
       const { queryByText } = render(<EthHashInfo address={MOCK_SAFE_ADDRESS} chainId="100" />)
 
@@ -97,9 +97,9 @@ describe('EthHashInfo', () => {
     })
 
     it("doesn't prefix non-addresses", () => {
-      jest.spyOn(useChainId, 'default').mockReturnValue('4')
+      vi.spyOn(useChainId, 'default').mockReturnValue('4')
 
-      jest.spyOn(useChains, 'useChain').mockReturnValue({ chainId: '4', shortName: 'rin' } as Chain)
+      vi.spyOn(useChains, 'useChain').mockReturnValue({ chainId: '4', shortName: 'rin' } as Chain)
 
       const result1 = render(
         <EthHashInfo address="0xe26920604f9a02c5a877d449faa71b7504f0c2508dcc7c0384078a024b8e592f" />,
@@ -121,7 +121,7 @@ describe('EthHashInfo', () => {
 
   describe('name', () => {
     it('renders a name by default', () => {
-      jest.spyOn(useAllAddressBooks, 'useAddressBookItem').mockReturnValue(undefined)
+      vi.spyOn(useAllAddressBooks, 'useAddressBookItem').mockReturnValue(undefined)
       const { queryByText } = render(<EthHashInfo address="0x1234" name="Test name" />)
 
       expect(queryByText('Test name')).toBeInTheDocument()
@@ -153,7 +153,7 @@ describe('EthHashInfo', () => {
     })
 
     it('links the address when given an href and there is no name', () => {
-      jest.spyOn(useAllAddressBooks, 'useAddressBookItem').mockReturnValue(undefined)
+      vi.spyOn(useAllAddressBooks, 'useAddressBookItem').mockReturnValue(undefined)
       const { getByRole } = render(<EthHashInfo address={MOCK_SAFE_ADDRESS} href="/settings/setup" />)
 
       expect(getByRole('link', { name: /0x0000/ })).toHaveAttribute('href', '/settings/setup')
@@ -166,7 +166,7 @@ describe('EthHashInfo', () => {
     })
 
     it('sets the address in bold when asked to and there is no name', () => {
-      jest.spyOn(useAllAddressBooks, 'useAddressBookItem').mockReturnValue(undefined)
+      vi.spyOn(useAllAddressBooks, 'useAddressBookItem').mockReturnValue(undefined)
       const { getByText } = render(<EthHashInfo address={MOCK_SAFE_ADDRESS} boldLabel copyAddress={false} />)
 
       expect(getByText('0x0000...5AFE').parentElement).toHaveClass('font-bold')
@@ -264,8 +264,8 @@ describe('EthHashInfo', () => {
     })
 
     it('copies the bare address for a valid chain', async () => {
-      jest.spyOn(useChainId, 'default').mockReturnValue('4')
-      jest.spyOn(useChains, 'useChain').mockReturnValue({ chainId: '4', shortName: 'rin' } as Chain)
+      vi.spyOn(useChainId, 'default').mockReturnValue('4')
+      vi.spyOn(useChains, 'useChain').mockReturnValue({ chainId: '4', shortName: 'rin' } as Chain)
 
       const { container } = render(<EthHashInfo address={MOCK_SAFE_ADDRESS} showCopyButton />)
 
@@ -279,8 +279,8 @@ describe('EthHashInfo', () => {
     })
 
     it('copies the bare address even when the prefix is displayed', async () => {
-      jest.spyOn(useChainId, 'default').mockReturnValue('4')
-      jest.spyOn(useChains, 'useChain').mockReturnValue({ chainId: '4', shortName: 'rin' } as Chain)
+      vi.spyOn(useChainId, 'default').mockReturnValue('4')
+      vi.spyOn(useChains, 'useChain').mockReturnValue({ chainId: '4', shortName: 'rin' } as Chain)
 
       const { container, queryByText } = render(<EthHashInfo address={MOCK_SAFE_ADDRESS} showCopyButton />)
 
@@ -296,8 +296,8 @@ describe('EthHashInfo', () => {
     })
 
     it('copies the bare address for a non-address value', async () => {
-      jest.spyOn(useChainId, 'default').mockReturnValue('4')
-      jest.spyOn(useChains, 'useChain').mockReturnValue({ chainId: '4', shortName: 'rin' } as Chain)
+      vi.spyOn(useChainId, 'default').mockReturnValue('4')
+      vi.spyOn(useChains, 'useChain').mockReturnValue({ chainId: '4', shortName: 'rin' } as Chain)
 
       const nonAddress = '0xe26920604f9a02c5a877d449faa71b7504f0c2508dcc7c0384078a024b8e592f'
       const { container } = render(<EthHashInfo address={nonAddress} showCopyButton />)
@@ -319,7 +319,7 @@ describe('EthHashInfo', () => {
       expect(container.querySelector('a')).not.toBeInTheDocument()
     })
     it('renders the block explorer link', () => {
-      jest.spyOn(useChains, 'useChain').mockReturnValue({
+      vi.spyOn(useChains, 'useChain').mockReturnValue({
         chainId: '4',
         blockExplorerUriTemplate: { address: 'https://rinkeby.etherscan.io/address/{{address}}' },
       } as Chain)

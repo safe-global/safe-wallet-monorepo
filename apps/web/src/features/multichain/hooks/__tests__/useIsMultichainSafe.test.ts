@@ -1,19 +1,20 @@
+import type { Mock } from 'vitest'
 import { fakerChecksummedAddress, renderHook } from '@/tests/test-utils'
 import { safeItemBuilder } from '@/tests/builders/safeItem'
 import type { MultiChainSafeItem } from '@safe-global/views/hooks/safes/types'
 
-jest.mock('@/hooks/safes/useAllSafesGrouped', () => ({
-  ...jest.requireActual('@/hooks/safes/useAllSafesGrouped'),
-  useAllSafesGrouped: jest.fn(),
+vi.mock('@/hooks/safes/useAllSafesGrouped', async () => ({
+  ...(await vi.importActual('@/hooks/safes/useAllSafesGrouped')),
+  useAllSafesGrouped: vi.fn(),
 }))
-jest.mock('@/hooks/useSafeAddress')
+vi.mock('@/hooks/useSafeAddress')
 
 import { useAllSafesGrouped } from '@/hooks/safes/useAllSafesGrouped'
 import useSafeAddress from '@/hooks/useSafeAddress'
 import { useIsMultichainSafe } from '../useIsMultichainSafe'
 
-const mockUseAllSafesGrouped = useAllSafesGrouped as jest.Mock
-const mockUseSafeAddress = useSafeAddress as jest.Mock
+const mockUseAllSafesGrouped = useAllSafesGrouped as Mock
+const mockUseSafeAddress = useSafeAddress as Mock
 
 const multichainGroup = (address: string, chainIds: string[]): MultiChainSafeItem => ({
   address,

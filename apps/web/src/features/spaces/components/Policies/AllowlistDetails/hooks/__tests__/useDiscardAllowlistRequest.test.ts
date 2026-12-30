@@ -12,13 +12,13 @@ import { DISCARD_ERROR } from '@safe-global/views/features/spaces/components/Pol
 import { mockActiveAllowlist } from '../../../../../public/utils/allowlistPolicies'
 import { useDiscardAllowlistRequest } from '../useDiscardAllowlistRequest'
 
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
-  logError: jest.fn(),
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
 }))
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
 const SPACE_ID = faker.string.uuid()
@@ -53,7 +53,7 @@ const renderDiscard = (root: string) =>
 
 describe('useDiscardAllowlistRequest', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should, when the discard of an edit succeeds, track it once, with its chain, as an edit', async () => {

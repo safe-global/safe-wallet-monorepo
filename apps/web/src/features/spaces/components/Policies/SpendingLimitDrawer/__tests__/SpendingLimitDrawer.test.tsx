@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { act, mockClipboard, render, renderWithUserEvent, screen, waitFor } from '@/tests/test-utils'
 import {
   MOCK_SAFE_NAME,
@@ -17,10 +18,10 @@ import type {
 } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitDrawer/resolveState'
 import SpendingLimitDrawer from '../SpendingLimitDrawer'
 
-jest.mock('@/components/common/ChainIndicator', () => {
+vi.mock('@/components/common/ChainIndicator', () => {
   const Mock = ({ chainId }: { chainId: string }) => <img data-testid="chain-logo-img" alt={`chain-${chainId}`} />
   Mock.displayName = 'ChainIndicator'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
 
 const SAFE_ADDRESS = '0x8675B754342754A30A2AeF474D114d8460bca19b'
@@ -35,15 +36,15 @@ const TRANSACTION_LINK = 'https://app.safe.global/transactions/tx?id=0x9f3c'
 const setup = (
   policy: DrawerPolicy = mockActiveSpendingLimit(),
   viewer: Viewer = MOCK_VIEWERS.signer,
-  { onEdit, outcome }: { onEdit?: () => void; outcome?: PendingTxOutcome } = { onEdit: jest.fn() },
+  { onEdit, outcome }: { onEdit?: () => void; outcome?: PendingTxOutcome } = { onEdit: vi.fn() },
 ) => {
   const shared = {
     open: true,
-    onClose: jest.fn(),
+    onClose: vi.fn(),
     viewer,
     safe: { address: SAFE_ADDRESS, name: MOCK_SAFE_NAME },
     overview: OVERVIEW,
-    onConnectWallet: jest.fn(),
+    onConnectWallet: vi.fn(),
   }
 
   return render(
@@ -63,7 +64,7 @@ const setup = (
 
 describe('SpendingLimitDrawer', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('calls an executed transaction activating in the header, not pending', () => {
@@ -111,15 +112,15 @@ describe('SpendingLimitDrawer', () => {
   })
 
   it('should, when View allowlist is clicked, open the allowlist that blocks the limit', async () => {
-    const onOpenAllowlist = jest.fn()
+    const onOpenAllowlist = vi.fn()
     const { user } = renderWithUserEvent(
       <SpendingLimitDrawer
         open
-        onClose={jest.fn()}
+        onClose={vi.fn()}
         viewer={MOCK_VIEWERS.signer}
         safe={{ address: SAFE_ADDRESS, name: MOCK_SAFE_NAME }}
         overview={OVERVIEW}
-        onConnectWallet={jest.fn()}
+        onConnectWallet={vi.fn()}
         policy={mockBlockedSpendingLimit()}
         onOpenAllowlist={onOpenAllowlist}
       />,
@@ -193,17 +194,17 @@ describe('SpendingLimitDrawer', () => {
   })
 
   it('warns that the module was deleted and offers a signer to add it back instead of editing', async () => {
-    const onEnableModule = jest.fn()
+    const onEnableModule = vi.fn()
     const { user } = renderWithUserEvent(
       <SpendingLimitDrawer
         open
-        onClose={jest.fn()}
+        onClose={vi.fn()}
         viewer={MOCK_VIEWERS.signer}
         safe={{ address: SAFE_ADDRESS, name: MOCK_SAFE_NAME }}
         overview={OVERVIEW}
-        onConnectWallet={jest.fn()}
+        onConnectWallet={vi.fn()}
         policy={asActivePolicy(mockUnenforcedPolicy())}
-        onEdit={jest.fn()}
+        onEdit={vi.fn()}
         onEnableModule={onEnableModule}
       />,
     )
@@ -241,12 +242,12 @@ describe('SpendingLimitDrawer', () => {
     render(
       <SpendingLimitDrawer
         open
-        onClose={jest.fn()}
+        onClose={vi.fn()}
         policy={mockActiveSpendingLimit()}
         viewer={MOCK_VIEWERS.signer}
         safe={{ address: SAFE_ADDRESS, name: MOCK_SAFE_NAME }}
         overview={{ enforcedBy: 'Safe allowance module' }}
-        onConnectWallet={jest.fn()}
+        onConnectWallet={vi.fn()}
       />,
     )
 
@@ -269,7 +270,7 @@ describe('SpendingLimitDrawer', () => {
   })
 
   it("links the Safe account to that Safe's settings page", () => {
-    jest.spyOn(useChains, 'useChain').mockReturnValue(chainBuilder().with({ chainId: '1', shortName: 'eth' }).build())
+    vi.spyOn(useChains, 'useChain').mockReturnValue(chainBuilder().with({ chainId: '1', shortName: 'eth' }).build())
 
     setup()
 
@@ -288,7 +289,7 @@ describe('SpendingLimitDrawer', () => {
   })
 
   it('leaves the Safe account unlinked when its chain is unknown', () => {
-    jest.spyOn(useChains, 'useChain').mockReturnValue(undefined)
+    vi.spyOn(useChains, 'useChain').mockReturnValue(undefined)
 
     setup()
 
@@ -296,7 +297,7 @@ describe('SpendingLimitDrawer', () => {
   })
 
   describe('a signer who has already signed', () => {
-    let writeText: jest.Mock
+    let writeText: Mock
 
     beforeEach(() => {
       writeText = mockClipboard()

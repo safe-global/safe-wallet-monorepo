@@ -3,11 +3,11 @@ import { useEnabledWizardSteps } from '../hooks/useEnabledWizardSteps'
 
 let mockSafeProFlag: boolean | undefined
 let mockSurveyFlag: boolean | undefined
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({
   useIsSafeProEnabled: () => mockSafeProFlag === true,
   useSafeProFlag: () => mockSafeProFlag,
 }))
-jest.mock('@/hooks/useIsSurveyEnabled', () => ({ __esModule: true, default: () => mockSurveyFlag }))
+vi.mock('@/hooks/useIsSurveyEnabled', () => ({ default: () => mockSurveyFlag }))
 
 const stepIds = () => renderHook(() => useEnabledWizardSteps()).result.current?.map((step) => step.id)
 

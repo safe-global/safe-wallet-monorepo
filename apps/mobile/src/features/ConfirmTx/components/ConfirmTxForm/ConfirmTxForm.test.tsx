@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { act, render } from '@/src/tests/test-utils'
 import { View, Text } from 'react-native'
 import type Safe from '@safe-global/protocol-kit'
@@ -12,13 +13,13 @@ import { useTransactionSigner } from '../../hooks/useTransactionSigner'
 import { CanNotExecute } from '@/src/features/ExecuteTx/components/CanNotExecute'
 
 // Mock the hooks and components
-jest.mock('@/src/store/hooks/activeSafe')
-jest.mock('../../hooks/useTransactionSigner')
-jest.mock('../confirmation-views/AlreadySigned')
-jest.mock('../CanNotSign')
-jest.mock('@/src/features/ExecuteTx/components/CanNotExecute')
-jest.mock('../ExecuteForm')
-jest.mock('../SignForm')
+vi.mock('@/src/store/hooks/activeSafe')
+vi.mock('../../hooks/useTransactionSigner')
+vi.mock('../confirmation-views/AlreadySigned')
+vi.mock('../CanNotSign')
+vi.mock('@/src/features/ExecuteTx/components/CanNotExecute')
+vi.mock('../ExecuteForm')
+vi.mock('../SignForm')
 
 describe('ConfirmTxForm', () => {
   const mockActiveSafe = {
@@ -34,39 +35,39 @@ describe('ConfirmTxForm', () => {
 
   beforeEach(() => {
     // Reset all mocks before each test
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     setSafeSDK({} as Safe)
 
     // Mock the useDefinedActiveSafe hook
-    ;(useDefinedActiveSafe as jest.Mock).mockReturnValue(mockActiveSafe)
+    ;(useDefinedActiveSafe as Mock).mockReturnValue(mockActiveSafe)
 
     // Mock the useTransactionSigner hook
-    ;(useTransactionSigner as jest.Mock).mockReturnValue({
+    ;(useTransactionSigner as Mock).mockReturnValue({
       signerState: mockSignerState,
     })
 
     // Mock the components to return React Native components
-    ;(AlreadySigned as jest.Mock).mockReturnValue(
+    ;(AlreadySigned as Mock).mockReturnValue(
       <View>
         <Text>AlreadySigned</Text>
       </View>,
     )
-    ;(CanNotSign as jest.Mock).mockReturnValue(
+    ;(CanNotSign as Mock).mockReturnValue(
       <View>
         <Text>CanNotSign</Text>
       </View>,
     )
-    ;(CanNotExecute as jest.Mock).mockReturnValue(
+    ;(CanNotExecute as Mock).mockReturnValue(
       <View>
         <Text>CanNotExecute</Text>
       </View>,
     )
-    ;(ExecuteForm as jest.Mock).mockReturnValue(
+    ;(ExecuteForm as Mock).mockReturnValue(
       <View>
         <Text>ExecuteForm</Text>
       </View>,
     )
-    ;(SignForm as jest.Mock).mockReturnValue(
+    ;(SignForm as Mock).mockReturnValue(
       <View>
         <Text>SignForm</Text>
       </View>,
@@ -79,11 +80,11 @@ describe('ConfirmTxForm', () => {
     txId: 'tx123',
     isPending: false,
     riskAcknowledged: false,
-    onRiskAcknowledgedChange: jest.fn(),
+    onRiskAcknowledgedChange: vi.fn(),
   }
 
   it('renders AlreadySigned when hasSigned is true', () => {
-    ;(useTransactionSigner as jest.Mock).mockReturnValue({
+    ;(useTransactionSigner as Mock).mockReturnValue({
       signerState: { ...mockSignerState, hasSigned: true },
     })
 
@@ -94,7 +95,7 @@ describe('ConfirmTxForm', () => {
   })
 
   it('renders CanNotSign when canSign is false', () => {
-    ;(useTransactionSigner as jest.Mock).mockReturnValue({
+    ;(useTransactionSigner as Mock).mockReturnValue({
       signerState: { ...mockSignerState, canSign: false },
     })
 
@@ -128,7 +129,7 @@ describe('ConfirmTxForm', () => {
   })
 
   it('renders CanNotExecute when no active signer', () => {
-    ;(useTransactionSigner as jest.Mock).mockReturnValue({
+    ;(useTransactionSigner as Mock).mockReturnValue({
       signerState: { ...mockSignerState, activeSigner: undefined },
     })
 
@@ -157,7 +158,7 @@ describe('ConfirmTxForm', () => {
     })
 
     it('still renders AlreadySigned', () => {
-      ;(useTransactionSigner as jest.Mock).mockReturnValue({
+      ;(useTransactionSigner as Mock).mockReturnValue({
         signerState: { ...mockSignerState, hasSigned: true },
       })
 

@@ -30,9 +30,8 @@ import {
 import ApplyAllowlistFlow from '..'
 
 // The connected wallet comes from web3-onboard, which has no network equivalent.
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/wallets/useWallet', () => ({
+  default: vi.fn(),
   useSigner: () => null,
   useWalletContext: () => null,
 }))
@@ -70,7 +69,7 @@ describe('ApplyAllowlistFlow', () => {
   let workspace: AllowlistWorkspace
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   const renderFlow = (
@@ -106,7 +105,7 @@ describe('ApplyAllowlistFlow', () => {
 
   beforeEach(() => {
     workspace = buildAllowlistWorkspace()
-    jest.mocked(useWallet).mockReturnValue(workspace.wallet)
+    vi.mocked(useWallet).mockReturnValue(workspace.wallet)
     serveAllowlistWorkspace(workspace)
     serveAllowlistRpc(workspace)
   })
@@ -222,8 +221,8 @@ describe('ApplyAllowlistFlow', () => {
   })
 
   it('should tell the caller which transaction was submitted, once the apply is signed, proposed or executed', () => {
-    const txFlow = jest.spyOn(txFlowModule, 'TxFlow').mockReturnValue(<div />)
-    const onSubmit = jest.fn()
+    const txFlow = vi.spyOn(txFlowModule, 'TxFlow').mockReturnValue(<div />)
+    const onSubmit = vi.fn()
     const txId = `multisig_${workspace.safe.address.value}_${faker.string.hexadecimal({ length: 64, casing: 'lower' })}`
     renderFlow(rules(), { onSubmit })
 

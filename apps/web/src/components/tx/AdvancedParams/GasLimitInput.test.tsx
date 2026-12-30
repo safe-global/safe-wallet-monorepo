@@ -3,8 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { FormProvider, useForm } from 'react-hook-form'
 import GasLimitInput from './GasLimitInput'
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useSafeInfo', () => ({
   default: () => ({ safe: { deployed: true } }),
 }))
 

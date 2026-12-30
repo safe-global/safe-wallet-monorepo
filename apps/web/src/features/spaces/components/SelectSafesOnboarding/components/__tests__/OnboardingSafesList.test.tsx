@@ -6,8 +6,7 @@ import type { SimilarWarning } from '@/features/address-poisoning/public/utils/c
 
 // Stub the (MUI) accounts table so these tests stay focused on section/flag wiring.
 // The barrel is replaced wholesale (not spread) to avoid a circular-init crash when required.
-jest.mock('@/features/myAccounts/public/components/SafeAccountsTable', () => ({
-  __esModule: true,
+vi.mock('@/features/myAccounts/public/components/SafeAccountsTable', () => ({
   default: ({
     items,
     similarWarnings,
@@ -34,8 +33,7 @@ jest.mock('@/features/myAccounts/public/components/SafeAccountsTable', () => ({
   ),
 }))
 
-jest.mock('@/components/common/TrustedSafesModal/SecurityBanner', () => ({
-  __esModule: true,
+vi.mock('@/components/common/TrustedSafesModal/SecurityBanner', () => ({
   default: () => <div data-testid="security-banner">Verify before you trust</div>,
 }))
 

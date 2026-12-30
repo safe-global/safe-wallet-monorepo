@@ -2,21 +2,19 @@ import { renderHook } from '@testing-library/react'
 import useGetWidgetUrl from '../useGetWidgetUrl'
 import { WIDGET_TESTNET_URL, WIDGET_PRODUCTION_URL } from '../../public/constants'
 
-const mockUseDarkMode = jest.fn()
-const mockUseChainId = jest.fn()
-const mockUseChains = jest.fn()
+const mockUseDarkMode = vi.fn()
+const mockUseChainId = vi.fn()
+const mockUseChains = vi.fn()
 
-jest.mock('@/hooks/useDarkMode', () => ({
+vi.mock('@/hooks/useDarkMode', () => ({
   useDarkMode: () => mockUseDarkMode(),
 }))
 
-jest.mock('@/hooks/useChainId', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChainId', () => ({
   default: () => mockUseChainId(),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => mockUseChains(),
 }))
 
@@ -32,7 +30,7 @@ describe('useGetWidgetUrl', () => {
     })
   })
 
-  afterEach(() => jest.clearAllMocks())
+  afterEach(() => vi.clearAllMocks())
 
   it('returns production URL for mainnet', () => {
     const { result } = renderHook(() => useGetWidgetUrl())

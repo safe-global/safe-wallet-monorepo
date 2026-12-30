@@ -20,8 +20,8 @@ const withScope = (web3ReadOnly: JsonRpcProvider | undefined) =>
             safeLoading: false,
             web3ReadOnly,
           },
-          setScope: jest.fn(),
-          clearScope: jest.fn(),
+          setScope: vi.fn(),
+          clearScope: vi.fn(),
         }}
       >
         {children}

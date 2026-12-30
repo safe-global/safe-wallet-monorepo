@@ -1,3 +1,5 @@
+import type * as ContextModule from '@safe-global/views/components/tx-flow/safe-scope/context'
+import type { Mock, MockedFunction } from 'vitest'
 import { Children } from 'react'
 import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
@@ -18,14 +20,16 @@ import type { ActiveAllowlistPolicy } from '../../AllowlistDrawer/resolveState'
 import { mockActiveAllowlist } from '../../../../public/utils/allowlistPolicies'
 import RecipientAllowlistFlow from '..'
 
-jest.mock('@/components/tx-flow/TxFlow', () => ({
-  TxFlow: jest.fn(({ children }: { children: React.ReactNode }) => <div data-testid="tx-flow">{children}</div>),
+vi.mock('@/components/tx-flow/TxFlow', () => ({
+  TxFlow: vi.fn(({ children }: { children: React.ReactNode }) => <div data-testid="tx-flow">{children}</div>),
 }))
-jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => {
-  const { SafeScopeContext } = jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context')
+vi.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', async () => {
+  const { SafeScopeContext } = await vi.importActual<typeof ContextModule>(
+    '@safe-global/views/components/tx-flow/safe-scope/context',
+  )
   return {
     SafeScopeProvider: ({ children, initial }: { children: React.ReactNode; initial?: unknown }) => (
-      <SafeScopeContext.Provider value={{ scope: mockScope, setScope: jest.fn(), clearScope: jest.fn() }}>
+      <SafeScopeContext.Provider value={{ scope: mockScope, setScope: vi.fn(), clearScope: vi.fn() }}>
         <div data-testid="safe-scope" data-initial={initial === undefined ? 'none' : 'set'}>
           {children}
         </div>
@@ -33,19 +37,18 @@ jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => {
     ),
   }
 })
-jest.mock('../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: jest.fn() }))
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('../../../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: vi.fn() }))
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
-jest.mock('../CreateStep', () => ({
-  __esModule: true,
+vi.mock('../CreateStep', () => ({
   default: ({ onEditAllowlist }: { onEditAllowlist: (policy: ActiveAllowlistPolicy) => void }) => {
     mockEditAllowlist = onEditAllowlist
     return <div data-testid="create-step" />
   },
 }))
-jest.mock('../EditFlow', () => ({
+vi.mock('../EditFlow', () => ({
   EditRecipientAllowlistInScope: (props: { policy: ActiveAllowlistPolicy; onSubmit?: SubmitCallback }) => {
     mockEditFlow(props)
     return <div data-testid="edit-flow" data-policy={props.policy.id} />
@@ -53,7 +56,7 @@ jest.mock('../EditFlow', () => ({
 }))
 
 let mockEditAllowlist: (policy: ActiveAllowlistPolicy) => void
-const mockEditFlow = jest.fn()
+const mockEditFlow = vi.fn()
 
 const CHAIN_ID = '11155111'
 const SAFE = fakerChecksummedAddress()
@@ -66,12 +69,12 @@ const mockScope: SafeScope = {
   safeLoading: false,
 }
 
-const mockTxFlow = TxFlow as jest.MockedFunction<typeof TxFlow>
+const mockTxFlow = TxFlow as MockedFunction<typeof TxFlow>
 const posted: Array<{ params: Record<string, unknown>; body: unknown }> = []
 
 describe('RecipientAllowlistFlow', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     posted.length = 0
     server.use(
       http.post(
@@ -82,7 +85,7 @@ describe('RecipientAllowlistFlow', () => {
         },
       ),
     )
-    ;(useCurrentSpaceId as jest.Mock).mockReturnValue(SPACE_ID)
+    ;(useCurrentSpaceId as Mock).mockReturnValue(SPACE_ID)
   })
 
   it('starts on the Create step with no Safe picked', () => {
@@ -189,7 +192,7 @@ describe('RecipientAllowlistFlow', () => {
 
   it('should, once the setup is signed, tell the caller which transaction was submitted', () => {
     const txId = `multisig_${SAFE}_${faker.string.hexadecimal({ length: 64, casing: 'lower' })}`
-    const onSubmit = jest.fn()
+    const onSubmit = vi.fn()
     render(<RecipientAllowlistFlow onSubmit={onSubmit} />)
     const { initialData } = mockTxFlow.mock.calls[0][0]
 
@@ -200,7 +203,7 @@ describe('RecipientAllowlistFlow', () => {
 
   it('should, when the setup turned into the edit of a live allowlist, tell the caller which transaction the edit submitted', () => {
     const txId = `multisig_${SAFE}_${faker.string.hexadecimal({ length: 64, casing: 'lower' })}`
-    const onSubmit = jest.fn()
+    const onSubmit = vi.fn()
     render(<RecipientAllowlistFlow onSubmit={onSubmit} />)
     act(() => mockEditAllowlist(mockActiveAllowlist()))
 

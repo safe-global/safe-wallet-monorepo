@@ -5,46 +5,43 @@ import { GeoblockingContext } from '@/components/common/GeoblockingProvider'
 import ActionsTray, { TRANSACTION_BUILDER_TOOLTIP } from '../ActionsTray'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 
-const mockDispatch = jest.fn()
-const mockUseHasFeature = jest.fn()
+const mockDispatch = vi.fn()
+const mockUseHasFeature = vi.fn()
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({ query: { safe: 'eth:0x1' }, pathname: '/' }),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useHasFeature: (feature: string) => mockUseHasFeature(feature),
 }))
 
-jest.mock('@/hooks/safe-apps/useTxBuilderApp', () => ({
+vi.mock('@/hooks/safe-apps/useTxBuilderApp', () => ({
   useTxBuilderApp: () => ({ link: { pathname: '/apps/open', query: { appUrl: 'https://tx-builder.example' } } }),
 }))
 
-jest.mock('@/hooks/useDarkMode', () => ({
+vi.mock('@/hooks/useDarkMode', () => ({
   useDarkMode: () => false,
 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppDispatch: () => mockDispatch,
 }))
 
-jest.mock('@/features/spaces/public/hooks/useCurrentSpaceId', () => ({
+vi.mock('@/features/spaces/public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => '42',
 }))
 
-jest.mock('@/components/common/Track', () => ({
-  __esModule: true,
+vi.mock('@/components/common/Track', () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
-jest.mock('@/components/common/QrCodeButton', () => ({
-  __esModule: true,
+vi.mock('@/components/common/QrCodeButton', () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
 // CheckWallet is used for the "safe" variant. We bypass it by always passing ok=true.
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWallet', () => ({
   default: ({ children }: { children: (ok: boolean) => ReactNode }) => <>{children(true)}</>,
 }))
 
@@ -72,7 +69,7 @@ const renderTray = ({
 
 describe('ActionsTray geoblocking', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('Send button', () => {

@@ -12,10 +12,10 @@ import {
 } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/types'
 import SafeAccountField from '../SafeAccountField'
 
-jest.mock('@/components/common/ChainIndicator', () => {
+vi.mock('@/components/common/ChainIndicator', () => {
   const Mock = ({ chainId }: { chainId: string }) => <img data-testid="chain-logo-img" alt={`chain-${chainId}`} />
   Mock.displayName = 'ChainIndicator'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
 
 const SAFE_A = '0xAAAAaaaaAAaaaaAAAaAAaaaAaAaaaaaAAAaaAAaA'
@@ -45,7 +45,7 @@ const Harness = ({
         accounts={[treasury]}
         isLoading={false}
         isError={false}
-        onRetry={jest.fn()}
+        onRetry={vi.fn()}
         hasWallet
         onSafeChange={onSafeChange}
       />
@@ -58,13 +58,13 @@ const Harness = ({
 
 describe('SafeAccountField', () => {
   it('uses the shared selector with its default label and helper', () => {
-    renderWithUserEvent(<Harness onSafeChange={jest.fn()} onRead={jest.fn()} />)
+    renderWithUserEvent(<Harness onSafeChange={vi.fn()} onRead={vi.fn()} />)
 
     expect(screen.getByLabelText(SAFE_ACCOUNT_SELECTOR_LABEL)).toBeInTheDocument()
   })
 
   it('points at the spending limit settings in the nested Safes notice', async () => {
-    const { user } = renderWithUserEvent(<Harness onSafeChange={jest.fn()} onRead={jest.fn()} />)
+    const { user } = renderWithUserEvent(<Harness onSafeChange={vi.fn()} onRead={vi.fn()} />)
 
     const trigger = screen.getByRole('combobox')
     await user.click(trigger)
@@ -76,8 +76,8 @@ describe('SafeAccountField', () => {
   })
 
   it('stores the picked account in the form and moves the scope to its chain and address', async () => {
-    const onSafeChange = jest.fn()
-    const onRead = jest.fn()
+    const onSafeChange = vi.fn()
+    const onRead = vi.fn()
     const { user } = renderWithUserEvent(<Harness onSafeChange={onSafeChange} onRead={onRead} />)
 
     const trigger = screen.getByRole('combobox')

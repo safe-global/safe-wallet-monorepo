@@ -233,25 +233,6 @@ describe('multiChain/utils', () => {
   })
 
   describe('getSafeSetups', () => {
-    it('should return an empty array if no setup infos available', () => {
-      expect(
-        getSafeSetups(
-          [
-            {
-              address: faker.finance.ethereumAddress(),
-              chainId: '1',
-              isReadOnly: false,
-              isPinned: false,
-              lastVisited: 0,
-              name: undefined,
-            },
-          ],
-          [],
-          {},
-        ),
-      ).toEqual([])
-    })
-
     it('should return undefined if no setup infos available', () => {
       expect(
         getSafeSetups(
@@ -268,7 +249,7 @@ describe('multiChain/utils', () => {
           [],
           {},
         ),
-      ).toEqual([])
+      ).toEqual([undefined])
     })
 
     it('should return the setup data if deployed safes have setup data available', () => {
@@ -459,6 +440,7 @@ describe('multiChain/utils', () => {
       ).toEqual([
         { owners: [ownerAddress1], threshold: 1, chainId: '1' },
         { owners: [ownerAddress2], threshold: 2, chainId: '100' },
+        undefined,
       ])
     })
 

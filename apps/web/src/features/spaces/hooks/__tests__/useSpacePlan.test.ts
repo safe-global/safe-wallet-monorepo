@@ -2,22 +2,22 @@ import { renderHook } from '@testing-library/react'
 import { skipToken } from '@reduxjs/toolkit/query'
 import { useSpacePlan } from '../useSpacePlan'
 
-const mockEntitlementsQuery = jest.fn()
-const mockSubscriptionsQuery = jest.fn()
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/entitlements', () => ({
+const mockEntitlementsQuery = vi.fn()
+const mockSubscriptionsQuery = vi.fn()
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/entitlements', () => ({
   useEntitlementsGetEntitlementsV1Query: (...args: unknown[]) => mockEntitlementsQuery(...args),
 }))
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/billing', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/billing'),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/billing', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/billing')),
   useBillingGetSubscriptionsV1Query: (...args: unknown[]) => mockSubscriptionsQuery(...args),
 }))
 
-const mockUseHasFeature = jest.fn()
-const mockIsSignedIn = jest.fn()
-jest.mock('@/hooks/useChains', () => ({ useHasFeature: () => mockUseHasFeature() }))
-jest.mock('@/store', () => ({ useAppSelector: () => mockIsSignedIn() }))
-jest.mock('@/store/authSlice', () => ({ isAuthenticated: jest.fn() }))
-jest.mock('../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: () => SPACE_ID }))
+const mockUseHasFeature = vi.fn()
+const mockIsSignedIn = vi.fn()
+vi.mock('@/hooks/useChains', () => ({ useHasFeature: () => mockUseHasFeature() }))
+vi.mock('@/store', () => ({ useAppSelector: () => mockIsSignedIn() }))
+vi.mock('@/store/authSlice', () => ({ isAuthenticated: vi.fn() }))
+vi.mock('../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: () => SPACE_ID }))
 
 const SPACE_ID = '11111111-1111-1111-1111-111111111111'
 const OTHER_SPACE_ID = '22222222-2222-2222-2222-222222222222'
@@ -36,16 +36,16 @@ const subscriptions = (status: string, name = 'Business') => ({
 
 describe('useSpacePlan', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseHasFeature.mockReturnValue(true)
     mockIsSignedIn.mockReturnValue(true)
     mockEntitlementsQuery.mockReturnValue({ currentData: undefined, isLoading: false })
     mockSubscriptionsQuery.mockReturnValue({ currentData: undefined, isLoading: false })
-    jest.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 10, 22, 12))
+    vi.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 10, 22, 12))
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('renders a trial from the subscription status and the entitlements cycle', () => {

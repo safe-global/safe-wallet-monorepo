@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import type { ReactNode } from 'react'
 import { id } from 'ethers'
 import { faker } from '@faker-js/faker'
@@ -21,12 +22,12 @@ import * as useChainsModule from '@/hooks/useChains'
 import { createMultiSendCallOnlyTx } from '@/services/tx/tx-sender/create'
 import { useBuildRemoveAllowlistTransaction } from '../useBuildRemoveAllowlistTransaction'
 
-jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
-  useSafeScope: jest.fn(),
+vi.mock('@safe-global/views/components/tx-flow/safe-scope/context', async () => ({
+  ...(await vi.importActual('@safe-global/views/components/tx-flow/safe-scope/context')),
+  useSafeScope: vi.fn(),
 }))
-jest.mock('@/services/tx/tx-sender/create', () => ({ createMultiSendCallOnlyTx: jest.fn() }))
-jest.mock('../../hooks/useHeldRequests', () => ({ useHeldRequests: jest.fn() }))
+vi.mock('@/services/tx/tx-sender/create', () => ({ createMultiSendCallOnlyTx: vi.fn() }))
+vi.mock('../../hooks/useHeldRequests', () => ({ useHeldRequests: vi.fn() }))
 
 const CHAIN_ID = '11155111'
 const SAFE = faker.finance.ethereumAddress()
@@ -38,8 +39,8 @@ const rules = [
 const scope = { chainId: CHAIN_ID, safeAddress: SAFE, sdk: {} }
 const builtTx = { data: { to: GUARD } }
 
-const setSafeTx = jest.fn()
-const setSafeTxError = jest.fn()
+const setSafeTx = vi.fn()
+const setSafeTxError = vi.fn()
 const wrapper = ({ children }: { children: ReactNode }) => (
   <SafeTxContext.Provider value={{ setSafeTx, setSafeTxError } as unknown as SafeTxContextParams}>
     {children}
@@ -48,11 +49,11 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 
 describe('useBuildRemoveAllowlistTransaction', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(useSafeScope as jest.Mock).mockReturnValue(scope)
-    jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
-    ;(createMultiSendCallOnlyTx as jest.Mock).mockResolvedValue(builtTx)
-    jest.mocked(useHeldRequests).mockReturnValue({ roots: [] })
+    vi.clearAllMocks()
+    ;(useSafeScope as Mock).mockReturnValue(scope)
+    vi.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
+    ;(createMultiSendCallOnlyTx as Mock).mockResolvedValue(builtTx)
+    vi.mocked(useHeldRequests).mockReturnValue({ roots: [] })
   })
 
   it('should request one root, that of the rules which delete the allowlist and let the guard come off, and return it for CGW, when the Safe SDK is ready', async () => {
@@ -69,7 +70,7 @@ describe('useBuildRemoveAllowlistTransaction', () => {
     const root = getConfigurationRoot(
       buildAllowlistRemovalConfigurations({ chainId: CHAIN_ID, safeAddress: SAFE, rules }),
     )
-    jest.mocked(useHeldRequests).mockReturnValue({ roots: [root] })
+    vi.mocked(useHeldRequests).mockReturnValue({ roots: [root] })
     renderHook(() => useBuildRemoveAllowlistTransaction(GUARD, rules), { wrapper })
 
     await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))
@@ -82,7 +83,7 @@ describe('useBuildRemoveAllowlistTransaction', () => {
 
   it('should, when the guard holds another root, leave it alone', async () => {
     const removal = buildAllowlistRemovalConfigurations({ chainId: CHAIN_ID, safeAddress: SAFE, rules })
-    jest.mocked(useHeldRequests).mockReturnValue({ roots: [id(faker.string.uuid())] })
+    vi.mocked(useHeldRequests).mockReturnValue({ roots: [id(faker.string.uuid())] })
     renderHook(() => useBuildRemoveAllowlistTransaction(GUARD, rules), { wrapper })
 
     await waitFor(() => expect(setSafeTx).toHaveBeenCalledWith(builtTx))
@@ -93,7 +94,7 @@ describe('useBuildRemoveAllowlistTransaction', () => {
   })
 
   it('should not build, when the Safe SDK is not ready', () => {
-    ;(useSafeScope as jest.Mock).mockReturnValue({ ...scope, sdk: undefined })
+    ;(useSafeScope as Mock).mockReturnValue({ ...scope, sdk: undefined })
     const { result } = renderHook(() => useBuildRemoveAllowlistTransaction(GUARD, rules), { wrapper })
 
     expect(createMultiSendCallOnlyTx).not.toHaveBeenCalled()
@@ -101,7 +102,7 @@ describe('useBuildRemoveAllowlistTransaction', () => {
   })
 
   it('should set the read error and return nothing, when the requests that the guard holds cannot be read', () => {
-    jest.mocked(useHeldRequests).mockReturnValue({ error: new Error('CGW down') })
+    vi.mocked(useHeldRequests).mockReturnValue({ error: new Error('CGW down') })
     const { result } = renderHook(() => useBuildRemoveAllowlistTransaction(GUARD, rules), { wrapper })
 
     expect(setSafeTxError).toHaveBeenCalledWith(expect.objectContaining({ message: GUARD_READ_ERROR }))
@@ -110,7 +111,7 @@ describe('useBuildRemoveAllowlistTransaction', () => {
   })
 
   it('should not build, while the requests that the guard holds are loading', () => {
-    jest.mocked(useHeldRequests).mockReturnValue({})
+    vi.mocked(useHeldRequests).mockReturnValue({})
     const { result } = renderHook(() => useBuildRemoveAllowlistTransaction(GUARD, rules), { wrapper })
 
     expect(setSafeTxError).not.toHaveBeenCalledWith(expect.anything())
@@ -119,7 +120,7 @@ describe('useBuildRemoveAllowlistTransaction', () => {
   })
 
   it('should set the error and return nothing, when the chain has no policy deployments', () => {
-    ;(useSafeScope as jest.Mock).mockReturnValue({ ...scope, chainId: '999999' })
+    ;(useSafeScope as Mock).mockReturnValue({ ...scope, chainId: '999999' })
     const { result } = renderHook(() => useBuildRemoveAllowlistTransaction(GUARD, rules), { wrapper })
 
     expect(setSafeTxError).toHaveBeenCalledWith(new Error(ALLOWLIST_UNAVAILABLE_ERROR))
@@ -141,7 +142,7 @@ describe('useBuildRemoveAllowlistTransaction', () => {
 
   it('should report the failure and return nothing, when the transaction cannot be built', async () => {
     const error = new Error('Could not encode')
-    ;(createMultiSendCallOnlyTx as jest.Mock).mockRejectedValue(error)
+    ;(createMultiSendCallOnlyTx as Mock).mockRejectedValue(error)
     const { result } = renderHook(() => useBuildRemoveAllowlistTransaction(GUARD, rules), { wrapper })
 
     await waitFor(() => expect(setSafeTxError).toHaveBeenCalledWith(error))

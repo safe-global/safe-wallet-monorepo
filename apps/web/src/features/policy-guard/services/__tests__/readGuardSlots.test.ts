@@ -8,18 +8,18 @@ import { logError } from '@/services/exceptions'
 import { getRpcErrorContext } from '@/hooks/wallets/rpcEndpointInfo'
 import { readGuardSlots } from '../readGuardSlots'
 
-jest.mock('@/services/exceptions', () => ({ logError: jest.fn() }))
+vi.mock('@/services/exceptions', () => ({ logError: vi.fn() }))
 
 const SAFE = checksumAddress(faker.finance.ethereumAddress())
 const slotOf = (address: string) => `0x${'0'.repeat(24)}${address.slice(2).toLowerCase()}`
 
 const providerWithSlots = (slots: Record<string, string>) =>
   ({
-    getStorage: jest.fn((_: string, slot: string) => Promise.resolve(slots[slot])),
+    getStorage: vi.fn((_: string, slot: string) => Promise.resolve(slots[slot])),
   }) as unknown as JsonRpcProvider
 
 describe('readGuardSlots', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('should, when both slots are set, return each guard checksummed', async () => {
     const txGuard = checksumAddress(faker.finance.ethereumAddress())
@@ -45,7 +45,7 @@ describe('readGuardSlots', () => {
 
   it('should, when a read fails, log and rethrow the error', async () => {
     const rpcError = new Error('rpc down')
-    const provider = { getStorage: jest.fn().mockRejectedValue(rpcError) } as unknown as JsonRpcProvider
+    const provider = { getStorage: vi.fn().mockRejectedValue(rpcError) } as unknown as JsonRpcProvider
 
     await expect(readGuardSlots(provider, SAFE)).rejects.toBe(rpcError)
     expect(logError).toHaveBeenCalledWith(ErrorCodes._653, rpcError, getRpcErrorContext(provider))
@@ -56,7 +56,7 @@ describe('readGuardSlots', () => {
       code: 'SERVER_ERROR',
       response: { statusCode: 429 },
     })
-    const provider = { getStorage: jest.fn().mockRejectedValue(rateLimit) } as unknown as JsonRpcProvider
+    const provider = { getStorage: vi.fn().mockRejectedValue(rateLimit) } as unknown as JsonRpcProvider
 
     await expect(readGuardSlots(provider, SAFE)).rejects.toBe(rateLimit)
     expect(logError).not.toHaveBeenCalled()

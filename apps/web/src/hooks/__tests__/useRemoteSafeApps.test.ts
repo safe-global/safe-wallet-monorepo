@@ -11,7 +11,7 @@ import { renderHook } from '@/tests/test-utils'
 
 describe('useRemoteSafeApps', () => {
   beforeEach(() => {
-    jest.spyOn(useChainIdHook, 'default').mockReturnValue('5')
+    vi.spyOn(useChainIdHook, 'default').mockReturnValue('5')
 
     // Override the default safe-apps handler for this specific test suite
     server.use(

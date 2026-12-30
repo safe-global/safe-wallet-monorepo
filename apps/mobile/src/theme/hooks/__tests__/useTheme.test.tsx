@@ -1,37 +1,38 @@
+import type { Mock } from 'vitest'
 import { renderHook, act } from '@testing-library/react-native'
 import { useTheme } from '../useTheme'
 
 // Mock React Native dependencies
-jest.mock('react-native', () => ({
-  useColorScheme: jest.fn(),
+vi.mock('react-native', () => ({
+  useColorScheme: vi.fn(),
 }))
 
 // Mock the Redux hooks
-jest.mock('@/src/store/hooks', () => ({
-  useAppDispatch: jest.fn(),
-  useAppSelector: jest.fn(),
+vi.mock('@/src/store/hooks', () => ({
+  useAppDispatch: vi.fn(),
+  useAppSelector: vi.fn(),
 }))
 
 // Mock the store actions
-jest.mock('@/src/store/settingsSlice', () => ({
-  updateSettings: jest.fn((payload) => ({ type: 'settings/updateSettings', payload })),
-  selectSettings: jest.fn(),
+vi.mock('@/src/store/settingsSlice', () => ({
+  updateSettings: vi.fn((payload) => ({ type: 'settings/updateSettings', payload })),
+  selectSettings: vi.fn(),
 }))
 
-const mockUseColorScheme = jest.requireMock('react-native').useColorScheme
-const mockUseAppDispatch = jest.requireMock('@/src/store/hooks').useAppDispatch
-const mockUseAppSelector = jest.requireMock('@/src/store/hooks').useAppSelector
-const mockUpdateSettings = jest.requireMock('@/src/store/settingsSlice').updateSettings
+const mockUseColorScheme = (await import('react-native')).useColorScheme as Mock
+const mockUseAppDispatch = (await import('@/src/store/hooks')).useAppDispatch
+const mockUseAppSelector = (await import('@/src/store/hooks')).useAppSelector
+const mockUpdateSettings = (await import('@/src/store/settingsSlice')).updateSettings
 
 describe('useTheme', () => {
-  const mockDispatch = jest.fn()
+  const mockDispatch = vi.fn()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     // Reset default mocks
     mockUseColorScheme.mockReturnValue('light')
-    mockUseAppDispatch.mockReturnValue(mockDispatch)
-    mockUseAppSelector.mockReturnValue('auto') // Default theme preference
+    vi.mocked(mockUseAppDispatch).mockReturnValue(mockDispatch)
+    vi.mocked(mockUseAppSelector).mockReturnValue('auto') // Default theme preference
   })
 
   describe('colorScheme resolution', () => {
@@ -50,7 +51,7 @@ describe('useTheme', () => {
       'should return OS color scheme when themePreference is auto and OS has $osColorScheme scheme',
       ({ osColorScheme, expectedColorScheme, expectedIsDark }) => {
         mockUseColorScheme.mockReturnValue(osColorScheme)
-        mockUseAppSelector.mockReturnValue('auto')
+        vi.mocked(mockUseAppSelector).mockReturnValue('auto')
 
         const { result } = renderHook(() => useTheme())
 
@@ -62,7 +63,7 @@ describe('useTheme', () => {
 
     it('should normalize unspecified OS color scheme to dark when themePreference is auto', () => {
       mockUseColorScheme.mockReturnValue('unspecified')
-      mockUseAppSelector.mockReturnValue('auto')
+      vi.mocked(mockUseAppSelector).mockReturnValue('auto')
 
       const { result } = renderHook(() => useTheme())
 
@@ -88,7 +89,7 @@ describe('useTheme', () => {
       'should return manual theme preference when $themePreference preference overrides $osColorScheme OS',
       ({ themePreference, osColorScheme, expectedColorScheme, expectedIsDark }) => {
         mockUseColorScheme.mockReturnValue(osColorScheme)
-        mockUseAppSelector.mockReturnValue(themePreference)
+        vi.mocked(mockUseAppSelector).mockReturnValue(themePreference)
 
         const { result } = renderHook(() => useTheme())
 
@@ -101,7 +102,7 @@ describe('useTheme', () => {
     it('should default to auto when themePreference is not set', () => {
       mockUseColorScheme.mockReturnValue('light')
       // Mock useAppSelector to simulate the ?? 'auto' logic in the hook
-      mockUseAppSelector.mockReturnValue('auto')
+      vi.mocked(mockUseAppSelector).mockReturnValue('auto')
 
       const { result } = renderHook(() => useTheme())
 

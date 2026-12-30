@@ -30,17 +30,17 @@ import {
   type PendingItem,
 } from '../walletKitSlice'
 
-const mockRespond = jest.fn().mockResolvedValue(undefined)
-const mockRejectSession = jest.fn().mockResolvedValue(undefined)
+const mockRespond = vi.fn().mockResolvedValue(undefined)
+const mockRejectSession = vi.fn().mockResolvedValue(undefined)
 const mockWalletKit = {
   respondSessionRequest: mockRespond,
   rejectSession: mockRejectSession,
 }
-jest.mock('../../walletKit', () => ({ getWalletKit: jest.fn(() => Promise.resolve(mockWalletKit)) }))
+vi.mock('../../walletKit', () => ({ getWalletKit: vi.fn(() => Promise.resolve(mockWalletKit)) }))
 
-const mockRoute = jest.fn()
-jest.mock('../../services/methodRouter', () => ({
-  ...jest.requireActual('../../services/methodRouter'),
+const mockRoute = vi.fn()
+vi.mock('../../services/methodRouter', async () => ({
+  ...(await vi.importActual('../../services/methodRouter')),
   routeSessionRequest: (ctx: unknown) => mockRoute(ctx),
 }))
 
@@ -102,11 +102,11 @@ const rejectedResponse = expect.objectContaining({
 })
 
 // Flush pending microtasks + timers so a no-op effect has had its chance to run before we
-// assert that nothing happened (jest.useFakeTimers() is global in this project).
-const flush = () => jest.advanceTimersByTimeAsync(50)
+// assert that nothing happened (vi.useFakeTimers() is global in this project).
+const flush = () => vi.advanceTimersByTimeAsync(50)
 
 beforeEach(() => {
-  jest.clearAllMocks()
+  vi.clearAllMocks()
 })
 
 describe('walletKitListeners — propose lifecycle', () => {
@@ -365,7 +365,7 @@ describe('walletKitListeners — sessionRequestReceived', () => {
     store.dispatch(sessionRequestReceived(makeRequest('safe_setSettings', [{ offChainSigning: true }])))
 
     await waitFor(() => expect(mockRespond).toHaveBeenCalled())
-    await jest.advanceTimersByTimeAsync(50) // let the (skipped) toast branch run before asserting
+    await vi.advanceTimersByTimeAsync(50) // let the (skipped) toast branch run before asserting
     expect(getToasts(store)).toHaveLength(0)
   })
 

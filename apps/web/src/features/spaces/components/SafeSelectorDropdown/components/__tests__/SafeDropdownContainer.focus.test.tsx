@@ -6,15 +6,14 @@ import type { SafeItemData } from '@safe-global/views/features/spaces/components
 
 // Real base-ui Select (not mocked like in SafeDropdownContainer.test.tsx): the focus regression lives
 // in base-ui's list navigation, which moves focus onto an option when one remounts mid-search.
-jest.mock('@/hooks/wallets/useWallet', () => ({ __esModule: true, default: () => null }))
-jest.mock('@/hooks/useAllAddressBooks', () => ({
+vi.mock('@/hooks/wallets/useWallet', () => ({ default: () => null }))
+vi.mock('@/hooks/useAllAddressBooks', () => ({
   useSafeNameResolver: () => (_address: string, _chainId: string | undefined, name?: string) => name ?? '',
 }))
-jest.mock('../SafeItem', () => ({
-  __esModule: true,
+vi.mock('../SafeItem', () => ({
   default: ({ name }: { name: string }) => <div>{name}</div>,
 }))
-jest.mock('@/components/common/SafeListSortToggle', () => ({ __esModule: true, default: () => null }))
+vi.mock('@/components/common/SafeListSortToggle', () => ({ default: () => null }))
 
 const createItem = (id: string, name: string, address: string): SafeItemData => ({
   id,
@@ -37,8 +36,8 @@ describe('SafeDropdownContainer search focus', () => {
         <SafeDropdownContainer
           items={[alpha, beta]}
           selectedItemId={alpha.id}
-          onItemSelect={jest.fn()}
-          closeDropdown={jest.fn()}
+          onItemSelect={vi.fn()}
+          closeDropdown={vi.fn()}
         />
       </Select>,
     )

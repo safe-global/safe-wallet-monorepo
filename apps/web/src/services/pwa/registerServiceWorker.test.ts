@@ -1,17 +1,18 @@
+import type { Mock } from 'vitest'
 import { registerServiceWorker, __resetRegisterServiceWorkerForTests } from './registerServiceWorker'
 
-jest.mock('@/services/observability', () => ({
+vi.mock('@/services/observability', () => ({
   logger: {
-    debug: jest.fn(),
-    error: jest.fn(),
-    info: jest.fn(),
-    warn: jest.fn(),
+    debug: vi.fn(),
+    error: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
   },
 }))
 
-const { logger } = jest.requireMock('@/services/observability') as { logger: { info: jest.Mock; warn: jest.Mock } }
+const { logger } = (await import('@/services/observability')) as unknown as { logger: { info: Mock; warn: Mock } }
 
-const registrationStub = () => ({ installing: null, waiting: null, active: null, addEventListener: jest.fn() })
+const registrationStub = () => ({ installing: null, waiting: null, active: null, addEventListener: vi.fn() })
 
 describe('registerServiceWorker', () => {
   const originalServiceWorker = (navigator as unknown as { serviceWorker?: unknown }).serviceWorker
@@ -24,21 +25,21 @@ describe('registerServiceWorker', () => {
 
   afterEach(() => {
     delete process.env.NEXT_PUBLIC_SERVICE_WORKER_ENABLED
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     __resetRegisterServiceWorkerForTests()
     Object.defineProperty(navigator, 'serviceWorker', { value: originalServiceWorker, configurable: true })
     Object.defineProperty(window, 'caches', { value: originalCaches, configurable: true })
   })
 
-  const mockServiceWorkerContainer = (register: jest.Mock) => {
+  const mockServiceWorkerContainer = (register: Mock) => {
     Object.defineProperty(navigator, 'serviceWorker', {
-      value: { register, controller: null, addEventListener: jest.fn() },
+      value: { register, controller: null, addEventListener: vi.fn() },
       configurable: true,
     })
   }
 
   it('registers /sw.js at the root scope', async () => {
-    const register = jest.fn().mockResolvedValue(registrationStub())
+    const register = vi.fn().mockResolvedValue(registrationStub())
     mockServiceWorkerContainer(register)
 
     await registerServiceWorker()
@@ -66,7 +67,7 @@ describe('registerServiceWorker', () => {
     } else {
       process.env.NEXT_PUBLIC_SERVICE_WORKER_ENABLED = flag
     }
-    const register = jest.fn()
+    const register = vi.fn()
     mockServiceWorkerContainer(register)
 
     await registerServiceWorker()
@@ -78,7 +79,7 @@ describe('registerServiceWorker', () => {
 
   it('catches a rejected registration (e.g. AbortError on unreachable sw.js) and logs it at info level', async () => {
     const abortError = new DOMException('Failed to register a ServiceWorker', 'AbortError')
-    mockServiceWorkerContainer(jest.fn().mockRejectedValue(abortError))
+    mockServiceWorkerContainer(vi.fn().mockRejectedValue(abortError))
 
     await expect(registerServiceWorker()).resolves.toBeUndefined()
 
@@ -87,7 +88,7 @@ describe('registerServiceWorker', () => {
   })
 
   it('catches the TypeError when an in-app WebView registers an object with no addEventListener', async () => {
-    mockServiceWorkerContainer(jest.fn().mockResolvedValue({}))
+    mockServiceWorkerContainer(vi.fn().mockResolvedValue({}))
 
     await expect(registerServiceWorker()).resolves.toBeUndefined()
 
@@ -98,7 +99,7 @@ describe('registerServiceWorker', () => {
   })
 
   it('only attempts registration once even if called multiple times', async () => {
-    const register = jest.fn().mockResolvedValue(registrationStub())
+    const register = vi.fn().mockResolvedValue(registrationStub())
     mockServiceWorkerContainer(register)
 
     await registerServiceWorker()

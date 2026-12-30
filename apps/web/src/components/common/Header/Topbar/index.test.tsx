@@ -16,24 +16,20 @@ import { TxFlowSafeContext } from '@/components/tx-flow/safe-scope/txFlowSafe'
 import { wcPopupStore } from '@/features/walletconnect/public/store/wcPopupStore'
 import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
 
-const mockWalletPopover = jest.fn()
-const mockGlobalSearchModal = jest.fn()
-const mockGlobalSearchInput = jest.fn()
-const mockWalletConnectWidget = jest.fn()
-jest.mock('@/features/wallet/public/components/WalletPopover', () => ({
-  __esModule: true,
+const mockWalletPopover = vi.fn()
+const mockGlobalSearchModal = vi.fn()
+const mockGlobalSearchInput = vi.fn()
+const mockWalletConnectWidget = vi.fn()
+vi.mock('@/features/wallet/public/components/WalletPopover', () => ({
   default: (props: object) => mockWalletPopover(props),
 }))
-jest.mock('@/features/global-search/public/components/GlobalSearchModal', () => ({
-  __esModule: true,
+vi.mock('@/features/global-search/public/components/GlobalSearchModal', () => ({
   default: (props: object) => mockGlobalSearchModal(props),
 }))
-jest.mock('@/features/global-search/public/components/GlobalSearchInput', () => ({
-  __esModule: true,
+vi.mock('@/features/global-search/public/components/GlobalSearchInput', () => ({
   default: (props: object) => mockGlobalSearchInput(props),
 }))
-jest.mock('@/features/walletconnect/public/components/WalletConnectWidget', () => ({
-  __esModule: true,
+vi.mock('@/features/walletconnect/public/components/WalletConnectWidget', () => ({
   default: (props: object) => mockWalletConnectWidget(props),
 }))
 
@@ -53,79 +49,75 @@ const setFeatureComponents = (components: {
 
 const mockWallet = { address: '0x1234567890abcdef1234567890abcdef12345678', balance: '0' }
 
-const mockUseIsMobile = jest.fn(() => false)
-jest.mock('@safe-global/views/hooks/use-mobile', () => ({
+const mockUseIsMobile = vi.fn(() => false)
+vi.mock('@safe-global/views/hooks/use-mobile', () => ({
   useIsMobile: () => mockUseIsMobile(),
 }))
 
-const mockUseIsBelowMd = jest.fn(() => false)
-jest.mock('@/hooks/useMediaQuery', () => ({
-  ...jest.requireActual('@/hooks/useMediaQuery'),
+const mockUseIsBelowMd = vi.fn(() => false)
+vi.mock('@/hooks/useMediaQuery', async () => ({
+  ...(await vi.importActual('@/hooks/useMediaQuery')),
   useIsBelowMd: () => mockUseIsBelowMd(),
 }))
 
-jest.mock('@/features/wallet/public/hooks/useWalletPopover', () => ({
-  __esModule: true,
+vi.mock('@/features/wallet/public/hooks/useWalletPopover', () => ({
   default: () => ({
     wallet: mockWallet,
     open: false,
     anchorEl: null,
-    handleClick: jest.fn(),
-    handleClose: jest.fn(),
+    handleClick: vi.fn(),
+    handleClose: vi.fn(),
   }),
 }))
 
-jest.mock('@walletconnect/core', () => ({ Core: jest.fn() }))
-jest.mock('@reown/walletkit', () => ({
+vi.mock('@walletconnect/core', () => ({ Core: vi.fn() }))
+vi.mock('@reown/walletkit', () => ({
   WalletKit: {
-    init: () => Promise.resolve({ getActiveSessions: () => ({}), on: jest.fn(), off: jest.fn() }),
+    init: () => Promise.resolve({ getActiveSessions: () => ({}), on: vi.fn(), off: vi.fn() }),
   },
 }))
 
-const mockUseDraftBatch = jest.fn<unknown[], []>(() => [])
-jest.mock('@/features/batching/public/hooks/useDraftBatch', () => ({
-  ...jest.requireActual('@/features/batching/public/hooks/useDraftBatch'),
+const mockUseDraftBatch = vi.fn<(...args: []) => unknown[]>(() => [])
+vi.mock('@/features/batching/public/hooks/useDraftBatch', async () => ({
+  ...(await vi.importActual('@/features/batching/public/hooks/useDraftBatch')),
   useDraftBatch: () => mockUseDraftBatch(),
 }))
-jest.mock('@/features/batching/public/components/BatchTooltip', () => ({
-  __esModule: true,
+vi.mock('@/features/batching/public/components/BatchTooltip', () => ({
   default: ({ children }: { children: ReactNode }) => children,
 }))
 
-const mockUseSafeAddress = jest.fn<string, []>(() => '')
-jest.mock('@/hooks/useSafeAddress', () => ({
-  __esModule: true,
+const mockUseSafeAddress = vi.fn<(...args: []) => string>(() => '')
+vi.mock('@/hooks/useSafeAddress', () => ({
   default: () => mockUseSafeAddress(),
 }))
 
-const mockUseSafeAddressFromUrl = jest.fn<string, []>(() => '')
-jest.mock('@/hooks/useSafeAddressFromUrl', () => ({
+const mockUseSafeAddressFromUrl = vi.fn<(...args: []) => string>(() => '')
+vi.mock('@/hooks/useSafeAddressFromUrl', () => ({
   useSafeAddressFromUrl: () => mockUseSafeAddressFromUrl(),
 }))
 
-const mockUseIsSafeOwner = jest.fn(() => false)
-jest.mock('@/hooks/useIsSafeOwner', () => ({
-  __esModule: true,
+const mockUseIsSafeOwner = vi.fn(() => false)
+vi.mock('@/hooks/useIsSafeOwner', () => ({
   default: () => mockUseIsSafeOwner(),
 }))
 
-const mockUseIsWalletProposer = jest.fn(() => false)
-jest.mock('@/hooks/useProposers', () => ({
+const mockUseIsWalletProposer = vi.fn(() => false)
+vi.mock('@/hooks/useProposers', () => ({
   useIsWalletProposer: () => mockUseIsWalletProposer(),
 }))
 
-const mockIsSpaceRoute = jest.fn(() => true)
-jest.mock('@/hooks/useIsSpaceRoute', () => ({
+const mockIsSpaceRoute = vi.fn(() => true)
+vi.mock('@/hooks/useIsSpaceRoute', () => ({
   useIsSpaceRoute: () => mockIsSpaceRoute(),
 }))
 
-const mockUsePathname = jest.fn<string, []>(() => '/home')
-jest.mock('next/navigation', () => ({
-  ...jest.requireActual('next/navigation'),
+const mockUsePathname = vi.fn<(...args: []) => string>(() => '/home')
+vi.mock('next/navigation', async () => ({
+  ...(await vi.importActual('next/navigation')),
   usePathname: () => mockUsePathname(),
 }))
 
-jest.mock('@/components/common/SpaceSafeBar', () => {
+vi.mock('@/components/common/SpaceSafeBar', () => {
   const MockSpaceSafeBar = ({ lockedSafe }: { lockedSafe?: { chainId: string; safeAddress: string } }) => (
     <div
       data-testid="space-safe-bar"
@@ -133,57 +125,49 @@ jest.mock('@/components/common/SpaceSafeBar', () => {
     />
   )
   MockSpaceSafeBar.displayName = 'SpaceSafeBar'
-  return { __esModule: true, default: MockSpaceSafeBar }
+  return { default: MockSpaceSafeBar }
 })
 
-jest.mock('@/components/settings/PushNotifications/hooks/useShowNotificationsRenewalMessage', () => ({
-  useShowNotificationsRenewalMessage: jest.fn(),
+vi.mock('@/components/settings/PushNotifications/hooks/useShowNotificationsRenewalMessage', () => ({
+  useShowNotificationsRenewalMessage: vi.fn(),
 }))
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
-jest.mock('@/services/analytics/events/overview', () => ({
-  ...jest.requireActual('@/services/analytics/events/overview'),
+vi.mock('@/services/analytics/events/overview', async () => ({
+  ...(await vi.importActual('@/services/analytics/events/overview')),
   OVERVIEW_EVENTS: {
     NOTIFICATION_CENTER: 'notification_center',
     OPEN_ONBOARD: { action: 'Open wallet modal', category: 'overview' },
   },
   OVERVIEW_LABELS: { top_bar: 'top_bar' },
 }))
-jest.mock('@/services/analytics/events/batching', () => ({
-  ...jest.requireActual('@/services/analytics/events/batching'),
+vi.mock('@/services/analytics/events/batching', async () => ({
+  ...(await vi.importActual('@/services/analytics/events/batching')),
   BATCH_EVENTS: { BATCH_SIDEBAR_OPEN: { action: 'Batch sidebar open', category: 'batching' } },
 }))
 
-jest.mock('@/services/analytics/events/spaces', () => ({
+vi.mock('@/services/analytics/events/spaces', () => ({
   SPACE_EVENTS: {
     WALLET_SWITCHED: { action: 'wallet_switched', category: 'spaces' },
     WALLET_DISCONNECTED: { action: 'wallet_disconnected', category: 'spaces' },
   },
 }))
 
-const mockUseCurrentSpaceId = jest.fn<string | null, []>(() => 'space-42')
-jest.mock('@/features/spaces/public/hooks/useCurrentSpaceId', () => ({
+const mockUseCurrentSpaceId = vi.fn<(...args: []) => string | null>(() => 'space-42')
+vi.mock('@/features/spaces/public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => mockUseCurrentSpaceId(),
 }))
-jest.mock('@/features/spaces/public/components/HeaderNavigation', () => ({
-  get HeaderNavigation() {
-    return jest.requireActual('@/features/spaces/public/components/HeaderNavigation').HeaderNavigation
-  },
-}))
-jest.mock('@/features/spaces/public/components/HeaderAccountInfo', () => ({
-  __esModule: true,
+vi.mock('@/features/spaces/public/components/HeaderAccountInfo', () => ({
   default: () => <div data-testid="header-account-info" />,
 }))
 
-jest.mock(
-  '@/components/notification-center/NotificationCenterList',
-  () =>
-    function NotificationCenterList() {
-      return <div>NotificationCenterList</div>
-    },
-)
+vi.mock('@/components/notification-center/NotificationCenterList', () => ({
+  default: function NotificationCenterList() {
+    return <div>NotificationCenterList</div>
+  },
+}))
 
 const createNotification = (overrides: Partial<Notification> = {}): Notification => ({
   id: Math.random().toString(32).slice(2),
@@ -198,7 +182,7 @@ const createNotification = (overrides: Partial<Notification> = {}): Notification
 
 describe('Topbar', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseDraftBatch.mockReturnValue([])
     mockUseIsMobile.mockReturnValue(false)
     mockUseIsBelowMd.mockReturnValue(false)
@@ -230,7 +214,7 @@ describe('Topbar', () => {
         initialReduxState: { safeInfo: { data: safeInfo, loading: false, loaded: true } },
       })
 
-    beforeEach(() => {
+    beforeEach(async () => {
       wcPopupStore.setStore(false)
       mockIsSpaceRoute.mockReturnValue(false)
       mockUseSafeAddress.mockReturnValue(safeInfo.address.value)
@@ -239,7 +223,9 @@ describe('Topbar', () => {
         GlobalSearchModal: () => null,
         GlobalSearchInput: () => null,
         // The real UI, not the gated lazy wrapper: it must render on the first pass, without NATIVE_WALLETCONNECT
-        WalletConnectWidget: jest.requireActual('@/features/walletconnect/components/WalletConnectUi').default,
+        WalletConnectWidget: (
+          await vi.importActual<{ default: FeatureComponent }>('@/features/walletconnect/components/WalletConnectUi')
+        ).default,
       })
     })
 
@@ -340,8 +326,8 @@ describe('Topbar', () => {
       mockUseSafeAddress.mockReturnValue('0x1234567890123456789012345678901234567890')
       const txModalValue: TxModalContextType = {
         txFlow: <div data-testid="mock-tx-flow" />,
-        setTxFlow: jest.fn(),
-        setFullWidth: jest.fn(),
+        setTxFlow: vi.fn(),
+        setFullWidth: vi.fn(),
       }
       render(
         <TxModalContext.Provider value={txModalValue}>
@@ -354,7 +340,7 @@ describe('Topbar', () => {
     describe('on a space route when the open flow has no URL Safe', () => {
       const renderTopbar = (txFlow: TxModalContextType['txFlow']) =>
         render(
-          <TxModalContext.Provider value={{ txFlow, setTxFlow: jest.fn(), setFullWidth: jest.fn() }}>
+          <TxModalContext.Provider value={{ txFlow, setTxFlow: vi.fn(), setFullWidth: vi.fn() }}>
             <Topbar />
           </TxModalContext.Provider>,
         )
@@ -388,7 +374,7 @@ describe('Topbar', () => {
         const { rerender } = renderTopbar(<div data-testid="mock-tx-flow" />)
 
         rerender(
-          <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow: jest.fn(), setFullWidth: jest.fn() }}>
+          <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow: vi.fn(), setFullWidth: vi.fn() }}>
             <Topbar />
           </TxModalContext.Provider>,
         )
@@ -411,7 +397,7 @@ describe('Topbar', () => {
       const renderWithScopedFlow = () =>
         render(
           <TxModalContext.Provider
-            value={{ txFlow: <div data-testid="mock-tx-flow" />, setTxFlow: jest.fn(), setFullWidth: jest.fn() }}
+            value={{ txFlow: <div data-testid="mock-tx-flow" />, setTxFlow: vi.fn(), setFullWidth: vi.fn() }}
           >
             <TxFlowSafeContext.Provider value={flowSafe}>
               <Topbar />
@@ -445,7 +431,7 @@ describe('Topbar', () => {
       mockUseSafeAddress.mockReturnValue('0x1234567890123456789012345678901234567890')
       render(
         <TxModalContext.Provider
-          value={{ txFlow: <div data-testid="mock-tx-flow" />, setTxFlow: jest.fn(), setFullWidth: jest.fn() }}
+          value={{ txFlow: <div data-testid="mock-tx-flow" />, setTxFlow: vi.fn(), setFullWidth: vi.fn() }}
         >
           <Topbar />
         </TxModalContext.Provider>,
@@ -465,8 +451,8 @@ describe('Topbar', () => {
       })
       const txModalValue: TxModalContextType = {
         txFlow: <div data-testid="mock-tx-flow" />,
-        setTxFlow: jest.fn(),
-        setFullWidth: jest.fn(),
+        setTxFlow: vi.fn(),
+        setFullWidth: vi.fn(),
       }
       render(
         <TxModalContext.Provider value={txModalValue}>
@@ -674,7 +660,7 @@ describe('Topbar', () => {
       mockUsePathname.mockReturnValue('/home')
       mockUseIsBelowMd.mockReturnValue(true)
 
-      const { header, context } = groups(render(<Topbar onMenuToggle={jest.fn()} />).container)
+      const { header, context } = groups(render(<Topbar onMenuToggle={vi.fn()} />).container)
       const burger = screen.getByRole('button', { name: 'Open sidebar menu' })
 
       // First child and carrying no order class of its own, so nothing can push it below the fold:
@@ -833,14 +819,14 @@ describe('Topbar', () => {
     })
 
     it('shows the sidebar menu button when on mobile and onMenuToggle is provided', () => {
-      const onMenuToggle = jest.fn()
+      const onMenuToggle = vi.fn()
       render(<Topbar onMenuToggle={onMenuToggle} />)
       expect(screen.getByRole('button', { name: /open sidebar menu/i })).toBeInTheDocument()
     })
 
     it('calls onMenuToggle with a toggle function when the menu button is clicked', async () => {
       const user = userEvent.setup()
-      const onMenuToggle = jest.fn()
+      const onMenuToggle = vi.fn()
       render(<Topbar onMenuToggle={onMenuToggle} />)
 
       await user.click(screen.getByRole('button', { name: /open sidebar menu/i }))

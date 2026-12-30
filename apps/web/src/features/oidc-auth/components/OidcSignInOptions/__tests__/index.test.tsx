@@ -1,12 +1,10 @@
 import { render, screen } from '@/tests/test-utils'
 import OidcSignInOptions from '../index'
 
-jest.mock('../../GoogleSignInButton', () => ({
-  __esModule: true,
+vi.mock('../../GoogleSignInButton', () => ({
   default: () => <button data-testid="google-login-btn">Continue with Google</button>,
 }))
-jest.mock('../../EmailSignInButton', () => ({
-  __esModule: true,
+vi.mock('../../EmailSignInButton', () => ({
   default: () => <button data-testid="email-login-btn">Continue with email</button>,
 }))
 

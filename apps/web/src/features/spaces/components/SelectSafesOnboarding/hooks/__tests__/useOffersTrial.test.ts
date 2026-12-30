@@ -5,11 +5,11 @@ import useOffersTrial from '../useOffersTrial'
 let mockQuery: Record<string, string> = {}
 let mockLock = { isLocked: false, reason: 'lapsed' }
 
-jest.mock('../../../../hooks/billing/useIsCheckoutReturnUrl', () => ({
+vi.mock('../../../../hooks/billing/useIsCheckoutReturnUrl', () => ({
   useIsCheckoutReturnUrl: () => Boolean(mockQuery.sessionId),
 }))
 
-jest.mock('../../../../hooks/useWorkspaceLock', () => ({
+vi.mock('../../../../hooks/useWorkspaceLock', () => ({
   useWorkspaceLock: () => mockLock,
 }))
 

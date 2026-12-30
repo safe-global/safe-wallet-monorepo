@@ -18,7 +18,7 @@ const buildSafe = (overrides: Partial<ExtendedSafeInfo> = {}) =>
 
 const mockOpenSafe = (info: Partial<ReturnType<typeof useSafeInfo.default>> = {}) => {
   const safe = buildSafe()
-  jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+  vi.spyOn(useSafeInfo, 'default').mockReturnValue({
     safe,
     safeAddress: safe.address.value,
     safeLoaded: true,
@@ -30,8 +30,8 @@ const mockOpenSafe = (info: Partial<ReturnType<typeof useSafeInfo.default>> = {}
 }
 
 const mockTargetQuery = (result: Partial<SafeQuery> = {}) =>
-  jest.spyOn(safesQueries, 'useSafesGetSafeV1Query').mockReturnValue({
-    refetch: jest.fn(),
+  vi.spyOn(safesQueries, 'useSafesGetSafeV1Query').mockReturnValue({
+    refetch: vi.fn(),
     currentData: undefined,
     isLoading: false,
     isFetching: false,
@@ -39,7 +39,7 @@ const mockTargetQuery = (result: Partial<SafeQuery> = {}) =>
   } as SafeQuery)
 
 describe('useGuardedSafe', () => {
-  beforeEach(() => jest.restoreAllMocks())
+  beforeEach(() => vi.restoreAllMocks())
 
   describe('without a target', () => {
     it('returns the open Safe and requests no other', () => {

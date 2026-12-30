@@ -10,7 +10,7 @@ const renderCard = (props: Partial<Parameters<typeof QueuePartyCard>[0]> = {}) =
       title="Treasury on Ethereum"
       address={address}
       copied={false}
-      onCopy={jest.fn()}
+      onCopy={vi.fn()}
       {...props}
     />,
   )
@@ -34,7 +34,7 @@ describe('QueuePartyCard', () => {
   })
 
   it('copies the address, then says it did', () => {
-    const onCopy = jest.fn()
+    const onCopy = vi.fn()
     const { rerender } = renderCard({ onCopy })
 
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
@@ -62,7 +62,7 @@ describe('QueuePartyCard', () => {
         title="T"
         address={address}
         copied={false}
-        onCopy={jest.fn()}
+        onCopy={vi.fn()}
         safeHref="/home?safe=eth:0x1"
       />,
     )
@@ -70,7 +70,7 @@ describe('QueuePartyCard', () => {
   })
 
   it('offers to add the address to the address book only when it can', () => {
-    const onAddToAddressBook = jest.fn()
+    const onAddToAddressBook = vi.fn()
     const { rerender } = renderCard()
     expect(screen.queryByRole('button', { name: 'Add to address book' })).not.toBeInTheDocument()
 
@@ -80,7 +80,7 @@ describe('QueuePartyCard', () => {
         title="Not in your address book"
         address={address}
         copied={false}
-        onCopy={jest.fn()}
+        onCopy={vi.fn()}
         onAddToAddressBook={onAddToAddressBook}
       />,
     )
@@ -89,10 +89,10 @@ describe('QueuePartyCard', () => {
   })
 
   it('keeps its clicks from reaching the row', () => {
-    const onRowClick = jest.fn()
+    const onRowClick = vi.fn()
     render(
       <div onClick={onRowClick}>
-        <QueuePartyCard avatar={<span />} title="T" address={address} copied={false} onCopy={jest.fn()} />
+        <QueuePartyCard avatar={<span />} title="T" address={address} copied={false} onCopy={vi.fn()} />
       </div>,
     )
 

@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./PromoBanner.stories Default 1`] = `
+exports[`./PromoBanner.stories > Default 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -78,7 +78,7 @@ exports[`./PromoBanner.stories Default 1`] = `
 </div>
 `;
 
-exports[`./PromoBanner.stories ShortText 1`] = `
+exports[`./PromoBanner.stories > ShortText 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -142,7 +142,7 @@ exports[`./PromoBanner.stories ShortText 1`] = `
 </div>
 `;
 
-exports[`./PromoBanner.stories WithCustomColors 1`] = `
+exports[`./PromoBanner.stories > WithCustomColors 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -221,7 +221,7 @@ exports[`./PromoBanner.stories WithCustomColors 1`] = `
 </div>
 `;
 
-exports[`./PromoBanner.stories WithOnClick 1`] = `
+exports[`./PromoBanner.stories > WithOnClick 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -300,7 +300,7 @@ exports[`./PromoBanner.stories WithOnClick 1`] = `
 </div>
 `;
 
-exports[`./PromoBanner.stories WithoutDismiss 1`] = `
+exports[`./PromoBanner.stories > WithoutDismiss 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -352,7 +352,7 @@ exports[`./PromoBanner.stories WithoutDismiss 1`] = `
 </div>
 `;
 
-exports[`./PromoBanner.stories WithoutImage 1`] = `
+exports[`./PromoBanner.stories > WithoutImage 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

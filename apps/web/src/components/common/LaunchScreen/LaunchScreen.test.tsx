@@ -1,14 +1,15 @@
+import type { Mock } from 'vitest'
 import { render, screen } from '@/tests/test-utils'
 import LaunchScreen from './index'
 import { useLaunchScreen } from './useLaunchScreen'
 
-jest.mock('./useLaunchScreen')
+vi.mock('./useLaunchScreen')
 
-const mockUseLaunchScreen = useLaunchScreen as jest.Mock
+const mockUseLaunchScreen = useLaunchScreen as Mock
 
 describe('LaunchScreen', () => {
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('renders the logo, progress bar and caption inside a status region while visible', () => {

@@ -7,17 +7,17 @@ import { SignerView } from './SignerView'
 import { formSchema } from '@/src/features/Signer/schema'
 import type { FormValues } from '@/src/features/Signer/types'
 
-const mockUseWalletConnectStatus = jest.fn()
+const mockUseWalletConnectStatus = vi.fn()
 
-jest.mock('@/src/features/WalletConnect/Signer/hooks/useWalletConnectStatus', () => ({
+vi.mock('@/src/features/WalletConnect/Signer/hooks/useWalletConnectStatus', () => ({
   useWalletConnectStatus: (...args: unknown[]) => mockUseWalletConnectStatus(...args),
 }))
 
-jest.mock('@/src/features/WalletConnect/Signer/components/WalletConnectBadge', () => ({
+vi.mock('@/src/features/WalletConnect/Signer/components/WalletConnectBadge', () => ({
   WalletConnectBadge: () => null,
 }))
 
-jest.mock('@/src/components/SignerTypeBadge', () => ({
+vi.mock('@/src/components/SignerTypeBadge', () => ({
   SignerTypeBadge: () => null,
 }))
 
@@ -39,8 +39,8 @@ function SignerViewWithForm(
 
 const defaultProps = {
   signerAddress,
-  onPressExplorer: jest.fn(),
-  onPressEdit: jest.fn(),
+  onPressExplorer: vi.fn(),
+  onPressEdit: vi.fn(),
   editMode: false,
   name: 'Test Signer',
   hasPrivateKey: false,
@@ -50,13 +50,13 @@ const defaultProps = {
 
 describe('SignerView WalletConnect interactions', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseWalletConnectStatus.mockReturnValue(false)
   })
 
   it('shows reconnect and remove buttons for disconnected WC signer', () => {
-    const onReconnectWallet = jest.fn()
-    const onRemoveWcSigner = jest.fn()
+    const onReconnectWallet = vi.fn()
+    const onRemoveWcSigner = vi.fn()
     mockUseWalletConnectStatus.mockReturnValue(false)
 
     render(
@@ -73,8 +73,8 @@ describe('SignerView WalletConnect interactions', () => {
   })
 
   it('hides reconnect button when WC signer is connected', () => {
-    const onReconnectWallet = jest.fn()
-    const onRemoveWcSigner = jest.fn()
+    const onReconnectWallet = vi.fn()
+    const onRemoveWcSigner = vi.fn()
     mockUseWalletConnectStatus.mockReturnValue(true)
 
     render(
@@ -91,7 +91,7 @@ describe('SignerView WalletConnect interactions', () => {
   })
 
   it('calls onReconnectWallet when reconnect button is pressed', () => {
-    const onReconnectWallet = jest.fn()
+    const onReconnectWallet = vi.fn()
     mockUseWalletConnectStatus.mockReturnValue(false)
 
     render(
@@ -99,7 +99,7 @@ describe('SignerView WalletConnect interactions', () => {
         {...defaultProps}
         isWcSigner={true}
         onReconnectWallet={onReconnectWallet}
-        onRemoveWcSigner={jest.fn()}
+        onRemoveWcSigner={vi.fn()}
       />,
     )
 
@@ -108,14 +108,14 @@ describe('SignerView WalletConnect interactions', () => {
   })
 
   it('calls onRemoveWcSigner when remove button is pressed', () => {
-    const onRemoveWcSigner = jest.fn()
+    const onRemoveWcSigner = vi.fn()
     mockUseWalletConnectStatus.mockReturnValue(false)
 
     render(
       <SignerViewWithForm
         {...defaultProps}
         isWcSigner={true}
-        onReconnectWallet={jest.fn()}
+        onReconnectWallet={vi.fn()}
         onRemoveWcSigner={onRemoveWcSigner}
       />,
     )

@@ -12,14 +12,14 @@ const mutation = (endpointName: string, requestStatus: 'fulfilled' | 'rejected')
 
 describe('spaceSafesEntitlementsListener', () => {
   const listenerMiddleware = createListenerMiddleware<RootState>()
-  const dispatch = jest.fn()
+  const dispatch = vi.fn()
   const run = (action: ReturnType<typeof mutation>) =>
-    listenerMiddleware.middleware({ getState: jest.fn(), dispatch })(jest.fn())(action)
+    listenerMiddleware.middleware({ getState: vi.fn(), dispatch })(vi.fn())(action)
 
   beforeEach(() => {
     listenerMiddleware.clearListeners()
     spaceSafesEntitlementsListener(listenerMiddleware)
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it.each(['spaceSafesCreateV1', 'spaceSafesDeleteV1'])(

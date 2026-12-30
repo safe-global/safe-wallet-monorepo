@@ -3,9 +3,8 @@ import { fireEvent, render, screen } from '@/tests/test-utils'
 import { mockCurrentChain, mockHasFeature } from '@/tests/mocks/hooks'
 import { Bridge } from '.'
 
-jest.mock('@/hooks/useChains')
-jest.mock('@/components/safe-apps/AppFrame', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains')
+vi.mock('@/components/safe-apps/AppFrame', () => ({
   default: ({ appUrl }: { appUrl: string }) => <iframe title="Bridge" src={appUrl} />,
 }))
 

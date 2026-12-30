@@ -19,11 +19,11 @@ import * as transactionUtils from '@/utils/transactions'
 
 MockDate.set('2021-01-01T00:00:00.000Z')
 
-jest.mock('@/utils/transactions', () => ({
-  getIncomingTransfers: jest.fn(() => Promise.resolve({ results: [] })),
-  getMultisigTransactions: jest.fn(() => Promise.resolve({ results: [] })),
-  getOutgoingTransfers: jest.fn(() => Promise.resolve({ results: [] })),
-  getModuleTransactions: jest.fn(() => Promise.resolve({ results: [] })),
+vi.mock('@/utils/transactions', () => ({
+  getIncomingTransfers: vi.fn(() => Promise.resolve({ results: [] })),
+  getMultisigTransactions: vi.fn(() => Promise.resolve({ results: [] })),
+  getOutgoingTransfers: vi.fn(() => Promise.resolve({ results: [] })),
+  getModuleTransactions: vi.fn(() => Promise.resolve({ results: [] })),
 }))
 
 const SAFE = '0xA73047Ab98C1BB6AeA090AD9dc362E5462F6765F'
@@ -365,7 +365,7 @@ describe('tx-history-filter', () => {
 
   describe('useTxFilter', () => {
     it('returns the current filter from the URL query', () => {
-      jest.spyOn(router, 'useRouter').mockReturnValue({
+      vi.spyOn(router, 'useRouter').mockReturnValue({
         query: {
           type: 'Outgoing',
           execution_date__gte: '1970-01-01T00:00:00.000Z',
@@ -381,8 +381,8 @@ describe('tx-history-filter', () => {
     })
 
     it('sets the filter in the URL query', () => {
-      const mockPush = jest.fn()
-      jest.spyOn(router, 'useRouter').mockReturnValue({
+      const mockPush = vi.fn()
+      vi.spyOn(router, 'useRouter').mockReturnValue({
         push: mockPush,
         query: {
           safe: '0x123',
@@ -408,8 +408,8 @@ describe('tx-history-filter', () => {
     })
 
     it('remove the URL query filter', () => {
-      const mockPush = jest.fn()
-      jest.spyOn(router, 'useRouter').mockReturnValue({
+      const mockPush = vi.fn()
+      vi.spyOn(router, 'useRouter').mockReturnValue({
         push: mockPush,
         query: {
           safe: '0x123',
@@ -434,7 +434,7 @@ describe('tx-history-filter', () => {
 
   describe('fetchFilteredTxHistory', () => {
     beforeEach(() => {
-      jest.clearAllMocks()
+      vi.clearAllMocks()
     })
 
     it('should get incoming transfers relevant to `type`', () => {

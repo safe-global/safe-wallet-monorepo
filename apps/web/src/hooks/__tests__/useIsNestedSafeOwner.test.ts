@@ -5,7 +5,7 @@ import { addressExBuilder, extendedSafeInfoBuilder } from '@/tests/builders/safe
 import useOwnedSafes from '@/hooks/useOwnedSafes'
 import { useIsNestedSafeOwner } from '../useIsNestedSafeOwner'
 
-jest.mock('@/hooks/useOwnedSafes')
+vi.mock('@/hooks/useOwnedSafes')
 
 const SAFE_CHAIN_ID = '1'
 const OTHER_CHAIN_ID = '137'
@@ -20,7 +20,7 @@ const loadedSafeState = (ownerAddresses: string[]): Partial<RootState> => {
 }
 
 const renderWithOwnedSafes = (ownedSafes: Record<string, string[]>, initialReduxState: Partial<RootState>) => {
-  jest.mocked(useOwnedSafes).mockReturnValue(ownedSafes)
+  vi.mocked(useOwnedSafes).mockReturnValue(ownedSafes)
   return renderHook(() => useIsNestedSafeOwner(), { initialReduxState })
 }
 

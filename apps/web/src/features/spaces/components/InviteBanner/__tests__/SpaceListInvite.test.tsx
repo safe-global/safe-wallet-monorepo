@@ -1,3 +1,4 @@
+import type * as UseSpaceMembersModule from '../../../public/hooks/useSpaceMembers'
 import { render, screen } from '@testing-library/react'
 import SpaceListInvite from '../index'
 import { spaceBuilder } from '@/tests/builders/space'
@@ -5,15 +6,15 @@ import { faker } from '@faker-js/faker'
 
 const EMAIL = faker.internet.email()
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
 
-jest.mock('@/hooks/useDarkMode', () => ({
-  useDarkMode: jest.fn(() => false),
+vi.mock('@/hooks/useDarkMode', () => ({
+  useDarkMode: vi.fn(() => false),
 }))
 
-jest.mock('@/services/analytics/events/spaces', () => ({
+vi.mock('@/services/analytics/events/spaces', () => ({
   SPACE_EVENTS: {
     VIEW_INVITING_SPACE: { action: 'view inviting space', category: 'spaces' },
     ACCEPT_INVITE: { action: 'accept invite', category: 'spaces' },
@@ -22,79 +23,44 @@ jest.mock('@/services/analytics/events/spaces', () => ({
   SPACE_LABELS: { space_list_page: 'space_list_page' },
 }))
 
-jest.mock('../Inviter', () => ({
-  __esModule: true,
+vi.mock('../Inviter', () => ({
   default: ({ invitedByName }: { invitedByName: string | undefined }) =>
     invitedByName ? <div data-testid="inviter">{invitedByName}</div> : null,
 }))
 
-jest.mock('../AcceptButton', () => ({
-  __esModule: true,
+vi.mock('../AcceptButton', () => ({
   default: () => <button data-testid="accept-button">Accept</button>,
 }))
 
-jest.mock('../DeclineButton', () => ({
-  __esModule: true,
+vi.mock('../DeclineButton', () => ({
   default: () => <button data-testid="decline-button">Decline</button>,
 }))
 
-jest.mock('@/components/common/InitialsAvatar', () => ({
-  __esModule: true,
+vi.mock('@/components/common/InitialsAvatar', () => ({
   default: ({ name }: { name: string }) => <div data-testid="initials-avatar" data-name={name} />,
 }))
 
-jest.mock('@/components/common/Track', () => ({
-  __esModule: true,
+vi.mock('@/components/common/Track', () => ({
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }))
 
-jest.mock('../../../public/hooks/useSpaceMembers', () => ({
-  get MEMBER_ALIAS_MAX_LENGTH() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').MEMBER_ALIAS_MAX_LENGTH
-  },
-  get getMemberDisplayName() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').getMemberDisplayName
-  },
-  get sanitizeMemberAlias() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').sanitizeMemberAlias
-  },
-  get isAdmin() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isAdmin
-  },
-  get isActiveAdmin() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isActiveAdmin
-  },
-  get isInviteExpired() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isInviteExpired
-  },
-  get useSpaceMembersByStatus() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useSpaceMembersByStatus
-  },
-  get useCurrentMembership() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useCurrentMembership
-  },
-  get useCurrentMemberProfile() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useCurrentMemberProfile
-  },
-  get useIsActiveMember() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useIsActiveMember
-  },
-  get useIsAdmin() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useIsAdmin
-  },
-  get useIsInvited() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useIsInvited
-  },
-  MemberStatus: { INVITED: 'INVITED', ACTIVE: 'ACTIVE', DECLINED: 'DECLINED' },
-}))
+vi.mock('../../../public/hooks/useSpaceMembers', async () => {
+  const actualUseSpaceMembers = await vi.importActual<typeof UseSpaceMembersModule>(
+    '../../../public/hooks/useSpaceMembers',
+  )
+  return {
+    ...actualUseSpaceMembers,
+    MemberStatus: { INVITED: 'INVITED', ACTIVE: 'ACTIVE', DECLINED: 'DECLINED' },
+  }
+})
 
-jest.mock('@safe-global/views/features/spaces/components/SpaceCard', () => ({
+vi.mock('@safe-global/views/features/spaces/components/SpaceCard', () => ({
   SpaceSummary: () => <div data-testid="space-summary" />,
 }))
 
 describe('SpaceListInvite', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('renders the space name as the invitation target', () => {

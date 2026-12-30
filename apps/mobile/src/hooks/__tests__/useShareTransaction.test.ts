@@ -1,26 +1,28 @@
+import type { Mock } from 'vitest'
 import { renderHook } from '@testing-library/react-native'
 import { useShareTransaction } from '../useShareTransaction'
 
 // Mock dependencies
-jest.mock('react-native-share', () => ({
-  open: jest.fn(),
+vi.mock('react-native-share', () => ({
+  default: { open: vi.fn() },
 }))
 
-jest.mock('@/src/store/hooks', () => ({
-  useAppSelector: jest.fn(),
+vi.mock('@/src/store/hooks', () => ({
+  useAppSelector: vi.fn(),
 }))
 
-jest.mock('@/src/store/hooks/activeSafe', () => ({
-  useDefinedActiveSafe: jest.fn(),
+vi.mock('@/src/store/hooks/activeSafe', () => ({
+  useDefinedActiveSafe: vi.fn(),
 }))
 
-jest.mock('@/src/config/constants', () => ({
+vi.mock('@/src/config/constants', async () => ({
+  ...(await vi.importActual('@/src/config/constants')),
   SAFE_WEB_TRANSACTIONS_URL: 'https://app.safe.global/transactions/tx?safe=:safeAddressWithChainPrefix&id=:txId',
 }))
 
-const mockShare = jest.requireMock('react-native-share')
-const { useAppSelector } = require('@/src/store/hooks')
-const { useDefinedActiveSafe } = require('@/src/store/hooks/activeSafe')
+const { default: mockShare } = await import('react-native-share')
+const { useAppSelector } = await import('@/src/store/hooks')
+const { useDefinedActiveSafe } = await import('@/src/store/hooks/activeSafe')
 
 describe('useShareTransaction', () => {
   const mockTxId = '0x123456789abcdef'
@@ -34,10 +36,10 @@ describe('useShareTransaction', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
-    useDefinedActiveSafe.mockReturnValue(mockActiveSafe)
-    useAppSelector.mockImplementation(() => {
+    ;(useDefinedActiveSafe as Mock).mockReturnValue(mockActiveSafe)
+    vi.mocked(useAppSelector).mockImplementation(() => {
       // Mock selectChainById selector
       return mockChain
     })
@@ -50,7 +52,7 @@ describe('useShareTransaction', () => {
   })
 
   it('should construct correct URL and call Share.open with correct parameters', async () => {
-    mockShare.open.mockResolvedValue(undefined)
+    ;(mockShare.open as Mock).mockResolvedValue(undefined)
 
     const { result } = renderHook(() => useShareTransaction(mockTxId))
 
@@ -67,7 +69,7 @@ describe('useShareTransaction', () => {
   })
 
   it('should not call Share.open when chain is not available', async () => {
-    useAppSelector.mockImplementation(() => null) // No chain found
+    vi.mocked(useAppSelector).mockImplementation(() => null) // No chain found
 
     const { result } = renderHook(() => useShareTransaction(mockTxId))
 
@@ -77,9 +79,9 @@ describe('useShareTransaction', () => {
   })
 
   it('should handle Share.open rejection gracefully', async () => {
-    const consoleLogSpy = jest.spyOn(console, 'log').mockImplementation()
+    const consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined)
     const shareError = new Error('User cancelled')
-    mockShare.open.mockRejectedValue(shareError)
+    ;(mockShare.open as Mock).mockRejectedValue(shareError)
 
     const { result } = renderHook(() => useShareTransaction(mockTxId))
 
@@ -96,8 +98,8 @@ describe('useShareTransaction', () => {
       chainId: '137',
     }
 
-    useAppSelector.mockImplementation(() => polygonChain)
-    mockShare.open.mockResolvedValue(undefined)
+    vi.mocked(useAppSelector).mockImplementation(() => polygonChain)
+    ;(mockShare.open as Mock).mockResolvedValue(undefined)
 
     const { result } = renderHook(() => useShareTransaction(mockTxId))
 
@@ -115,7 +117,7 @@ describe('useShareTransaction', () => {
   it('should update when dependencies change', async () => {
     const { result, rerender } = renderHook(({ txId }) => useShareTransaction(txId), { initialProps: { txId: 'tx1' } })
 
-    mockShare.open.mockResolvedValue(undefined)
+    ;(mockShare.open as Mock).mockResolvedValue(undefined)
 
     // First call with tx1
     await result.current()

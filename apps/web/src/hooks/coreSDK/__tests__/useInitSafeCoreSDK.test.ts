@@ -11,9 +11,9 @@ import type Safe from '@safe-global/protocol-kit'
 import { type JsonRpcProvider } from 'ethers'
 import ErrorCodes from '@safe-global/utils/services/exceptions/ErrorCodes'
 
-const mockTrackError = jest.fn()
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
+const mockTrackError = vi.fn()
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
   trackError: (...args: unknown[]) => mockTrackError(...args),
 }))
 
@@ -53,22 +53,22 @@ describe('useInitSafeCoreSDK hook', () => {
   const flushMicrotasks = () => new Promise((resolve) => setTimeout(resolve, 0))
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
-    mockProvider = jest.fn() as unknown as JsonRpcProvider
-    jest.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(mockProvider)
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue(mockSafeInfo)
-    jest
-      .spyOn(router, 'useRouter')
-      .mockReturnValue({ query: { safe: `gno:${mockSafeAddress}` } } as unknown as router.NextRouter)
+    mockProvider = vi.fn() as unknown as JsonRpcProvider
+    vi.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(mockProvider)
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue(mockSafeInfo)
+    vi.spyOn(router, 'useRouter').mockReturnValue({
+      query: { safe: `gno:${mockSafeAddress}` },
+    } as unknown as router.NextRouter)
   })
 
   it('initializes a Core SDK instance', async () => {
     const mockSafe = {} as Safe
-    const initMock = jest.spyOn(coreSDK, 'initSafeSDK').mockReturnValue(Promise.resolve(mockSafe))
-    const setSDKMock = jest.spyOn(coreSDK, 'setSafeSDK')
+    const initMock = vi.spyOn(coreSDK, 'initSafeSDK').mockReturnValue(Promise.resolve(mockSafe))
+    const setSDKMock = vi.spyOn(coreSDK, 'setSafeSDK')
 
-    jest.spyOn(useSafeInfo, 'default').mockReturnValueOnce(mockSafeInfo)
+    vi.spyOn(useSafeInfo, 'default').mockReturnValueOnce(mockSafeInfo)
 
     renderHook(() => useInitSafeCoreSDK())
 
@@ -88,10 +88,10 @@ describe('useInitSafeCoreSDK hook', () => {
   })
 
   it('does not initialize a Core SDK instance if the safe info is not loaded', async () => {
-    const initMock = jest.spyOn(coreSDK, 'initSafeSDK')
-    const setSDKMock = jest.spyOn(coreSDK, 'setSafeSDK')
+    const initMock = vi.spyOn(coreSDK, 'initSafeSDK')
+    const setSDKMock = vi.spyOn(coreSDK, 'setSafeSDK')
 
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       ...mockSafeInfo,
       safeLoaded: false,
     })
@@ -103,10 +103,10 @@ describe('useInitSafeCoreSDK hook', () => {
   })
 
   it('does not initialize a Core SDK instance if the provider is not initialized', async () => {
-    const initMock = jest.spyOn(coreSDK, 'initSafeSDK')
-    const setSDKMock = jest.spyOn(coreSDK, 'setSafeSDK')
+    const initMock = vi.spyOn(coreSDK, 'initSafeSDK')
+    const setSDKMock = vi.spyOn(coreSDK, 'setSafeSDK')
 
-    jest.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(undefined)
+    vi.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockReturnValue(undefined)
 
     renderHook(() => useInitSafeCoreSDK())
 
@@ -115,10 +115,10 @@ describe('useInitSafeCoreSDK hook', () => {
   })
 
   it('does not initialize a Core SDK instance if the loaded Safe does not match that in the URL', async () => {
-    const initMock = jest.spyOn(coreSDK, 'initSafeSDK')
-    const setSDKMock = jest.spyOn(coreSDK, 'setSafeSDK')
+    const initMock = vi.spyOn(coreSDK, 'initSafeSDK')
+    const setSDKMock = vi.spyOn(coreSDK, 'setSafeSDK')
 
-    jest.spyOn(router, 'useRouter').mockReturnValue({ query: {} } as unknown as router.NextRouter)
+    vi.spyOn(router, 'useRouter').mockReturnValue({ query: {} } as unknown as router.NextRouter)
 
     renderHook(() => useInitSafeCoreSDK())
 
@@ -128,8 +128,8 @@ describe('useInitSafeCoreSDK hook', () => {
 
   it('clears the SDK and reports an error when initialization fails', async () => {
     const error = new Error('RPC unreachable')
-    jest.spyOn(coreSDK, 'initSafeSDK').mockRejectedValue(error)
-    const setSDKMock = jest.spyOn(coreSDK, 'setSafeSDK')
+    vi.spyOn(coreSDK, 'initSafeSDK').mockRejectedValue(error)
+    const setSDKMock = vi.spyOn(coreSDK, 'setSafeSDK')
 
     renderHook(() => useInitSafeCoreSDK())
 
@@ -142,8 +142,8 @@ describe('useInitSafeCoreSDK hook', () => {
 
   it('does not clear the SDK when a superseded run fails', async () => {
     const { promise, reject } = deferred()
-    jest.spyOn(coreSDK, 'initSafeSDK').mockReturnValue(promise)
-    const setSDKMock = jest.spyOn(coreSDK, 'setSafeSDK')
+    vi.spyOn(coreSDK, 'initSafeSDK').mockReturnValue(promise)
+    const setSDKMock = vi.spyOn(coreSDK, 'setSafeSDK')
 
     const { unmount } = renderHook(() => useInitSafeCoreSDK())
     unmount()
@@ -157,8 +157,8 @@ describe('useInitSafeCoreSDK hook', () => {
 
   it('does not overwrite the SDK when a superseded run succeeds', async () => {
     const { promise, resolve } = deferred()
-    jest.spyOn(coreSDK, 'initSafeSDK').mockReturnValue(promise)
-    const setSDKMock = jest.spyOn(coreSDK, 'setSafeSDK')
+    vi.spyOn(coreSDK, 'initSafeSDK').mockReturnValue(promise)
+    const setSDKMock = vi.spyOn(coreSDK, 'setSafeSDK')
 
     const { unmount } = renderHook(() => useInitSafeCoreSDK())
     unmount()
@@ -179,7 +179,7 @@ describe('useInitSafeCoreSDK hook', () => {
     afterEach(() => coreSDK.setSafeSDKInitError(undefined))
 
     it('reports that the SDK is unavailable when initialization settles without one', async () => {
-      jest.spyOn(coreSDK, 'initSafeSDK').mockResolvedValue(undefined)
+      vi.spyOn(coreSDK, 'initSafeSDK').mockResolvedValue(undefined)
 
       const { result } = renderWithInitError()
 
@@ -188,7 +188,7 @@ describe('useInitSafeCoreSDK hook', () => {
     })
 
     it('reports that the SDK is unavailable when initialization fails', async () => {
-      jest.spyOn(coreSDK, 'initSafeSDK').mockRejectedValue(new Error('RPC unreachable'))
+      vi.spyOn(coreSDK, 'initSafeSDK').mockRejectedValue(new Error('RPC unreachable'))
 
       const { result } = renderWithInitError()
 
@@ -198,7 +198,7 @@ describe('useInitSafeCoreSDK hook', () => {
 
     it('reports no error while initialization is pending or once it yields an SDK', async () => {
       const { promise, resolve } = deferred()
-      jest.spyOn(coreSDK, 'initSafeSDK').mockReturnValue(promise)
+      vi.spyOn(coreSDK, 'initSafeSDK').mockReturnValue(promise)
 
       const { result } = renderWithInitError()
       expect(result.current).toBeUndefined()
@@ -211,7 +211,7 @@ describe('useInitSafeCoreSDK hook', () => {
 
     it('clears the error when a new initialization starts', async () => {
       coreSDK.setSafeSDKInitError(new coreSDK.SafeSDKUnavailableError())
-      jest.spyOn(coreSDK, 'initSafeSDK').mockReturnValue(deferred().promise)
+      vi.spyOn(coreSDK, 'initSafeSDK').mockReturnValue(deferred().promise)
 
       const { result } = renderWithInitError()
 

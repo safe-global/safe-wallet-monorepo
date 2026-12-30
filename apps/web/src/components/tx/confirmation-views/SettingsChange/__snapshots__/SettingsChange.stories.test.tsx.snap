@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./SettingsChange.stories AddOwner 1`] = `
+exports[`./SettingsChange.stories > AddOwner 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -151,7 +151,7 @@ exports[`./SettingsChange.stories AddOwner 1`] = `
 </div>
 `;
 
-exports[`./SettingsChange.stories SwapOwner 1`] = `
+exports[`./SettingsChange.stories > SwapOwner 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

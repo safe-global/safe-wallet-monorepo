@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import useConnectWallet from '@/components/common/ConnectWallet/useConnectWallet'
 import { useMergedAddressBooks } from '@/hooks/useAllAddressBooks'
@@ -7,18 +8,17 @@ import { useSpaceSafes } from '../../../../public/hooks/useSpaceSafes'
 import { MOCK_ADDRESSES, MOCK_SAFES } from '../../../../public/utils/policies'
 import { usePolicyDetailsBase } from '../usePolicyDetailsBase'
 
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/components/common/ConnectWallet/useConnectWallet')
-jest.mock('../../../../public/hooks/useSpaceSafes')
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/components/common/ConnectWallet/useConnectWallet')
+vi.mock('../../../../public/hooks/useSpaceSafes')
 // Stubbed wholesale: this module sits in the spaces barrel import cycle.
-jest.mock('@/hooks/useAllAddressBooks', () => ({
-  __esModule: true,
-  useMergedAddressBooks: jest.fn(),
+vi.mock('@/hooks/useAllAddressBooks', () => ({
+  useMergedAddressBooks: vi.fn(),
 }))
 
-const mockUseConnectWallet = useConnectWallet as jest.MockedFunction<typeof useConnectWallet>
-const mockUseSpaceSafes = useSpaceSafes as jest.MockedFunction<typeof useSpaceSafes>
-const mockUseMergedAddressBooks = useMergedAddressBooks as jest.MockedFunction<typeof useMergedAddressBooks>
+const mockUseConnectWallet = useConnectWallet as MockedFunction<typeof useConnectWallet>
+const mockUseSpaceSafes = useSpaceSafes as MockedFunction<typeof useSpaceSafes>
+const mockUseMergedAddressBooks = useMergedAddressBooks as MockedFunction<typeof useMergedAddressBooks>
 
 const safe = MOCK_SAFES.treasury
 const addresses = [MOCK_ADDRESSES.alice, MOCK_ADDRESSES.unresolved]
@@ -33,12 +33,12 @@ const mockSpaceSafes = (isReadOnly: boolean) =>
     isLoading: false,
     isError: false,
     error: undefined,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
     isUninitialized: false,
   })
 
 describe('usePolicyDetailsBase', () => {
-  const onConnectWallet = jest.fn()
+  const onConnectWallet = vi.fn()
 
   beforeEach(() => {
     mockUseConnectWallet.mockReturnValue(onConnectWallet)

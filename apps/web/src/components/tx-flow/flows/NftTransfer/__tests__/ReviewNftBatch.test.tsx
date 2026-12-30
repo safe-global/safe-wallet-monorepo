@@ -17,9 +17,8 @@ import ReviewNftBatch from '../ReviewNftBatch'
 const SAFE_ADDRESS = '0x1111111111111111111111111111111111111111'
 const RECIPIENT = '0x2222222222222222222222222222222222222222'
 
-jest.mock('@/hooks/useSafeAddress', () => ({ __esModule: true, default: () => SAFE_ADDRESS }))
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useSafeAddress', () => ({ default: () => SAFE_ADDRESS }))
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
@@ -30,7 +29,7 @@ const decode = (call: MetaTransactionData) => {
   return { contract: call.to, from, to, tokenId: tokenId.toString() }
 }
 
-const sdkCreation = (sdk: Safe) => jest.mocked(sdk.createTransaction).mock.calls[0][0]
+const sdkCreation = (sdk: Safe) => vi.mocked(sdk.createTransaction).mock.calls[0][0]
 
 const readySafeSDK = (safeTx: SafeTransaction) => {
   const sdk = safeSDKCreating(safeTx)
@@ -47,7 +46,7 @@ const renderReview = (tokens: Collectible[]) => {
   render(
     <SafeTxContext.Provider value={context}>
       <TxFlowContext.Provider value={txFlow as TxFlowContextType}>
-        <ReviewNftBatch onSubmit={jest.fn()} />
+        <ReviewNftBatch onSubmit={vi.fn()} />
       </TxFlowContext.Provider>
     </SafeTxContext.Provider>,
   )

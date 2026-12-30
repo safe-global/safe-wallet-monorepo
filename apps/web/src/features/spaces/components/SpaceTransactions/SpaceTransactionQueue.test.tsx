@@ -18,9 +18,8 @@ import { cgwApi } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { getStoreInstance } from '@/store'
 import SpaceTransactionQueue from './SpaceTransactionQueue'
 
-const mockToolbarProps = jest.fn()
-jest.mock('./TransactionsToolbar/TransactionsToolbar', () => ({
-  __esModule: true,
+const mockToolbarProps = vi.fn()
+vi.mock('./TransactionsToolbar/TransactionsToolbar', () => ({
   default: (props: {
     filters: SpaceQueueFilters
     onFiltersChange: (filters: SpaceQueueFilters) => void
@@ -45,8 +44,7 @@ jest.mock('./TransactionsToolbar/TransactionsToolbar', () => ({
   },
 }))
 
-jest.mock('./SpaceQueueTable', () => ({
-  __esModule: true,
+vi.mock('./SpaceQueueTable', () => ({
   default: ({ sections, groupBy }: { sections: SpaceQueueSection[]; groupBy: string }) => (
     <div data-testid="space-queue-table" data-group-by={groupBy}>
       {sections.map((section) => (
@@ -58,8 +56,7 @@ jest.mock('./SpaceQueueTable', () => ({
   ),
 }))
 
-jest.mock('./QueueTxDrawer/QueueTxDrawerHost', () => ({
-  __esModule: true,
+vi.mock('./QueueTxDrawer/QueueTxDrawerHost', () => ({
   default: ({ spaceId }: { spaceId: string }) => <div data-testid="queue-tx-drawer-host">{spaceId}</div>,
 }))
 
@@ -97,7 +94,7 @@ const page = (
 
 describe('SpaceTransactionQueue', () => {
   beforeEach(() =>
-    jest.useFakeTimers({ advanceTimers: false, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] }),
+    vi.useFakeTimers({ shouldAdvanceTime: false, toNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] }),
   )
 
   const spaceId = faker.string.uuid()
@@ -285,7 +282,7 @@ describe('SpaceTransactionQueue', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Filter by sign' }))
     await waitFor(() => expect(requests).toHaveLength(2))
 
-    await act(() => jest.advanceTimersByTimeAsync(POLLING_INTERVAL))
+    await act(() => vi.advanceTimersByTimeAsync(POLLING_INTERVAL))
 
     await waitFor(() => expect(requests).toHaveLength(3))
     expect(new URL(requests[2].url).searchParams.get('status')).toBe('sign')

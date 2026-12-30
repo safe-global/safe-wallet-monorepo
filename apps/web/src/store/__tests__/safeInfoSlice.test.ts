@@ -3,9 +3,9 @@ import type { RootState } from '@/store/index'
 import { safeInfoListener } from '../safeInfoSlice'
 import { Errors, logError } from '@/services/exceptions'
 
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
-  logError: jest.fn(),
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
 }))
 
 const CHAIN_ID = '5'
@@ -42,14 +42,14 @@ describe('safeInfoListener', () => {
   const listenerMiddlewareInstance = createListenerMiddleware<RootState>()
 
   const run = (state: RootState, action: UnknownAction) => {
-    const listenerApi = { getState: jest.fn(() => state), dispatch: jest.fn() }
-    return listenerMiddlewareInstance.middleware(listenerApi)(jest.fn())(action)
+    const listenerApi = { getState: vi.fn(() => state), dispatch: vi.fn() }
+    return listenerMiddlewareInstance.middleware(listenerApi)(vi.fn())(action)
   }
 
   beforeEach(() => {
     listenerMiddlewareInstance.clearListeners()
     safeInfoListener(listenerMiddlewareInstance)
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('reports a failed safe-info load', () => {

@@ -1,20 +1,20 @@
+import type { Mock } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import useSimilarAddressDetection from '../useSimilarAddressDetection'
 import * as store from '@/store'
 import useAllSafes from '@/hooks/safes/useAllSafes'
 import { buildSimilarityIndex } from '@safe-global/utils/utils/addressSimilarity'
 
-jest.mock('@/store', () => ({
-  useAppSelector: jest.fn(),
+vi.mock('@/store', () => ({
+  useAppSelector: vi.fn(),
 }))
 
-jest.mock('@/hooks/safes/useAllSafes', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/safes/useAllSafes', () => ({
+  default: vi.fn(),
 }))
 
-const mockUseAppSelector = store.useAppSelector as jest.Mock
-const mockUseAllSafes = useAllSafes as unknown as jest.Mock
+const mockUseAppSelector = store.useAppSelector as Mock
+const mockUseAllSafes = useAllSafes as unknown as Mock
 
 const TRUSTED = '0xa1b2c3d4e5f60718293a4b5c6d7e8f9012345678'
 const LOOKALIKE = '0xa1b2ffffffffffffffffffffffffffffffff5678' // mimics TRUSTED 4+4
@@ -25,7 +25,7 @@ const withAnchors = (anchors: string[]) => mockUseAppSelector.mockReturnValue(bu
 
 describe('useSimilarAddressDetection', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseAllSafes.mockReturnValue([])
   })
 

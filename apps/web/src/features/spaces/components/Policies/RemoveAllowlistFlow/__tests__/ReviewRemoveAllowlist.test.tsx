@@ -8,14 +8,12 @@ import AllowlistTransactionCalls from '../../RecipientAllowlistFlow/ReviewStep/A
 import { useBuildRemoveAllowlistTransaction } from '../useBuildRemoveAllowlistTransaction'
 import ReviewRemoveAllowlist from '../ReviewRemoveAllowlist'
 
-jest.mock('../useBuildRemoveAllowlistTransaction', () => ({ useBuildRemoveAllowlistTransaction: jest.fn() }))
-jest.mock('@/features/policy-guard/public/hooks/usePolicyGuardDelay', () => ({ usePolicyGuardDelay: () => 86_400 }))
-jest.mock('../../RecipientAllowlistFlow/ReviewStep/AllowlistTransactionCalls', () => ({
-  __esModule: true,
-  default: jest.fn(() => null),
+vi.mock('../useBuildRemoveAllowlistTransaction', () => ({ useBuildRemoveAllowlistTransaction: vi.fn() }))
+vi.mock('@/features/policy-guard/public/hooks/usePolicyGuardDelay', () => ({ usePolicyGuardDelay: () => 86_400 }))
+vi.mock('../../RecipientAllowlistFlow/ReviewStep/AllowlistTransactionCalls', () => ({
+  default: vi.fn(() => null),
 }))
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({
-  __esModule: true,
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({
   default: ({ children, onSubmit }: { children?: ReactNode; onSubmit: () => void }) => (
     <div>
       {children}
@@ -25,7 +23,7 @@ jest.mock('@/components/tx/ReviewTransactionV2', () => ({
 }))
 
 const GUARD = faker.finance.ethereumAddress()
-const onNext = jest.fn()
+const onNext = vi.fn()
 
 const request = (): PolicyConfigurationRequest => ({
   configurations: [
@@ -52,7 +50,7 @@ const renderReview = (rules: AllowlistRule[]) =>
       }
     >
       <SafeTxContext.Provider value={{} as SafeTxContextParams}>
-        <ReviewRemoveAllowlist onSubmit={jest.fn()} />
+        <ReviewRemoveAllowlist onSubmit={vi.fn()} />
       </SafeTxContext.Provider>
     </TxFlowContext.Provider>,
   )
@@ -78,7 +76,7 @@ describe('ReviewRemoveAllowlist', () => {
 
   it('should, on continue, hand the one request of the removal to the flow to store once signed', () => {
     const removal = request()
-    jest.mocked(useBuildRemoveAllowlistTransaction).mockReturnValue(removal)
+    vi.mocked(useBuildRemoveAllowlistTransaction).mockReturnValue(removal)
 
     renderReview([{ tokenAddress: faker.finance.ethereumAddress(), recipients: [faker.finance.ethereumAddress()] }])
     fireEvent.click(screen.getByText('continue'))
@@ -88,11 +86,11 @@ describe('ReviewRemoveAllowlist', () => {
 
   it('should, when the removal is built, list the rules of its one request under the call', () => {
     const removal = request()
-    jest.mocked(useBuildRemoveAllowlistTransaction).mockReturnValue(removal)
+    vi.mocked(useBuildRemoveAllowlistTransaction).mockReturnValue(removal)
 
     renderReview([{ tokenAddress: faker.finance.ethereumAddress(), recipients: [faker.finance.ethereumAddress()] }])
 
-    expect(jest.mocked(AllowlistTransactionCalls).mock.lastCall?.[0]).toMatchObject({
+    expect(vi.mocked(AllowlistTransactionCalls).mock.lastCall?.[0]).toMatchObject({
       requestedConfigurations: removal.configurations,
     })
   })

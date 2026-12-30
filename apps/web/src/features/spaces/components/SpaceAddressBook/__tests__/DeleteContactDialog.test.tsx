@@ -7,47 +7,46 @@ const SPACE_ID = '42'
 const GENERIC_ERROR = 'Something went wrong deleting the contact. Please try again.'
 const ELEVATION_REQUIRED = { status: 403, data: { message: 'elevation_required' } }
 
-const mockDispatch = jest.fn()
-const mockDeleteEntry = jest.fn()
+const mockDispatch = vi.fn()
+const mockDeleteEntry = vi.fn()
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppDispatch: () => mockDispatch,
 }))
 
-jest.mock('@/hooks/useDarkMode', () => ({
+vi.mock('@/hooks/useDarkMode', () => ({
   useDarkMode: () => false,
 }))
 
-jest.mock('@/store/notificationsSlice', () => ({
+vi.mock('@/store/notificationsSlice', () => ({
   showNotification: (payload: unknown) => ({ type: 'notifications/show', payload }),
 }))
 
-jest.mock('../../../public/hooks/useCurrentSpaceId', () => ({
+vi.mock('../../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => SPACE_ID,
 }))
-jest.mock('../../../public/hooks/useWorkspaceAddressBookLabel', () => ({
+vi.mock('../../../public/hooks/useWorkspaceAddressBookLabel', () => ({
   useWorkspaceAddressBookLabel: () => 'Acme address book',
 }))
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useAddressBooksDeleteByAddressV1Mutation: () => [mockDeleteEntry],
 }))
 
-jest.mock('@/components/common/ModalDialog', () => ({
-  __esModule: true,
+vi.mock('@/components/common/ModalDialog', () => ({
   default: ({ children, open }: { children: React.ReactNode; open: boolean }) => (open ? <div>{children}</div> : null),
 }))
 
-jest.mock('@/components/common/ChainIndicatorList', () => ({
-  __esModule: true,
+vi.mock('@/components/common/ChainIndicatorList', () => ({
   default: ({ chainIds }: { chainIds: string[] }) => <div data-testid="networks">{chainIds.join(',')}</div>,
 }))
 
-const renderDialog = (onClose = jest.fn()) => {
+const renderDialog = (onClose = vi.fn()) => {
   const contact = { name: faker.person.firstName(), address: faker.finance.ethereumAddress(), networks: ['1', '137'] }
   render(<DeleteContactDialog {...contact} onClose={onClose} />)
   return { contact, onClose }
@@ -57,7 +56,7 @@ const confirm = () => userEvent.click(screen.getByRole('button', { name: 'Remove
 
 describe('DeleteContactDialog', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('names the contact and the networks the removal applies to', () => {

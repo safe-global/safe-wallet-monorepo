@@ -2,9 +2,8 @@ import { renderHook, waitFor } from '@/tests/test-utils'
 import { useVulnerableSafe } from '../useVulnerableModules'
 import * as service from '../../../services/vulnerableModules'
 
-const mockUseSafeInfo = jest.fn()
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
+const mockUseSafeInfo = vi.fn()
+vi.mock('@/hooks/useSafeInfo', () => ({
   default: () => mockUseSafeInfo(),
 }))
 
@@ -18,13 +17,13 @@ const setSafe = ({ modules = [], deployed = true }: { modules?: Array<{ value: s
   })
 
 beforeEach(() => {
-  jest.restoreAllMocks()
+  vi.restoreAllMocks()
 })
 
 describe('useVulnerableSafe', () => {
   it('returns true when the security check reports the Safe as affected', async () => {
     setSafe({ modules: [{ value: MODULE }] })
-    const spy = jest.spyOn(service, 'isSafeAffectedByZodiacVulnerability').mockResolvedValue(true)
+    const spy = vi.spyOn(service, 'isSafeAffectedByZodiacVulnerability').mockResolvedValue(true)
 
     const { result } = renderHook(() => useVulnerableSafe())
 
@@ -34,7 +33,7 @@ describe('useVulnerableSafe', () => {
 
   it('still checks a Safe with no modules (it may be a member/signer of another Safe)', async () => {
     setSafe({ modules: [] })
-    const spy = jest.spyOn(service, 'isSafeAffectedByZodiacVulnerability').mockResolvedValue(true)
+    const spy = vi.spyOn(service, 'isSafeAffectedByZodiacVulnerability').mockResolvedValue(true)
 
     const { result } = renderHook(() => useVulnerableSafe())
 
@@ -44,7 +43,7 @@ describe('useVulnerableSafe', () => {
 
   it('does not check an undeployed (counterfactual) Safe', async () => {
     setSafe({ deployed: false })
-    const spy = jest.spyOn(service, 'isSafeAffectedByZodiacVulnerability')
+    const spy = vi.spyOn(service, 'isSafeAffectedByZodiacVulnerability')
 
     const { result } = renderHook(() => useVulnerableSafe())
 
@@ -54,7 +53,7 @@ describe('useVulnerableSafe', () => {
 
   it('returns false when the security check reports the Safe as safe', async () => {
     setSafe({ modules: [{ value: MODULE }] })
-    jest.spyOn(service, 'isSafeAffectedByZodiacVulnerability').mockResolvedValue(false)
+    vi.spyOn(service, 'isSafeAffectedByZodiacVulnerability').mockResolvedValue(false)
 
     const { result } = renderHook(() => useVulnerableSafe())
 
@@ -63,7 +62,7 @@ describe('useVulnerableSafe', () => {
 
   it('returns false when the security check rejects', async () => {
     setSafe({ modules: [{ value: MODULE }] })
-    jest.spyOn(service, 'isSafeAffectedByZodiacVulnerability').mockRejectedValue(new Error('boom'))
+    vi.spyOn(service, 'isSafeAffectedByZodiacVulnerability').mockRejectedValue(new Error('boom'))
 
     const { result } = renderHook(() => useVulnerableSafe())
 

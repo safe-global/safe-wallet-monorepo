@@ -4,15 +4,13 @@ import { render, screen } from '@/tests/test-utils'
 import SecurityReportDrawer from './SecurityReportDrawer'
 import type { SelectedSafe } from '@safe-global/views/features/spaces/components/SecurityHub/types'
 
-jest.mock('./SecurityDrawerContent', () => ({
-  __esModule: true,
+vi.mock('./SecurityDrawerContent', () => ({
   default: ({ onHnSignupClick }: { onHnSignupClick?: () => void }) => (
     <button onClick={onHnSignupClick}>Get Hypernative</button>
   ),
 }))
 
-jest.mock('@/features/hypernative/public/components/HnSignupFlow', () => ({
-  __esModule: true,
+vi.mock('@/features/hypernative/public/components/HnSignupFlow', () => ({
   default: ({ open }: { open: boolean }) => (open ? <div>Hypernative signup</div> : null),
 }))
 
@@ -27,7 +25,7 @@ const Harness = () => {
       selectedEntry={undefined}
       scanContext={null}
       onClose={() => setSelectedSafe(null)}
-      onScanComplete={jest.fn()}
+      onScanComplete={vi.fn()}
     />
   )
 }

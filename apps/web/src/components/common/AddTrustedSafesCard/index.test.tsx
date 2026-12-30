@@ -4,7 +4,7 @@ import AddTrustedSafesCard from '.'
 
 describe('AddTrustedSafesCard', () => {
   it('renders the empty-state CTA', () => {
-    render(<AddTrustedSafesCard onAdd={jest.fn()} />, {
+    render(<AddTrustedSafesCard onAdd={vi.fn()} />, {
       routerProps: { pathname: '/welcome/accounts', query: {} },
     })
 
@@ -16,7 +16,7 @@ describe('AddTrustedSafesCard', () => {
   })
 
   it('calls onAdd when the manage-list button is clicked', async () => {
-    const onAdd = jest.fn()
+    const onAdd = vi.fn()
     render(<AddTrustedSafesCard onAdd={onAdd} />, {
       routerProps: { pathname: '/welcome/accounts', query: {} },
     })
@@ -27,7 +27,7 @@ describe('AddTrustedSafesCard', () => {
   })
 
   it('opens the "Add Safe accounts" chooser when "Add accounts" is clicked', async () => {
-    render(<AddTrustedSafesCard onAdd={jest.fn()} />, {
+    render(<AddTrustedSafesCard onAdd={vi.fn()} />, {
       routerProps: { pathname: '/welcome/accounts', query: {} },
     })
 

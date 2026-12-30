@@ -37,12 +37,12 @@ describe('simulation utils', () => {
         multiSendContractInterface.encodeFunctionData(functionFragment, values),
       getAddress: () => mockMultisendAddress,
     }
-    jest.spyOn(safeContracts, 'getReadOnlyCurrentGnosisSafeContract').mockImplementation(() => safeContractMock as any)
-    jest
-      .spyOn(safeContracts, 'getReadOnlyMultiSendCallOnlyContract')
-      .mockImplementation(() => multisendContractMock as any)
+    vi.spyOn(safeContracts, 'getReadOnlyCurrentGnosisSafeContract').mockImplementation(() => safeContractMock as any)
+    vi.spyOn(safeContracts, 'getReadOnlyMultiSendCallOnlyContract').mockImplementation(
+      () => multisendContractMock as any,
+    )
 
-    jest.spyOn(Web3, 'getWeb3ReadOnly').mockImplementation(
+    vi.spyOn(Web3, 'getWeb3ReadOnly').mockImplementation(
       () =>
         ({
           getBlock: () =>
@@ -331,7 +331,7 @@ describe('simulation utils', () => {
 
   describe('getSimulationPayload under a SafeScope', () => {
     beforeEach(() => {
-      jest.clearAllMocks()
+      vi.clearAllMocks()
     })
 
     const scope: TxSenderScope = {

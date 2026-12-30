@@ -3,8 +3,8 @@ import { recordBeamerRequests, withUpdatesConsent } from '@/tests/whatsNew'
 import { MAX_UPDATE_DELAY, useWhatsNewUpdateListener } from '../useWhatsNewUpdateListener'
 import { useWhatsNewUpdates } from '../useWhatsNewUpdates'
 
-jest.mock('@/config/constants', () => ({
-  ...jest.requireActual('@/config/constants'),
+vi.mock('@/config/constants', async () => ({
+  ...(await vi.importActual('@/config/constants')),
   BEAMER_ID: 'product-id',
 }))
 
@@ -15,11 +15,11 @@ const postMessage = (origin: string, data: string) =>
 
 describe('useWhatsNewUpdateListener', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.useFakeTimers({ shouldAdvanceTime: false })
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('should, when Beamer announces an immediate update, ask Beamer for updates again at once', async () => {
@@ -31,7 +31,7 @@ describe('useWhatsNewUpdateListener', () => {
     await waitFor(() => expect(result.current.unreadCount).toBe(1))
 
     postMessage('https://app.getbeamer.com', 'updatesAvailable:{"immediate":true}')
-    await act(() => jest.advanceTimersByTimeAsync(0))
+    await act(() => vi.advanceTimersByTimeAsync(0))
 
     await waitFor(() => expect(result.current.unreadCount).toBe(2))
   })
@@ -45,13 +45,13 @@ describe('useWhatsNewUpdateListener', () => {
     await waitFor(() => expect(result.current.unreadCount).toBe(1))
 
     postMessage('https://app.getbeamer.com', 'updatesAvailable:{ "immediate": true }')
-    await act(() => jest.advanceTimersByTimeAsync(0))
+    await act(() => vi.advanceTimersByTimeAsync(0))
 
     await waitFor(() => expect(result.current.unreadCount).toBe(2))
   })
 
   it('should, when Beamer announces an update that is not immediate, wait the random delay before asking again', async () => {
-    jest.spyOn(Math, 'random').mockReturnValue(1)
+    vi.spyOn(Math, 'random').mockReturnValue(1)
     const requests = recordBeamerRequests(() => ({ number: requests.length }))
     const { result } = renderHook(() => {
       useWhatsNewUpdateListener()
@@ -60,10 +60,10 @@ describe('useWhatsNewUpdateListener', () => {
     await waitFor(() => expect(result.current.unreadCount).toBe(1))
 
     postMessage('https://app.getbeamer.com', 'updatesAvailable')
-    await act(() => jest.advanceTimersByTimeAsync(MAX_UPDATE_DELAY - 1))
+    await act(() => vi.advanceTimersByTimeAsync(MAX_UPDATE_DELAY - 1))
     expect(requests).toHaveLength(1)
 
-    await act(() => jest.advanceTimersByTimeAsync(1))
+    await act(() => vi.advanceTimersByTimeAsync(1))
     await waitFor(() => expect(result.current.unreadCount).toBe(2))
   })
 
@@ -76,7 +76,7 @@ describe('useWhatsNewUpdateListener', () => {
     await waitFor(() => expect(result.current.unreadCount).toBe(1))
 
     postMessage('https://evil.example', 'updatesAvailable:{"immediate":true}')
-    await act(() => jest.advanceTimersByTimeAsync(MAX_UPDATE_DELAY))
+    await act(() => vi.advanceTimersByTimeAsync(MAX_UPDATE_DELAY))
 
     expect(requests).toHaveLength(1)
   })
@@ -90,7 +90,7 @@ describe('useWhatsNewUpdateListener', () => {
     await waitFor(() => expect(result.current.unreadCount).toBe(1))
 
     postMessage('https://app.getbeamer.com', 'updatesAvailable:not json')
-    await act(() => jest.advanceTimersByTimeAsync(MAX_UPDATE_DELAY))
+    await act(() => vi.advanceTimersByTimeAsync(MAX_UPDATE_DELAY))
 
     expect(requests).toHaveLength(1)
   })

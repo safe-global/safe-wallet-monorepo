@@ -59,16 +59,16 @@ const answerEnsCall = async ([tx]: [{ data: Hex }]): Promise<Hex> => {
 
 export const fakeSdk = {
   safe: {
-    getChainInfo: jest.fn<Promise<ChainInfo>, []>(),
-    experimental_getBalances: jest.fn<Promise<SafeBalances>, []>(),
+    getChainInfo: vi.fn<(...args: []) => Promise<ChainInfo>>(),
+    experimental_getBalances: vi.fn<(...args: []) => Promise<SafeBalances>>(),
   },
   txs: {
-    send: jest.fn<Promise<{ safeTxHash: string }>, [{ txs: BaseTransaction[] }]>(),
+    send: vi.fn<(...args: [{ txs: BaseTransaction[] }]) => Promise<{ safeTxHash: string }>>(),
   },
   eth: {
-    call: jest.fn<Promise<Hex>, [[{ data: Hex }]]>(),
-    getGasPrice: jest.fn<Promise<string>, []>(),
-    getEstimateGas: jest.fn<Promise<number>, [unknown]>(),
+    call: vi.fn<(...args: [[{ data: Hex }]]) => Promise<Hex>>(),
+    getGasPrice: vi.fn<(...args: []) => Promise<string>>(),
+    getEstimateGas: vi.fn<(...args: [unknown]) => Promise<number>>(),
   },
 }
 

@@ -1,3 +1,4 @@
+import type { Mock, MockedFunction } from 'vitest'
 import type { SafeTransaction } from '@safe-global/types-kit'
 
 import { resolveFeeParams } from '../resolveFeeParams'
@@ -7,36 +8,36 @@ import { createSafeTx } from '@/tests/builders/safeTx'
 import type { AppDispatch } from '@/store'
 import { FEE_COLLECTORS } from '../../public/constants'
 
-jest.mock('@/services/tx/tx-sender/create', () => ({
-  ...jest.requireActual('@/services/tx/tx-sender/create'),
-  createTx: jest.fn(),
+vi.mock('@/services/tx/tx-sender/create', async () => ({
+  ...(await vi.importActual('@/services/tx/tx-sender/create')),
+  createTx: vi.fn(),
 }))
 
-const mockTrackError = jest.fn()
-jest.mock('@/services/exceptions', () => ({
+const mockTrackError = vi.fn()
+vi.mock('@/services/exceptions', () => ({
   trackError: (...args: unknown[]) => mockTrackError(...args),
   Errors: { _821: '821: Untrusted gas-fee refundReceiver returned by CGW' },
 }))
 
-jest.mock('@/store/api/gateway', () => ({
+vi.mock('@/store/api/gateway', () => ({
   gatewayApi: {
     endpoints: {
       getPayFromSafeFeePreview: {
-        initiate: jest.fn(),
+        initiate: vi.fn(),
       },
     },
   },
 }))
 
-const mockCreateTx = createTx as jest.MockedFunction<typeof createTx>
-const mockInitiate = gatewayApi.endpoints.getPayFromSafeFeePreview.initiate as unknown as jest.Mock
+const mockCreateTx = createTx as MockedFunction<typeof createTx>
+const mockInitiate = gatewayApi.endpoints.getPayFromSafeFeePreview.initiate as unknown as Mock
 
 const buildDispatch = (thunkResult: unknown): AppDispatch => {
-  return jest.fn(() => thunkResult) as unknown as AppDispatch
+  return vi.fn(() => thunkResult) as unknown as AppDispatch
 }
 
 const buildThunk = (unwrapResult: Promise<unknown>) => ({
-  unwrap: jest.fn(() => unwrapResult),
+  unwrap: vi.fn(() => unwrapResult),
 })
 
 describe('resolveFeeParams', () => {
@@ -57,7 +58,7 @@ describe('resolveFeeParams', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('dispatches the preview with forceRefetch and merges txData fields into a new SafeTransaction', async () => {

@@ -19,7 +19,7 @@ const view = (overrides: Partial<FeePayerView> = {}): FeePayerView => ({
 })
 
 const renderCard = (props: Partial<GasPayerSelectorProps> = {}) => {
-  const onChoiceChange = jest.fn()
+  const onChoiceChange = vi.fn()
   render(
     <GasPayerSelector
       view={view()}
@@ -189,7 +189,7 @@ describe('GasPayerSelector view', () => {
       logoUri: '',
       fiatBalance: '25',
     }
-    const onGasTokenChange = jest.fn()
+    const onGasTokenChange = vi.fn()
     renderCard({
       view: view({
         payer: { kind: 'choice', value: 'PAY_FROM_SAFE', options: ['PAY_FROM_SAFE', 'WALLET'] },
@@ -227,17 +227,17 @@ describe('GasPayerSelector gas fee details', () => {
   const editDetails = (overrides: Partial<EditDetails> = {}): EditDetails => ({
     mode: 'edit',
     open: false,
-    onOpenChange: jest.fn(),
+    onOpenChange: vi.fn(),
     fields: [
       { name: 'userNonce', value: '12' },
       { name: 'gasLimit', value: '79262' },
       { name: 'maxPriorityFeePerGas', value: '0.05' },
       { name: 'maxFeePerGas', value: '1.82' },
     ],
-    onFieldChange: jest.fn(),
+    onFieldChange: vi.fn(),
     canSave: true,
-    onSave: jest.fn(),
-    onCancel: jest.fn(),
+    onSave: vi.fn(),
+    onCancel: vi.fn(),
     ...overrides,
   })
 
@@ -259,7 +259,7 @@ describe('GasPayerSelector gas fee details', () => {
   })
 
   it('edits, resets and saves the gas settings', async () => {
-    const details = editDetails({ open: true, onReset: jest.fn() })
+    const details = editDetails({ open: true, onReset: vi.fn() })
     renderCard({ gasFeeDetails: details })
 
     expect(screen.getByLabelText('Max fee (Gwei)')).toHaveValue('1.82')
@@ -277,12 +277,12 @@ describe('GasPayerSelector gas fee details', () => {
 
   it('saves on Enter instead of submitting the surrounding form', async () => {
     const details = editDetails({ open: true })
-    const onSubmit = jest.fn((e: { preventDefault: () => void }) => e.preventDefault())
+    const onSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault())
     render(
       <form onSubmit={onSubmit}>
         <GasPayerSelector
           view={view()}
-          onChoiceChange={jest.fn()}
+          onChoiceChange={vi.fn()}
           currency="usd"
           renderTokenIcon={() => null}
           footer={null}
@@ -316,7 +316,7 @@ describe('GasPayerSelector gas fee details', () => {
       gasFeeDetails: {
         mode: 'view',
         open: true,
-        onOpenChange: jest.fn(),
+        onOpenChange: vi.fn(),
         rows: [
           { name: 'gasLimit', value: '112400' },
           { name: 'gasPrice', value: '1.9' },

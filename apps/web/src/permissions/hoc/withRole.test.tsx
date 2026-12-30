@@ -4,7 +4,7 @@ import * as useHasRoles from '../hooks/useHasRoles'
 import { Role } from '../config'
 
 describe('withRole', () => {
-  const useHasRolesSpy = jest.spyOn(useHasRoles, 'useHasRoles')
+  const useHasRolesSpy = vi.spyOn(useHasRoles, 'useHasRoles')
 
   const MockComponent = ({ hasRole, foo }: { hasRole?: boolean; foo?: string }) => (
     <div>
@@ -16,7 +16,7 @@ describe('withRole', () => {
   const WrappedComponent = withRole(MockComponent, Role.Owner)
 
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should render WrappedComponent if user has role', () => {

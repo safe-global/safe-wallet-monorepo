@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./index.stories CollectingConfirmations 1`] = `
+exports[`./index.stories > CollectingConfirmations 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -238,7 +238,7 @@ exports[`./index.stories CollectingConfirmations 1`] = `
 </div>
 `;
 
-exports[`./index.stories FullySigned 1`] = `
+exports[`./index.stories > FullySigned 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -305,7 +305,7 @@ exports[`./index.stories FullySigned 1`] = `
 </div>
 `;
 
-exports[`./index.stories WithCreatedRow 1`] = `
+exports[`./index.stories > WithCreatedRow 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

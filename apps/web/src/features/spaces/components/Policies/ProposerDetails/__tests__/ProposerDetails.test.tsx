@@ -2,21 +2,19 @@ import { fireEvent, render, screen, waitFor } from '@/tests/test-utils'
 import { asActivePolicy, MOCK_ADDRESSES, MOCK_SAFES, mockProposerPolicy } from '../../../../public/utils/policies'
 import ProposerDetails from '../index'
 
-const mockUseWallet = jest.fn()
-const mockConnectWallet = jest.fn()
-const mockUseAddressBookItem = jest.fn()
+const mockUseWallet = vi.fn()
+const mockConnectWallet = vi.fn()
+const mockUseAddressBookItem = vi.fn()
 
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
+vi.mock('@/hooks/wallets/useWallet', () => ({
   default: () => mockUseWallet(),
 }))
 
-jest.mock('@/components/common/ConnectWallet/useConnectWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/ConnectWallet/useConnectWallet', () => ({
   default: () => mockConnectWallet,
 }))
 
-jest.mock('@/hooks/useAllAddressBooks', () => ({
+vi.mock('@/hooks/useAllAddressBooks', () => ({
   useAddressBookItem: (address: string, chainId: string) => mockUseAddressBookItem(address, chainId),
 }))
 
@@ -25,7 +23,7 @@ const proposer = policy.data.proposers[0]
 
 describe('ProposerDetails', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseWallet.mockReturnValue({ address: '0x1111111111111111111111111111111111111111' })
     mockUseAddressBookItem.mockReturnValue(undefined)
   })
@@ -44,7 +42,7 @@ describe('ProposerDetails', () => {
       return undefined
     })
 
-    render(<ProposerDetails policy={policy} proposer={proposer} onClose={jest.fn()} />)
+    render(<ProposerDetails policy={policy} proposer={proposer} onClose={vi.fn()} />)
 
     expect(screen.getByText('Proposer role')).toBeInTheDocument()
     expect(screen.getByText('Robert')).toBeInTheDocument()
@@ -54,7 +52,7 @@ describe('ProposerDetails', () => {
   })
 
   it('should, when the proposer has no address book entry, not show the grant label', () => {
-    render(<ProposerDetails policy={policy} proposer={proposer} onClose={jest.fn()} />)
+    render(<ProposerDetails policy={policy} proposer={proposer} onClose={vi.fn()} />)
 
     expect(screen.queryByText('Bob')).not.toBeInTheDocument()
   })
@@ -62,14 +60,14 @@ describe('ProposerDetails', () => {
   it('should, when no wallet is connected, offer to connect one', () => {
     mockUseWallet.mockReturnValue(null)
 
-    render(<ProposerDetails policy={policy} proposer={proposer} onClose={jest.fn()} />)
+    render(<ProposerDetails policy={policy} proposer={proposer} onClose={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Connect wallet' }))
 
     expect(mockConnectWallet).toHaveBeenCalledTimes(1)
   })
 
   it('should, when the wallet did not grant the role, keep the remove action out of reach', () => {
-    render(<ProposerDetails policy={policy} proposer={proposer} onClose={jest.fn()} />)
+    render(<ProposerDetails policy={policy} proposer={proposer} onClose={vi.fn()} />)
 
     expect(screen.getByRole('button', { name: 'Remove proposer' })).toBeDisabled()
     expect(
@@ -80,7 +78,7 @@ describe('ProposerDetails', () => {
   it('should, when the wallet granted the role, enable the remove action', () => {
     mockUseWallet.mockReturnValue({ address: MOCK_ADDRESSES.alice })
 
-    render(<ProposerDetails policy={policy} proposer={proposer} onClose={jest.fn()} />)
+    render(<ProposerDetails policy={policy} proposer={proposer} onClose={vi.fn()} />)
 
     expect(screen.getByRole('button', { name: 'Remove proposer' })).toBeEnabled()
     expect(screen.queryByText(/Only the signer who granted/)).not.toBeInTheDocument()
@@ -89,7 +87,7 @@ describe('ProposerDetails', () => {
   it('should, when the delegator clicks Remove proposer, open the remove confirmation', () => {
     mockUseWallet.mockReturnValue({ address: MOCK_ADDRESSES.alice })
 
-    render(<ProposerDetails policy={policy} proposer={proposer} onClose={jest.fn()} />)
+    render(<ProposerDetails policy={policy} proposer={proposer} onClose={vi.fn()} />)
 
     expect(screen.queryByTestId('remove-proposer-modal')).not.toBeInTheDocument()
 
@@ -101,7 +99,7 @@ describe('ProposerDetails', () => {
   it('should, when the removal is kept, close the confirmation and leave the drawer open', async () => {
     mockUseWallet.mockReturnValue({ address: MOCK_ADDRESSES.alice })
 
-    render(<ProposerDetails policy={policy} proposer={proposer} onClose={jest.fn()} />)
+    render(<ProposerDetails policy={policy} proposer={proposer} onClose={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Remove proposer' }))
     fireEvent.click(screen.getByRole('button', { name: 'No, keep it' }))
 

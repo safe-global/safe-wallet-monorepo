@@ -10,17 +10,17 @@ import {
   type AddPolicyOption,
 } from '@safe-global/views/features/spaces/components/Policies/AddPolicyDialog/options'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
 const renderDialog = (props: Partial<React.ComponentProps<typeof AddPolicyDialog>> = {}) =>
-  renderWithUserEvent(<AddPolicyDialog open onOpenChange={jest.fn()} {...props} />)
+  renderWithUserEvent(<AddPolicyDialog open onOpenChange={vi.fn()} {...props} />)
 
 describe('AddPolicyDialog', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('lists every policy a user can set up', () => {
@@ -35,7 +35,7 @@ describe('AddPolicyDialog', () => {
   })
 
   it('reports which policy was picked', async () => {
-    const onSelect = jest.fn()
+    const onSelect = vi.fn()
     const { user } = renderDialog({ onSelect })
 
     await user.click(screen.getByTestId('add-policy-option-proposer'))
@@ -62,7 +62,7 @@ describe('AddPolicyDialog', () => {
   })
 
   it('ignores clicks on a disabled policy', async () => {
-    const onSelect = jest.fn()
+    const onSelect = vi.fn()
     const options = ADD_POLICY_OPTIONS.map((option) =>
       option.id === 'spending-limit' ? { ...option, disabled: true } : option,
     )
@@ -88,7 +88,7 @@ describe('AddPolicyDialog', () => {
   })
 
   it('renders nothing while closed', () => {
-    renderWithUserEvent(<AddPolicyDialog open={false} onOpenChange={jest.fn()} />)
+    renderWithUserEvent(<AddPolicyDialog open={false} onOpenChange={vi.fn()} />)
 
     expect(screen.queryByTestId('add-policy-dialog')).not.toBeInTheDocument()
   })
@@ -106,7 +106,7 @@ describe('AddPolicyDialog', () => {
   })
 
   it('tracks a dismissal and still closes the dialog', async () => {
-    const onOpenChange = jest.fn()
+    const onOpenChange = vi.fn()
     const { user } = renderDialog({ onOpenChange })
 
     await user.keyboard('{Escape}')

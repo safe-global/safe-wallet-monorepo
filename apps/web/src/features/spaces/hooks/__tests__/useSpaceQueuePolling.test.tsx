@@ -19,24 +19,23 @@ import { executionInfoBuilder, safeTxSummaryBuilder } from '@/tests/builders/saf
 import { server } from '@/tests/server'
 import { useSpaceQueuePolling } from '../useSpaceQueuePolling'
 
-const mockSpaceId = jest.fn<string | null, []>()
-const mockIsActiveMember = jest.fn<boolean, []>()
-const mockHasFeature = jest.fn<boolean | undefined, []>()
-const mockWalletAddress = jest.fn<string | undefined, []>()
-const mockIsAuthenticated = jest.fn<boolean, []>()
+const mockSpaceId = vi.fn<(...args: []) => string | null>()
+const mockIsActiveMember = vi.fn<(...args: []) => boolean>()
+const mockHasFeature = vi.fn<(...args: []) => boolean | undefined>()
+const mockWalletAddress = vi.fn<(...args: []) => string | undefined>()
+const mockIsAuthenticated = vi.fn<(...args: []) => boolean>()
 
-jest.mock('../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: () => mockSpaceId() }))
-jest.mock('../../public/hooks/useSpaceMembers', () => ({ useIsActiveMember: () => mockIsActiveMember() }))
-jest.mock('@/hooks/useChains', () => ({ useHasFeature: () => mockHasFeature() }))
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
+vi.mock('../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: () => mockSpaceId() }))
+vi.mock('../../public/hooks/useSpaceMembers', () => ({ useIsActiveMember: () => mockIsActiveMember() }))
+vi.mock('@/hooks/useChains', () => ({ useHasFeature: () => mockHasFeature() }))
+vi.mock('@/hooks/wallets/useWallet', () => ({
   default: () => {
     const address = mockWalletAddress()
     return address ? { address } : null
   },
 }))
-jest.mock('@/store/authSlice', () => ({
-  ...jest.requireActual('@/store/authSlice'),
+vi.mock('@/store/authSlice', async () => ({
+  ...(await vi.importActual('@/store/authSlice')),
   isAuthenticated: () => mockIsAuthenticated(),
 }))
 
@@ -108,7 +107,7 @@ describe('useSpaceQueuePolling', () => {
         return HttpResponse.json(page(queue))
       }),
     )
-    jest.useFakeTimers({ advanceTimers: false, doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
+    vi.useFakeTimers({ shouldAdvanceTime: false, toNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
     mockSpaceId.mockReturnValue(spaceId)
     mockIsActiveMember.mockReturnValue(true)
     mockHasFeature.mockReturnValue(true)
@@ -128,9 +127,9 @@ describe('useSpaceQueuePolling', () => {
     renderPolling()
     await waitFor(() => expect(requests).toHaveLength(1))
     // The next poll is scheduled once the first answer reaches the hook
-    await act(() => jest.advanceTimersByTimeAsync(ANIMATION_FRAME_MS))
+    await act(() => vi.advanceTimersByTimeAsync(ANIMATION_FRAME_MS))
 
-    await act(() => jest.advanceTimersByTimeAsync(POLLING_INTERVAL))
+    await act(() => vi.advanceTimersByTimeAsync(POLLING_INTERVAL))
 
     expect(requests).toHaveLength(2)
   })
@@ -144,7 +143,7 @@ describe('useSpaceQueuePolling', () => {
     arrange()
 
     renderPolling()
-    await act(() => jest.advanceTimersByTimeAsync(POLLING_INTERVAL))
+    await act(() => vi.advanceTimersByTimeAsync(POLLING_INTERVAL))
 
     expect(requests).toHaveLength(0)
   })
@@ -154,7 +153,7 @@ describe('useSpaceQueuePolling', () => {
     renderPolling()
 
     act(() => txDispatch(TxEvent.PROPOSED, { txId: 'tx', nonce: 1, chainId, safeAddress }))
-    await act(() => jest.advanceTimersByTimeAsync(0))
+    await act(() => vi.advanceTimersByTimeAsync(0))
 
     expect(requests).toHaveLength(0)
   })
@@ -169,17 +168,17 @@ describe('useSpaceQueuePolling', () => {
   const renderAfterFirstQueue = async (store = makeStore()) => {
     const utils = renderPolling(store)
     await waitFor(() => expect(fulfilledRequestId(store)).toBeDefined())
-    await act(() => jest.advanceTimersByTimeAsync(ANIMATION_FRAME_MS))
+    await act(() => vi.advanceTimersByTimeAsync(ANIMATION_FRAME_MS))
     return utils
   }
 
   const pollWith = async (store: ReturnType<typeof makeStore>, items: SpaceTransactionQueuedItem[]) => {
     queue = items
     const previous = fulfilledRequestId(store)
-    await act(() => jest.advanceTimersByTimeAsync(POLLING_INTERVAL))
+    await act(() => vi.advanceTimersByTimeAsync(POLLING_INTERVAL))
     await waitFor(() => expect(fulfilledRequestId(store)).not.toEqual(previous))
     await waitFor(() => expect(fulfilledRequestId(store)).toBeDefined())
-    await act(() => jest.advanceTimersByTimeAsync(ANIMATION_FRAME_MS))
+    await act(() => vi.advanceTimersByTimeAsync(ANIMATION_FRAME_MS))
   }
 
   it('does not toast for the transactions of the first queue', async () => {

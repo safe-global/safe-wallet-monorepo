@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { renderHook, act } from '@testing-library/react-native'
 import { useAppSelector } from '@/src/store/hooks'
 import { setActiveSigner } from '@/src/store/activeSignerSlice'
@@ -5,34 +6,34 @@ import type { Signer } from '@/src/store/signersSlice'
 import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { useEnsureActiveSigner } from './useEnsureActiveSigner'
 
-const mockDispatch = jest.fn()
+const mockDispatch = vi.fn()
 
-jest.mock('@/src/store/hooks', () => ({
+vi.mock('@/src/store/hooks', () => ({
   useAppDispatch: () => mockDispatch,
-  useAppSelector: jest.fn(),
+  useAppSelector: vi.fn(),
 }))
 
-jest.mock('@/src/store/hooks/activeSafe', () => ({
+vi.mock('@/src/store/hooks/activeSafe', () => ({
   useDefinedActiveSafe: () => ({ address: '0xSafe1', chainId: '1' }),
 }))
 
-jest.mock('@/src/store/safesSlice', () => ({
-  selectSafeInfo: jest.fn(),
+vi.mock('@/src/store/safesSlice', () => ({
+  selectSafeInfo: vi.fn(),
 }))
 
-jest.mock('@/src/store/activeSignerSlice', () => ({
-  selectActiveSigner: jest.fn(),
-  setActiveSigner: jest.fn((payload: unknown) => ({
+vi.mock('@/src/store/activeSignerSlice', () => ({
+  selectActiveSigner: vi.fn(),
+  setActiveSigner: vi.fn((payload: unknown) => ({
     type: 'SET_ACTIVE_SIGNER',
     payload,
   })),
 }))
 
-jest.mock('@/src/store/signersSlice', () => ({
-  selectSigners: jest.fn(),
+vi.mock('@/src/store/signersSlice', () => ({
+  selectSigners: vi.fn(),
 }))
 
-const mockUseAppSelector = useAppSelector as unknown as jest.Mock
+const mockUseAppSelector = useAppSelector as unknown as Mock
 
 const makeSigner = (address: string): Signer => ({
   value: address,
@@ -54,7 +55,7 @@ function setupSelectors(
 
 describe('useEnsureActiveSigner', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('availableSigners computation', () => {

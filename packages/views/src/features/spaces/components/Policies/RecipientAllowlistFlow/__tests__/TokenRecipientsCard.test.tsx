@@ -21,7 +21,7 @@ describe('TokenRecipientsCard', () => {
   })
 
   it('should, when the remove button is clicked, remove the card', async () => {
-    const onRemove = jest.fn()
+    const onRemove = vi.fn()
     const { user } = renderWithUserEvent(
       <TokenRecipientsCard token={TOKEN} recipients={RECIPIENTS} onRemove={onRemove} />,
     )

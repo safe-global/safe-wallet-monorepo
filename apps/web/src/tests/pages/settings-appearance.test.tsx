@@ -3,7 +3,7 @@ import local from '@/services/local-storage/local'
 import { initialState as settingsInitialState } from '@/store/settingsSlice'
 import Appearance from '@/pages/settings/appearance'
 
-jest.mock('@/components/settings/SettingsHeader', () => ({ __esModule: true, default: () => null }))
+vi.mock('@/components/settings/SettingsHeader', () => ({ default: () => null }))
 
 const storeDarkMode = (darkMode: boolean) =>
   local.setItem('settings', { ...settingsInitialState, theme: { ...settingsInitialState.theme, darkMode } })

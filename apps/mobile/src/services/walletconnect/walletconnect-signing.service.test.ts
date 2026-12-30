@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import type { SafeVersion } from '@safe-global/types-kit'
 import type { SafeInfo } from '@/src/types/address'
@@ -5,40 +6,38 @@ import type { Provider } from '@reown/appkit-common-react-native'
 import { signWithWalletConnect } from './walletconnect-signing.service'
 import { SigningMethod } from '@safe-global/types-kit'
 
-const mockFetchTransactionDetails = jest.fn()
-const mockExtractTxInfo = jest.fn()
-const mockCreateExistingTx = jest.fn()
-const mockGenerateTypedData = jest.fn()
-const mockTypedDataEncoderHash = jest.fn()
-const mockLoggerInfo = jest.fn()
-const mockLoggerWarn = jest.fn()
+const mockFetchTransactionDetails = vi.fn()
+const mockExtractTxInfo = vi.fn()
+const mockCreateExistingTx = vi.fn()
+const mockGenerateTypedData = vi.fn()
+const mockTypedDataEncoderHash = vi.fn()
+const mockLoggerInfo = vi.fn()
+const mockLoggerWarn = vi.fn()
 
-jest.mock('../tx/fetchTransactionDetails', () => ({
+vi.mock('../tx/fetchTransactionDetails', () => ({
   fetchTransactionDetails: (...args: unknown[]) => mockFetchTransactionDetails(...args),
 }))
 
-jest.mock('../tx/extractTx', () => ({
-  __esModule: true,
+vi.mock('../tx/extractTx', () => ({
   default: (...args: unknown[]) => mockExtractTxInfo(...args),
 }))
 
-jest.mock('../tx/tx-sender/create', () => ({
+vi.mock('../tx/tx-sender/create', () => ({
   createExistingTx: (...args: unknown[]) => mockCreateExistingTx(...args),
 }))
 
-jest.mock('@safe-global/protocol-kit', () => ({
+vi.mock('@safe-global/protocol-kit', () => ({
   generateTypedData: (...args: unknown[]) => mockGenerateTypedData(...args),
   SigningMethod: { ETH_SIGN_TYPED_DATA_V4: 'eth_signTypedData_v4' },
 }))
 
-jest.mock('ethers', () => ({
+vi.mock('ethers', () => ({
   TypedDataEncoder: {
     hash: (...args: unknown[]) => mockTypedDataEncoderHash(...args),
   },
 }))
 
-jest.mock('@/src/utils/logger', () => ({
-  __esModule: true,
+vi.mock('@/src/utils/logger', () => ({
   default: {
     info: (...args: unknown[]) => mockLoggerInfo(...args),
     warn: (...args: unknown[]) => mockLoggerWarn(...args),
@@ -86,8 +85,8 @@ describe('signWithWalletConnect', () => {
   }
 
   const mockProvider = {
-    request: jest.fn(),
-  } as unknown as Provider & { request: jest.Mock }
+    request: vi.fn(),
+  } as unknown as Provider & { request: Mock }
 
   const defaultParams = {
     chain: mockChain,
@@ -99,7 +98,7 @@ describe('signWithWalletConnect', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
     mockFetchTransactionDetails.mockResolvedValue({ id: 'tx123' })
     mockExtractTxInfo.mockReturnValue({ txParams: mockTxParams, signatures: mockSignatures })

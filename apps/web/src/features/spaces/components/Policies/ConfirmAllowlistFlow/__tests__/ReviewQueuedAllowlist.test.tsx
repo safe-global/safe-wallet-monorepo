@@ -19,12 +19,11 @@ import { mockConfigurationRoot } from '../../mocks/configurationRoot'
 import type { CancelAllowlistRequest } from '../../utils/cancelAllowlistRequest'
 import ReviewQueuedAllowlist from '../ReviewQueuedAllowlist'
 
-jest.mock('@/components/tx-flow/flows/ConfirmTx/ConfirmProposedTx', () => ({
-  __esModule: true,
+vi.mock('@/components/tx-flow/flows/ConfirmTx/ConfirmProposedTx', () => ({
   default: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
 }))
-jest.mock('@/hooks/useChainId')
-jest.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useChainId')
+vi.mock('@/hooks/useSafeInfo')
 
 const CHAIN_ID = '11155111'
 const GUARD = getPolicyGuardAddress(CHAIN_ID)!
@@ -49,7 +48,7 @@ const queuedRequest = () => {
 const renderReview = (requestedConfigurations?: PolicyConfiguration[]) =>
   render(
     <SafeTxContext.Provider value={{ safeTx: queuedRequest() } as unknown as SafeTxContextParams}>
-      <ReviewQueuedAllowlist onSubmit={jest.fn()} requestedConfigurations={requestedConfigurations} />
+      <ReviewQueuedAllowlist onSubmit={vi.fn()} requestedConfigurations={requestedConfigurations} />
     </SafeTxContext.Provider>,
   )
 
@@ -63,13 +62,13 @@ const queuedCancel = (root: string) => {
 const renderCancelReview = (root: string, cancelled?: CancelAllowlistRequest) =>
   render(
     <SafeTxContext.Provider value={{ safeTx: queuedCancel(root) } as unknown as SafeTxContextParams}>
-      <ReviewQueuedAllowlist onSubmit={jest.fn()} cancelled={cancelled} />
+      <ReviewQueuedAllowlist onSubmit={vi.fn()} cancelled={cancelled} />
     </SafeTxContext.Provider>,
   )
 
 describe('ReviewQueuedAllowlist', () => {
   beforeEach(() => {
-    jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
     mockChainId(CHAIN_ID)
     mockSafeInfo()
   })

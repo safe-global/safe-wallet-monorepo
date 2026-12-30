@@ -1,3 +1,4 @@
+import type { Mock, MockedFunction } from 'vitest'
 import notificationSyncMiddleware from '../notificationSync'
 import { addressBookSlice } from '@/src/store/addressBookSlice'
 import { apiSliceWithChainsConfig } from '@safe-global/store/gateway/chains'
@@ -7,13 +8,13 @@ import { http, HttpResponse } from 'msw'
 import { setBaseUrl } from '@safe-global/store/gateway/cgwClient'
 import { CONFIG_SERVICE_KEY } from '@/src/config/constants'
 
-jest.mock('@/src/services/notifications/store-sync/sync', () => ({
-  syncNotificationExtensionData: jest.fn(),
+vi.mock('@/src/services/notifications/store-sync/sync', () => ({
+  syncNotificationExtensionData: vi.fn(),
 }))
 
 import { syncNotificationExtensionData } from '@/src/services/notifications/store-sync/sync'
 
-const mockSyncNotificationExtensionData = syncNotificationExtensionData as jest.MockedFunction<
+const mockSyncNotificationExtensionData = syncNotificationExtensionData as MockedFunction<
   typeof syncNotificationExtensionData
 >
 
@@ -21,8 +22,8 @@ const mockSyncNotificationExtensionData = syncNotificationExtensionData as jest.
 const TEST_GATEWAY_URL = 'https://safe-client.staging.5afe.dev'
 
 describe('notificationSyncMiddleware', () => {
-  let store: { getState: jest.Mock; dispatch: jest.Mock }
-  let next: jest.Mock
+  let store: { getState: Mock; dispatch: Mock }
+  let next: Mock
   let middleware: (action: unknown) => unknown
 
   beforeAll(() => {
@@ -31,12 +32,12 @@ describe('notificationSyncMiddleware', () => {
   })
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     store = {
-      getState: jest.fn(),
-      dispatch: jest.fn(),
+      getState: vi.fn(),
+      dispatch: vi.fn(),
     }
-    next = jest.fn((action) => action)
+    next = vi.fn((action) => action)
     middleware = notificationSyncMiddleware(store)(next)
   })
 
@@ -208,7 +209,7 @@ describe('notificationSyncMiddleware', () => {
 
       // Advance through all retry delays (5 retries with exponential backoff)
       for (let i = 0; i < 5; i++) {
-        await jest.runAllTimersAsync()
+        await vi.runAllTimersAsync()
       }
 
       await promise

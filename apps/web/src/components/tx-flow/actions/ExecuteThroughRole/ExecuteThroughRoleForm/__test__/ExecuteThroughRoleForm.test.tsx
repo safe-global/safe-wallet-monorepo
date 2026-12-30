@@ -1,3 +1,4 @@
+import type { Mock, MockInstance, MockedFunction } from 'vitest'
 import { createMockSafeTransaction } from '@/tests/transactions'
 import { OperationType } from '@safe-global/types-kit'
 import { type ReactElement } from 'react'
@@ -26,16 +27,16 @@ import { getStoreInstance } from '@/store'
 import { useGetWorkspaceNoteProposal } from '@/features/tx-notes/public/hooks/useWorkspaceNoteDraft'
 import { workspaceNoteProposalBuilder } from '@/tests/builders/workspaceNote'
 
-jest.mock('@/features/tx-notes/public/hooks/useWorkspaceNoteDraft', () => ({
-  ...jest.requireActual('@/features/tx-notes/public/hooks/useWorkspaceNoteDraft'),
-  useGetWorkspaceNoteProposal: jest.fn(() => () => undefined),
+vi.mock('@/features/tx-notes/public/hooks/useWorkspaceNoteDraft', async () => ({
+  ...(await vi.importActual('@/features/tx-notes/public/hooks/useWorkspaceNoteDraft')),
+  useGetWorkspaceNoteProposal: vi.fn(() => () => undefined),
 }))
 
-jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
-  useSafeScope: jest.fn(),
+vi.mock('@safe-global/views/components/tx-flow/safe-scope/context', async () => ({
+  ...(await vi.importActual('@safe-global/views/components/tx-flow/safe-scope/context')),
+  useSafeScope: vi.fn(),
 }))
-const mockUseSafeScope = useSafeScope as jest.MockedFunction<typeof useSafeScope>
+const mockUseSafeScope = useSafeScope as MockedFunction<typeof useSafeScope>
 
 const renderWithSafeShield = (ui: ReactElement) => {
   return render(<SafeShieldProvider>{ui}</SafeShieldProvider>)
@@ -44,7 +45,7 @@ const renderWithSafeShield = (ui: ReactElement) => {
 // Mock fetch
 Object.defineProperty(window, 'fetch', {
   writable: true,
-  value: jest.fn(() =>
+  value: vi.fn(() =>
     Promise.resolve({
       ok: false,
       json: () => Promise.resolve({}),
@@ -53,8 +54,7 @@ Object.defineProperty(window, 'fetch', {
 })
 
 // We assume that CheckWallet always returns true
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWallet', () => ({
   default({ children }: { children: (ok: boolean) => ReactElement }) {
     return children(true)
   },
@@ -69,33 +69,29 @@ const mockChain = chainBuilder()
   .build()
 
 // mock useCurrentChain
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  ...jest.requireActual('@/hooks/useChains'),
-  useCurrentChain: jest.fn(() => mockChain),
-  useHasFeature: jest.fn(),
+vi.mock('@/hooks/useChains', async () => ({
+  ...(await vi.importActual('@/hooks/useChains')),
+  useCurrentChain: vi.fn(() => mockChain),
+  useHasFeature: vi.fn(),
 }))
 
-jest.mock('@/hooks/useChainId', () => ({
-  __esModule: true,
-  default: jest.fn().mockReturnValue('1'),
-  useChainId: jest.fn().mockReturnValue('1'),
+vi.mock('@/hooks/useChainId', () => ({
+  default: vi.fn().mockReturnValue('1'),
+  useChainId: vi.fn().mockReturnValue('1'),
 }))
 
 // mock getModuleTransactionId
-jest.mock('@/services/transactions', () => ({
-  getModuleTransactionId: jest.fn(() => 'i1234567890'),
+vi.mock('@/services/transactions', () => ({
+  getModuleTransactionId: vi.fn(() => 'i1234567890'),
 }))
 
 // Mock useIsPinnedSafe to return true (Safe is trusted)
-jest.mock('@/hooks/useIsPinnedSafe', () => ({
-  __esModule: true,
-  default: jest.fn(() => true),
+vi.mock('@/hooks/useIsPinnedSafe', () => ({
+  default: vi.fn(() => true),
 }))
 
 // Mock useGasPrice
-jest.mock('@/hooks/useGasPrice', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useGasPrice', () => ({
   default() {
     return [
       {
@@ -109,12 +105,12 @@ jest.mock('@/hooks/useGasPrice', () => ({
 }))
 
 describe('ExecuteThroughRoleForm', () => {
-  let executeSpy: jest.SpyInstance
+  let executeSpy: MockInstance
 
   const mockConnectedWalletAddress = (address: string) => {
     // Onboard
-    jest.spyOn(onboardHooks, 'default').mockReturnValue({
-      setChain: jest.fn(),
+    vi.spyOn(onboardHooks, 'default').mockReturnValue({
+      setChain: vi.fn(),
       state: {
         get: () => ({
           wallets: [
@@ -130,7 +126,7 @@ describe('ExecuteThroughRoleForm', () => {
     } as unknown as OnboardAPI)
 
     // Wallet
-    jest.spyOn(wallet, 'default').mockReturnValue({
+    vi.spyOn(wallet, 'default').mockReturnValue({
       chainId: '1',
       label: 'MetaMask',
       address,
@@ -138,10 +134,10 @@ describe('ExecuteThroughRoleForm', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(useHasFeature as jest.Mock).mockImplementation((feature) => mockChain.features.includes(feature))
+    vi.clearAllMocks()
+    ;(useHasFeature as Mock).mockImplementation((feature) => mockChain.features.includes(feature))
     // Safe info
-    jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+    vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
       safe: SAFE_INFO,
       safeAddress: SAFE_INFO.address.value,
       safeError: undefined,
@@ -150,7 +146,7 @@ describe('ExecuteThroughRoleForm', () => {
     }))
 
     // Mock signing and dispatching the module transaction
-    executeSpy = jest
+    executeSpy = vi
       .spyOn(txSender, 'dispatchModuleTxExecution')
       .mockReturnValue(Promise.resolve('0xabababababababababababababababababababababababababababababababab')) // tx hash
 
@@ -158,7 +154,7 @@ describe('ExecuteThroughRoleForm', () => {
     // It's only used for eth_estimateGas requests
     mockWeb3Provider([])
 
-    jest.spyOn(hooksModule, 'pollModuleTransactionId').mockReturnValue(Promise.resolve('i1234567890'))
+    vi.spyOn(hooksModule, 'pollModuleTransactionId').mockReturnValue(Promise.resolve('i1234567890'))
   })
 
   it('disables the submit button when the call is not allowed and shows the permission check status', async () => {
@@ -176,7 +172,7 @@ describe('ExecuteThroughRoleForm', () => {
         safeTx={safeTx}
         role={{ ...TEST_ROLE_OK, status: zodiacRoles.Status.TargetAddressNotAllowed }}
         options={SLOT_OPTIONS}
-        onChange={jest.fn()}
+        onChange={vi.fn()}
         slotId="executeThroughRole"
       />,
     )
@@ -201,7 +197,7 @@ describe('ExecuteThroughRoleForm', () => {
       operation: OperationType.Call,
     })
 
-    const onSubmitSuccess = jest.fn()
+    const onSubmitSuccess = vi.fn()
 
     const { findByTestId } = renderWithSafeShield(
       <ExecuteThroughRoleForm
@@ -209,7 +205,7 @@ describe('ExecuteThroughRoleForm', () => {
         role={TEST_ROLE_OK}
         onSubmitSuccess={onSubmitSuccess}
         options={SLOT_OPTIONS}
-        onChange={jest.fn()}
+        onChange={vi.fn()}
         slotId="executeThroughRole"
       />,
     )
@@ -253,15 +249,15 @@ describe('ExecuteThroughRoleForm', () => {
       operation: OperationType.Call,
     })
 
-    const setTxFlow = jest.fn()
+    const setTxFlow = vi.fn()
 
     const { findByTestId } = renderWithSafeShield(
-      <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+      <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
         <ExecuteThroughRoleForm
           safeTx={safeTx}
           role={TEST_ROLE_OK}
           options={SLOT_OPTIONS}
-          onChange={jest.fn()}
+          onChange={vi.fn()}
           slotId="executeThroughRole"
         />
       </TxModalContext.Provider>,
@@ -283,16 +279,16 @@ describe('ExecuteThroughRoleForm', () => {
   ])('when executing through a role, it %s', (_name, hasNote) => {
     it('shows the warning only for a written note', async () => {
       mockConnectedWalletAddress(MEMBER_ADDRESS)
-      jest
-        .mocked(useGetWorkspaceNoteProposal)
-        .mockReturnValue(() => (hasNote ? workspaceNoteProposalBuilder().build() : undefined))
+      vi.mocked(useGetWorkspaceNoteProposal).mockReturnValue(() =>
+        hasNote ? workspaceNoteProposalBuilder().build() : undefined,
+      )
       const safeTx = createMockSafeTransaction({
         to: WETH_ADDRESS,
         data: '0xd0e30db0', // deposit()
         value: AbiCoder.defaultAbiCoder().encode(['uint256'], [123]),
         operation: OperationType.Call,
       })
-      const onSubmitSuccess = jest.fn()
+      const onSubmitSuccess = vi.fn()
 
       const { findByTestId } = renderWithSafeShield(
         <ExecuteThroughRoleForm
@@ -300,7 +296,7 @@ describe('ExecuteThroughRoleForm', () => {
           role={TEST_ROLE_OK}
           onSubmitSuccess={onSubmitSuccess}
           options={SLOT_OPTIONS}
-          onChange={jest.fn()}
+          onChange={vi.fn()}
           slotId="executeThroughRole"
         />,
       )

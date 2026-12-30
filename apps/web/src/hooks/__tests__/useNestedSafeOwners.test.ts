@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { useNestedSafeOwners } from '../useNestedSafeOwners'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { faker } from '@faker-js/faker'
@@ -6,12 +7,12 @@ import { renderHook } from '@/tests/test-utils'
 import { generateRandomArray } from '@/tests/builders/utils'
 import useOwnedSafes from '../useOwnedSafes'
 
-jest.mock('@/hooks/useOwnedSafes')
-jest.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useOwnedSafes')
+vi.mock('@/hooks/useSafeInfo')
 
 describe('useNestedSafeOwners', () => {
-  const mockUseSafeInfo = useSafeInfo as jest.MockedFunction<typeof useSafeInfo>
-  const mockUseOwnedSafes = useOwnedSafes as jest.MockedFunction<typeof useOwnedSafes>
+  const mockUseSafeInfo = useSafeInfo as MockedFunction<typeof useSafeInfo>
+  const mockUseOwnedSafes = useOwnedSafes as MockedFunction<typeof useOwnedSafes>
 
   const safeAddress = faker.finance.ethereumAddress()
   // Safe with 3 owners

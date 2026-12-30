@@ -11,15 +11,14 @@ import type { FeesPreviewData } from '../useFeesPreview'
 
 const SIGNER = '0xAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAa'
 
-const mockUseWallet = jest.fn<ConnectedWallet | null, []>()
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
+const mockUseWallet = vi.fn<(...args: []) => ConnectedWallet | null>()
+vi.mock('@/hooks/wallets/useWallet', () => ({
   default: () => mockUseWallet(),
 }))
 
 /** What the chain's relayer sponsors; the default offers everything the selector can show. */
 let gasPaymentOptions: string[] = ['PAY_FROM_SAFE', 'SUBSCRIPTION', 'FREE_DAILY_LIMIT']
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useCurrentChain: () => ({
     chainId: '11155111',
     nativeCurrency: { symbol: 'ETH', decimals: 18, logoUri: 'eth.svg' },
@@ -27,29 +26,28 @@ jest.mock('@/hooks/useChains', () => ({
   }),
 }))
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useSafeInfo', () => ({
   default: () => ({ safe: { threshold: 1 }, safeAddress: '0xSafe' }),
 }))
 
-jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
-  useSafeShieldForTxData: jest.fn(),
+vi.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
+  useSafeShieldForTxData: vi.fn(),
 }))
 
-const mockUseSafeSponsoredTxs = jest.fn()
-jest.mock('@/features/spaces/public/hooks/useSafeSponsoredTxs', () => ({
+const mockUseSafeSponsoredTxs = vi.fn()
+vi.mock('@/features/spaces/public/hooks/useSafeSponsoredTxs', () => ({
   useSafeSponsoredTxs: () => mockUseSafeSponsoredTxs(),
 }))
 
 const NATIVE = { address: ZERO_ADDRESS, symbol: 'ETH', logoUri: '' }
-const mockUseFeesPreview = jest.fn<FeesPreviewData, [unknown?]>()
-jest.mock('../useFeesPreview', () => ({
+const mockUseFeesPreview = vi.fn<(...args: [unknown?]) => FeesPreviewData>()
+vi.mock('../useFeesPreview', () => ({
   useFeesPreview: (args: unknown) => mockUseFeesPreview(args),
 }))
 
 // The Safe's gas token candidates follow the tokens the fees mock offers.
 let mockHasGasTokenList = true
-jest.mock('../../../hooks/useGasTokenCandidates', () => ({
+vi.mock('../../../hooks/useGasTokenCandidates', () => ({
   useGasTokenCandidates: (tx: unknown) => ({
     candidates: tx ? (mockUseFeesPreview().availableGasTokens ?? []) : [],
     defaultAddress: undefined,
@@ -57,8 +55,8 @@ jest.mock('../../../hooks/useGasTokenCandidates', () => ({
   }),
 }))
 
-const mockUsePayFromSafeFeePreview = jest.fn()
-jest.mock('../usePayFromSafeFeePreview', () => ({
+const mockUsePayFromSafeFeePreview = vi.fn()
+vi.mock('../usePayFromSafeFeePreview', () => ({
   usePayFromSafeFeePreview: (args: { enabled: boolean }) => mockUsePayFromSafeFeePreview(args),
 }))
 
@@ -96,7 +94,7 @@ const persisted = () => getStoreInstance().getState()[feePaymentSourcePreference
 
 describe('useGasPayerSelection', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockHasGasTokenList = true
     // The preference slice is persisted to localStorage, which would carry picks across tests
     localStorage.clear()

@@ -1,22 +1,22 @@
 import type { DiscoveredDevice } from '@ledgerhq/device-management-kit'
 
-const mockStartDiscovering = jest.fn()
-const mockStopDiscovering = jest.fn().mockResolvedValue(undefined)
-const mockListenToAvailableDevices = jest.fn()
-const mockConnect = jest.fn()
-const mockDisconnect = jest.fn()
-const mockGetConnectedDevice = jest.fn()
-const mockGetDeviceSessionState = jest.fn()
-const mockLoggerError = jest.fn()
-const mockLoggerWarn = jest.fn()
-const mockLoggerInfo = jest.fn()
+const mockStartDiscovering = vi.fn()
+const mockStopDiscovering = vi.fn().mockResolvedValue(undefined)
+const mockListenToAvailableDevices = vi.fn()
+const mockConnect = vi.fn()
+const mockDisconnect = vi.fn()
+const mockGetConnectedDevice = vi.fn()
+const mockGetDeviceSessionState = vi.fn()
+const mockLoggerError = vi.fn()
+const mockLoggerWarn = vi.fn()
+const mockLoggerInfo = vi.fn()
 
-jest.mock('@ledgerhq/device-management-kit', () => {
+vi.mock('@ledgerhq/device-management-kit', () => {
   return {
-    DeviceManagementKitBuilder: jest.fn().mockImplementation(() => ({
-      addLogger: jest.fn().mockReturnThis(),
-      addTransport: jest.fn().mockReturnThis(),
-      build: jest.fn().mockReturnValue({
+    DeviceManagementKitBuilder: class {
+      addLogger = vi.fn().mockReturnThis()
+      addTransport = vi.fn().mockReturnThis()
+      build = vi.fn().mockReturnValue({
         startDiscovering: (...args: unknown[]) => mockStartDiscovering(...args),
         stopDiscovering: (...args: unknown[]) => mockStopDiscovering(...args),
         listenToAvailableDevices: (...args: unknown[]) => mockListenToAvailableDevices(...args),
@@ -24,9 +24,9 @@ jest.mock('@ledgerhq/device-management-kit', () => {
         disconnect: (...args: unknown[]) => mockDisconnect(...args),
         getConnectedDevice: (...args: unknown[]) => mockGetConnectedDevice(...args),
         getDeviceSessionState: (...args: unknown[]) => mockGetDeviceSessionState(...args),
-      }),
-    })),
-    ConsoleLogger: jest.fn(),
+      })
+    },
+    ConsoleLogger: vi.fn(),
     DeviceStatus: {
       NOT_CONNECTED: 'not-connected',
       CONNECTED: 'connected',
@@ -34,12 +34,11 @@ jest.mock('@ledgerhq/device-management-kit', () => {
   }
 })
 
-jest.mock('@ledgerhq/device-transport-kit-react-native-ble', () => ({
+vi.mock('@ledgerhq/device-transport-kit-react-native-ble', () => ({
   RNBleTransportFactory: {},
 }))
 
-jest.mock('@/src/utils/logger', () => ({
-  __esModule: true,
+vi.mock('@/src/utils/logger', () => ({
   default: {
     error: (...args: unknown[]) => mockLoggerError(...args),
     warn: (...args: unknown[]) => mockLoggerWarn(...args),
@@ -61,17 +60,17 @@ describe('LedgerDMKService', () => {
   const mockSessionId = 'session-456'
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockStopDiscovering.mockResolvedValue(undefined)
     mockConnect.mockResolvedValue(mockSessionId)
     mockDisconnect.mockResolvedValue(undefined)
     mockListenToAvailableDevices.mockReturnValue({
-      subscribe: jest.fn().mockReturnValue({ unsubscribe: jest.fn() }),
+      subscribe: vi.fn().mockReturnValue({ unsubscribe: vi.fn() }),
     })
     mockGetDeviceSessionState.mockReturnValue({
-      subscribe: jest.fn(({ next }) => {
+      subscribe: vi.fn(({ next }) => {
         next({ deviceStatus: 'connected' })
-        return { unsubscribe: jest.fn() }
+        return { unsubscribe: vi.fn() }
       }),
     })
   })
@@ -91,8 +90,8 @@ describe('LedgerDMKService', () => {
 
   describe('startScanning', () => {
     it('should start BLE discovery and subscribe to available devices', () => {
-      const onDeviceFound = jest.fn()
-      const onError = jest.fn()
+      const onDeviceFound = vi.fn()
+      const onError = vi.fn()
 
       ledgerDMKService.startScanning(onDeviceFound, onError)
 
@@ -101,14 +100,14 @@ describe('LedgerDMKService', () => {
     })
 
     it('should call onDeviceFound when devices are discovered', () => {
-      const mockSubscribe = jest.fn(({ next }) => {
+      const mockSubscribe = vi.fn(({ next }) => {
         next([mockDevice])
-        return { unsubscribe: jest.fn() }
+        return { unsubscribe: vi.fn() }
       })
       mockListenToAvailableDevices.mockReturnValue({ subscribe: mockSubscribe })
 
-      const onDeviceFound = jest.fn()
-      const onError = jest.fn()
+      const onDeviceFound = vi.fn()
+      const onError = vi.fn()
 
       ledgerDMKService.startScanning(onDeviceFound, onError)
 
@@ -117,14 +116,14 @@ describe('LedgerDMKService', () => {
 
     it('should call onError when scanning fails', () => {
       const mockError = new Error('BLE error')
-      const mockSubscribe = jest.fn(({ error }) => {
+      const mockSubscribe = vi.fn(({ error }) => {
         error(mockError)
-        return { unsubscribe: jest.fn() }
+        return { unsubscribe: vi.fn() }
       })
       mockListenToAvailableDevices.mockReturnValue({ subscribe: mockSubscribe })
 
-      const onDeviceFound = jest.fn()
-      const onError = jest.fn()
+      const onDeviceFound = vi.fn()
+      const onError = vi.fn()
 
       ledgerDMKService.startScanning(onDeviceFound, onError)
 
@@ -133,12 +132,12 @@ describe('LedgerDMKService', () => {
     })
 
     it('should return cleanup function', () => {
-      const mockUnsubscribe = jest.fn()
+      const mockUnsubscribe = vi.fn()
       mockListenToAvailableDevices.mockReturnValue({
-        subscribe: jest.fn().mockReturnValue({ unsubscribe: mockUnsubscribe }),
+        subscribe: vi.fn().mockReturnValue({ unsubscribe: mockUnsubscribe }),
       })
 
-      const cleanup = ledgerDMKService.startScanning(jest.fn(), jest.fn())
+      const cleanup = ledgerDMKService.startScanning(vi.fn(), vi.fn())
 
       expect(typeof cleanup).toBe('function')
 
@@ -150,12 +149,12 @@ describe('LedgerDMKService', () => {
 
   describe('stopScanning', () => {
     it('should stop BLE discovery', () => {
-      const mockUnsubscribe = jest.fn()
+      const mockUnsubscribe = vi.fn()
       mockListenToAvailableDevices.mockReturnValue({
-        subscribe: jest.fn().mockReturnValue({ unsubscribe: mockUnsubscribe }),
+        subscribe: vi.fn().mockReturnValue({ unsubscribe: mockUnsubscribe }),
       })
 
-      ledgerDMKService.startScanning(jest.fn(), jest.fn())
+      ledgerDMKService.startScanning(vi.fn(), vi.fn())
       ledgerDMKService.stopScanning()
 
       expect(mockUnsubscribe).toHaveBeenCalled()
@@ -190,9 +189,9 @@ describe('LedgerDMKService', () => {
         throw new Error('Not connected')
       })
       mockGetDeviceSessionState.mockReturnValue({
-        subscribe: jest.fn(({ next }) => {
+        subscribe: vi.fn(({ next }) => {
           next({ deviceStatus: 'not-connected' })
-          return { unsubscribe: jest.fn() }
+          return { unsubscribe: vi.fn() }
         }),
       })
 

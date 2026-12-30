@@ -2,35 +2,35 @@ import type { ComponentEntry } from '../types'
 import { scanComponents, getComponentPaths } from '../scanner'
 
 // Mock fs, glob, and typescript modules
-jest.mock('fs', () => ({
-  existsSync: jest.fn(),
-  readFileSync: jest.fn(),
+vi.mock('fs', () => ({
+  existsSync: vi.fn(),
+  readFileSync: vi.fn(),
 }))
 
-jest.mock('glob', () => ({
-  glob: jest.fn(),
+vi.mock('glob', () => ({
+  glob: vi.fn(),
 }))
 
-jest.mock('typescript', () => ({
-  createSourceFile: jest.fn(),
-  forEachChild: jest.fn(),
+vi.mock('typescript', () => ({
+  createSourceFile: vi.fn(),
+  forEachChild: vi.fn(),
   ScriptTarget: { Latest: 99 },
-  isExportAssignment: jest.fn(() => false),
-  isFunctionDeclaration: jest.fn(() => false),
-  isExportDeclaration: jest.fn(() => false),
-  isVariableStatement: jest.fn(() => false),
-  isImportDeclaration: jest.fn(() => false),
-  isIdentifier: jest.fn(() => false),
-  isStringLiteral: jest.fn(() => false),
-  isNamedImports: jest.fn(() => false),
-  isNamedExports: jest.fn(() => false),
-  getModifiers: jest.fn(() => []),
+  isExportAssignment: vi.fn(() => false),
+  isFunctionDeclaration: vi.fn(() => false),
+  isExportDeclaration: vi.fn(() => false),
+  isVariableStatement: vi.fn(() => false),
+  isImportDeclaration: vi.fn(() => false),
+  isIdentifier: vi.fn(() => false),
+  isStringLiteral: vi.fn(() => false),
+  isNamedImports: vi.fn(() => false),
+  isNamedExports: vi.fn(() => false),
+  getModifiers: vi.fn(() => []),
   SyntaxKind: { ExportKeyword: 93 },
 }))
 
-const mockFs = jest.mocked(require('fs'))
-const mockGlob = jest.mocked(require('glob'))
-const mockTs = jest.mocked(require('typescript'))
+const mockFs = vi.mocked(await import('fs'))
+const mockGlob = vi.mocked(await import('glob'))
+const mockTs = vi.mocked(await import('typescript'))
 
 /**
  * Creates a mock source file for TypeScript parsing
@@ -68,7 +68,7 @@ function createMockComponent(overrides: Partial<ComponentEntry> = {}): Component
 
 describe('scanner', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockFs.existsSync.mockReturnValue(false)
     mockFs.readFileSync.mockReturnValue('')
     mockGlob.glob.mockResolvedValue([])
@@ -140,7 +140,7 @@ describe('scanner', () => {
     })
 
     it('should log verbose output when verbose option is true', async () => {
-      const consoleSpy = jest.spyOn(console, 'log').mockImplementation()
+      const consoleSpy = vi.spyOn(console, 'log').mockImplementation()
       mockGlob.glob.mockResolvedValue([])
 
       await scanComponents({ verbose: true })
@@ -150,7 +150,7 @@ describe('scanner', () => {
     })
 
     it('should not log when verbose is false', async () => {
-      const consoleSpy = jest.spyOn(console, 'log').mockImplementation()
+      const consoleSpy = vi.spyOn(console, 'log').mockImplementation()
       mockGlob.glob.mockResolvedValue([])
 
       await scanComponents({ verbose: false })

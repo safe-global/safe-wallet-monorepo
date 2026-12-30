@@ -2,7 +2,7 @@
  * Regression — a Safe on an unsupported singleton shows the matching warning in the dashboard's "Action required" panel.
  *
  * The warning depends on the CGW `implementationVersionState` and on a comparison of the singleton's bytecode
- * with the official deployments. The jest tests mock both; this spec runs them against a real backend and chain.
+ * with the official deployments. The Vitest tests mock both; this spec runs them against a real backend and chain.
  *
  * Run: SAFE_E2E_SPECS=dashboard-mastercopy-warning yarn workspace @safe-global/web e2e:env playwright
  * Tag: @regression — runs under the chromium project, on demand.

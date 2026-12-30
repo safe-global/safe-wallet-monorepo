@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./HnSignupIntro.stories Default 1`] = `
+exports[`./HnSignupIntro.stories > Default 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 0px;"
 >

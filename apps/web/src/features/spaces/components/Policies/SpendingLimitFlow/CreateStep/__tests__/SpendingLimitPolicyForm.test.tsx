@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { useFormContext } from 'react-hook-form'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { HelpCenterArticle } from '@safe-global/utils/config/constants'
@@ -60,13 +61,13 @@ const mockTokens = [
     .build(),
 ]
 
-jest.mock('@/components/common/ChainIndicator', () => {
+vi.mock('@/components/common/ChainIndicator', () => {
   const Mock = ({ chainId }: { chainId: string }) => <img data-testid="chain-logo-img" alt={`chain-${chainId}`} />
   Mock.displayName = 'ChainIndicator'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
 
-jest.mock('@/components/common/AddressBookInput', () => {
+vi.mock('@/components/common/AddressBookInput', () => {
   const MockAddressBookInput = ({
     name,
     validate,
@@ -81,11 +82,10 @@ jest.mock('@/components/common/AddressBookInput', () => {
     const { register } = useFormContext()
     return <input data-testid={testId} {...register(name, { required: true, validate, deps })} />
   }
-  return { __esModule: true, default: MockAddressBookInput }
+  return { default: MockAddressBookInput }
 })
 
-jest.mock('@/components/common/TokenSelector', () => ({
-  __esModule: true,
+vi.mock('@/components/common/TokenSelector', () => ({
   default: ({
     value,
     onChange,
@@ -115,15 +115,15 @@ jest.mock('@/components/common/TokenSelector', () => ({
   ),
 }))
 
-jest.mock('@/hooks/useSpendingLimitTokenOptions', () => ({ __esModule: true, default: jest.fn() }))
-jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: () => '1' }))
-jest.mock('../../ExistingSpendingLimitsProvider', () => ({
-  useExistingSpendingLimits: jest.fn(() => ({ loading: false })),
+vi.mock('@/hooks/useSpendingLimitTokenOptions', () => ({ default: vi.fn() }))
+vi.mock('@/hooks/useChainId', () => ({ default: () => '1' }))
+vi.mock('../../ExistingSpendingLimitsProvider', () => ({
+  useExistingSpendingLimits: vi.fn(() => ({ loading: false })),
 }))
 
-const mockUseExisting = useExistingSpendingLimits as jest.MockedFunction<typeof useExistingSpendingLimits>
+const mockUseExisting = useExistingSpendingLimits as MockedFunction<typeof useExistingSpendingLimits>
 
-const mockUseOptions = useSpendingLimitTokenOptions as jest.MockedFunction<typeof useSpendingLimitTokenOptions>
+const mockUseOptions = useSpendingLimitTokenOptions as MockedFunction<typeof useSpendingLimitTokenOptions>
 
 const treasury: SafeAccountOption = {
   id: buildSafeAccountId('1', SAFE_A),
@@ -153,9 +153,9 @@ const unsupportedNetwork: SafeAccountOption = {
 const allowlisted: SafeAccountOption = { ...treasury, ineligibleReason: 'allowlist-active' }
 
 const renderForm = (props: Partial<SpendingLimitPolicyFormProps> = {}) => {
-  const onSubmit = jest.fn()
-  const onSafeChange = jest.fn()
-  const onSpendersChange = jest.fn()
+  const onSubmit = vi.fn()
+  const onSafeChange = vi.fn()
+  const onSpendersChange = vi.fn()
   const buildUi = (override: Partial<SpendingLimitPolicyFormProps> = {}) => (
     <SpendingLimitPolicyForm
       defaultValues={createDefaultFormValues()}
@@ -163,9 +163,9 @@ const renderForm = (props: Partial<SpendingLimitPolicyFormProps> = {}) => {
       accounts={[treasury]}
       isAccountsLoading={false}
       isAccountsError={false}
-      onRetryAccounts={jest.fn()}
+      onRetryAccounts={vi.fn()}
       isCalloutDismissed={false}
-      onDismissCallout={jest.fn()}
+      onDismissCallout={vi.fn()}
       hasWallet
       onSafeChange={onSafeChange}
       onSpendersChange={onSpendersChange}
@@ -197,10 +197,10 @@ describe('SpendingLimitPolicyForm', () => {
       options: mockTokens,
       isLoading: false,
       isError: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
       isPopularLoading: false,
       isPopularError: false,
-      refetchPopular: jest.fn(),
+      refetchPopular: vi.fn(),
       identityKey: `1:${SAFE_A}`,
     })
   })
@@ -395,7 +395,7 @@ describe('SpendingLimitPolicyForm', () => {
   // The dismissal is owned above `TxFlow` so it survives a trip to Review and back, which means the
   // form reports the click rather than hiding the callout itself.
   it('hands the callout dismissal to its owner', async () => {
-    const onDismissCallout = jest.fn()
+    const onDismissCallout = vi.fn()
     const { user } = renderForm({ onDismissCallout })
 
     await user.click(screen.getByRole('button', { name: CALLOUT_DISMISS_LABEL }))
@@ -429,22 +429,24 @@ describe('SpendingLimitPolicyForm', () => {
         <EditModeProvider>
           <SpendingLimitPolicyForm
             defaultValues={prefilled}
-            onSubmit={jest.fn()}
+            onSubmit={vi.fn()}
             accounts={[treasury]}
             isAccountsLoading={false}
             isAccountsError={false}
-            onRetryAccounts={jest.fn()}
+            onRetryAccounts={vi.fn()}
             isCalloutDismissed
-            onDismissCallout={jest.fn()}
+            onDismissCallout={vi.fn()}
             hasWallet
-            onSafeChange={jest.fn()}
-            onSpendersChange={jest.fn()}
+            onSafeChange={vi.fn()}
+            onSpendersChange={vi.fn()}
             {...props}
           />
         </EditModeProvider>,
       )
 
-    beforeEach(() => mockUseExisting.mockReturnValue({ limits: [onChainLimit], loading: false }))
+    beforeEach(() => {
+      mockUseExisting.mockReturnValue({ limits: [onChainLimit], loading: false })
+    })
 
     it('shows the Safe account in full, without offering the others', () => {
       renderEdit()

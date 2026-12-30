@@ -12,8 +12,8 @@ const mockChains = [
 
 describe('useMatchSafe', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(useChains, 'default').mockReturnValue({ configs: mockChains })
+    vi.clearAllMocks()
+    vi.spyOn(useChains, 'default').mockReturnValue({ configs: mockChains })
   })
 
   const makeSafe = (overrides: Partial<SafeItem> = {}): SafeItem => ({

@@ -1,12 +1,13 @@
+import type { Mock } from 'vitest'
 import { act, renderHook, waitFor } from '@/tests/test-utils'
 import useGasPrice from '@/hooks/useGasPrice'
 import { useCurrentChain } from '../useChains'
 import { getTotalFee } from '@safe-global/utils/hooks/useDefaultGasPrice'
 
 // mock useWeb3Readonly
-jest.mock('@/hooks/wallets/web3ReadOnly', () => {
+vi.mock('@/hooks/wallets/web3ReadOnly', () => {
   const provider = {
-    getFeeData: jest.fn(() =>
+    getFeeData: vi.fn(() =>
       Promise.resolve({
         gasPrice: undefined,
         maxFeePerGas: BigInt('0x956e'), //38254
@@ -15,7 +16,7 @@ jest.mock('@/hooks/wallets/web3ReadOnly', () => {
     ),
   }
   return {
-    useWeb3ReadOnly: jest.fn(() => provider),
+    useWeb3ReadOnly: vi.fn(() => provider),
   }
 })
 const currentChain = {
@@ -41,26 +42,26 @@ const currentChain = {
   features: ['EIP1559'],
 }
 // Mock useCurrentChain
-jest.mock('@/hooks/useChains', () => {
+vi.mock('@/hooks/useChains', () => {
   return {
-    useCurrentChain: jest.fn(() => currentChain),
+    useCurrentChain: vi.fn(() => currentChain),
   }
 })
 
 describe('useGasPrice', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false })
-    jest.clearAllMocks()
-    ;(useCurrentChain as jest.Mock).mockReturnValue(currentChain)
+    vi.useFakeTimers({ shouldAdvanceTime: false })
+    vi.clearAllMocks()
+    ;(useCurrentChain as Mock).mockReturnValue(currentChain)
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('should return the fetched gas price from the first oracle', async () => {
-    jest.spyOn(window, 'fetch').mockImplementation(
-      jest.fn(() =>
+    vi.spyOn(window, 'fetch').mockImplementation(
+      vi.fn(() =>
         Promise.resolve({
           ok: true,
           json: () =>
@@ -71,7 +72,7 @@ describe('useGasPrice', () => {
               },
             }),
         }),
-      ) as jest.Mock,
+      ) as Mock,
     )
 
     // render the hook
@@ -98,8 +99,8 @@ describe('useGasPrice', () => {
   })
 
   it('should speed up the gas price', async () => {
-    jest.spyOn(window, 'fetch').mockImplementation(
-      jest.fn(() =>
+    vi.spyOn(window, 'fetch').mockImplementation(
+      vi.fn(() =>
         Promise.resolve({
           ok: true,
           json: () =>
@@ -110,7 +111,7 @@ describe('useGasPrice', () => {
               },
             }),
         }),
-      ) as jest.Mock,
+      ) as Mock,
     )
 
     // render the hook
@@ -138,8 +139,8 @@ describe('useGasPrice', () => {
 
   it('should return the fetched gas price from the second oracle if the first one fails', async () => {
     // Mock fetch
-    jest.spyOn(window, 'fetch').mockImplementation(
-      jest
+    vi.spyOn(window, 'fetch').mockImplementation(
+      vi
         .fn()
         .mockImplementationOnce(() => Promise.reject(new Error('Failed to fetch')))
         .mockImplementationOnce(() =>
@@ -178,8 +179,8 @@ describe('useGasPrice', () => {
 
   it('should fallback to a fixed gas price if the oracles fail', async () => {
     // Mock fetch
-    jest.spyOn(window, 'fetch').mockImplementation(
-      jest
+    vi.spyOn(window, 'fetch').mockImplementation(
+      vi
         .fn()
         .mockImplementationOnce(() => Promise.reject(new Error('Failed to fetch')))
         .mockImplementationOnce(() => Promise.reject(new Error('Failed to fetch'))),
@@ -210,7 +211,7 @@ describe('useGasPrice', () => {
   })
 
   it('should cap the priority fee at a fixed gas price that is lower than the suggested priority fee', async () => {
-    ;(useCurrentChain as jest.Mock).mockReturnValue({
+    ;(useCurrentChain as Mock).mockReturnValue({
       chainId: '11155111',
       gasPrice: [{ type: 'fixed', weiValue: '4000' }],
       features: ['EIP1559'],
@@ -227,7 +228,7 @@ describe('useGasPrice', () => {
   })
 
   it('should be able to set a fixed EIP 1559 gas price', async () => {
-    ;(useCurrentChain as jest.Mock).mockReturnValue({
+    ;(useCurrentChain as Mock).mockReturnValue({
       chainId: '10',
       gasPrice: [
         {
@@ -255,7 +256,7 @@ describe('useGasPrice', () => {
   })
 
   it("should use the previous block's fee data if there are no oracles", async () => {
-    ;(useCurrentChain as jest.Mock).mockReturnValue({
+    ;(useCurrentChain as Mock).mockReturnValue({
       chainId: '1',
       gasPrice: [],
       features: ['EIP1559'],
@@ -277,8 +278,7 @@ describe('useGasPrice', () => {
   })
 
   it('should keep the previous gas price if the hook re-renders', async () => {
-    jest
-      .spyOn(window, 'fetch')
+    vi.spyOn(window, 'fetch')
       .mockImplementationOnce(() =>
         Promise.resolve({
           ok: true,

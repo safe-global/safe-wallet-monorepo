@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { faker } from '@faker-js/faker'
 import { FEATURES } from '../../utils/chains'
@@ -5,11 +6,11 @@ import { checksumAddress } from '../../utils/addresses'
 import { chainBuilder } from '../../tests/builders/chains'
 import { useDelegateMutations } from '../useDelegateMutations'
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/delegates', () => ({
-  useDelegatesPostDelegateV2Mutation: jest.fn(),
-  useDelegatesPostDelegateV3Mutation: jest.fn(),
-  useDelegatesDeleteDelegateV2Mutation: jest.fn(),
-  useDelegatesDeleteDelegateV3Mutation: jest.fn(),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/delegates', () => ({
+  useDelegatesPostDelegateV2Mutation: vi.fn(),
+  useDelegatesPostDelegateV3Mutation: vi.fn(),
+  useDelegatesDeleteDelegateV2Mutation: vi.fn(),
+  useDelegatesDeleteDelegateV3Mutation: vi.fn(),
 }))
 
 const {
@@ -17,19 +18,11 @@ const {
   useDelegatesPostDelegateV3Mutation,
   useDelegatesDeleteDelegateV2Mutation,
   useDelegatesDeleteDelegateV3Mutation,
-} = jest.requireMock<
-  Record<
-    | 'useDelegatesPostDelegateV2Mutation'
-    | 'useDelegatesPostDelegateV3Mutation'
-    | 'useDelegatesDeleteDelegateV2Mutation'
-    | 'useDelegatesDeleteDelegateV3Mutation',
-    jest.Mock
-  >
->('@safe-global/store/gateway/AUTO_GENERATED/delegates')
+} = await import('@safe-global/store/gateway/AUTO_GENERATED/delegates')
 
 const randomAddress = () => checksumAddress(faker.finance.ethereumAddress())
 
-const resolvingTrigger = () => jest.fn().mockReturnValue({ unwrap: () => Promise.resolve() })
+const resolvingTrigger = () => vi.fn().mockReturnValue({ unwrap: () => Promise.resolve() })
 
 describe('useDelegateMutations', () => {
   const queueServiceChain = chainBuilder()
@@ -50,23 +43,23 @@ describe('useDelegateMutations', () => {
     signature: faker.string.hexadecimal({ length: 130 }),
   }
 
-  let addDelegateV2: jest.Mock
-  let addDelegateV3: jest.Mock
-  let deleteDelegateV2: jest.Mock
-  let deleteDelegateV3: jest.Mock
+  let addDelegateV2: Mock
+  let addDelegateV3: Mock
+  let deleteDelegateV2: Mock
+  let deleteDelegateV3: Mock
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
     addDelegateV2 = resolvingTrigger()
     addDelegateV3 = resolvingTrigger()
     deleteDelegateV2 = resolvingTrigger()
     deleteDelegateV3 = resolvingTrigger()
 
-    useDelegatesPostDelegateV2Mutation.mockReturnValue([addDelegateV2, {}])
-    useDelegatesPostDelegateV3Mutation.mockReturnValue([addDelegateV3, {}])
-    useDelegatesDeleteDelegateV2Mutation.mockReturnValue([deleteDelegateV2, {}])
-    useDelegatesDeleteDelegateV3Mutation.mockReturnValue([deleteDelegateV3, {}])
+    ;(useDelegatesPostDelegateV2Mutation as Mock).mockReturnValue([addDelegateV2, {}])
+    ;(useDelegatesPostDelegateV3Mutation as Mock).mockReturnValue([addDelegateV3, {}])
+    ;(useDelegatesDeleteDelegateV2Mutation as Mock).mockReturnValue([deleteDelegateV2, {}])
+    ;(useDelegatesDeleteDelegateV3Mutation as Mock).mockReturnValue([deleteDelegateV3, {}])
   })
 
   describe('with QUEUE_SERVICE', () => {

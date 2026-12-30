@@ -4,9 +4,8 @@ import type { SafeItem } from '@safe-global/views/hooks/safes/types'
 import type { AllSafeItems } from '@/hooks/safes/useAllSafesGrouped'
 import * as gatewayApi from '@/store/api/gateway'
 
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ address: '0x1234567890123456789012345678901234567890' })),
+vi.mock('@/hooks/wallets/useWallet', () => ({
+  default: vi.fn(() => ({ address: '0x1234567890123456789012345678901234567890' })),
 }))
 
 const makeSafeItem = (overrides: Partial<SafeItem> = {}): SafeItem => ({
@@ -20,17 +19,17 @@ const makeSafeItem = (overrides: Partial<SafeItem> = {}): SafeItem => ({
 })
 
 const mockOverviewQuery = (value: Partial<ReturnType<typeof gatewayApi.useGetMultipleSafeOverviewsQuery>>) =>
-  jest.spyOn(gatewayApi, 'useGetMultipleSafeOverviewsQuery').mockReturnValue({
+  vi.spyOn(gatewayApi, 'useGetMultipleSafeOverviewsQuery').mockReturnValue({
     data: undefined,
     isFetching: false,
     error: undefined,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
     ...value,
   } as never)
 
 describe('useSpaceAccountsData', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockOverviewQuery({})
   })
 
@@ -68,7 +67,7 @@ describe('useSpaceAccountsData', () => {
   })
 
   it('maps a query error to a readable message and exposes refetch', () => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     mockOverviewQuery({ error: { status: 500, data: 'boom' } as never, refetch })
 
     const { result } = renderHook(() => useSpaceAccountsData([makeSafeItem()]))

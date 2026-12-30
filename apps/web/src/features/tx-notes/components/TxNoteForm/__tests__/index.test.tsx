@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { fireEvent } from '@testing-library/react'
 import { render, screen } from '@/tests/test-utils'
@@ -9,13 +10,13 @@ import { useWorkspaceNoteDraft } from '../../../public/hooks/useWorkspaceNoteDra
 import { WORKSPACE_NOTE_MAX_LENGTH } from '../../../constants'
 import * as useChainsHooks from '@/hooks/useChains'
 
-jest.mock('../../../public/hooks/useWorkspaceNote', () => ({ useWorkspaceNote: jest.fn() }))
-jest.mock('../../../hooks/useWorkspaceNoteAccess', () => ({ useWorkspaceNoteAccess: jest.fn() }))
+vi.mock('../../../public/hooks/useWorkspaceNote', () => ({ useWorkspaceNote: vi.fn() }))
+vi.mock('../../../hooks/useWorkspaceNoteAccess', () => ({ useWorkspaceNoteAccess: vi.fn() }))
 
-const mockUseHasFeature = jest.spyOn(useChainsHooks, 'useHasFeature')
-const mockUseWorkspaceNote = jest.requireMock('../../../public/hooks/useWorkspaceNote').useWorkspaceNote as jest.Mock
-const mockUseWorkspaceNoteAccess = jest.requireMock('../../../hooks/useWorkspaceNoteAccess')
-  .useWorkspaceNoteAccess as jest.Mock
+const mockUseHasFeature = vi.spyOn(useChainsHooks, 'useHasFeature')
+const mockUseWorkspaceNote = (await import('../../../public/hooks/useWorkspaceNote')).useWorkspaceNote as Mock
+const mockUseWorkspaceNoteAccess = (await import('../../../hooks/useWorkspaceNoteAccess'))
+  .useWorkspaceNoteAccess as Mock
 
 const readyAccess = () => ({
   access: 'ready',
@@ -27,14 +28,14 @@ const readyAccess = () => ({
 
 describe('TxNoteForm', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseHasFeature.mockReturnValue(true)
     mockUseWorkspaceNote.mockReturnValue({ note: undefined, noteRef: undefined })
     mockUseWorkspaceNoteAccess.mockReturnValue(readyAccess())
   })
 
   it('shows the Workspace note input when creating a transaction', () => {
-    render(<TxNoteForm isCreation onChange={jest.fn()} />)
+    render(<TxNoteForm isCreation onChange={vi.fn()} />)
 
     expect(screen.getByRole('textbox', { name: 'Transaction note' })).toBeInTheDocument()
   })
@@ -61,7 +62,7 @@ describe('TxNoteForm', () => {
   it('shows nothing while what the user can do with a note is unknown', () => {
     mockUseWorkspaceNoteAccess.mockReturnValue(undefined)
 
-    const { container } = render(<TxNoteForm isCreation onChange={jest.fn()} />)
+    const { container } = render(<TxNoteForm isCreation onChange={vi.fn()} />)
 
     expect(container).toBeEmptyDOMElement()
   })
@@ -69,7 +70,7 @@ describe('TxNoteForm', () => {
   it('shows no note input when creating a transaction with WORKSPACE_NOTES off, as CGW rejects public notes', () => {
     mockUseHasFeature.mockReturnValue(false)
 
-    const { container } = render(<TxNoteForm isCreation onChange={jest.fn()} />)
+    const { container } = render(<TxNoteForm isCreation onChange={vi.fn()} />)
 
     expect(container).toBeEmptyDOMElement()
     expect(mockUseWorkspaceNoteAccess).not.toHaveBeenCalled()
@@ -79,7 +80,7 @@ describe('TxNoteForm', () => {
     const note = faker.lorem.sentence()
     const txDetails = transactionDetailsBuilder().with({ note }).build()
 
-    render(<TxNoteForm isCreation={false} txDetails={txDetails} onChange={jest.fn()} />)
+    render(<TxNoteForm isCreation={false} txDetails={txDetails} onChange={vi.fn()} />)
 
     expect(screen.getByTestId('tx-note')).toHaveTextContent(note)
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
@@ -93,7 +94,7 @@ describe('TxNoteForm', () => {
     })
     const txDetails = transactionDetailsBuilder().with({ note: null }).build()
 
-    render(<TxNoteForm isCreation={false} txDetails={txDetails} onChange={jest.fn()} />)
+    render(<TxNoteForm isCreation={false} txDetails={txDetails} onChange={vi.fn()} />)
 
     expect(screen.getByTestId('tx-note')).toHaveTextContent(note.text ?? '')
   })
@@ -101,7 +102,7 @@ describe('TxNoteForm', () => {
   it('renders nothing for an existing transaction without a note', () => {
     const txDetails = transactionDetailsBuilder().with({ note: null }).build()
 
-    const { container } = render(<TxNoteForm isCreation={false} txDetails={txDetails} onChange={jest.fn()} />)
+    const { container } = render(<TxNoteForm isCreation={false} txDetails={txDetails} onChange={vi.fn()} />)
 
     expect(container).toBeEmptyDOMElement()
   })

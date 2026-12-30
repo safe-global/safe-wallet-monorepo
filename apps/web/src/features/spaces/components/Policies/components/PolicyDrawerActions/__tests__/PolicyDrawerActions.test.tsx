@@ -3,13 +3,13 @@ import PolicyDrawerActions from '../PolicyDrawerActions'
 
 describe('PolicyDrawerActions', () => {
   it('labels the action from its prop', () => {
-    render(<PolicyDrawerActions actionLabel="Review transaction" onClick={jest.fn()} />)
+    render(<PolicyDrawerActions actionLabel="Review transaction" onClick={vi.fn()} />)
 
     expect(screen.getByRole('button', { name: 'Review transaction' })).toBeInTheDocument()
   })
 
   it('calls back when the action is clicked', async () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
     const { user } = renderWithUserEvent(<PolicyDrawerActions actionLabel="Submit delegation" onClick={onClick} />)
 
     await user.click(screen.getByRole('button', { name: 'Submit delegation' }))
@@ -38,7 +38,7 @@ describe('PolicyDrawerActions', () => {
   })
 
   it('shows no hint unless one is given', () => {
-    render(<PolicyDrawerActions actionLabel="Submit delegation" onClick={jest.fn()} />)
+    render(<PolicyDrawerActions actionLabel="Submit delegation" onClick={vi.fn()} />)
 
     expect(screen.queryByText(/wallet/i)).not.toBeInTheDocument()
   })
@@ -51,7 +51,7 @@ describe('PolicyDrawerActions', () => {
   })
 
   it('explains a disabled action and does not fire it', async () => {
-    const onClick = jest.fn()
+    const onClick = vi.fn()
     const { user } = renderWithUserEvent(
       <PolicyDrawerActions
         actionLabel="Remove proposer"

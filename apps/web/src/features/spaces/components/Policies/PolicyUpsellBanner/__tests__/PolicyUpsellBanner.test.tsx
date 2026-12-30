@@ -1,23 +1,24 @@
+import type { MockedFunction } from 'vitest'
 import { renderWithUserEvent, screen } from '@/tests/test-utils'
 import { trackEvent } from '@/services/analytics'
 import { POLICY_EVENTS } from '@/services/analytics/events/policies'
 import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
 import PolicyUpsellBanner from '../index'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
-const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
+const mockTrackEvent = trackEvent as MockedFunction<typeof trackEvent>
 
 describe('PolicyUpsellBanner', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should, when Upgrade to Business is clicked, track the click and call onUpgrade', async () => {
-    const onUpgrade = jest.fn()
+    const onUpgrade = vi.fn()
     const { user } = renderWithUserEvent(
       <PolicyUpsellBanner planName="Starter" workspaceName="Acme Inc" onUpgrade={onUpgrade} />,
     )

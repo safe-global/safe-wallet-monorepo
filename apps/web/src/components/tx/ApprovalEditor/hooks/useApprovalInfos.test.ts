@@ -29,7 +29,7 @@ const createNonApproveCallData = (to: string, value: string) => {
 
 describe('useApprovalInfos', () => {
   beforeEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('returns an empty array if no Safe Transaction exists', async () => {
@@ -308,7 +308,7 @@ describe('useApprovalInfos', () => {
       primaryType: 'Permit',
     } as const
 
-    jest.spyOn(balances, 'default').mockReturnValue({
+    vi.spyOn(balances, 'default').mockReturnValue({
       balances: { fiatTotal: '0', items: [mockBalanceItem] },
       error: undefined,
       loading: false,
@@ -546,7 +546,7 @@ describe('useApprovalInfos', () => {
       },
     }
 
-    jest.spyOn(balances, 'default').mockReturnValue({
+    vi.spyOn(balances, 'default').mockReturnValue({
       balances: { fiatTotal: '0', items: [mockBalanceItem] },
       error: undefined,
       loading: false,
@@ -584,7 +584,7 @@ describe('useApprovalInfos', () => {
       decimals: 18,
       type: TokenType.ERC20,
     }
-    const fetchMock = jest
+    const fetchMock = vi
       .spyOn(getTokenInfo, 'getERC20TokenInfoOnChain')
       .mockReturnValue(Promise.resolve([mockTokenInfo]))
     const testInterface = new Interface(['function approve(address, uint256)'])

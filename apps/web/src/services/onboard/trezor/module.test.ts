@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import type { WalletHelpers, WalletModule } from '@web3-onboard/common'
 import { trezorModule } from './module'
 
@@ -8,19 +9,17 @@ import { trezorModule } from './module'
 const MOCK_ADDRESS = '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266'
 const MOCK_DERIVATION_PATH = "m/44'/60'/0'/0/0"
 const MOCK_CHAIN_ID = '0x1'
-// jest.mock is hoisted before const declarations, so the factory must be self-contained.
-// __esModule: true prevents Jest's CJS interop from double-wrapping the default export.
-// We retrieve references below via jest.requireMock.
-jest.mock('@trezor/connect-web', () => ({
-  __esModule: true,
+// vi.mock is hoisted before const declarations, so the factory must be self-contained.
+// We retrieve references below via a dynamic import.
+vi.mock('@trezor/connect-web', () => ({
   default: {
-    init: jest.fn().mockResolvedValue(undefined),
-    dispose: jest.fn(),
-    ethereumGetAddress: jest.fn().mockResolvedValue({
+    init: vi.fn().mockResolvedValue(undefined),
+    dispose: vi.fn(),
+    ethereumGetAddress: vi.fn().mockResolvedValue({
       success: true,
       payload: [{ address: '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266', serializedPath: "m/44'/60'/0'/0/0" }],
     }),
-    ethereumSignMessage: jest.fn().mockResolvedValue({
+    ethereumSignMessage: vi.fn().mockResolvedValue({
       success: true,
       payload: {
         // Valid 65-byte secp256k1 signature: r=1, s=1 (< n/2), v=27 (0x1b)
@@ -29,7 +28,7 @@ jest.mock('@trezor/connect-web', () => ({
         address: '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266',
       },
     }),
-    ethereumSignTransaction: jest.fn().mockResolvedValue({
+    ethereumSignTransaction: vi.fn().mockResolvedValue({
       success: true,
       payload: {
         v: '0x25',
@@ -38,7 +37,7 @@ jest.mock('@trezor/connect-web', () => ({
         serializedTx: '0xf86c80deadbeef',
       },
     }),
-    ethereumSignTypedData: jest.fn().mockResolvedValue({
+    ethereumSignTypedData: vi.fn().mockResolvedValue({
       success: true,
       payload: {
         // Valid 65-byte secp256k1 signature: r=1, s=1 (< n/2), v=27 (0x1b)
@@ -49,26 +48,26 @@ jest.mock('@trezor/connect-web', () => ({
   },
 }))
 
-// Retrieve the mock object after jest.mock registration
-const mockTrezorConnect = jest.requireMock('@trezor/connect-web').default as {
-  init: jest.MockedFunction<() => Promise<void>>
-  dispose: jest.MockedFunction<() => void>
-  ethereumGetAddress: jest.MockedFunction<(params: unknown) => Promise<unknown>>
-  ethereumSignMessage: jest.MockedFunction<(params: unknown) => Promise<unknown>>
-  ethereumSignTransaction: jest.MockedFunction<(params: unknown) => Promise<unknown>>
-  ethereumSignTypedData: jest.MockedFunction<(params: unknown) => Promise<unknown>>
+// Retrieve the mock object after vi.mock registration
+const mockTrezorConnect = (await import('@trezor/connect-web')).default as unknown as {
+  init: MockedFunction<() => Promise<void>>
+  dispose: MockedFunction<() => void>
+  ethereumGetAddress: MockedFunction<(params: unknown) => Promise<unknown>>
+  ethereumSignMessage: MockedFunction<(params: unknown) => Promise<unknown>>
+  ethereumSignTransaction: MockedFunction<(params: unknown) => Promise<unknown>>
+  ethereumSignTypedData: MockedFunction<(params: unknown) => Promise<unknown>>
 }
 
-jest.mock('@/config/constants', () => ({
+vi.mock('@/config/constants', () => ({
   TREZOR_APP_URL: 'app.safe.global',
   TREZOR_EMAIL: 'support@safe.global',
   TREZOR_APP_ICON: 'https://app.safe.global/favicons/android-chrome-192x192.png',
 }))
 
 // Mock account selection — returns the first account automatically
-jest.mock('@web3-onboard/hw-common', () => ({
-  getHardwareWalletProvider: jest.fn().mockReturnValue({
-    request: jest.fn().mockImplementation(({ method }: { method: string }) => {
+vi.mock('@web3-onboard/hw-common', () => ({
+  getHardwareWalletProvider: vi.fn().mockReturnValue({
+    request: vi.fn().mockImplementation(({ method }: { method: string }) => {
       if (method === 'eth_getTransactionCount') {
         return Promise.resolve('0x0')
       }
@@ -78,7 +77,7 @@ jest.mock('@web3-onboard/hw-common', () => ({
       return Promise.resolve(null)
     }),
   }),
-  accountSelect: jest.fn().mockResolvedValue([
+  accountSelect: vi.fn().mockResolvedValue([
     {
       address: MOCK_ADDRESS,
       derivationPath: MOCK_DERIVATION_PATH,
@@ -101,14 +100,14 @@ const MOCK_CHAIN = {
 
 class MockEventEmitter {
   private listeners: Record<string, Array<(...args: unknown[]) => void>> = {}
-  emit = jest.fn((event: string, ...args: unknown[]) => {
+  emit = vi.fn((event: string, ...args: unknown[]) => {
     this.listeners[event]?.forEach((fn) => fn(...args))
   })
-  on = jest.fn((event: string, listener: (...args: unknown[]) => void) => {
+  on = vi.fn((event: string, listener: (...args: unknown[]) => void) => {
     this.listeners[event] = [...(this.listeners[event] ?? []), listener]
     return this
   })
-  removeListener = jest.fn()
+  removeListener = vi.fn()
 }
 
 // WalletInit requires WalletHelpers but our implementation ignores the argument
@@ -133,7 +132,7 @@ async function createProvider() {
 
 describe('trezorModule', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockTrezorConnect.init.mockResolvedValue(undefined)
   })
 
@@ -387,7 +386,7 @@ describe('trezorModule', () => {
 
 describe('mapTrezorError (via SDK rejection)', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockTrezorConnect.init.mockResolvedValue(undefined)
   })
 
@@ -431,7 +430,7 @@ describe('TrezorConnect.init() idempotency guard', () => {
   beforeEach(async () => {
     const provider = await createProvider()
     await Promise.resolve(provider.disconnect?.())
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('only calls init() once across multiple getInterface invocations', async () => {

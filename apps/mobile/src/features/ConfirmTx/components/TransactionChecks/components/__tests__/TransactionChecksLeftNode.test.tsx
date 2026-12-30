@@ -14,18 +14,18 @@ interface MockCircleSnailProps {
 }
 
 // Mock the external components
-jest.mock('@/src/components/SafeFontIcon', () => {
-  const React = require('react')
-  const { View } = require('react-native')
+vi.mock('@/src/components/SafeFontIcon', async () => {
+  const React = await import('react')
+  const { View } = await import('react-native')
   return {
     SafeFontIcon: ({ name, testID = 'safe-font-icon' }: MockSafeFontIconProps) =>
       React.createElement(View, { testID, accessibilityLabel: name }),
   }
 })
 
-jest.mock('react-native-progress', () => {
-  const React = require('react')
-  const { View } = require('react-native')
+vi.mock('react-native-progress', async () => {
+  const React = await import('react')
+  const { View } = await import('react-native')
   return {
     CircleSnail: ({ size }: MockCircleSnailProps) =>
       React.createElement(View, { testID: 'circle-snail', accessibilityLabel: `spinner-${size}` }),

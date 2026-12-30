@@ -1,9 +1,10 @@
+import type { Mock } from 'vitest'
 import type { AppDispatch } from '@/store'
 import reconcileAuth from '@/store/reconcileAuth'
 
-const mockUnwrap = jest.fn()
+const mockUnwrap = vi.fn()
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/auth', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/auth', () => ({
   cgwApi: {
     endpoints: {
       authGetMeV1: {
@@ -13,27 +14,27 @@ jest.mock('@safe-global/store/gateway/AUTO_GENERATED/auth', () => ({
   },
 }))
 
-jest.mock('@/store/authSlice', () => ({
+vi.mock('@/store/authSlice', () => ({
   setAuthenticated: (val: number) => ({ type: 'auth/setAuthenticated', payload: val }),
   setUnauthenticated: () => ({ type: 'auth/setUnauthenticated' }),
   SESSION_LIFETIME_MS: 24 * 60 * 60 * 1000,
 }))
 
 describe('reconcileAuth', () => {
-  const mockDispatch = jest.fn((action) => {
+  const mockDispatch = vi.fn((action) => {
     if (action === 'initiate-thunk') {
       return { unwrap: mockUnwrap }
     }
     return action
-  }) as unknown as AppDispatch & jest.Mock
+  }) as unknown as AppDispatch & Mock
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(Date, 'now').mockReturnValue(1000000)
+    vi.clearAllMocks()
+    vi.spyOn(Date, 'now').mockReturnValue(1000000)
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('should return "authenticated" and set authenticated when /v1/auth/me succeeds', async () => {

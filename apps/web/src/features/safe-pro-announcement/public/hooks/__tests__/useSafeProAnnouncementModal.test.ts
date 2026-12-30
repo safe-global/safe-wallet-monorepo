@@ -1,17 +1,18 @@
+import type { Mock } from 'vitest'
 import { renderHook } from '@/tests/test-utils'
 import local from '@/services/local-storage/local'
 import { useSafeProAnnouncementModal, SAFE_PRO_ANNOUNCEMENT_SEEN_KEY } from '../useSafeProAnnouncementModal'
 
-jest.mock('@/hooks/useIsSafeProEnabled')
-jest.mock('../useIsSafeProAnnouncementEnabled')
+vi.mock('@/hooks/useIsSafeProEnabled')
+vi.mock('../useIsSafeProAnnouncementEnabled')
 
-const mockUseIsSafeProEnabled = jest.requireMock('@/hooks/useIsSafeProEnabled').useIsSafeProEnabled as jest.Mock
-const mockUseIsSafeProAnnouncementEnabled = jest.requireMock('../useIsSafeProAnnouncementEnabled')
-  .useIsSafeProAnnouncementEnabled as jest.Mock
+const mockUseIsSafeProEnabled = (await import('@/hooks/useIsSafeProEnabled')).useIsSafeProEnabled as Mock
+const mockUseIsSafeProAnnouncementEnabled = (await import('../useIsSafeProAnnouncementEnabled'))
+  .useIsSafeProAnnouncementEnabled as Mock
 
 describe('useSafeProAnnouncementModal', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     window.localStorage.clear()
     mockUseIsSafeProAnnouncementEnabled.mockReturnValue(true)
     mockUseIsSafeProEnabled.mockReturnValue(false)

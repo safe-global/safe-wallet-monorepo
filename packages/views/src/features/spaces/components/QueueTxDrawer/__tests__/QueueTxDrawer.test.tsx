@@ -32,17 +32,17 @@ const renderContent = (
       primary: <button>Sign</button>,
       menu: <button>More actions</button>,
     },
-    navigation: { onPrevious: jest.fn(), onNext: jest.fn(), hasPrevious: true, hasNext: false, position: '3 of 3' },
+    navigation: { onPrevious: vi.fn(), onNext: vi.fn(), hasPrevious: true, hasNext: false, position: '3 of 3' },
     sections,
-    onToggleSections: jest.fn(),
+    onToggleSections: vi.fn(),
     renderParty: renderStoryParty,
     linkCopied: false,
-    onCopyLink: jest.fn(),
+    onCopyLink: vi.fn(),
     ...overrides,
   }
   return {
     ...renderWithUserEvent(
-      <QueueTxDrawer open onClose={jest.fn()} ariaLabel="Transaction #42">
+      <QueueTxDrawer open onClose={vi.fn()} ariaLabel="Transaction #42">
         <QueueTxDrawerContent {...props} />
       </QueueTxDrawer>,
     ),
@@ -125,7 +125,7 @@ describe('QueueTxDrawerContent', () => {
 
     const critical = { ...baseModel, issues: [SECURITY_ISSUES.untrusted, SECURITY_ISSUES.delegate], securityOpen: true }
     rerender(
-      <QueueTxDrawer open onClose={jest.fn()} ariaLabel="Transaction #42">
+      <QueueTxDrawer open onClose={vi.fn()} ariaLabel="Transaction #42">
         <QueueTxDrawerContent {...props} model={critical} />
       </QueueTxDrawer>,
     )
@@ -206,7 +206,7 @@ describe('QueueTxDrawerContent', () => {
   })
 
   it('offers a retry when the details failed to load', async () => {
-    const onRetry = jest.fn()
+    const onRetry = vi.fn()
     const { user } = renderContent({ ...loadingModel, detailsError: { onRetry } })
 
     await user.click(screen.getByRole('button', { name: 'Retry' }))
@@ -248,7 +248,7 @@ describe('QueueTxDrawerContent', () => {
   })
 
   it('offers a retry in Transaction data when it failed to load', async () => {
-    const onRetry = jest.fn()
+    const onRetry = vi.fn()
     const { user } = renderContent(
       { ...baseModel, technical: { state: 'error', onRetry } },
       {},
@@ -384,7 +384,7 @@ describe('QueueTxDrawerContent', () => {
 describe('QueueTxDrawer', () => {
   it('renders nothing while closed', () => {
     render(
-      <QueueTxDrawer open={false} onClose={jest.fn()}>
+      <QueueTxDrawer open={false} onClose={vi.fn()}>
         <span>Content</span>
       </QueueTxDrawer>,
     )
@@ -396,7 +396,7 @@ describe('QueueTxDrawer', () => {
 describe('QueueTxDrawerLoading', () => {
   it('shows skeletons in place of the transaction', () => {
     render(
-      <QueueTxDrawer open onClose={jest.fn()} ariaLabel="Transaction details">
+      <QueueTxDrawer open onClose={vi.fn()} ariaLabel="Transaction details">
         <QueueTxDrawerLoading />
       </QueueTxDrawer>,
     )
@@ -408,9 +408,9 @@ describe('QueueTxDrawerLoading', () => {
 
 describe('QueueTxDrawerLoadError', () => {
   it('says the transaction could not load and retries', async () => {
-    const onRetry = jest.fn()
+    const onRetry = vi.fn()
     const { user } = renderWithUserEvent(
-      <QueueTxDrawer open onClose={jest.fn()} ariaLabel="Transaction details">
+      <QueueTxDrawer open onClose={vi.fn()} ariaLabel="Transaction details">
         <QueueTxDrawerLoadError onRetry={onRetry} />
       </QueueTxDrawer>,
     )

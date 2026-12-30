@@ -13,13 +13,13 @@ const safeAddress = getAddress(faker.finance.ethereumAddress()) as `0x${string}`
 const makeWalletKit = () => {
   let listener: ((p: WalletKitTypes.SessionProposal) => void) | undefined
   const wk = {
-    on: jest.fn((event: string, cb: (p: WalletKitTypes.SessionProposal) => void) => {
+    on: vi.fn((event: string, cb: (p: WalletKitTypes.SessionProposal) => void) => {
       if (event === 'session_proposal') {
         listener = cb
       }
     }),
-    off: jest.fn(),
-    rejectSession: jest.fn().mockResolvedValue(undefined),
+    off: vi.fn(),
+    rejectSession: vi.fn().mockResolvedValue(undefined),
   }
   return {
     wk: wk as unknown as IWalletKit,

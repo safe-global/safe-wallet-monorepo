@@ -3,7 +3,7 @@ import { renderHook } from '@/src/tests/test-utils'
 import { useNotificationGTWPermissions } from './useNotificationGTWPermissions'
 import { selectSigners } from '@/src/store/signersSlice'
 
-const mockUseAppSelector = jest.fn()
+const mockUseAppSelector = vi.fn()
 
 const mockedSafeInfo = {
   address: { value: '0x123' as `0x${string}`, name: 'Test Safe' },
@@ -41,7 +41,7 @@ const mockState = {
 } as unknown as RootState
 describe('useNotificationGTWPermissions', () => {
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('returns the correct account type for an owner', () => {

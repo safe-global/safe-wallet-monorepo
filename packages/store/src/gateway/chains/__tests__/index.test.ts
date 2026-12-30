@@ -26,11 +26,11 @@ describe('chains retry functionality', () => {
 
   beforeAll(() => {
     setBaseUrl(GATEWAY_URL)
-    jest.useFakeTimers()
+    vi.useFakeTimers()
   })
 
   afterAll(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   beforeEach(() => {
@@ -46,7 +46,7 @@ describe('chains retry functionality', () => {
     if (server) {
       server.close()
     }
-    jest.clearAllTimers()
+    vi.clearAllTimers()
   })
 
   describe('successful responses', () => {
@@ -131,7 +131,7 @@ describe('chains retry functionality', () => {
       server.listen()
 
       const promise = store.dispatch(apiSliceWithChainsConfig.endpoints.getChainsConfigV2.initiate(CONFIG_SERVICE_KEY))
-      await jest.runAllTimersAsync()
+      await vi.runAllTimersAsync()
       const result = await promise
 
       expect(result.isSuccess).toBe(true)
@@ -159,7 +159,7 @@ describe('chains retry functionality', () => {
       server.listen()
 
       const promise = store.dispatch(apiSliceWithChainsConfig.endpoints.getChainsConfigV2.initiate(CONFIG_SERVICE_KEY))
-      await jest.runAllTimersAsync()
+      await vi.runAllTimersAsync()
       const result = await promise
 
       expect(result.isSuccess).toBe(true)
@@ -200,7 +200,7 @@ describe('chains retry functionality', () => {
       server.listen()
 
       const promise = store.dispatch(apiSliceWithChainsConfig.endpoints.getChainsConfigV2.initiate(CONFIG_SERVICE_KEY))
-      await jest.runAllTimersAsync()
+      await vi.runAllTimersAsync()
       const result = await promise
 
       expect(result.isError).toBe(true)
@@ -218,7 +218,7 @@ describe('chains retry functionality', () => {
       server.listen()
 
       const promise = store.dispatch(apiSliceWithChainsConfig.endpoints.getChainsConfigV2.initiate(CONFIG_SERVICE_KEY))
-      await jest.runAllTimersAsync()
+      await vi.runAllTimersAsync()
       const result = await promise
 
       expect(result.isError).toBe(true)
@@ -260,7 +260,7 @@ describe('chains retry functionality', () => {
       server.listen()
 
       const promise = store.dispatch(apiSliceWithChainsConfig.endpoints.getChainsConfigV2.initiate(CONFIG_SERVICE_KEY))
-      await jest.runAllTimersAsync()
+      await vi.runAllTimersAsync()
       const result = await promise
 
       expect(result.isSuccess).toBe(true)
@@ -288,7 +288,7 @@ describe('chains retry functionality', () => {
       server.listen()
 
       const promise = store.dispatch(apiSliceWithChainsConfig.endpoints.getChainsConfigV2.initiate(CONFIG_SERVICE_KEY))
-      await jest.runAllTimersAsync()
+      await vi.runAllTimersAsync()
       const result = await promise
 
       expect(result.isError).toBe(true)

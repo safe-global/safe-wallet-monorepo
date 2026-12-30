@@ -8,7 +8,7 @@ const SIGNER = '0xB4F6f4F0E0A1F0a2f0b3C4d5E6f7A8b9C0d1cF51'
 const CONNECTED = '0x481a0000000000000000000000000000000bFbc0'
 
 // PopoverContent renders into a portal only when open; render it inline here.
-jest.mock('@safe-global/views/components/ui/popover', () => ({
+vi.mock('@safe-global/views/components/ui/popover', () => ({
   PopoverContent: ({ children, 'data-testid': testId }: { children: ReactNode; 'data-testid'?: string }) => (
     <div data-testid={testId}>{children}</div>
   ),
@@ -16,8 +16,8 @@ jest.mock('@safe-global/views/components/ui/popover', () => ({
 
 // TooltipTrigger renders its content through `render`; cloning keeps the real
 // element (and its class) in the tree so the visible text stays assertable.
-jest.mock('@safe-global/views/components/ui/tooltip', () => {
-  const { cloneElement } = jest.requireActual<typeof ReactModule>('react')
+vi.mock('@safe-global/views/components/ui/tooltip', async () => {
+  const { cloneElement } = await vi.importActual<typeof ReactModule>('react')
   return {
     Tooltip: ({ children }: { children: ReactNode }) => <div>{children}</div>,
     TooltipTrigger: ({ children, render: trigger }: { children: ReactNode; render: ReactElement }) =>
@@ -26,18 +26,15 @@ jest.mock('@safe-global/views/components/ui/tooltip', () => {
   }
 })
 
-jest.mock('@/components/common/InitialsAvatar', () => ({
-  __esModule: true,
+vi.mock('@/components/common/InitialsAvatar', () => ({
   default: ({ name }: { name: string }) => <div data-testid="initials-avatar">{name}</div>,
 }))
 
-jest.mock('@safe-global/views/components/common/Identicon', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/components/common/Identicon', () => ({
   default: ({ address }: { address: string }) => <div data-testid="identicon" data-address={address} />,
 }))
 
-jest.mock('@/components/common/CopyAddressIconButton', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CopyAddressIconButton', () => ({
   default: ({ address }: { address: string }) => (
     <span role="button" aria-label="Copy address" data-address={address} />
   ),
@@ -45,7 +42,7 @@ jest.mock('@/components/common/CopyAddressIconButton', () => ({
 
 describe('ProfilePopoverContent', () => {
   it('renders the avatar, display name, role and sign-out button', () => {
-    render(<ProfilePopoverContent avatarName="Alice A" displayName="Alice" role="ADMIN" onSignOut={jest.fn()} />)
+    render(<ProfilePopoverContent avatarName="Alice A" displayName="Alice" role="ADMIN" onSignOut={vi.fn()} />)
 
     expect(screen.getByTestId('initials-avatar')).toHaveTextContent('Alice A')
     expect(screen.getAllByText('Alice').length).toBeGreaterThan(0)
@@ -56,7 +53,7 @@ describe('ProfilePopoverContent', () => {
   })
 
   it('omits the role line when no role is provided', () => {
-    render(<ProfilePopoverContent avatarName="Alice" displayName="Alice" onSignOut={jest.fn()} />)
+    render(<ProfilePopoverContent avatarName="Alice" displayName="Alice" onSignOut={vi.fn()} />)
 
     expect(screen.queryByText('ADMIN')).not.toBeInTheDocument()
     expect(screen.queryByText('MEMBER')).not.toBeInTheDocument()
@@ -68,7 +65,7 @@ describe('ProfilePopoverContent', () => {
         avatarName="User"
         displayName="0xB4F6...cF51"
         signerAddress={SIGNER}
-        onSignOut={jest.fn()}
+        onSignOut={vi.fn()}
       />,
     )
 
@@ -77,9 +74,7 @@ describe('ProfilePopoverContent', () => {
   })
 
   it('keeps the initials avatar and renders no identicon for email sign-ins', () => {
-    render(
-      <ProfilePopoverContent avatarName="alice@safe.global" displayName="alice@safe.global" onSignOut={jest.fn()} />,
-    )
+    render(<ProfilePopoverContent avatarName="alice@safe.global" displayName="alice@safe.global" onSignOut={vi.fn()} />)
 
     expect(screen.getByTestId('initials-avatar')).toBeInTheDocument()
     expect(screen.queryByTestId('identicon')).not.toBeInTheDocument()
@@ -92,7 +87,7 @@ describe('ProfilePopoverContent', () => {
         displayName="0xB4F6...cF51"
         signerAddress={SIGNER}
         connectedWallet={CONNECTED}
-        onSignOut={jest.fn()}
+        onSignOut={vi.fn()}
       />,
     )
 
@@ -109,7 +104,7 @@ describe('ProfilePopoverContent', () => {
         avatarName="User"
         displayName="0xB4F6...cF51"
         signerAddress={SIGNER}
-        onSignOut={jest.fn()}
+        onSignOut={vi.fn()}
       />,
     )
 
@@ -123,7 +118,7 @@ describe('ProfilePopoverContent', () => {
         displayName="0xB4F6...cF51"
         signerAddress={SIGNER}
         connectedWallet={CONNECTED}
-        onSignOut={jest.fn()}
+        onSignOut={vi.fn()}
       />,
     )
 
@@ -137,7 +132,7 @@ describe('ProfilePopoverContent', () => {
         avatarName="alice@safe.global"
         displayName="alice@safe.global"
         connectedWallet={CONNECTED}
-        onSignOut={jest.fn()}
+        onSignOut={vi.fn()}
       />,
     )
 
@@ -147,7 +142,7 @@ describe('ProfilePopoverContent', () => {
   })
 
   it('renders the account section when no display name is known yet', () => {
-    render(<ProfilePopoverContent avatarName="" displayName="" onSignOut={jest.fn()} />)
+    render(<ProfilePopoverContent avatarName="" displayName="" onSignOut={vi.fn()} />)
 
     expect(screen.getByText('Your account')).toBeInTheDocument()
     expect(screen.getByTestId('sidebar-profile-sign-out')).toBeInTheDocument()
@@ -160,7 +155,7 @@ describe('ProfilePopoverContent', () => {
         displayName="0xB4F6...cF51"
         signerAddress={SIGNER}
         connectedWallet={CONNECTED}
-        onSignOut={jest.fn()}
+        onSignOut={vi.fn()}
       />,
     )
 
@@ -173,7 +168,7 @@ describe('ProfilePopoverContent', () => {
         avatarName="User"
         displayName="0xB4F6...cF51"
         signerAddress={SIGNER}
-        onSignOut={jest.fn()}
+        onSignOut={vi.fn()}
       />,
     )
 
@@ -189,7 +184,7 @@ describe('ProfilePopoverContent', () => {
         displayName="0xB4F6...cF51"
         signerAddress={SIGNER}
         connectedWallet={CONNECTED}
-        onSignOut={jest.fn()}
+        onSignOut={vi.fn()}
       />,
     )
 
@@ -199,9 +194,7 @@ describe('ProfilePopoverContent', () => {
   })
 
   it('offers no copy button for an email account', () => {
-    render(
-      <ProfilePopoverContent avatarName="alice@safe.global" displayName="alice@safe.global" onSignOut={jest.fn()} />,
-    )
+    render(<ProfilePopoverContent avatarName="alice@safe.global" displayName="alice@safe.global" onSignOut={vi.fn()} />)
 
     expect(screen.queryByRole('button', { name: 'Copy address' })).not.toBeInTheDocument()
   })
@@ -212,7 +205,7 @@ describe('ProfilePopoverContent', () => {
         avatarName="alice@safe.global"
         displayName="alice@safe.global"
         connectedWallet={CONNECTED}
-        onSignOut={jest.fn()}
+        onSignOut={vi.fn()}
       />,
     )
 
@@ -227,7 +220,7 @@ describe('ProfilePopoverContent', () => {
         avatarName="User"
         displayName="0xB4F6...cF51"
         signerAddress={SIGNER}
-        onSignOut={jest.fn()}
+        onSignOut={vi.fn()}
       />,
     )
 
@@ -239,7 +232,7 @@ describe('ProfilePopoverContent', () => {
       <ProfilePopoverContent
         avatarName="alice@safe.global"
         displayName="alexandra.mosharova@safe.global"
-        onSignOut={jest.fn()}
+        onSignOut={vi.fn()}
       />,
     )
 
@@ -255,7 +248,7 @@ describe('ProfilePopoverContent', () => {
         displayName="0xB4F6...cF51"
         signerAddress={SIGNER}
         connectedWallet={CONNECTED}
-        onSignOut={jest.fn()}
+        onSignOut={vi.fn()}
       />,
     )
 
@@ -263,21 +256,21 @@ describe('ProfilePopoverContent', () => {
   })
 
   it('tells a member their account is a membership, not a subscription', () => {
-    render(<ProfilePopoverContent avatarName="Alice" displayName="Alice" isMember onSignOut={jest.fn()} />)
+    render(<ProfilePopoverContent avatarName="Alice" displayName="Alice" isMember onSignOut={vi.fn()} />)
 
     expect(screen.getByText('Your Safe Pro membership.')).toBeInTheDocument()
     expect(screen.queryByText('Manages your Safe Pro subscription.')).not.toBeInTheDocument()
   })
 
   it('keeps the subscription caption for anyone who is not a member', () => {
-    render(<ProfilePopoverContent avatarName="Alice" displayName="Alice" isMember={false} onSignOut={jest.fn()} />)
+    render(<ProfilePopoverContent avatarName="Alice" displayName="Alice" isMember={false} onSignOut={vi.fn()} />)
 
     expect(screen.getByText('Manages your Safe Pro subscription.')).toBeInTheDocument()
     expect(screen.queryByText('Your Safe Pro membership.')).not.toBeInTheDocument()
   })
 
   it('calls onSignOut once per click', async () => {
-    const onSignOut = jest.fn()
+    const onSignOut = vi.fn()
 
     render(<ProfilePopoverContent avatarName="Alice" displayName="Alice" role="MEMBER" onSignOut={onSignOut} />)
 

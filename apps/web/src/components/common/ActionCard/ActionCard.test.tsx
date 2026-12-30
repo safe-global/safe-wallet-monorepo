@@ -1,10 +1,11 @@
+import type { Mock } from 'vitest'
 import { render, fireEvent } from '@/tests/test-utils'
 import { ActionCard } from '.'
 import type { ActionCardButton } from '.'
 import { trackEvent } from '@/services/analytics'
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
 
 describe('ActionCard', () => {
@@ -65,7 +66,7 @@ describe('ActionCard', () => {
 
   describe('Action', () => {
     it('should render action button', () => {
-      const onClick = jest.fn()
+      const onClick = vi.fn()
       const action: ActionCardButton = { label: 'Click Me', onClick }
       const { getByText } = render(<ActionCard severity="info" title="Title" action={action} />)
 
@@ -113,7 +114,7 @@ describe('ActionCard', () => {
 
   describe('Complex scenarios', () => {
     it('should render with all props combined', () => {
-      const onClick = jest.fn()
+      const onClick = vi.fn()
       const action: ActionCardButton = { label: 'Action', onClick }
 
       const { getByText, getByTestId } = render(
@@ -149,11 +150,11 @@ describe('ActionCard', () => {
 
   describe('Analytics tracking', () => {
     beforeEach(() => {
-      jest.clearAllMocks()
+      vi.clearAllMocks()
     })
 
     it('should track event when action button is clicked with trackingEvent prop', () => {
-      const onClick = jest.fn()
+      const onClick = vi.fn()
       const trackingEvent = { action: 'Test action', category: 'test' }
       const action: ActionCardButton = { label: 'Click Me', onClick }
 
@@ -183,7 +184,7 @@ describe('ActionCard', () => {
     })
 
     it('should not track when trackingEvent is not provided', () => {
-      const onClick = jest.fn()
+      const onClick = vi.fn()
       const action: ActionCardButton = { label: 'Click Me', onClick }
 
       const { getByText } = render(<ActionCard severity="info" title="Title" action={action} />)
@@ -197,11 +198,11 @@ describe('ActionCard', () => {
 
     it('should track event before calling onClick handler', () => {
       const callOrder: string[] = []
-      const onClick = jest.fn(() => callOrder.push('onClick'))
+      const onClick = vi.fn(() => callOrder.push('onClick'))
       const trackingEvent = { action: 'Test action', category: 'test' }
       const action: ActionCardButton = { label: 'Click Me', onClick }
 
-      ;(trackEvent as jest.Mock).mockImplementation(() => callOrder.push('trackEvent'))
+      ;(trackEvent as Mock).mockImplementation(() => callOrder.push('trackEvent'))
 
       const { getByText } = render(
         <ActionCard severity="info" title="Title" action={action} trackingEvent={trackingEvent} />,

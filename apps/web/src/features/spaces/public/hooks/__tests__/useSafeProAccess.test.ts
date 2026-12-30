@@ -4,24 +4,25 @@ import { useSafeProAccess } from '../useSafeProAccess'
 const SPACE_ID = '11111111-1111-1111-1111-111111111111'
 const SAFE = '0x1234567890123456789012345678901234567890'
 
-const mockUseIsSafeProEnabled = jest.fn()
-const mockIsSignedIn = jest.fn()
-const mockUseSpaceSafesGetV1Query = jest.fn()
-const mockUseSpacePlan = jest.fn()
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
-jest.mock('@/store', () => ({ useAppSelector: () => mockIsSignedIn() }))
-jest.mock('@/store/authSlice', () => ({ isAuthenticated: jest.fn() }))
-jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: () => '1' }))
-jest.mock('@/hooks/useSafeAddress', () => ({ __esModule: true, default: () => SAFE }))
-jest.mock('../useCurrentSpaceId', () => ({ useCurrentSpaceId: () => SPACE_ID }))
-jest.mock('../../../hooks/useSpacePlan', () => ({ useSpacePlan: (spaceId?: string) => mockUseSpacePlan(spaceId) }))
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+const mockUseIsSafeProEnabled = vi.fn()
+const mockIsSignedIn = vi.fn()
+const mockUseSpaceSafesGetV1Query = vi.fn()
+const mockUseSpacePlan = vi.fn()
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
+vi.mock('@/store', () => ({ useAppSelector: () => mockIsSignedIn() }))
+vi.mock('@/store/authSlice', () => ({ isAuthenticated: vi.fn() }))
+vi.mock('@/hooks/useChainId', () => ({ default: () => '1' }))
+vi.mock('@/hooks/useSafeAddress', () => ({ default: () => SAFE }))
+vi.mock('../useCurrentSpaceId', () => ({ useCurrentSpaceId: () => SPACE_ID }))
+vi.mock('../../../hooks/useSpacePlan', () => ({ useSpacePlan: (spaceId?: string) => mockUseSpacePlan(spaceId) }))
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useSpaceSafesGetV1Query: (...args: unknown[]) => mockUseSpaceSafesGetV1Query(...args),
 }))
 
 describe('useSafeProAccess', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseIsSafeProEnabled.mockReturnValue(true)
     mockIsSignedIn.mockReturnValue(true)
     mockUseSpaceSafesGetV1Query.mockReturnValue({

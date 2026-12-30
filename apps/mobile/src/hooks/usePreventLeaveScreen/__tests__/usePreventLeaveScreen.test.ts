@@ -5,7 +5,7 @@ import { usePreventLeaveScreen } from '../index'
 // Capture usePreventRemove's args so the test can drive the leave callback.
 let mockPreventArg: boolean | undefined
 let mockPreventCb: ((options: { repeat: () => void }) => void) | undefined
-jest.mock('expo-router/react-navigation', () => ({
+vi.mock('expo-router/react-navigation', () => ({
   usePreventRemove: (prevent: boolean, cb: (options: { repeat: () => void }) => void) => {
     mockPreventArg = prevent
     mockPreventCb = cb
@@ -13,19 +13,19 @@ jest.mock('expo-router/react-navigation', () => ({
 }))
 
 const pressAlertButton = (text: string) => {
-  const buttons: AlertButton[] = jest.mocked(Alert.alert).mock.calls[0][2] ?? []
+  const buttons: AlertButton[] = vi.mocked(Alert.alert).mock.calls[0][2] ?? []
   buttons.find((button) => button.text === text)?.onPress?.()
 }
 
 describe('usePreventLeaveScreen', () => {
   beforeEach(() => {
-    jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+    vi.spyOn(Alert, 'alert').mockImplementation(() => undefined)
     mockPreventArg = undefined
     mockPreventCb = undefined
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('blocks leaving the screen only while there are unsaved changes', () => {
@@ -38,7 +38,7 @@ describe('usePreventLeaveScreen', () => {
 
   it('leaves the screen when the user discards the changes', () => {
     renderHook(() => usePreventLeaveScreen(true))
-    const repeat = jest.fn()
+    const repeat = vi.fn()
 
     mockPreventCb?.({ repeat })
     pressAlertButton('Discard')
@@ -48,7 +48,7 @@ describe('usePreventLeaveScreen', () => {
 
   it('stays on the screen when the user does not leave', () => {
     renderHook(() => usePreventLeaveScreen(true))
-    const repeat = jest.fn()
+    const repeat = vi.fn()
 
     mockPreventCb?.({ repeat })
     pressAlertButton("Don't leave")

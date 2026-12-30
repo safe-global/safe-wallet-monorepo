@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { renderHook, act } from '@/tests/test-utils'
 import { useSignInRedirect } from '../useSignInRedirect'
 import * as router from 'next/router'
@@ -7,10 +8,10 @@ import * as store from '@/store'
 // Mocks
 // ---------------------------------------------------------------------------
 
-const mockPush = jest.fn(() => Promise.resolve(true))
+const mockPush = vi.fn(() => Promise.resolve(true))
 
-jest.mock('next/router', () => ({
-  useRouter: jest.fn(() => ({
+vi.mock('next/router', () => ({
+  useRouter: vi.fn(() => ({
     pathname: '/welcome',
     query: {},
     push: mockPush,
@@ -43,13 +44,13 @@ interface SetupOptions {
 }
 
 const setupMocks = ({ isAuthenticated = true, isOidcLoginPending = false, routerQuery = {} }: SetupOptions = {}) => {
-  ;(router.useRouter as jest.Mock).mockReturnValue({
+  ;(router.useRouter as Mock).mockReturnValue({
     pathname: '/welcome',
     query: routerQuery,
     push: mockPush,
   })
 
-  jest.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
+  vi.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
     const fakeState = {
       auth: {
         sessionExpiresAt: isAuthenticated ? Date.now() + 86400000 : null,
@@ -68,7 +69,7 @@ const setupMocks = ({ isAuthenticated = true, isOidcLoginPending = false, router
 
 describe('useSignInRedirect', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should return setHasSignedIn and redirectLoading', () => {
@@ -212,7 +213,7 @@ describe('useSignInRedirect', () => {
   describe('when OIDC sign-in completes', () => {
     it('jumps a single-space user to their space after OIDC login', async () => {
       // Start with OIDC login pending
-      const useAppSelectorSpy = jest.spyOn(store, 'useAppSelector')
+      const useAppSelectorSpy = vi.spyOn(store, 'useAppSelector')
 
       setupMocks({ isAuthenticated: false, isOidcLoginPending: true })
 

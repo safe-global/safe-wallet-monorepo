@@ -6,18 +6,16 @@ import { PromoButtons } from './PromoButtons'
 const MAINNET = '1'
 const CHAIN_WITHOUT_SAFE_TOKEN = '137'
 
-jest.mock('./SafenetStakeButton', () => ({
-  __esModule: true,
+vi.mock('./SafenetStakeButton', () => ({
   default: () => <button data-testid="safenet-stake-btn">Go to Safenet staking</button>,
 }))
 
-const mockIsEligibleEarnToken = jest.fn()
-jest.mock('@/features/earn/public/components/EarnButton', () => ({
-  __esModule: true,
+const mockIsEligibleEarnToken = vi.fn()
+vi.mock('@/features/earn/public/components/EarnButton', () => ({
   default: () => <button data-testid="earn-btn">Earn</button>,
 }))
-jest.mock('@/features/earn/public/utils', () => ({
-  ...jest.requireActual('@/features/earn/public/utils'),
+vi.mock('@/features/earn/public/utils', async () => ({
+  ...(await vi.importActual('@/features/earn/public/utils')),
   isEligibleEarnToken: (...args: unknown[]) => mockIsEligibleEarnToken(...args),
 }))
 
@@ -25,7 +23,7 @@ const safeToken = (chainId: string) => erc20TokenBuilder().with({ address: SAFE_
 
 describe('PromoButtons', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockIsEligibleEarnToken.mockReturnValue(false)
   })
 

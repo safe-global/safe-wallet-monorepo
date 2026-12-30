@@ -8,9 +8,9 @@ import { connectedWalletBuilder } from '@/tests/builders/wallet'
 import useSpendingLimits from '../useSpendingLimits'
 import useIsOnlySpendingLimitBeneficiary from '../useIsOnlySpendingLimitBeneficiary'
 
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('../useSpendingLimits')
-jest.mock('@/hooks/useProposers')
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('../useSpendingLimits')
+vi.mock('@/hooks/useProposers')
 
 const wallet = connectedWalletBuilder().build()
 const otherAddress = connectedWalletBuilder().build().address
@@ -22,16 +22,16 @@ type Scenario = {
 }
 
 const renderAsWallet = ({ ownerAddresses, beneficiaries, isProposer = false }: Scenario) => {
-  jest.mocked(useWallet).mockReturnValue(wallet)
-  jest.mocked(useSigner).mockReturnValue({ ...wallet, provider: null })
-  jest.mocked(useIsWalletProposer).mockReturnValue(isProposer)
+  vi.mocked(useWallet).mockReturnValue(wallet)
+  vi.mocked(useSigner).mockReturnValue({ ...wallet, provider: null })
+  vi.mocked(useIsWalletProposer).mockReturnValue(isProposer)
 
   const owners = ownerAddresses.map((value) => addressExBuilder().with({ value }).build())
   const spendingLimits = beneficiaries.map((beneficiary) => spendingLimitStateBuilder().with({ beneficiary }).build())
   const initialReduxState: Partial<RootState> = {
     safeInfo: { data: extendedSafeInfoBuilder().with({ owners }).build(), loaded: true, loading: false },
   }
-  jest.mocked(useSpendingLimits).mockReturnValue({ spendingLimits, loading: false })
+  vi.mocked(useSpendingLimits).mockReturnValue({ spendingLimits, loading: false })
 
   return renderHook(() => useIsOnlySpendingLimitBeneficiary(), { initialReduxState })
 }

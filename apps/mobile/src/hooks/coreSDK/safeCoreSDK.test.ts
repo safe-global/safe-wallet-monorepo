@@ -1,45 +1,46 @@
+import type { Mock } from 'vitest'
 import { initSafeSDK, setSafeSDK, getSafeSDK, clearSingletonCache } from './safeCoreSDK'
 import chains from '@safe-global/utils/config/chains'
 import Safe from '@safe-global/protocol-kit'
 import type { SafeCoreSDKProps } from '@safe-global/utils/hooks/coreSDK/types'
 import { generateChecksummedAddress, createMockProvider } from '@safe-global/test'
 
-const mockGetSafeSingletonDeployments = jest.fn()
-const mockGetSafeL2SingletonDeployments = jest.fn()
+const mockGetSafeSingletonDeployments = vi.fn()
+const mockGetSafeL2SingletonDeployments = vi.fn()
 
-jest.mock('@safe-global/safe-deployments', () => ({
+vi.mock('@safe-global/safe-deployments', async () => ({
+  ...(await vi.importActual('@safe-global/safe-deployments')),
   getSafeSingletonDeployments: (...args: unknown[]) => mockGetSafeSingletonDeployments(...args),
   getSafeL2SingletonDeployments: (...args: unknown[]) => mockGetSafeL2SingletonDeployments(...args),
 }))
 
-jest.mock('@safe-global/protocol-kit', () => ({
-  ...jest.requireActual('@safe-global/protocol-kit'),
-  __esModule: true,
+vi.mock('@safe-global/protocol-kit', async () => ({
+  ...(await vi.importActual('@safe-global/protocol-kit')),
   default: {
-    init: jest.fn(),
+    init: vi.fn(),
   },
 }))
 
-jest.mock('@safe-global/utils/types/contracts', () => ({
+vi.mock('@safe-global/utils/types/contracts', () => ({
   Gnosis_safe__factory: {
-    connect: jest.fn().mockReturnValue({
-      VERSION: jest.fn().mockResolvedValue('1.3.0'),
+    connect: vi.fn().mockReturnValue({
+      VERSION: vi.fn().mockResolvedValue('1.3.0'),
     }),
   },
 }))
 
-const mockIsValidMasterCopy = jest.fn()
-jest.mock('@safe-global/utils/services/contracts/safeContracts', () => ({
+const mockIsValidMasterCopy = vi.fn()
+vi.mock('@safe-global/utils/services/contracts/safeContracts', () => ({
   isValidMasterCopy: (...args: unknown[]) => mockIsValidMasterCopy(...args),
 }))
 
-const mockIsLegacyVersion = jest.fn()
-jest.mock('@safe-global/utils/services/contracts/utils', () => ({
+const mockIsLegacyVersion = vi.fn()
+vi.mock('@safe-global/utils/services/contracts/utils', () => ({
   isLegacyVersion: (...args: unknown[]) => mockIsLegacyVersion(...args),
 }))
 
-const mockIsInDeployments = jest.fn()
-jest.mock('@safe-global/utils/hooks/coreSDK/utils', () => ({
+const mockIsInDeployments = vi.fn()
+vi.mock('@safe-global/utils/hooks/coreSDK/utils', () => ({
   isInDeployments: (...args: unknown[]) => mockIsInDeployments(...args),
 }))
 
@@ -49,7 +50,7 @@ describe('initSafeSDK', () => {
   const mockChainId = '1'
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     clearSingletonCache()
     mockIsValidMasterCopy.mockReturnValue(true)
     mockIsLegacyVersion.mockReturnValue(false)
@@ -85,7 +86,7 @@ describe('initSafeSDK', () => {
 
   it('initializes Safe SDK with correct parameters for valid master copy', async () => {
     const mockSafe = { address: mockAddress }
-    ;(Safe.init as jest.Mock).mockResolvedValue(mockSafe)
+    ;(Safe.init as Mock).mockResolvedValue(mockSafe)
     const props = createDefaultProps()
 
     const result = await initSafeSDK(props)
@@ -100,7 +101,7 @@ describe('initSafeSDK', () => {
 
   it('uses isL1SafeSingleton=true for Ethereum mainnet', async () => {
     const mockSafe = { address: mockAddress }
-    ;(Safe.init as jest.Mock).mockResolvedValue(mockSafe)
+    ;(Safe.init as Mock).mockResolvedValue(mockSafe)
     const props = createDefaultProps({ chainId: chains.eth })
 
     await initSafeSDK(props)
@@ -114,7 +115,7 @@ describe('initSafeSDK', () => {
 
   it('uses isL1SafeSingleton=false for L2 chains when master copy is L2', async () => {
     const mockSafe = { address: mockAddress }
-    ;(Safe.init as jest.Mock).mockResolvedValue(mockSafe)
+    ;(Safe.init as Mock).mockResolvedValue(mockSafe)
     mockIsValidMasterCopy.mockReturnValue(false)
     mockIsInDeployments.mockImplementation((_, deployments) => {
       return deployments === mockImplementation
@@ -154,7 +155,7 @@ describe('initSafeSDK', () => {
 
   it('sets isL1SafeSingleton=true for legacy versions', async () => {
     const mockSafe = { address: mockAddress }
-    ;(Safe.init as jest.Mock).mockResolvedValue(mockSafe)
+    ;(Safe.init as Mock).mockResolvedValue(mockSafe)
     mockIsLegacyVersion.mockReturnValue(true)
 
     const props = createDefaultProps({
@@ -174,7 +175,7 @@ describe('initSafeSDK', () => {
 
   it('fetches version from contract when version is not provided', async () => {
     const mockSafe = { address: mockAddress }
-    ;(Safe.init as jest.Mock).mockResolvedValue(mockSafe)
+    ;(Safe.init as Mock).mockResolvedValue(mockSafe)
 
     const props = createDefaultProps({ version: undefined })
 
@@ -203,7 +204,7 @@ describe('initSafeSDK', () => {
 
   it('returns cached SDK instance when called with same parameters', async () => {
     const mockSafe = { address: mockAddress }
-    ;(Safe.init as jest.Mock).mockResolvedValue(mockSafe)
+    ;(Safe.init as Mock).mockResolvedValue(mockSafe)
     const props = createDefaultProps()
 
     const result1 = await initSafeSDK(props)
@@ -218,7 +219,7 @@ describe('initSafeSDK', () => {
   it('creates new SDK instance when key parameters differ', async () => {
     const mockSafe1 = { address: mockAddress }
     const mockSafe2 = { address: generateChecksummedAddress() }
-    ;(Safe.init as jest.Mock).mockResolvedValueOnce(mockSafe1).mockResolvedValueOnce(mockSafe2)
+    ;(Safe.init as Mock).mockResolvedValueOnce(mockSafe1).mockResolvedValueOnce(mockSafe2)
 
     const props1 = createDefaultProps({
       chainId: '1',

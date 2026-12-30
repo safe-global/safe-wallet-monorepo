@@ -1,3 +1,4 @@
+import type { Mock, MockedFunction } from 'vitest'
 import { Provider } from 'react-redux'
 import type { ExtendedSafeInfo } from '@safe-global/store/slices/SafeInfo/types'
 import * as router from 'next/router'
@@ -31,11 +32,11 @@ import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERAT
 const createMockStore = <T,>(initialValue: T) => {
   let value: T = initialValue
   return {
-    useStore: jest.fn(() => value),
-    setStore: jest.fn((newValue: T) => {
+    useStore: vi.fn(() => value),
+    setStore: vi.fn((newValue: T) => {
       value = newValue
     }),
-    getStore: jest.fn(() => value),
+    getStore: vi.fn(() => value),
     _reset: (newValue: T) => {
       value = newValue
     },
@@ -55,11 +56,11 @@ const mockWcChainSwitchStore = createMockStore<
   | undefined
 >(undefined)
 const mockWalletConnectInstance = {
-  init: jest.fn(),
-  updateSessions: jest.fn().mockResolvedValue(undefined),
+  init: vi.fn(),
+  updateSessions: vi.fn().mockResolvedValue(undefined),
 }
 
-jest.mock('@/features/walletconnect/public/services/walletConnectServices', () => ({
+vi.mock('@/features/walletconnect/public/services/walletConnectServices', () => ({
   walletConnectServices: {
     get wcPopupStore() {
       return mockWcPopupStore
@@ -72,23 +73,22 @@ jest.mock('@/features/walletconnect/public/services/walletConnectServices', () =
   },
 }))
 
-const updateSessionsMock = mockWalletConnectInstance.updateSessions as jest.MockedFunction<
+const updateSessionsMock = mockWalletConnectInstance.updateSessions as MockedFunction<
   typeof mockWalletConnectInstance.updateSessions
 >
 
 updateSessionsMock.mockResolvedValue(undefined)
 
-jest.mock('@/hooks/safes/useAllSafes', () => ({
-  ...jest.requireActual('@/hooks/safes/useAllSafes'),
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/safes/useAllSafes', async () => ({
+  ...(await vi.importActual('@/hooks/safes/useAllSafes')),
+  default: vi.fn(),
 }))
-jest.mock('@/hooks/safes/useGetHref', () => ({
-  useGetHref: jest.fn(),
+vi.mock('@/hooks/safes/useGetHref', () => ({
+  useGetHref: vi.fn(),
 }))
 
-const mockedUseAllSafes = useAllSafes as jest.MockedFunction<typeof useAllSafes>
-const mockedUseGetHref = useGetHref as jest.MockedFunction<typeof useGetHref>
+const mockedUseAllSafes = useAllSafes as MockedFunction<typeof useAllSafes>
+const mockedUseGetHref = useGetHref as MockedFunction<typeof useGetHref>
 
 const appInfo = {
   id: 1,
@@ -98,20 +98,20 @@ const appInfo = {
   url: 'test',
 }
 
-jest.mock('./notifications', () => {
+vi.mock('./notifications', async () => {
   return {
-    ...jest.requireActual('./notifications'),
-    showNotification: jest.fn(),
+    ...(await vi.importActual('./notifications')),
+    showNotification: vi.fn(),
   }
 })
 
 describe('useSafeWalletProvider', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     updateSessionsMock.mockClear()
-    jest.spyOn(chainHooks, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(chainHooks, 'useHasFeature').mockReturnValue(true)
 
-    jest.spyOn(chainHooks, 'default').mockImplementation(() => ({
+    vi.spyOn(chainHooks, 'default').mockImplementation(() => ({
       configs: [
         chainBuilder().with({ chainId: '1', shortName: 'eth', chainName: 'Ethereum' }).build(),
         chainBuilder().with({ chainId: '5', shortName: 'gor', chainName: 'Goerli' }).build(),
@@ -120,7 +120,7 @@ describe('useSafeWalletProvider', () => {
       loading: false,
     }))
 
-    jest.spyOn(chainHooks, 'useCurrentChain').mockImplementation(() => {
+    vi.spyOn(chainHooks, 'useCurrentChain').mockImplementation(() => {
       return chainBuilder().with({ chainId: '1', recommendedMasterCopyVersion: '1.4.1' }).build()
     })
 
@@ -184,18 +184,18 @@ describe('useSafeWalletProvider', () => {
     })
 
     it('should open signing window for off-chain messages', () => {
-      jest.spyOn(router, 'useRouter').mockReturnValue({} as unknown as router.NextRouter)
-      jest.spyOn(messages, 'isOffchainEIP1271Supported').mockReturnValue(true)
-      const showNotificationSpy = jest.spyOn(notifications, 'showNotification')
+      vi.spyOn(router, 'useRouter').mockReturnValue({} as unknown as router.NextRouter)
+      vi.spyOn(messages, 'isOffchainEIP1271Supported').mockReturnValue(true)
+      const showNotificationSpy = vi.spyOn(notifications, 'showNotification')
 
-      const mockSetTxFlow = jest.fn()
+      const mockSetTxFlow = vi.fn()
 
       const { result } = renderHook(() => useTxFlowApi('1', '0x1234567890000000000000000000000000000000'), {
         // TODO: Improve render/renderHook to allow custom wrappers within the "defaults"
         wrapper: ({ children }) => (
           <Provider store={makeStore()}>
             <TxModalContext.Provider
-              value={{ txFlow: undefined, setTxFlow: mockSetTxFlow, setFullWidth: jest.fn() } as TxModalContextType}
+              value={{ txFlow: undefined, setTxFlow: mockSetTxFlow, setFullWidth: vi.fn() } as TxModalContextType}
             >
               {children}
             </TxModalContext.Provider>
@@ -224,11 +224,11 @@ describe('useSafeWalletProvider', () => {
     })
 
     it('should open a signing window for on-chain messages', async () => {
-      jest.spyOn(router, 'useRouter').mockReturnValue({} as unknown as router.NextRouter)
-      jest.spyOn(messages, 'isOffchainEIP1271Supported').mockReturnValue(true)
-      const showNotificationSpy = jest.spyOn(notifications, 'showNotification')
+      vi.spyOn(router, 'useRouter').mockReturnValue({} as unknown as router.NextRouter)
+      vi.spyOn(messages, 'isOffchainEIP1271Supported').mockReturnValue(true)
+      const showNotificationSpy = vi.spyOn(notifications, 'showNotification')
 
-      const mockSetTxFlow = jest.fn()
+      const mockSetTxFlow = vi.fn()
 
       const testStore = makeStore({
         settings: {
@@ -244,7 +244,7 @@ describe('useSafeWalletProvider', () => {
         wrapper: ({ children }) => (
           <Provider store={testStore}>
             <TxModalContext.Provider
-              value={{ txFlow: undefined, setTxFlow: mockSetTxFlow, setFullWidth: jest.fn() } as TxModalContextType}
+              value={{ txFlow: undefined, setTxFlow: mockSetTxFlow, setFullWidth: vi.fn() } as TxModalContextType}
             >
               {children}
             </TxModalContext.Provider>
@@ -281,17 +281,17 @@ describe('useSafeWalletProvider', () => {
     })
 
     it('should open signing window for off-chain typed messages', () => {
-      jest.spyOn(router, 'useRouter').mockReturnValue({} as unknown as router.NextRouter)
-      const showNotificationSpy = jest.spyOn(notifications, 'showNotification')
+      vi.spyOn(router, 'useRouter').mockReturnValue({} as unknown as router.NextRouter)
+      const showNotificationSpy = vi.spyOn(notifications, 'showNotification')
 
-      const mockSetTxFlow = jest.fn()
+      const mockSetTxFlow = vi.fn()
 
       const { result } = renderHook(() => useTxFlowApi('1', '0x1234567890000000000000000000000000000000'), {
         // TODO: Improve render/renderHook to allow custom wrappers within the "defaults"
         wrapper: ({ children }) => (
           <Provider store={makeStore()}>
             <TxModalContext.Provider
-              value={{ txFlow: undefined, setTxFlow: mockSetTxFlow, setFullWidth: jest.fn() } as TxModalContextType}
+              value={{ txFlow: undefined, setTxFlow: mockSetTxFlow, setFullWidth: vi.fn() } as TxModalContextType}
             >
               {children}
             </TxModalContext.Provider>
@@ -358,17 +358,17 @@ describe('useSafeWalletProvider', () => {
     })
 
     it('should should send (batched) transactions', () => {
-      jest.spyOn(router, 'useRouter').mockReturnValue({} as unknown as router.NextRouter)
-      const showNotificationSpy = jest.spyOn(notifications, 'showNotification')
+      vi.spyOn(router, 'useRouter').mockReturnValue({} as unknown as router.NextRouter)
+      const showNotificationSpy = vi.spyOn(notifications, 'showNotification')
 
-      const mockSetTxFlow = jest.fn()
+      const mockSetTxFlow = vi.fn()
 
       const { result } = renderHook(() => useTxFlowApi('1', '0x1234567890000000000000000000000000000000'), {
         // TODO: Improve render/renderHook to allow custom wrappers within the "defaults"
         wrapper: ({ children }) => (
           <Provider store={makeStore()}>
             <TxModalContext.Provider
-              value={{ txFlow: undefined, setTxFlow: mockSetTxFlow, setFullWidth: jest.fn() } as TxModalContextType}
+              value={{ txFlow: undefined, setTxFlow: mockSetTxFlow, setFullWidth: vi.fn() } as TxModalContextType}
             >
               {children}
             </TxModalContext.Provider>
@@ -430,13 +430,13 @@ describe('useSafeWalletProvider', () => {
     })
 
     it('declares the verified dApp URL of a WalletConnect transaction', () => {
-      jest.spyOn(router, 'useRouter').mockReturnValue({} as unknown as router.NextRouter)
-      const mockSetTxFlow = jest.fn()
+      vi.spyOn(router, 'useRouter').mockReturnValue({} as unknown as router.NextRouter)
+      const mockSetTxFlow = vi.fn()
       const { result } = renderHook(() => useTxFlowApi('1', '0x1234567890000000000000000000000000000000'), {
         wrapper: ({ children }) => (
           <Provider store={makeStore()}>
             <TxModalContext.Provider
-              value={{ txFlow: undefined, setTxFlow: mockSetTxFlow, setFullWidth: jest.fn() } as TxModalContextType}
+              value={{ txFlow: undefined, setTxFlow: mockSetTxFlow, setFullWidth: vi.fn() } as TxModalContextType}
             >
               {children}
             </TxModalContext.Provider>
@@ -464,14 +464,14 @@ describe('useSafeWalletProvider', () => {
     })
 
     it('declares the verified dApp URL of a WalletConnect message', () => {
-      jest.spyOn(router, 'useRouter').mockReturnValue({} as unknown as router.NextRouter)
-      jest.spyOn(messages, 'isOffchainEIP1271Supported').mockReturnValue(true)
-      const mockSetTxFlow = jest.fn()
+      vi.spyOn(router, 'useRouter').mockReturnValue({} as unknown as router.NextRouter)
+      vi.spyOn(messages, 'isOffchainEIP1271Supported').mockReturnValue(true)
+      const mockSetTxFlow = vi.fn()
       const { result } = renderHook(() => useTxFlowApi('1', '0x1234567890000000000000000000000000000000'), {
         wrapper: ({ children }) => (
           <Provider store={makeStore()}>
             <TxModalContext.Provider
-              value={{ txFlow: undefined, setTxFlow: mockSetTxFlow, setFullWidth: jest.fn() } as TxModalContextType}
+              value={{ txFlow: undefined, setTxFlow: mockSetTxFlow, setFullWidth: vi.fn() } as TxModalContextType}
             >
               {children}
             </TxModalContext.Provider>
@@ -511,14 +511,14 @@ describe('useSafeWalletProvider', () => {
       }
 
       const renderSendApi = () => {
-        jest.spyOn(router, 'useRouter').mockReturnValue({} as unknown as router.NextRouter)
-        const mockSetTxFlow = jest.fn()
+        vi.spyOn(router, 'useRouter').mockReturnValue({} as unknown as router.NextRouter)
+        const mockSetTxFlow = vi.fn()
 
         const { result } = renderHook(() => useTxFlowApi('1', SAFE_ADDRESS), {
           wrapper: ({ children }) => (
             <Provider store={makeStore()}>
               <TxModalContext.Provider
-                value={{ txFlow: undefined, setTxFlow: mockSetTxFlow, setFullWidth: jest.fn() } as TxModalContextType}
+                value={{ txFlow: undefined, setTxFlow: mockSetTxFlow, setFullWidth: vi.fn() } as TxModalContextType}
               >
                 {children}
               </TxModalContext.Provider>
@@ -532,7 +532,7 @@ describe('useSafeWalletProvider', () => {
         return { send, mockSetTxFlow }
       }
 
-      const getFlowData = (mockSetTxFlow: jest.Mock) => mockSetTxFlow.mock.calls[0][0].props.data
+      const getFlowData = (mockSetTxFlow: Mock) => mockSetTxFlow.mock.calls[0][0].props.data
 
       it('passes plain 36-byte approveHash calldata through unchanged', () => {
         const { send, mockSetTxFlow } = renderSendApi()
@@ -652,7 +652,7 @@ describe('useSafeWalletProvider', () => {
         txStatus: 'AWAITING_CONFIRMATIONS',
       }
 
-      jest.spyOn(require('@/utils/transactions'), 'getTransactionDetails').mockResolvedValue(mockTxDetails)
+      vi.spyOn(await import('@/utils/transactions'), 'getTransactionDetails').mockResolvedValue(mockTxDetails)
 
       const { result } = renderHook(() => useTxFlowApi('1', '0x1234567890000000000000000000000000000000'))
 
@@ -662,7 +662,7 @@ describe('useSafeWalletProvider', () => {
     })
 
     it('should request a Safe selection when switching chains', async () => {
-      const mockPush = jest.fn().mockResolvedValue(true)
+      const mockPush = vi.fn().mockResolvedValue(true)
       const safeItem = {
         chainId: '5',
         address: '0x1234567890000000000000000000000000000000',
@@ -674,7 +674,7 @@ describe('useSafeWalletProvider', () => {
 
       mockedUseAllSafes.mockReturnValue([safeItem])
 
-      jest.spyOn(router, 'useRouter').mockReturnValue({
+      vi.spyOn(router, 'useRouter').mockReturnValue({
         push: mockPush,
         pathname: '/',
         query: {},
@@ -688,7 +688,7 @@ describe('useSafeWalletProvider', () => {
         wrapper: ({ children }) => (
           <Provider store={store}>
             <TxModalContext.Provider
-              value={{ txFlow: undefined, setTxFlow: jest.fn(), setFullWidth: jest.fn() } as TxModalContextType}
+              value={{ txFlow: undefined, setTxFlow: vi.fn(), setFullWidth: vi.fn() } as TxModalContextType}
             >
               {children}
             </TxModalContext.Provider>
@@ -724,7 +724,7 @@ describe('useSafeWalletProvider', () => {
     })
 
     it('should automatically switch to a Safe with the same address on the target chain', async () => {
-      const mockPush = jest.fn().mockResolvedValue(true)
+      const mockPush = vi.fn().mockResolvedValue(true)
       const currentSafeAddress = '0xabcdefabcdefabcdefabcdefabcdefabcdefabcd'
       const safeItem = {
         chainId: '5',
@@ -737,7 +737,7 @@ describe('useSafeWalletProvider', () => {
 
       mockedUseAllSafes.mockReturnValue([safeItem])
 
-      jest.spyOn(router, 'useRouter').mockReturnValue({
+      vi.spyOn(router, 'useRouter').mockReturnValue({
         push: mockPush,
         pathname: '/',
         query: {},
@@ -749,7 +749,7 @@ describe('useSafeWalletProvider', () => {
         wrapper: ({ children }) => (
           <Provider store={store}>
             <TxModalContext.Provider
-              value={{ txFlow: undefined, setTxFlow: jest.fn(), setFullWidth: jest.fn() } as TxModalContextType}
+              value={{ txFlow: undefined, setTxFlow: vi.fn(), setFullWidth: vi.fn() } as TxModalContextType}
             >
               {children}
             </TxModalContext.Provider>
@@ -775,7 +775,7 @@ describe('useSafeWalletProvider', () => {
     })
 
     it('should reject switching chains when the user cancels the modal', async () => {
-      const mockPush = jest.fn().mockResolvedValue(true)
+      const mockPush = vi.fn().mockResolvedValue(true)
       const safeItem = {
         chainId: '5',
         address: '0x1234567890000000000000000000000000000000',
@@ -787,7 +787,7 @@ describe('useSafeWalletProvider', () => {
 
       mockedUseAllSafes.mockReturnValue([safeItem])
 
-      jest.spyOn(router, 'useRouter').mockReturnValue({
+      vi.spyOn(router, 'useRouter').mockReturnValue({
         push: mockPush,
         pathname: '/',
         query: {},
@@ -799,7 +799,7 @@ describe('useSafeWalletProvider', () => {
         wrapper: ({ children }) => (
           <Provider store={store}>
             <TxModalContext.Provider
-              value={{ txFlow: undefined, setTxFlow: jest.fn(), setFullWidth: jest.fn() } as TxModalContextType}
+              value={{ txFlow: undefined, setTxFlow: vi.fn(), setFullWidth: vi.fn() } as TxModalContextType}
             >
               {children}
             </TxModalContext.Provider>
@@ -834,7 +834,7 @@ describe('useSafeWalletProvider', () => {
     })
 
     it('should ignore cancellation once the chain switch promise is settled', async () => {
-      const mockPush = jest.fn().mockResolvedValue(true)
+      const mockPush = vi.fn().mockResolvedValue(true)
 
       const safeItem = {
         chainId: '5',
@@ -847,7 +847,7 @@ describe('useSafeWalletProvider', () => {
 
       mockedUseAllSafes.mockReturnValue([safeItem])
 
-      jest.spyOn(router, 'useRouter').mockReturnValue({
+      vi.spyOn(router, 'useRouter').mockReturnValue({
         push: mockPush,
         pathname: '/',
         query: {},
@@ -859,7 +859,7 @@ describe('useSafeWalletProvider', () => {
         wrapper: ({ children }) => (
           <Provider store={store}>
             <TxModalContext.Provider
-              value={{ txFlow: undefined, setTxFlow: jest.fn(), setFullWidth: jest.fn() } as TxModalContextType}
+              value={{ txFlow: undefined, setTxFlow: vi.fn(), setFullWidth: vi.fn() } as TxModalContextType}
             >
               {children}
             </TxModalContext.Provider>
@@ -896,7 +896,7 @@ describe('useSafeWalletProvider', () => {
     })
 
     it('should handle consecutive chain switch requests on the same chain', async () => {
-      const mockPush = jest.fn().mockResolvedValue(true)
+      const mockPush = vi.fn().mockResolvedValue(true)
 
       const safes = [
         {
@@ -919,7 +919,7 @@ describe('useSafeWalletProvider', () => {
 
       mockedUseAllSafes.mockReturnValue(safes)
 
-      jest.spyOn(router, 'useRouter').mockReturnValue({
+      vi.spyOn(router, 'useRouter').mockReturnValue({
         push: mockPush,
         pathname: '/',
         query: {},
@@ -946,7 +946,7 @@ describe('useSafeWalletProvider', () => {
         wrapper: ({ children }) => (
           <Provider store={store}>
             <TxModalContext.Provider
-              value={{ txFlow: undefined, setTxFlow: jest.fn(), setFullWidth: jest.fn() } as TxModalContextType}
+              value={{ txFlow: undefined, setTxFlow: vi.fn(), setFullWidth: vi.fn() } as TxModalContextType}
             >
               {children}
             </TxModalContext.Provider>
@@ -1001,9 +1001,9 @@ describe('useSafeWalletProvider', () => {
     })
 
     it('should proxy RPC calls', async () => {
-      const mockSend = jest.fn(() => Promise.resolve({ result: '0x' }))
+      const mockSend = vi.fn(() => Promise.resolve({ result: '0x' }))
 
-      jest.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockImplementation(
+      vi.spyOn(web3ReadOnly, 'useWeb3ReadOnly').mockImplementation(
         () =>
           ({
             send: mockSend,
@@ -1019,9 +1019,9 @@ describe('useSafeWalletProvider', () => {
   })
 
   it('should show a tx by hash', () => {
-    const routerPush = jest.fn()
+    const routerPush = vi.fn()
 
-    jest.spyOn(router, 'useRouter').mockReturnValue({
+    vi.spyOn(router, 'useRouter').mockReturnValue({
       push: routerPush,
       query: {
         safe: '0x1234567890000000000000000000000000000000',

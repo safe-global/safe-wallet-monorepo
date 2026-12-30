@@ -1,3 +1,4 @@
+import type { Mock, Mocked } from 'vitest'
 import { renderHook, waitFor, act } from '@testing-library/react-native'
 import { useInitSafeCoreSDK } from './useInitSafeCoreSDK'
 import * as useSafeInfoHook from '@/src/hooks/useSafeInfo'
@@ -7,19 +8,21 @@ import Logger from '@/src/utils/logger'
 import type Safe from '@safe-global/protocol-kit'
 import { generateChecksummedAddress, createMockProvider } from '@safe-global/test'
 
-jest.mock('@/src/hooks/useSafeInfo')
-jest.mock('@/src/hooks/wallets/web3')
-jest.mock('@/src/store/hooks', () => ({
-  useAppSelector: jest.fn(() => null),
+vi.mock('@/src/hooks/useSafeInfo')
+vi.mock('@/src/hooks/wallets/web3')
+vi.mock('@/src/store/hooks', () => ({
+  useAppSelector: vi.fn(() => null),
 }))
-jest.mock('./safeCoreSDK', () => ({
-  initSafeSDK: jest.fn(),
-  setSafeSDK: jest.fn(),
+vi.mock('./safeCoreSDK', () => ({
+  initSafeSDK: vi.fn(),
+  setSafeSDK: vi.fn(),
 }))
-jest.mock('@/src/utils/logger', () => ({
-  error: jest.fn(),
-  warn: jest.fn(),
-  info: jest.fn(),
+vi.mock('@/src/utils/logger', () => ({
+  default: {
+    error: vi.fn(),
+    warn: vi.fn(),
+    info: vi.fn(),
+  },
 }))
 
 const createMockSafe = (overrides = {}) => ({
@@ -32,14 +35,14 @@ const createMockSafe = (overrides = {}) => ({
 })
 
 describe('useInitSafeCoreSDK', () => {
-  const mockUseSafeInfo = useSafeInfoHook.default as jest.Mock
-  const mockUseWeb3ReadOnly = web3Hook.useWeb3ReadOnly as jest.Mock
-  const mockInitSafeSDK = safeCoreSDK.initSafeSDK as jest.Mock
-  const mockSetSafeSDK = safeCoreSDK.setSafeSDK as jest.Mock
-  const mockLogger = Logger as jest.Mocked<typeof Logger>
+  const mockUseSafeInfo = useSafeInfoHook.default as Mock
+  const mockUseWeb3ReadOnly = web3Hook.useWeb3ReadOnly as Mock
+  const mockInitSafeSDK = safeCoreSDK.initSafeSDK as Mock
+  const mockSetSafeSDK = safeCoreSDK.setSafeSDK as Mock
+  const mockLogger = Logger as Mocked<typeof Logger>
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseSafeInfo.mockReturnValue({ safe: createMockSafe(), safeLoaded: false })
     mockUseWeb3ReadOnly.mockReturnValue(undefined)
   })
@@ -301,7 +304,7 @@ describe('useInitSafeCoreSDK', () => {
       })
 
       await act(async () => {
-        jest.advanceTimersByTime(50)
+        vi.advanceTimersByTime(50)
       })
 
       await waitFor(() => {
@@ -311,7 +314,7 @@ describe('useInitSafeCoreSDK', () => {
       const callsAfterFast = mockSetSafeSDK.mock.calls.length
 
       await act(async () => {
-        jest.advanceTimersByTime(150)
+        vi.advanceTimersByTime(150)
       })
 
       await waitFor(() => {
@@ -357,7 +360,7 @@ describe('useInitSafeCoreSDK', () => {
       })
 
       await act(async () => {
-        jest.advanceTimersByTime(50)
+        vi.advanceTimersByTime(50)
       })
 
       await waitFor(() => {
@@ -367,7 +370,7 @@ describe('useInitSafeCoreSDK', () => {
       const callsAfterFast = mockSetSafeSDK.mock.calls.length
 
       await act(async () => {
-        jest.advanceTimersByTime(150)
+        vi.advanceTimersByTime(150)
       })
 
       await waitFor(() => {
@@ -403,7 +406,7 @@ describe('useInitSafeCoreSDK', () => {
       unmount()
 
       await act(async () => {
-        jest.advanceTimersByTime(100)
+        vi.advanceTimersByTime(100)
       })
 
       await waitFor(() => {
@@ -446,7 +449,7 @@ describe('useInitSafeCoreSDK', () => {
       })
 
       await act(async () => {
-        jest.advanceTimersByTime(50)
+        vi.advanceTimersByTime(50)
       })
 
       await waitFor(() => {
@@ -456,7 +459,7 @@ describe('useInitSafeCoreSDK', () => {
       const callsAfterFast = mockSetSafeSDK.mock.calls.length
 
       await act(async () => {
-        jest.advanceTimersByTime(150)
+        vi.advanceTimersByTime(150)
       })
 
       await waitFor(() => {

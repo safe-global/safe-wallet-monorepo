@@ -5,13 +5,11 @@ import { dateString } from '@safe-global/utils/utils/formatters'
 import RecoveryDetails from '.'
 import type { RecoveryQueueItem } from '../../public/types'
 
-jest.mock('../RecoverySigners', () => ({
-  __esModule: true,
+vi.mock('../RecoverySigners', () => ({
   default: () => null,
 }))
 
-jest.mock('../RecoveryDescription', () => ({
-  __esModule: true,
+vi.mock('../RecoveryDescription', () => ({
   default: () => null,
 }))
 

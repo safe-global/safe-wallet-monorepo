@@ -1,14 +1,13 @@
+import type { MockedFunction } from 'vitest'
 import { modulesScanner } from '../modules'
 import { createMockContext } from '../../../public/utils/test-helpers'
 import { isSafeAffectedByZodiacVulnerability } from '../../../services/vulnerableModules'
 
-jest.mock('../../../services/vulnerableModules', () => ({
-  isSafeAffectedByZodiacVulnerability: jest.fn().mockResolvedValue(false),
+vi.mock('../../../services/vulnerableModules', () => ({
+  isSafeAffectedByZodiacVulnerability: vi.fn().mockResolvedValue(false),
 }))
 
-const mockIsAffected = isSafeAffectedByZodiacVulnerability as jest.MockedFunction<
-  typeof isSafeAffectedByZodiacVulnerability
->
+const mockIsAffected = isSafeAffectedByZodiacVulnerability as MockedFunction<typeof isSafeAffectedByZodiacVulnerability>
 
 describe('modulesScanner', () => {
   beforeEach(() => {

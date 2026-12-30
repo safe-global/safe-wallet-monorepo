@@ -1,3 +1,4 @@
+import type * as SdkModule from '../test/sdk'
 import type { UserEvent } from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { screen, waitFor } from '../test-utils'
@@ -6,7 +7,10 @@ import { SAFE_INFO, fakeSdk } from '../test/sdk'
 import { SIMULATION_URL, serveAbi, server } from '../test/server'
 import type { TenderlySimulatePayload } from '../lib/simulation/types'
 
-jest.mock('@safe-global/safe-apps-react-sdk', () => jest.requireActual('../test/sdk').safeAppsReactSdkFake)
+vi.mock(
+  '@safe-global/safe-apps-react-sdk',
+  async () => (await vi.importActual<typeof SdkModule>('../test/sdk')).safeAppsReactSdkFake,
+)
 
 const openReview = async (): Promise<UserEvent> => {
   const user = renderApp()
@@ -47,7 +51,7 @@ describe('Reviewing a batch', () => {
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('sends every call of the batch to the Safe and shows the success', async () => {
@@ -60,7 +64,7 @@ describe('Reviewing a batch', () => {
   })
 
   it('keeps the batch on the review when the Safe does not send it', async () => {
-    const logError = jest.spyOn(console, 'error').mockImplementation(() => {})
+    const logError = vi.spyOn(console, 'error').mockImplementation(() => {})
     fakeSdk.txs.send.mockRejectedValueOnce(new Error('Transaction was rejected'))
     const user = await openReview()
 

@@ -3,7 +3,7 @@ import SafeProNoticeModal from '../index'
 
 describe('SafeProNoticeModal', () => {
   it('explains the lock without a close button and leads to My accounts', () => {
-    const onAction = jest.fn()
+    const onAction = vi.fn()
     render(
       <SafeProNoticeModal
         open
@@ -22,8 +22,8 @@ describe('SafeProNoticeModal', () => {
   })
 
   it('becomes a dismissible notice with its own action label when given onOpenChange', () => {
-    const onOpenChange = jest.fn()
-    const onAction = jest.fn()
+    const onOpenChange = vi.fn()
+    const onAction = vi.fn()
     render(
       <SafeProNoticeModal
         open
@@ -42,17 +42,17 @@ describe('SafeProNoticeModal', () => {
   })
 
   it('offers a second action when given one', () => {
-    const onSecondaryAction = jest.fn()
+    const onSecondaryAction = vi.fn()
     render(
       <SafeProNoticeModal
         open
         title="Taking longer than expected"
         body="Try again in a moment."
         actionLabel="Close"
-        onAction={jest.fn()}
+        onAction={vi.fn()}
         secondaryActionLabel="Try again"
         onSecondaryAction={onSecondaryAction}
-        onOpenChange={jest.fn()}
+        onOpenChange={vi.fn()}
       />,
     )
 
@@ -66,7 +66,7 @@ describe('SafeProNoticeModal', () => {
         open
         title="Your free access ended on Dec 5, 2026"
         body="An admin needs to choose a plan to unlock it."
-        onAction={jest.fn()}
+        onAction={vi.fn()}
         secondaryActionLabel="Create new Workspace"
         secondaryActionHref="/welcome/spaces"
       />,

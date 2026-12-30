@@ -12,7 +12,7 @@ import SafeLoadingError, { GENERIC_LOADING_ERROR, unsupportedNetworkError } from
 const SAFE_ADDRESS = '0x87a57cBf742CC1Fc702D0E9BF595b1E056693e2f'
 
 const mockSafeInfo = (safeError?: string) => {
-  jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+  vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
     safe: extendedSafeInfoBuilder().build(),
     safeAddress: SAFE_ADDRESS,
     safeLoaded: !safeError,
@@ -22,7 +22,7 @@ const mockSafeInfo = (safeError?: string) => {
 }
 
 const mockUnavailableMessage = (message?: string) => {
-  jest.spyOn(useSafeUnavailableMessageHook, 'default').mockReturnValue(message)
+  vi.spyOn(useSafeUnavailableMessageHook, 'default').mockReturnValue(message)
 }
 
 // `useSafeAddressFromUrl` reads the `safe` query param, so the real hook only
@@ -31,7 +31,7 @@ const safeInUrl = { routerProps: { query: { safe: `eth:${SAFE_ADDRESS}` } } }
 
 describe('SafeLoadingError', () => {
   beforeEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     mockUnavailableMessage(undefined)
   })
 
@@ -63,7 +63,7 @@ describe('SafeLoadingError', () => {
 
   it('names the network when the URL prefix resolves to no supported chain', () => {
     mockSafeInfo(undefined)
-    jest.spyOn(useChainIdHook, 'useUrlChain').mockReturnValue({ status: 'unknown', shortName: 'rhood' })
+    vi.spyOn(useChainIdHook, 'useUrlChain').mockReturnValue({ status: 'unknown', shortName: 'rhood' })
 
     const { getByText, queryByText } = render(
       <SafeLoadingError>
@@ -77,7 +77,7 @@ describe('SafeLoadingError', () => {
 
   it('renders children while an unresolved prefix is still pending', () => {
     mockSafeInfo(undefined)
-    jest.spyOn(useChainIdHook, 'useUrlChain').mockReturnValue({ status: 'pending', shortName: 'robinhood' })
+    vi.spyOn(useChainIdHook, 'useUrlChain').mockReturnValue({ status: 'pending', shortName: 'robinhood' })
 
     const { getByText } = render(
       <SafeLoadingError>
@@ -92,7 +92,7 @@ describe('SafeLoadingError', () => {
     mockSafeInfo('Error 451')
     // No mock — the real hook reads a real 451 off MSW, so this covers the
     // component→hook wiring and not just the render given a message.
-    jest.spyOn(useSafeUnavailableMessageHook, 'default').mockRestore()
+    vi.spyOn(useSafeUnavailableMessageHook, 'default').mockRestore()
     server.use(
       http.get(`${GATEWAY_URL}/v1/chains/:chainId/safes/:safeAddress`, () =>
         HttpResponse.json({ code: 451, message: 'Blocked in your region by provider edge-node-7' }, { status: 451 }),

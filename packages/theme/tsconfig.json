@@ -1,6 +1,8 @@
 {
   "extends": "../../config/tsconfig/confs/base.json",
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
     "paths": {
       "@safe-global/theme/*": ["../../packages/theme/src/*"]
     }

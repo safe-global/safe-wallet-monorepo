@@ -1,12 +1,12 @@
 import { render, screen } from '@testing-library/react'
 import ChainLogo from '../ChainLogo'
 
-jest.mock('@/components/common/ChainIndicator', () => {
+vi.mock('@/components/common/ChainIndicator', () => {
   const Mock = ({ chainId, imageSize }: { chainId: string; imageSize: number }) => (
     <img data-testid="chain-indicator-network-logo-img" alt={`chain-${chainId}`} width={imageSize} />
   )
   Mock.displayName = 'ChainIndicator'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
 
 describe('ChainLogo', () => {

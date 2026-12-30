@@ -1,3 +1,4 @@
+import type * as SpaceSelectorDropdownModule from '../../SpaceSelectorDropdown/SpaceSelectorDropdown'
 import { render, screen } from '@testing-library/react'
 import { Home, FileText, Users, Shield } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -8,7 +9,7 @@ import type {
   SpaceItem,
 } from '@safe-global/views/features/spaces/components/Sidebar/types'
 
-jest.mock('../../SidebarDeveloperGroup/SidebarDeveloperGroup', () => ({
+vi.mock('../../SidebarDeveloperGroup/SidebarDeveloperGroup', () => ({
   SidebarDeveloperGroup: ({ isLoading }: { isLoading?: boolean }) => (
     <div data-testid="developer-group" data-loading={isLoading}>
       Developer group
@@ -16,7 +17,7 @@ jest.mock('../../SidebarDeveloperGroup/SidebarDeveloperGroup', () => ({
   ),
 }))
 
-jest.mock('@safe-global/views/components/ui/tooltip', () => ({
+vi.mock('@safe-global/views/components/ui/tooltip', () => ({
   Tooltip: ({ children }: { children: ReactNode }) => <>{children}</>,
   TooltipTrigger: ({ children, className }: { children: ReactNode; className?: string }) => (
     <div className={className}>{children}</div>
@@ -24,7 +25,7 @@ jest.mock('@safe-global/views/components/ui/tooltip', () => ({
   TooltipContent: () => null,
 }))
 
-jest.mock('@safe-global/views/components/ui/sidebar', () => ({
+vi.mock('@safe-global/views/components/ui/sidebar', () => ({
   useSidebar: () => ({ state: 'expanded', isMobile: false }),
   SidebarContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   SidebarGroup: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -54,25 +55,25 @@ jest.mock('@safe-global/views/components/ui/sidebar', () => ({
   ),
 }))
 
-jest.mock('next/link', () => {
+vi.mock('next/link', () => {
   const Link = ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>
   Link.displayName = 'Link'
-  return Link
+  return { default: Link }
 })
 
-jest.mock('../../SpaceSelectorDropdown/SpaceSelectorDropdown', () => ({
-  get SAFE_ALREADY_IN_WORKSPACE_TOOLTIP() {
-    return jest.requireActual('../../SpaceSelectorDropdown/SpaceSelectorDropdown').SAFE_ALREADY_IN_WORKSPACE_TOOLTIP
-  },
-  get NO_PLAN_TOOLTIP() {
-    return jest.requireActual('../../SpaceSelectorDropdown/SpaceSelectorDropdown').NO_PLAN_TOOLTIP
-  },
-  SpaceSelectorDropdown: ({ selectedSpace, spaces }: { selectedSpace?: SpaceItem; spaces?: SpaceItem[] }) => (
-    <div>
-      Selected: {selectedSpace?.name} | Spaces: {spaces?.length}
-    </div>
-  ),
-}))
+vi.mock('../../SpaceSelectorDropdown/SpaceSelectorDropdown', async () => {
+  const actualSpaceSelectorDropdown = await vi.importActual<typeof SpaceSelectorDropdownModule>(
+    '../../SpaceSelectorDropdown/SpaceSelectorDropdown',
+  )
+  return {
+    ...actualSpaceSelectorDropdown,
+    SpaceSelectorDropdown: ({ selectedSpace, spaces }: { selectedSpace?: SpaceItem; spaces?: SpaceItem[] }) => (
+      <div>
+        Selected: {selectedSpace?.name} | Spaces: {spaces?.length}
+      </div>
+    ),
+  }
+})
 
 describe('SpacesSidebarVariant', () => {
   const mockSpace: SpaceItem = {

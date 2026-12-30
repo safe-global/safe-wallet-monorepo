@@ -36,37 +36,36 @@ import {
 } from '@/tests/test-utils'
 import TxSigners from './index'
 
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/hooks/useChains', () => ({
-  useCurrentChain: jest.fn(),
-  useHasFeature: jest.fn(),
-  useChain: jest.fn(),
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/useChains', () => ({
+  useCurrentChain: vi.fn(),
+  useHasFeature: vi.fn(),
+  useChain: vi.fn(),
 }))
-jest.mock('@/hooks/useIsPending', () => jest.fn(() => false))
-jest.mock('@/hooks/useTransactionStatus', () => jest.fn(() => 'Awaiting confirmations'))
-jest.mock('@/hooks/useAddressBook', () => jest.fn())
+vi.mock('@/hooks/useIsPending', () => ({ default: vi.fn(() => false) }))
+vi.mock('@/hooks/useTransactionStatus', () => ({ default: vi.fn(() => 'Awaiting confirmations') }))
+vi.mock('@/hooks/useAddressBook', () => ({ default: vi.fn() }))
 
-const mockGetTransaction = jest.fn()
+const mockGetTransaction = vi.fn()
 const mockStableReadOnlyProvider = { getTransaction: mockGetTransaction }
-jest.mock('@/hooks/wallets/web3ReadOnly', () => ({
-  useWeb3ReadOnly: jest.fn(() => mockStableReadOnlyProvider),
+vi.mock('@/hooks/wallets/web3ReadOnly', () => ({
+  useWeb3ReadOnly: vi.fn(() => mockStableReadOnlyProvider),
 }))
 
-jest.mock('@safe-global/utils/features/safenet-checks/hooks', () => ({
-  ...jest.requireActual('@safe-global/utils/features/safenet-checks/hooks'),
-  useSafenetCheck: jest.fn(),
+vi.mock('@safe-global/utils/features/safenet-checks/hooks', async () => ({
+  ...(await vi.importActual('@safe-global/utils/features/safenet-checks/hooks')),
+  useSafenetCheck: vi.fn(),
 }))
 
-jest.mock('@/components/transactions/TxShareLink/TxShareLink', () => ({
-  __esModule: true,
-  default: jest.fn(({ children }) => children),
+vi.mock('@/components/transactions/TxShareLink/TxShareLink', () => ({
+  default: vi.fn(({ children }) => children),
 }))
 
-const mockUseAddressBook = jest.mocked(useAddressBook)
-const mockUseHasFeature = jest.mocked(useHasFeature)
-const mockUseChain = jest.mocked(useChain)
-const mockUseSafenetCheck = jest.mocked(useSafenetCheck)
+const mockUseAddressBook = vi.mocked(useAddressBook)
+const mockUseHasFeature = vi.mocked(useHasFeature)
+const mockUseChain = vi.mocked(useChain)
+const mockUseSafenetCheck = vi.mocked(useSafenetCheck)
 
 const ownerAddress = fakerChecksummedAddress()
 const THRESHOLD_ALERT = 'Can be executed once the threshold is reached.'
@@ -141,11 +140,11 @@ const renderTxSigners = (
     />,
   )
 
-const spyOnClipboard = () => jest.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+const spyOnClipboard = () => vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
 
 describe('TxSigners (Audit Log)', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockGetTransaction.mockReset()
     mockUseAddressBook.mockReturnValue({})
     mockUseHasFeature.mockReturnValue(false)
@@ -157,7 +156,7 @@ describe('TxSigners (Audit Log)', () => {
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('returns null for transactions without execution info or executedAt', () => {

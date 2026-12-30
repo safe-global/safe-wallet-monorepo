@@ -16,9 +16,9 @@ import { useSafeShieldForDraftTx } from '@/features/safe-shield/public/hooks/use
 import { getPolicyGuardAddress } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import { useDraftTransferGuardCheck } from '../useDraftTransferGuardCheck'
 
-jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
-  ...jest.requireActual('@/features/safe-shield/public/hooks/useSafeShield'),
-  useSafeShieldForDraftTx: jest.fn(),
+vi.mock('@/features/safe-shield/public/hooks/useSafeShield', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/public/hooks/useSafeShield')),
+  useSafeShieldForDraftTx: vi.fn(),
 }))
 
 const CHAIN_ID = '11155111'
@@ -26,7 +26,7 @@ const CHAIN_WITHOUT_POLICY_GUARD = '84532'
 
 const balance = balanceBuilder().build()
 const tokens = [balance]
-const createMultiSendCallOnlyTxSpy = jest.spyOn(txSender, 'createMultiSendCallOnlyTx')
+const createMultiSendCallOnlyTxSpy = vi.spyOn(txSender, 'createMultiSendCallOnlyTx')
 
 const guardedScope = (
   sdk?: Safe,
@@ -58,10 +58,10 @@ const renderDraftInScope = (scope: SafeScopeContextValue, recipients: TokenTrans
 
 describe('useDraftTransferGuardCheck', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest
-      .spyOn(chainHooks, 'useHasFeature')
-      .mockImplementation((feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST)
+    vi.clearAllMocks()
+    vi.spyOn(chainHooks, 'useHasFeature').mockImplementation(
+      (feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST,
+    )
     createMultiSendCallOnlyTxSpy.mockResolvedValue(safeTxBuilder().build())
   })
 

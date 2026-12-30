@@ -66,7 +66,7 @@ describe('ens utils', () => {
 
   describe('resolveNameForChain', () => {
     it('resolves with the chain-specific coin type', async () => {
-      const resolveName = jest.fn().mockResolvedValue(ADDRESS)
+      const resolveName = vi.fn().mockResolvedValue(ADDRESS)
 
       expect(await resolveNameForChain({ resolveName }, 'test.eth', 8453)).toBe(ADDRESS)
       expect(resolveName).toHaveBeenCalledTimes(1)
@@ -74,7 +74,7 @@ describe('ens utils', () => {
     })
 
     it('does not fall back to the ETH coin type when the chain-specific record is missing', async () => {
-      const resolveName = jest.fn().mockResolvedValue(null)
+      const resolveName = vi.fn().mockResolvedValue(null)
 
       expect(await resolveNameForChain({ resolveName }, 'test.eth', 8453)).toBeNull()
       expect(resolveName).toHaveBeenCalledTimes(1)
@@ -82,7 +82,7 @@ describe('ens utils', () => {
     })
 
     it('resolves mainnet and Sepolia with the ETH coin type', async () => {
-      const resolveName = jest.fn().mockResolvedValue(ADDRESS)
+      const resolveName = vi.fn().mockResolvedValue(ADDRESS)
 
       expect(await resolveNameForChain({ resolveName }, 'test.eth', 1)).toBe(ADDRESS)
       expect(await resolveNameForChain({ resolveName }, 'test.eth', 11155111)).toBe(ADDRESS)
@@ -92,7 +92,7 @@ describe('ens utils', () => {
     })
 
     it('returns null for chain ids without an ENSIP-11 coin type', async () => {
-      const resolveName = jest.fn().mockResolvedValue(ADDRESS)
+      const resolveName = vi.fn().mockResolvedValue(ADDRESS)
 
       expect(await resolveNameForChain({ resolveName }, 'test.eth', 11297108109)).toBeNull()
       expect(resolveName).not.toHaveBeenCalled()

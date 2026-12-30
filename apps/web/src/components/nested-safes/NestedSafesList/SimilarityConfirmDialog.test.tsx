@@ -8,7 +8,7 @@ describe('SimilarityConfirmDialog (nested Safes)', () => {
   const similarAddresses = [fakerChecksummedAddress()]
 
   beforeEach(() => {
-    jest.spyOn(useChains, 'useChain').mockReturnValue(undefined)
+    vi.spyOn(useChains, 'useChain').mockReturnValue(undefined)
   })
 
   const renderDialog = () =>
@@ -16,13 +16,13 @@ describe('SimilarityConfirmDialog (nested Safes)', () => {
       <SimilarityConfirmDialog
         address={address}
         similarAddresses={similarAddresses}
-        onConfirm={jest.fn()}
-        onCancel={jest.fn()}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
       />,
     )
 
   it('shows each address without a chain prefix', () => {
-    jest.spyOn(useChains, 'useChain').mockReturnValue(chainBuilder().with({ shortName: 'eth' }).build())
+    vi.spyOn(useChains, 'useChain').mockReturnValue(chainBuilder().with({ shortName: 'eth' }).build())
 
     renderDialog()
 

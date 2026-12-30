@@ -3,16 +3,16 @@ import useNotificationsPopover, { NOTIFICATION_CENTER_LIMIT } from './useNotific
 import type { Notification } from '@/store/notificationsSlice'
 import type { RootState } from '@/store'
 
-const mockUseShowNotificationsRenewalMessage = jest.fn()
-jest.mock('@/components/settings/PushNotifications/hooks/useShowNotificationsRenewalMessage', () => ({
+const mockUseShowNotificationsRenewalMessage = vi.fn()
+vi.mock('@/components/settings/PushNotifications/hooks/useShowNotificationsRenewalMessage', () => ({
   useShowNotificationsRenewalMessage: () => mockUseShowNotificationsRenewalMessage(),
 }))
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
-jest.mock('@/services/analytics/events/overview', () => ({
-  ...jest.requireActual('@/services/analytics/events/overview'),
+vi.mock('@/services/analytics/events/overview', async () => ({
+  ...(await vi.importActual('@/services/analytics/events/overview')),
   OVERVIEW_EVENTS: { NOTIFICATION_CENTER: 'notification_center' },
 }))
 
@@ -33,7 +33,7 @@ const stateWithNotifications = (notifications: Notification[]): Partial<RootStat
 
 describe('useNotificationsPopover', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('calls useShowNotificationsRenewalMessage on render', () => {

@@ -48,7 +48,7 @@ const makeReader = () =>
   })
 
 ;(RPC ? describe : describe.skip)('SafenetReader integration — live network', () => {
-  jest.setTimeout(30_000)
+  vi.setConfig({ testTimeout: 30_000 })
 
   it('loads the epoch group public key live and matches the golden vector', async () => {
     const key = await makeReader().loadGroupKey(golden.epoch)

@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./ChoiceButton.stories Default 1`] = `
+exports[`./ChoiceButton.stories > Default 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -80,7 +80,7 @@ exports[`./ChoiceButton.stories Default 1`] = `
 </div>
 `;
 
-exports[`./ChoiceButton.stories Disabled 1`] = `
+exports[`./ChoiceButton.stories > Disabled 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -161,7 +161,7 @@ exports[`./ChoiceButton.stories Disabled 1`] = `
 </div>
 `;
 
-exports[`./ChoiceButton.stories NoDescription 1`] = `
+exports[`./ChoiceButton.stories > NoDescription 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -234,7 +234,7 @@ exports[`./ChoiceButton.stories NoDescription 1`] = `
 </div>
 `;
 
-exports[`./ChoiceButton.stories WithChip 1`] = `
+exports[`./ChoiceButton.stories > WithChip 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -325,7 +325,7 @@ exports[`./ChoiceButton.stories WithChip 1`] = `
 </div>
 `;
 
-exports[`./ChoiceButton.stories WithIconColor 1`] = `
+exports[`./ChoiceButton.stories > WithIconColor 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

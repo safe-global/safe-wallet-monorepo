@@ -23,7 +23,7 @@ const WorkspacePage = ({ spaceId }: { spaceId: string }) => {
 
 const openPageWithRefusedPolicies = (detailResponses: (() => Response | Promise<Response>)[]) => {
   const spaceId = faker.string.uuid()
-  const replace = jest.fn(() => Promise.resolve(true))
+  const replace = vi.fn(() => Promise.resolve(true))
   const requests = { detail: 0, policies: 0, sessionCheck: 0 }
 
   server.use(

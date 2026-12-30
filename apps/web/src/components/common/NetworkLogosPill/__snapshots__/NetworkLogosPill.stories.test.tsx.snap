@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./NetworkLogosPill.stories FewNetworks 1`] = `
+exports[`./NetworkLogosPill.stories > FewNetworks 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -58,7 +58,7 @@ exports[`./NetworkLogosPill.stories FewNetworks 1`] = `
 </div>
 `;
 
-exports[`./NetworkLogosPill.stories WithOverflow 1`] = `
+exports[`./NetworkLogosPill.stories > WithOverflow 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

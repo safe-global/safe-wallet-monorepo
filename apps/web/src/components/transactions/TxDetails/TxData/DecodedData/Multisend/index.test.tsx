@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { render, renderWithUserEvent, waitFor, within } from '@/tests/test-utils'
 import Multisend from '.'
 import { Operation } from '@safe-global/store/gateway/types'
@@ -9,10 +10,10 @@ import { multiSendDefaultsToSelf } from '@safe-global/utils/utils/multiSend'
 import { basicTypesActions, multiSendTxDataBuilder } from '@/tests/builders/dataDecoded'
 import { transactionDataBuilder } from '@/tests/builders/transactionDetails'
 
-jest.mock('@/hooks/useSafeAddress')
-jest.mock('@safe-global/utils/utils/multiSend', () => ({
-  ...jest.requireActual('@safe-global/utils/utils/multiSend'),
-  multiSendDefaultsToSelf: jest.fn(),
+vi.mock('@/hooks/useSafeAddress')
+vi.mock('@safe-global/utils/utils/multiSend', async () => ({
+  ...(await vi.importActual('@safe-global/utils/utils/multiSend')),
+  multiSendDefaultsToSelf: vi.fn(),
 }))
 
 const safeInterface = Safe__factory.createInterface()
@@ -49,9 +50,9 @@ describe('Multisend', () => {
   const safeAddress = faker.finance.ethereumAddress()
 
   beforeEach(() => {
-    ;(useSafeAddress as jest.Mock).mockReturnValue(safeAddress)
+    ;(useSafeAddress as Mock).mockReturnValue(safeAddress)
     // Default: the batch's MultiSend version defaults a zero `to` to the Safe (v1.5.0+)
-    ;(multiSendDefaultsToSelf as jest.Mock).mockReturnValue(true)
+    ;(multiSendDefaultsToSelf as Mock).mockReturnValue(true)
   })
 
   it('resolves a zero-address inner action to the Safe (MultiSend v1.5.0+ defaults `to` to address(this))', async () => {
@@ -82,7 +83,7 @@ describe('Multisend', () => {
 
   it('does NOT resolve the zero address for a pre-1.5.0 MultiSend (keeps the raw zero address)', async () => {
     // Older MultiSend versions call the zero address as-is — no zero->Safe default
-    ;(multiSendDefaultsToSelf as jest.Mock).mockReturnValue(false)
+    ;(multiSendDefaultsToSelf as Mock).mockReturnValue(false)
     const moduleAddress = faker.finance.ethereumAddress()
     const result = renderWithUserEvent(
       <Multisend txData={buildMultisendTxData([{ to: ZERO_ADDRESS, module: moduleAddress }])} />,

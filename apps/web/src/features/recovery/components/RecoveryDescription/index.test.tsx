@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 
 import { render, screen } from '@/tests/test-utils'
@@ -6,12 +7,12 @@ import { getRecoveredSafeInfo } from '../../services/transaction-list'
 import RecoveryDescription from '.'
 import type { RecoveryQueueItem } from '../../public/types'
 
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('../../services/transaction-list')
-jest.mock('../../public/hooks/useIsRecoverer', () => ({ useIsRecoverer: () => false }))
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('../../services/transaction-list')
+vi.mock('../../public/hooks/useIsRecoverer', () => ({ useIsRecoverer: () => false }))
 
-const mockUseSafeInfo = useSafeInfo as jest.MockedFunction<typeof useSafeInfo>
-const mockGetRecoveredSafeInfo = getRecoveredSafeInfo as jest.MockedFunction<typeof getRecoveredSafeInfo>
+const mockUseSafeInfo = useSafeInfo as MockedFunction<typeof useSafeInfo>
+const mockGetRecoveredSafeInfo = getRecoveredSafeInfo as MockedFunction<typeof getRecoveredSafeInfo>
 
 const ownerAddress = faker.finance.ethereumAddress()
 
@@ -28,7 +29,7 @@ const item = {
 
 describe('RecoveryDescription', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockSafeInfo()
   })
 

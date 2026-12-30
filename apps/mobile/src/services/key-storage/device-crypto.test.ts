@@ -1,12 +1,15 @@
-const mockNativeDeleteKey = jest.fn<Promise<boolean>, [string]>()
-const mockNativeAuthenticate = jest.fn()
+import type * as ReactNativeDeviceCryptoModule from 'react-native-device-crypto'
+import { mockNativeModule } from 'vitest-native/helpers'
 
-jest.mock('react-native', () => ({
-  NativeModules: { DeviceCrypto: { deleteKey: mockNativeDeleteKey, authenticateWithBiometry: mockNativeAuthenticate } },
-}))
+const mockNativeDeleteKey = vi.fn<(...args: [string]) => Promise<boolean>>()
+const mockNativeAuthenticate = vi.fn()
 
-const DeviceCrypto =
-  jest.requireActual<typeof import('react-native-device-crypto')>('react-native-device-crypto').default
+mockNativeModule('DeviceCrypto', {
+  deleteKey: mockNativeDeleteKey,
+  authenticateWithBiometry: mockNativeAuthenticate,
+})
+
+const DeviceCrypto = (await vi.importActual<typeof ReactNativeDeviceCryptoModule>('react-native-device-crypto')).default
 
 describe('device crypto native deletion bridge', () => {
   beforeEach(() => {
@@ -42,7 +45,7 @@ describe('device crypto native deletion bridge', () => {
         finishDeletion = resolve
       }),
     )
-    const completed = jest.fn()
+    const completed = vi.fn()
 
     const deleting = DeviceCrypto.deleteKey('test-alias').then(completed)
     await Promise.resolve()

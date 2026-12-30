@@ -5,14 +5,14 @@ import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERAT
 import { useAppSelector } from '@/src/store/hooks'
 
 // Mock the store hooks
-jest.mock('@/src/store/hooks', () => ({
-  useAppSelector: jest.fn(),
-  useAppDispatch: jest.fn(() => jest.fn()),
+vi.mock('@/src/store/hooks', () => ({
+  useAppSelector: vi.fn(),
+  useAppDispatch: vi.fn(() => vi.fn()),
 }))
 
 // Mock the useTheme hook
-jest.mock('@/src/theme/hooks/useTheme', () => ({
-  useTheme: jest.fn(() => ({ colorScheme: 'light' })),
+vi.mock('@/src/theme/hooks/useTheme', () => ({
+  useTheme: vi.fn(() => ({ colorScheme: 'light' })),
 }))
 
 describe('Receiver', () => {
@@ -38,11 +38,11 @@ describe('Receiver', () => {
   })
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should display contact name from address book when contact exists', () => {
-    jest.mocked(useAppSelector).mockReturnValue(mockContact)
+    vi.mocked(useAppSelector).mockReturnValue(mockContact)
 
     const txData = createMockTxData()
     const { getByText, queryByText } = render(<Receiver txData={txData} />)
@@ -53,7 +53,7 @@ describe('Receiver', () => {
   })
 
   it('should fall back to transaction data name when no contact exists in address book', () => {
-    jest.mocked(useAppSelector).mockReturnValue(null)
+    vi.mocked(useAppSelector).mockReturnValue(null)
 
     const txData = createMockTxData()
     const { getByText } = render(<Receiver txData={txData} />)
@@ -82,7 +82,7 @@ describe('Receiver', () => {
       txData: undefined,
     },
   ])('should not render when $name', ({ txData }) => {
-    jest.mocked(useAppSelector).mockReturnValue(null)
+    vi.mocked(useAppSelector).mockReturnValue(null)
 
     const { queryByText } = render(<Receiver txData={txData} />)
 
@@ -92,7 +92,7 @@ describe('Receiver', () => {
   })
 
   it('should handle missing logoUri gracefully', () => {
-    jest.mocked(useAppSelector).mockReturnValue(mockContact)
+    vi.mocked(useAppSelector).mockReturnValue(mockContact)
 
     const txData = createMockTxData({
       to: {

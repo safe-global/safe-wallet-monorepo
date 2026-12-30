@@ -3,8 +3,8 @@ import type { Balances } from '@safe-global/store/gateway/AUTO_GENERATED/balance
 import { renderHook } from '@/src/tests/test-utils'
 import { useBalance, useTokenBalances } from './useBalance'
 
-const mockUseBalances = jest.fn()
-jest.mock('@/src/hooks/useBalances', () => ({
+const mockUseBalances = vi.fn()
+vi.mock('@/src/hooks/useBalances', () => ({
   useBalances: (...args: unknown[]) => mockUseBalances(...args),
 }))
 
@@ -25,7 +25,7 @@ const balancesWith = (address: string): { balances: Balances } => ({
 })
 
 describe('useTokenBalances', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('serves tokens from the trusted set and keeps the untrusted query skipped', () => {
     mockUseBalances.mockReturnValue(balancesWith(tokenAddress))
@@ -59,7 +59,7 @@ describe('useTokenBalances', () => {
 })
 
 describe('useBalance', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('returns the balance entry for the token', () => {
     mockUseBalances.mockReturnValue(balancesWith(tokenAddress))

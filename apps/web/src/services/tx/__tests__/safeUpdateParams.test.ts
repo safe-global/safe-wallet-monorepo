@@ -18,19 +18,19 @@ const MOCK_SAFE_ADDRESS = '0x0000000000000000000000000000000000005AFE'
 
 const getMockSafeProviderForChain = (chainId: number) => {
   return {
-    getExternalProvider: jest.fn(),
-    getExternalSigner: jest.fn(),
-    getChainId: jest.fn().mockReturnValue(BigInt(chainId)),
-    isContractDeployed: jest.fn().mockResolvedValue(true),
+    getExternalProvider: vi.fn(),
+    getExternalSigner: vi.fn(),
+    getChainId: vi.fn().mockReturnValue(BigInt(chainId)),
+    isContractDeployed: vi.fn().mockResolvedValue(true),
   } as unknown as SafeProvider
 }
 
 describe('safeUpgradeParams', () => {
-  jest
-    .spyOn(web3, 'getWeb3ReadOnly')
-    .mockImplementation(() => new JsonRpcProvider(undefined, { name: 'ethereum', chainId: 1 }))
+  vi.spyOn(web3, 'getWeb3ReadOnly').mockImplementation(
+    () => new JsonRpcProvider(undefined, { name: 'ethereum', chainId: 1 }),
+  )
 
-  jest.spyOn(sdkHelpers, 'getSafeProvider').mockImplementation(() => getMockSafeProviderForChain(1))
+  vi.spyOn(sdkHelpers, 'getSafeProvider').mockImplementation(() => getMockSafeProviderForChain(1))
 
   it('Should add setFallbackHandler transaction data for 1.0.0 Safes', async () => {
     const mockSafe = {
@@ -104,7 +104,7 @@ describe('safeUpgradeParams', () => {
   })
 
   it('Should upgrade L2 safe to L2 1.4.1', async () => {
-    jest.spyOn(sdkHelpers, 'getSafeProvider').mockImplementation(() => getMockSafeProviderForChain(100))
+    vi.spyOn(sdkHelpers, 'getSafeProvider').mockImplementation(() => getMockSafeProviderForChain(100))
 
     const mockSafe = {
       address: {

@@ -4,7 +4,7 @@ import { mockChainId } from '@/tests/mocks/hooks'
 import { getStoreInstance } from '@/store'
 import RemoveDialog from '.'
 
-jest.mock('@/hooks/useChainId')
+vi.mock('@/hooks/useChainId')
 
 const CHAIN_ID = '11155111'
 
@@ -17,7 +17,7 @@ describe('RemoveDialog', () => {
     const removed = fakerChecksummedAddress()
     const kept = fakerChecksummedAddress()
     const [removedName, keptName] = [faker.person.firstName(), faker.person.lastName()]
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     const { user } = renderWithUserEvent(<RemoveDialog address={removed} handleClose={onClose} />, {
       initialReduxState: { addressBook: { [CHAIN_ID]: { [removed]: removedName, [kept]: keptName } } },
     })

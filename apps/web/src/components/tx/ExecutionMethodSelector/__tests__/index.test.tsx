@@ -1,37 +1,34 @@
+import type * as SponsoredTxsCounterModule from '../../SponsoredTxsCounter'
 import type { ComponentProps } from 'react'
 import { render, screen } from '@/tests/test-utils'
 import type { SponsoredOffer } from '@/utils/gasPayment'
 import { ExecutionMethod, ExecutionMethodSelector } from '../index'
 
-const mockUseIsSafeProEnabled = jest.fn()
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
-jest.mock('@/hooks/wallets/useWallet', () => ({ __esModule: true, default: () => ({ label: 'MetaMask' }) }))
-jest.mock('@/hooks/useChains', () => ({ useCurrentChain: () => ({ chainId: '1' }) }))
-jest.mock('@/features/no-fee-campaign/public/components/GasTooHighBanner', () => ({
-  __esModule: true,
+const mockUseIsSafeProEnabled = vi.fn()
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
+vi.mock('@/hooks/wallets/useWallet', () => ({ default: () => ({ label: 'MetaMask' }) }))
+vi.mock('@/hooks/useChains', () => ({ useCurrentChain: () => ({ chainId: '1' }) }))
+vi.mock('@/features/no-fee-campaign/public/components/GasTooHighBanner', () => ({
   default: () => <div data-testid="gas-too-high-banner" />,
 }))
-jest.mock('../../SponsoredBy', () => ({
-  __esModule: true,
+vi.mock('../../SponsoredBy', () => ({
   default: (props: { option: string; chainId: string }) => (
     <span data-testid="sponsored-by" data-props={JSON.stringify(props)} />
   ),
 }))
-jest.mock('@safe-global/views/components/common/WalletIcon', () => ({ __esModule: true, default: () => null }))
-jest.mock('@/components/tx/BalanceInfo', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/components/common/WalletIcon', () => ({ default: () => null }))
+vi.mock('@/components/tx/BalanceInfo', () => ({
   default: () => <div data-testid="balance-info" />,
 }))
-jest.mock('../../RemainingRelays', () => ({
-  __esModule: true,
+vi.mock('../../RemainingRelays', () => ({
   default: (props: { relays: { remaining: number; limit: number }; tooltip?: string }) => (
     <div data-testid="remaining-relays" data-props={JSON.stringify(props)} />
   ),
 }))
-jest.mock('../../SponsoredTxsCounter', () => {
-  const { default: SponsoredTxsCounter } = jest.requireActual('../../SponsoredTxsCounter')
+vi.mock('../../SponsoredTxsCounter', async () => {
+  const { default: SponsoredTxsCounter } =
+    await vi.importActual<typeof SponsoredTxsCounterModule>('../../SponsoredTxsCounter')
   return {
-    __esModule: true,
     default: (props: ComponentProps<typeof SponsoredTxsCounter>) => (
       <div data-testid="sponsored-txs-counter-props" data-props={JSON.stringify(props)}>
         <SponsoredTxsCounter {...props} />
@@ -72,7 +69,7 @@ const renderSelector = (
   render(
     <ExecutionMethodSelector
       executionMethod={executionMethod}
-      setExecutionMethod={jest.fn()}
+      setExecutionMethod={vi.fn()}
       offer={offer}
       showsProUpsell={showsProUpsell}
       tooltip={tooltip}

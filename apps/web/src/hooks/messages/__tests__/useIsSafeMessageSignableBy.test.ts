@@ -6,7 +6,7 @@ import useIsSafeMessageSignableBy from '../useIsSafeMessageSignableBy'
 
 describe('useIsSafeMessageSignableBy', () => {
   it('returns true if the message is signable by the wallet', () => {
-    jest.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
+    vi.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
 
     const message = {
       confirmations: [
@@ -25,7 +25,7 @@ describe('useIsSafeMessageSignableBy', () => {
   })
 
   it('returns false if not connect as an owner', () => {
-    jest.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => false)
+    vi.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => false)
 
     const message = {
       confirmations: [
@@ -44,7 +44,7 @@ describe('useIsSafeMessageSignableBy', () => {
   })
 
   it('returns false if the message is already signed by the connected wallet', () => {
-    jest.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
+    vi.spyOn(useIsSafeOwnerHook, 'default').mockImplementation(() => true)
     const message = {
       confirmations: [
         {

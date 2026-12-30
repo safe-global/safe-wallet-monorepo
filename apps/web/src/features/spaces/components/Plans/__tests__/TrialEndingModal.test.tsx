@@ -7,34 +7,34 @@ import TrialEndingModal, { _endsIn } from '../TrialEndingModal'
 import { trackEvent } from '@/services/analytics'
 import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
-const mockUseSpacePlan = jest.fn()
-const mockUseSpaceOffers = jest.fn()
-const mockUseIsAdmin = jest.fn()
-const mockOpenPortal = jest.fn()
+const mockUseSpacePlan = vi.fn()
+const mockUseSpaceOffers = vi.fn()
+const mockUseIsAdmin = vi.fn()
+const mockOpenPortal = vi.fn()
 const storage: Record<string, string> = {}
 
-jest.mock('../../../hooks/useSpacePlan', () => ({ useSpacePlan: (spaceId?: string) => mockUseSpacePlan(spaceId) }))
-jest.mock('../../../hooks/billing/useSpaceOffers', () => ({
+vi.mock('../../../hooks/useSpacePlan', () => ({ useSpacePlan: (spaceId?: string) => mockUseSpacePlan(spaceId) }))
+vi.mock('../../../hooks/billing/useSpaceOffers', () => ({
   useSpaceOffers: (spaceId?: string) => mockUseSpaceOffers(spaceId),
 }))
-jest.mock('../../../hooks/billing/useBillingPortal', () => ({
+vi.mock('../../../hooks/billing/useBillingPortal', () => ({
   useBillingPortal: () => ({ openPortal: mockOpenPortal, isRedirecting: false }),
 }))
-jest.mock('../../../public/hooks/useSpaceMembers', () => ({
+vi.mock('../../../public/hooks/useSpaceMembers', () => ({
   useCurrentMembership: () => ({ id: 1 }),
   useIsAdmin: (spaceId?: string) => mockUseIsAdmin(spaceId),
 }))
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useSpacesGetOneV1Query: () => ({ currentData: { name: 'Acme Inc' } }),
 }))
-jest.mock('@/services/local-storage/session', () => ({
-  __esModule: true,
-  ...jest.requireActual('@/services/local-storage/session'),
+vi.mock('@/services/local-storage/session', async () => ({
+  ...(await vi.importActual('@/services/local-storage/session')),
   sessionItem: (key: string) => ({
     get: () => (storage[key] ? JSON.parse(storage[key]) : undefined),
     set: (value: unknown) => {
@@ -45,8 +45,7 @@ jest.mock('@/services/local-storage/session', () => ({
     },
   }),
 }))
-jest.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProNoticeModal', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProNoticeModal', () => ({
   default: ({
     title,
     body,
@@ -65,8 +64,7 @@ jest.mock('@safe-global/views/features/spaces/components/SafeProModals/SafeProNo
     </div>
   ),
 }))
-jest.mock('../ChangePlanFlow', () => ({
-  __esModule: true,
+vi.mock('../ChangePlanFlow', () => ({
   default: ({
     pick,
     currentPlan,
@@ -135,7 +133,7 @@ const Tour = () => {
 
 describe('TrialEndingModal', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     _resetOverlayQueue()
     for (const key of Object.keys(storage)) {
       delete storage[key]

@@ -1,39 +1,39 @@
 import { render, screen, fireEvent } from '@/src/tests/test-utils'
 import { ImportSignersContainer } from '../ImportSigners.container'
 
-const mockRouterPush = jest.fn()
-const mockInitiateConnection = jest.fn()
-const mockUseBiometrics = jest.fn()
+const mockRouterPush = vi.fn()
+const mockInitiateConnection = vi.fn()
+const mockUseBiometrics = vi.fn()
 
-jest.mock('expo-router', () => ({
+vi.mock('expo-router', () => ({
   router: {
     push: (...args: unknown[]) => mockRouterPush(...args),
-    navigate: jest.fn(),
-    replace: jest.fn(),
-    back: jest.fn(),
-    dismissAll: jest.fn(),
+    navigate: vi.fn(),
+    replace: vi.fn(),
+    back: vi.fn(),
+    dismissAll: vi.fn(),
   },
 }))
 
-jest.mock('@/src/hooks/useBiometrics', () => ({
+vi.mock('@/src/hooks/useBiometrics', () => ({
   useBiometrics: () => mockUseBiometrics(),
 }))
 
-jest.mock('@/src/features/WalletConnect/Signer/context/WalletConnectContext', () => ({
+vi.mock('@/src/features/WalletConnect/Signer/context/WalletConnectContext', () => ({
   useWalletConnectContext: () => ({ initiateConnection: mockInitiateConnection }),
 }))
 
-jest.mock('@/src/navigation/useScrollableHeader', () => ({
-  useScrollableHeader: () => ({ handleScroll: jest.fn() }),
+vi.mock('@/src/navigation/useScrollableHeader', () => ({
+  useScrollableHeader: () => ({ handleScroll: vi.fn() }),
 }))
 
-jest.mock('react-native-safe-area-context', () => ({
+vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ bottom: 0 }),
 }))
 
 describe('ImportSignersContainer', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseBiometrics.mockReturnValue({ isBiometricsEnabled: true })
   })
 

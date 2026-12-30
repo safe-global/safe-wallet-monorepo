@@ -5,37 +5,37 @@ import { useSafeShield, useSafeShieldForAddressPoisoning } from '../public/hooks
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
 import { StatusGroup } from '@safe-global/utils/features/safe-shield/types'
 
-const mockUseHasFeature = jest.fn(() => true)
-jest.mock('@/hooks/useChains', () => ({
+const mockUseHasFeature = vi.fn(() => true)
+vi.mock('@/hooks/useChains', () => ({
   useHasFeature: () => mockUseHasFeature(),
 }))
 
 // mock ONLY the sibling analyses (like the real create step: nothing registered)
-jest.mock('../hooks/useRecipientAnalysis', () => ({
-  ...jest.requireActual('../hooks/useRecipientAnalysis'),
-  useRecipientAnalysis: jest.fn(() => undefined),
+vi.mock('../hooks/useRecipientAnalysis', async () => ({
+  ...(await vi.importActual('../hooks/useRecipientAnalysis')),
+  useRecipientAnalysis: vi.fn(() => undefined),
 }))
-jest.mock('../hooks/useCounterpartyAnalysis', () => ({
-  ...jest.requireActual('../hooks/useCounterpartyAnalysis'),
-  useCounterpartyAnalysis: jest.fn(() => ({
+vi.mock('../hooks/useCounterpartyAnalysis', async () => ({
+  ...(await vi.importActual('../hooks/useCounterpartyAnalysis')),
+  useCounterpartyAnalysis: vi.fn(() => ({
     recipient: [undefined, undefined, false],
     contract: [undefined, undefined, false],
     deadlock: [undefined, undefined, false],
   })),
 }))
-jest.mock('../hooks/useThreatAnalysis', () => ({
-  ...jest.requireActual('../hooks/useThreatAnalysis'),
-  useThreatAnalysis: jest.fn(() => [undefined, undefined, false]),
+vi.mock('../hooks/useThreatAnalysis', async () => ({
+  ...(await vi.importActual('../hooks/useThreatAnalysis')),
+  useThreatAnalysis: vi.fn(() => [undefined, undefined, false]),
 }))
-jest.mock('@/hooks/useIsTrustedSafe', () => ({ __esModule: true, default: jest.fn(() => true) }))
-jest.mock('@/features/spaces/public/hooks/useSafeProAccess', () => ({
+vi.mock('@/hooks/useIsTrustedSafe', () => ({ default: vi.fn(() => true) }))
+vi.mock('@/features/spaces/public/hooks/useSafeProAccess', () => ({
   useSafeProAccess: () => ({ hasProFeatures: true, isLoading: false }),
 }))
-jest.mock('@/features/myAccounts/public/hooks/useTrustSafe', () => ({
-  useTrustSafe: jest.fn(() => ({ trustSafe: jest.fn() })),
+vi.mock('@/features/myAccounts/public/hooks/useTrustSafe', () => ({
+  useTrustSafe: vi.fn(() => ({ trustSafe: vi.fn() })),
 }))
-jest.mock('@/features/hypernative/public/hooks/useAuthToken', () => ({
-  useAuthToken: jest.fn(() => [{ token: undefined }]),
+vi.mock('@/features/hypernative/public/hooks/useAuthToken', () => ({
+  useAuthToken: vi.fn(() => [{ token: undefined }]),
 }))
 
 const ANCHOR = checksumAddress('0xa1b2c3d4e5f60718293a4b5c6d7e8f9012345678')

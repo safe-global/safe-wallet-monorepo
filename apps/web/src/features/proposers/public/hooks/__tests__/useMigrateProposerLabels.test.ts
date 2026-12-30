@@ -12,10 +12,10 @@ import type { Delegate } from '@safe-global/store/gateway/AUTO_GENERATED/delegat
 const chainId = '1'
 
 const mockProposers = (results: Delegate[]) => {
-  jest.spyOn(useProposersModule, 'default').mockReturnValue({
+  vi.spyOn(useProposersModule, 'default').mockReturnValue({
     data: { results },
     isLoading: false,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
   } as unknown as ReturnType<typeof useProposersModule.default>)
 }
 
@@ -27,12 +27,12 @@ describe('useMigrateProposerLabels', () => {
   const delegator = fakerChecksummedAddress()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     localStorage.clear()
-    jest.spyOn(useChainIdModule, 'default').mockReturnValue(chainId)
-    jest.spyOn(useIsSafeOwnerModule, 'default').mockReturnValue(true)
-    jest.spyOn(useIsNestedSafeOwnerModule, 'useIsNestedSafeOwner').mockReturnValue(false)
-    jest.spyOn(spacesModule, 'default').mockReturnValue([])
+    vi.spyOn(useChainIdModule, 'default').mockReturnValue(chainId)
+    vi.spyOn(useIsSafeOwnerModule, 'default').mockReturnValue(true)
+    vi.spyOn(useIsNestedSafeOwnerModule, 'useIsNestedSafeOwner').mockReturnValue(false)
+    vi.spyOn(spacesModule, 'default').mockReturnValue([])
   })
 
   it('copies a server-held name into the local address book for a signer', () => {
@@ -44,8 +44,8 @@ describe('useMigrateProposerLabels', () => {
   })
 
   it('migrates for a nested Safe owner, who set the name on the parent Safe', () => {
-    jest.spyOn(useIsSafeOwnerModule, 'default').mockReturnValue(false)
-    jest.spyOn(useIsNestedSafeOwnerModule, 'useIsNestedSafeOwner').mockReturnValue(true)
+    vi.spyOn(useIsSafeOwnerModule, 'default').mockReturnValue(false)
+    vi.spyOn(useIsNestedSafeOwnerModule, 'useIsNestedSafeOwner').mockReturnValue(true)
     mockProposers([{ delegate, delegator, label: 'Alice' }])
 
     renderHook(() => useMigrateProposerLabels())
@@ -54,8 +54,8 @@ describe('useMigrateProposerLabels', () => {
   })
 
   it('does not persist a name for a viewer who is not a signer', () => {
-    jest.spyOn(useIsSafeOwnerModule, 'default').mockReturnValue(false)
-    jest.spyOn(useIsNestedSafeOwnerModule, 'useIsNestedSafeOwner').mockReturnValue(false)
+    vi.spyOn(useIsSafeOwnerModule, 'default').mockReturnValue(false)
+    vi.spyOn(useIsNestedSafeOwnerModule, 'useIsNestedSafeOwner').mockReturnValue(false)
     mockProposers([{ delegate, delegator, label: 'Alice' }])
 
     renderHook(() => useMigrateProposerLabels())

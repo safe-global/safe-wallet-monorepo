@@ -95,12 +95,12 @@ describe('usePositions', () => {
     .build()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     localStorage.clear()
 
-    jest.spyOn(useChainId, 'default').mockReturnValue(CHAIN_ID)
+    vi.spyOn(useChainId, 'default').mockReturnValue(CHAIN_ID)
 
-    jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+    vi.spyOn(useSafeInfo, 'default').mockReturnValue({
       safe: mockSafe,
       safeAddress: SAFE_ADDRESS,
       safeLoaded: true,
@@ -108,16 +108,16 @@ describe('usePositions', () => {
       safeError: undefined,
     })
 
-    jest.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
+    vi.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
       if (feature === FEATURES.PORTFOLIO_ENDPOINT) {
         return mockChain.features.includes(FEATURES.PORTFOLIO_ENDPOINT) ? true : false
       }
       return false
     })
 
-    jest.spyOn(useIsPositionsFeatureEnabled, 'default').mockReturnValue(true)
+    vi.spyOn(useIsPositionsFeatureEnabled, 'default').mockReturnValue(true)
 
-    jest.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
+    vi.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
       if (selector === selectCurrency) {
         return 'USD'
       }
@@ -127,21 +127,24 @@ describe('usePositions', () => {
       return undefined
     })
 
-    jest
-      .spyOn(useBalances, 'default')
-      .mockReturnValue({ balances: { items: [], fiatTotal: '' }, loaded: false, loading: false, error: undefined })
+    vi.spyOn(useBalances, 'default').mockReturnValue({
+      balances: { items: [], fiatTotal: '' },
+      loaded: false,
+      loading: false,
+      error: undefined,
+    })
 
-    jest.spyOn(positionsQueries, 'usePositionsGetPositionsV1Query').mockReturnValue({
+    vi.spyOn(positionsQueries, 'usePositionsGetPositionsV1Query').mockReturnValue({
       currentData: undefined,
       isLoading: false,
       error: undefined,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     } as any)
   })
 
   describe('positions feature disabled', () => {
     it('should return undefined data when positions feature is disabled', async () => {
-      jest.spyOn(useIsPositionsFeatureEnabled, 'default').mockReturnValue(false)
+      vi.spyOn(useIsPositionsFeatureEnabled, 'default').mockReturnValue(false)
 
       const { result } = renderHook(() => usePositions())
 
@@ -154,9 +157,9 @@ describe('usePositions', () => {
     })
 
     it('should not call positions endpoint when feature is disabled', async () => {
-      jest.spyOn(useIsPositionsFeatureEnabled, 'default').mockReturnValue(false)
+      vi.spyOn(useIsPositionsFeatureEnabled, 'default').mockReturnValue(false)
 
-      const positionsQuerySpy = jest.spyOn(positionsQueries, 'usePositionsGetPositionsV1Query')
+      const positionsQuerySpy = vi.spyOn(positionsQueries, 'usePositionsGetPositionsV1Query')
 
       renderHook(() => usePositions())
 
@@ -171,7 +174,7 @@ describe('usePositions', () => {
 
   describe('positions endpoint', () => {
     beforeEach(() => {
-      jest.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
+      vi.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
         if (feature === FEATURES.PORTFOLIO_ENDPOINT) {
           return false
         }
@@ -182,11 +185,11 @@ describe('usePositions', () => {
     it('should return positions from positions endpoint when portfolio endpoint is disabled', async () => {
       const mockProtocols = [createMockProtocol()]
 
-      jest.spyOn(positionsQueries, 'usePositionsGetPositionsV1Query').mockReturnValue({
+      vi.spyOn(positionsQueries, 'usePositionsGetPositionsV1Query').mockReturnValue({
         currentData: mockProtocols,
         isLoading: false,
         error: undefined,
-        refetch: jest.fn(),
+        refetch: vi.fn(),
       } as any)
 
       const { result } = renderHook(() => usePositions())
@@ -201,11 +204,11 @@ describe('usePositions', () => {
     })
 
     it('should handle loading state from positions endpoint', async () => {
-      jest.spyOn(positionsQueries, 'usePositionsGetPositionsV1Query').mockReturnValue({
+      vi.spyOn(positionsQueries, 'usePositionsGetPositionsV1Query').mockReturnValue({
         currentData: undefined,
         isLoading: true,
         error: undefined,
-        refetch: jest.fn(),
+        refetch: vi.fn(),
       } as any)
 
       const { result } = renderHook(() => usePositions())
@@ -217,11 +220,11 @@ describe('usePositions', () => {
     it('should handle errors from positions endpoint', async () => {
       const mockError = new Error('Positions endpoint error')
 
-      jest.spyOn(positionsQueries, 'usePositionsGetPositionsV1Query').mockReturnValue({
+      vi.spyOn(positionsQueries, 'usePositionsGetPositionsV1Query').mockReturnValue({
         currentData: undefined,
         isLoading: false,
         error: mockError,
-        refetch: jest.fn(),
+        refetch: vi.fn(),
       } as any)
 
       const { result } = renderHook(() => usePositions())
@@ -235,7 +238,7 @@ describe('usePositions', () => {
     })
 
     it('should skip query when safe address is missing', async () => {
-      jest.spyOn(useSafeInfo, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfo, 'default').mockReturnValue({
         safe: mockSafe,
         safeAddress: '',
         safeLoaded: true,
@@ -243,7 +246,7 @@ describe('usePositions', () => {
         safeError: undefined,
       })
 
-      const positionsQuerySpy = jest.spyOn(positionsQueries, 'usePositionsGetPositionsV1Query')
+      const positionsQuerySpy = vi.spyOn(positionsQueries, 'usePositionsGetPositionsV1Query')
 
       renderHook(() => usePositions())
 
@@ -256,9 +259,9 @@ describe('usePositions', () => {
     })
 
     it('should skip query when chain ID is missing', async () => {
-      jest.spyOn(useChainId, 'default').mockReturnValue('')
+      vi.spyOn(useChainId, 'default').mockReturnValue('')
 
-      const positionsQuerySpy = jest.spyOn(positionsQueries, 'usePositionsGetPositionsV1Query')
+      const positionsQuerySpy = vi.spyOn(positionsQueries, 'usePositionsGetPositionsV1Query')
 
       renderHook(() => usePositions())
 
@@ -271,18 +274,21 @@ describe('usePositions', () => {
     })
 
     it('should skip query when currency is missing', async () => {
-      jest.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
+      vi.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
         if (selector === selectCurrency) {
           return ''
         }
         return undefined
       })
 
-      jest
-        .spyOn(useBalances, 'default')
-        .mockReturnValue({ balances: { items: [], fiatTotal: '' }, loaded: false, loading: false, error: undefined })
+      vi.spyOn(useBalances, 'default').mockReturnValue({
+        balances: { items: [], fiatTotal: '' },
+        loaded: false,
+        loading: false,
+        error: undefined,
+      })
 
-      const positionsQuerySpy = jest.spyOn(positionsQueries, 'usePositionsGetPositionsV1Query')
+      const positionsQuerySpy = vi.spyOn(positionsQueries, 'usePositionsGetPositionsV1Query')
 
       renderHook(() => usePositions())
 
@@ -297,7 +303,7 @@ describe('usePositions', () => {
 
   describe('portfolio endpoint', () => {
     beforeEach(() => {
-      jest.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
+      vi.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
         if (feature === FEATURES.PORTFOLIO_ENDPOINT) {
           return true
         }
@@ -308,14 +314,14 @@ describe('usePositions', () => {
     it('should return transformed positions from portfolio endpoint', async () => {
       const mockAppBalances = [createMockAppBalance()]
 
-      jest.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
+      vi.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
         if (selector === selectCurrency) {
           return 'USD'
         }
         return undefined
       })
 
-      jest.spyOn(useBalances, 'default').mockReturnValue({
+      vi.spyOn(useBalances, 'default').mockReturnValue({
         balances: { items: [], fiatTotal: '', positions: mockAppBalances },
         loaded: true,
         loading: false,
@@ -353,14 +359,14 @@ describe('usePositions', () => {
         },
       }
 
-      jest.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
+      vi.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
         if (selector === selectCurrency) {
           return 'USD'
         }
         return undefined
       })
 
-      jest.spyOn(useBalances, 'default').mockReturnValue({
+      vi.spyOn(useBalances, 'default').mockReturnValue({
         balances: { items: [], fiatTotal: '', positions: [mockAppBalance] },
         loaded: true,
         loading: false,
@@ -406,14 +412,14 @@ describe('usePositions', () => {
         ],
       }
 
-      jest.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
+      vi.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
         if (selector === selectCurrency) {
           return 'USD'
         }
         return undefined
       })
 
-      jest.spyOn(useBalances, 'default').mockReturnValue({
+      vi.spyOn(useBalances, 'default').mockReturnValue({
         balances: { items: [], fiatTotal: '', positions: [mockAppBalance] },
         loaded: true,
         loading: false,
@@ -459,14 +465,14 @@ describe('usePositions', () => {
         ],
       }
 
-      jest.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
+      vi.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
         if (selector === selectCurrency) {
           return 'USD'
         }
         return undefined
       })
 
-      jest.spyOn(useBalances, 'default').mockReturnValue({
+      vi.spyOn(useBalances, 'default').mockReturnValue({
         balances: { items: [], fiatTotal: '', positions: [mockAppBalance] },
         loaded: true,
         loading: false,
@@ -483,16 +489,19 @@ describe('usePositions', () => {
     })
 
     it('should return undefined when portfolio positions are undefined', async () => {
-      jest.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
+      vi.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
         if (selector === selectCurrency) {
           return 'USD'
         }
         return undefined
       })
 
-      jest
-        .spyOn(useBalances, 'default')
-        .mockReturnValue({ balances: { items: [], fiatTotal: '' }, loaded: true, loading: false, error: undefined })
+      vi.spyOn(useBalances, 'default').mockReturnValue({
+        balances: { items: [], fiatTotal: '' },
+        loaded: true,
+        loading: false,
+        error: undefined,
+      })
 
       const { result } = renderHook(() => usePositions())
 
@@ -502,14 +511,14 @@ describe('usePositions', () => {
     })
 
     it('should return empty array when portfolio positions are empty array', async () => {
-      jest.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
+      vi.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
         if (selector === selectCurrency) {
           return 'USD'
         }
         return undefined
       })
 
-      jest.spyOn(useBalances, 'default').mockReturnValue({
+      vi.spyOn(useBalances, 'default').mockReturnValue({
         balances: { items: [], fiatTotal: '', positions: [] },
         loaded: true,
         loading: false,
@@ -528,21 +537,21 @@ describe('usePositions', () => {
     it('should not call positions endpoint when portfolio endpoint is enabled', async () => {
       const mockAppBalances = [createMockAppBalance()]
 
-      jest.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
+      vi.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
         if (selector === selectCurrency) {
           return 'USD'
         }
         return undefined
       })
 
-      jest.spyOn(useBalances, 'default').mockReturnValue({
+      vi.spyOn(useBalances, 'default').mockReturnValue({
         balances: { items: [], fiatTotal: '', positions: mockAppBalances },
         loaded: true,
         loading: false,
         error: undefined,
       })
 
-      const positionsQuerySpy = jest.spyOn(positionsQueries, 'usePositionsGetPositionsV1Query')
+      const positionsQuerySpy = vi.spyOn(positionsQueries, 'usePositionsGetPositionsV1Query')
 
       renderHook(() => usePositions())
 
@@ -555,14 +564,14 @@ describe('usePositions', () => {
     })
 
     it('should return error from balances state when portfolio endpoint fails', async () => {
-      jest.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
+      vi.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
         if (selector === selectCurrency) {
           return 'USD'
         }
         return undefined
       })
 
-      jest.spyOn(useBalances, 'default').mockReturnValue({
+      vi.spyOn(useBalances, 'default').mockReturnValue({
         balances: { items: [], fiatTotal: '' },
         loaded: false,
         loading: false,
@@ -581,16 +590,19 @@ describe('usePositions', () => {
     })
 
     it('should return loading state from balances state when portfolio endpoint is loading', async () => {
-      jest.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
+      vi.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
         if (selector === selectCurrency) {
           return 'USD'
         }
         return undefined
       })
 
-      jest
-        .spyOn(useBalances, 'default')
-        .mockReturnValue({ balances: { items: [], fiatTotal: '' }, loaded: false, loading: true, error: undefined })
+      vi.spyOn(useBalances, 'default').mockReturnValue({
+        balances: { items: [], fiatTotal: '' },
+        loaded: false,
+        loading: true,
+        error: undefined,
+      })
 
       const { result } = renderHook(() => usePositions())
 
@@ -602,7 +614,7 @@ describe('usePositions', () => {
 
   describe('multiple positions', () => {
     it('should handle multiple app balances', async () => {
-      jest.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
+      vi.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
         if (feature === FEATURES.PORTFOLIO_ENDPOINT) {
           return true
         }
@@ -622,14 +634,14 @@ describe('usePositions', () => {
         },
       ]
 
-      jest.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
+      vi.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
         if (selector === selectCurrency) {
           return 'USD'
         }
         return undefined
       })
 
-      jest.spyOn(useBalances, 'default').mockReturnValue({
+      vi.spyOn(useBalances, 'default').mockReturnValue({
         balances: { items: [], fiatTotal: '', positions: mockAppBalances },
         loaded: true,
         loading: false,
@@ -648,7 +660,7 @@ describe('usePositions', () => {
     })
 
     it('should handle app balance with multiple groups', async () => {
-      jest.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
+      vi.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
         if (feature === FEATURES.PORTFOLIO_ENDPOINT) {
           return true
         }
@@ -707,14 +719,14 @@ describe('usePositions', () => {
         ],
       }
 
-      jest.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
+      vi.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
         if (selector === selectCurrency) {
           return 'USD'
         }
         return undefined
       })
 
-      jest.spyOn(useBalances, 'default').mockReturnValue({
+      vi.spyOn(useBalances, 'default').mockReturnValue({
         balances: { items: [], fiatTotal: '', positions: [mockAppBalance] },
         loaded: true,
         loading: false,

@@ -1,8 +1,8 @@
 import { redirectSystemPath } from '../+native-intent'
 
-jest.mock('@/src/services/analytics', () => ({ trackEvent: jest.fn() }))
-jest.mock('@/src/services/analytics/events/nativeIntent', () => ({
-  createProtectedRouteAttemptEvent: jest.fn(() => ({})),
+vi.mock('@/src/services/analytics', () => ({ trackEvent: vi.fn() }))
+vi.mock('@/src/services/analytics/events/nativeIntent', () => ({
+  createProtectedRouteAttemptEvent: vi.fn(() => ({})),
 }))
 
 describe('redirectSystemPath', () => {

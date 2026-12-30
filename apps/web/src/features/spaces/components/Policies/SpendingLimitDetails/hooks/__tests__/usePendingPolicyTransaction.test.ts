@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import {
   useTransactionsGetTransactionByIdV1Query,
@@ -14,12 +15,12 @@ import { mockPendingPolicy } from '../../../../../public/utils/policies'
 import { getPendingTxId } from '../../../utils/mapPendingPolicies'
 import { usePendingPolicyTransaction } from '../usePendingPolicyTransaction'
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/transactions', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/transactions'),
-  useTransactionsGetTransactionByIdV1Query: jest.fn(),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/transactions', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/transactions')),
+  useTransactionsGetTransactionByIdV1Query: vi.fn(),
 }))
 
-const mockUseQuery = useTransactionsGetTransactionByIdV1Query as jest.Mock
+const mockUseQuery = useTransactionsGetTransactionByIdV1Query as Mock
 
 const OWNER_A = '0x00000000000000000000000000000000000000A1'
 const OWNER_B = '0x00000000000000000000000000000000000000B2'
@@ -49,11 +50,11 @@ const details = ({
 const mockQuery = ({
   currentData,
   error,
-  refetch = jest.fn(),
+  refetch = vi.fn(),
 }: {
   currentData?: TransactionDetails
   error?: unknown
-  refetch?: jest.Mock
+  refetch?: Mock
 }) => mockUseQuery.mockReturnValue({ currentData, error, refetch })
 
 describe('usePendingPolicyTransaction', () => {
@@ -119,7 +120,7 @@ describe('usePendingPolicyTransaction', () => {
   })
 
   it('does not call a transaction gone when the request merely failed, and offers a retry', () => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     mockQuery({ error: { status: 500, data: {} }, refetch })
     const { result } = renderHook(() => usePendingPolicyTransaction(policy))
 
@@ -138,7 +139,7 @@ describe('usePendingPolicyTransaction', () => {
   })
 
   it('stops polling and listening for tx events once the transaction has left the queue', () => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     mockQuery({ currentData: details({ txStatus: 'SUCCESS' }), refetch })
     renderHook(() => usePendingPolicyTransaction(policy))
 
@@ -153,7 +154,7 @@ describe('usePendingPolicyTransaction', () => {
   })
 
   it('refetches at once when its row leaves the pending list', () => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     mockQuery({ currentData: details(), refetch })
     const { rerender } = renderHook(({ isUnlisted }) => usePendingPolicyTransaction(policy, isUnlisted), {
       initialProps: { isUnlisted: false },
@@ -172,7 +173,7 @@ describe('usePendingPolicyTransaction', () => {
     TxEvent.SUCCESS,
     TxEvent.DELETED,
   ])('refetches on %s', (event) => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     mockQuery({ currentData: details(), refetch })
     renderHook(() => usePendingPolicyTransaction(policy))
 

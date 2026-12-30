@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { renderWithUserEvent, screen, within } from '@/tests/test-utils'
 import type { ReactElement } from 'react'
 import NftCollections from '../components/NftCollections'
@@ -10,37 +11,35 @@ import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import { TxModalContext } from '@/components/tx-flow'
 import { NftTransferFlow } from '@/components/tx-flow/flows/NftTransferFlow'
 
-jest.mock('@/services/observability', () => ({
+vi.mock('@/services/observability', () => ({
   logger: {
-    debug: jest.fn(),
-    error: jest.fn(),
-    info: jest.fn(),
-    warn: jest.fn(),
+    debug: vi.fn(),
+    error: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
   },
-  captureError: jest.fn(),
+  captureError: vi.fn(),
 }))
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
   ...(
-    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+    (await vi.importActual('@safe-global/test/mocks/analytics')) as { createAnalyticsMock: () => object }
   ).createAnalyticsMock(),
 }))
 
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWallet', () => ({
   default: ({ children }: { children: (ok: boolean) => ReactElement }) => children(true),
 }))
 
-jest.mock('@/components/common/InfiniteScroll', () => ({
-  __esModule: true,
+vi.mock('@/components/common/InfiniteScroll', () => ({
   default: () => null,
 }))
 
-jest.mock('@/hooks/useCollectibles')
+vi.mock('@/hooks/useCollectibles')
 
-const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
-const mockUseCollectibles = useCollectibles as jest.MockedFunction<typeof useCollectibles>
+const mockTrackEvent = trackEvent as MockedFunction<typeof trackEvent>
+const mockUseCollectibles = useCollectibles as MockedFunction<typeof useCollectibles>
 
 const getCollectible = (overrides: Partial<Collectible> = {}): Collectible => ({
   address: '0x0000000000000000000000000000000000000001',
@@ -58,7 +57,7 @@ const getCollectible = (overrides: Partial<Collectible> = {}): Collectible => ({
 describe('NftCollections', () => {
   beforeEach(() => {
     mockTrackEvent.mockClear()
-    jest.spyOn(useChains, 'useChain').mockReturnValue(chainBuilder().build())
+    vi.spyOn(useChains, 'useChain').mockReturnValue(chainBuilder().build())
   })
 
   const renderComponent = (nfts: Collectible[]) => {
@@ -68,7 +67,7 @@ describe('NftCollections', () => {
       isInitialLoading: false,
       isFetchingNextPage: false,
       hasNextPage: false,
-      loadMore: jest.fn(),
+      loadMore: vi.fn(),
     })
 
     return renderWithUserEvent(<NftCollections />)
@@ -110,12 +109,12 @@ describe('NftCollections', () => {
       isInitialLoading: false,
       isFetchingNextPage: false,
       hasNextPage: false,
-      loadMore: jest.fn(),
+      loadMore: vi.fn(),
     })
-    const setTxFlow = jest.fn()
+    const setTxFlow = vi.fn()
 
     const { user } = renderWithUserEvent(
-      <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+      <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
         <NftCollections />
       </TxModalContext.Provider>,
     )

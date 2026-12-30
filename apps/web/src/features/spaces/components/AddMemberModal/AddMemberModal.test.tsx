@@ -1,61 +1,29 @@
+import type * as UseSpaceMembersModule from '../../public/hooks/useSpaceMembers'
+import type * as RoutesModule from '@/config/routes'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import type { showNotification } from '@/store/notificationsSlice'
 import AddMemberModal from './index'
 
 const mockSpaceId = '11111111-1111-1111-1111-111111111111'
-const mockDispatch = jest.fn()
-const mockInviteMembers = jest.fn()
-const mockUseAuthGetMeV1Query = jest.fn()
-const mockUseUsersGetWithWalletsV1Query = jest.fn()
-const mockUseAddressBook = jest.fn()
+const mockDispatch = vi.fn()
+const mockInviteMembers = vi.fn()
+const mockUseAuthGetMeV1Query = vi.fn()
+const mockUseUsersGetWithWalletsV1Query = vi.fn()
+const mockUseAddressBook = vi.fn()
 
-jest.mock('../../public/hooks/useCurrentSpaceId', () => ({
+vi.mock('../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => mockSpaceId,
 }))
-jest.mock('../../public/hooks/useSpaceMembers', () => ({
-  get MemberStatus() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').MemberStatus
-  },
-  get MEMBER_ALIAS_MAX_LENGTH() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').MEMBER_ALIAS_MAX_LENGTH
-  },
-  get getMemberDisplayName() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').getMemberDisplayName
-  },
-  get sanitizeMemberAlias() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').sanitizeMemberAlias
-  },
-  get isAdmin() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').isAdmin
-  },
-  get isActiveAdmin() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').isActiveAdmin
-  },
-  get isInviteExpired() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').isInviteExpired
-  },
-  get useSpaceMembersByStatus() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').useSpaceMembersByStatus
-  },
-  get useCurrentMembership() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').useCurrentMembership
-  },
-  get useCurrentMemberProfile() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').useCurrentMemberProfile
-  },
-  get useIsActiveMember() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').useIsActiveMember
-  },
-  get useIsAdmin() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').useIsAdmin
-  },
-  get useIsInvited() {
-    return jest.requireActual('../../public/hooks/useSpaceMembers').useIsInvited
-  },
-  MemberRole: { MEMBER: 'MEMBER', ADMIN: 'ADMIN' },
-}))
-jest.mock('../../hooks/useAddressBookSearch', () => ({
-  __esModule: true,
+vi.mock('../../public/hooks/useSpaceMembers', async () => {
+  const actualUseSpaceMembers = await vi.importActual<typeof UseSpaceMembersModule>(
+    '../../public/hooks/useSpaceMembers',
+  )
+  return {
+    ...actualUseSpaceMembers,
+    MemberRole: { MEMBER: 'MEMBER', ADMIN: 'ADMIN' },
+  }
+})
+vi.mock('../../hooks/useAddressBookSearch', () => ({
   default: (contacts: { name: string; address: string }[], query: string) =>
     query
       ? contacts.filter(
@@ -65,74 +33,69 @@ jest.mock('../../hooks/useAddressBookSearch', () => ({
       : contacts,
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/auth', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/auth', () => ({
   useAuthGetMeV1Query: () => mockUseAuthGetMeV1Query(),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
   useUsersGetWithWalletsV1Query: () => mockUseUsersGetWithWalletsV1Query(),
 }))
 
-jest.mock('next/router', () => ({
-  useRouter: () => ({ push: jest.fn(), pathname: '/spaces/members' }),
+vi.mock('next/router', () => ({
+  useRouter: () => ({ push: vi.fn(), pathname: '/spaces/members' }),
 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppDispatch: () => mockDispatch,
   useAppSelector: () => true,
 }))
 
-jest.mock('@/store/authSlice', () => ({
-  isAuthenticated: jest.fn(),
+vi.mock('@/store/authSlice', () => ({
+  isAuthenticated: vi.fn(),
 }))
 
-jest.mock('@/hooks/useDarkMode', () => ({ useDarkMode: () => false }))
+vi.mock('@/hooks/useDarkMode', () => ({ useDarkMode: () => false }))
 
-jest.mock('@/store/notificationsSlice', () => ({
+vi.mock('@/store/notificationsSlice', () => ({
   showNotification: (payload: Parameters<typeof showNotification>[0]) => ({ type: 'notifications/show', payload }),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useMembersInviteUserV1Mutation: () => [mockInviteMembers],
 }))
 
-jest.mock('@/hooks/useAddressBook', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useAddressBook', () => ({
   default: () => mockUseAddressBook(),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: [{ chainId: '1', chainName: 'Ethereum', shortName: 'eth' }] }),
 }))
 
-jest.mock('./MemberInfoForm', () => ({
-  __esModule: true,
+vi.mock('./MemberInfoForm', () => ({
   default: () => null,
 }))
 
-jest.mock('@/components/common/ModalDialog', () => ({
-  __esModule: true,
+vi.mock('@/components/common/ModalDialog', () => ({
   default: ({ children, open }: { children: React.ReactNode; open: boolean }) => (open ? <div>{children}</div> : null),
 }))
 
 // Keep the real route map — transitive imports (e.g. utils/chains.ts) read other
 // AppRoutes entries at module scope and crash on a narrow mock.
-jest.mock('@/config/routes', () => jest.requireActual('@/config/routes'))
+vi.mock('@/config/routes', async () => await vi.importActual<typeof RoutesModule>('@/config/routes'))
 
-jest.mock('@/components/common/EthHashInfo', () => ({
-  __esModule: true,
+vi.mock('@/components/common/EthHashInfo', () => ({
   default: ({ name, address }: { name?: string; address: string }) => <div>{name ?? address}</div>,
 }))
 
-jest.mock('@/components/common/AddressInput/useNameResolver', () => ({
-  __esModule: true,
+vi.mock('@/components/common/AddressInput/useNameResolver', () => ({
   default: () => ({ address: undefined, resolverError: undefined, resolving: false }),
 }))
 
 describe('AddMemberModal', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseAuthGetMeV1Query.mockReturnValue({ data: undefined })
     mockUseUsersGetWithWalletsV1Query.mockReturnValue({ currentData: undefined })
     mockUseAddressBook.mockReturnValue({})
@@ -143,7 +106,7 @@ describe('AddMemberModal', () => {
       data: [{ userId: 1, spaceId: mockSpaceId, name: 'invitee@example.com', role: 'MEMBER', status: 'INVITED' }],
     })
 
-    render(<AddMemberModal onClose={jest.fn()} />)
+    render(<AddMemberModal onClose={vi.fn()} />)
 
     fireEvent.change(screen.getByTestId('member-invitee-identifier-input'), {
       target: { value: 'invitee@example.com' },
@@ -164,13 +127,13 @@ describe('AddMemberModal', () => {
   })
 
   it('limits the invitee identifier input to the allowed email max length', () => {
-    render(<AddMemberModal onClose={jest.fn()} />)
+    render(<AddMemberModal onClose={vi.fn()} />)
 
     expect(screen.getByTestId('member-invitee-identifier-input')).toHaveAttribute('maxLength', '255')
   })
 
   it('shows an initials avatar for a valid email', async () => {
-    render(<AddMemberModal onClose={jest.fn()} />)
+    render(<AddMemberModal onClose={vi.fn()} />)
 
     fireEvent.change(screen.getByTestId('member-invitee-identifier-input'), {
       target: { value: 'invitee@example.com' },
@@ -180,7 +143,7 @@ describe('AddMemberModal', () => {
   })
 
   it('shows an error for an invalid invitee identifier', async () => {
-    render(<AddMemberModal onClose={jest.fn()} />)
+    render(<AddMemberModal onClose={vi.fn()} />)
 
     fireEvent.change(screen.getByTestId('member-invitee-identifier-input'), {
       target: { value: 'not-a-wallet-or-email' },
@@ -197,7 +160,7 @@ describe('AddMemberModal', () => {
       data: { id: '1', authMethod: 'oidc', email: 'alice@example.com' },
     })
 
-    render(<AddMemberModal onClose={jest.fn()} />)
+    render(<AddMemberModal onClose={vi.fn()} />)
 
     fireEvent.change(screen.getByTestId('member-invitee-identifier-input'), {
       target: { value: 'ALICE@example.com' },
@@ -217,7 +180,7 @@ describe('AddMemberModal', () => {
       },
     })
 
-    render(<AddMemberModal onClose={jest.fn()} />)
+    render(<AddMemberModal onClose={vi.fn()} />)
 
     fireEvent.change(screen.getByTestId('member-invitee-identifier-input'), {
       target: { value: '0x1234567890123456789012345678901234567890' },
@@ -235,7 +198,7 @@ describe('AddMemberModal', () => {
 
     mockUseAddressBook.mockReturnValue({ [bookAddress]: 'Alice' })
 
-    render(<AddMemberModal onClose={jest.fn()} />)
+    render(<AddMemberModal onClose={vi.fn()} />)
 
     const input = screen.getByTestId('member-invitee-identifier-input')
 
@@ -264,7 +227,7 @@ describe('AddMemberModal', () => {
       data: [{ userId: 1, spaceId: mockSpaceId, name, role: 'MEMBER', status: 'INVITED' }],
     })
 
-    render(<AddMemberModal onClose={jest.fn()} />)
+    render(<AddMemberModal onClose={vi.fn()} />)
 
     fireEvent.change(screen.getByTestId('member-invitee-identifier-input'), {
       target: { value: 'Ali' },

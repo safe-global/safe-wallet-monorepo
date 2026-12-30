@@ -1,13 +1,13 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import SurveyPage from '@/pages/welcome/survey'
 
-const mockReplace = jest.fn()
+const mockReplace = vi.fn()
 
 let routerQuery: Record<string, string | undefined> = { spaceId: '42' }
 let routerIsReady = true
 let surveyEnabled: boolean | undefined = true
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({
     query: routerQuery,
     isReady: routerIsReady,
@@ -15,26 +15,24 @@ jest.mock('next/router', () => ({
   }),
 }))
 
-jest.mock('@/hooks/useIsSurveyEnabled', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useIsSurveyEnabled', () => ({
   default: () => surveyEnabled,
 }))
 
-jest.mock('@/config/routes', () => ({
+vi.mock('@/config/routes', () => ({
   AppRoutes: {
     welcome: { createSpace: '/welcome/create-space' },
     spaces: { index: '/spaces' },
   },
 }))
 
-jest.mock('../../public/components/WorkspaceOnboardingStep', () => ({
-  __esModule: true,
+vi.mock('../../public/components/WorkspaceOnboardingStep', () => ({
   default: ({ step }: { step: string }) => <div data-testid={`onboarding-step-${step}`} />,
 }))
 
 describe('SurveyPage (chains-config flag gate)', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     routerQuery = { spaceId: '42' }
     routerIsReady = true
     surveyEnabled = true

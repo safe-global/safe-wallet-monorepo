@@ -10,10 +10,10 @@ type GuardDelayQuery = ReturnType<typeof guardDelayApi.useGetGuardDelayQuery>
 const POLICY_GUARD_DELAY_10MIN_EXPIRY_7D = '0x7768b510C8550E35DB85410842F9C85A8C88d97c'
 
 const mockGuardDelay = (currentData?: number) =>
-  jest.spyOn(guardDelayApi, 'useGetGuardDelayQuery').mockReturnValue({ currentData } as unknown as GuardDelayQuery)
+  vi.spyOn(guardDelayApi, 'useGetGuardDelayQuery').mockReturnValue({ currentData } as unknown as GuardDelayQuery)
 
 describe('usePolicyGuardDelay', () => {
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('should return the delay read from the guard, when the read answered', () => {
     const query = mockGuardDelay(600)

@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./HypernativeLoginLine.stories LoggedOut 1`] = `
+exports[`./HypernativeLoginLine.stories > LoggedOut 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -53,7 +53,7 @@ exports[`./HypernativeLoginLine.stories LoggedOut 1`] = `
 </div>
 `;
 
-exports[`./HypernativeLoginLine.stories SessionRejected 1`] = `
+exports[`./HypernativeLoginLine.stories > SessionRejected 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -105,7 +105,7 @@ exports[`./HypernativeLoginLine.stories SessionRejected 1`] = `
 </div>
 `;
 
-exports[`./HypernativeLoginLine.stories TokenExpired 1`] = `
+exports[`./HypernativeLoginLine.stories > TokenExpired 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

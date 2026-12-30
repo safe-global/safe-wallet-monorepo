@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { render } from '@/tests/test-utils'
 import { createExistingTx } from '@/services/tx/tx-sender/create'
@@ -10,17 +11,16 @@ import type { SafeScopeContextValue } from '@safe-global/views/components/tx-flo
 import type Safe from '@safe-global/protocol-kit'
 import { safeScopeContextFor } from '@/tests/mocks/safeScope'
 
-jest.mock('@/services/tx/tx-sender/create', () => ({
-  ...jest.requireActual('@/services/tx/tx-sender/create'),
-  createExistingTx: jest.fn(() => Promise.resolve({})),
+vi.mock('@/services/tx/tx-sender/create', async () => ({
+  ...(await vi.importActual('@/services/tx/tx-sender/create')),
+  createExistingTx: vi.fn(() => Promise.resolve({})),
 }))
 
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({
-  __esModule: true,
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({
   default: ({ children }: { children?: React.ReactNode }) => <div data-testid="review-tx">{children}</div>,
 }))
 
-const mockCreateExistingTx = createExistingTx as jest.MockedFunction<typeof createExistingTx>
+const mockCreateExistingTx = createExistingTx as MockedFunction<typeof createExistingTx>
 
 const TX_ID = `multisig_${faker.finance.ethereumAddress()}_${faker.string.hexadecimal({ length: 8 })}`
 const TX_NONCE = faker.number.int({ min: 1, max: 100000 })
@@ -28,16 +28,16 @@ const TX_NONCE = faker.number.int({ min: 1, max: 100000 })
 const renderWithContexts = (safeTxContext: Partial<SafeTxContextParams>, scope?: SafeScopeContextValue) => {
   const txFlowValue = { ...initialContext, txId: TX_ID, txNonce: TX_NONCE }
   const safeTxValue: SafeTxContextParams = {
-    setSafeTx: jest.fn(),
-    setSafeMessage: jest.fn(),
-    setSafeMessageHash: jest.fn(),
-    setSafeTxError: jest.fn(),
-    setNonce: jest.fn(),
-    setNonceNeeded: jest.fn(),
-    setSafeTxGas: jest.fn(),
-    setTxOrigin: jest.fn(),
+    setSafeTx: vi.fn(),
+    setSafeMessage: vi.fn(),
+    setSafeMessageHash: vi.fn(),
+    setSafeTxError: vi.fn(),
+    setNonce: vi.fn(),
+    setNonceNeeded: vi.fn(),
+    setSafeTxGas: vi.fn(),
+    setTxOrigin: vi.fn(),
     isReadOnly: false,
-    setFeeGasToken: jest.fn(),
+    setFeeGasToken: vi.fn(),
     ...safeTxContext,
   }
 
@@ -45,7 +45,7 @@ const renderWithContexts = (safeTxContext: Partial<SafeTxContextParams>, scope?:
     <SafeScopeContext.Provider value={scope}>
       <TxFlowContext.Provider value={txFlowValue}>
         <SafeTxContext.Provider value={safeTxValue}>
-          <ConfirmProposedTx onSubmit={jest.fn()} />
+          <ConfirmProposedTx onSubmit={vi.fn()} />
         </SafeTxContext.Provider>
       </TxFlowContext.Provider>
     </SafeScopeContext.Provider>,
@@ -56,7 +56,7 @@ const renderWithContexts = (safeTxContext: Partial<SafeTxContextParams>, scope?:
 
 describe('ConfirmProposedTx', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('sets the nonce from TxFlowContext and creates the existing tx from its txId', () => {

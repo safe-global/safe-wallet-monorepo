@@ -2,8 +2,8 @@ import { act, renderHook } from '@testing-library/react'
 import useScanResultsState from '../useScanResultsState'
 import type { ScanResult } from '@/features/security/public/types'
 
-const useCurrentSpaceIdMock = jest.fn<string | null, []>()
-jest.mock('../../../../public/hooks/useCurrentSpaceId', () => ({
+const useCurrentSpaceIdMock = vi.fn<(...args: []) => string | null>()
+vi.mock('../../../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => useCurrentSpaceIdMock(),
 }))
 

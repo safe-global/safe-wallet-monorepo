@@ -4,15 +4,13 @@ import RecoverySigners from '.'
 import { useClock } from '../../hooks/useClock'
 import { NOW, seedRecoveryScenario, type RecoveryScenarioName } from '../../public/utils/test-helpers'
 
-jest.mock('../../hooks/useClock')
+vi.mock('../../hooks/useClock')
 
-jest.mock('../ExecuteRecoveryButton', () => ({
-  __esModule: true,
+vi.mock('../ExecuteRecoveryButton', () => ({
   default: () => <button>Execute</button>,
 }))
 
-jest.mock('../CancelRecoveryButton', () => ({
-  __esModule: true,
+vi.mock('../CancelRecoveryButton', () => ({
   default: () => <button>Cancel</button>,
 }))
 
@@ -22,7 +20,7 @@ const EXECUTABLE_NOW_TEXT = 'The recovery proposal can be executed now.'
 
 describe('RecoverySigners', () => {
   beforeEach(() => {
-    jest.mocked(useClock).mockReturnValue(NOW)
+    vi.mocked(useClock).mockReturnValue(NOW)
   })
 
   it.each<[RecoveryScenarioName, string, string]>([

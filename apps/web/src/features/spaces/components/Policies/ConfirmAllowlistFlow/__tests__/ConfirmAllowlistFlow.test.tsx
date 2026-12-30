@@ -9,18 +9,18 @@ import type { CancelAllowlistRequest } from '../../utils/cancelAllowlistRequest'
 import ReviewQueuedAllowlist from '../ReviewQueuedAllowlist'
 import ConfirmAllowlistFlow from '..'
 
-jest.mock('@/components/tx-flow/flows/ConfirmTx', () => ({ __esModule: true, default: jest.fn(() => null) }))
-jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
+vi.mock('@/components/tx-flow/flows/ConfirmTx', () => ({ default: vi.fn(() => null) }))
+vi.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
   SafeScopeProvider: ({ children, initial }: { children: React.ReactNode; initial?: { safeAddress: string } }) => (
     <div data-testid="safe-scope" data-safe={initial?.safeAddress}>
       {children}
     </div>
   ),
 }))
-jest.mock('../ReviewQueuedAllowlist', () => ({ __esModule: true, default: jest.fn(() => null) }))
+vi.mock('../ReviewQueuedAllowlist', () => ({ default: vi.fn(() => null) }))
 
-const mockConfirmTxFlow = jest.mocked(ConfirmTxFlow)
-const mockReview = jest.mocked(ReviewQueuedAllowlist)
+const mockConfirmTxFlow = vi.mocked(ConfirmTxFlow)
+const mockReview = vi.mocked(ReviewQueuedAllowlist)
 
 const configurations = (): PolicyConfiguration[] => [
   {
@@ -44,12 +44,12 @@ const renderReviewStep = () => {
     throw new Error('The flow passed no review step')
   }
 
-  render(<ReviewTransactionComponent {...({ onSubmit: jest.fn() } as ReviewTransactionProps)} />)
+  render(<ReviewTransactionComponent {...({ onSubmit: vi.fn() } as ReviewTransactionProps)} />)
 }
 
 describe('ConfirmAllowlistFlow', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should review the queued transaction in the scope of its Safe', () => {

@@ -8,7 +8,10 @@ import { Errors, logError } from '@/services/exceptions'
 import { useSpaceSettingsGetV1Query } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import { useCurrencyChange } from './useCurrencyChange'
 
-jest.mock('@/services/exceptions', () => ({ ...jest.requireActual('@/services/exceptions'), logError: jest.fn() }))
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
+}))
 
 const SPACE_ID = faker.string.uuid()
 const SETTINGS_URL = `${GATEWAY_URL}/v1/spaces/${SPACE_ID}/settings`
@@ -33,7 +36,7 @@ const chooseAndConfirm = async (result: { current: ReturnType<typeof useCurrency
 }
 
 describe('useCurrencyChange', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('starts on the current currency with nothing to save', () => {
     const { result } = renderChange()

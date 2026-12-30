@@ -6,8 +6,8 @@ import { SafeAppCardContainer } from '.'
 describe('SafeAppCardContainer', () => {
   it('keeps card actions outside the app navigation link', async () => {
     const user = userEvent.setup()
-    const onCardClick = jest.fn()
-    const onActionClick = jest.fn()
+    const onCardClick = vi.fn()
+    const onActionClick = vi.fn()
 
     const { container } = render(
       <SafeAppCardContainer safeAppUrl="/apps/open" onClickSafeApp={onCardClick}>

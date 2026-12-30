@@ -22,7 +22,7 @@ const abMessages = (store: ReturnType<typeof setup>) =>
     .map((n) => ({ message: n.message, variant: n.variant }))
 
 describe('addressBookListener', () => {
-  beforeEach(() => jest.useFakeTimers({ advanceTimers: false }))
+  beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: false }))
 
   it('notifies "added" for a new entry with notify:true', () => {
     const store = setup()
@@ -122,7 +122,7 @@ describe('addressBookListener', () => {
     // and instant instead of a real-clock sleep.
     // advanceTimersByTimeAsync flushes both the debounce timer and the
     // microtasks that resume the listener's async effect afterwards.
-    const flushDebounce = () => jest.advanceTimersByTimeAsync(300)
+    const flushDebounce = () => vi.advanceTimersByTimeAsync(300)
 
     it('aggregates a single-network batch import into one notification', async () => {
       const store = setup()

@@ -9,11 +9,11 @@ import { stepUpSlice } from '@/features/oidc-auth/public/store/stepUpSlice'
 import { ELEVATION_REQUIRED_ERROR } from '@/features/oidc-auth/public/utils/elevation'
 import { AppRoutes } from '@/config/routes'
 
-const mockUnwrap = jest.fn()
-const mockUnsubscribe = jest.fn()
-const mockInitiate = jest.fn()
+const mockUnwrap = vi.fn()
+const mockUnsubscribe = vi.fn()
+const mockInitiate = vi.fn()
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/auth', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/auth', () => ({
   cgwApi: {
     endpoints: {
       authGetMeV1: {

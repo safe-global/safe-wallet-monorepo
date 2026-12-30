@@ -1,3 +1,4 @@
+import type * as UseSpaceMembersModule from '../../../public/hooks/useSpaceMembers'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Provider } from 'react-redux'
@@ -10,54 +11,27 @@ import { useSpaceDeletionGuard } from '../../../hooks/billing/useSpaceDeletionGu
 const MOCK_SPACE_UUID = '11111111-1111-1111-1111-111111111111'
 const MOCK_SPACE_UUID_ALT = '22222222-2222-2222-2222-222222222222'
 
-jest.mock('../../../public/hooks/useSpaceMembers', () => ({
-  get MemberStatus() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').MemberStatus
-  },
-  get MEMBER_ALIAS_MAX_LENGTH() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').MEMBER_ALIAS_MAX_LENGTH
-  },
-  get getMemberDisplayName() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').getMemberDisplayName
-  },
-  get sanitizeMemberAlias() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').sanitizeMemberAlias
-  },
-  get isAdmin() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isAdmin
-  },
-  get isActiveAdmin() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isActiveAdmin
-  },
-  get isInviteExpired() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isInviteExpired
-  },
-  get useSpaceMembersByStatus() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useSpaceMembersByStatus
-  },
-  get useCurrentMembership() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useCurrentMembership
-  },
-  get useCurrentMemberProfile() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useCurrentMemberProfile
-  },
-  get useIsInvited() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useIsInvited
-  },
-  useIsAdmin: jest.fn(() => false),
-  useIsActiveMember: jest.fn(() => false),
+vi.mock('../../../public/hooks/useSpaceMembers', async () => {
+  const actualUseSpaceMembers = await vi.importActual<typeof UseSpaceMembersModule>(
+    '../../../public/hooks/useSpaceMembers',
+  )
+  return {
+    ...actualUseSpaceMembers,
+    useIsAdmin: vi.fn(() => false),
+    useIsActiveMember: vi.fn(() => false),
+  }
+})
+vi.mock('../../../hooks/useIsLastActiveAdmin', async () => ({
+  ...(await vi.importActual('../../../hooks/useIsLastActiveAdmin')),
+  useIsLastActiveAdmin: vi.fn(() => false),
 }))
-jest.mock('../../../hooks/useIsLastActiveAdmin', () => ({
-  ...jest.requireActual('../../../hooks/useIsLastActiveAdmin'),
-  useIsLastActiveAdmin: jest.fn(() => false),
-}))
-jest.mock('../../../hooks/billing/useSpaceDeletionGuard', () => ({
-  ...jest.requireActual('../../../hooks/billing/useSpaceDeletionGuard'),
-  useSpaceDeletionGuard: jest.fn(() => ({ isDeletionBlocked: false })),
+vi.mock('../../../hooks/billing/useSpaceDeletionGuard', async () => ({
+  ...(await vi.importActual('../../../hooks/billing/useSpaceDeletionGuard')),
+  useSpaceDeletionGuard: vi.fn(() => ({ isDeletionBlocked: false })),
 }))
 
-jest.mock('../DeleteSpaceDialog', () => () => null)
-jest.mock('../LeaveSpaceDialog', () => () => null)
+vi.mock('../DeleteSpaceDialog', () => ({ default: () => null }))
+vi.mock('../LeaveSpaceDialog', () => ({ default: () => null }))
 
 const renderSection = (space: GetSpaceResponse | undefined) =>
   render(
@@ -68,7 +42,7 @@ const renderSection = (space: GetSpaceResponse | undefined) =>
 
 describe('DangerZoneSection', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('passes the viewed space id to useIsAdmin and useIsActiveMember', () => {
@@ -125,14 +99,14 @@ describe('DangerZoneSection', () => {
     }
 
     beforeEach(() => {
-      jest.mocked(useIsAdmin).mockReturnValue(true)
+      vi.mocked(useIsAdmin).mockReturnValue(true)
     })
 
     it('checks the subscription of the viewed space for admins only', () => {
       renderSection(space)
       expect(useSpaceDeletionGuard).toHaveBeenCalledWith(MOCK_SPACE_UUID)
 
-      jest.mocked(useIsAdmin).mockReturnValue(false)
+      vi.mocked(useIsAdmin).mockReturnValue(false)
       renderSection(space)
       expect(useSpaceDeletionGuard).toHaveBeenLastCalledWith(null)
     })
@@ -144,7 +118,7 @@ describe('DangerZoneSection', () => {
     })
 
     it('disables deletion and explains why while a subscription is still live', async () => {
-      jest.mocked(useSpaceDeletionGuard).mockReturnValue({
+      vi.mocked(useSpaceDeletionGuard).mockReturnValue({
         isDeletionBlocked: true,
         blockedReason: 'Cancel the subscription before deleting this Workspace.',
       })
@@ -158,7 +132,7 @@ describe('DangerZoneSection', () => {
     })
 
     it('keeps deletion disabled without a tooltip while the subscription is loading', () => {
-      jest.mocked(useSpaceDeletionGuard).mockReturnValue({ isDeletionBlocked: true })
+      vi.mocked(useSpaceDeletionGuard).mockReturnValue({ isDeletionBlocked: true })
       renderSection(space)
 
       expect(screen.getByTestId('space-delete-button')).toBeDisabled()

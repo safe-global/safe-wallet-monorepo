@@ -5,26 +5,26 @@ import { useCappedReread } from '../useCappedReread'
 type Props = { shouldReread: boolean; readKey: string; maxRereads?: number }
 
 const setup = (initialProps: Props) => {
-  const refetch = jest.fn()
+  const refetch = vi.fn()
   const hook = renderHook(
     ({ shouldReread, readKey, maxRereads }: Props) => useCappedReread(shouldReread, readKey, refetch, maxRereads),
     { initialProps },
   )
   const tick = (times = 1) => {
     for (let i = 0; i < times; i++) {
-      act(() => jest.advanceTimersByTime(POLLING_INTERVAL))
+      act(() => vi.advanceTimersByTime(POLLING_INTERVAL))
     }
   }
   return { ...hook, refetch, tick }
 }
 
 describe('useCappedReread', () => {
-  beforeEach(() => jest.useFakeTimers({ advanceTimers: false }))
+  beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: false }))
   it('refetches one polling interval after a re-read is needed', () => {
     const { refetch } = setup({ shouldReread: true, readKey: 'a' })
-    act(() => jest.advanceTimersByTime(POLLING_INTERVAL - 1))
+    act(() => vi.advanceTimersByTime(POLLING_INTERVAL - 1))
     expect(refetch).not.toHaveBeenCalled()
-    act(() => jest.advanceTimersByTime(1))
+    act(() => vi.advanceTimersByTime(1))
     expect(refetch).toHaveBeenCalledTimes(1)
   })
 
@@ -56,7 +56,7 @@ describe('useCappedReread', () => {
 
   it('cancels a pending refetch once the re-read is no longer needed', () => {
     const { refetch, tick, rerender } = setup({ shouldReread: true, readKey: 'a' })
-    act(() => jest.advanceTimersByTime(POLLING_INTERVAL / 2))
+    act(() => vi.advanceTimersByTime(POLLING_INTERVAL / 2))
     rerender({ shouldReread: false, readKey: 'a' })
     tick(2)
     expect(refetch).not.toHaveBeenCalled()

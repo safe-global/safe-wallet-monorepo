@@ -65,7 +65,7 @@ const requestOverviews = async (
 }
 
 describe('safeOverviews trusted param', () => {
-  beforeAll(() => jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] }))
+  beforeAll(() => vi.useFakeTimers({ toNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] }))
 
   it('sends trusted=false on a chain without a default token list', async () => {
     const requests = recordSafesRequests()
@@ -190,7 +190,7 @@ describe('safeOverviews trusted param', () => {
     describe('with slow chain configs', () => {
       const requestAfter = async (chain: Chain, ms: number) => {
         const elapsed = requestWhileChainsLoad(chain)
-        await jest.advanceTimersByTimeAsync(ms)
+        await vi.advanceTimersByTimeAsync(ms)
         return elapsed
       }
 

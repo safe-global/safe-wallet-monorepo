@@ -1,10 +1,11 @@
+import type { Mocked } from 'vitest'
 import type { JsonRpcProvider } from 'ethers'
 import { isHypernativeGuard, HYPERNATIVE_GUARD_SELECTOR_SETS } from '../hypernativeGuardCheck'
 import { logError, Errors } from '@/services/exceptions'
 
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
-  logError: jest.fn(),
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
 }))
 
 /**
@@ -34,10 +35,10 @@ const MOCK_OTHER_GUARD_BYTECODE = createMockBytecode(['0x12345678', '0x9abcdef0'
 const MOCK_HYPERNATIVE_GUARD_BYTECODE = MOCK_HYPERNATIVE_GUARD_BYTECODES[0]
 
 describe('isHypernativeGuard', () => {
-  let mockProvider: jest.Mocked<JsonRpcProvider>
+  let mockProvider: Mocked<JsonRpcProvider>
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
     // Clear memoization cache
     if (isHypernativeGuard.cache && typeof isHypernativeGuard.cache.clear === 'function') {
@@ -45,8 +46,8 @@ describe('isHypernativeGuard', () => {
     }
 
     mockProvider = {
-      getCode: jest.fn(),
-    } as unknown as jest.Mocked<JsonRpcProvider>
+      getCode: vi.fn(),
+    } as unknown as Mocked<JsonRpcProvider>
   })
 
   afterEach(() => {
@@ -183,12 +184,12 @@ describe('isHypernativeGuard', () => {
 
     it('should cache results even with different provider instances', async () => {
       const mockProvider1 = {
-        getCode: jest.fn().mockResolvedValue(MOCK_HYPERNATIVE_GUARD_BYTECODE),
-      } as unknown as jest.Mocked<JsonRpcProvider>
+        getCode: vi.fn().mockResolvedValue(MOCK_HYPERNATIVE_GUARD_BYTECODE),
+      } as unknown as Mocked<JsonRpcProvider>
 
       const mockProvider2 = {
-        getCode: jest.fn().mockResolvedValue(MOCK_HYPERNATIVE_GUARD_BYTECODE),
-      } as unknown as jest.Mocked<JsonRpcProvider>
+        getCode: vi.fn().mockResolvedValue(MOCK_HYPERNATIVE_GUARD_BYTECODE),
+      } as unknown as Mocked<JsonRpcProvider>
 
       const chainId = '1'
       const guardAddress = '0x1234567890123456789012345678901234567890'

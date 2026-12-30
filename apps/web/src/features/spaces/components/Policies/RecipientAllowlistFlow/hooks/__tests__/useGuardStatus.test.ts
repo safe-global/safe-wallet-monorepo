@@ -1,19 +1,20 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { renderHook } from '@/tests/test-utils'
 import { usePolicyGuard } from '@/features/policy-guard/public/hooks/usePolicyGuard'
 import type { UsePolicyGuardResult } from '@/features/policy-guard/public/hooks/usePolicyGuard'
 import { useGuardStatus } from '../useGuardStatus'
 
-jest.mock('@/features/policy-guard/public/hooks/usePolicyGuard', () => ({
-  usePolicyGuard: jest.fn(),
+vi.mock('@/features/policy-guard/public/hooks/usePolicyGuard', () => ({
+  usePolicyGuard: vi.fn(),
 }))
 
-const mockUsePolicyGuard = usePolicyGuard as jest.MockedFunction<typeof usePolicyGuard>
+const mockUsePolicyGuard = usePolicyGuard as MockedFunction<typeof usePolicyGuard>
 
 const TARGET = { chainId: '11155111', safeAddress: faker.finance.ethereumAddress() }
 
 const read = (result: Partial<UsePolicyGuardResult>) => {
-  const refetch = jest.fn()
+  const refetch = vi.fn()
   mockUsePolicyGuard.mockReturnValue({ isLoading: false, isRetrying: false, refetch, ...result })
   return refetch
 }

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { type JsonRpcProvider, toBeHex } from 'ethers'
 import { EMPTY_DATA } from '@safe-global/utils/utils/constants'
 import { asError } from '@safe-global/utils/services/exceptions/utils'
@@ -17,14 +18,14 @@ import type { SignerWallet } from '@/components/common/WalletProvider/WalletCont
 import { fakerChecksummedAddress } from '@/tests/test-utils'
 
 describe('wallets', () => {
-  const getCodeMock = jest.fn()
+  const getCodeMock = vi.fn()
 
   beforeEach(() => {
     isSmartContractWallet.cache.clear?.()
 
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
-    jest.spyOn(web3ReadOnly, 'getWeb3ReadOnly').mockImplementation(() => {
+    vi.spyOn(web3ReadOnly, 'getWeb3ReadOnly').mockImplementation(() => {
       return {
         getCode: getCodeMock,
       } as unknown as JsonRpcProvider
@@ -35,7 +36,7 @@ describe('wallets', () => {
     const announceListeners: Array<() => void> = []
 
     // Simulates a wallet extension answering the EIP-6963 roll call
-    const announceWallet = (name: string, request: jest.Mock) => {
+    const announceWallet = (name: string, request: Mock) => {
       const onRequest = () => {
         window.dispatchEvent(
           new CustomEvent('eip6963:announceProvider', {
@@ -58,7 +59,7 @@ describe('wallets', () => {
     })
 
     it('should return true when the announced provider reports authorized accounts', async () => {
-      const request = jest.fn().mockResolvedValue(['0x1234'])
+      const request = vi.fn().mockResolvedValue(['0x1234'])
       announceWallet('MetaMask', request)
 
       expect(await isWalletUnlocked('MetaMask')).toBe(true)
@@ -66,14 +67,14 @@ describe('wallets', () => {
     })
 
     it('should return false when the announced provider reports no accounts (locked or unauthorized)', async () => {
-      const request = jest.fn().mockResolvedValue([])
+      const request = vi.fn().mockResolvedValue([])
       announceWallet('MetaMask', request)
 
       expect(await isWalletUnlocked('MetaMask')).toBe(false)
     })
 
     it('should return false when the provider request throws', async () => {
-      const request = jest.fn().mockRejectedValue(new Error('Provider error'))
+      const request = vi.fn().mockRejectedValue(new Error('Provider error'))
       announceWallet('MetaMask', request)
 
       expect(await isWalletUnlocked('MetaMask')).toBe(false)
@@ -84,8 +85,8 @@ describe('wallets', () => {
     })
 
     it('should only probe the provider matching the saved label', async () => {
-      const braveRequest = jest.fn().mockResolvedValue(['0x1234'])
-      const metaMaskRequest = jest.fn().mockResolvedValue([])
+      const braveRequest = vi.fn().mockResolvedValue(['0x1234'])
+      const metaMaskRequest = vi.fn().mockResolvedValue([])
       announceWallet('Brave Wallet', braveRequest)
       announceWallet('MetaMask', metaMaskRequest)
 
@@ -257,7 +258,7 @@ describe('wallets', () => {
     })
 
     it('reads the code from the given provider instead of the URL-chain one', async () => {
-      const scopedGetCode = jest.fn().mockResolvedValue(EMPTY_DATA)
+      const scopedGetCode = vi.fn().mockResolvedValue(EMPTY_DATA)
       const provider = { getCode: scopedGetCode } as unknown as JsonRpcProvider
 
       const result = await isSmartContractWallet('137', toBeHex('0x1', 20), provider)

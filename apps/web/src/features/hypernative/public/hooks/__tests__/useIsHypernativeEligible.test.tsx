@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { renderHook } from '@/tests/test-utils'
 import { useIsOutreachSafe } from '@/features/targeted-features/public/hooks/useIsOutreachSafe'
 import { useIsHypernativeGuard } from '../useIsHypernativeGuard'
@@ -5,15 +6,15 @@ import { useIsHypernativeFeature } from '../useIsHypernativeFeature'
 import { HYPERNATIVE_ALLOWLIST_OUTREACH_ID } from '../../../constants'
 import { useIsHypernativeEligible } from '../useIsHypernativeEligible'
 
-jest.mock('@/features/targeted-features/public/hooks/useIsOutreachSafe', () => ({
-  useIsOutreachSafe: jest.fn(),
+vi.mock('@/features/targeted-features/public/hooks/useIsOutreachSafe', () => ({
+  useIsOutreachSafe: vi.fn(),
 }))
-jest.mock('../useIsHypernativeGuard')
-jest.mock('../useIsHypernativeFeature')
+vi.mock('../useIsHypernativeGuard')
+vi.mock('../useIsHypernativeFeature')
 
-const mockUseIsOutreachSafe = useIsOutreachSafe as jest.MockedFunction<typeof useIsOutreachSafe>
-const mockUseIsHypernativeGuard = useIsHypernativeGuard as jest.MockedFunction<typeof useIsHypernativeGuard>
-const mockUseIsHypernativeFeature = useIsHypernativeFeature as jest.MockedFunction<typeof useIsHypernativeFeature>
+const mockUseIsOutreachSafe = useIsOutreachSafe as MockedFunction<typeof useIsOutreachSafe>
+const mockUseIsHypernativeGuard = useIsHypernativeGuard as MockedFunction<typeof useIsHypernativeGuard>
+const mockUseIsHypernativeFeature = useIsHypernativeFeature as MockedFunction<typeof useIsHypernativeFeature>
 
 describe('useIsHypernativeEligible', () => {
   beforeEach(() => {

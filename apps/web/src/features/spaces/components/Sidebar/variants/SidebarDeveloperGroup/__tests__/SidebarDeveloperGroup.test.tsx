@@ -5,7 +5,7 @@ import { SidebarDeveloperGroup } from '../SidebarDeveloperGroup'
 import type { ResolvedSidebarItem } from '@safe-global/views/features/spaces/components/Sidebar/types'
 import { setIsProduction } from '@/tests/env'
 
-jest.mock('@safe-global/views/components/ui/sidebar', () => ({
+vi.mock('@safe-global/views/components/ui/sidebar', () => ({
   SidebarGroup: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   SidebarGroupLabel: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   SidebarGroupContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -13,7 +13,7 @@ jest.mock('@safe-global/views/components/ui/sidebar', () => ({
   SidebarSeparator: ({ className }: { className?: string }) => <hr className={className} />,
 }))
 
-jest.mock('../../NavItem/NavItem', () => ({
+vi.mock('../../NavItem/NavItem', () => ({
   NavItem: ({
     item,
     isLoading,
@@ -38,8 +38,8 @@ jest.mock('../../NavItem/NavItem', () => ({
 
 // Two entries, each with its own hook and its own open state. The group must never reach into either:
 // clicking one entry has to leave the other untouched.
-jest.mock('../../../developerItems', () => {
-  const { useState } = jest.requireActual('react') as typeof React
+vi.mock('../../../developerItems', async () => {
+  const { useState } = (await vi.importActual('react')) as typeof React
   const Icon = () => null
 
   const makeItemStateHook = (id: string, badge?: number) => () => {

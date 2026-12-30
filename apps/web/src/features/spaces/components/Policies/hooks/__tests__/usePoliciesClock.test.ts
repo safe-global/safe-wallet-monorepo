@@ -3,7 +3,7 @@ import { POLICIES_CLOCK_TICK_MS, usePoliciesClock } from '../usePoliciesClock'
 
 describe('usePoliciesClock', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.useFakeTimers({ shouldAdvanceTime: false })
   })
 
   it('should, when it mounts, read the current time', () => {
@@ -16,14 +16,14 @@ describe('usePoliciesClock', () => {
     const { result } = renderHook(() => usePoliciesClock())
     const mountedAt = Date.now()
 
-    act(() => jest.advanceTimersByTime(POLICIES_CLOCK_TICK_MS))
+    act(() => vi.advanceTimersByTime(POLICIES_CLOCK_TICK_MS))
 
     expect(result.current).toBe(mountedAt + POLICIES_CLOCK_TICK_MS)
   })
 
   it('should, between two ticks, give every reader the same time', () => {
     const first = renderHook(() => usePoliciesClock())
-    act(() => jest.advanceTimersByTime(POLICIES_CLOCK_TICK_MS / 2))
+    act(() => vi.advanceTimersByTime(POLICIES_CLOCK_TICK_MS / 2))
 
     const second = renderHook(() => usePoliciesClock())
 
@@ -32,7 +32,7 @@ describe('usePoliciesClock', () => {
 
   it('should, when a reader joins after the time moved between ticks, move every reader to the current time', () => {
     const first = renderHook(() => usePoliciesClock())
-    jest.setSystemTime(Date.now() + 2 * POLICIES_CLOCK_TICK_MS)
+    vi.setSystemTime(Date.now() + 2 * POLICIES_CLOCK_TICK_MS)
 
     const second = renderHook(() => usePoliciesClock())
 

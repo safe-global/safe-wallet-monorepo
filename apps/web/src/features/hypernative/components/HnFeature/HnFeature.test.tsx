@@ -8,13 +8,13 @@ describe('HnFeature', () => {
   const TestChild = () => <div>Test Content</div>
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('when feature is not enabled', () => {
     it('should not render children', () => {
-      jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(false)
-      jest.spyOn(useBannerVisibilityHook, 'useBannerVisibility').mockReturnValue({
+      vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(false)
+      vi.spyOn(useBannerVisibilityHook, 'useBannerVisibility').mockReturnValue({
         showBanner: true,
         loading: false,
       })
@@ -32,8 +32,8 @@ describe('HnFeature', () => {
 
   describe('when feature is enabled but banner should not show', () => {
     it('should not render children when showBanner is false', () => {
-      jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-      jest.spyOn(useBannerVisibilityHook, 'useBannerVisibility').mockReturnValue({
+      vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+      vi.spyOn(useBannerVisibilityHook, 'useBannerVisibility').mockReturnValue({
         showBanner: false,
         loading: false,
       })
@@ -49,8 +49,8 @@ describe('HnFeature', () => {
     })
 
     it('should not render children when loading is true', () => {
-      jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-      jest.spyOn(useBannerVisibilityHook, 'useBannerVisibility').mockReturnValue({
+      vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+      vi.spyOn(useBannerVisibilityHook, 'useBannerVisibility').mockReturnValue({
         showBanner: true,
         loading: true,
       })
@@ -68,8 +68,8 @@ describe('HnFeature', () => {
 
   describe('when feature is enabled and banner should show', () => {
     it('should render children when all conditions are met', () => {
-      jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-      jest.spyOn(useBannerVisibilityHook, 'useBannerVisibility').mockReturnValue({
+      vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+      vi.spyOn(useBannerVisibilityHook, 'useBannerVisibility').mockReturnValue({
         showBanner: true,
         loading: false,
       })
@@ -84,8 +84,8 @@ describe('HnFeature', () => {
     })
 
     it('should work with BannerType.Pending', () => {
-      jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-      jest.spyOn(useBannerVisibilityHook, 'useBannerVisibility').mockReturnValue({
+      vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+      vi.spyOn(useBannerVisibilityHook, 'useBannerVisibility').mockReturnValue({
         showBanner: true,
         loading: false,
       })
@@ -101,8 +101,8 @@ describe('HnFeature', () => {
     })
 
     it('should work with BannerType.Promo', () => {
-      jest.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
-      jest.spyOn(useBannerVisibilityHook, 'useBannerVisibility').mockReturnValue({
+      vi.spyOn(useIsHypernativeFeatureHook, 'useIsHypernativeFeature').mockReturnValue(true)
+      vi.spyOn(useBannerVisibilityHook, 'useBannerVisibility').mockReturnValue({
         showBanner: true,
         loading: false,
       })

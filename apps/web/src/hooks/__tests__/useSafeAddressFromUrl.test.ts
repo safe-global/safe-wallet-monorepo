@@ -3,8 +3,8 @@ import { renderHook } from '@/tests/test-utils'
 import { useSafeAddressFromUrl } from '@/hooks/useSafeAddressFromUrl'
 
 // Mock useRouter from next/compat/router (returns null when router is not mounted)
-jest.mock('next/compat/router', () => ({
-  useRouter: jest.fn(() => ({
+vi.mock('next/compat/router', () => ({
+  useRouter: vi.fn(() => ({
     pathname: '/safe/home',
     query: {
       safe: 'rin:0x0000000000000000000000000000000000000001',
@@ -12,8 +12,8 @@ jest.mock('next/compat/router', () => ({
   })),
 }))
 
-const mockIsHydrated = jest.fn(() => true)
-jest.mock('@/hooks/useIsHydrated', () => ({
+const mockIsHydrated = vi.fn(() => true)
+vi.mock('@/hooks/useIsHydrated', () => ({
   useIsHydrated: () => mockIsHydrated(),
 }))
 

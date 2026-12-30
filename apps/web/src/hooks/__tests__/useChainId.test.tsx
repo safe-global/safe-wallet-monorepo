@@ -9,14 +9,14 @@ import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
 
 // mock useRouter
-jest.mock('next/navigation', () => ({
-  useParams: jest.fn(() => ({})),
+vi.mock('next/navigation', () => ({
+  useParams: vi.fn(() => ({})),
 }))
 
 describe('useChainId hook', () => {
   // Reset mocks before each test
   beforeEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     ;(useParams as any).mockImplementation(() => ({}))
 
     window.history.replaceState(null, '', '/')
@@ -74,7 +74,7 @@ describe('useChainId hook', () => {
       safe: 'rhood:0x0000000000000000000000000000000000000000',
     }))
 
-    jest.spyOn(useChains, 'default').mockImplementation(() => ({
+    vi.spyOn(useChains, 'default').mockImplementation(() => ({
       configs: [{ chainId: '4663', shortName: 'robinhood' } as Chain],
     }))
 
@@ -87,7 +87,7 @@ describe('useChainId hook', () => {
       safe: 'robinhood:0x0000000000000000000000000000000000000000',
     }))
 
-    jest.spyOn(useChains, 'default').mockImplementation(() => ({
+    vi.spyOn(useChains, 'default').mockImplementation(() => ({
       configs: [{ chainId: '4663', shortName: 'robinhood' } as Chain],
     }))
 
@@ -100,7 +100,7 @@ describe('useChainId hook', () => {
       safe: 'robinhood:0x0000000000000000000000000000000000000000',
     }))
 
-    jest.spyOn(useChains, 'default').mockImplementation(() => ({ configs: [] }))
+    vi.spyOn(useChains, 'default').mockImplementation(() => ({ configs: [] }))
 
     const { result } = renderHook(() => useChainId())
     expect(result.current).toBe('')
@@ -111,8 +111,8 @@ describe('useChainId hook', () => {
       safe: 'rhood:0x0000000000000000000000000000000000000000',
     }))
 
-    jest.spyOn(useWalletHook, 'default').mockImplementation(() => ({ chainId: '1337' }) as ConnectedWallet)
-    jest.spyOn(useChains, 'default').mockImplementation(() => ({
+    vi.spyOn(useWalletHook, 'default').mockImplementation(() => ({ chainId: '1337' }) as ConnectedWallet)
+    vi.spyOn(useChains, 'default').mockImplementation(() => ({
       configs: [{ chainId: '1337' } as Chain],
     }))
 
@@ -123,14 +123,14 @@ describe('useChainId hook', () => {
   it('should return the wallet chain id if no chain in the URL and no last chain id', () => {
     ;(useParams as any).mockImplementation(() => ({}))
 
-    jest.spyOn(useWalletHook, 'default').mockImplementation(
+    vi.spyOn(useWalletHook, 'default').mockImplementation(
       () =>
         ({
           chainId: '1337',
         }) as ConnectedWallet,
     )
 
-    jest.spyOn(useChains, 'default').mockImplementation(() => ({
+    vi.spyOn(useChains, 'default').mockImplementation(() => ({
       configs: [{ chainId: '1337' } as Chain],
     }))
 
@@ -153,8 +153,8 @@ describe('useChainId under a SafeScope', () => {
             safeLoaded: false,
             safeLoading: true,
           },
-          setScope: jest.fn(),
-          clearScope: jest.fn(),
+          setScope: vi.fn(),
+          clearScope: vi.fn(),
         }}
       >
         {children}

@@ -3,12 +3,12 @@ import { clickOnEnterOrSpace } from '../keyboard'
 
 describe('clickOnEnterOrSpace', () => {
   const createEvent = (key: string, sameTarget = true) => {
-    const currentTarget = { click: jest.fn() } as unknown as HTMLElement
+    const currentTarget = { click: vi.fn() } as unknown as HTMLElement
     const event = {
       key,
       currentTarget,
       target: sameTarget ? currentTarget : ({} as HTMLElement),
-      preventDefault: jest.fn(),
+      preventDefault: vi.fn(),
     } as unknown as KeyboardEvent<HTMLElement>
     return { event, currentTarget }
   }

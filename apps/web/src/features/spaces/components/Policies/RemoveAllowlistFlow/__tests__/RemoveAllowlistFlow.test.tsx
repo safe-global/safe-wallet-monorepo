@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { render, screen } from '@/tests/test-utils'
 import { TxFlow } from '@/components/tx-flow/TxFlow'
@@ -9,23 +10,23 @@ import { useSaveAllowlistConfiguration } from '../../hooks/useSaveAllowlistConfi
 import ReviewRemoveAllowlist from '../ReviewRemoveAllowlist'
 import RemoveAllowlistFlow, { type RemoveAllowlistFlowData } from '..'
 
-jest.mock('@/components/tx-flow/TxFlow', () => ({ TxFlow: jest.fn(() => <div data-testid="tx-flow" />) }))
-jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
+vi.mock('@/components/tx-flow/TxFlow', () => ({ TxFlow: vi.fn(() => <div data-testid="tx-flow" />) }))
+vi.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
   SafeScopeProvider: ({ children, initial }: { children: React.ReactNode; initial?: { safeAddress: string } }) => (
     <div data-testid="safe-scope" data-safe={initial?.safeAddress}>
       {children}
     </div>
   ),
 }))
-jest.mock('../ReviewRemoveAllowlist', () => ({ __esModule: true, default: () => null }))
-jest.mock('../../hooks/useSaveAllowlistConfiguration', () => ({ useSaveAllowlistConfiguration: jest.fn() }))
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('../ReviewRemoveAllowlist', () => ({ default: () => null }))
+vi.mock('../../hooks/useSaveAllowlistConfiguration', () => ({ useSaveAllowlistConfiguration: vi.fn() }))
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
-const mockTxFlow = TxFlow as jest.MockedFunction<typeof TxFlow>
-const save = jest.fn()
+const mockTxFlow = TxFlow as MockedFunction<typeof TxFlow>
+const save = vi.fn()
 const hash = () => faker.string.hexadecimal({ length: 64, casing: 'lower' })
 
 const flowData = (): RemoveAllowlistFlowData => ({
@@ -37,8 +38,8 @@ const flowData = (): RemoveAllowlistFlowData => ({
 
 describe('RemoveAllowlistFlow', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.mocked(useSaveAllowlistConfiguration).mockReturnValue({ save, fail: jest.fn() })
+    vi.clearAllMocks()
+    vi.mocked(useSaveAllowlistConfiguration).mockReturnValue({ save, fail: vi.fn() })
   })
 
   it('reviews the removal in the scope of its Safe', () => {
@@ -92,7 +93,7 @@ describe('RemoveAllowlistFlow', () => {
   it('should, once its transaction is signed, tell the caller which transaction was submitted', () => {
     const data = flowData()
     const txId = `multisig_${data.safeAddress}_${hash()}`
-    const onSubmit = jest.fn()
+    const onSubmit = vi.fn()
     render(<RemoveAllowlistFlow {...data} onSubmit={onSubmit} />)
 
     mockTxFlow.mock.calls[0][0].onSubmit?.({
@@ -106,7 +107,7 @@ describe('RemoveAllowlistFlow', () => {
 
   it('should keep the submit callback out of the data its review reads', () => {
     const data = flowData()
-    render(<RemoveAllowlistFlow {...data} onSubmit={jest.fn()} />)
+    render(<RemoveAllowlistFlow {...data} onSubmit={vi.fn()} />)
 
     expect(mockTxFlow.mock.calls[0][0].initialData).toEqual(data)
   })

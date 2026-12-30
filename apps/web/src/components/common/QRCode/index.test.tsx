@@ -1,13 +1,11 @@
 import { render, screen } from '@/tests/test-utils'
 import QRCode from './index'
 
-jest.mock('@/hooks/useDarkMode', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useDarkMode', () => ({
   useDarkMode: () => false,
 }))
 
-jest.mock('qrcode.react', () => ({
-  __esModule: true,
+vi.mock('qrcode.react', () => ({
   QRCodeCanvas: ({
     size,
     imageSettings,

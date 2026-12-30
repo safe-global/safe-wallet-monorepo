@@ -7,8 +7,8 @@ import RecoveryValidationErrors from '.'
 import { useIsValidRecoveryExecuteNextTx, useIsValidRecoverySkipExpired } from '../../hooks/useIsValidRecoveryExecution'
 import { seedRecoveryScenario } from '../../public/utils/test-helpers'
 
-jest.mock('../../hooks/useIsValidRecoveryExecution')
-jest.mock('@/hooks/useChains')
+vi.mock('../../hooks/useIsValidRecoveryExecution')
+vi.mock('@/hooks/useChains')
 
 const CHECK_ERROR_TEXT = getCouldNotCheckMessage('Sepolia')
 
@@ -16,15 +16,15 @@ const renderErrors = (submitError?: Error) => {
   const item = seedRecoveryScenario('executable')
 
   return render(
-    <RecoveryListItemContext.Provider value={{ submitError, setSubmitError: jest.fn() }}>
+    <RecoveryListItemContext.Provider value={{ submitError, setSubmitError: vi.fn() }}>
       <RecoveryValidationErrors item={item} />
     </RecoveryListItemContext.Provider>,
   )
 }
 
 const mockCheckErrors = ({ executeNextTx, skipExpired }: { executeNextTx?: Error; skipExpired?: Error }) => {
-  jest.mocked(useIsValidRecoveryExecuteNextTx).mockReturnValue([undefined, executeNextTx, false])
-  jest.mocked(useIsValidRecoverySkipExpired).mockReturnValue([undefined, skipExpired, false])
+  vi.mocked(useIsValidRecoveryExecuteNextTx).mockReturnValue([undefined, executeNextTx, false])
+  vi.mocked(useIsValidRecoverySkipExpired).mockReturnValue([undefined, skipExpired, false])
 }
 
 describe('RecoveryValidationErrors', () => {

@@ -5,21 +5,20 @@ import type * as ReactModule from 'react'
 import { AccountInfo } from '../AccountInfo'
 import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 
-const mockLogout = jest.fn()
-const mockTrackEvent = jest.fn()
+const mockLogout = vi.fn()
+const mockTrackEvent = vi.fn()
 
-jest.mock('@/hooks/useLogout', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useLogout', () => ({
   default: () => ({ logout: mockLogout }),
 }))
 
-jest.mock('@/services/analytics', () => ({
+vi.mock('@/services/analytics', () => ({
   trackEvent: (...args: unknown[]) => mockTrackEvent(...args),
 }))
 
 // Render the Base UI popover content inline so the trigger does not need to be
 // opened (the real component renders content into a portal only when open).
-jest.mock('@safe-global/views/components/ui/popover', () => ({
+vi.mock('@safe-global/views/components/ui/popover', () => ({
   Popover: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   PopoverTrigger: ({ children, 'aria-label': ariaLabel }: { children: ReactNode; 'aria-label'?: string }) => (
     <button aria-label={ariaLabel}>{children}</button>
@@ -31,8 +30,8 @@ jest.mock('@safe-global/views/components/ui/popover', () => ({
 
 // TooltipTrigger composes the popover trigger through `render`; cloning it with the
 // children keeps the real trigger element (and its aria-label) in the tree.
-jest.mock('@safe-global/views/components/ui/tooltip', () => {
-  const { cloneElement } = jest.requireActual<typeof ReactModule>('react')
+vi.mock('@safe-global/views/components/ui/tooltip', async () => {
+  const { cloneElement } = await vi.importActual<typeof ReactModule>('react')
   return {
     Tooltip: ({ children }: { children: ReactNode }) => <div>{children}</div>,
     TooltipTrigger: ({ children, render: trigger }: { children: ReactNode; render: ReactElement }) =>
@@ -43,19 +42,17 @@ jest.mock('@safe-global/views/components/ui/tooltip', () => {
   }
 })
 
-jest.mock('@/components/common/InitialsAvatar', () => ({
-  __esModule: true,
+vi.mock('@/components/common/InitialsAvatar', () => ({
   default: ({ name }: { name: string }) => <div data-testid="initials-avatar">{name}</div>,
 }))
 
-jest.mock('@safe-global/views/components/common/Identicon', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/components/common/Identicon', () => ({
   default: ({ address }: { address: string }) => <div data-testid="identicon" data-address={address} />,
 }))
 
 describe('AccountInfo', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('renders a user icon trigger and the display name in the popover', () => {

@@ -1,32 +1,32 @@
 // Module-level singleton — reset module registry between tests so each gets a fresh one.
-const mockInit = jest.fn()
-const mockCoreCtor = jest.fn()
+const mockInit = vi.fn()
+const mockCoreCtor = vi.fn()
 
-jest.mock('@reown/walletkit', () => ({
+vi.mock('@reown/walletkit', () => ({
   WalletKit: { init: (...args: unknown[]) => mockInit(...args) },
 }))
 
-jest.mock('@walletconnect/core', () => ({
+vi.mock('@walletconnect/core', () => ({
   Core: function Core(this: unknown, opts: unknown) {
     mockCoreCtor(opts)
     return { opts }
   },
 }))
 
-jest.mock('@walletconnect/utils', () => ({ getSdkError: jest.fn() }))
+vi.mock('@walletconnect/utils', () => ({ getSdkError: vi.fn() }))
 
 // Spy on the MMKV factory the storage adapter uses.
-const mockCreateMMKV = jest.fn((_opts: { id: string }) => ({
+const mockCreateMMKV = vi.fn((_opts: { id: string }) => ({
   getAllKeys: () => [],
   getString: () => undefined,
-  set: jest.fn(),
-  remove: jest.fn(),
+  set: vi.fn(),
+  remove: vi.fn(),
 }))
-jest.mock('react-native-mmkv', () => ({ createMMKV: (opts: { id: string }) => mockCreateMMKV(opts) }))
+vi.mock('react-native-mmkv', () => ({ createMMKV: (opts: { id: string }) => mockCreateMMKV(opts) }))
 
 describe('getWalletKit', () => {
   beforeEach(() => {
-    jest.resetModules()
+    vi.resetModules()
     mockInit.mockReset()
     mockCoreCtor.mockReset()
     mockCreateMMKV.mockClear()
@@ -35,7 +35,7 @@ describe('getWalletKit', () => {
   it('returns the same instance and only initialises once', async () => {
     const instance = { id: 'wk' }
     mockInit.mockResolvedValue(instance)
-    const { getWalletKit } = require('../walletKit')
+    const { getWalletKit } = await import('../walletKit')
 
     const a = await getWalletKit()
     const b = await getWalletKit()
@@ -47,7 +47,7 @@ describe('getWalletKit', () => {
 
   it('shares one init across concurrent callers', async () => {
     mockInit.mockResolvedValue({ id: 'wk' })
-    const { getWalletKit } = require('../walletKit')
+    const { getWalletKit } = await import('../walletKit')
 
     await Promise.all([getWalletKit(), getWalletKit(), getWalletKit()])
 
@@ -56,7 +56,7 @@ describe('getWalletKit', () => {
 
   it('binds storage to MMKV id safe_wc_dapp and namespaces the Core under wc_dapp_', async () => {
     mockInit.mockResolvedValue({ id: 'wk' })
-    const { getWalletKit } = require('../walletKit')
+    const { getWalletKit } = await import('../walletKit')
 
     await getWalletKit()
 
@@ -66,7 +66,7 @@ describe('getWalletKit', () => {
 
   it('retries after a failed initialisation', async () => {
     mockInit.mockRejectedValueOnce(new Error('init boom')).mockResolvedValue({ id: 'wk' })
-    const { getWalletKit } = require('../walletKit')
+    const { getWalletKit } = await import('../walletKit')
 
     await expect(getWalletKit()).rejects.toThrow('init boom')
     const second = await getWalletKit()

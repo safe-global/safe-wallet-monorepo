@@ -1,127 +1,119 @@
 describe('Observability Module', () => {
   beforeEach(() => {
-    jest.resetModules()
-    jest.clearAllMocks()
+    vi.resetModules()
+    vi.clearAllMocks()
   })
 
   describe('initObservability', () => {
     it('should call provider.init() on client-side', async () => {
       const mockProvider = {
         name: 'Mock',
-        init: jest.fn().mockResolvedValue(undefined),
-        getLogger: jest.fn(() => ({
-          info: jest.fn(),
-          warn: jest.fn(),
-          error: jest.fn(),
-          debug: jest.fn(),
+        init: vi.fn().mockResolvedValue(undefined),
+        getLogger: vi.fn(() => ({
+          info: vi.fn(),
+          warn: vi.fn(),
+          error: vi.fn(),
+          debug: vi.fn(),
         })),
-        captureError: jest.fn(),
+        captureError: vi.fn(),
       }
 
-      jest.isolateModules(() => {
-        jest.doMock('../factory', () => ({
-          createObservabilityProvider: jest.fn(() => mockProvider),
-        }))
+      vi.doMock('../factory', () => ({
+        createObservabilityProvider: vi.fn(() => mockProvider),
+      }))
 
-        const { initObservability } = require('../index')
-        initObservability()
+      const { initObservability } = await import('../index')
+      initObservability()
 
-        expect(mockProvider.init).toHaveBeenCalledTimes(1)
-      })
+      expect(mockProvider.init).toHaveBeenCalledTimes(1)
     })
 
     it('should handle initialization errors gracefully', async () => {
-      const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
       const initError = new Error('init failed')
 
       const mockProvider = {
         name: 'Mock',
-        init: jest.fn().mockRejectedValue(initError),
-        getLogger: jest.fn(() => ({
-          info: jest.fn(),
-          warn: jest.fn(),
-          error: jest.fn(),
-          debug: jest.fn(),
+        init: vi.fn().mockRejectedValue(initError),
+        getLogger: vi.fn(() => ({
+          info: vi.fn(),
+          warn: vi.fn(),
+          error: vi.fn(),
+          debug: vi.fn(),
         })),
-        captureError: jest.fn(),
+        captureError: vi.fn(),
       }
 
-      await jest.isolateModulesAsync(async () => {
-        jest.doMock('../factory', () => ({
-          createObservabilityProvider: jest.fn(() => mockProvider),
-        }))
+      vi.doMock('../factory', () => ({
+        createObservabilityProvider: vi.fn(() => mockProvider),
+      }))
 
-        const { initObservability } = require('../index')
-        initObservability()
+      const { initObservability } = await import('../index')
+      initObservability()
 
-        // Wait for promise rejection to be handled
-        await new Promise((resolve) => setTimeout(resolve, 10))
+      // Wait for promise rejection to be handled
+      await new Promise((resolve) => setTimeout(resolve, 10))
 
-        expect(consoleErrorSpy).toHaveBeenCalledWith('Failed to initialize observability provider:', initError)
-      })
+      expect(consoleErrorSpy).toHaveBeenCalledWith('Failed to initialize observability provider:', initError)
 
       consoleErrorSpy.mockRestore()
     })
   })
 
   describe('captureError', () => {
-    it('should delegate to provider', () => {
+    it('should delegate to provider', async () => {
       const mockProvider = {
         name: 'Mock',
-        init: jest.fn(),
-        getLogger: jest.fn(() => ({
-          info: jest.fn(),
-          warn: jest.fn(),
-          error: jest.fn(),
-          debug: jest.fn(),
+        init: vi.fn(),
+        getLogger: vi.fn(() => ({
+          info: vi.fn(),
+          warn: vi.fn(),
+          error: vi.fn(),
+          debug: vi.fn(),
         })),
-        captureError: jest.fn(),
+        captureError: vi.fn(),
       }
 
-      jest.isolateModules(() => {
-        jest.doMock('../factory', () => ({
-          createObservabilityProvider: jest.fn(() => mockProvider),
-        }))
+      vi.doMock('../factory', () => ({
+        createObservabilityProvider: vi.fn(() => mockProvider),
+      }))
 
-        const { captureError } = require('../index')
-        const observed = {
-          error: new Error('test error'),
-          isUserFacing: true,
-          code: 100,
-          tags: { componentStack: 'Component Stack' },
-        }
+      const { captureError } = await import('../index')
+      const observed = {
+        error: new Error('test error'),
+        isUserFacing: true,
+        code: 100,
+        tags: { componentStack: 'Component Stack' },
+      }
 
-        captureError(observed)
+      captureError(observed)
 
-        expect(mockProvider.captureError).toHaveBeenCalledWith(observed)
-      })
+      expect(mockProvider.captureError).toHaveBeenCalledWith(observed)
     })
   })
 
   describe('captureRenderError', () => {
-    it('reports a render error as user facing with its component stack', () => {
+    it('reports a render error as user facing with its component stack', async () => {
       const mockProvider = {
         name: 'Mock',
-        init: jest.fn(),
-        getLogger: jest.fn(() => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() })),
-        captureError: jest.fn(),
+        init: vi.fn(),
+        getLogger: vi.fn(() => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() })),
+        captureError: vi.fn(),
       }
 
-      jest.isolateModules(() => {
-        jest.doMock('../factory', () => ({
-          createObservabilityProvider: jest.fn(() => mockProvider),
-        }))
+      vi.doMock('../factory', () => ({
+        createObservabilityProvider: vi.fn(() => mockProvider),
+      }))
 
-        const { captureRenderError } = require('../index')
-        const error = new Error('render error')
+      const { captureRenderError } = await import('../index')
+      const error = new Error('render error')
 
-        captureRenderError(error, 'Component Stack')
+      captureRenderError(error, 'Component Stack')
 
-        expect(mockProvider.captureError).toHaveBeenCalledWith({
-          error,
-          isUserFacing: true,
-          tags: { componentStack: 'Component Stack' },
-        })
+      expect(mockProvider.captureError).toHaveBeenCalledWith({
+        error,
+        isUserFacing: true,
+        tags: { componentStack: 'Component Stack' },
       })
     })
   })
@@ -129,87 +121,81 @@ describe('Observability Module', () => {
   describe('provider injection', () => {
     const makeMockProvider = (name: string) => ({
       name,
-      init: jest.fn().mockResolvedValue(undefined),
-      getLogger: jest.fn(() => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() })),
-      captureError: jest.fn(),
+      init: vi.fn().mockResolvedValue(undefined),
+      getLogger: vi.fn(() => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() })),
+      captureError: vi.fn(),
     })
 
-    it('fully replaces the default provider with consumer-provided providers', () => {
+    it('fully replaces the default provider with consumer-provided providers', async () => {
       const defaultProvider = makeMockProvider('Default')
       const injected = makeMockProvider('Injected')
 
-      jest.isolateModules(() => {
-        jest.doMock('../factory', () => ({
-          createObservabilityProvider: jest.fn(() => defaultProvider),
-        }))
+      vi.doMock('../factory', () => ({
+        createObservabilityProvider: vi.fn(() => defaultProvider),
+      }))
 
-        const { initObservability, captureError } = require('../index')
-        initObservability([injected])
+      const { initObservability, captureError } = await import('../index')
+      initObservability([injected])
 
-        expect(injected.init).toHaveBeenCalledTimes(1)
-        expect(defaultProvider.init).not.toHaveBeenCalled()
+      expect(injected.init).toHaveBeenCalledTimes(1)
+      expect(defaultProvider.init).not.toHaveBeenCalled()
 
-        const observed = { error: new Error('boom'), isUserFacing: true }
-        captureError(observed)
-        expect(injected.captureError).toHaveBeenCalledWith(observed)
-        expect(defaultProvider.captureError).not.toHaveBeenCalled()
-      })
+      const observed = { error: new Error('boom'), isUserFacing: true }
+      captureError(observed)
+      expect(injected.captureError).toHaveBeenCalledWith(observed)
+      expect(defaultProvider.captureError).not.toHaveBeenCalled()
     })
 
-    it('fans errors out to every injected provider', () => {
+    it('fans errors out to every injected provider', async () => {
       const provider1 = makeMockProvider('One')
       const provider2 = makeMockProvider('Two')
 
-      jest.isolateModules(() => {
-        jest.doMock('../factory', () => ({
-          createObservabilityProvider: jest.fn(() => makeMockProvider('Default')),
-        }))
+      vi.doMock('../factory', () => ({
+        createObservabilityProvider: vi.fn(() => makeMockProvider('Default')),
+      }))
 
-        const { initObservability, captureError } = require('../index')
-        initObservability([provider1, provider2])
+      const { initObservability, captureError } = await import('../index')
+      initObservability([provider1, provider2])
 
-        const observed = { error: new Error('Code 601'), isUserFacing: false, code: 601 }
-        captureError(observed)
+      const observed = { error: new Error('Code 601'), isUserFacing: false, code: 601 }
+      captureError(observed)
 
-        expect(provider1.captureError).toHaveBeenCalledWith(observed)
-        expect(provider2.captureError).toHaveBeenCalledWith(observed)
-      })
+      expect(provider1.captureError).toHaveBeenCalledWith(observed)
+      expect(provider2.captureError).toHaveBeenCalledWith(observed)
     })
   })
 
   describe('logger', () => {
-    it('should delegate all logger methods to provider', () => {
+    it('should delegate all logger methods to provider', async () => {
       const mockLogger = {
-        info: jest.fn(),
-        warn: jest.fn(),
-        error: jest.fn(),
-        debug: jest.fn(),
+        info: vi.fn(),
+        warn: vi.fn(),
+        error: vi.fn(),
+        debug: vi.fn(),
       }
 
       const mockProvider = {
         name: 'Mock',
-        init: jest.fn(),
-        getLogger: jest.fn(() => mockLogger),
-        captureError: jest.fn(),
+        init: vi.fn(),
+        getLogger: vi.fn(() => mockLogger),
+        captureError: vi.fn(),
       }
 
-      jest.isolateModules(() => {
-        jest.doMock('../factory', () => ({
-          createObservabilityProvider: jest.fn(() => mockProvider),
-        }))
+      vi.doMock('../factory', () => ({
+        createObservabilityProvider: vi.fn(() => mockProvider),
+      }))
 
-        const { logger } = require('../index')
+      const { logger } = await import('../index')
 
-        logger.info('info message', { key: 'value' })
-        logger.warn('warn message')
-        logger.error('error message', { error: 'details' })
-        logger.debug('debug message')
+      logger.info('info message', { key: 'value' })
+      logger.warn('warn message')
+      logger.error('error message', { error: 'details' })
+      logger.debug('debug message')
 
-        expect(mockLogger.info).toHaveBeenCalledWith('info message', { key: 'value' })
-        expect(mockLogger.warn).toHaveBeenCalledWith('warn message')
-        expect(mockLogger.error).toHaveBeenCalledWith('error message', { error: 'details' })
-        expect(mockLogger.debug).toHaveBeenCalledWith('debug message')
-      })
+      expect(mockLogger.info).toHaveBeenCalledWith('info message', { key: 'value' })
+      expect(mockLogger.warn).toHaveBeenCalledWith('warn message')
+      expect(mockLogger.error).toHaveBeenCalledWith('error message', { error: 'details' })
+      expect(mockLogger.debug).toHaveBeenCalledWith('debug message')
     })
   })
 })

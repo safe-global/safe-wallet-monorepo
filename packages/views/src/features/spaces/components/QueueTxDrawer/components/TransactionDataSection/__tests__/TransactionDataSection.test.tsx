@@ -4,7 +4,7 @@ import { EXPANDED_SECTIONS, readyTechnical, renderStoryParty } from '../../../st
 
 const json = JSON.stringify({ to: fakerChecksummedAddress(), nonce: 34 }, null, 2)
 const technical = { ...readyTechnical, json }
-const renderCopy = jest.fn((text: string) => <button aria-label="Copy to clipboard" data-text={text} />)
+const renderCopy = vi.fn((text: string) => <button aria-label="Copy to clipboard" data-text={text} />)
 
 describe('TransactionDataSection', () => {
   it('gives the JSON view a copy control for the whole JSON', async () => {

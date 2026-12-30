@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./ProgressBar.stories AlmostComplete 1`] = `
+exports[`./ProgressBar.stories > AlmostComplete 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -39,7 +39,7 @@ exports[`./ProgressBar.stories AlmostComplete 1`] = `
 </div>
 `;
 
-exports[`./ProgressBar.stories Complete 1`] = `
+exports[`./ProgressBar.stories > Complete 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -78,7 +78,7 @@ exports[`./ProgressBar.stories Complete 1`] = `
 </div>
 `;
 
-exports[`./ProgressBar.stories Empty 1`] = `
+exports[`./ProgressBar.stories > Empty 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -117,7 +117,7 @@ exports[`./ProgressBar.stories Empty 1`] = `
 </div>
 `;
 
-exports[`./ProgressBar.stories Partial 1`] = `
+exports[`./ProgressBar.stories > Partial 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

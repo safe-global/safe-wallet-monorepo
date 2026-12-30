@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { renderHook } from '@/tests/test-utils'
 import type { ReactNode } from 'react'
 import type Safe from '@safe-global/protocol-kit'
@@ -14,24 +15,24 @@ import * as useChains from '@/hooks/useChains'
 import { useTxActions } from '../hooks'
 import { mergePayFromSafeFeeParams } from '@/features/fee-payment/public/services/mergePayFromSafeFeeParams'
 
-jest.mock('@/features/fee-payment/public/services/mergePayFromSafeFeeParams', () => ({
-  mergePayFromSafeFeeParams: jest.fn(async ({ safeTx }) => ({ safeTx, feesMerged: false })),
+vi.mock('@/features/fee-payment/public/services/mergePayFromSafeFeeParams', () => ({
+  mergePayFromSafeFeeParams: vi.fn(async ({ safeTx }) => ({ safeTx, feesMerged: false })),
 }))
 
-jest.mock('@/services/tx/tx-sender/dispatch', () => ({
-  ...jest.requireActual('@/services/tx/tx-sender/dispatch'),
-  dispatchTxProposal: jest.fn(),
-  dispatchTxSigning: jest.fn(),
-  dispatchTxRelay: jest.fn(),
+vi.mock('@/services/tx/tx-sender/dispatch', async () => ({
+  ...(await vi.importActual('@/services/tx/tx-sender/dispatch')),
+  dispatchTxProposal: vi.fn(),
+  dispatchTxSigning: vi.fn(),
+  dispatchTxRelay: vi.fn(),
 }))
 
-jest.mock('@/utils/wallets', () => ({
-  ...jest.requireActual('@/utils/wallets'),
-  isSmartContractWallet: jest.fn().mockResolvedValue(false),
+vi.mock('@/utils/wallets', async () => ({
+  ...(await vi.importActual('@/utils/wallets')),
+  isSmartContractWallet: vi.fn().mockResolvedValue(false),
 }))
 
-jest.mock('@/services/tx/executionPreChecks', () => ({
-  runExecutionPreChecks: jest.fn().mockResolvedValue(undefined),
+vi.mock('@/services/tx/executionPreChecks', () => ({
+  runExecutionPreChecks: vi.fn().mockResolvedValue(undefined),
 }))
 
 const scopedSafe = extendedSafeInfoBuilder().build()
@@ -45,7 +46,7 @@ const scope = {
   sdk: { id: 'scoped' } as unknown as Safe,
 }
 const wrapper = ({ children }: { children: ReactNode }) => (
-  <SafeScopeContext.Provider value={{ scope, setScope: jest.fn(), clearScope: jest.fn() }}>
+  <SafeScopeContext.Provider value={{ scope, setScope: vi.fn(), clearScope: vi.fn() }}>
     {children}
   </SafeScopeContext.Provider>
 )
@@ -64,34 +65,32 @@ const relayScope = {
   sdk: { id: 'scoped-relay' } as unknown as Safe,
 }
 const relayWrapper = ({ children }: { children: ReactNode }) => (
-  <SafeScopeContext.Provider value={{ scope: relayScope, setScope: jest.fn(), clearScope: jest.fn() }}>
+  <SafeScopeContext.Provider value={{ scope: relayScope, setScope: vi.fn(), clearScope: vi.fn() }}>
     {children}
   </SafeScopeContext.Provider>
 )
 
 describe('useTxActions under a SafeScope', () => {
   beforeEach(() => {
-    const provider = { request: jest.fn() }
-    jest.spyOn(useWalletHooks, 'default').mockReturnValue({
+    const provider = { request: vi.fn() }
+    vi.spyOn(useWalletHooks, 'default').mockReturnValue({
       address: '0x0000000000000000000000000000000000000001',
       chainId: scopedSafe.chainId,
       provider,
     } as never)
-    jest.spyOn(useWalletHooks, 'useSigner').mockReturnValue({
+    vi.spyOn(useWalletHooks, 'useSigner').mockReturnValue({
       address: '0x0000000000000000000000000000000000000001',
       chainId: scopedSafe.chainId,
       provider,
       isSafe: false,
     } as never)
-    jest.spyOn(useOnboardHooks, 'default').mockReturnValue({} as never)
-    jest
-      .spyOn(useChains, 'useCurrentChain')
-      .mockReturnValue(chainBuilder().with({ chainId: scopedSafe.chainId }).build())
-    ;(txSender.dispatchTxSigning as jest.Mock).mockImplementation(async (tx) => tx)
-    ;(txSender.dispatchTxProposal as jest.Mock).mockResolvedValue({ txId: 'multisig_0x_0x' })
-    ;(txSender.dispatchTxRelay as jest.Mock).mockResolvedValue(undefined)
+    vi.spyOn(useOnboardHooks, 'default').mockReturnValue({} as never)
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(chainBuilder().with({ chainId: scopedSafe.chainId }).build())
+    ;(txSender.dispatchTxSigning as Mock).mockImplementation(async (tx) => tx)
+    ;(txSender.dispatchTxProposal as Mock).mockResolvedValue({ txId: 'multisig_0x_0x' })
+    ;(txSender.dispatchTxRelay as Mock).mockResolvedValue(undefined)
   })
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('signTx passes the scope to signing and proposal', async () => {
     const { result } = renderHook(() => useTxActions(), { wrapper })
@@ -122,7 +121,7 @@ describe('useTxActions under a SafeScope', () => {
       safeLoading: true,
     }
     const loadingWrapper = ({ children }: { children: ReactNode }) => (
-      <SafeScopeContext.Provider value={{ scope: loadingScope, setScope: jest.fn(), clearScope: jest.fn() }}>
+      <SafeScopeContext.Provider value={{ scope: loadingScope, setScope: vi.fn(), clearScope: vi.fn() }}>
         {children}
       </SafeScopeContext.Provider>
     )
@@ -142,9 +141,7 @@ describe('useTxActions under a SafeScope', () => {
   })
 
   it('executeTx (relayed) passes the scope to dispatchTxRelay', async () => {
-    jest
-      .spyOn(useChains, 'useCurrentChain')
-      .mockReturnValue(chainBuilder().with({ chainId: relaySafe.chainId }).build())
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(chainBuilder().with({ chainId: relaySafe.chainId }).build())
 
     const { result } = renderHook(() => useTxActions(), { wrapper: relayWrapper })
     const safeTx = safeTxBuilder().build()

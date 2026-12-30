@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { act, render, screen } from '@/tests/test-utils'
 import { faker } from '@faker-js/faker'
 import type { TransactionData } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
@@ -6,15 +7,14 @@ import { chainBuilder } from '@/tests/builders/chains'
 import { useCurrentChain } from '@/hooks/useChains'
 import { NestedTransaction } from './NestedTransaction'
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ configs: [], loading: false, loaded: true, error: undefined })),
-  useChain: jest.fn(),
-  useCurrentChain: jest.fn(),
-  useHasFeature: jest.fn(() => false),
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(() => ({ configs: [], loading: false, loaded: true, error: undefined })),
+  useChain: vi.fn(),
+  useCurrentChain: vi.fn(),
+  useHasFeature: vi.fn(() => false),
 }))
 
-const mockUseCurrentChain = useCurrentChain as jest.Mock
+const mockUseCurrentChain = useCurrentChain as Mock
 const safeInterface = Safe__factory.createInterface()
 
 const CHILD_SAFE = faker.finance.ethereumAddress()
@@ -57,7 +57,7 @@ const getOpenLinkUrl = () => new URL(screen.getByRole('link', OPEN_LINK).getAttr
 
 describe('NestedTransaction', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseCurrentChain.mockReturnValue(chainBuilder().with({ chainId: '1', shortName: 'eth' }).build())
   })
 

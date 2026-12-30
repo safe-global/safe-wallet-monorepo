@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { renderHook } from '@/tests/test-utils'
 import { useHasUntrustedFallbackHandler } from '../useHasUntrustedFallbackHandler'
 import { useTWAPFallbackHandlerAddress } from '@/features/swap/public/hooks/useIsTWAPFallbackHandler'
@@ -14,10 +15,10 @@ import { safeInfoBuilder } from '@/tests/builders/safe'
 // Imported directly from helpers to avoid circular deps in tests
 import { TWAP_FALLBACK_HANDLER } from '@/features/swap/public/utils'
 
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/features/swap/public/hooks/useIsTWAPFallbackHandler', () => ({
-  ...jest.requireActual('@/features/swap/public/hooks/useIsTWAPFallbackHandler'),
-  useTWAPFallbackHandlerAddress: jest.fn(),
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/features/swap/public/hooks/useIsTWAPFallbackHandler', async () => ({
+  ...(await vi.importActual('@/features/swap/public/hooks/useIsTWAPFallbackHandler')),
+  useTWAPFallbackHandlerAddress: vi.fn(),
 }))
 
 const fallbackHandlerAddress = getCompatibilityFallbackHandlerDeployment({
@@ -27,18 +28,18 @@ const fallbackHandlerAddress = getCompatibilityFallbackHandlerDeployment({
 
 describe('useHasUntrustedFallbackHandler', () => {
   beforeEach(() => {
-    ;(useSafeInfo as jest.Mock).mockReturnValue({ safe: safeInfoBuilder().with({ chainId: '1' }).build() })
-    ;(useTWAPFallbackHandlerAddress as jest.Mock).mockReturnValue(TWAP_FALLBACK_HANDLER)
+    ;(useSafeInfo as Mock).mockReturnValue({ safe: safeInfoBuilder().with({ chainId: '1' }).build() })
+    ;(useTWAPFallbackHandlerAddress as Mock).mockReturnValue(TWAP_FALLBACK_HANDLER)
   })
 
   afterEach(() => {
-    jest.clearAllMocks()
-    jest.restoreAllMocks()
+    vi.clearAllMocks()
+    vi.restoreAllMocks()
   })
 
   describe('should return `false`', () => {
     it('if current Safe`s fallback handler is an official one', () => {
-      ;(useSafeInfo as jest.Mock).mockReturnValue({
+      ;(useSafeInfo as Mock).mockReturnValue({
         safe: safeInfoBuilder()
           .with({ fallbackHandler: { value: fallbackHandlerAddress } })
           .build(),
@@ -81,9 +82,9 @@ describe('useHasUntrustedFallbackHandler', () => {
         network: '1',
         version: '1.5.0',
       })?.defaultAddress!
-      jest
-        .spyOn(chainHooks, 'useHasFeature')
-        .mockImplementation((feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST)
+      vi.spyOn(chainHooks, 'useHasFeature').mockImplementation(
+        (feature) => feature === FEATURES.POLICY_RECIPIENT_ALLOWLIST,
+      )
 
       const { result } = renderHook(() => useHasUntrustedFallbackHandler(tokenCallbackHandlerAddress))
 
@@ -95,7 +96,7 @@ describe('useHasUntrustedFallbackHandler', () => {
         network: '1',
         version: '1.5.0',
       })?.defaultAddress!
-      jest.spyOn(chainHooks, 'useHasFeature').mockReturnValue(false)
+      vi.spyOn(chainHooks, 'useHasFeature').mockReturnValue(false)
 
       const { result } = renderHook(() => useHasUntrustedFallbackHandler(tokenCallbackHandlerAddress))
 
@@ -107,7 +108,7 @@ describe('useHasUntrustedFallbackHandler', () => {
         network: '1',
         version: '1.5.0',
       })?.defaultAddress!
-      ;(useSafeInfo as jest.Mock).mockReturnValue({
+      ;(useSafeInfo as Mock).mockReturnValue({
         safe: safeInfoBuilder()
           .with({ fallbackHandler: { value: extensibleFallbackHandlerAddress } })
           .build(),
@@ -132,7 +133,7 @@ describe('useHasUntrustedFallbackHandler', () => {
     })
 
     it('if there is no fallback handler address', () => {
-      ;(useSafeInfo as jest.Mock).mockReturnValue({ safe: { fallbackHandler: { value: undefined }, chainId: '1' } })
+      ;(useSafeInfo as Mock).mockReturnValue({ safe: { fallbackHandler: { value: undefined }, chainId: '1' } })
 
       const { result } = renderHook(() => useHasUntrustedFallbackHandler())
 
@@ -142,7 +143,7 @@ describe('useHasUntrustedFallbackHandler', () => {
 
   describe('should return `true`', () => {
     it('if the current Safe`s fallback handler is not an official one', () => {
-      ;(useSafeInfo as jest.Mock).mockReturnValue({
+      ;(useSafeInfo as Mock).mockReturnValue({
         safe: { fallbackHandler: { value: faker.finance.ethereumAddress() }, chainId: '1' },
       })
 
@@ -152,7 +153,7 @@ describe('useHasUntrustedFallbackHandler', () => {
     })
 
     it('if the TWAPFallbackHandler is undefined', () => {
-      ;(useTWAPFallbackHandlerAddress as jest.Mock).mockReturnValue(undefined)
+      ;(useTWAPFallbackHandlerAddress as Mock).mockReturnValue(undefined)
 
       const { result } = renderHook(() => useHasUntrustedFallbackHandler(TWAP_FALLBACK_HANDLER))
 
@@ -166,7 +167,7 @@ describe('useHasUntrustedFallbackHandler', () => {
     })
 
     it('if any provided fallback handler addresses is untrusted', () => {
-      ;(useSafeInfo as jest.Mock).mockReturnValue({
+      ;(useSafeInfo as Mock).mockReturnValue({
         safe: safeInfoBuilder()
           .with({ fallbackHandler: { value: fallbackHandlerAddress } })
           .build(),

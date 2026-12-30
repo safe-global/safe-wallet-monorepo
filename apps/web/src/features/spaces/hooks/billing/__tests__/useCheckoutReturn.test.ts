@@ -4,26 +4,26 @@ import { trackEvent } from '@/services/analytics'
 import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
 import { _resetCheckoutDeadlines, useCheckoutReturn } from '../useCheckoutReturn'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
-const mockReplace = jest.fn()
+const mockReplace = vi.fn()
 let mockQuery: Record<string, string> = {}
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({ query: mockQuery, pathname: '/spaces', replace: mockReplace }),
 }))
 
-const mockSessionQuery = jest.fn()
-const mockSubscriptionsQuery = jest.fn()
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/billing', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/billing'),
+const mockSessionQuery = vi.fn()
+const mockSubscriptionsQuery = vi.fn()
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/billing', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/billing')),
   useBillingGetCheckoutSessionV1Query: (...args: unknown[]) => mockSessionQuery(...args),
   useBillingGetSubscriptionsV1Query: (...args: unknown[]) => mockSubscriptionsQuery(...args),
 }))
 let mockGatedSpaceId: string | null = null
-jest.mock('../useBillingSpaceId', () => ({ useBillingSpaceId: () => mockGatedSpaceId }))
+vi.mock('../useBillingSpaceId', () => ({ useBillingSpaceId: () => mockGatedSpaceId }))
 
 const SPACE_ID = '11111111-1111-1111-1111-111111111111'
 const polling = (interval: number) => expect.objectContaining({ pollingInterval: interval })
@@ -37,8 +37,8 @@ const session = (paymentStatus: string, status = 'complete') => ({
 
 describe('useCheckoutReturn', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false })
-    jest.clearAllMocks()
+    vi.useFakeTimers({ shouldAdvanceTime: false })
+    vi.clearAllMocks()
     _resetCheckoutDeadlines()
     mockGatedSpaceId = SPACE_ID
     mockQuery = { spaceId: SPACE_ID, sessionId: 'cs_1' }
@@ -82,15 +82,15 @@ describe('useCheckoutReturn', () => {
     mockSessionQuery.mockReturnValue(session('paid'))
     const { result } = renderHook(() => useCheckoutReturn())
 
-    act(() => jest.advanceTimersByTime(60_000))
+    act(() => vi.advanceTimersByTime(60_000))
 
     expect(result.current.status).toBe('timeout')
 
     act(() => result.current.retry())
     expect(result.current.status).toBe('activating')
-    act(() => jest.advanceTimersByTime(59_000))
+    act(() => vi.advanceTimersByTime(59_000))
     expect(result.current.status).toBe('activating')
-    act(() => jest.advanceTimersByTime(1_000))
+    act(() => vi.advanceTimersByTime(1_000))
     expect(result.current.status).toBe('timeout')
   })
 
@@ -145,7 +145,7 @@ describe('useCheckoutReturn', () => {
     mockSessionQuery.mockReturnValue(session('paid'))
     const { result } = renderHook(() => useCheckoutReturn())
 
-    act(() => jest.advanceTimersByTime(60_000))
+    act(() => vi.advanceTimersByTime(60_000))
     expect(mockSubscriptionsQuery).toHaveBeenLastCalledWith({ spaceId: SPACE_ID }, polling(0))
 
     act(() => result.current.retry())
@@ -155,10 +155,10 @@ describe('useCheckoutReturn', () => {
   it('shares the deadline between instances, so they time out and retry together', () => {
     mockSessionQuery.mockReturnValue(session('paid'))
     const first = renderHook(() => useCheckoutReturn())
-    act(() => jest.advanceTimersByTime(30_000))
+    act(() => vi.advanceTimersByTime(30_000))
     const second = renderHook(() => useCheckoutReturn())
 
-    act(() => jest.advanceTimersByTime(30_000))
+    act(() => vi.advanceTimersByTime(30_000))
     expect(first.result.current.status).toBe('timeout')
     expect(second.result.current.status).toBe('timeout')
 
@@ -207,7 +207,7 @@ describe('useCheckoutReturn', () => {
       mockSessionQuery.mockReturnValue(session('unpaid', 'open'))
       const { result } = renderHook(() => useCheckoutReturn())
 
-      act(() => jest.advanceTimersByTime(60_000))
+      act(() => vi.advanceTimersByTime(60_000))
       expect(result.current.status).toBe('canceled')
     })
 

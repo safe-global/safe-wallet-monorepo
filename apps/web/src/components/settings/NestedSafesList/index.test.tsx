@@ -1,3 +1,4 @@
+import type { Mock, MockedFunction } from 'vitest'
 import { fireEvent, render, screen } from '@/tests/test-utils'
 import { NestedSafesList } from '.'
 import useSafeInfo from '@/hooks/useSafeInfo'
@@ -7,51 +8,49 @@ import { useOwnersGetSafesByOwnerV1Query } from '@safe-global/store/gateway/AUTO
 import { TxModalContext, type TxModalContextType } from '@/components/tx-flow'
 import { faker } from '@faker-js/faker'
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ configs: [] })),
-  useHasFeature: jest.fn(() => true),
-  useChain: jest.fn(() => ({
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(() => ({ configs: [] })),
+  useHasFeature: vi.fn(() => true),
+  useChain: vi.fn(() => ({
     chainId: '1',
     shortName: 'eth',
     blockExplorerUriTemplate: { address: 'https://etherscan.io/address/{{address}}', txHash: '', api: '' },
   })),
 }))
 
-jest.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useSafeInfo')
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/owners', () => ({
-  useOwnersGetSafesByOwnerV1Query: jest.fn(),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/owners', () => ({
+  useOwnersGetSafesByOwnerV1Query: vi.fn(),
 }))
 
-const mockWriteScope: jest.Mock = jest.fn(() => ({ scope: 'local', canRename: true }))
-jest.mock('@/features/spaces/public/hooks/useAddressBookWriteScope', () => ({
+const mockWriteScope: Mock = vi.fn(() => ({ scope: 'local', canRename: true }))
+vi.mock('@/features/spaces/public/hooks/useAddressBookWriteScope', () => ({
   useAddressBookWriteScope: (...args: unknown[]) => mockWriteScope(...args),
 }))
 
-jest.mock('@/hooks/useSafeDisplayName', () => ({ useSafeDisplayName: () => 'Nested name' }))
+vi.mock('@/hooks/useSafeDisplayName', () => ({ useSafeDisplayName: () => 'Nested name' }))
 
-jest.mock('@/components/address-book/EntryDialog', () => {
+vi.mock('@/components/address-book/EntryDialog', () => {
   const Mock = ({ scope, defaultValues }: { scope?: string; defaultValues?: { address: string } }) => (
     <div data-testid="entry-dialog" data-scope={scope} data-address={defaultValues?.address} />
   )
   Mock.displayName = 'EntryDialog'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
 
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWallet', () => ({
   default: ({ children }: { children: (isOk: boolean) => React.ReactNode }) => children(true),
 }))
 
 const mockSafeAddress = faker.finance.ethereumAddress()
-const mockSetTxFlow = jest.fn()
+const mockSetTxFlow = vi.fn()
 
 const renderWithTxFlow = () => {
   const txModalValue: TxModalContextType = {
     txFlow: undefined,
     setTxFlow: mockSetTxFlow,
-    setFullWidth: jest.fn(),
+    setFullWidth: vi.fn(),
   }
 
   return render(
@@ -63,9 +62,9 @@ const renderWithTxFlow = () => {
 
 describe('NestedSafesList', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(useHasFeature as jest.MockedFunction<typeof useHasFeature>).mockReturnValue(true)
-    ;(useSafeInfo as jest.MockedFunction<typeof useSafeInfo>).mockReturnValue({
+    vi.clearAllMocks()
+    ;(useHasFeature as MockedFunction<typeof useHasFeature>).mockReturnValue(true)
+    ;(useSafeInfo as MockedFunction<typeof useSafeInfo>).mockReturnValue({
       safeAddress: mockSafeAddress,
       safe: extendedSafeInfoBuilder()
         .with({ address: { value: mockSafeAddress } })
@@ -73,14 +72,14 @@ describe('NestedSafesList', () => {
         .build(),
       safeLoaded: true,
     } as ReturnType<typeof useSafeInfo>)
-    ;(useOwnersGetSafesByOwnerV1Query as jest.MockedFunction<typeof useOwnersGetSafesByOwnerV1Query>).mockReturnValue({
+    ;(useOwnersGetSafesByOwnerV1Query as MockedFunction<typeof useOwnersGetSafesByOwnerV1Query>).mockReturnValue({
       currentData: { safes: [] },
     } as unknown as ReturnType<typeof useOwnersGetSafesByOwnerV1Query>)
     mockWriteScope.mockReturnValue({ scope: 'local', canRename: true })
   })
 
   const withNestedSafe = () => {
-    ;(useOwnersGetSafesByOwnerV1Query as jest.MockedFunction<typeof useOwnersGetSafesByOwnerV1Query>).mockReturnValue({
+    ;(useOwnersGetSafesByOwnerV1Query as MockedFunction<typeof useOwnersGetSafesByOwnerV1Query>).mockReturnValue({
       currentData: { safes: [faker.finance.ethereumAddress()] },
     } as unknown as ReturnType<typeof useOwnersGetSafesByOwnerV1Query>)
   }

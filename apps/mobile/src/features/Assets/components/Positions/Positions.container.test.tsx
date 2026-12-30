@@ -8,12 +8,12 @@ import type { Protocol } from '@safe-global/store/gateway/AUTO_GENERATED/positio
 
 const mockActiveSafe = { chainId: '1', address: '0x123' }
 
-jest.mock('@/src/store/activeSafeSlice', () => ({
-  ...jest.requireActual('@/src/store/activeSafeSlice'),
+vi.mock('@/src/store/activeSafeSlice', async () => ({
+  ...(await vi.importActual('@/src/store/activeSafeSlice')),
   selectActiveSafe: () => mockActiveSafe,
 }))
 
-jest.mock('@/src/hooks/useHasFeature', () => ({
+vi.mock('@/src/hooks/useHasFeature', () => ({
   useHasFeature: (feature: string) => {
     if (feature === 'POSITIONS') {
       return true
@@ -179,7 +179,9 @@ describe('PositionsContainer', () => {
 
       await screen.findByText('Aave V3')
 
-      const flatList = screen.UNSAFE_getByType(require('react-native').FlatList as React.ComponentType)
+      const flatList = screen.UNSAFE_getByType(
+        (await import('react-native')).FlatList as unknown as React.ComponentType,
+      )
       expect(flatList.props.refreshControl).toBeTruthy()
     })
 

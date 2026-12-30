@@ -3,11 +3,11 @@ import { advanceClock, renderOnFakeClock, screen } from '@/tests/test-utils'
 import QueueProposedTime from '@safe-global/views/features/spaces/components/SpaceQueue/QueueProposedTime'
 
 describe('QueueProposedTime', () => {
-  afterEach(() => jest.useRealTimers())
+  afterEach(() => vi.useRealTimers())
 
   it('shows the short time, with the full date and time in the tooltip', async () => {
     const timestamp = new Date('2026-06-15T12:00:00.000Z').getTime()
-    jest.useFakeTimers({ now: timestamp + 3 * 24 * 60 * 60 * 1000 })
+    vi.useFakeTimers({ now: timestamp + 3 * 24 * 60 * 60 * 1000 })
 
     const { user } = renderOnFakeClock(<QueueProposedTime timestamp={timestamp} />)
 

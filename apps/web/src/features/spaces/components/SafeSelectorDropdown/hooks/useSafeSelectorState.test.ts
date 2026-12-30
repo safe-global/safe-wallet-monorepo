@@ -82,7 +82,7 @@ describe('useSafeSelectorState', () => {
   const noneReason = () => ({ reason: 'none', cancel: () => {} }) as any
 
   it('forwards user item-press picks to onItemSelect', () => {
-    const onItemSelect = jest.fn()
+    const onItemSelect = vi.fn()
     const { result } = renderHook(() =>
       useSafeSelectorState({
         items: [createItem('1:0xA'), createItem('2:0xB')],
@@ -106,7 +106,7 @@ describe('useSafeSelectorState', () => {
    * back to base-ui's captured initial value (the safe selected on first mount).
    */
   it('ignores onValueChange when reason is not item-press (base-ui auto-reset)', () => {
-    const onItemSelect = jest.fn()
+    const onItemSelect = vi.fn()
     const { result } = renderHook(() =>
       useSafeSelectorState({
         items: [createItem('1:0xA'), createItem('2:0xB')],
@@ -123,7 +123,7 @@ describe('useSafeSelectorState', () => {
   })
 
   it('ignores handleSafeChange when the picked value matches the current selection', () => {
-    const onItemSelect = jest.fn()
+    const onItemSelect = vi.fn()
     const { result } = renderHook(() =>
       useSafeSelectorState({
         items: [createItem('1:0xA'), createItem('2:0xB')],
@@ -148,8 +148,8 @@ describe('useSafeSelectorState', () => {
     ['list-navigation', 'keyboard arrow navigation'],
     ['outside-press', 'click outside the popup'],
   ])('calls eventDetails.cancel() and skips onItemSelect for reason=%s (%s)', (reason) => {
-    const onItemSelect = jest.fn()
-    const cancel = jest.fn()
+    const onItemSelect = vi.fn()
+    const cancel = vi.fn()
     const { result } = renderHook(() =>
       useSafeSelectorState({
         items: [createItem('1:0xA'), createItem('2:0xB')],
@@ -167,7 +167,7 @@ describe('useSafeSelectorState', () => {
   })
 
   it('coerces null value to empty string and skips onItemSelect when current selection is also empty', () => {
-    const onItemSelect = jest.fn()
+    const onItemSelect = vi.fn()
     const { result } = renderHook(() =>
       useSafeSelectorState({
         items: [createItem('1:0xA'), createItem('2:0xB')],
@@ -184,7 +184,7 @@ describe('useSafeSelectorState', () => {
   })
 
   it('forwards null as empty string to onItemSelect when current selection is non-empty', () => {
-    const onItemSelect = jest.fn()
+    const onItemSelect = vi.fn()
     const { result } = renderHook(() =>
       useSafeSelectorState({
         items: [createItem('1:0xA'), createItem('2:0xB')],

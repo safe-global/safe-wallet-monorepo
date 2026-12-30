@@ -1,3 +1,4 @@
+import type * as UseSafeOrderComparatorModule from '@/hooks/safes/useSafeOrderComparator'
 import { renderHook } from '@testing-library/react'
 import { useSafeBarSafes } from '../useSafeBarSafes'
 import type { SafeItem, MultiChainSafeItem } from '@safe-global/views/hooks/safes/types'
@@ -5,66 +6,64 @@ import type { AllSafeItems } from '@/hooks/safes/useAllSafesGrouped'
 
 // ── mocks ──────────────────────────────────────────────────────────────
 
-const mockUseIsQualifiedSafe = jest.fn(() => false)
+const mockUseIsQualifiedSafe = vi.fn(() => false)
 const mockSpaceSafes: AllSafeItems = []
-const mockUseSpaceSafes = jest.fn(() => ({ allSafes: mockSpaceSafes }))
+const mockUseSpaceSafes = vi.fn(() => ({ allSafes: mockSpaceSafes }))
 
-jest.mock('@/features/spaces/public/hooks/useIsQualifiedSafe', () => ({
-  __esModule: true,
+vi.mock('@/features/spaces/public/hooks/useIsQualifiedSafe', () => ({
   default: () => mockUseIsQualifiedSafe(),
 }))
-jest.mock('@/features/spaces/public/hooks/useSpaceSafes', () => ({
+vi.mock('@/features/spaces/public/hooks/useSpaceSafes', () => ({
   useSpaceSafes: () => mockUseSpaceSafes(),
 }))
-jest.mock('@/features/spaces/public/hooks/useCurrentSpaceId', () => ({
+vi.mock('@/features/spaces/public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => null,
 }))
 
-const mockSafeAddress = jest.fn(() => '0xCurrentSafe')
-jest.mock('@/hooks/useSafeAddressFromUrl', () => ({
+const mockSafeAddress = vi.fn(() => '0xCurrentSafe')
+vi.mock('@/hooks/useSafeAddressFromUrl', () => ({
   useSafeAddressFromUrl: () => mockSafeAddress(),
 }))
 
-const mockReduxSafeAddress = jest.fn(() => '')
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
+const mockReduxSafeAddress = vi.fn(() => '')
+vi.mock('@/hooks/useSafeInfo', () => ({
   default: () => ({ safeAddress: mockReduxSafeAddress() }),
 }))
 
-const mockChainId = jest.fn(() => '1')
-jest.mock('@/hooks/useChainId', () => ({
-  __esModule: true,
+const mockChainId = vi.fn(() => '1')
+vi.mock('@/hooks/useChainId', () => ({
   default: () => mockChainId(),
 }))
 
-const mockAllSafes = jest.fn<SafeItem[] | undefined, []>(() => undefined)
-const mockGrouped = jest.fn<{ allMultiChainSafes: MultiChainSafeItem[]; allSingleSafes: SafeItem[] }, [SafeItem[]]>(
-  (items: SafeItem[]) => ({
-    allMultiChainSafes: [],
-    allSingleSafes: items,
-  }),
-)
-jest.mock('@/hooks/safes/useAllSafes', () => ({
-  ...jest.requireActual('@/hooks/safes/useAllSafes'),
-  __esModule: true,
+const mockAllSafes = vi.fn<(...args: []) => SafeItem[] | undefined>(() => undefined)
+const mockGrouped = vi.fn<
+  (...args: [SafeItem[]]) => { allMultiChainSafes: MultiChainSafeItem[]; allSingleSafes: SafeItem[] }
+>((items: SafeItem[]) => ({
+  allMultiChainSafes: [],
+  allSingleSafes: items,
+}))
+vi.mock('@/hooks/safes/useAllSafes', async () => ({
+  ...(await vi.importActual('@/hooks/safes/useAllSafes')),
   default: () => mockAllSafes(),
 }))
-jest.mock('@/hooks/safes/useAllSafesGrouped', () => ({
-  ...jest.requireActual('@/hooks/safes/useAllSafesGrouped'),
+vi.mock('@/hooks/safes/useAllSafesGrouped', async () => ({
+  ...(await vi.importActual('@/hooks/safes/useAllSafesGrouped')),
   useAllSafesGrouped: (items: SafeItem[]) => mockGrouped(items),
 }))
-jest.mock('@/hooks/safes/useSafeOrderComparator', () => ({
-  useSafeOrderComparator: jest.requireActual('@/hooks/safes/useSafeOrderComparator').useSafeOrderComparator,
+vi.mock('@/hooks/safes/useSafeOrderComparator', async () => ({
+  useSafeOrderComparator: (
+    await vi.importActual<typeof UseSafeOrderComparatorModule>('@/hooks/safes/useSafeOrderComparator')
+  ).useSafeOrderComparator,
 }))
 
-const mockOrderBy = jest.fn(() => 'name')
-jest.mock('@/store', () => ({
+const mockOrderBy = vi.fn(() => 'name')
+vi.mock('@/store', () => ({
   useAppSelector: (selector: (state: unknown) => unknown) =>
     selector({ orderByPreference: { orderBy: mockOrderBy() } }),
 }))
 
-const mockIsSpaceRoute = jest.fn(() => false)
-jest.mock('@/hooks/useIsSpaceRoute', () => ({
+const mockIsSpaceRoute = vi.fn(() => false)
+vi.mock('@/hooks/useIsSpaceRoute', () => ({
   useIsSpaceRoute: () => mockIsSpaceRoute(),
 }))
 
@@ -83,7 +82,7 @@ const createSafe = (address: string, isPinned = false, chainId = '1'): SafeItem 
 
 describe('useSafeBarSafes', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseIsQualifiedSafe.mockReturnValue(false)
     mockIsSpaceRoute.mockReturnValue(false)
     mockSafeAddress.mockReturnValue('0xCurrentSafe')

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { createElement, type ReactNode } from 'react'
 import { act, renderHook } from '@/tests/test-utils'
@@ -58,7 +59,7 @@ describe('findTargetIndex', () => {
 describe('createActiveStore', () => {
   it('tells only the subscribers when the active row changes', () => {
     const active = createActiveStore()
-    const listener = jest.fn()
+    const listener = vi.fn()
     active.subscribe(listener)
 
     active.set('a')
@@ -75,7 +76,7 @@ describe('useIsRowActive', () => {
     function Wrapper({ children }: { children: ReactNode }) {
       return createElement(
         QueueNavigationContext.Provider,
-        { value: { goTo: jest.fn(), highlights: createHighlightStore(), active } },
+        { value: { goTo: vi.fn(), highlights: createHighlightStore(), active } },
         children,
       )
     }
@@ -104,7 +105,7 @@ describe('createQueueDrawerBridge', () => {
 
   it('opens through what the host sets, and nothing before or after it unregisters', () => {
     const bridge = createQueueDrawerBridge()
-    const open = jest.fn()
+    const open = vi.fn()
 
     bridge.openTx('a')
     const unregister = bridge.setOpener(open)
@@ -117,8 +118,8 @@ describe('createQueueDrawerBridge', () => {
 
   it('keeps a newer opener when an older one unregisters', () => {
     const bridge = createQueueDrawerBridge()
-    const older = jest.fn()
-    const newer = jest.fn()
+    const older = vi.fn()
+    const newer = vi.fn()
 
     const unregisterOlder = bridge.setOpener(older)
     bridge.setOpener(newer)
@@ -131,7 +132,7 @@ describe('createQueueDrawerBridge', () => {
 
   it('reveals through the table, and replays the last reveal asked for before the table mounted', () => {
     const bridge = createQueueDrawerBridge()
-    const reveal = jest.fn()
+    const reveal = vi.fn()
 
     bridge.reveal(target, 'a')
     bridge.reveal(target, 'b')
@@ -147,8 +148,8 @@ describe('createQueueDrawerBridge', () => {
 
   it('replays a pending reveal only once', () => {
     const bridge = createQueueDrawerBridge()
-    const first = jest.fn()
-    const second = jest.fn()
+    const first = vi.fn()
+    const second = vi.fn()
 
     bridge.reveal(target, 'a')
     bridge.setRevealer(first)()
@@ -160,7 +161,7 @@ describe('createQueueDrawerBridge', () => {
 
   it('tells the drawer when the rows the table shows change, not when they are the same', () => {
     const bridge = createQueueDrawerBridge()
-    const listener = jest.fn()
+    const listener = vi.fn()
     bridge.subscribeVisible(listener)
     const [a, b] = [txRow(1), txRow(2)]
 
@@ -175,7 +176,7 @@ describe('createQueueDrawerBridge', () => {
 
   it('tells the drawer when a row changes though the ids stay the same', () => {
     const bridge = createQueueDrawerBridge()
-    const listener = jest.fn()
+    const listener = vi.fn()
     bridge.subscribeVisible(listener)
     const a = txRow(1)
     const signed = { ...a, status: 'execute' as const }
@@ -189,7 +190,7 @@ describe('createQueueDrawerBridge', () => {
 
   it('drops a pending reveal once the drawer closes', () => {
     const bridge = createQueueDrawerBridge()
-    const reveal = jest.fn()
+    const reveal = vi.fn()
 
     bridge.reveal(target, 'a')
     bridge.cancelReveal()
@@ -216,16 +217,16 @@ describe('createQueueDrawerBridge', () => {
 })
 
 describe('QueueDrawerProvider', () => {
-  type Sides = { items: QueueListItem[]; txId?: string; openTx: jest.Mock }
+  type Sides = { items: QueueListItem[]; txId?: string; openTx: Mock }
   const useBothSides = ({ items, txId, openTx }: Sides) => {
-    const goTo = jest.fn()
+    const goTo = vi.fn()
     useQueueDrawerHost(txId, openTx)
     return { table: useQueueDrawerTable(items, goTo), drawer: useQueueDrawerRows(), goTo }
   }
 
   it('links the table, the host and the drawer through one bridge', () => {
     const items = [row(1, 'sign'), row(2, 'sign')]
-    const openTx = jest.fn()
+    const openTx = vi.fn()
     const wrapper = ({ children }: { children: ReactNode }) => createElement(QueueDrawerProvider, null, children)
     const { result, rerender } = renderHook(useBothSides, { wrapper, initialProps: { items, openTx } as Sides })
 
@@ -241,13 +242,13 @@ describe('QueueDrawerProvider', () => {
   })
 
   it('keeps the table working without a drawer: rows have nothing to open', () => {
-    const { result } = renderHook(() => useQueueDrawerTable([row(1, 'sign')], jest.fn()))
+    const { result } = renderHook(() => useQueueDrawerTable([row(1, 'sign')], vi.fn()))
 
     expect(result.current).toBeUndefined()
   })
 
   it('says what is missing when the drawer side is used outside the provider', () => {
-    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {})
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     expect(() => renderHook(() => useQueueDrawerRows())).toThrow('within a QueueDrawerProvider')
     consoleError.mockRestore()

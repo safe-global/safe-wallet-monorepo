@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import type { Transaction } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import {
@@ -13,11 +14,11 @@ import ConfirmTxFlow from './index'
 import ConfirmQueuedTx from './ConfirmQueuedTx'
 import { TxFlow } from '../../TxFlow'
 
-jest.mock('../../TxFlow', () => ({
-  TxFlow: jest.fn(() => null),
+vi.mock('../../TxFlow', () => ({
+  TxFlow: vi.fn(() => null),
 }))
 
-const mockTxFlow = TxFlow as jest.MockedFunction<typeof TxFlow>
+const mockTxFlow = TxFlow as MockedFunction<typeof TxFlow>
 
 const TX_ID = `multisig_${faker.finance.ethereumAddress()}_${faker.string.hexadecimal({ length: 8 })}`
 const TX_NONCE = faker.number.int({ min: 1, max: 100000 })
@@ -46,7 +47,7 @@ const buildTxSummary = (): Transaction =>
 
 describe('ConfirmTxFlow', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('passes the queue review, referentially stable across re-renders, to TxFlow when the flow sets none', () => {

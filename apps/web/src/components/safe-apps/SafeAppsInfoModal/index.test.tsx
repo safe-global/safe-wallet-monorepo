@@ -4,8 +4,8 @@ import { PermissionStatus } from '@safe-global/views/components/safe-apps/types'
 import type { AllowedFeatures } from '@safe-global/views/components/safe-apps/types'
 
 const defaultProps = {
-  onCancel: jest.fn(),
-  onConfirm: jest.fn(),
+  onCancel: vi.fn(),
+  onConfirm: vi.fn(),
   features: ['camera', 'microphone'] as AllowedFeatures[],
   appUrl: 'https://safe-test-app.com',
   isConsentAccepted: true,
@@ -30,7 +30,7 @@ describe('SafeAppsInfoModal', () => {
   })
 
   it('confirms with all features granted when the selection is unchanged', () => {
-    const onConfirm = jest.fn()
+    const onConfirm = vi.fn()
     render(<SafeAppsInfoModal {...defaultProps} onConfirm={onConfirm} />)
 
     act(() => {
@@ -44,7 +44,7 @@ describe('SafeAppsInfoModal', () => {
   })
 
   it('marks a feature as denied when its checkbox is unchecked before confirming', () => {
-    const onConfirm = jest.fn()
+    const onConfirm = vi.fn()
     render(<SafeAppsInfoModal {...defaultProps} onConfirm={onConfirm} />)
 
     act(() => {

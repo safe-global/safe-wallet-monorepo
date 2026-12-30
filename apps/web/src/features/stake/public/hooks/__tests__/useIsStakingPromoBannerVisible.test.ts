@@ -1,31 +1,29 @@
+import type { MockedFunction } from 'vitest'
 import { renderHook } from '@/tests/test-utils'
 import useIsStakingPromoBannerVisible, { STAKING_PROMO_BANNER_HIDE_KEY } from '../useIsStakingPromoBannerVisible'
 
-jest.mock('../useIsStakingBannerEnabled', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('../useIsStakingBannerEnabled', () => ({
+  default: vi.fn(),
 }))
 import useIsStakingBannerEnabled from '../useIsStakingBannerEnabled'
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useSafeInfo', () => ({
+  default: vi.fn(),
 }))
 import useSafeInfo from '@/hooks/useSafeInfo'
 
-jest.mock('@/hooks/useBalances', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useBalances', () => ({
+  default: vi.fn(),
 }))
 import useBalances from '@/hooks/useBalances'
 
-const mockIsEnabled = useIsStakingBannerEnabled as jest.MockedFunction<typeof useIsStakingBannerEnabled>
-const mockSafeInfo = useSafeInfo as jest.MockedFunction<typeof useSafeInfo>
-const mockBalances = useBalances as jest.MockedFunction<typeof useBalances>
+const mockIsEnabled = useIsStakingBannerEnabled as MockedFunction<typeof useIsStakingBannerEnabled>
+const mockSafeInfo = useSafeInfo as MockedFunction<typeof useSafeInfo>
+const mockBalances = useBalances as MockedFunction<typeof useBalances>
 
 describe('useIsStakingPromoBannerVisible', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     localStorage.clear()
 
     // Happy-path defaults: flag on, Safe activated, positive balance

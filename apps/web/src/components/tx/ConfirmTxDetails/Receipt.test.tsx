@@ -15,7 +15,7 @@ const ERC20_GAS_TOKEN = '0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984'
 let mockRelayer: { type: string; gasPaymentOptions: string[] } | null = null
 let mockBalanceItems: Array<{ tokenInfo: { address: string; logoUri: string; symbol: string } }> = []
 
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useCurrentChain: () => ({
     chainId: '137',
     nativeCurrency: { symbol: 'POL', decimals: 18, logoUri: NATIVE_LOGO },
@@ -25,31 +25,28 @@ jest.mock('@/hooks/useChains', () => ({
   useHasFeature: () => true,
 }))
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useSafeInfo', () => ({
   default: () => ({ safe: { threshold: 1, chainId: '137' }, safeAddress: '0xsafe' }),
 }))
 
-jest.mock('@/hooks/useBalances', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useBalances', () => ({
   default: () => ({ balances: { items: mockBalanceItems } }),
 }))
 
-const mockUsePayFromSafeFeePreview = jest.fn()
-jest.mock('@/features/fee-payment/public/hooks/usePayFromSafeFeePreview', () => ({
+const mockUsePayFromSafeFeePreview = vi.fn()
+vi.mock('@/features/fee-payment/public/hooks/usePayFromSafeFeePreview', () => ({
   usePayFromSafeFeePreview: () => mockUsePayFromSafeFeePreview(),
 }))
 
-jest.mock('@/components/transactions/TxDetails/Summary/SafeTxHashDataRow', () => ({
+vi.mock('@/components/transactions/TxDetails/Summary/SafeTxHashDataRow', () => ({
   useSafeTxHash: () => '0xsafeTxHash',
   useDomainHash: () => undefined,
   useMessageHash: () => undefined,
 }))
 
 // Stub heavy children that pull in unrelated hook chains (address book, ENS, explorer links).
-jest.mock('./NameChip', () => ({ __esModule: true, default: () => <span data-testid="name-chip" /> }))
-jest.mock('@/components/common/EthHashInfo', () => ({
-  __esModule: true,
+vi.mock('./NameChip', () => ({ default: () => <span data-testid="name-chip" /> }))
+vi.mock('@/components/common/EthHashInfo', () => ({
   default: ({ address, children }: { address: string; children?: unknown }) => (
     <span>
       {address}
@@ -57,11 +54,10 @@ jest.mock('@/components/common/EthHashInfo', () => ({
     </span>
   ),
 }))
-jest.mock('@/components/transactions/HexEncodedData', () => ({
+vi.mock('@/components/transactions/HexEncodedData', () => ({
   HexEncodedData: ({ hexData }: { hexData: string }) => <span>{hexData}</span>,
 }))
-jest.mock('@/components/common/TokenIcon', () => ({
-  __esModule: true,
+vi.mock('@/components/common/TokenIcon', () => ({
   default: ({ logoUri, tokenSymbol }: { logoUri?: string; tokenSymbol?: string | null }) => (
     <span data-testid="gas-token-icon" data-logo={logoUri} data-symbol={tokenSymbol} />
   ),
@@ -98,7 +94,7 @@ const renderReceipt = (ctx: Partial<SafeTxContextParams>, safeTxData: SafeTransa
 
 describe('Receipt Pay from Safe fee preview', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockRelayer = {
       type: 'RELAY_FEE',
       gasPaymentOptions: ['PAY_FROM_SAFE'],
@@ -166,7 +162,7 @@ describe('Receipt Pay from Safe fee preview', () => {
 // actually being spent — the logo/symbol beside it is what identifies the token to the signer.
 describe('Receipt GasToken identity', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockRelayer = { type: 'RELAY_FEE', gasPaymentOptions: ['PAY_FROM_SAFE'] }
     mockBalanceItems = []
     mockUsePayFromSafeFeePreview.mockReturnValue({ data: undefined })
@@ -204,7 +200,7 @@ describe('Receipt GasToken identity', () => {
 
 describe('Receipt To row', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockRelayer = { type: 'RELAY_FEE', gasPaymentOptions: ['PAY_FROM_SAFE'] }
     mockUsePayFromSafeFeePreview.mockReturnValue({ data: undefined })
   })
@@ -225,7 +221,7 @@ describe('Receipt To row', () => {
 
 describe('Receipt Operation row', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockRelayer = { type: 'RELAY_FEE', gasPaymentOptions: ['PAY_FROM_SAFE'] }
     mockUsePayFromSafeFeePreview.mockReturnValue({ data: undefined })
   })

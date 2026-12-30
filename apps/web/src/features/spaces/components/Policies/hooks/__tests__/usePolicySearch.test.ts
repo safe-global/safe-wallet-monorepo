@@ -22,15 +22,14 @@ const mockChains = [
   chainBuilder().with({ chainId: '137', chainName: 'Polygon' }).build(),
 ]
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: mockChains }),
   useChain: (chainId: string) => mockChains.find((chain) => chain.chainId === chainId),
 }))
 
-const mockResolveName = jest.fn()
+const mockResolveName = vi.fn()
 
-jest.mock('@/hooks/useAllAddressBooks', () => ({
+vi.mock('@/hooks/useAllAddressBooks', () => ({
   useSafeNameResolver: () => mockResolveName,
 }))
 

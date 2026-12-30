@@ -22,7 +22,7 @@ describe('txEvents', () => {
       txType: 'SafeTx',
     } as const
 
-    const callback = jest.fn()
+    const callback = vi.fn()
 
     const unsubscribe = txSubscribe(event, callback)
 
@@ -66,7 +66,7 @@ describe('txEvents', () => {
       error: new Error('Tx failed'),
     }
 
-    const callback = jest.fn()
+    const callback = vi.fn()
 
     const unsubscribe = txSubscribe(event, callback)
 
@@ -85,13 +85,12 @@ describe('txEvents', () => {
     [true, 1],
     [false, 0],
   ])('logs every event to the console only in development (IS_DEV=%s)', async (isDev, logCount) => {
-    const info = jest.spyOn(console, 'info').mockImplementation(() => {})
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
 
-    await jest.isolateModulesAsync(async () => {
-      jest.doMock('@/config/constants', () => ({ ...jest.requireActual('@/config/constants'), IS_DEV: isDev }))
-      const { txDispatch, TxEvent } = await import('../txEvents')
-      txDispatch(TxEvent.BATCH_ADD, { nonce: 1 })
-    })
+    vi.resetModules()
+    vi.doMock('@/config/constants', async () => ({ ...(await vi.importActual('@/config/constants')), IS_DEV: isDev }))
+    const { txDispatch, TxEvent } = await import('../txEvents')
+    txDispatch(TxEvent.BATCH_ADD, { nonce: 1 })
 
     expect(info).toHaveBeenCalledTimes(logCount)
     info.mockRestore()

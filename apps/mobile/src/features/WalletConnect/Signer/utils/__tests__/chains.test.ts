@@ -1,10 +1,9 @@
 import { cgwChainToReownNetwork, cgwChainsToReownNetworks } from '../chains'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 
-const mockLoggerWarn = jest.fn()
+const mockLoggerWarn = vi.fn()
 
-jest.mock('@/src/utils/logger', () => ({
-  __esModule: true,
+vi.mock('@/src/utils/logger', () => ({
   default: {
     warn: (...args: unknown[]) => mockLoggerWarn(...args),
   },
@@ -28,7 +27,7 @@ describe('cgwChainToReownNetwork', () => {
     }) as Chain
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('converts a CGW chain to a Reown network', () => {

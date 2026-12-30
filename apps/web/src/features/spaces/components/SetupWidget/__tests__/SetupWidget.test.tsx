@@ -1,104 +1,69 @@
+import type * as UseSpaceMembersModule from '../../../public/hooks/useSpaceMembers'
+import type { Mock } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@/tests/test-utils'
 import { useSpaceSafes } from '../../../public/hooks/useSpaceSafes'
 import { useSpaceMembersByStatus } from '../../../public/hooks/useSpaceMembers'
 import useGetSpaceAddressBook from '../../../public/hooks/useGetSpaceAddressBook'
 import SetupWidget from '../index'
 
-jest.mock('../../../public/hooks/useSpaceSafes', () => ({
-  useSpaceSafes: jest.fn(() => ({ allSafes: [] })),
+vi.mock('../../../public/hooks/useSpaceSafes', () => ({
+  useSpaceSafes: vi.fn(() => ({ allSafes: [] })),
 }))
-jest.mock('../../../public/hooks/useSpaceMembers', () => ({
-  get MemberStatus() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').MemberStatus
-  },
-  get MEMBER_ALIAS_MAX_LENGTH() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').MEMBER_ALIAS_MAX_LENGTH
-  },
-  get getMemberDisplayName() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').getMemberDisplayName
-  },
-  get sanitizeMemberAlias() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').sanitizeMemberAlias
-  },
-  get isAdmin() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isAdmin
-  },
-  get isActiveAdmin() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isActiveAdmin
-  },
-  get isInviteExpired() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isInviteExpired
-  },
-  get useCurrentMembership() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useCurrentMembership
-  },
-  get useCurrentMemberProfile() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useCurrentMemberProfile
-  },
-  get useIsActiveMember() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useIsActiveMember
-  },
-  get useIsAdmin() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useIsAdmin
-  },
-  get useIsInvited() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useIsInvited
-  },
-  useSpaceMembersByStatus: jest.fn(() => ({ activeMembers: [], invitedMembers: [] })),
+vi.mock('../../../public/hooks/useSpaceMembers', async () => {
+  const actualUseSpaceMembers = await vi.importActual<typeof UseSpaceMembersModule>(
+    '../../../public/hooks/useSpaceMembers',
+  )
+  return {
+    ...actualUseSpaceMembers,
+    useSpaceMembersByStatus: vi.fn(() => ({ activeMembers: [], invitedMembers: [] })),
+  }
+})
+vi.mock('../../../public/hooks/useGetSpaceAddressBook', async () => ({
+  ...(await vi.importActual('../../../public/hooks/useGetSpaceAddressBook')),
+  default: vi.fn(() => []),
 }))
-jest.mock('../../../public/hooks/useGetSpaceAddressBook', () => ({
-  ...jest.requireActual('../../../public/hooks/useGetSpaceAddressBook'),
-  __esModule: true,
-  default: jest.fn(() => []),
-}))
-jest.mock('../../../public/hooks/useCurrentSpaceId', () => ({
-  useCurrentSpaceId: jest.fn(() => '1'),
+vi.mock('../../../public/hooks/useCurrentSpaceId', () => ({
+  useCurrentSpaceId: vi.fn(() => '1'),
 }))
 
-const mockDismiss = jest.fn()
-const mockUseSetupWidgetDismissal = jest.fn(() => ({ isHidden: false, dismiss: mockDismiss }))
+const mockDismiss = vi.fn()
+const mockUseSetupWidgetDismissal = vi.fn(() => ({ isHidden: false, dismiss: mockDismiss }))
 
-jest.mock('../../../hooks/useSetupWidgetDismissal', () => ({
+vi.mock('../../../hooks/useSetupWidgetDismissal', () => ({
   useSetupWidgetDismissal: () => mockUseSetupWidgetDismissal(),
 }))
 
-jest.mock('@/hooks/safes/useAllSafesGrouped', () => ({
-  ...jest.requireActual('@/hooks/safes/useAllSafesGrouped'),
-  flattenSafeItems: jest.fn((items: unknown[]) => items),
+vi.mock('@/hooks/safes/useAllSafesGrouped', async () => ({
+  ...(await vi.importActual('@/hooks/safes/useAllSafesGrouped')),
+  flattenSafeItems: vi.fn((items: unknown[]) => items),
 }))
-jest.mock('@/hooks/safes/isMultiChainSafeItem', () => ({
-  isMultiChainSafeItem: jest.fn(() => false),
+vi.mock('@/hooks/safes/isMultiChainSafeItem', () => ({
+  isMultiChainSafeItem: vi.fn(() => false),
 }))
 
-jest.mock(
-  '../../SpaceAddressBook/Import/ImportAddressBookDialog',
-  () =>
-    function MockImportAddressBookDialog() {
-      return <div data-testid="import-address-book-dialog" />
-    },
-)
+vi.mock('../../SpaceAddressBook/Import/ImportAddressBookDialog', () => ({
+  default: function MockImportAddressBookDialog() {
+    return <div data-testid="import-address-book-dialog" />
+  },
+}))
 
-jest.mock(
-  '../../AddAccounts',
-  () =>
-    function MockAddAccounts({ externalOpen }: { externalOpen?: boolean }) {
-      return externalOpen ? <div data-testid="add-accounts-dialog" /> : null
-    },
-)
+vi.mock('../../AddAccounts', () => ({
+  default: function MockAddAccounts({ externalOpen }: { externalOpen?: boolean }) {
+    return externalOpen ? <div data-testid="add-accounts-dialog" /> : null
+  },
+}))
 
-jest.mock(
-  '../../SpaceInfoModal',
-  () =>
-    function MockSpaceInfoModal({ onClose }: { onClose: () => void }) {
-      return (
-        <div data-testid="space-info-modal">
-          <button data-testid="close-space-info-modal" onClick={onClose}>
-            Close
-          </button>
-        </div>
-      )
-    },
-)
+vi.mock('../../SpaceInfoModal', () => ({
+  default: function MockSpaceInfoModal({ onClose }: { onClose: () => void }) {
+    return (
+      <div data-testid="space-info-modal">
+        <button data-testid="close-space-info-modal" onClick={onClose}>
+          Close
+        </button>
+      </div>
+    )
+  },
+}))
 
 const setStepData = ({
   addressBook = [] as unknown[],
@@ -106,9 +71,9 @@ const setStepData = ({
   activeMembers = [] as unknown[],
   invitedMembers = [] as unknown[],
 }) => {
-  ;(useGetSpaceAddressBook as jest.Mock).mockReturnValue(addressBook)
-  ;(useSpaceSafes as jest.Mock).mockReturnValue({ allSafes: safes })
-  ;(useSpaceMembersByStatus as jest.Mock).mockReturnValue({ activeMembers, invitedMembers })
+  ;(useGetSpaceAddressBook as Mock).mockReturnValue(addressBook)
+  ;(useSpaceSafes as Mock).mockReturnValue({ allSafes: safes })
+  ;(useSpaceMembersByStatus as Mock).mockReturnValue({ activeMembers, invitedMembers })
 }
 
 describe('SetupWidget', () => {
@@ -151,7 +116,7 @@ describe('SetupWidget', () => {
   })
 
   it('records the dismissal once the widget has faded out', async () => {
-    const onDismiss = jest.fn()
+    const onDismiss = vi.fn()
     render(<SetupWidget onDismiss={onDismiss} />)
 
     fireEvent.click(screen.getByText('Dismiss'))

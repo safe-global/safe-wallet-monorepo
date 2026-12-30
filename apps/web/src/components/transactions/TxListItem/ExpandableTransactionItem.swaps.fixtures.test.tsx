@@ -16,9 +16,9 @@ import { server } from '@/tests/server'
 import { getFieldValue, render, screen, within } from '@/tests/test-utils'
 import ExpandableTransactionItem from './ExpandableTransactionItem'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
 const {
@@ -88,12 +88,12 @@ describe('ExpandableTransactionItem with recorded swap orders', () => {
         HttpResponse.json({ count: 0, next: null, previous: null, results: [] }),
       ),
     )
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(sepolia)
-    jest.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => feature === FEATURES.NATIVE_SWAPS)
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(sepolia)
+    vi.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => feature === FEATURES.NATIVE_SWAPS)
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it.each([

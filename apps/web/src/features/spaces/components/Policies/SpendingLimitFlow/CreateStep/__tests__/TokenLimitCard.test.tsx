@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { FormProvider, useForm } from 'react-hook-form'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import { getLocalDecimalSeparator } from '@safe-global/utils/utils/formatNumber'
@@ -58,8 +59,7 @@ const mockTokens = [
 
 // A plain <select> keeps these tests about the row. It still renders `helperText`, since that slot is
 // where the row's balance and token error reach the user.
-jest.mock('@/components/common/TokenSelector', () => ({
-  __esModule: true,
+vi.mock('@/components/common/TokenSelector', () => ({
   default: ({
     value,
     onChange,
@@ -98,24 +98,24 @@ jest.mock('@/components/common/TokenSelector', () => ({
   ),
 }))
 
-jest.mock('@safe-global/utils/utils/formatNumber', () => ({
-  ...jest.requireActual('@safe-global/utils/utils/formatNumber'),
-  getLocalDecimalSeparator: jest.fn(() => '.'),
+vi.mock('@safe-global/utils/utils/formatNumber', async () => ({
+  ...(await vi.importActual('@safe-global/utils/utils/formatNumber')),
+  getLocalDecimalSeparator: vi.fn(() => '.'),
 }))
-jest.mock('@/hooks/useSpendingLimitTokenOptions', () => ({ __esModule: true, default: jest.fn() }))
-jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: () => '1' }))
-jest.mock('../../ExistingSpendingLimitsProvider', () => ({
-  useExistingSpendingLimits: jest.fn(() => ({ loading: false })),
+vi.mock('@/hooks/useSpendingLimitTokenOptions', () => ({ default: vi.fn() }))
+vi.mock('@/hooks/useChainId', () => ({ default: () => '1' }))
+vi.mock('../../ExistingSpendingLimitsProvider', () => ({
+  useExistingSpendingLimits: vi.fn(() => ({ loading: false })),
 }))
 
-const mockUseOptions = useSpendingLimitTokenOptions as jest.MockedFunction<typeof useSpendingLimitTokenOptions>
-const mockUseExisting = useExistingSpendingLimits as jest.MockedFunction<typeof useExistingSpendingLimits>
-const mockDecimalSeparator = jest.mocked(getLocalDecimalSeparator)
+const mockUseOptions = useSpendingLimitTokenOptions as MockedFunction<typeof useSpendingLimitTokenOptions>
+const mockUseExisting = useExistingSpendingLimits as MockedFunction<typeof useExistingSpendingLimits>
+const mockDecimalSeparator = vi.mocked(getLocalDecimalSeparator)
 
 const Harness = ({
   limits,
   spender = '',
-  onRemove = jest.fn(),
+  onRemove = vi.fn(),
   edit = false,
 }: {
   limits: LimitFormValues[]
@@ -164,10 +164,10 @@ describe('TokenLimitCard', () => {
       options: mockTokens,
       isLoading: false,
       isError: false,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
       isPopularLoading: false,
       isPopularError: false,
-      refetchPopular: jest.fn(),
+      refetchPopular: vi.fn(),
       identityKey: `1:${ZERO_ADDRESS}`,
     })
   })
@@ -357,7 +357,7 @@ describe('TokenLimitCard', () => {
   })
 
   it('offers to remove the row only when the spender has more than one', async () => {
-    const onRemove = jest.fn()
+    const onRemove = vi.fn()
     const { user, unmount } = renderRows([createEmptyLimit(), createEmptyLimit()], onRemove)
 
     await user.click(screen.getAllByRole('button', { name: REMOVE_LIMIT_LABEL })[0])

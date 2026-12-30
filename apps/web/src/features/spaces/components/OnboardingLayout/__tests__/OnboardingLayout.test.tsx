@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import OnboardingLayout from '../OnboardingLayout'
 import { AppRoutes } from '@/config/routes'
 
-jest.mock('@/hooks/useDarkMode', () => ({
+vi.mock('@/hooks/useDarkMode', () => ({
   useDarkMode: () => false,
 }))
 
@@ -16,7 +16,7 @@ describe('OnboardingLayout logo', () => {
   })
 
   it('renders the logo as a button that invokes onLogoClick when provided', async () => {
-    const onLogoClick = jest.fn()
+    const onLogoClick = vi.fn()
     render(<OnboardingLayout main={<div />} sidePanel={<div />} onLogoClick={onLogoClick} />)
 
     expect(screen.queryByRole('link', { name: 'Back to Spaces' })).not.toBeInTheDocument()

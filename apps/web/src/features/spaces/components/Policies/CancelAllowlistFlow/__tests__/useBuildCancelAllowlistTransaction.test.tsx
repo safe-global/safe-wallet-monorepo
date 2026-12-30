@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import type { ReactNode } from 'react'
 import { faker } from '@faker-js/faker'
 import { act, fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-utils'
@@ -11,15 +12,15 @@ import { createTx } from '@/services/tx/tx-sender/create'
 import { useBuildCancelAllowlistTransaction } from '../useBuildCancelAllowlistTransaction'
 import { mockConfigurationRoot } from '../../mocks/configurationRoot'
 
-jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
-  useSafeScope: jest.fn(),
+vi.mock('@safe-global/views/components/tx-flow/safe-scope/context', async () => ({
+  ...(await vi.importActual('@safe-global/views/components/tx-flow/safe-scope/context')),
+  useSafeScope: vi.fn(),
 }))
-jest.mock('@/services/tx/tx-sender/create', () => ({ createTx: jest.fn() }))
+vi.mock('@/services/tx/tx-sender/create', () => ({ createTx: vi.fn() }))
 
-const setSafeTx = jest.fn()
-const setSafeTxError = jest.fn()
-const setNonce = jest.fn()
+const setSafeTx = vi.fn()
+const setSafeTxError = vi.fn()
+const setNonce = vi.fn()
 const wrapper = ({ children }: { children: ReactNode }) => (
   <SafeTxContext.Provider value={{ setSafeTx, setSafeTxError, setNonce } as unknown as SafeTxContextParams}>
     {children}
@@ -35,10 +36,10 @@ describe('useBuildCancelAllowlistTransaction', () => {
   const builtTx = { data: { to: guardAddress } }
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(useSafeScope as jest.Mock).mockReturnValue(scope)
-    jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
-    ;(createTx as jest.Mock).mockResolvedValue(builtTx)
+    vi.clearAllMocks()
+    ;(useSafeScope as Mock).mockReturnValue(scope)
+    vi.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
+    ;(createTx as Mock).mockResolvedValue(builtTx)
   })
 
   it('should set one invalidateRoot call of the root to the guard', async () => {
@@ -68,7 +69,7 @@ describe('useBuildCancelAllowlistTransaction', () => {
   })
 
   it('should wait for the Safe SDK before building', async () => {
-    ;(useSafeScope as jest.Mock).mockReturnValue({ ...scope, sdk: undefined })
+    ;(useSafeScope as Mock).mockReturnValue({ ...scope, sdk: undefined })
 
     renderHook(() => useBuildCancelAllowlistTransaction(guardAddress, mockConfigurationRoot()), { wrapper })
     await settleBuild()
@@ -78,7 +79,7 @@ describe('useBuildCancelAllowlistTransaction', () => {
 
   it('should report a failed build as the transaction error', async () => {
     const error = new Error('Could not encode')
-    ;(createTx as jest.Mock).mockRejectedValue(error)
+    ;(createTx as Mock).mockRejectedValue(error)
 
     renderHook(() => useBuildCancelAllowlistTransaction(guardAddress, mockConfigurationRoot()), { wrapper })
 
@@ -104,7 +105,7 @@ describe('useBuildCancelAllowlistTransaction', () => {
   })
 
   it('should, when the allowlist flag is off, build nothing and set no transaction', async () => {
-    jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(false)
+    vi.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(false)
 
     renderHook(() => useBuildCancelAllowlistTransaction(guardAddress, mockConfigurationRoot()), { wrapper })
     await settleBuild()

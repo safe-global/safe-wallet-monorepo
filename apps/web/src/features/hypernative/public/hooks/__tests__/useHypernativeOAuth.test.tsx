@@ -1,22 +1,27 @@
 /**
- * @jest-environment-options {"url": "http://localhost:3000/"}
+ * @vitest-environment-options {"url": "http://localhost:3000/"}
  */
+import type * as NotificationsSliceModule from '@/store/notificationsSlice'
+import type * as OauthModule from '../../services/oauth'
+import type { MockedFunction } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
 import { useHypernativeOAuth } from '../useHypernativeOAuth'
 import { setAuthCookie, clearAuthCookie } from '../../../store/cookieStorage'
 import Cookies from 'js-cookie'
 
 // Mock js-cookie
-jest.mock('js-cookie', () => ({
-  set: jest.fn(),
-  get: jest.fn(),
-  remove: jest.fn(),
+vi.mock('js-cookie', () => ({
+  default: {
+    set: vi.fn(),
+    get: vi.fn(),
+    remove: vi.fn(),
+  },
 }))
 
 // Mock notifications
-const mockShowNotification = jest.fn()
-jest.mock('@/store/notificationsSlice', () => {
-  const actual = jest.requireActual('@/store/notificationsSlice')
+const mockShowNotification = vi.fn()
+vi.mock('@/store/notificationsSlice', async () => {
+  const actual = await vi.importActual<typeof NotificationsSliceModule>('@/store/notificationsSlice')
   return {
     ...actual,
     showNotification: (payload: Parameters<typeof actual.showNotification>[0]) => {
@@ -27,32 +32,30 @@ jest.mock('@/store/notificationsSlice', () => {
 })
 
 // Mock useAppDispatch
-const mockDispatch = jest.fn()
-jest.mock('@/store', () => ({
+const mockDispatch = vi.fn()
+vi.mock('@/store', () => ({
   useAppDispatch: () => mockDispatch,
-  useAppSelector: jest.fn(),
+  useAppSelector: vi.fn(),
 }))
 
 // Mock useSafeInfo and useChainId
 const mockSafeInfoValues = { safeAddress: '', safe: {}, safeLoaded: false, safeLoading: false }
 const mockChainIdValue = { chainId: '' }
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useSafeInfo', () => ({
   default: () => mockSafeInfoValues,
 }))
 
-jest.mock('@/hooks/useChainId', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChainId', () => ({
   default: () => mockChainIdValue.chainId,
 }))
 
 // Mock oauth config to ensure consistent test values
-const mockGetRedirectUri = jest.fn(() => 'http://localhost:3000/hypernative/oauth-callback')
+const mockGetRedirectUri = vi.fn(() => 'http://localhost:3000/hypernative/oauth-callback')
 let mockAuthEnabled = false
 
-jest.mock('../../services/oauth', () => {
-  const actual = jest.requireActual('../../services/oauth')
+vi.mock('../../services/oauth', async () => {
+  const actual = await vi.importActual<typeof OauthModule>('../../services/oauth')
   return {
     ...actual,
     HYPERNATIVE_OAUTH_CONFIG: {
@@ -71,28 +74,28 @@ jest.mock('../../services/oauth', () => {
 })
 
 // Mock window.open
-const mockWindowOpen = jest.fn()
+const mockWindowOpen = vi.fn()
 const originalWindowOpen = window.open
 
 // Mock crypto APIs
-const mockGetRandomValues = jest.fn((array: Uint8Array) => {
+const mockGetRandomValues = vi.fn((array: Uint8Array) => {
   for (let i = 0; i < array.length; i++) {
     array[i] = Math.floor(Math.random() * 256)
   }
   return array
 })
 
-const mockRandomUUID = jest.fn(() => 'test-uuid-1234-5678-90ab-cdef')
+const mockRandomUUID = vi.fn(() => 'test-uuid-1234-5678-90ab-cdef')
 
-const mockDigest = jest.fn(async () => {
+const mockDigest = vi.fn(async () => {
   return new ArrayBuffer(32)
 })
 
 // Mock cookies
 const mockCookies: Record<string, string> = {}
-const mockCookiesSet = Cookies.set as jest.MockedFunction<typeof Cookies.set>
-const mockCookiesGet = Cookies.get as jest.MockedFunction<typeof Cookies.get>
-const mockCookiesRemove = Cookies.remove as jest.MockedFunction<typeof Cookies.remove>
+const mockCookiesSet = Cookies.set as MockedFunction<typeof Cookies.set>
+const mockCookiesGet = Cookies.get as MockedFunction<typeof Cookies.get>
+const mockCookiesRemove = Cookies.remove as MockedFunction<typeof Cookies.remove>
 
 // Setup cookie mocks
 mockCookiesSet.mockImplementation((name: string, value: string) => {
@@ -113,8 +116,8 @@ mockCookiesRemove.mockImplementation((name: string) => {
 
 describe('useHypernativeOAuth', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false })
-    jest.clearAllMocks()
+    vi.useFakeTimers({ shouldAdvanceTime: false })
+    vi.clearAllMocks()
     mockDispatch.mockClear()
 
     // Reset mock values
@@ -126,10 +129,10 @@ describe('useHypernativeOAuth', () => {
 
     // Setup window.open mock
     window.open = mockWindowOpen
-    mockWindowOpen.mockReturnValue({ closed: false, close: jest.fn() })
+    mockWindowOpen.mockReturnValue({ closed: false, close: vi.fn() })
 
     // Mock requestAnimationFrame
-    global.requestAnimationFrame = jest.fn((cb) => {
+    global.requestAnimationFrame = vi.fn((cb) => {
       setTimeout(cb, 0)
       return 1
     }) as unknown as typeof requestAnimationFrame
@@ -201,7 +204,7 @@ describe('useHypernativeOAuth', () => {
 
       // Advance timers to allow mock token to be set (MOCK_AUTH_DELAY_MS = 1000ms)
       await act(async () => {
-        jest.advanceTimersByTime(1000) // Mock auth delay
+        vi.advanceTimersByTime(1000) // Mock auth delay
       })
 
       // Verify token is stored in cookie first
@@ -218,7 +221,7 @@ describe('useHypernativeOAuth', () => {
       // The initial checkAuthState() runs on mount (before token is set), so we need to wait
       // for the next polling check which happens at 5000ms intervals (AUTH_POLLING_INTERVAL).
       await act(async () => {
-        jest.advanceTimersByTime(5000) // Polling interval check (AUTH_POLLING_INTERVAL = 5000ms)
+        vi.advanceTimersByTime(5000) // Polling interval check (AUTH_POLLING_INTERVAL = 5000ms)
       })
 
       // Verify authentication state is updated
@@ -236,7 +239,7 @@ describe('useHypernativeOAuth', () => {
       })
 
       await act(async () => {
-        jest.advanceTimersByTime(1000)
+        vi.advanceTimersByTime(1000)
       })
 
       expect(mockWindowOpen).not.toHaveBeenCalled()
@@ -250,7 +253,7 @@ describe('useHypernativeOAuth', () => {
       })
 
       await act(async () => {
-        jest.advanceTimersByTime(1000) // Mock auth delay
+        vi.advanceTimersByTime(1000) // Mock auth delay
       })
 
       // Verify token is stored with Bearer type
@@ -264,7 +267,7 @@ describe('useHypernativeOAuth', () => {
 
       // Advance timers to trigger polling check
       await act(async () => {
-        jest.advanceTimersByTime(5000) // Polling interval
+        vi.advanceTimersByTime(5000) // Polling interval
       })
 
       expect(result.current.isAuthenticated).toBe(true)
@@ -281,7 +284,7 @@ describe('useHypernativeOAuth', () => {
       })
 
       await act(async () => {
-        jest.advanceTimersByTime(1000) // Mock auth delay
+        vi.advanceTimersByTime(1000) // Mock auth delay
       })
 
       // Verify expiry is set correctly (10 minutes = 10 * 60 seconds)
@@ -391,7 +394,7 @@ describe('useHypernativeOAuth', () => {
     })
 
     it('should fallback to new tab when popup is blocked (null)', async () => {
-      const mockTab = { closed: false, close: jest.fn() }
+      const mockTab = { closed: false, close: vi.fn() }
       mockWindowOpen.mockReturnValueOnce(null).mockReturnValueOnce(mockTab)
 
       const { result } = renderHook(() => useHypernativeOAuth())
@@ -430,8 +433,8 @@ describe('useHypernativeOAuth', () => {
     })
 
     it('should fallback to new tab when popup is immediately closed', async () => {
-      const mockTab = { closed: false, close: jest.fn() }
-      const mockPopup = { closed: true, close: jest.fn() }
+      const mockTab = { closed: false, close: vi.fn() }
+      const mockPopup = { closed: true, close: vi.fn() }
       mockWindowOpen.mockReturnValueOnce(mockPopup).mockReturnValueOnce(mockTab)
 
       const { result } = renderHook(() => useHypernativeOAuth())
@@ -541,18 +544,18 @@ describe('useHypernativeOAuth', () => {
 
   describe('cleanup', () => {
     it('should cleanup timers on unmount', async () => {
-      const mockPopup = { closed: false, close: jest.fn() }
+      const mockPopup = { closed: false, close: vi.fn() }
       mockWindowOpen.mockReturnValue(mockPopup)
 
-      const clearIntervalSpy = jest.spyOn(global, 'clearInterval')
-      const clearTimeoutSpy = jest.spyOn(global, 'clearTimeout')
+      const clearIntervalSpy = vi.spyOn(global, 'clearInterval')
+      const clearTimeoutSpy = vi.spyOn(global, 'clearTimeout')
 
       const { result, unmount } = renderHook(() => useHypernativeOAuth())
 
       await act(async () => {
         result.current.initiateLogin()
         await waitFor(() => expect(mockWindowOpen).toHaveBeenCalled())
-        jest.advanceTimersByTime(100)
+        vi.advanceTimersByTime(100)
       })
 
       // Unmount should cleanup
@@ -567,13 +570,13 @@ describe('useHypernativeOAuth', () => {
     })
 
     it('should cleanup polling interval on unmount', async () => {
-      const clearIntervalSpy = jest.spyOn(global, 'clearInterval')
+      const clearIntervalSpy = vi.spyOn(global, 'clearInterval')
 
       const { unmount } = renderHook(() => useHypernativeOAuth())
 
       // Advance timers to ensure polling is set up
       await act(async () => {
-        jest.advanceTimersByTime(100)
+        vi.advanceTimersByTime(100)
       })
 
       unmount()

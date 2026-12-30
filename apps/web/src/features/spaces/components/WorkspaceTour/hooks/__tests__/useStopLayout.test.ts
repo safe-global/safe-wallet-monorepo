@@ -20,20 +20,20 @@ const addAnchor = () => {
 
 describe('useStopLayout', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.useFakeTimers({ shouldAdvanceTime: false })
     document.body.innerHTML = ''
   })
 
   it('finds an anchor that is already on the page', () => {
     const element = addAnchor()
 
-    const { result } = renderHook(() => useStopLayout(STEP, true, jest.fn()))
+    const { result } = renderHook(() => useStopLayout(STEP, true, vi.fn()))
 
     expect(result.current.target).toBe(element)
   })
 
   it('finds an anchor that renders after the hook starts waiting', async () => {
-    const { result } = renderHook(() => useStopLayout(STEP, true, jest.fn()))
+    const { result } = renderHook(() => useStopLayout(STEP, true, vi.fn()))
 
     const element = await act(async () => addAnchor())
 
@@ -42,7 +42,7 @@ describe('useStopLayout', () => {
 
   it('follows the selector to the element that replaces the first match', async () => {
     const first = addAnchor()
-    const { result } = renderHook(() => useStopLayout(STEP, true, jest.fn()))
+    const { result } = renderHook(() => useStopLayout(STEP, true, vi.fn()))
 
     const replacement = await act(async () => {
       first.remove()
@@ -53,20 +53,20 @@ describe('useStopLayout', () => {
   })
 
   it('reports the anchor as missing when it never renders', () => {
-    const onMissing = jest.fn()
+    const onMissing = vi.fn()
     renderHook(() => useStopLayout(STEP, true, onMissing))
 
-    act(() => jest.advanceTimersByTime(ANCHOR_TIMEOUT_MS))
+    act(() => vi.advanceTimersByTime(ANCHOR_TIMEOUT_MS))
 
     expect(onMissing).toHaveBeenCalledTimes(1)
   })
 
   it('waits for nothing while the stop page is still loading', () => {
-    const onMissing = jest.fn()
+    const onMissing = vi.fn()
     addAnchor()
 
     const { result } = renderHook(() => useStopLayout(STEP, false, onMissing))
-    act(() => jest.advanceTimersByTime(ANCHOR_TIMEOUT_MS))
+    act(() => vi.advanceTimersByTime(ANCHOR_TIMEOUT_MS))
 
     expect(result.current.target).toBeNull()
     expect(onMissing).not.toHaveBeenCalled()

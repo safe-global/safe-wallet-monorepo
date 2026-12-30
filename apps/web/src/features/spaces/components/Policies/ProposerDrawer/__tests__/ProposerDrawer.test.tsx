@@ -24,7 +24,7 @@ describe('ProposerDrawer', () => {
     render(
       <ProposerDrawer
         open
-        onClose={jest.fn()}
+        onClose={vi.fn()}
         status={ProposerStatus.NOT_ACTIVATED}
         description="The time window expired. Set the policy up again to retry."
         safe={PENDING_PROPS.safe}
@@ -32,7 +32,7 @@ describe('ProposerDrawer', () => {
         expiresLabel="Expired"
         overview={OVERVIEW}
         actionLabel="Retry"
-        onAction={jest.fn()}
+        onAction={vi.fn()}
       />,
     )
 
@@ -50,12 +50,12 @@ describe('ProposerDrawer', () => {
     render(
       <ProposerDrawer
         open
-        onClose={jest.fn()}
+        onClose={vi.fn()}
         status={ProposerStatus.ACTIVE}
         overview={OVERVIEW}
         actionLabel="Remove proposer"
         actionVariant="secondary"
-        onAction={jest.fn()}
+        onAction={vi.fn()}
       />,
     )
 
@@ -69,13 +69,13 @@ describe('ProposerDrawer', () => {
     render(
       <ProposerDrawer
         open
-        onClose={jest.fn()}
+        onClose={vi.fn()}
         status={ProposerStatus.ACTIVE}
         overview={OVERVIEW}
         actionLabel="Remove proposer"
         actionDisabled
         actionHint="Only signers of this Treasury can delete or edit this Proposer role."
-        onAction={jest.fn()}
+        onAction={vi.fn()}
       />,
     )
 
@@ -87,7 +87,7 @@ describe('ProposerDrawer', () => {
     render(
       <ProposerDrawer
         open
-        onClose={jest.fn()}
+        onClose={vi.fn()}
         status={ProposerStatus.ACTIVE}
         overview={OVERVIEW}
         nestedSafeGrant={{
@@ -97,7 +97,7 @@ describe('ProposerDrawer', () => {
         }}
         actionLabel="Remove proposer"
         actionDisabled
-        onAction={jest.fn()}
+        onAction={vi.fn()}
       />,
     )
 
@@ -114,11 +114,11 @@ describe('ProposerDrawer', () => {
     render(
       <ProposerDrawer
         open
-        onClose={jest.fn()}
+        onClose={vi.fn()}
         status={ProposerStatus.ACTIVE}
         overview={OVERVIEW}
         actionLabel="Remove proposer"
-        onAction={jest.fn()}
+        onAction={vi.fn()}
       />,
     )
 
@@ -127,13 +127,7 @@ describe('ProposerDrawer', () => {
 
   it('renders the pending variant with its alert, signature section and overview', () => {
     render(
-      <ProposerDrawer
-        open
-        onClose={jest.fn()}
-        actionLabel="Review transaction"
-        onAction={jest.fn()}
-        {...PENDING_PROPS}
-      />,
+      <ProposerDrawer open onClose={vi.fn()} actionLabel="Review transaction" onAction={vi.fn()} {...PENDING_PROPS} />,
     )
 
     expect(screen.getByText('Pending')).toBeInTheDocument()
@@ -150,11 +144,11 @@ describe('ProposerDrawer', () => {
     render(
       <ProposerDrawer
         open={false}
-        onClose={jest.fn()}
+        onClose={vi.fn()}
         status={ProposerStatus.ACTIVE}
         overview={OVERVIEW}
         actionLabel="Remove proposer"
-        onAction={jest.fn()}
+        onAction={vi.fn()}
       />,
     )
 
@@ -162,7 +156,7 @@ describe('ProposerDrawer', () => {
   })
 
   it('stands in with skeletons while the policy is still loading', () => {
-    render(<ProposerDrawer open onClose={jest.fn()} isLoading />)
+    render(<ProposerDrawer open onClose={vi.fn()} isLoading />)
 
     expect(screen.getByText('Proposer role')).toBeInTheDocument()
     expect(screen.getByTestId('policy-status-skeleton')).toBeInTheDocument()

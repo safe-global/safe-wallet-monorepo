@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { renderHook, act } from '@/src/tests/test-utils'
 import { Alert } from 'react-native'
 import { useEditContact } from './useEditContact'
@@ -6,15 +7,15 @@ import { router } from 'expo-router'
 import type { RootState } from '@/src/tests/test-utils'
 
 // Mock dependencies
-jest.mock('react-native/Libraries/Alert/Alert')
+vi.spyOn(Alert, 'alert').mockImplementation(() => undefined)
 
-jest.mock('expo-router', () => ({
+vi.mock('expo-router', () => ({
   router: {
-    setParams: jest.fn(),
+    setParams: vi.fn(),
   },
 }))
 
-const mockSetIsEditing = jest.fn()
+const mockSetIsEditing = vi.fn()
 
 const mockExistingContact: Contact = {
   value: '0x1234567890123456789012345678901234567890',
@@ -40,7 +41,7 @@ const initialStore: Partial<RootState> = {
 
 describe('useEditContact', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should return handleEdit and handleSave functions', () => {
@@ -173,7 +174,7 @@ describe('useEditContact', () => {
     })
 
     // Get the onPress function from the alert call
-    const alertCall = (Alert.alert as jest.Mock).mock.calls[0]
+    const alertCall = (Alert.alert as Mock).mock.calls[0]
     const updateButton = alertCall[2][1] // Second button (Update Existing)
     const onPressFunction = updateButton.onPress
 

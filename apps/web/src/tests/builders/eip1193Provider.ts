@@ -3,8 +3,8 @@ import { Builder } from '../Builder'
 
 export const eip1193ProviderBuilder = () =>
   Builder.new<EIP1193Provider>().with({
-    disconnect: jest.fn(),
-    on: jest.fn(),
-    removeListener: jest.fn(),
-    request: jest.fn(),
+    disconnect: vi.fn(),
+    on: vi.fn(),
+    removeListener: vi.fn(),
+    request: vi.fn(),
   })

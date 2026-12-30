@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { render } from '@testing-library/react-native'
 import { Provider } from 'react-redux'
 import { configureStore } from '@reduxjs/toolkit'
@@ -5,11 +6,11 @@ import { useToastController } from '@tamagui/toast'
 import { ToastMonitor } from './ToastMonitor'
 import toastReducer, { type Toast } from '@/src/store/toastSlice'
 
-jest.mock('@tamagui/toast', () => ({
-  useToastController: jest.fn(),
+vi.mock('@tamagui/toast', () => ({
+  useToastController: vi.fn(),
 }))
 
-const mockUseToastController = useToastController as jest.MockedFunction<typeof useToastController>
+const mockUseToastController = useToastController as MockedFunction<typeof useToastController>
 
 const createStore = (queue: Toast[] = []) =>
   configureStore({
@@ -25,10 +26,10 @@ const renderMonitor = (store: ReturnType<typeof createStore>) =>
   )
 
 describe('ToastMonitor', () => {
-  const mockToast = { show: jest.fn(), hide: jest.fn(), nativeToast: null }
+  const mockToast = { show: vi.fn(), hide: vi.fn(), nativeToast: null }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseToastController.mockReturnValue(mockToast)
   })
 

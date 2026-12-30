@@ -1,3 +1,4 @@
+import type * as ReactNativeModule from 'react-native'
 import type React from 'react'
 import { Text } from 'react-native'
 import { fireEvent } from '@testing-library/react-native'
@@ -6,8 +7,8 @@ import { ConnectedDappContextMenu } from '../ConnectedDappContextMenu'
 
 // Stub the native menu: render the trigger plus a pressable per action so we can assert
 // that selecting an action forwards its id to onPressAction.
-jest.mock('@react-native-menu/menu', () => {
-  const { Pressable, Text: RNText } = jest.requireActual('react-native')
+vi.mock('@react-native-menu/menu', async () => {
+  const { Pressable, Text: RNText } = await vi.importActual<typeof ReactNativeModule>('react-native')
   return {
     MenuView: ({
       children,
@@ -37,7 +38,7 @@ jest.mock('@react-native-menu/menu', () => {
 describe('ConnectedDappContextMenu', () => {
   it('renders the trigger and a Disconnect action', () => {
     const { getByText } = render(
-      <ConnectedDappContextMenu onDisconnect={jest.fn()}>
+      <ConnectedDappContextMenu onDisconnect={vi.fn()}>
         <Text>trigger</Text>
       </ConnectedDappContextMenu>,
     )
@@ -47,7 +48,7 @@ describe('ConnectedDappContextMenu', () => {
   })
 
   it('calls onDisconnect when the Disconnect action is selected', () => {
-    const onDisconnect = jest.fn()
+    const onDisconnect = vi.fn()
     const { getByTestId } = render(
       <ConnectedDappContextMenu onDisconnect={onDisconnect}>
         <Text>trigger</Text>

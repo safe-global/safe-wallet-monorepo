@@ -13,8 +13,8 @@ const ALL_SPACES = [
   { uuid: SPACE_OTHER, name: 'Unrelated', safeCount: 2 },
 ]
 let mockSpaces = ALL_SPACES
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/spaces'),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/spaces')),
   useSpaceSafesGetAllV1Query: () => ({
     currentData: [
       { spaceUuid: SPACE_A, safes: { '1': [SAFE_ADDRESS] } },
@@ -24,14 +24,14 @@ jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
     isLoading: false,
     isFetching: false,
     error: undefined,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
   }),
   useSpacesGetV1Query: () => ({ currentData: mockSpaces }),
 }))
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => false }))
-jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: () => '1' }))
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => false }))
+vi.mock('@/hooks/useChainId', () => ({ default: () => '1' }))
 let mockSafeAddress = SAFE_ADDRESS
-jest.mock('@/hooks/useSafeAddressFromUrl', () => ({ useSafeAddressFromUrl: () => mockSafeAddress }))
+vi.mock('@/hooks/useSafeAddressFromUrl', () => ({ useSafeAddressFromUrl: () => mockSafeAddress }))
 
 const signedIn = {
   auth: {
@@ -45,7 +45,7 @@ const signedIn = {
 } as Partial<RootState>
 
 const renderDialog = (query: Record<string, string> = { safe: `eth:${SAFE_ADDRESS}` }) => {
-  const replace = jest.fn(() => Promise.resolve(true))
+  const replace = vi.fn(() => Promise.resolve(true))
   const { rerender } = render(<SafeWorkspaceChooserDialog />, {
     initialReduxState: signedIn,
     routerProps: { pathname: '/home', query, replace },

@@ -11,8 +11,8 @@ describe('useMasterCopies hook', () => {
   const chainId = '1'
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(useChainId, 'default').mockReturnValue(chainId)
+    vi.clearAllMocks()
+    vi.spyOn(useChainId, 'default').mockReturnValue(chainId)
   })
 
   it('should fetch master copies successfully', async () => {
@@ -149,7 +149,7 @@ describe('useMasterCopies hook', () => {
 
     // Change chain ID
     const newChainId = '137'
-    jest.spyOn(useChainId, 'default').mockReturnValue(newChainId)
+    vi.spyOn(useChainId, 'default').mockReturnValue(newChainId)
 
     rerender()
 

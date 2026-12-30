@@ -4,7 +4,7 @@ import { useBrowserPermissions } from '@/hooks/safe-apps/permissions/useBrowserP
 import { PermissionStatus } from '@safe-global/views/components/safe-apps/types'
 import type { AllowedFeatures } from '@safe-global/views/components/safe-apps/types'
 
-jest.mock('@/hooks/useChainId', () => jest.fn(() => '11155111'))
+vi.mock('@/hooks/useChainId', () => ({ default: vi.fn(() => '11155111') }))
 
 const APP_URL = 'https://safe-test-app.com'
 const FEATURES = ['camera', 'microphone'] as AllowedFeatures[]

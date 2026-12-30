@@ -1,14 +1,15 @@
+import type * as ChainsModule from '@/src/store/chains'
 import { render } from '@/src/tests/test-utils'
 import { TxGroupedCard } from '.'
 import { mockERC20Transfer, mockListItemByType, mockNFTTransfer, mockSwapTransfer } from '@/src/tests/mocks'
 import { TransactionListItemType, TransactionStatus } from '@safe-global/store/gateway/types'
 import type { TransactionItem } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
-jest.mock('@/src/store/chains', () => {
-  const actualModule = jest.requireActual('@/src/store/chains') // Import the real module
+vi.mock('@/src/store/chains', async () => {
+  const actualModule = await vi.importActual<typeof ChainsModule>('@/src/store/chains') // Import the real module
   return {
     ...actualModule,
-    selectChainById: jest.fn().mockImplementation(() => ({
+    selectChainById: vi.fn().mockImplementation(() => ({
       decimals: 8,
       logoUri: 'http://safe.com/logo.png',
       name: 'mocked currency',

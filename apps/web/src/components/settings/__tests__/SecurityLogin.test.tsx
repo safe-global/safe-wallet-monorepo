@@ -1,3 +1,5 @@
+import type * as HnBannerModule from '@/features/hypernative/public/components/HnBanner'
+import type * as UseBannerVisibilityModule from '@/features/hypernative/public/hooks/useBannerVisibility'
 import { faker } from '@faker-js/faker'
 import { render, screen } from '@/tests/test-utils'
 import SecurityLogin from '../SecurityLogin'
@@ -11,29 +13,29 @@ import { connectedWalletBuilder } from '@/tests/builders/wallet'
 
 // Mock the hypernative hooks at their source modules so internal (relative-import) callers
 // like useBannerVisibility are intercepted too — a barrel-namespace spy would not reach them
-const mockUseIsHypernativeFeature = jest.fn()
-const mockUseIsHypernativeGuard = jest.fn()
-const mockUseBannerStorage = jest.fn()
+const mockUseIsHypernativeFeature = vi.fn()
+const mockUseIsHypernativeGuard = vi.fn()
+const mockUseBannerStorage = vi.fn()
 
-jest.mock('@/features/hypernative/public/hooks/useIsHypernativeFeature', () => ({
-  ...jest.requireActual('@/features/hypernative/public/hooks/useIsHypernativeFeature'),
+vi.mock('@/features/hypernative/public/hooks/useIsHypernativeFeature', async () => ({
+  ...(await vi.importActual('@/features/hypernative/public/hooks/useIsHypernativeFeature')),
   useIsHypernativeFeature: () => mockUseIsHypernativeFeature(),
 }))
 
-jest.mock('@/features/hypernative/public/hooks/useIsHypernativeGuard', () => ({
-  ...jest.requireActual('@/features/hypernative/public/hooks/useIsHypernativeGuard'),
+vi.mock('@/features/hypernative/public/hooks/useIsHypernativeGuard', async () => ({
+  ...(await vi.importActual('@/features/hypernative/public/hooks/useIsHypernativeGuard')),
   useIsHypernativeGuard: () => mockUseIsHypernativeGuard(),
 }))
 
-jest.mock('@/features/hypernative/public/hooks/useBannerStorage', () => ({
-  ...jest.requireActual('@/features/hypernative/public/hooks/useBannerStorage'),
+vi.mock('@/features/hypernative/public/hooks/useBannerStorage', async () => ({
+  ...(await vi.importActual('@/features/hypernative/public/hooks/useBannerStorage')),
   useBannerStorage: (...args: unknown[]) => mockUseBannerStorage(...args),
 }))
 
 // Mock HnBannerForSettings with simulated HOC behavior
-jest.mock('@/features/hypernative/public/components/HnBanner', () => {
-  const actual = jest.requireActual('@/features/hypernative/public/components/HnBanner')
-  const { useBannerVisibility, BannerType } = jest.requireActual(
+vi.mock('@/features/hypernative/public/components/HnBanner', async () => {
+  const actual = await vi.importActual<typeof HnBannerModule>('@/features/hypernative/public/components/HnBanner')
+  const { useBannerVisibility, BannerType } = await vi.importActual<typeof UseBannerVisibilityModule>(
     '@/features/hypernative/public/hooks/useBannerVisibility',
   )
   return {
@@ -49,19 +51,16 @@ jest.mock('@/features/hypernative/public/components/HnBanner', () => {
 })
 
 // The public banner renders the component below, which simulates the HOC behavior
-jest.mock('@/features/hypernative/public/components/HnActivatedSettingsBanner', () => ({
-  __esModule: true,
+vi.mock('@/features/hypernative/public/components/HnActivatedSettingsBanner', () => ({
   default: () => MockHnActivatedSettingsBanner(),
 }))
 
 // Mock SecuritySettings to avoid rendering the full component
-jest.mock('../SecuritySettings', () => ({
-  __esModule: true,
+vi.mock('../SecuritySettings', () => ({
   default: () => <div data-testid="security-settings">SecuritySettings</div>,
 }))
 
-jest.mock('@/features/recovery/components/RecoverySettings', () => ({
-  __esModule: true,
+vi.mock('@/features/recovery/components/RecoverySettings', () => ({
   default: () => <div data-testid="recovery-settings">RecoverySettings</div>,
 }))
 
@@ -82,20 +81,20 @@ describe('SecurityLogin', () => {
   const mockWallet = connectedWalletBuilder().build()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
     // Default mocks - feature enabled, wallet connected, owner, sufficient balance, not targeted
-    jest.spyOn(useChainsHooks, 'useHasFeature').mockReturnValue(false)
+    vi.spyOn(useChainsHooks, 'useHasFeature').mockReturnValue(false)
     mockUseIsHypernativeFeature.mockReturnValue(true)
-    jest.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
-    jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
+    vi.spyOn(useWalletHook, 'default').mockReturnValue(mockWallet)
+    vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(true)
     mockUseBannerStorage.mockReturnValue(true)
-    jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+    vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
       balances: { fiatTotal: '2000000', items: [] },
       loaded: true,
       loading: false,
     })
-    jest.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: false, loading: false })
+    vi.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: false, loading: false })
   })
 
   describe('when Hypernative guard is active', () => {
@@ -114,7 +113,7 @@ describe('SecurityLogin', () => {
     })
 
     it('should NOT show HnActivatedBannerForSettings when guard is active but user is not owner', () => {
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(false)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(false)
 
       render(<SecurityLogin />)
 
@@ -155,8 +154,8 @@ describe('SecurityLogin', () => {
     })
 
     it('should show HnBannerForSettings for targeted Safe even with insufficient balance', () => {
-      jest.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false })
-      jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+      vi.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false })
+      vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
         balances: { fiatTotal: '0.5', items: [] },
         loaded: true,
         loading: false,
@@ -169,7 +168,7 @@ describe('SecurityLogin', () => {
     })
 
     it('should NOT show HnBannerForSettings when user is not a Safe owner', () => {
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(false)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(false)
 
       render(<SecurityLogin />)
 
@@ -187,9 +186,9 @@ describe('SecurityLogin', () => {
     })
 
     it('should NOT show HnBannerForSettings when wallet is not connected', () => {
-      jest.spyOn(useWalletHook, 'default').mockReturnValue(null)
+      vi.spyOn(useWalletHook, 'default').mockReturnValue(null)
       // When wallet is not connected, user is not a Safe owner
-      jest.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(false)
+      vi.spyOn(useIsSafeOwnerHook, 'default').mockReturnValue(false)
 
       render(<SecurityLogin />)
 
@@ -198,7 +197,7 @@ describe('SecurityLogin', () => {
     })
 
     it('should NOT show HnBannerForSettings when balance is insufficient and Safe is not targeted', () => {
-      jest.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
+      vi.spyOn(useVisibleBalancesHook, 'useVisibleBalances').mockReturnValue({
         balances: { fiatTotal: '0.5', items: [] },
         loaded: true,
         loading: false,
@@ -233,7 +232,7 @@ describe('SecurityLogin', () => {
     })
 
     it('shows the recovery settings on a chain that supports recovery', async () => {
-      jest.spyOn(useChainsHooks, 'useHasFeature').mockImplementation((feature) => feature === FEATURES.RECOVERY)
+      vi.spyOn(useChainsHooks, 'useHasFeature').mockImplementation((feature) => feature === FEATURES.RECOVERY)
 
       render(<SecurityLogin />, { routerProps: safeQuery })
 
@@ -278,7 +277,7 @@ describe('SecurityLogin', () => {
         isHypernativeGuard: true,
         loading: false,
       })
-      jest.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false })
+      vi.spyOn(useIsOutreachSafeHook, 'useIsOutreachSafe').mockReturnValue({ isTargeted: true, loading: false })
 
       render(<SecurityLogin />)
 

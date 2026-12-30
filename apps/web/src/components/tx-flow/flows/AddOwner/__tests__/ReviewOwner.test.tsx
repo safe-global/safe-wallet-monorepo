@@ -12,18 +12,15 @@ import { ReviewOwner } from '../ReviewOwner'
 const mockChain = chainBuilder().build()
 const mockSafe = extendedSafeInfoBuilder().with({ deployed: true }).build()
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: [mockChain], loading: false }),
   useCurrentChain: () => mockChain,
   useHasFeature: () => false,
 }))
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useSafeInfo', () => ({
   default: () => ({ safe: mockSafe, safeAddress: mockSafe.address.value, safeLoaded: true, safeLoading: false }),
 }))
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({
-  __esModule: true,
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 

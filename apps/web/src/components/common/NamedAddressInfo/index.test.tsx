@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { render, waitFor, renderHook } from '@/tests/test-utils'
 import NamedAddressInfo, { useAddressName } from '.'
 import { faker } from '@faker-js/faker'
@@ -5,27 +6,26 @@ import { shortenAddress } from '@safe-global/utils/utils/formatters'
 import useSafeAddress from '@/hooks/useSafeAddress'
 import * as contractsApi from '@safe-global/store/gateway/AUTO_GENERATED/contracts'
 
-const useGetContractQueryMock = jest.spyOn(contractsApi, 'useContractsGetContractV1Query')
+const useGetContractQueryMock = vi.spyOn(contractsApi, 'useContractsGetContractV1Query')
 
 type UseGetContractQueryResult = ReturnType<typeof contractsApi.useContractsGetContractV1Query>
 const mockQueryResult = (result: Partial<UseGetContractQueryResult> = {}): UseGetContractQueryResult =>
   result as unknown as UseGetContractQueryResult
 
-jest.mock('@/hooks/useSafeAddress', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useSafeAddress', () => ({
+  default: vi.fn(),
 }))
-const useSafeAddressMock = useSafeAddress as jest.Mock
+const useSafeAddressMock = useSafeAddress as Mock
 
-jest.mock('@/utils/wallets', () => ({
-  isSmartContract: jest.fn().mockResolvedValue(true),
+vi.mock('@/utils/wallets', () => ({
+  isSmartContract: vi.fn().mockResolvedValue(true),
 }))
 
 const safeAddress = faker.finance.ethereumAddress()
 
 describe('NamedAddressInfo', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     useSafeAddressMock.mockReturnValue(safeAddress)
     useGetContractQueryMock.mockReturnValue(mockQueryResult())
   })
@@ -102,7 +102,7 @@ describe('useAddressName', () => {
   const address = faker.finance.ethereumAddress()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     useSafeAddressMock.mockReturnValue(safeAddress)
     useGetContractQueryMock.mockReturnValue(mockQueryResult())
   })

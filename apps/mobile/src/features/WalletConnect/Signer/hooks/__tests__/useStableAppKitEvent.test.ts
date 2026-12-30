@@ -3,7 +3,7 @@ import { useStableAppKitEvent } from '../useStableAppKitEvent'
 
 const subscriptions: Record<string, ((state: unknown) => void) | undefined> = {}
 
-jest.mock('@reown/appkit-react-native', () => ({
+vi.mock('@reown/appkit-react-native', () => ({
   useAppKitEventSubscription: (event: string, callback: (state: unknown) => void) => {
     subscriptions[event] = callback
   },
@@ -15,7 +15,7 @@ function makeState(event: string) {
 
 describe('useStableAppKitEvent', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
     Object.keys(subscriptions).forEach((key) => {
       subscriptions[key] = undefined
@@ -23,7 +23,7 @@ describe('useStableAppKitEvent', () => {
   })
 
   it('subscribes to the specified event', () => {
-    const callback = jest.fn()
+    const callback = vi.fn()
 
     renderHook(() => useStableAppKitEvent('CONNECT_SUCCESS', callback))
 
@@ -31,7 +31,7 @@ describe('useStableAppKitEvent', () => {
   })
 
   it('forwards event state to the callback when event name matches', () => {
-    const callback = jest.fn()
+    const callback = vi.fn()
 
     renderHook(() => useStableAppKitEvent('CONNECT_SUCCESS', callback))
 
@@ -42,7 +42,7 @@ describe('useStableAppKitEvent', () => {
   })
 
   it('filters out events whose data.event does not match the subscribed event', () => {
-    const callback = jest.fn()
+    const callback = vi.fn()
 
     renderHook(() => useStableAppKitEvent('CONNECT_SUCCESS', callback))
 
@@ -52,8 +52,8 @@ describe('useStableAppKitEvent', () => {
   })
 
   it('uses the latest callback without re-subscribing', () => {
-    const firstCallback = jest.fn()
-    const secondCallback = jest.fn()
+    const firstCallback = vi.fn()
+    const secondCallback = vi.fn()
 
     const { rerender } = renderHook(({ cb }) => useStableAppKitEvent('CONNECT_SUCCESS', cb), {
       initialProps: { cb: firstCallback },

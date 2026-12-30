@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest'
 import { renderHook } from '@/tests/test-utils'
 import useIsSafeOwner from '@/hooks/useIsSafeOwner'
 import * as useWalletHook from '@/hooks/wallets/useWallet'
@@ -10,16 +11,16 @@ describe('useIsSafeOwner hook', () => {
   const ownerAddress3 = '0x3333333333333333333333333333333333333333'
   const nonOwnerAddress = '0x9999999999999999999999999999999999999999'
 
-  let useSignerSpy: jest.SpyInstance
+  let useSignerSpy: MockInstance
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     // Create the spy once in beforeEach
-    useSignerSpy = jest.spyOn(useWalletHook, 'useSigner')
+    useSignerSpy = vi.spyOn(useWalletHook, 'useSigner')
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   const mockSigner = (address?: string) => {
@@ -27,7 +28,7 @@ describe('useIsSafeOwner hook', () => {
       useSignerSpy.mockReturnValue(null)
     } else {
       useSignerSpy.mockReturnValue({
-        getAddress: jest.fn().mockResolvedValue(address),
+        getAddress: vi.fn().mockResolvedValue(address),
         address,
       } as any)
     }

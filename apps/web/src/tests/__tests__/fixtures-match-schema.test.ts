@@ -2,7 +2,7 @@
  * Validates MSW fixture data against the OpenAPI schema.
  *
  * Catches drift between the CGW API and the fixture files used in
- * Storybook stories and Jest tests. If a fixture becomes stale
+ * Storybook stories and Vitest tests. If a fixture becomes stale
  * (e.g. a required field was added upstream), this test fails with
  * a clear message showing the fixture, schema, and validation error.
  */

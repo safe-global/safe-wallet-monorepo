@@ -1,11 +1,12 @@
+import type { MockedFunction } from 'vitest'
 import { render } from '@/src/tests/test-utils'
 import { TransactionProcessingState } from './TransactionProcessingState'
 import { useTransactionProcessingState } from '@/src/hooks/useTransactionProcessingState'
 import type { MultisigExecutionInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 
-jest.mock('@/src/hooks/useTransactionProcessingState')
+vi.mock('@/src/hooks/useTransactionProcessingState')
 
-const mockUseTransactionProcessingState = useTransactionProcessingState as jest.MockedFunction<
+const mockUseTransactionProcessingState = useTransactionProcessingState as MockedFunction<
   typeof useTransactionProcessingState
 >
 
@@ -19,7 +20,7 @@ describe('TransactionProcessingState', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('shows loader when transaction is being signed', () => {

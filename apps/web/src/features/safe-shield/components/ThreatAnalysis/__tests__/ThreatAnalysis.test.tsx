@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { render, screen } from '@/tests/test-utils'
 import * as useChains from '@/hooks/useChains'
 import { ThreatAnalysis } from '../ThreatAnalysis'
@@ -7,8 +8,8 @@ import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
 import { hypernativeAuthStatusBuilder } from '@/tests/builders/hypernativeAuthStatus'
 
 // Mock AnalysisGroupCard — forward expandedGroups to a data attribute for assertions
-jest.mock('../../AnalysisGroupCard/AnalysisGroupCard', () => ({
-  AnalysisGroupCard: jest.fn(
+vi.mock('../../AnalysisGroupCard/AnalysisGroupCard', () => ({
+  AnalysisGroupCard: vi.fn(
     ({ children, delay, highlightedSeverity, analyticsEvent, requestId, expandedGroups, 'data-testid': testId }) => (
       <div
         data-testid={testId}
@@ -26,28 +27,27 @@ jest.mock('../../AnalysisGroupCard/AnalysisGroupCard', () => ({
 }))
 
 // Mock AnalysisGroupCardDisabled
-jest.mock('@safe-global/views/features/safe-shield/components/ThreatAnalysis/AnalysisGroupCardDisabled', () => ({
-  AnalysisGroupCardDisabled: jest.fn(({ children, 'data-testid': testId }) => (
+vi.mock('@safe-global/views/features/safe-shield/components/ThreatAnalysis/AnalysisGroupCardDisabled', () => ({
+  AnalysisGroupCardDisabled: vi.fn(({ children, 'data-testid': testId }) => (
     <div data-testid={testId}>AnalysisGroupCardDisabled: {children}</div>
   )),
 }))
 
 // Mock analytics
-jest.mock('@/services/analytics/events/safe-shield', () => ({
+vi.mock('@/services/analytics/events/safe-shield', () => ({
   SAFE_SHIELD_EVENTS: {
     THREAT_ANALYZED: { action: 'Threat analyzed', category: 'safe-shield' },
   },
 }))
-jest.mock('@/services/analytics', () => ({
+vi.mock('@/services/analytics', async () => ({
   ...(
-    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+    (await vi.importActual('@safe-global/test/mocks/analytics')) as { createAnalyticsMock: () => object }
   ).createAnalyticsMock(),
 }))
 
 // Forward expandedGroups + overflowRow to data attributes / children for assertions
-jest.mock('@/features/hypernative/public/components/HnAnalysisGroupCard', () => ({
-  __esModule: true,
-  default: jest.fn(
+vi.mock('@/features/hypernative/public/components/HnAnalysisGroupCard', () => ({
+  default: vi.fn(
     ({
       children,
       delay,
@@ -75,13 +75,13 @@ jest.mock('@/features/hypernative/public/components/HnAnalysisGroupCard', () => 
 }))
 
 // Mock useSafeShieldAssessmentUrl
-jest.mock('@/features/hypernative/public/hooks/useSafeShieldAssessmentUrl', () => ({
-  useSafeShieldAssessmentUrl: jest.fn(() => 'https://hn.example/report'),
+vi.mock('@/features/hypernative/public/hooks/useSafeShieldAssessmentUrl', () => ({
+  useSafeShieldAssessmentUrl: vi.fn(() => 'https://hn.example/report'),
 }))
 
 // Mock HnViewMoreOnHypernativeRow so we can assert its presence and props
-jest.mock('@/features/hypernative/public/components/HnViewMoreOnHypernativeRow', () => ({
-  HnViewMoreOnHypernativeRow: jest.fn(({ overflowCount, assessmentUrl }) => (
+vi.mock('@/features/hypernative/public/components/HnViewMoreOnHypernativeRow', () => ({
+  HnViewMoreOnHypernativeRow: vi.fn(({ overflowCount, assessmentUrl }) => (
     <div data-testid="overflow-row" data-overflow-count={overflowCount} data-assessment-url={assessmentUrl ?? ''}>
       +{overflowCount}
     </div>
@@ -90,7 +90,7 @@ jest.mock('@/features/hypernative/public/components/HnViewMoreOnHypernativeRow',
 
 describe('ThreatAnalysis', () => {
   beforeEach(() => {
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
   })
 
   const createThreatResult = (overrides?: Partial<ThreatAnalysisResult>): ThreatAnalysisResult =>
@@ -245,7 +245,7 @@ describe('ThreatAnalysis', () => {
     })
 
     it('should render AnalysisGroupCard, not HnAnalysisGroupCard, when hypernativeAuth is set but the flag is off', () => {
-      jest.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
+      vi.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
       const threat: AsyncResult<ThreatAnalysisResults> = [createThreatResults(), undefined, false]
       const hypernativeAuth = hypernativeAuthStatusBuilder()
         .with({ isAuthenticated: true, isTokenExpired: false })
@@ -478,11 +478,12 @@ describe('ThreatAnalysis', () => {
         expect(screen.queryByTestId('overflow-row')).not.toBeInTheDocument()
       })
 
-      it('renders HnViewMoreOnHypernativeRow with assessmentUrl=null when URL is null and 5 threats', () => {
+      it('renders HnViewMoreOnHypernativeRow with assessmentUrl=null when URL is null and 5 threats', async () => {
         // Override the mock to return null for this test
-        const { useSafeShieldAssessmentUrl } = jest.requireMock(
-          '@/features/hypernative/public/hooks/useSafeShieldAssessmentUrl',
-        ) as { useSafeShieldAssessmentUrl: jest.Mock }
+        const { useSafeShieldAssessmentUrl } =
+          (await import('@/features/hypernative/public/hooks/useSafeShieldAssessmentUrl')) as {
+            useSafeShieldAssessmentUrl: Mock
+          }
         useSafeShieldAssessmentUrl.mockReturnValueOnce(null)
 
         const threat: AsyncResult<ThreatAnalysisResults> = [{ THREAT: createThreats(5) }, undefined, false]

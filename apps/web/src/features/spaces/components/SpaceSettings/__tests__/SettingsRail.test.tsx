@@ -4,7 +4,7 @@ import { AppRoutes } from '@/config/routes'
 
 const mockRouterQuery: { spaceId?: string } = {}
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({ query: mockRouterQuery }),
 }))
 

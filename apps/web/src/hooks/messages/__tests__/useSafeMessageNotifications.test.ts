@@ -1,3 +1,4 @@
+import type * as NotificationsSliceModule from '@/store/notificationsSlice'
 import type { SafeMessageListItem } from '@safe-global/store/gateway/types'
 import { toBeHex } from 'ethers'
 
@@ -7,17 +8,17 @@ import { renderHook } from '@/tests/test-utils'
 import useSafeMessageNotifications, { _getSafeMessagesAwaitingConfirmations } from '../useSafeMessageNotifications'
 import type { PendingSafeMessagesState } from '@/store/pendingSafeMessagesSlice'
 
-jest.mock('@/store/notificationsSlice', () => {
-  const original = jest.requireActual('@/store/notificationsSlice')
+vi.mock('@/store/notificationsSlice', async () => {
+  const original = await vi.importActual<typeof NotificationsSliceModule>('@/store/notificationsSlice')
   return {
     ...original,
-    showNotification: jest.fn(original.showNotification),
+    showNotification: vi.fn(original.showNotification),
   }
 })
 
 describe('useSafeMessageNotifications', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('getSafeMessagesAwaitingConfirmations', () => {

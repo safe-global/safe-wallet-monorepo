@@ -2,11 +2,11 @@ import { act, fireEvent, render } from '@/tests/test-utils'
 import { initialState } from '@/store/settingsSlice'
 import { SafeAppsSigningMethod } from '.'
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
-jest.mock('@/services/analytics/events/settings', () => ({
-  ...jest.requireActual('@/services/analytics/events/settings'),
+vi.mock('@/services/analytics/events/settings', async () => ({
+  ...(await vi.importActual('@/services/analytics/events/settings')),
   SETTINGS_EVENTS: {
     SAFE_APPS: {
       CHANGE_SIGNING_METHOD: { action: 'Safe apps signing method changed', category: 'settings' },

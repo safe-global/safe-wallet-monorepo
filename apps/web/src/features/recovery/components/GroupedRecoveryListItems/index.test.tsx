@@ -6,20 +6,17 @@ import { safeTxSummaryBuilder } from '@/tests/builders/safeTx'
 import type { RecoveryQueueItem } from '../../public/types'
 import GroupedRecoveryListItems from '.'
 
-jest.mock('@/components/transactions/TxListItem/ExpandableTransactionItem', () => ({
-  __esModule: true,
+vi.mock('@/components/transactions/TxListItem/ExpandableTransactionItem', () => ({
   default: ({ isNested }: { isNested?: boolean }) => (
     <div data-testid="cancellation-row" data-nested={String(!!isNested)} />
   ),
 }))
 
-jest.mock('../RecoverySummary', () => ({
-  __esModule: true,
+vi.mock('../RecoverySummary', () => ({
   default: () => <div>Account recovery</div>,
 }))
 
-jest.mock('../RecoveryDetails', () => ({
-  __esModule: true,
+vi.mock('../RecoveryDetails', () => ({
   default: () => <div>Recovery details</div>,
 }))
 

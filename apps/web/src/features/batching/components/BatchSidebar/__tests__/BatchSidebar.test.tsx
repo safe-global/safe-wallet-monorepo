@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { type ReactElement } from 'react'
 import { faker } from '@faker-js/faker'
 import { OperationType } from '@safe-global/types-kit'
@@ -9,22 +10,20 @@ import { useDraftBatch } from '../../../public/hooks/useDraftBatch'
 import type { DraftBatchItem } from '../../../public/store/batchSlice'
 import BatchSidebar from '..'
 
-const mockDeleteTx = jest.fn()
+const mockDeleteTx = vi.fn()
 
-jest.mock('../../../public/hooks/useDraftBatch', () => ({
-  useDraftBatch: jest.fn(),
-  useUpdateBatch: () => [jest.fn(), mockDeleteTx],
+vi.mock('../../../public/hooks/useDraftBatch', () => ({
+  useDraftBatch: vi.fn(),
+  useUpdateBatch: () => [vi.fn(), mockDeleteTx],
 }))
 
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWallet', () => ({
   default({ children }: { children: (ok: boolean) => ReactElement }) {
     return children(true)
   },
 }))
 
-jest.mock('../../../public/components/BatchTxList', () => ({
-  __esModule: true,
+vi.mock('../../../public/components/BatchTxList', () => ({
   default({ txItems, onDelete }: { txItems: DraftBatchItem[]; onDelete: (id: string) => void }) {
     return txItems.map((item) => (
       <button key={item.id} onClick={() => onDelete(item.id)}>
@@ -34,7 +33,7 @@ jest.mock('../../../public/components/BatchTxList', () => ({
   },
 }))
 
-const mockUseDraftBatch = useDraftBatch as jest.MockedFunction<typeof useDraftBatch>
+const mockUseDraftBatch = useDraftBatch as MockedFunction<typeof useDraftBatch>
 
 const draftItem = (): DraftBatchItem => ({
   id: faker.string.alphanumeric(10),
@@ -43,10 +42,10 @@ const draftItem = (): DraftBatchItem => ({
 })
 
 const renderSidebar = () => {
-  const setTxFlow = jest.fn()
-  const onToggle = jest.fn()
+  const setTxFlow = vi.fn()
+  const onToggle = vi.fn()
   render(
-    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
       <BatchSidebar isOpen onToggle={onToggle} />
     </TxModalContext.Provider>,
   )
@@ -55,18 +54,18 @@ const renderSidebar = () => {
 
 describe('BatchSidebar', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('keeps the batch confirmation flow open when the batch is cleared after signing', () => {
-    const setTxFlow = jest.fn()
+    const setTxFlow = vi.fn()
     mockUseDraftBatch.mockReturnValue([])
 
     render(
       <TxModalContext.Provider
-        value={{ txFlow: <ConfirmBatchFlow onSubmit={jest.fn()} />, setTxFlow, setFullWidth: jest.fn() }}
+        value={{ txFlow: <ConfirmBatchFlow onSubmit={vi.fn()} />, setTxFlow, setFullWidth: vi.fn() }}
       >
-        <BatchSidebar isOpen={false} onToggle={jest.fn()} />
+        <BatchSidebar isOpen={false} onToggle={vi.fn()} />
       </TxModalContext.Provider>,
     )
 

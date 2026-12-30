@@ -18,14 +18,14 @@ describe('useNotificationsTokenVersion', () => {
   const safeAddress2 = toBeHex('0x2', 20)
 
   const localStorageMock = { [chainId1]: { [safeAddress1]: V1 }, [chainId2]: { [safeAddress2]: V2 } }
-  const setLocalStorageMock = jest.fn()
+  const setLocalStorageMock = vi.fn()
 
-  const useHasFeatureSpy = jest.spyOn(useChains, 'useHasFeature')
-  const localStorageSpy = jest.spyOn(localStorage, 'default')
-  const useSafeInfoSpy = jest.spyOn(useSafeInfoHook, 'default')
+  const useHasFeatureSpy = vi.spyOn(useChains, 'useHasFeature')
+  const localStorageSpy = vi.spyOn(localStorage, 'default')
+  const useSafeInfoSpy = vi.spyOn(useSafeInfoHook, 'default')
 
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   beforeEach(() => {

@@ -1,9 +1,10 @@
+import type { Mock } from 'vitest'
 import { contractVersionScanner } from '../contractVersion'
 import { createMockContext } from '../../../public/utils/test-helpers'
 
-jest.mock('@safe-global/utils/services/contracts/safeContracts', () => ({
-  isValidMasterCopy: jest.fn(),
-  isUnsupportedMastercopyMigratable: jest.fn(),
+vi.mock('@safe-global/utils/services/contracts/safeContracts', () => ({
+  isValidMasterCopy: vi.fn(),
+  isUnsupportedMastercopyMigratable: vi.fn(),
 }))
 
 import {
@@ -11,8 +12,8 @@ import {
   isUnsupportedMastercopyMigratable,
 } from '@safe-global/utils/services/contracts/safeContracts'
 
-const mockIsValidMasterCopy = isValidMasterCopy as jest.Mock
-const mockIsUnsupportedMastercopyMigratable = isUnsupportedMastercopyMigratable as jest.Mock
+const mockIsValidMasterCopy = isValidMasterCopy as Mock
+const mockIsUnsupportedMastercopyMigratable = isUnsupportedMastercopyMigratable as Mock
 
 describe('contractVersionScanner', () => {
   beforeEach(() => {

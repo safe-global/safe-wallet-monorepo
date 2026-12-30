@@ -1,3 +1,4 @@
+import type * as SpaceSelectorDropdownModule from '../../SpaceSelectorDropdown/SpaceSelectorDropdown'
 import { render, screen } from '@testing-library/react'
 import type { CSSProperties, ReactNode } from 'react'
 import { getDeterministicColor } from '@/utils/colors'
@@ -7,15 +8,15 @@ import type {
   SafeWorkspaceHeaderAddToWorkspace,
 } from '@safe-global/views/features/spaces/components/Sidebar/types'
 
-const spaceSelectorDropdownMock = jest.fn()
+const spaceSelectorDropdownMock = vi.fn()
 
-const mockHandleBackToSpace = jest.fn()
+const mockHandleBackToSpace = vi.fn()
 
-jest.mock('@/components/common/SpaceSafeBar/hooks/useSpaceBackLink', () => ({
+vi.mock('@/components/common/SpaceSafeBar/hooks/useSpaceBackLink', () => ({
   useSpaceBackLink: () => ({ handleBackToSpace: mockHandleBackToSpace }),
 }))
 
-jest.mock('@safe-global/views/components/ui/dialog', () => ({
+vi.mock('@safe-global/views/components/ui/dialog', () => ({
   Dialog: ({ children }: { children: ReactNode }) => <div data-testid="dialog-root">{children}</div>,
   DialogTrigger: ({ children, render: renderProp }: { children: ReactNode; render?: ReactNode }) => (
     <div data-testid="dialog-trigger">
@@ -26,13 +27,13 @@ jest.mock('@safe-global/views/components/ui/dialog', () => ({
   DialogContent: ({ children }: { children: ReactNode }) => <div data-testid="dialog-content">{children}</div>,
 }))
 
-jest.mock('../../../../AddToSpacePopupModal/AddToSpacePopupModal', () => ({
+vi.mock('../../../../AddToSpacePopupModal/AddToSpacePopupModal', () => ({
   AddToSpacePopupModal: () => <div data-testid="add-to-space-popup-modal" />,
 }))
 
-const mockRouterPush = jest.fn()
+const mockRouterPush = vi.fn()
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({
     push: mockRouterPush,
     query: {},
@@ -40,15 +41,15 @@ jest.mock('next/router', () => ({
   }),
 }))
 
-jest.mock('../../../../../public/hooks/useCurrentSpaceId', () => ({
+vi.mock('../../../../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => '42',
 }))
 
-jest.mock('@/utils/colors', () => ({
+vi.mock('@/utils/colors', () => ({
   getDeterministicColor: (name: string) => `color-${name}`,
 }))
 
-jest.mock('@safe-global/views/components/ui/sidebar', () => ({
+vi.mock('@safe-global/views/components/ui/sidebar', () => ({
   SidebarMenuButton: ({
     children,
     isActive,
@@ -82,7 +83,7 @@ jest.mock('@safe-global/views/components/ui/sidebar', () => ({
   ),
 }))
 
-jest.mock('@safe-global/views/components/ui/avatar', () => ({
+vi.mock('@safe-global/views/components/ui/avatar', () => ({
   Avatar: ({ children, className }: { children: ReactNode; className?: string }) => (
     <div className={className}>{children}</div>
   ),
@@ -101,34 +102,34 @@ jest.mock('@safe-global/views/components/ui/avatar', () => ({
   ),
 }))
 
-jest.mock('../../../config', () => ({
+vi.mock('../../../config', () => ({
   icons: {
     ChevronLeft: () => <div>ChevronLeft</div>,
   },
 }))
 
-jest.mock('../../SpaceSelectorDropdown/SpaceSelectorDropdown', () => ({
-  get SAFE_ALREADY_IN_WORKSPACE_TOOLTIP() {
-    return jest.requireActual('../../SpaceSelectorDropdown/SpaceSelectorDropdown').SAFE_ALREADY_IN_WORKSPACE_TOOLTIP
-  },
-  get NO_PLAN_TOOLTIP() {
-    return jest.requireActual('../../SpaceSelectorDropdown/SpaceSelectorDropdown').NO_PLAN_TOOLTIP
-  },
-  SpaceSelectorDropdown: (props: {
-    triggerVariant?: 'default' | 'addToWorkspace'
-    selectedSpace?: unknown
-    spaces?: unknown
-  }) => {
-    spaceSelectorDropdownMock(props)
-    return props.triggerVariant === 'addToWorkspace' ? (
-      <button type="button" data-testid="add-safe-to-workspace-button">
-        Add Safe to Workspace
-      </button>
-    ) : (
-      <div data-testid="space-selector-default">Space selector</div>
-    )
-  },
-}))
+vi.mock('../../SpaceSelectorDropdown/SpaceSelectorDropdown', async () => {
+  const actualSpaceSelectorDropdown = await vi.importActual<typeof SpaceSelectorDropdownModule>(
+    '../../SpaceSelectorDropdown/SpaceSelectorDropdown',
+  )
+  return {
+    ...actualSpaceSelectorDropdown,
+    SpaceSelectorDropdown: (props: {
+      triggerVariant?: 'default' | 'addToWorkspace'
+      selectedSpace?: unknown
+      spaces?: unknown
+    }) => {
+      spaceSelectorDropdownMock(props)
+      return props.triggerVariant === 'addToWorkspace' ? (
+        <button type="button" data-testid="add-safe-to-workspace-button">
+          Add Safe to Workspace
+        </button>
+      ) : (
+        <div data-testid="space-selector-default">Space selector</div>
+      )
+    },
+  }
+})
 
 const createBackHeader = (overrides: Partial<SafeWorkspaceHeaderBackToSpace> = {}): SafeWorkspaceHeaderBackToSpace => ({
   variant: 'backToSpace',
@@ -170,7 +171,7 @@ const memberMembers = [
 
 describe('SafeSidebarWorkspaceHeader', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('variant backToSpace', () => {

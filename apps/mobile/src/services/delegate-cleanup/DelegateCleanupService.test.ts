@@ -1,3 +1,4 @@
+import type { Mock, Mocked, MockedFunction } from 'vitest'
 import {
   DelegateCleanupService,
   DelegateCleanupPhase,
@@ -18,20 +19,18 @@ import { type DelegateInfo } from '@/src/store/delegatesSlice'
 import { ErrorType } from '@/src/utils/errors'
 
 // Mock dependencies
-jest.mock('@/src/hooks/useDelegateCleanup/utils')
-jest.mock('@/src/store/delegatesSlice')
-jest.mock('@/src/utils/logger')
-jest.mock('ethers')
+vi.mock('@/src/hooks/useDelegateCleanup/utils')
+vi.mock('@/src/store/delegatesSlice')
+vi.mock('@/src/utils/logger')
+vi.mock('ethers')
 
-const mockCleanupDelegateNotifications = cleanupDelegateNotifications as jest.MockedFunction<
+const mockCleanupDelegateNotifications = cleanupDelegateNotifications as MockedFunction<
   typeof cleanupDelegateNotifications
 >
-const mockRemoveDelegatesFromBackend = removeDelegatesFromBackend as jest.MockedFunction<
-  typeof removeDelegatesFromBackend
->
-const mockCleanupDelegateKeychain = cleanupDelegateKeychain as jest.MockedFunction<typeof cleanupDelegateKeychain>
-const mockRemoveDelegate = removeDelegate as jest.MockedFunction<typeof removeDelegate>
-const mockLogger = Logger as jest.Mocked<typeof Logger>
+const mockRemoveDelegatesFromBackend = removeDelegatesFromBackend as MockedFunction<typeof removeDelegatesFromBackend>
+const mockCleanupDelegateKeychain = cleanupDelegateKeychain as MockedFunction<typeof cleanupDelegateKeychain>
+const mockRemoveDelegate = removeDelegate as MockedFunction<typeof removeDelegate>
+const mockLogger = Logger as Mocked<typeof Logger>
 
 describe('DelegateCleanupService', () => {
   const mockOwnerAddress = '0x123456789abcdef' as Address
@@ -84,22 +83,22 @@ describe('DelegateCleanupService', () => {
   const mockConfig = {
     allChains: mockChains,
     allDelegates: mockDelegates,
-    cleanupNotificationsForDelegate: jest.fn(),
-    deleteDelegate: jest.fn(),
-    dispatch: jest.fn(),
-    onProgress: jest.fn(),
+    cleanupNotificationsForDelegate: vi.fn(),
+    deleteDelegate: vi.fn(),
+    dispatch: vi.fn(),
+    onProgress: vi.fn(),
   }
 
   let service: DelegateCleanupService
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     service = new DelegateCleanupService(mockConfig)
 
     // Mock Wallet constructor
-    ;(Wallet as unknown as jest.Mock).mockImplementation(() => ({
-      signTypedData: jest.fn().mockResolvedValue('0xmockedsignature'),
-    }))
+    ;(Wallet as unknown as Mock).mockImplementation(function () {
+      return { signTypedData: vi.fn().mockResolvedValue('0xmockedsignature') }
+    })
 
     // Default mock implementations
     mockCleanupDelegateNotifications.mockResolvedValue({ success: true })

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { type ReactNode } from 'react'
 import { Provider } from 'react-redux'
@@ -11,13 +12,13 @@ import { AppRoutes } from '@/config/routes'
 import { MemberStatus } from '../useSpaceMembers'
 import { useInviteNotification } from '../useInviteNotification'
 
-jest.mock('@/store/authSlice', () => ({
-  ...jest.requireActual('@/store/authSlice'),
-  isAuthenticated: jest.fn(() => true),
+vi.mock('@/store/authSlice', async () => ({
+  ...(await vi.importActual('@/store/authSlice')),
+  isAuthenticated: vi.fn(() => true),
 }))
 
 let mockPathname = '/some-other-page'
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({ pathname: mockPathname }),
 }))
 
@@ -35,13 +36,13 @@ const makeSpace = (uuid: string, name: string, status: MemberStatus, inviteExpir
   }) as unknown as GetSpaceResponse
 
 const mockUser = (user: UserWithWallets | undefined) => {
-  jest.spyOn(usersQueries, 'useUsersGetWithWalletsV1Query').mockReturnValue({
+  vi.spyOn(usersQueries, 'useUsersGetWithWalletsV1Query').mockReturnValue({
     currentData: user,
   } as unknown as ReturnType<typeof usersQueries.useUsersGetWithWalletsV1Query>)
 }
 
 const mockSpaces = (spaces: GetSpaceResponse[] | undefined) => {
-  jest.spyOn(spacesQueries, 'useSpacesGetV1Query').mockReturnValue({
+  vi.spyOn(spacesQueries, 'useSpacesGetV1Query').mockReturnValue({
     currentData: spaces,
   } as unknown as ReturnType<typeof spacesQueries.useSpacesGetV1Query>)
 }
@@ -58,9 +59,9 @@ const inviteMessages = (store: ReturnType<typeof makeStore>) =>
 
 describe('useInviteNotification', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockPathname = '/some-other-page'
-    ;(isAuthenticated as unknown as jest.Mock).mockReturnValue(true)
+    ;(isAuthenticated as unknown as Mock).mockReturnValue(true)
     mockUser(CURRENT_USER)
   })
 
@@ -148,7 +149,7 @@ describe('useInviteNotification', () => {
   })
 
   it('dispatches nothing when the user is signed out (queries skipped)', () => {
-    ;(isAuthenticated as unknown as jest.Mock).mockReturnValue(false)
+    ;(isAuthenticated as unknown as Mock).mockReturnValue(false)
     mockUser(undefined)
     mockSpaces(undefined)
 

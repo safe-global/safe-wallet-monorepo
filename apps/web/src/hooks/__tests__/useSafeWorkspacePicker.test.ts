@@ -7,18 +7,18 @@ const SPACE_A = '11111111-1111-1111-1111-111111111111'
 const SPACE_B = '22222222-2222-2222-2222-222222222222'
 const SAFE_ADDRESS = '0x000000000000000000000000000000000000abcd'
 
-const mockAllSpaceSafes = jest.fn()
-const mockAllEntitlements = jest.fn()
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/spaces'),
+const mockAllSpaceSafes = vi.fn()
+const mockAllEntitlements = vi.fn()
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/spaces')),
   useSpaceSafesGetAllV1Query: (arg: unknown) => mockAllSpaceSafes(arg),
 }))
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/entitlements', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/entitlements'),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/entitlements', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/entitlements')),
   useEntitlementsGetAllEntitlementsV1Query: (arg: unknown) => mockAllEntitlements(arg),
 }))
 let mockIsSafePro = false
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockIsSafePro }))
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockIsSafePro }))
 
 const signedIn = {
   auth: {
@@ -39,7 +39,7 @@ const pick = (enabled = true, initialReduxState: Partial<RootState> = signedIn) 
 
 describe('useSafeWorkspacePicker', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockIsSafePro = false
     mockAllSpaceSafes.mockReturnValue({
       currentData: [

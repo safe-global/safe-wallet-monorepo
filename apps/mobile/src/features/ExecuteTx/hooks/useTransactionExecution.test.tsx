@@ -1,61 +1,61 @@
+import type * as HooksModule from '@/src/store/hooks'
 import { renderHook, act, waitFor } from '@testing-library/react-native'
 import { Provider } from 'react-redux'
 import type React from 'react'
 import { RelaySimulationError } from '@safe-global/utils/services/relayErrors'
 
-const mockExecuteRelayTx = jest.fn()
-const mockRelayMutation = jest.fn()
-const mockReportExecutionFailure = jest.fn()
+const mockExecuteRelayTx = vi.fn()
+const mockRelayMutation = vi.fn()
+const mockReportExecutionFailure = vi.fn()
 
-jest.mock('@/src/services/tx-execution/reportExecutionFailure', () => ({
+vi.mock('@/src/services/tx-execution/reportExecutionFailure', () => ({
   reportExecutionFailure: (...args: unknown[]) => mockReportExecutionFailure(...args),
 }))
 
-jest.mock('@/src/services/tx-execution/relayExecutor', () => ({
+vi.mock('@/src/services/tx-execution/relayExecutor', () => ({
   executeRelayTx: (...args: unknown[]) => mockExecuteRelayTx(...args),
 }))
-jest.mock('@/src/services/tx-execution/privateKeyExecutor', () => ({ executePrivateKeyTx: jest.fn() }))
-jest.mock('@/src/services/tx-execution/ledgerExecutor', () => ({ executeLedgerTx: jest.fn() }))
-jest.mock('@/src/services/tx-execution/walletConnectExecutor', () => ({ executeWalletConnectTx: jest.fn() }))
+vi.mock('@/src/services/tx-execution/privateKeyExecutor', () => ({ executePrivateKeyTx: vi.fn() }))
+vi.mock('@/src/services/tx-execution/ledgerExecutor', () => ({ executeLedgerTx: vi.fn() }))
+vi.mock('@/src/services/tx-execution/walletConnectExecutor', () => ({ executeWalletConnectTx: vi.fn() }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/relay', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/relay', () => ({
   useRelayRelayV1Mutation: () => [() => ({ unwrap: () => mockRelayMutation() })],
 }))
 
 // The real store's pendingTxs middleware starts a RelayTxWatcher that polls the CGW relay status
 // endpoint over the network. Mock it so the watcher never makes real requests; watchTaskId returns a
 // promise that never settles, keeping the tx in PROCESSING like a real relay still in flight.
-jest.mock('@safe-global/utils/services/RelayTxWatcher', () => ({
+vi.mock('@safe-global/utils/services/RelayTxWatcher', () => ({
   TIMEOUT_ERROR_CODE: 'TIMEOUT',
   RelayTxWatcher: {
     getInstance: () => ({
-      watchTaskId: jest.fn(
+      watchTaskId: vi.fn(
         () =>
           new Promise(() => {
             // Never resolves, keeps tx in PROCESSING
           }),
       ),
-      stopWatchingTaskId: jest.fn(),
+      stopWatchingTaskId: vi.fn(),
     }),
   },
 }))
 
-jest.mock('@/src/hooks/useSafeInfo', () => ({
-  __esModule: true,
+vi.mock('@/src/hooks/useSafeInfo', () => ({
   default: () => ({ safe: { address: { value: '0xSafe' }, chainId: '137' } }),
 }))
 
-jest.mock('@/src/store/hooks/activeSafe', () => ({
+vi.mock('@/src/store/hooks/activeSafe', () => ({
   useDefinedActiveSafe: () => ({ address: '0xSafe', chainId: '137' }),
 }))
 
-jest.mock('@/src/store/chains', () => ({
-  selectChainById: jest.fn(),
+vi.mock('@/src/store/chains', () => ({
+  selectChainById: vi.fn(),
 }))
 
 // useAppSelector(selectChainById) → return a minimal chain
-jest.mock('@/src/store/hooks', () => {
-  const actual = jest.requireActual('@/src/store/hooks')
+vi.mock('@/src/store/hooks', async () => {
+  const actual = await vi.importActual<typeof HooksModule>('@/src/store/hooks')
   return {
     ...actual,
     useAppSelector: () => ({ chainId: '137' }),
@@ -82,7 +82,7 @@ describe('useTransactionExecution', () => {
     )
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     store = makeStore()
     mockExecuteRelayTx.mockResolvedValue({
       type: ExecutionMethod.WITH_RELAY,

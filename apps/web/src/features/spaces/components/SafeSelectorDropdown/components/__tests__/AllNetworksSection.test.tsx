@@ -1,21 +1,21 @@
+import type { Mock } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 
-jest.mock('@/features/multichain/public/hooks/useAddNetworkState', () => ({
-  useAddNetworkState: jest.fn(),
+vi.mock('@/features/multichain/public/hooks/useAddNetworkState', () => ({
+  useAddNetworkState: vi.fn(),
 }))
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
-jest.mock('@/services/analytics/events/overview', () => ({
-  ...jest.requireActual('@/services/analytics/events/overview'),
+vi.mock('@/services/analytics/events/overview', async () => ({
+  ...(await vi.importActual('@/services/analytics/events/overview')),
   OVERVIEW_EVENTS: {
     ADD_NEW_NETWORK: { action: 'Add new network', category: 'overview' },
     SHOW_ALL_NETWORKS: { action: 'Show all networks', category: 'overview' },
   },
   OVERVIEW_LABELS: { top_bar: 'top_bar' },
 }))
-jest.mock('../ChainLogo', () => ({
-  __esModule: true,
+vi.mock('../ChainLogo', () => ({
   default: ({ chainId }: { chainId: string }) => <span data-testid="chain-logo" data-chain-id={chainId} />,
 }))
 
@@ -24,11 +24,11 @@ import { trackEvent } from '@/services/analytics'
 import { OVERVIEW_EVENTS, OVERVIEW_LABELS } from '@/services/analytics/events/overview'
 import AllNetworksSection from '../AllNetworksSection'
 
-const mockHook = useAddNetworkState as jest.Mock
-const mockTrack = trackEvent as jest.Mock
+const mockHook = useAddNetworkState as Mock
+const mockTrack = trackEvent as Mock
 
 describe('AllNetworksSection', () => {
-  beforeEach(() => jest.resetAllMocks())
+  beforeEach(() => vi.resetAllMocks())
 
   it('renders nothing when the feature is disabled on the current chain', () => {
     mockHook.mockReturnValue({
@@ -39,7 +39,7 @@ describe('AllNetworksSection', () => {
     })
 
     const { container } = render(
-      <AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={jest.fn()} />,
+      <AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={vi.fn()} />,
     )
 
     expect(container).toBeEmptyDOMElement()
@@ -53,7 +53,7 @@ describe('AllNetworksSection', () => {
       isFeatureEnabled: true,
     })
 
-    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={jest.fn()} />)
+    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={vi.fn()} />)
 
     expect(screen.getByTestId('chain-selector-unavailable')).toBeInTheDocument()
     expect(screen.getByText('Adding another network is not possible for this Safe.')).toBeInTheDocument()
@@ -68,7 +68,7 @@ describe('AllNetworksSection', () => {
       isFeatureEnabled: true,
     })
 
-    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={jest.fn()} />)
+    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={vi.fn()} />)
 
     expect(screen.getByTestId('chain-selector-unavailable-tooltip')).toBeInTheDocument()
   })
@@ -81,7 +81,7 @@ describe('AllNetworksSection', () => {
       isFeatureEnabled: true,
     })
 
-    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={jest.fn()} />)
+    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={vi.fn()} />)
 
     expect(screen.queryByTestId('chain-selector-unavailable-tooltip')).not.toBeInTheDocument()
   })
@@ -94,7 +94,7 @@ describe('AllNetworksSection', () => {
       isFeatureEnabled: true,
     })
 
-    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={jest.fn()} />)
+    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={vi.fn()} />)
 
     expect(
       screen.getByText('This account was created from an outdated mastercopy. Adding another network is not possible.'),
@@ -109,7 +109,7 @@ describe('AllNetworksSection', () => {
       isFeatureEnabled: true,
     })
 
-    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={jest.fn()} />)
+    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={vi.fn()} />)
 
     expect(screen.getByTestId('chain-selector-loading')).toBeInTheDocument()
   })
@@ -123,7 +123,7 @@ describe('AllNetworksSection', () => {
     })
 
     const { container } = render(
-      <AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={jest.fn()} />,
+      <AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={vi.fn()} />,
     )
 
     expect(container).toBeEmptyDOMElement()
@@ -140,7 +140,7 @@ describe('AllNetworksSection', () => {
       isFeatureEnabled: true,
     })
 
-    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={jest.fn()} />)
+    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={vi.fn()} />)
 
     expect(screen.getByText('All networks')).toBeInTheDocument()
   })
@@ -156,7 +156,7 @@ describe('AllNetworksSection', () => {
       isFeatureEnabled: true,
     })
 
-    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={jest.fn()} />)
+    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={vi.fn()} />)
     fireEvent.click(screen.getByText('All networks'))
 
     expect(screen.getByLabelText('Add Optimism')).toBeEnabled()
@@ -164,7 +164,7 @@ describe('AllNetworksSection', () => {
   })
 
   it('calls onAddNetwork with the clicked chainId for an available chain', () => {
-    const onAddNetwork = jest.fn()
+    const onAddNetwork = vi.fn()
     mockHook.mockReturnValue({
       loading: false,
       availableNetworks: [{ chainId: '10', chainName: 'Optimism', available: true }],
@@ -180,7 +180,7 @@ describe('AllNetworksSection', () => {
   })
 
   it('marks a chain as disabled and shows "Not available" when available=false', () => {
-    const onAddNetwork = jest.fn()
+    const onAddNetwork = vi.fn()
     mockHook.mockReturnValue({
       loading: false,
       availableNetworks: [{ chainId: '324', chainName: 'zkSync', available: false }],
@@ -210,7 +210,7 @@ describe('AllNetworksSection', () => {
       isFeatureEnabled: true,
     })
 
-    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={jest.fn()} search="o" />)
+    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={vi.fn()} search="o" />)
 
     expect(screen.getByLabelText('Add Optimism')).toBeInTheDocument()
   })
@@ -226,7 +226,7 @@ describe('AllNetworksSection', () => {
       isFeatureEnabled: true,
     })
 
-    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={jest.fn()} search="" />)
+    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={vi.fn()} search="" />)
 
     expect(screen.queryByLabelText('Add Optimism')).not.toBeInTheDocument()
   })
@@ -242,7 +242,7 @@ describe('AllNetworksSection', () => {
       isFeatureEnabled: true,
     })
 
-    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={jest.fn()} search="poly" />)
+    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={vi.fn()} search="poly" />)
 
     expect(screen.getByLabelText('Add Polygon')).toBeInTheDocument()
     expect(screen.queryByLabelText('Add Optimism')).not.toBeInTheDocument()
@@ -264,7 +264,7 @@ describe('AllNetworksSection', () => {
       <AllNetworksSection
         safeAddress="0xSafe"
         deployedChainIds={['1']}
-        onAddNetwork={jest.fn()}
+        onAddNetwork={vi.fn()}
         search="no-such-network"
       />,
     )
@@ -282,7 +282,7 @@ describe('AllNetworksSection', () => {
       isFeatureEnabled: true,
     })
 
-    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={jest.fn()} search="zzz" />)
+    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={vi.fn()} search="zzz" />)
 
     expect(screen.getByTestId('all-networks-empty')).toHaveTextContent('No networks match your search')
   })
@@ -295,7 +295,7 @@ describe('AllNetworksSection', () => {
       isFeatureEnabled: true,
     })
 
-    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={jest.fn()} search="o" />)
+    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={vi.fn()} search="o" />)
 
     expect(screen.getByTestId('chain-selector-loading')).toBeInTheDocument()
     expect(screen.queryByTestId('all-networks-empty')).not.toBeInTheDocument()
@@ -310,11 +310,11 @@ describe('AllNetworksSection', () => {
     })
 
     const { rerender } = render(
-      <AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={jest.fn()} search="o" />,
+      <AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={vi.fn()} search="o" />,
     )
     expect(screen.getByLabelText('Add Optimism')).toBeInTheDocument()
 
-    rerender(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={jest.fn()} search="" />)
+    rerender(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={vi.fn()} search="" />)
 
     expect(screen.queryByLabelText('Add Optimism')).not.toBeInTheDocument()
   })
@@ -327,7 +327,7 @@ describe('AllNetworksSection', () => {
       isFeatureEnabled: true,
     })
 
-    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={jest.fn()} search="o" />)
+    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={vi.fn()} search="o" />)
 
     expect(screen.getByLabelText('Add Optimism')).toBeInTheDocument()
     expect(mockTrack).not.toHaveBeenCalled()
@@ -341,7 +341,7 @@ describe('AllNetworksSection', () => {
       isFeatureEnabled: true,
     })
 
-    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={jest.fn()} search="zzz" />)
+    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={vi.fn()} search="zzz" />)
 
     // The variant renders a span, so without `block` the padding misses every wrapped line.
     expect(screen.getByTestId('all-networks-empty')).toHaveClass('block')
@@ -355,7 +355,7 @@ describe('AllNetworksSection', () => {
       isFeatureEnabled: true,
     })
 
-    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={jest.fn()} search="zzz" />)
+    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={vi.fn()} search="zzz" />)
 
     expect(screen.getByTestId('all-networks-empty')).toHaveAttribute('role', 'status')
   })
@@ -372,7 +372,7 @@ describe('AllNetworksSection', () => {
       <AllNetworksSection
         safeAddress="0xSafe"
         deployedChainIds={['1']}
-        onAddNetwork={jest.fn()}
+        onAddNetwork={vi.fn()}
         search="ethereum"
         hasMatchesAbove
       />,
@@ -389,7 +389,7 @@ describe('AllNetworksSection', () => {
       isFeatureEnabled: false,
     })
 
-    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={jest.fn()} search="zzz" />)
+    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={vi.fn()} search="zzz" />)
 
     expect(screen.getByTestId('all-networks-empty')).toHaveTextContent('No networks match your search')
   })
@@ -406,7 +406,7 @@ describe('AllNetworksSection', () => {
       <AllNetworksSection
         safeAddress="0xSafe"
         deployedChainIds={['1']}
-        onAddNetwork={jest.fn()}
+        onAddNetwork={vi.fn()}
         search="eth"
         hasMatchesAbove
       />,
@@ -423,7 +423,7 @@ describe('AllNetworksSection', () => {
       isFeatureEnabled: true,
     })
 
-    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={jest.fn()} search="zzz" />)
+    render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={vi.fn()} search="zzz" />)
 
     expect(screen.getByTestId('chain-selector-unavailable')).toBeInTheDocument()
     expect(screen.queryByTestId('all-networks-empty')).not.toBeInTheDocument()
@@ -440,14 +440,14 @@ describe('AllNetworksSection', () => {
     })
 
     it('fires SHOW_ALL_NETWORKS when the accordion is expanded', () => {
-      render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={jest.fn()} />)
+      render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={vi.fn()} />)
       fireEvent.click(screen.getByText('All networks'))
 
       expect(mockTrack).toHaveBeenCalledWith(OVERVIEW_EVENTS.SHOW_ALL_NETWORKS)
     })
 
     it('does not fire SHOW_ALL_NETWORKS when the accordion is collapsed again', () => {
-      render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={jest.fn()} />)
+      render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={vi.fn()} />)
       fireEvent.click(screen.getByText('All networks'))
       mockTrack.mockClear()
       fireEvent.click(screen.getByText('All networks'))
@@ -456,7 +456,7 @@ describe('AllNetworksSection', () => {
     })
 
     it('fires ADD_NEW_NETWORK with top_bar label when a chain is clicked', () => {
-      render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={jest.fn()} />)
+      render(<AllNetworksSection safeAddress="0xSafe" deployedChainIds={['1']} onAddNetwork={vi.fn()} />)
       fireEvent.click(screen.getByText('All networks'))
       fireEvent.click(screen.getByLabelText('Add Optimism'))
 

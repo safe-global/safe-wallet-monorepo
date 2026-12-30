@@ -1,12 +1,12 @@
 /**
- * @jest-environment-options {"url": "https://app.safe.global/spaces/members?spaceId=42"}
+ * @vitest-environment-options {"url": "https://app.safe.global/spaces/members?spaceId=42"}
  */
 import { GATEWAY_URL } from '@/config/gateway'
 import { navigateTo } from '@/utils/navigation'
 import { getStepUpOutcome, listenForStepUp, openStepUpPopup, startStepUp, STEP_UP_CHANNEL } from '../stepUp'
 import { STEP_UP_CANCELLED } from '../../constants'
 
-jest.mock('@/utils/navigation')
+vi.mock('@/utils/navigation')
 
 class FakeChannel {
   static instances: FakeChannel[] = []
@@ -26,14 +26,14 @@ const getAuthorizeUrl = (url: string) => new URL(url)
 
 describe('startStepUp', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     window.history.replaceState(null, '', '/spaces/members?spaceId=42')
   })
 
   it('should send this tab to the gateway authorize endpoint with elevate=true and return to this page', () => {
     startStepUp()
 
-    const url = getAuthorizeUrl(jest.mocked(navigateTo).mock.calls[0][0])
+    const url = getAuthorizeUrl(vi.mocked(navigateTo).mock.calls[0][0])
     expect(url.origin + url.pathname).toBe(`${GATEWAY_URL}/v1/auth/oidc/authorize`)
     expect(url.searchParams.get('elevate')).toBe('true')
     expect(url.searchParams.get('redirect_url')).toBe('https://app.safe.global/spaces/members?spaceId=42')
@@ -44,19 +44,19 @@ describe('startStepUp', () => {
 
     startStepUp()
 
-    const url = getAuthorizeUrl(jest.mocked(navigateTo).mock.calls[0][0])
+    const url = getAuthorizeUrl(vi.mocked(navigateTo).mock.calls[0][0])
     expect(url.searchParams.get('redirect_url')).toBe('https://app.safe.global/spaces/members?spaceId=42')
   })
 })
 
 describe('openStepUpPopup', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('should open the authorize endpoint in a popup that returns to the static completion page', () => {
     const popup = {} as Window
-    const open = jest.spyOn(window, 'open').mockReturnValue(popup)
+    const open = vi.spyOn(window, 'open').mockReturnValue(popup)
 
     expect(openStepUpPopup()).toBe(popup)
 
@@ -74,7 +74,7 @@ describe('openStepUpPopup', () => {
     Object.entries(geometry).forEach(([key, value]) =>
       Object.defineProperty(window, key, { value, configurable: true }),
     )
-    const open = jest.spyOn(window, 'open').mockReturnValue(null)
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
 
     try {
       openStepUpPopup()
@@ -87,7 +87,7 @@ describe('openStepUpPopup', () => {
   })
 
   it('should return null when the browser blocks the popup', () => {
-    jest.spyOn(window, 'open').mockReturnValue(null)
+    vi.spyOn(window, 'open').mockReturnValue(null)
 
     expect(openStepUpPopup()).toBeNull()
   })
@@ -108,7 +108,7 @@ describe('getStepUpOutcome', () => {
     expect(getStepUpOutcome({ error: 'access_denied', errorDescription: 'Blocked by a rule' })).toBe('failed')
   })
 
-  it.each([undefined, null, 'elevated', 42])('should read a malformed message (%p) as a failure', (message) => {
+  it.each([undefined, null, 'elevated', 42])('should read a malformed message (%o) as a failure', (message) => {
     expect(getStepUpOutcome(message)).toBe('failed')
   })
 })
@@ -126,7 +126,7 @@ describe('listenForStepUp', () => {
   })
 
   it('should report the outcome of a message on the step-up channel', () => {
-    const onOutcome = jest.fn()
+    const onOutcome = vi.fn()
     listenForStepUp(onOutcome)
 
     const [channel] = FakeChannel.instances
@@ -137,7 +137,7 @@ describe('listenForStepUp', () => {
   })
 
   it('should close the channel on cleanup', () => {
-    const stopListening = listenForStepUp(jest.fn())
+    const stopListening = listenForStepUp(vi.fn())
 
     stopListening()
 

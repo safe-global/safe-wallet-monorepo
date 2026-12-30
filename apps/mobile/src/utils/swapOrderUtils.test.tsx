@@ -26,8 +26,7 @@ type LabelValueItem = {
   value?: string
 }
 
-jest.mock('@/src/features/ConfirmTx/components/confirmation-views/SwapOrder/StatusLabel', () => ({
-  __esModule: true,
+vi.mock('@/src/features/ConfirmTx/components/confirmation-views/SwapOrder/StatusLabel', () => ({
   default: ({ status }: { status: string }) => `StatusLabel: ${status}`,
 }))
 

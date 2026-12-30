@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { ImplementationVersionState } from '@safe-global/store/gateway/types'
 import { Gnosis_safe__factory } from '@safe-global/utils/types/contracts'
 import { JsonRpcProvider, toBeHex } from 'ethers'
@@ -8,49 +9,46 @@ import { faker } from '@faker-js/faker'
 
 const NON_SAFE_BYTECODE = '0x6080'
 
-jest.mock('@/services/contracts/safeContracts', () => {
+vi.mock('@/services/contracts/safeContracts', async () => {
   return {
-    __esModule: true,
-    ...jest.requireActual('@/services/contracts/safeContracts'),
+    ...(await vi.importActual('@/services/contracts/safeContracts')),
   }
 })
 
-jest.mock('@safe-global/utils/types/contracts', () => {
+vi.mock('@safe-global/utils/types/contracts', async () => {
   return {
-    __esModule: true,
-    ...jest.requireActual('@safe-global/utils/types/contracts'),
+    ...(await vi.importActual('@safe-global/utils/types/contracts')),
   }
 })
 
-jest.mock('@safe-global/protocol-kit', () => {
+vi.mock('@safe-global/protocol-kit', async () => {
   return {
-    ...jest.requireActual('@safe-global/protocol-kit'),
-    __esModule: true,
+    ...(await vi.importActual('@safe-global/protocol-kit')),
     default: {
-      init: jest.fn(),
+      init: vi.fn(),
     },
-    getSafeContract: jest.fn(),
-    getSafeProxyFactoryContract: jest.fn(),
+    getSafeContract: vi.fn(),
+    getSafeProxyFactoryContract: vi.fn(),
   }
 })
 
-jest.mock('@safe-global/utils/types/contracts', () => {
+vi.mock('@safe-global/utils/types/contracts', async () => {
   return {
-    ...jest.requireActual('@safe-global/utils/types/contracts'),
+    ...(await vi.importActual('@safe-global/utils/types/contracts')),
     _esModule: true,
     Gnosis_safe__factory: {
-      connect: jest.fn().mockReturnValue({ VERSION: jest.fn() }),
+      connect: vi.fn().mockReturnValue({ VERSION: vi.fn() }),
     },
   }
 })
 
 describe('safeCoreSDK', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   describe('isValidSafeVersion', () => {
@@ -82,33 +80,33 @@ describe('safeCoreSDK', () => {
     const MAINNET_MASTER_COPY = '0xd9Db270c1B5E3Bd161E8c8503c55cEABeE709552' // L1
     const POLYGON_MASTER_COPY = '0x3E5c63644E683549055b9Be8653de26E0B4CD36E' // L2
 
-    ;(getSafeProxyFactoryContract as jest.Mock).mockImplementation(async () => {
+    ;(getSafeProxyFactoryContract as Mock).mockImplementation(async () => {
       return await Promise.resolve({
-        getAddress: jest.fn(),
-        proxyCreationCode: jest.fn(),
-        createProxy: jest.fn(),
-        encode: jest.fn(),
-        estimateGas: jest.fn(),
+        getAddress: vi.fn(),
+        proxyCreationCode: vi.fn(),
+        createProxy: vi.fn(),
+        encode: vi.fn(),
+        estimateGas: vi.fn(),
       })
     })
-    ;(getSafeContract as jest.Mock).mockImplementation(async () => {
+    ;(getSafeContract as Mock).mockImplementation(async () => {
       return await Promise.resolve({
-        setup: jest.fn(),
-        getVersion: jest.fn(),
-        getAddress: jest.fn(),
-        getNonce: jest.fn(),
-        getThreshold: jest.fn(),
-        getOwners: jest.fn(),
-        isOwner: jest.fn(),
-        getTransactionHash: jest.fn(),
-        approvedHashes: jest.fn(),
-        approveHash: jest.fn(),
-        getModules: jest.fn(),
-        isModuleEnabled: jest.fn(),
-        isValidTransaction: jest.fn(),
-        execTransaction: jest.fn(),
-        encode: jest.fn(),
-        estimateGas: jest.fn(),
+        setup: vi.fn(),
+        getVersion: vi.fn(),
+        getAddress: vi.fn(),
+        getNonce: vi.fn(),
+        getThreshold: vi.fn(),
+        getOwners: vi.fn(),
+        isOwner: vi.fn(),
+        getTransactionHash: vi.fn(),
+        approvedHashes: vi.fn(),
+        approveHash: vi.fn(),
+        getModules: vi.fn(),
+        isModuleEnabled: vi.fn(),
+        isValidTransaction: vi.fn(),
+        execTransaction: vi.fn(),
+        encode: vi.fn(),
+        estimateGas: vi.fn(),
       })
     })
 
@@ -118,7 +116,7 @@ describe('safeCoreSDK', () => {
         const version = '1.3.0'
 
         const mockProvider = new JsonRpcProvider(undefined, undefined, { staticNetwork: true })
-        mockProvider.getNetwork = jest.fn().mockReturnValue({ chainId: BigInt(chainId) })
+        mockProvider.getNetwork = vi.fn().mockReturnValue({ chainId: BigInt(chainId) })
 
         await initSafeSDK({
           provider: mockProvider,
@@ -137,7 +135,7 @@ describe('safeCoreSDK', () => {
         const version = '1.3.0'
 
         const mockProvider = new JsonRpcProvider(undefined, undefined, { staticNetwork: true })
-        mockProvider.getNetwork = jest.fn().mockReturnValue({ chainId: BigInt(chainId) })
+        mockProvider.getNetwork = vi.fn().mockReturnValue({ chainId: BigInt(chainId) })
 
         await initSafeSDK({
           provider: mockProvider,
@@ -160,7 +158,7 @@ describe('safeCoreSDK', () => {
         const version = '1.3.0'
 
         const mockProvider = new JsonRpcProvider(undefined, undefined, { staticNetwork: true })
-        mockProvider.getNetwork = jest.fn().mockReturnValue({ chainId: BigInt(chainId) })
+        mockProvider.getNetwork = vi.fn().mockReturnValue({ chainId: BigInt(chainId) })
 
         await initSafeSDK({
           provider: mockProvider,
@@ -183,7 +181,7 @@ describe('safeCoreSDK', () => {
         const version = '1.0.0'
 
         const mockProvider = new JsonRpcProvider(undefined, undefined, { staticNetwork: true })
-        mockProvider.getNetwork = jest.fn().mockReturnValue({ chainId: BigInt(chainId) })
+        mockProvider.getNetwork = vi.fn().mockReturnValue({ chainId: BigInt(chainId) })
 
         await initSafeSDK({
           provider: mockProvider,
@@ -206,7 +204,7 @@ describe('safeCoreSDK', () => {
         const version = '1.3.0'
 
         const mockProvider = new JsonRpcProvider(undefined, undefined, { staticNetwork: true })
-        mockProvider.getNetwork = jest.fn().mockReturnValue({ chainId: BigInt(chainId) })
+        mockProvider.getNetwork = vi.fn().mockReturnValue({ chainId: BigInt(chainId) })
 
         await initSafeSDK({
           provider: mockProvider,
@@ -231,9 +229,9 @@ describe('safeCoreSDK', () => {
         const chainId = '1'
 
         const mockProvider = new JsonRpcProvider(undefined, undefined, { staticNetwork: true })
-        mockProvider.getNetwork = jest.fn().mockReturnValue({ chainId: BigInt(chainId) })
+        mockProvider.getNetwork = vi.fn().mockReturnValue({ chainId: BigInt(chainId) })
         const safeContract = Gnosis_safe__factory.connect(MAINNET_MASTER_COPY, mockProvider)
-        jest.mocked(safeContract.VERSION).mockResolvedValueOnce('1.3.0')
+        vi.mocked(safeContract.VERSION).mockResolvedValueOnce('1.3.0')
 
         await initSafeSDK({
           provider: mockProvider,
@@ -251,9 +249,9 @@ describe('safeCoreSDK', () => {
         const chainId = '137' // Polygon
 
         const mockProvider = new JsonRpcProvider(undefined, undefined, { staticNetwork: true })
-        mockProvider.getNetwork = jest.fn().mockReturnValue({ chainId: BigInt(chainId) })
+        mockProvider.getNetwork = vi.fn().mockReturnValue({ chainId: BigInt(chainId) })
         const safeContract = Gnosis_safe__factory.connect(MAINNET_MASTER_COPY, mockProvider)
-        jest.mocked(safeContract.VERSION).mockResolvedValueOnce('1.3.0')
+        vi.mocked(safeContract.VERSION).mockResolvedValueOnce('1.3.0')
 
         await initSafeSDK({
           provider: mockProvider,
@@ -275,10 +273,10 @@ describe('safeCoreSDK', () => {
         const chainId = '1'
 
         const mockProvider = new JsonRpcProvider(undefined, undefined, { staticNetwork: true })
-        mockProvider.getNetwork = jest.fn().mockReturnValue({ chainId: BigInt(chainId) })
-        mockProvider.getCode = jest.fn().mockResolvedValue(NON_SAFE_BYTECODE)
+        mockProvider.getNetwork = vi.fn().mockReturnValue({ chainId: BigInt(chainId) })
+        mockProvider.getCode = vi.fn().mockResolvedValue(NON_SAFE_BYTECODE)
         const unknownMasterCopy = faker.finance.ethereumAddress()
-        const warn = jest.spyOn(console, 'warn')
+        const warn = vi.spyOn(console, 'warn')
 
         const sdk = await initSafeSDK({
           provider: mockProvider,
@@ -301,7 +299,7 @@ describe('safeCoreSDK', () => {
       const safeChainId = '100'
 
       const mockProvider = new JsonRpcProvider(undefined, undefined, { staticNetwork: true })
-      mockProvider.getNetwork = jest.fn().mockReturnValue({ chainId: BigInt(chainId) })
+      mockProvider.getNetwork = vi.fn().mockReturnValue({ chainId: BigInt(chainId) })
 
       const sdk = await initSafeSDK({
         provider: mockProvider,

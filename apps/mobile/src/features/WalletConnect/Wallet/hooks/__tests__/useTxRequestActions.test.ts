@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { act } from '@testing-library/react-native'
 import { faker } from '@faker-js/faker'
 import { renderHookWithStore, createTestStore } from '@/src/tests/test-utils'
@@ -5,19 +6,20 @@ import { useTxRequestActions } from '../useTxRequestActions'
 import { composeSafeTxDraft } from '../../services/composeSafeTxDraft'
 import { rejectPending, walletKitSliceName, type PendingSessionRequest } from '../../store/walletKitSlice'
 
-const mockPush = jest.fn()
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
+const mockPush = vi.fn()
+vi.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 
-jest.mock('@/src/hooks/coreSDK/safeCoreSDK', () => ({ useSafeSDK: () => ({}) }))
+vi.mock('@/src/hooks/coreSDK/safeCoreSDK', () => ({ useSafeSDK: () => ({}) }))
 
-jest.mock('@/src/store/chains', () => ({ selectChainById: () => ({ chainId: '1' }) }))
+vi.mock('@/src/store/chains', () => ({ selectChainById: () => ({ chainId: '1' }) }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/safes', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/safes', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/safes')),
   useSafesGetSafeV1Query: () => ({ data: { version: '1.3.0', owners: [], threshold: 1 } }),
 }))
 
-jest.mock('../../services/composeSafeTxDraft', () => ({ composeSafeTxDraft: jest.fn() }))
-const mockCompose = composeSafeTxDraft as jest.Mock
+vi.mock('../../services/composeSafeTxDraft', () => ({ composeSafeTxDraft: vi.fn() }))
+const mockCompose = composeSafeTxDraft as Mock
 
 const SAFE_ADDRESS = '0x1111111111111111111111111111111111111111'
 const SAFE_TX_HASH = '0xhash'
@@ -37,7 +39,7 @@ const seededStore = () =>
     [walletKitSliceName]: { sessions: {}, pending: [pending], outstandingRequests: {} },
   } as never)
 
-beforeEach(() => jest.clearAllMocks())
+beforeEach(() => vi.clearAllMocks())
 
 describe('useTxRequestActions', () => {
   it('reports ready once Safe, chain and SDK are resolved', () => {
@@ -47,7 +49,7 @@ describe('useTxRequestActions', () => {
 
   it('reject dispatches rejectPending for the current request (listener owns the response)', () => {
     const store = seededStore()
-    const dispatchSpy = jest.spyOn(store, 'dispatch')
+    const dispatchSpy = vi.spyOn(store, 'dispatch')
     const { result } = renderHookWithStore(() => useTxRequestActions(pending), store)
     act(() => {
       result.current.reject()

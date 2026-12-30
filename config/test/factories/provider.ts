@@ -16,21 +16,21 @@ export const createMockProvider = (options: MockProviderOptions = {}) => {
   const rpcUrl = options.rpcUrl ?? 'https://rpc.example.com'
 
   return {
-    getNetwork: jest.fn().mockResolvedValue({ chainId }),
-    _getConnection: jest.fn().mockReturnValue({ url: rpcUrl }),
-    getBlockNumber: jest.fn().mockResolvedValue(options.blockNumber ?? 12345678),
-    getTransactionCount: jest.fn().mockResolvedValue(options.nonce ?? 0),
-    getFeeData: jest.fn().mockResolvedValue({
+    getNetwork: vi.fn().mockResolvedValue({ chainId }),
+    _getConnection: vi.fn().mockReturnValue({ url: rpcUrl }),
+    getBlockNumber: vi.fn().mockResolvedValue(options.blockNumber ?? 12345678),
+    getTransactionCount: vi.fn().mockResolvedValue(options.nonce ?? 0),
+    getFeeData: vi.fn().mockResolvedValue({
       gasPrice: options.gasPrice ?? BigInt('1000000000'),
       maxFeePerGas: options.maxFeePerGas ?? BigInt('2000000000'),
       maxPriorityFeePerGas: options.maxPriorityFeePerGas ?? BigInt('1000000000'),
     }),
-    estimateGas: jest.fn().mockResolvedValue(options.gasLimit ?? BigInt('21000')),
-    broadcastTransaction: jest.fn().mockResolvedValue({ hash: generateTxHash() }),
-    getTransaction: jest.fn().mockResolvedValue(null),
-    getTransactionReceipt: jest.fn().mockResolvedValue(null),
-    call: jest.fn().mockResolvedValue('0x'),
-    send: jest.fn().mockResolvedValue('0x'),
+    estimateGas: vi.fn().mockResolvedValue(options.gasLimit ?? BigInt('21000')),
+    broadcastTransaction: vi.fn().mockResolvedValue({ hash: generateTxHash() }),
+    getTransaction: vi.fn().mockResolvedValue(null),
+    getTransactionReceipt: vi.fn().mockResolvedValue(null),
+    call: vi.fn().mockResolvedValue('0x'),
+    send: vi.fn().mockResolvedValue('0x'),
   }
 }
 

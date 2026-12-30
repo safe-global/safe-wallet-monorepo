@@ -1,5 +1,5 @@
 // this is copy-paste from https://github.com/edy/redux-persist-transform-filter/tree/master
-// I've changed to typescript and modified the tests to work with jest
+// I've changed to typescript and modified the tests to work here
 
 import type { Transform } from 'redux-persist'
 import { createTransform } from 'redux-persist'

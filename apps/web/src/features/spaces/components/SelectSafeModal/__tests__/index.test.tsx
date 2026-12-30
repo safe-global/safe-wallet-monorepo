@@ -27,15 +27,14 @@ const cfSafe: SafeItem = {
 
 const cardProps: Array<{ safe: SafeItem; disabled?: boolean; disabledTooltip?: string }> = []
 
-jest.mock('../../../public/components/SafeCardReadOnly', () => ({
-  __esModule: true,
+vi.mock('../../../public/components/SafeCardReadOnly', () => ({
   default: (props: { safe: SafeItem; disabled?: boolean; disabledTooltip?: string }) => {
     cardProps.push({ safe: props.safe, disabled: props.disabled, disabledTooltip: props.disabledTooltip })
     return <div data-testid={`card-${props.safe.chainId}:${props.safe.address}`} />
   },
 }))
 
-jest.mock('@safe-global/views/components/ui/tooltip', () => ({
+vi.mock('@safe-global/views/components/ui/tooltip', () => ({
   Tooltip: ({ children }: { children: React.ReactNode }) => <div data-testid="tooltip">{children}</div>,
   TooltipTrigger: ({ children, render }: { children: React.ReactNode; render: React.ReactElement }) => (
     <div data-testid="tooltip-trigger" data-trigger={render.type as string}>
@@ -45,19 +44,17 @@ jest.mock('@safe-global/views/components/ui/tooltip', () => ({
   TooltipContent: ({ children }: { children: React.ReactNode }) => <div role="tooltip">{children}</div>,
 }))
 
-jest.mock('../useSafeActionMapper', () => ({
-  __esModule: true,
-  default: () => ({ actionMapper: {}, resetActiveSafe: jest.fn() }),
+vi.mock('../useSafeActionMapper', () => ({
+  default: () => ({ actionMapper: {}, resetActiveSafe: vi.fn() }),
 }))
 
-const mockUseSpaceSafes = jest.fn()
-jest.mock('../../../public/hooks/useSpaceSafes', () => ({
+const mockUseSpaceSafes = vi.fn()
+vi.mock('../../../public/hooks/useSpaceSafes', () => ({
   useSpaceSafes: () => mockUseSpaceSafes(),
 }))
 
-const mockUseChains = jest.fn()
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+const mockUseChains = vi.fn()
+vi.mock('@/hooks/useChains', () => ({
   default: () => mockUseChains(),
 }))
 

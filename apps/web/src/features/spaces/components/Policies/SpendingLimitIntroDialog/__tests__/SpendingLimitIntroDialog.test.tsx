@@ -12,14 +12,14 @@ const StatefulIntro = ({ onProceed }: { onProceed: () => void }) => {
 
 describe('SpendingLimitIntroDialog', () => {
   it('names the policy and what it does', () => {
-    render(<SpendingLimitIntroDialog open onOpenChange={jest.fn()} onProceed={jest.fn()} />)
+    render(<SpendingLimitIntroDialog open onOpenChange={vi.fn()} onProceed={vi.fn()} />)
 
     expect(screen.getByRole('heading', { name: /Spending limit/ })).toBeInTheDocument()
     expect(screen.getByText('Let spenders access assets without collecting signatures.')).toBeInTheDocument()
   })
 
   it('explains that a spender need not be a signer', () => {
-    render(<SpendingLimitIntroDialog open onOpenChange={jest.fn()} onProceed={jest.fn()} />)
+    render(<SpendingLimitIntroDialog open onOpenChange={vi.fn()} onProceed={vi.fn()} />)
 
     expect(
       screen.getByText("Anyone can be a spender, they don't need to be signers of this Safe account."),
@@ -27,7 +27,7 @@ describe('SpendingLimitIntroDialog', () => {
   })
 
   it('explains the token, the amount, the period and the automatic reset', () => {
-    render(<SpendingLimitIntroDialog open onOpenChange={jest.fn()} onProceed={jest.fn()} />)
+    render(<SpendingLimitIntroDialog open onOpenChange={vi.fn()} onProceed={vi.fn()} />)
 
     expect(
       screen.getByText(
@@ -37,7 +37,7 @@ describe('SpendingLimitIntroDialog', () => {
   })
 
   it('explains that creating the limit costs a transaction but spending within it does not', () => {
-    render(<SpendingLimitIntroDialog open onOpenChange={jest.fn()} onProceed={jest.fn()} />)
+    render(<SpendingLimitIntroDialog open onOpenChange={vi.fn()} onProceed={vi.fn()} />)
 
     expect(
       screen.getByText(
@@ -47,7 +47,7 @@ describe('SpendingLimitIntroDialog', () => {
   })
 
   it('previews the end result: spenders, a token limit and the remaining balance', () => {
-    render(<SpendingLimitIntroDialog open onOpenChange={jest.fn()} onProceed={jest.fn()} />)
+    render(<SpendingLimitIntroDialog open onOpenChange={vi.fn()} onProceed={vi.fn()} />)
 
     const preview = screen.getByTestId('spending-limit-preview')
 
@@ -59,7 +59,7 @@ describe('SpendingLimitIntroDialog', () => {
   })
 
   it('links the title icon to the spending limits article', () => {
-    render(<SpendingLimitIntroDialog open onOpenChange={jest.fn()} onProceed={jest.fn()} />)
+    render(<SpendingLimitIntroDialog open onOpenChange={vi.fn()} onProceed={vi.fn()} />)
 
     expect(screen.getByRole('link', { name: 'Learn more about spending limits' })).toHaveAttribute(
       'href',
@@ -68,10 +68,8 @@ describe('SpendingLimitIntroDialog', () => {
   })
 
   it('proceeds to the flow on the primary action', async () => {
-    const onProceed = jest.fn()
-    const { user } = renderWithUserEvent(
-      <SpendingLimitIntroDialog open onOpenChange={jest.fn()} onProceed={onProceed} />,
-    )
+    const onProceed = vi.fn()
+    const { user } = renderWithUserEvent(<SpendingLimitIntroDialog open onOpenChange={vi.fn()} onProceed={onProceed} />)
 
     await user.click(screen.getByRole('button', { name: 'Set up spending limit' }))
 
@@ -79,7 +77,7 @@ describe('SpendingLimitIntroDialog', () => {
   })
 
   it('closes without proceeding when dismissed', async () => {
-    const onProceed = jest.fn()
+    const onProceed = vi.fn()
     const { user } = renderWithUserEvent(<StatefulIntro onProceed={onProceed} />)
 
     await user.click(screen.getByRole('button', { name: 'Close' }))
@@ -89,7 +87,7 @@ describe('SpendingLimitIntroDialog', () => {
   })
 
   it('renders nothing while closed', () => {
-    render(<SpendingLimitIntroDialog open={false} onOpenChange={jest.fn()} onProceed={jest.fn()} />)
+    render(<SpendingLimitIntroDialog open={false} onOpenChange={vi.fn()} onProceed={vi.fn()} />)
 
     expect(screen.queryByTestId('spending-limit-intro-dialog')).not.toBeInTheDocument()
   })

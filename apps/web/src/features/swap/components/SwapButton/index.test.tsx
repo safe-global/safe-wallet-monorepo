@@ -12,24 +12,22 @@ import type { NextRouter } from 'next/router'
 import userEvent from '@testing-library/user-event'
 import SwapButton from '.'
 
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/hooks/useIsSafeOwner')
-jest.mock('@/hooks/useIsWrongChain')
-jest.mock('@/hooks/useProposers')
-jest.mock('@/hooks/useIsNestedSafeOwner')
-jest.mock('@/hooks/coreSDK/safeCoreSDK')
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/features/spending-limits/public/hooks/useSpendingLimits')
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/useIsSafeOwner')
+vi.mock('@/hooks/useIsWrongChain')
+vi.mock('@/hooks/useProposers')
+vi.mock('@/hooks/useIsNestedSafeOwner')
+vi.mock('@/hooks/coreSDK/safeCoreSDK')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/features/spending-limits/public/hooks/useSpendingLimits')
 
-jest.mock('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary', () => ({
-  ...jest.requireActual('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary'),
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary', async () => ({
+  ...(await vi.importActual('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary')),
+  default: vi.fn(),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  useCurrentChain: jest.fn(() => chainBuilder().build()),
+vi.mock('@/hooks/useChains', () => ({
+  useCurrentChain: vi.fn(() => chainBuilder().build()),
 }))
 
 const swappedToken = tokenInfoBuilder().build()
@@ -52,13 +50,13 @@ const spendingLimitsOf = (beneficiary: string | undefined, limit: Limit): Spendi
 }
 
 const renderSwapButton = (spendingLimits: SpendingLimitState[], routerProps?: Partial<NextRouter>) => {
-  jest.mocked(useSpendingLimits).mockReturnValue({ spendingLimits, loading: false })
+  vi.mocked(useSpendingLimits).mockReturnValue({ spendingLimits, loading: false })
   return render(<SwapButton tokenInfo={swappedToken} amount="0" trackingLabel={SWAP_LABELS.asset} />, { routerProps })
 }
 
 describe('SwapButton role gating', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockSafeInfo({ deployed: true })
   })
 
@@ -80,13 +78,13 @@ describe('SwapButton role gating', () => {
 
 describe('SwapButton navigation', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockSafeInfo({ deployed: true })
   })
 
   it('opens the swap page with the token preselected and keeps the Safe in the route', async () => {
     mockRole('owner')
-    const push = jest.fn()
+    const push = vi.fn()
     const safe = `eth:${fakerChecksummedAddress()}`
 
     renderSwapButton([], { push, query: { safe } })

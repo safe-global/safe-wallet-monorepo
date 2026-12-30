@@ -11,22 +11,22 @@ import { useSpaceAddressBookState } from '../../public/hooks/useGetSpaceAddressB
 import { useIsAdmin, useIsInvited } from '../../public/hooks/useSpaceMembers'
 import { useUpsertWorkspaceSafeNames } from '../../public/hooks/useUpsertWorkspaceSafeName'
 
-const mockCreateRequest = jest.fn()
+const mockCreateRequest = vi.fn()
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useAddressBookRequestsCreateRequestV1Mutation: () => [mockCreateRequest],
 }))
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
-jest.mock('../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: jest.fn() }))
-jest.mock('../../public/hooks/useGetSpaceAddressBook', () => ({
-  __esModule: true,
-  useSpaceAddressBookState: jest.fn(),
+vi.mock('../../public/hooks/useCurrentSpaceId', () => ({ useCurrentSpaceId: vi.fn() }))
+vi.mock('../../public/hooks/useGetSpaceAddressBook', () => ({
+  useSpaceAddressBookState: vi.fn(),
 }))
-jest.mock('../../public/hooks/useSpaceMembers', () => ({ useIsAdmin: jest.fn(), useIsInvited: jest.fn() }))
-jest.mock('../../public/hooks/useUpsertWorkspaceSafeName', () => ({ useUpsertWorkspaceSafeNames: jest.fn() }))
+vi.mock('../../public/hooks/useSpaceMembers', () => ({ useIsAdmin: vi.fn(), useIsInvited: vi.fn() }))
+vi.mock('../../public/hooks/useUpsertWorkspaceSafeName', () => ({ useUpsertWorkspaceSafeNames: vi.fn() }))
 
 const SPACE_ID = 'space-uuid'
 const SOURCE = SPACE_LABELS.proposer_role_flow
@@ -62,19 +62,19 @@ const setup = ({
   requestResult?: unknown
   location?: WorkspaceContactLocation
 } = {}) => {
-  const upsert = jest.fn().mockResolvedValue(upsertResult)
+  const upsert = vi.fn().mockResolvedValue(upsertResult)
   mockCreateRequest.mockResolvedValue(requestResult)
-  jest.mocked(useIsAdmin).mockReturnValue(isAdmin)
-  jest.mocked(useIsInvited).mockReturnValue(isInvited)
-  jest.mocked(useCurrentSpaceId).mockReturnValue(spaceId)
-  jest.mocked(useUpsertWorkspaceSafeNames).mockReturnValue(upsert)
-  jest.mocked(useSpaceAddressBookState).mockReturnValue({
+  vi.mocked(useIsAdmin).mockReturnValue(isAdmin)
+  vi.mocked(useIsInvited).mockReturnValue(isInvited)
+  vi.mocked(useCurrentSpaceId).mockReturnValue(spaceId)
+  vi.mocked(useUpsertWorkspaceSafeNames).mockReturnValue(upsert)
+  vi.mocked(useSpaceAddressBookState).mockReturnValue({
     items: addressBook,
     tags: [],
     isLoading: false,
     isError: false,
     isUninitialized: false,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
   })
 
   const { result } = renderHook(() => useAddOrRequestWorkspaceContact({ source: SOURCE, location }))
@@ -84,7 +84,7 @@ const setup = ({
 const notifications = () => selectNotifications(getStoreInstance().getState())
 
 describe('useAddOrRequestWorkspaceContact', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('adds the contact to the Workspace address book for an admin, confirms and tracks it', async () => {
     const { addOrRequest, upsert, createRequest } = setup()

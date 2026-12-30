@@ -20,7 +20,7 @@ describe('Popup', () => {
   })
 
   it('still closes on an outside press', async () => {
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     render(
       <>
         <button>New transaction</button>

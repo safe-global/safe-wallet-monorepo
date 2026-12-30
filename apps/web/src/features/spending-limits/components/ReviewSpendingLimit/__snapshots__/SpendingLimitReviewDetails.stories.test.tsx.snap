@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./SpendingLimitReviewDetails.stories NewLimit 1`] = `
+exports[`./SpendingLimitReviewDetails.stories > NewLimit 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -213,7 +213,7 @@ exports[`./SpendingLimitReviewDetails.stories NewLimit 1`] = `
 </div>
 `;
 
-exports[`./SpendingLimitReviewDetails.stories OneTimeLimit 1`] = `
+exports[`./SpendingLimitReviewDetails.stories > OneTimeLimit 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -404,7 +404,7 @@ exports[`./SpendingLimitReviewDetails.stories OneTimeLimit 1`] = `
 </div>
 `;
 
-exports[`./SpendingLimitReviewDetails.stories ReplacesLimit 1`] = `
+exports[`./SpendingLimitReviewDetails.stories > ReplacesLimit 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -663,7 +663,7 @@ exports[`./SpendingLimitReviewDetails.stories ReplacesLimit 1`] = `
 </div>
 `;
 
-exports[`./SpendingLimitReviewDetails.stories ReplacesLimitWithSameResetTime 1`] = `
+exports[`./SpendingLimitReviewDetails.stories > ReplacesLimitWithSameResetTime 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

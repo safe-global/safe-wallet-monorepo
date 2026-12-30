@@ -4,7 +4,7 @@ import * as useRoles from './useRoles'
 import { Role } from '../config'
 
 describe('useHasRoles', () => {
-  const useRolesSpy = jest.spyOn(useRoles, 'useRoles')
+  const useRolesSpy = vi.spyOn(useRoles, 'useRoles')
 
   const mockRoles = [Role.Owner, Role.Proposer, Role.Recoverer]
 
@@ -13,7 +13,7 @@ describe('useHasRoles', () => {
   })
 
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should return true if user has all roles to check (non-exclusive)', () => {

@@ -2,27 +2,25 @@ import { render, screen } from '@testing-library/react'
 import { cloneElement, isValidElement, type ReactNode } from 'react'
 import { SidebarIndexingStatus } from '../SidebarIndexingStatus'
 
-const mockUseQuery = jest.fn()
+const mockUseQuery = vi.fn()
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/chains', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/chains', () => ({
   useChainsGetIndexingStatusV1Query: (...args: unknown[]) => mockUseQuery(...args),
 }))
 
-jest.mock('@/hooks/useChainId', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChainId', () => ({
   default: () => '1',
 }))
 
-jest.mock('@/config/constants', () => ({
+vi.mock('@/config/constants', () => ({
   STATUS_PAGE_URL: 'https://status.safe.global',
 }))
 
-jest.mock('@/public/images/sidebar/status.svg', () => ({
-  __esModule: true,
+vi.mock('@/public/images/sidebar/status.svg', () => ({
   default: ({ className }: { className?: string }) => <svg data-testid="status-icon" className={className} />,
 }))
 
-jest.mock('@safe-global/views/components/ui/tooltip', () => ({
+vi.mock('@safe-global/views/components/ui/tooltip', () => ({
   Tooltip: ({ children }: { children: ReactNode }) => <>{children}</>,
   TooltipTrigger: ({ render: renderProp, children }: { render: React.ReactElement; children: ReactNode }) =>
     isValidElement(renderProp) ? cloneElement(renderProp, undefined, children) : <>{children}</>,
@@ -33,12 +31,12 @@ const NOW = new Date('2026-04-27T12:00:00Z').getTime()
 
 describe('SidebarIndexingStatus', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(Date, 'now').mockReturnValue(NOW)
+    vi.clearAllMocks()
+    vi.spyOn(Date, 'now').mockReturnValue(NOW)
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('renders nothing while loading', () => {

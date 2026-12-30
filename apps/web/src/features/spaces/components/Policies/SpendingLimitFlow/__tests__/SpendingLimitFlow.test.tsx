@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { useState as mockUseState } from 'react'
 import { HelpCenterArticle } from '@safe-global/utils/config/constants'
 import { render, renderWithUserEvent, screen } from '@/tests/test-utils'
@@ -22,7 +23,7 @@ import SpendingLimitFlow from '..'
 
 // A miniature of TxFlow: it shows one step at a time, so the Create step really unmounts when the
 // flow moves on — which is the whole reason state it must keep lives above it.
-jest.mock('@/components/tx-flow/TxFlow', () => {
+vi.mock('@/components/tx-flow/TxFlow', () => {
   const MockOtherStep = () => (
     <div data-testid="other-step">
       {mockUseCustomTokens('1')
@@ -31,7 +32,7 @@ jest.mock('@/components/tx-flow/TxFlow', () => {
     </div>
   )
   return {
-    TxFlow: jest.fn(({ children }: { children: React.ReactNode }) => {
+    TxFlow: vi.fn(({ children }: { children: React.ReactNode }) => {
       // `mock`-prefixed so the hoisted factory may reach it.
       const [isOnCreateStep, setIsOnCreateStep] = mockUseState(true)
       return (
@@ -45,24 +46,23 @@ jest.mock('@/components/tx-flow/TxFlow', () => {
     }),
   }
 })
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
-jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
+vi.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
   SafeScopeProvider: ({ children, initial }: { children: React.ReactNode; initial?: unknown }) => (
     <div data-testid="safe-scope" data-initial={initial === undefined ? 'none' : 'set'}>
       {children}
     </div>
   ),
 }))
-jest.mock('../ExistingSpendingLimitsProvider', () => ({
+vi.mock('../ExistingSpendingLimitsProvider', () => ({
   ExistingSpendingLimitsProvider: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="existing-limits">{children}</div>
   ),
 }))
-jest.mock('../CreateStep', () => ({
-  __esModule: true,
+vi.mock('../CreateStep', () => ({
   default: ({
     isCalloutDismissed,
     onDismissCallout,
@@ -86,11 +86,11 @@ jest.mock('../CreateStep', () => ({
 
 const mockCustomToken = tokenOptionBuilder().with({ group: 'custom', symbol: 'NEW' }).build()
 
-const mockTxFlow = TxFlow as jest.MockedFunction<typeof TxFlow>
+const mockTxFlow = TxFlow as MockedFunction<typeof TxFlow>
 
 describe('SpendingLimitFlow', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('mounts the transaction flow inside a SafeScope with no Safe preselected', () => {

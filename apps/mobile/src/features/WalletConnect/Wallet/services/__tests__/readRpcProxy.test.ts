@@ -1,13 +1,14 @@
+import type { Mock } from 'vitest'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { createWeb3ReadOnly } from '@/src/services/web3'
 import { isReadOnlyMethod, proxyReadOnlyCall, __clearProviderCache } from '../readRpcProxy'
 
-jest.mock('@/src/services/web3', () => ({
-  createWeb3ReadOnly: jest.fn(),
+vi.mock('@/src/services/web3', () => ({
+  createWeb3ReadOnly: vi.fn(),
   // The proxy keys its cache by the resolved url, so the mock derives it from rpcUri.value.
-  getRpcServiceUrl: jest.fn((rpcUri?: { value?: string }) => rpcUri?.value ?? ''),
+  getRpcServiceUrl: vi.fn((rpcUri?: { value?: string }) => rpcUri?.value ?? ''),
 }))
-const mockCreateWeb3ReadOnly = createWeb3ReadOnly as jest.Mock
+const mockCreateWeb3ReadOnly = createWeb3ReadOnly as Mock
 
 const makeChain = (chainId: string, url = `https://rpc.test/${chainId}`): Chain =>
   ({ chainId, rpcUri: { authentication: 'NO_AUTHENTICATION', value: url } }) as unknown as Chain
@@ -33,7 +34,7 @@ describe('proxyReadOnlyCall', () => {
   })
 
   it('forwards an allow-listed call to provider.send', async () => {
-    const send = jest.fn().mockResolvedValue('0x10')
+    const send = vi.fn().mockResolvedValue('0x10')
     mockCreateWeb3ReadOnly.mockReturnValue({ send })
     const result = await proxyReadOnlyCall(makeChain('100'), 'eth_blockNumber', [])
     expect(send).toHaveBeenCalledWith('eth_blockNumber', [])
@@ -41,7 +42,7 @@ describe('proxyReadOnlyCall', () => {
   })
 
   it('defaults missing params to an empty array', async () => {
-    const send = jest.fn().mockResolvedValue(null)
+    const send = vi.fn().mockResolvedValue(null)
     mockCreateWeb3ReadOnly.mockReturnValue({ send })
     await proxyReadOnlyCall(makeChain('101'), 'eth_gasPrice', undefined as unknown as unknown[])
     expect(send).toHaveBeenCalledWith('eth_gasPrice', [])
@@ -62,7 +63,7 @@ describe('proxyReadOnlyCall', () => {
   })
 
   it('caches one provider per chain+url across calls', async () => {
-    const send = jest.fn().mockResolvedValue('0x1')
+    const send = vi.fn().mockResolvedValue('0x1')
     mockCreateWeb3ReadOnly.mockReturnValue({ send })
     const chain = makeChain('104')
     await proxyReadOnlyCall(chain, 'eth_blockNumber', [])
@@ -71,7 +72,7 @@ describe('proxyReadOnlyCall', () => {
   })
 
   it('rebuilds the provider when the same chain reports a new RPC url', async () => {
-    const send = jest.fn().mockResolvedValue('0x1')
+    const send = vi.fn().mockResolvedValue('0x1')
     mockCreateWeb3ReadOnly.mockReturnValue({ send })
     await proxyReadOnlyCall(makeChain('105', 'https://rpc.old/105'), 'eth_blockNumber', [])
     await proxyReadOnlyCall(makeChain('105', 'https://rpc.new/105'), 'eth_blockNumber', [])
@@ -79,7 +80,7 @@ describe('proxyReadOnlyCall', () => {
   })
 
   it('evicts the stale entry on a url swap (does not accumulate per chain)', async () => {
-    const send = jest.fn().mockResolvedValue('0x1')
+    const send = vi.fn().mockResolvedValue('0x1')
     mockCreateWeb3ReadOnly.mockReturnValue({ send })
     await proxyReadOnlyCall(makeChain('106', 'https://rpc.old/106'), 'eth_blockNumber', [])
     await proxyReadOnlyCall(makeChain('106', 'https://rpc.new/106'), 'eth_blockNumber', [])

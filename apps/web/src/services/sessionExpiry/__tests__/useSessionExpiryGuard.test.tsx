@@ -7,14 +7,14 @@ import { setAuthenticated } from '@/store/authSlice'
 import { LOGGING_OUT_KEY } from '@/hooks/useLogoutCallback'
 import { AppRoutes } from '@/config/routes'
 
-const mockUnwrap = jest.fn()
-const mockUnsubscribe = jest.fn()
-const mockInitiate = jest.fn()
+const mockUnwrap = vi.fn()
+const mockUnsubscribe = vi.fn()
+const mockInitiate = vi.fn()
 
 // Real RTK Query's `endpoint.initiate()` returns a thunk; dispatching it returns a
 // QueryActionCreatorResult with .unwrap()/.unsubscribe(). We mirror that shape:
 // initiate() → thunk fn → dispatch invokes it → resolves to { unwrap, unsubscribe }.
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/auth', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/auth', () => ({
   cgwApi: {
     endpoints: {
       authGetMeV1: {
@@ -61,7 +61,7 @@ const renderGuardWithStore = (
 
 describe('useSessionExpiryGuard', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false }).setSystemTime(new Date('2026-05-07T12:00:00Z'))
+    vi.useFakeTimers({ shouldAdvanceTime: false }).setSystemTime(new Date('2026-05-07T12:00:00Z'))
     mockUnwrap.mockReset()
     mockUnsubscribe.mockReset()
     mockInitiate.mockReset()
@@ -157,7 +157,7 @@ describe('useSessionExpiryGuard', () => {
 
     // After local expiry passes, the timer must fire so we don't leak past expiry.
     await act(async () => {
-      jest.advanceTimersByTime(60_001)
+      vi.advanceTimersByTime(60_001)
       await Promise.resolve()
     })
 
@@ -178,7 +178,7 @@ describe('useSessionExpiryGuard', () => {
     expect(store.getState().auth.sessionExpiresAt).toBe(expiresAt)
 
     await act(async () => {
-      jest.advanceTimersByTime(60_001)
+      vi.advanceTimersByTime(60_001)
       await Promise.resolve()
     })
 
@@ -203,7 +203,7 @@ describe('useSessionExpiryGuard', () => {
     // (callback crashes, dispatch never lands) doesn't leave sessionExpiresAt
     // unenforced.
     await act(async () => {
-      jest.advanceTimersByTime(60_001)
+      vi.advanceTimersByTime(60_001)
       await Promise.resolve()
     })
 
@@ -224,7 +224,7 @@ describe('useSessionExpiryGuard', () => {
     expect(findNotification(store)).toBeUndefined()
 
     await act(async () => {
-      jest.advanceTimersByTime(60_001)
+      vi.advanceTimersByTime(60_001)
       await Promise.resolve()
     })
 
@@ -247,7 +247,7 @@ describe('useSessionExpiryGuard', () => {
     expect(store.getState().auth.sessionExpiresAt).toBe(expiresAt)
 
     await act(async () => {
-      jest.advanceTimersByTime(60_001)
+      vi.advanceTimersByTime(60_001)
       await Promise.resolve()
     })
 
@@ -348,7 +348,7 @@ describe('useSessionExpiryGuard', () => {
     await flushMicrotasks()
 
     await act(async () => {
-      jest.advanceTimersByTime(60_001)
+      vi.advanceTimersByTime(60_001)
       await Promise.resolve()
     })
 

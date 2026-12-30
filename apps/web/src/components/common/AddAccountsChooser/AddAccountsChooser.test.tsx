@@ -2,9 +2,9 @@ import { render, screen } from '@/tests/test-utils'
 import userEvent from '@testing-library/user-event'
 import AddAccountsChooser from './index'
 
-const mockTrackEvent = jest.fn()
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
+const mockTrackEvent = vi.fn()
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
   trackEvent: (...args: unknown[]) => mockTrackEvent(...args),
 }))
 
@@ -13,7 +13,7 @@ describe('AddAccountsChooser (My accounts)', () => {
     mockTrackEvent.mockClear()
   })
 
-  const renderChooser = (props: Parameters<typeof AddAccountsChooser>[0] = {}, push = jest.fn()) => {
+  const renderChooser = (props: Parameters<typeof AddAccountsChooser>[0] = {}, push = vi.fn()) => {
     render(<AddAccountsChooser {...props} />, {
       routerProps: { push, pathname: '/welcome/accounts', query: {} },
     })
@@ -60,7 +60,7 @@ describe('AddAccountsChooser (My accounts)', () => {
   })
 
   it('calls onLinkClick when a row navigates (closes the sidebar drawer)', async () => {
-    const onLinkClick = jest.fn()
+    const onLinkClick = vi.fn()
     renderChooser({ onLinkClick })
     await openChooser()
     await userEvent.click(screen.getByTestId('add-accounts-create-new'))

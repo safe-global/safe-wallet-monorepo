@@ -8,13 +8,13 @@ import { TxFlowContext, initialContext, type TxFlowContextType } from '@/compone
 import { ChooseThreshold } from '../ChooseThreshold'
 import { ChangeThresholdFlowFieldNames, type ChangeThresholdFlowProps } from '..'
 
-jest.mock('@/services/tx/tx-sender/create', () => ({
-  ...jest.requireActual('@/services/tx/tx-sender/create'),
-  createUpdateThresholdTx: jest.fn().mockResolvedValue({}),
+vi.mock('@/services/tx/tx-sender/create', async () => ({
+  ...(await vi.importActual('@/services/tx/tx-sender/create')),
+  createUpdateThresholdTx: vi.fn().mockResolvedValue({}),
 }))
 
 const mockSafeInfo = (ownerCount: number, threshold = 1, safeLoaded = true) => {
-  jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+  vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
     safe: {
       ...extendedSafeInfoBuilder().build(),
       owners: Array.from({ length: ownerCount }, () => ({ value: faker.finance.ethereumAddress() })),
@@ -42,7 +42,7 @@ const renderChooseThreshold = (threshold: number) => {
 }
 
 describe('ChooseThreshold (WA-3005 Bucket A / GS201-GS202)', () => {
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('accepts a threshold within the signer count', () => {
     mockSafeInfo(3)

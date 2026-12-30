@@ -2,18 +2,17 @@ import { render, screen } from '@/tests/test-utils'
 import { HnBanner } from './HnBanner'
 
 // Mock HnSignupFlow to avoid rendering the actual modal in tests
-jest.mock('../../public/components/HnSignupFlow', () => ({
-  __esModule: true,
+vi.mock('../../public/components/HnSignupFlow', () => ({
   default: ({ open }: { open: boolean }) => (open ? <div data-testid="hn-signup-flow" /> : null),
 }))
 
 describe('HnBanner', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('renders title and CTA', () => {
-    const mockOnHnSignupClick = jest.fn()
+    const mockOnHnSignupClick = vi.fn()
     render(<HnBanner onHnSignupClick={mockOnHnSignupClick} />)
 
     expect(screen.getByText('Enforce enterprise-grade security')).toBeInTheDocument()
@@ -21,8 +20,8 @@ describe('HnBanner', () => {
   })
 
   it('renders dismiss button when onDismiss is provided', () => {
-    const mockOnHnSignupClick = jest.fn()
-    const mockOnDismiss = jest.fn()
+    const mockOnHnSignupClick = vi.fn()
+    const mockOnDismiss = vi.fn()
     render(<HnBanner onHnSignupClick={mockOnHnSignupClick} onDismiss={mockOnDismiss} />)
 
     const dismissButton = screen.getByRole('button', { name: 'close' })
@@ -30,7 +29,7 @@ describe('HnBanner', () => {
   })
 
   it('does not render dismiss button when onDismiss is not provided', () => {
-    const mockOnHnSignupClick = jest.fn()
+    const mockOnHnSignupClick = vi.fn()
     render(<HnBanner onHnSignupClick={mockOnHnSignupClick} />)
 
     const dismissButton = screen.queryByRole('button', { name: 'close' })

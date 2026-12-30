@@ -1,3 +1,5 @@
+import type * as ReactModule from 'react'
+import type { Context } from 'react'
 import { renderHook } from '@/tests/test-utils'
 import { useSafeTokenEnabled } from '@/hooks/useSafeTokenEnabled'
 
@@ -10,30 +12,33 @@ let mockSafeLoaded = true
 let mockChainId = MAINNET_CHAIN_ID
 let mockHasSafeTokenFeature = true
 
-jest.mock('@/components/common/GeoblockingProvider', () => ({
+vi.mock('@/components/common/GeoblockingProvider', () => ({
   GeoblockingContext: {
     Provider: ({ children }: { children: React.ReactNode }) => children,
     _currentValue: null,
   },
 }))
 
-jest.mock('react', () => ({
-  ...jest.requireActual('react'),
-  useContext: (context: unknown) => {
-    const { GeoblockingContext } = require('@/components/common/GeoblockingProvider')
-    if (context === GeoblockingContext) {
-      return mockIsBlockedCountry
-    }
-    return jest.requireActual('react').useContext(context)
-  },
-}))
+vi.mock('react', async () => {
+  const actualReact = await vi.importActual<typeof ReactModule>('react')
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
+  const { GeoblockingContext } = await import('@/components/common/GeoblockingProvider')
+  return {
+    ...actualReact,
+    useContext: (context: Context<unknown>) => {
+      if (context === GeoblockingContext) {
+        return mockIsBlockedCountry
+      }
+      return actualReact.useContext(context)
+    },
+  }
+})
+
+vi.mock('@/hooks/useSafeInfo', () => ({
   default: () => ({ safe: { chainId: mockChainId }, safeLoaded: mockSafeLoaded }),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useHasFeature: () => mockHasSafeTokenFeature,
 }))
 

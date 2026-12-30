@@ -16,7 +16,7 @@ describe('useQueueTxDrawerUrl', () => {
   })
 
   it('opens a transaction keeping the rest of the query', () => {
-    const push = jest.fn()
+    const push = vi.fn()
     const { result } = renderHook(() => useQueueTxDrawerUrl(), {
       routerProps: { pathname, query: { spaceId: '5', filter: 'mine' }, push },
     })
@@ -30,7 +30,7 @@ describe('useQueueTxDrawerUrl', () => {
   })
 
   it('closes by removing only the tx param', () => {
-    const replace = jest.fn()
+    const replace = vi.fn()
     const { result } = renderHook(() => useQueueTxDrawerUrl(), {
       routerProps: { pathname, query: { spaceId: '5', tx: 'tx1' }, replace },
     })
@@ -52,7 +52,7 @@ describe('useQueueTxDrawerUrl', () => {
   })
 
   it('keeps openTx and closeTx the same when the router changes, and reads the latest query', () => {
-    const replace = jest.fn()
+    const replace = vi.fn()
     let router = { pathname, query: { spaceId: '5' }, replace } as unknown as NextRouter
     const wrapper = ({ children }: { children: ReactNode }) =>
       createElement(RouterContext.Provider, { value: router }, children)
@@ -74,7 +74,7 @@ describe('useQueueTxDrawerUrl', () => {
 
   describe('history', () => {
     const routerWith = (query: Record<string, string>) => {
-      const router = { pathname, query, push: jest.fn(), replace: jest.fn(), back: jest.fn() }
+      const router = { pathname, query, push: vi.fn(), replace: vi.fn(), back: vi.fn() }
       const wrapper = ({ children }: { children: ReactNode }) =>
         createElement(RouterContext.Provider, { value: router as unknown as NextRouter }, children)
       return { router, wrapper }

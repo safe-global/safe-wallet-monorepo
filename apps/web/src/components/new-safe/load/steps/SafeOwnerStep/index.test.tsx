@@ -18,21 +18,20 @@ const mockChain = chainBuilder()
   .build()
 
 let mockEnsName: string | null = null
-jest.mock('@/store/api/ens', () => ({
+vi.mock('@/store/api/ens', () => ({
   useGetEnsPrimaryNameQuery: () => ({ currentData: mockEnsName, isFetching: false }),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: [mockChain] }),
   useCurrentChain: () => mockChain,
   useChain: () => mockChain,
   useHasFeature: () => false,
 }))
 
-jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: () => CHAIN_ID }))
+vi.mock('@/hooks/useChainId', () => ({ default: () => CHAIN_ID }))
 
-jest.mock('@/hooks/useEnsHubProvider', () => ({
+vi.mock('@/hooks/useEnsHubProvider', () => ({
   useEnsHubProvider: () => ({ hubChain: mockChain, provider: {} as JsonRpcProvider, isDomainLookupEnabled: true }),
 }))
 
@@ -52,9 +51,9 @@ const serveSafe = (owners: string[], threshold: number) =>
   )
 
 const renderStep = (initialReduxState?: Parameters<typeof render>[1]) => {
-  const onSubmit = jest.fn()
+  const onSubmit = vi.fn()
   const data: LoadSafeFormData = { name: 'Treasury', address: fakerChecksummedAddress(), threshold: 1, owners: [] }
-  render(<SafeOwnerStep data={data} onSubmit={onSubmit} onBack={jest.fn()} setStep={jest.fn()} />, initialReduxState)
+  render(<SafeOwnerStep data={data} onSubmit={onSubmit} onBack={vi.fn()} setStep={vi.fn()} />, initialReduxState)
   return { onSubmit }
 }
 

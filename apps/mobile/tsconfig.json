@@ -2,6 +2,7 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,
+    "allowImportingTsExtensions": true,
     "paths": {
       "@/*": ["./*"],
       "@safe-global/theme/*": ["../../packages/theme/src/*"],
@@ -10,8 +11,8 @@
       "@safe-global/test/*": ["../../config/test/*"],
       "@cowprotocol/app-data": ["../../node_modules/@cowprotocol/app-data/dist/index.d.ts"]
     },
-    "types": ["jest", "node"]
+    "types": ["vitest-expo/types", "node"]
   },
-  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
+  "include": ["**/*.ts", "**/*.tsx", "vitest.config.mts", ".expo/types/**/*.ts", "expo-env.d.ts"],
   "exclude": ["./__mocks__/**/*"]
 }

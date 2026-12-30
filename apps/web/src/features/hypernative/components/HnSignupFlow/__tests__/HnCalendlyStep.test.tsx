@@ -1,24 +1,25 @@
+import type { MockedFunction } from 'vitest'
 import { render, screen } from '@/tests/test-utils'
 import { userEvent } from '@testing-library/user-event'
 import HnCalendlyStep from '../HnCalendlyStep'
 
 // Mock the unified hook
-jest.mock('../../../hooks/useCalendly', () => ({
-  useCalendly: jest.fn(),
+vi.mock('../../../hooks/useCalendly', () => ({
+  useCalendly: vi.fn(),
 }))
 
 import { useCalendly } from '../../../hooks/useCalendly'
 
-const mockUseCalendly = useCalendly as jest.MockedFunction<typeof useCalendly>
+const mockUseCalendly = useCalendly as MockedFunction<typeof useCalendly>
 
 describe('HnCalendlyStep', () => {
-  const mockOnBookingScheduled = jest.fn()
+  const mockOnBookingScheduled = vi.fn()
   const calendlyUrl = 'https://calendly.com/test-americas'
-  const mockRefresh = jest.fn()
+  const mockRefresh = vi.fn()
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.clearAllMocks()
+    vi.useFakeTimers({ shouldAdvanceTime: false })
     mockUseCalendly.mockReturnValue({
       isLoaded: false,
       isSecondStep: false,
@@ -29,7 +30,7 @@ describe('HnCalendlyStep', () => {
   })
 
   afterEach(() => {
-    jest.runOnlyPendingTimers()
+    vi.runOnlyPendingTimers()
   })
 
   it('should render the Calendly widget container', () => {
@@ -164,7 +165,7 @@ describe('HnCalendlyStep', () => {
 
       rerender(<HnCalendlyStep calendlyUrl={calendlyUrl} onBookingScheduled={mockOnBookingScheduled} />)
 
-      jest.advanceTimersByTime(1500)
+      vi.advanceTimersByTime(1500)
 
       // Widget should still be visible
       const widgetElement = document.getElementById('calendly-widget')
@@ -190,7 +191,7 @@ describe('HnCalendlyStep', () => {
 
     it('should open correct calendlyUrl in new tab when open in new tab button is clicked', async () => {
       const user = userEvent.setup({ delay: null })
-      const windowOpenSpy = jest.spyOn(window, 'open').mockImplementation(() => null)
+      const windowOpenSpy = vi.spyOn(window, 'open').mockImplementation(() => null)
 
       mockUseCalendly.mockReturnValue({
         isLoaded: false,

@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { renderHook } from '@/tests/test-utils'
 import { type PropsWithChildren } from 'react'
 import { initialContext, TxFlowContext, type TxFlowContextType } from '@/components/tx-flow/TxFlowProvider'
@@ -13,37 +14,32 @@ import useSafeInfo from '@/hooks/useSafeInfo'
 import useIsSafeOwner from '@/hooks/useIsSafeOwner'
 import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  useCurrentChain: jest.fn(() => ({ chainId: '1', features: [] })),
-  useHasFeature: jest.fn(() => true),
+vi.mock('@/hooks/useChains', () => ({
+  useCurrentChain: vi.fn(() => ({ chainId: '1', features: [] })),
+  useHasFeature: vi.fn(() => true),
 }))
 
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
-  default: jest.fn(() => null),
-  useSigner: jest.fn(() => null),
+vi.mock('@/hooks/wallets/useWallet', () => ({
+  default: vi.fn(() => null),
+  useSigner: vi.fn(() => null),
 }))
 
-jest.mock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe', () => ({
-  __esModule: true,
-  default: jest.fn(() => false),
+vi.mock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe', () => ({
+  default: vi.fn(() => false),
 }))
 
-jest.mock('@/hooks/useIsSafeOwner', () => ({
-  __esModule: true,
-  default: jest.fn(() => false),
+vi.mock('@/hooks/useIsSafeOwner', () => ({
+  default: vi.fn(() => false),
 }))
 
-jest.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useSafeInfo')
 
-jest.mock('@/components/tx/shared/hooks', () => ({
-  __esModule: true,
-  useAlreadySigned: jest.fn(() => false),
-  useImmediatelyExecutable: jest.fn(() => false),
-  useValidateNonce: jest.fn(() => true),
-  useTxActions: jest.fn(() => ({ signTx: jest.fn(), executeTx: jest.fn() })),
-  useIsExecutionLoop: jest.fn(() => false),
+vi.mock('@/components/tx/shared/hooks', () => ({
+  useAlreadySigned: vi.fn(() => false),
+  useImmediatelyExecutable: vi.fn(() => false),
+  useValidateNonce: vi.fn(() => true),
+  useTxActions: vi.fn(() => ({ signTx: vi.fn(), executeTx: vi.fn() })),
+  useIsExecutionLoop: vi.fn(() => false),
 }))
 
 const safeTx = createMockSafeTransaction({
@@ -53,12 +49,12 @@ const safeTx = createMockSafeTransaction({
 })
 
 const safeInfo = extendedSafeInfoBuilder().build()
-const mockUseSafeInfo = useSafeInfo as jest.MockedFunction<typeof useSafeInfo>
-const mockUseIsSafeOwner = useIsSafeOwner as jest.MockedFunction<typeof useIsSafeOwner>
+const mockUseSafeInfo = useSafeInfo as MockedFunction<typeof useSafeInfo>
+const mockUseIsSafeOwner = useIsSafeOwner as MockedFunction<typeof useIsSafeOwner>
 
 describe('ExecuteThroughRole slot registration', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseSafeInfo.mockReturnValue({
       safe: { ...safeInfo, threshold: 2, nonce: 1 },
       safeAddress: safeInfo.address.value,

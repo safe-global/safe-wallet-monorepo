@@ -9,15 +9,15 @@ const internal = spaceAddressBookTagBuilder().with({ id: 2, name: 'Internal', co
 const tags = [vendor, internal]
 
 const buildActions = (overrides: Partial<TagActions> = {}): TagActions => ({
-  onCreate: jest.fn().mockResolvedValue({}),
-  onRename: jest.fn().mockResolvedValue({}),
-  onDelete: jest.fn().mockResolvedValue(true),
+  onCreate: vi.fn().mockResolvedValue({}),
+  onRename: vi.fn().mockResolvedValue({}),
+  onDelete: vi.fn().mockResolvedValue(true),
   ...overrides,
 })
 
 const renderMenu = (props: Partial<TagMenuProps> = {}) => {
-  const onSelect = jest.fn().mockReturnValue(undefined)
-  const onSelectionRemapped = jest.fn()
+  const onSelect = vi.fn().mockReturnValue(undefined)
+  const onSelectionRemapped = vi.fn()
   render(
     <TagMenu
       trigger={<Button />}
@@ -86,7 +86,7 @@ describe('TagMenu', () => {
   })
 
   it('shows the error a refused selection resolves to', async () => {
-    renderMenu({ onSelect: jest.fn().mockReturnValue('A contact can have at most 3 tags') })
+    renderMenu({ onSelect: vi.fn().mockReturnValue('A contact can have at most 3 tags') })
 
     await open()
     await userEvent.click(screen.getByRole('option', { name: /Vendor/ }))
@@ -116,8 +116,8 @@ describe('TagMenu', () => {
   describe('create', () => {
     it('creates the tag with the normalized name and hands it on', async () => {
       const created = spaceAddressBookTagBuilder().with({ id: 3, name: 'Key vendors' }).build()
-      const actions = buildActions({ onCreate: jest.fn().mockResolvedValue({ tag: created }) })
-      const onCreated = jest.fn()
+      const actions = buildActions({ onCreate: vi.fn().mockResolvedValue({ tag: created }) })
+      const onCreated = vi.fn()
       renderMenu({ actions, onCreated })
 
       await open()
@@ -139,7 +139,7 @@ describe('TagMenu', () => {
 
     it('shows the error the create was refused with', async () => {
       const actions = buildActions({
-        onCreate: jest.fn().mockResolvedValue({ error: 'A tag with this name already exists.' }),
+        onCreate: vi.fn().mockResolvedValue({ error: 'A tag with this name already exists.' }),
       })
       renderMenu({ actions })
 
@@ -164,7 +164,7 @@ describe('TagMenu', () => {
 
     it('refuses a ninth workspace tag and reports the limit', async () => {
       const actions = buildActions()
-      const onLimitReached = jest.fn()
+      const onLimitReached = vi.fn()
       renderMenu({ tags: buildSpaceAddressBookTags(8), actions, onLimitReached })
 
       await open()
@@ -200,7 +200,7 @@ describe('TagMenu', () => {
     })
 
     it('moves a ticked tag onto the tag a rename merged it into', async () => {
-      const actions = buildActions({ onRename: jest.fn().mockResolvedValue({ mergedIntoId: 2 }) })
+      const actions = buildActions({ onRename: vi.fn().mockResolvedValue({ mergedIntoId: 2 }) })
       const { onSelectionRemapped } = renderMenu({ selected: [1, 2], actions })
 
       await open()
@@ -210,7 +210,7 @@ describe('TagMenu', () => {
     })
 
     it('leaves the selection alone when an unticked tag is merged', async () => {
-      const actions = buildActions({ onRename: jest.fn().mockResolvedValue({ mergedIntoId: 2 }) })
+      const actions = buildActions({ onRename: vi.fn().mockResolvedValue({ mergedIntoId: 2 }) })
       const { onSelectionRemapped } = renderMenu({ selected: [2], actions })
 
       await open()
@@ -256,7 +256,7 @@ describe('TagMenu', () => {
     })
 
     it('keeps the editor open with the error a rename was refused with', async () => {
-      const actions = buildActions({ onRename: jest.fn().mockResolvedValue({ error: 'Too many requests' }) })
+      const actions = buildActions({ onRename: vi.fn().mockResolvedValue({ error: 'Too many requests' }) })
       renderMenu({ actions })
 
       await open()
@@ -289,7 +289,7 @@ describe('TagMenu', () => {
     })
 
     it('keeps the selection when the delete fails', async () => {
-      const actions = buildActions({ onDelete: jest.fn().mockResolvedValue(false) })
+      const actions = buildActions({ onDelete: vi.fn().mockResolvedValue(false) })
       const { onSelectionRemapped } = renderMenu({ selected: [1, 2], actions })
 
       await open()

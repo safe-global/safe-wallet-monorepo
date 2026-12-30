@@ -7,9 +7,9 @@ import { server } from '@/tests/server'
 import { act, renderHook } from '@/tests/test-utils'
 import { useAddNewSafeToUrlSpace } from '../useAddNewSafeToUrlSpace'
 
-const mockIsAdmin = jest.fn()
+const mockIsAdmin = vi.fn()
 
-jest.mock('../useSpaceMembers', () => ({
+vi.mock('../useSpaceMembers', () => ({
   useIsAdmin: () => mockIsAdmin(),
 }))
 

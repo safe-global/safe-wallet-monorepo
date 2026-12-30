@@ -3,26 +3,27 @@ import { spaceAddressBookTagBuilder } from '@/tests/builders/space'
 import useTagActions from '../useTagActions'
 
 const SPACE_ID = '7'
-const mockDispatch = jest.fn()
-const mockSetContactTags = jest.fn()
-const mockCreateTag = jest.fn()
-const mockRenameTag = jest.fn()
-const mockDeleteTag = jest.fn()
+const mockDispatch = vi.fn()
+const mockSetContactTags = vi.fn()
+const mockCreateTag = vi.fn()
+const mockRenameTag = vi.fn()
+const mockDeleteTag = vi.fn()
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useAddressBooksSetContactTagsV1Mutation: () => [mockSetContactTags, { isLoading: false }],
   useAddressBooksCreateTagV1Mutation: () => [mockCreateTag],
   useAddressBooksRenameTagV1Mutation: () => [mockRenameTag],
   useAddressBooksDeleteTagV1Mutation: () => [mockDeleteTag],
 }))
-jest.mock('../../../public/hooks/useCurrentSpaceId', () => ({
+vi.mock('../../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => SPACE_ID,
 }))
-jest.mock('@/store', () => ({ useAppDispatch: () => mockDispatch }))
-jest.mock('@/store/notificationsSlice', () => ({
+vi.mock('@/store', () => ({ useAppDispatch: () => mockDispatch }))
+vi.mock('@/store/notificationsSlice', () => ({
   showNotification: (payload: unknown) => ({ type: 'notifications/show', payload }),
 }))
-jest.mock('@/utils/rtkQuery', () => ({
+vi.mock('@/utils/rtkQuery', () => ({
   getRtkQueryErrorMessage: (error: { data?: { message?: string } }) => error.data?.message ?? 'Something went wrong',
 }))
 
@@ -32,7 +33,7 @@ describe('useTagActions', () => {
   const vendor = spaceAddressBookTagBuilder().with({ id: 1, name: 'Vendor' }).build()
   const internal = spaceAddressBookTagBuilder().with({ id: 2, name: 'Internal' }).build()
 
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   describe('saveContactTags', () => {
     it('sends the full set of tags for the contact and confirms', async () => {

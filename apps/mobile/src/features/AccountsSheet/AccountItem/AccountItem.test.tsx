@@ -4,10 +4,10 @@ import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 import { faker } from '@faker-js/faker'
 import { shortenAddress } from '@/src/utils/formatters'
 
-jest.mock('expo-router', () => ({
+vi.mock('expo-router', () => ({
   useNavigation: () => ({
-    navigate: jest.fn(),
-    dispatch: jest.fn(),
+    navigate: vi.fn(),
+    dispatch: vi.fn(),
   }),
   useSegments: () => ['test'], // if you use useSegments anywhere
 }))
@@ -47,11 +47,11 @@ const mockChains = [
 ]
 
 describe('AccountItem', () => {
-  const mockOnSelect = jest.fn()
-  const mockDrag = jest.fn()
+  const mockOnSelect = vi.fn()
+  const mockDrag = vi.fn()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('renders account details correctly', () => {

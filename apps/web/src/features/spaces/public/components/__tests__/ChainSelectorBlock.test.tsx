@@ -2,8 +2,7 @@ import type { ReactNode } from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
 
 // base-ui's portal does not open from a synthetic click under jsdom, so the popup parts render inline.
-jest.mock('@safe-global/views/components/ui/dropdown-menu', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/components/ui/dropdown-menu', () => ({
   DropdownMenu: ({
     children,
     open,
@@ -28,14 +27,12 @@ jest.mock('@safe-global/views/components/ui/dropdown-menu', () => ({
   ),
 }))
 
-jest.mock('../../../components/SafeSelectorDropdown/components/ChainLogo', () => ({
-  __esModule: true,
+vi.mock('../../../components/SafeSelectorDropdown/components/ChainLogo', () => ({
   default: ({ chainId }: { chainId: string }) => <span data-testid="chain-logo" data-chain-id={chainId} />,
 }))
 
 // The all-networks list has its own spec; here it only has to report what is handed down to it.
-jest.mock('../../../components/SafeSelectorDropdown/components/AllNetworksSection', () => ({
-  __esModule: true,
+vi.mock('../../../components/SafeSelectorDropdown/components/AllNetworksSection', () => ({
   default: ({ search, hasMatchesAbove }: { search?: string; hasMatchesAbove?: boolean }) => (
     <div data-testid="all-networks" data-search={search} data-has-matches-above={String(hasMatchesAbove)} />
   ),
@@ -57,8 +54,8 @@ describe('ChainSelectorBlock', () => {
         selectedChainId="1"
         safeAddress="0xSafe"
         deployedChainIds={['1', '137', '8453']}
-        onChainSelect={jest.fn()}
-        onAddNetwork={jest.fn()}
+        onChainSelect={vi.fn()}
+        onAddNetwork={vi.fn()}
       />,
     )
 
@@ -76,8 +73,8 @@ describe('ChainSelectorBlock', () => {
         selectedChainId="1"
         safeAddress="0xSafe"
         deployedChainIds={['1', '137', '8453']}
-        onChainSelect={jest.fn()}
-        onAddNetwork={jest.fn()}
+        onChainSelect={vi.fn()}
+        onAddNetwork={vi.fn()}
       />,
     )
 
@@ -93,8 +90,8 @@ describe('ChainSelectorBlock', () => {
         selectedChainId="1"
         safeAddress="0xSafe"
         deployedChainIds={['1', '137', '8453']}
-        onChainSelect={jest.fn()}
-        onAddNetwork={jest.fn()}
+        onChainSelect={vi.fn()}
+        onAddNetwork={vi.fn()}
       />,
     )
 
@@ -112,8 +109,8 @@ describe('ChainSelectorBlock', () => {
         selectedChainId="1"
         safeAddress="0xSafe"
         deployedChainIds={['1', '137', '8453']}
-        onChainSelect={jest.fn()}
-        onAddNetwork={jest.fn()}
+        onChainSelect={vi.fn()}
+        onAddNetwork={vi.fn()}
       />,
     )
 
@@ -131,8 +128,8 @@ describe('ChainSelectorBlock', () => {
         selectedChainId="1"
         safeAddress="0xSafe"
         deployedChainIds={['1', '137', '8453']}
-        onChainSelect={jest.fn()}
-        onAddNetwork={jest.fn()}
+        onChainSelect={vi.fn()}
+        onAddNetwork={vi.fn()}
       />,
     )
 
@@ -150,8 +147,8 @@ describe('ChainSelectorBlock', () => {
         selectedChainId="1"
         safeAddress="0xSafe"
         deployedChainIds={['1', '137', '8453']}
-        onChainSelect={jest.fn()}
-        onAddNetwork={jest.fn()}
+        onChainSelect={vi.fn()}
+        onAddNetwork={vi.fn()}
       />,
     )
 
@@ -161,7 +158,7 @@ describe('ChainSelectorBlock', () => {
   })
 
   it('should, when a filtered network is clicked, switch to that network', () => {
-    const onChainSelect = jest.fn()
+    const onChainSelect = vi.fn()
     render(
       <ChainSelectorBlock
         deployedChains={deployedChains}
@@ -169,7 +166,7 @@ describe('ChainSelectorBlock', () => {
         safeAddress="0xSafe"
         deployedChainIds={['1', '137', '8453']}
         onChainSelect={onChainSelect}
-        onAddNetwork={jest.fn()}
+        onAddNetwork={vi.fn()}
       />,
     )
 
@@ -186,8 +183,8 @@ describe('ChainSelectorBlock', () => {
         selectedChainId="1"
         safeAddress="0xSafe"
         deployedChainIds={['1', '137', '8453']}
-        onChainSelect={jest.fn()}
-        onAddNetwork={jest.fn()}
+        onChainSelect={vi.fn()}
+        onAddNetwork={vi.fn()}
       />,
     )
 
@@ -203,8 +200,8 @@ describe('ChainSelectorBlock', () => {
         selectedChainId="1"
         safeAddress="0xSafe"
         deployedChainIds={['1', '137', '8453']}
-        onChainSelect={jest.fn()}
-        onAddNetwork={jest.fn()}
+        onChainSelect={vi.fn()}
+        onAddNetwork={vi.fn()}
       />,
     )
 
@@ -218,8 +215,8 @@ describe('ChainSelectorBlock', () => {
         selectedChainId="1"
         safeAddress="0xSafe"
         deployedChainIds={['1', '137', '8453']}
-        onChainSelect={jest.fn()}
-        onAddNetwork={jest.fn()}
+        onChainSelect={vi.fn()}
+        onAddNetwork={vi.fn()}
       />,
     )
 
@@ -235,8 +232,8 @@ describe('ChainSelectorBlock', () => {
         selectedChainId="1"
         safeAddress="0xSafe"
         deployedChainIds={['1', '137', '8453']}
-        onChainSelect={jest.fn()}
-        onAddNetwork={jest.fn()}
+        onChainSelect={vi.fn()}
+        onAddNetwork={vi.fn()}
       />,
     )
 
@@ -252,8 +249,8 @@ describe('ChainSelectorBlock', () => {
         selectedChainId="1"
         safeAddress="0xSafe"
         deployedChainIds={['1', '137', '8453']}
-        onChainSelect={jest.fn()}
-        onAddNetwork={jest.fn()}
+        onChainSelect={vi.fn()}
+        onAddNetwork={vi.fn()}
       />,
     )
 
@@ -268,7 +265,7 @@ describe('ChainSelectorBlock', () => {
   })
 
   it('should, when a letter is typed, keep it from the menu that reads letters as typeahead', () => {
-    const onMenuKeyDown = jest.fn()
+    const onMenuKeyDown = vi.fn()
     render(
       <div onKeyDown={onMenuKeyDown}>
         <ChainSelectorBlock
@@ -276,8 +273,8 @@ describe('ChainSelectorBlock', () => {
           selectedChainId="1"
           safeAddress="0xSafe"
           deployedChainIds={['1', '137', '8453']}
-          onChainSelect={jest.fn()}
-          onAddNetwork={jest.fn()}
+          onChainSelect={vi.fn()}
+          onAddNetwork={vi.fn()}
         />
       </div>,
     )
@@ -288,7 +285,7 @@ describe('ChainSelectorBlock', () => {
   })
 
   it('should, when Escape is pressed, pass it to the menu so the popup can close', () => {
-    const onMenuKeyDown = jest.fn()
+    const onMenuKeyDown = vi.fn()
     render(
       <div onKeyDown={onMenuKeyDown}>
         <ChainSelectorBlock
@@ -296,8 +293,8 @@ describe('ChainSelectorBlock', () => {
           selectedChainId="1"
           safeAddress="0xSafe"
           deployedChainIds={['1', '137', '8453']}
-          onChainSelect={jest.fn()}
-          onAddNetwork={jest.fn()}
+          onChainSelect={vi.fn()}
+          onAddNetwork={vi.fn()}
         />
       </div>,
     )

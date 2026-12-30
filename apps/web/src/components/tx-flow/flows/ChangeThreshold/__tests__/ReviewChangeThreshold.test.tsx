@@ -7,8 +7,7 @@ import { safeTxContextBuilder } from '@/tests/builders/safeTxContext'
 import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import ReviewChangeThreshold from '../ReviewChangeThreshold'
 
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({
-  __esModule: true,
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
@@ -21,7 +20,7 @@ describe('ReviewChangeThreshold', () => {
 
     render(
       <SafeTxContext.Provider value={context}>
-        <ReviewChangeThreshold params={{ threshold: 2 }} onSubmit={jest.fn()} />
+        <ReviewChangeThreshold params={{ threshold: 2 }} onSubmit={vi.fn()} />
       </SafeTxContext.Provider>,
     )
     act(() => setSafeSDK(safeSDKResolving('createChangeThresholdTx', thresholdChange)))

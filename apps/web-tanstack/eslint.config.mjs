@@ -18,7 +18,7 @@ export default [
       parserOptions: {
         ecmaFeatures: { jsx: true },
         // Lints the test setup and the Vite plugin tests too, which tsconfig.json does not include.
-        projectService: { allowDefaultProject: ['jest.setup.ts', 'plugins/*.test.ts'] },
+        projectService: { allowDefaultProject: ['vitest.*.ts', 'plugins/*.test.ts'] },
         tsconfigRootDir: import.meta.dirname,
       },
       globals: {

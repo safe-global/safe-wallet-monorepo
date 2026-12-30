@@ -1,3 +1,5 @@
+import type * as ExecutionPreChecksModule from '@/services/tx/executionPreChecks'
+import type { Mock } from 'vitest'
 import { extendedSafeInfoBuilder, safeInfoBuilder } from '@/tests/builders/safe'
 import { render, renderHook, waitFor } from '@/tests/test-utils'
 import { zeroPadValue } from 'ethers'
@@ -41,33 +43,33 @@ const chainInfo = chainBuilder().with({ chainId: '1' }).build()
 // The GS026 pre-checks have their own suite (services/tx/__tests__/executionPreChecks.test.ts);
 // these tests exercise the dispatch orchestration, where the mocked wallet is not
 // an owner of the mocked Safe and would otherwise be blocked by NOT_SIGNER.
-const mockGetWorkspaceNote = jest.fn()
-jest.mock('@/features/tx-notes/public/hooks/useWorkspaceNoteDraft', () => ({
-  ...jest.requireActual('@/features/tx-notes/public/hooks/useWorkspaceNoteDraft'),
+const mockGetWorkspaceNote = vi.fn()
+vi.mock('@/features/tx-notes/public/hooks/useWorkspaceNoteDraft', async () => ({
+  ...(await vi.importActual('@/features/tx-notes/public/hooks/useWorkspaceNoteDraft')),
   useGetWorkspaceNoteProposal: () => mockGetWorkspaceNote,
 }))
 
-jest.mock('@/services/tx/executionPreChecks', () => ({
-  ...jest.requireActual('@/services/tx/executionPreChecks'),
-  runExecutionPreChecks: jest.fn(() => Promise.resolve()),
+vi.mock('@/services/tx/executionPreChecks', async () => ({
+  ...(await vi.importActual('@/services/tx/executionPreChecks')),
+  runExecutionPreChecks: vi.fn(() => Promise.resolve()),
 }))
 
-const mockResolveFeeParams = jest.fn()
-jest.mock('@/features/fee-payment/services/resolveFeeParams', () => ({
+const mockResolveFeeParams = vi.fn()
+vi.mock('@/features/fee-payment/services/resolveFeeParams', () => ({
   resolveFeeParams: (...args: unknown[]) => mockResolveFeeParams(...args),
 }))
-const mockFeatureResolve = (resolve: jest.Mock) => mockResolveFeeParams.mockImplementation(resolve)
+const mockFeatureResolve = (resolve: Mock) => mockResolveFeeParams.mockImplementation(resolve)
 
 describe('SignOrExecute hooks', () => {
   const extendedSafeInfo = extendedSafeInfoBuilder().build()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockGetWorkspaceNote.mockReturnValue(undefined)
 
     // Onboard
-    jest.spyOn(onboardHooks, 'default').mockReturnValue({
-      setChain: jest.fn(),
+    vi.spyOn(onboardHooks, 'default').mockReturnValue({
+      setChain: vi.fn(),
       state: {
         get: () => ({
           wallets: [
@@ -83,18 +85,18 @@ describe('SignOrExecute hooks', () => {
     } as unknown as OnboardAPI)
 
     // Wallet
-    jest.spyOn(wallet, 'useSigner').mockReturnValue({
+    vi.spyOn(wallet, 'useSigner').mockReturnValue({
       chainId: '1',
       address: '0x1234567890000000000000000000000000000000',
       provider: MockEip1193Provider,
     } as unknown as NestedWallet)
 
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(chainInfo)
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(chainInfo)
   })
 
   describe('useValidateNonce', () => {
     it('should return true if nonce is correct', () => {
-      jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+      vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: {
           ...extendedSafeInfo,
           version: '1.3.0',
@@ -116,7 +118,7 @@ describe('SignOrExecute hooks', () => {
     })
 
     it('should return false if nonce is incorrect', () => {
-      jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+      vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: {
           ...extendedSafeInfo,
           version: '1.3.0',
@@ -142,7 +144,7 @@ describe('SignOrExecute hooks', () => {
     it('should return true when a safe is executing its own transaction', () => {
       const address = zeroPadValue('0x0789', 20)
 
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safeAddress: address,
         safe: {
           ...extendedSafeInfo,
@@ -157,7 +159,7 @@ describe('SignOrExecute hooks', () => {
         safeError: undefined,
       })
 
-      jest.spyOn(wallet, 'default').mockReturnValue({
+      vi.spyOn(wallet, 'default').mockReturnValue({
         chainId: '1',
         label: 'MetaMask',
         address,
@@ -169,7 +171,7 @@ describe('SignOrExecute hooks', () => {
     })
 
     it('should return false when a safe is not executing its own transaction', () => {
-      jest.spyOn(wallet, 'default').mockReturnValue({
+      vi.spyOn(wallet, 'default').mockReturnValue({
         chainId: '1',
         label: 'MetaMask',
         address: zeroPadValue('0x0456', 20),
@@ -183,7 +185,7 @@ describe('SignOrExecute hooks', () => {
 
   describe('useImmediatelyExecutable', () => {
     it('should return true for newly created transactions with threshold 1 and no pending transactions', () => {
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safeAddress: zeroPadValue('0x0000', 20),
         safe: {
           ...extendedSafeInfo,
@@ -198,7 +200,7 @@ describe('SignOrExecute hooks', () => {
         safeError: undefined,
       })
 
-      jest.spyOn(pending, 'useHasPendingTxs').mockReturnValue(false)
+      vi.spyOn(pending, 'useHasPendingTxs').mockReturnValue(false)
 
       const { result } = renderHook(() => useImmediatelyExecutable())
 
@@ -206,7 +208,7 @@ describe('SignOrExecute hooks', () => {
     })
 
     it('should return false for newly created transactions with threshold > 1', () => {
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safeAddress: zeroPadValue('0x0000', 20),
         safe: {
           ...extendedSafeInfo,
@@ -222,7 +224,7 @@ describe('SignOrExecute hooks', () => {
         safeError: undefined,
       })
 
-      jest.spyOn(pending, 'useHasPendingTxs').mockReturnValue(false)
+      vi.spyOn(pending, 'useHasPendingTxs').mockReturnValue(false)
 
       const { result } = renderHook(() => useImmediatelyExecutable())
 
@@ -230,7 +232,7 @@ describe('SignOrExecute hooks', () => {
     })
 
     it('should return false for safes with pending transactions', () => {
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safeAddress: zeroPadValue('0x0000', 20),
         safe: {
           ...extendedSafeInfo,
@@ -246,7 +248,7 @@ describe('SignOrExecute hooks', () => {
         safeError: undefined,
       })
 
-      jest.spyOn(pending, 'useHasPendingTxs').mockReturnValue(true)
+      vi.spyOn(pending, 'useHasPendingTxs').mockReturnValue(true)
 
       const { result } = renderHook(() => useImmediatelyExecutable())
 
@@ -256,7 +258,7 @@ describe('SignOrExecute hooks', () => {
 
   describe('useTxActions', () => {
     it('should return sign and execute actions', () => {
-      jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+      vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: {
           ...extendedSafeInfo,
           version: '1.3.0',
@@ -279,9 +281,9 @@ describe('SignOrExecute hooks', () => {
     })
 
     it('should sign a tx with or without an id', async () => {
-      jest.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(false))
+      vi.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(false))
 
-      jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+      vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: {
           ...extendedSafeInfo,
           version: '1.3.0',
@@ -297,18 +299,18 @@ describe('SignOrExecute hooks', () => {
         safeLoaded: true,
       }))
 
-      const proposeSpy = jest
+      const proposeSpy = vi
         .spyOn(txSender, 'dispatchTxProposal')
         .mockImplementation((() => Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
-      const confirmSpy = jest
+      const confirmSpy = vi
         .spyOn(txSender, 'dispatchTxConfirmation')
         .mockImplementation((() =>
           Promise.resolve({ txId: '456' })) as unknown as typeof txSender.dispatchTxConfirmation)
 
       const signedTx = createSafeTx()
-      const signSpy = jest.spyOn(txSender, 'dispatchTxSigning').mockImplementation(() => Promise.resolve(signedTx))
+      const signSpy = vi.spyOn(txSender, 'dispatchTxSigning').mockImplementation(() => Promise.resolve(signedTx))
 
-      const onchainSignSpy = jest
+      const onchainSignSpy = vi
         .spyOn(txSender, 'dispatchOnChainSigning')
         .mockImplementation((_safeTx, txId) => Promise.resolve(txId ?? 'derived_id'))
 
@@ -339,9 +341,9 @@ describe('SignOrExecute hooks', () => {
     })
 
     it('should sign a tx on-chain', async () => {
-      jest.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(true))
+      vi.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(true))
 
-      jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+      vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: {
           ...extendedSafeInfo,
           version: '1.3.0',
@@ -357,10 +359,9 @@ describe('SignOrExecute hooks', () => {
         safeLoaded: true,
       }))
 
-      jest
-        .spyOn(txSender, 'dispatchTxProposal')
-        .mockImplementation((() => Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
-      const signSpy = jest
+      vi.spyOn(txSender, 'dispatchTxProposal').mockImplementation((() =>
+        Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
+      const signSpy = vi
         .spyOn(txSender, 'dispatchOnChainSigning')
         .mockImplementation((_safeTx, txId) => Promise.resolve(txId ?? 'derived_id'))
 
@@ -381,9 +382,9 @@ describe('SignOrExecute hooks', () => {
         address: zeroPadValue('0x0789', 20),
         provider: MockEip1193Provider,
       } as ConnectedWallet
-      jest.spyOn(wallet, 'default').mockReturnValue(proposerWallet)
+      vi.spyOn(wallet, 'default').mockReturnValue(proposerWallet)
 
-      jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+      vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: {
           ...extendedSafeInfo,
           version: '1.3.0',
@@ -400,8 +401,8 @@ describe('SignOrExecute hooks', () => {
       }))
 
       const signedTx = createSafeTx()
-      const signSpy = jest.spyOn(txSender, 'dispatchProposerTxSigning').mockResolvedValue(signedTx)
-      const proposeSpy = jest
+      const signSpy = vi.spyOn(txSender, 'dispatchProposerTxSigning').mockResolvedValue(signedTx)
+      const proposeSpy = vi
         .spyOn(txSender, 'dispatchTxProposal')
         .mockImplementation((() => Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
 
@@ -425,9 +426,9 @@ describe('SignOrExecute hooks', () => {
     })
 
     it('should propose before signing on-chain when a non-Safe smart account is the first signer', async () => {
-      jest.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(true))
+      vi.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(true))
 
-      jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+      vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: {
           ...extendedSafeInfo,
           version: '1.3.0',
@@ -443,10 +444,10 @@ describe('SignOrExecute hooks', () => {
         safeLoaded: true,
       }))
 
-      const proposeSpy = jest
+      const proposeSpy = vi
         .spyOn(txSender, 'dispatchTxProposal')
         .mockImplementation((() => Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
-      const signSpy = jest
+      const signSpy = vi
         .spyOn(txSender, 'dispatchOnChainSigning')
         .mockImplementation((_safeTx, txId) => Promise.resolve(txId ?? 'derived_id'))
 
@@ -473,8 +474,8 @@ describe('SignOrExecute hooks', () => {
     })
 
     it('should NOT propose to CGW for a Safe signer (only the parent proposes)', async () => {
-      jest.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(true))
-      jest.spyOn(wallet, 'useSigner').mockReturnValue({
+      vi.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(true))
+      vi.spyOn(wallet, 'useSigner').mockReturnValue({
         chainId: '1',
         address: '0x1234567890000000000000000000000000000000',
         provider: MockEip1193Provider,
@@ -482,7 +483,7 @@ describe('SignOrExecute hooks', () => {
         threshold: 2,
       } as unknown as NestedWallet)
 
-      jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+      vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: {
           ...extendedSafeInfo,
           version: '1.3.0',
@@ -498,10 +499,10 @@ describe('SignOrExecute hooks', () => {
         safeLoaded: true,
       }))
 
-      const proposeSpy = jest
+      const proposeSpy = vi
         .spyOn(txSender, 'dispatchTxProposal')
         .mockImplementation((() => Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
-      const signSpy = jest
+      const signSpy = vi
         .spyOn(txSender, 'dispatchOnChainSigning')
         .mockImplementation((_safeTx, txId) => Promise.resolve(txId ?? 'derived_id'))
 
@@ -528,9 +529,9 @@ describe('SignOrExecute hooks', () => {
     })
 
     it('should propose the parent tx with the nested child tx carried by the flow', async () => {
-      jest.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(false))
+      vi.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(false))
 
-      jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+      vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: {
           ...extendedSafeInfo,
           version: '1.3.0',
@@ -546,10 +547,10 @@ describe('SignOrExecute hooks', () => {
         safeLoaded: true,
       }))
 
-      const proposeSpy = jest
+      const proposeSpy = vi
         .spyOn(txSender, 'dispatchTxProposal')
         .mockImplementation((() => Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
-      jest.spyOn(txSender, 'dispatchTxSigning').mockImplementation(() => Promise.resolve(createSafeTx()))
+      vi.spyOn(txSender, 'dispatchTxSigning').mockImplementation(() => Promise.resolve(createSafeTx()))
 
       const nestedChildTx: NestedTxEnvelope = {
         chainId: '1',
@@ -580,8 +581,8 @@ describe('SignOrExecute hooks', () => {
     })
 
     it('should propose with the attribution the flow declared', async () => {
-      jest.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(false))
-      jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+      vi.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(false))
+      vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: {
           ...extendedSafeInfo,
           version: '1.3.0',
@@ -596,10 +597,10 @@ describe('SignOrExecute hooks', () => {
         safeLoading: false,
         safeLoaded: true,
       }))
-      const proposeSpy = jest
+      const proposeSpy = vi
         .spyOn(txSender, 'dispatchTxProposal')
         .mockImplementation((() => Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
-      jest.spyOn(txSender, 'dispatchTxSigning').mockImplementation(() => Promise.resolve(createSafeTx()))
+      vi.spyOn(txSender, 'dispatchTxSigning').mockImplementation(() => Promise.resolve(createSafeTx()))
       const declared = declaredAttributionBuilder().build()
       const ref: { current?: ReturnType<typeof useTxActions> } = {}
       const Harness = () => {
@@ -615,7 +616,7 @@ describe('SignOrExecute hooks', () => {
     })
 
     const mockEnvelopelessSafe = (version: string) =>
-      jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+      vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: {
           ...extendedSafeInfo,
           version,
@@ -638,9 +639,9 @@ describe('SignOrExecute hooks', () => {
         address: '0x1234567890000000000000000000000000000000',
         provider: MockEip1193Provider,
       } as ConnectedWallet
-      jest.spyOn(wallet, 'default').mockReturnValue(connectedWallet)
-      jest.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(true))
-      jest.spyOn(wallet, 'useSigner').mockReturnValue({
+      vi.spyOn(wallet, 'default').mockReturnValue(connectedWallet)
+      vi.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(true))
+      vi.spyOn(wallet, 'useSigner').mockReturnValue({
         chainId: '1',
         address: zeroPadValue('0x0456', 20),
         provider: MockEip1193Provider,
@@ -650,11 +651,11 @@ describe('SignOrExecute hooks', () => {
 
       mockEnvelopelessSafe('1.1.1')
 
-      const proposeSpy = jest
+      const proposeSpy = vi
         .spyOn(txSender, 'dispatchTxProposal')
         .mockImplementation((() => Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
-      const signSpy = jest.spyOn(txSender, 'dispatchOnChainSigning')
-      const nestedSpy = jest.spyOn(txSender, 'dispatchNestedTxCreation').mockResolvedValue('nested-id')
+      const signSpy = vi.spyOn(txSender, 'dispatchOnChainSigning')
+      const nestedSpy = vi.spyOn(txSender, 'dispatchNestedTxCreation').mockResolvedValue('nested-id')
       const declared = declaredAttributionBuilder().build()
       const ref: { current?: ReturnType<typeof useTxActions> } = {}
       const Harness = () => {
@@ -687,8 +688,8 @@ describe('SignOrExecute hooks', () => {
     })
 
     it("should hand the child flow's Workspace note to the nested creation of a Safe too old for an envelope", async () => {
-      jest.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(true))
-      jest.spyOn(wallet, 'useSigner').mockReturnValue({
+      vi.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(true))
+      vi.spyOn(wallet, 'useSigner').mockReturnValue({
         chainId: '1',
         address: zeroPadValue('0x0456', 20),
         provider: MockEip1193Provider,
@@ -698,7 +699,7 @@ describe('SignOrExecute hooks', () => {
       mockEnvelopelessSafe('1.1.1')
       const workspaceNote = workspaceNoteProposalBuilder().build()
       mockGetWorkspaceNote.mockReturnValue(workspaceNote)
-      const nestedSpy = jest.spyOn(txSender, 'dispatchNestedTxCreation').mockResolvedValue('nested-id')
+      const nestedSpy = vi.spyOn(txSender, 'dispatchNestedTxCreation').mockResolvedValue('nested-id')
       const ref: { current?: ReturnType<typeof useTxActions> } = {}
       const Harness = () => {
         ref.current = useTxActions()
@@ -712,8 +713,8 @@ describe('SignOrExecute hooks', () => {
     })
 
     it('should propose unsigned for a WalletConnect-connected Safe, which has no EOA to sign the child hash', async () => {
-      jest.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(true))
-      jest.spyOn(wallet, 'useSigner').mockReturnValue({
+      vi.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(true))
+      vi.spyOn(wallet, 'useSigner').mockReturnValue({
         chainId: '1',
         address: zeroPadValue('0x0456', 20),
         provider: MockEip1193Provider,
@@ -722,13 +723,13 @@ describe('SignOrExecute hooks', () => {
 
       mockEnvelopelessSafe('1.1.1')
 
-      const proposeSpy = jest
+      const proposeSpy = vi
         .spyOn(txSender, 'dispatchTxProposal')
         .mockImplementation((() => Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
-      const signSpy = jest
+      const signSpy = vi
         .spyOn(txSender, 'dispatchOnChainSigning')
         .mockImplementation((_safeTx, txId) => Promise.resolve(txId ?? 'derived_id'))
-      const nestedSpy = jest.spyOn(txSender, 'dispatchNestedTxCreation')
+      const nestedSpy = vi.spyOn(txSender, 'dispatchNestedTxCreation')
 
       const { result } = renderHook(() => useTxActions())
 
@@ -759,8 +760,8 @@ describe('SignOrExecute hooks', () => {
     ])(
       'should mark the tx as executed=%s when a WalletConnect-connected Safe at threshold %i signs',
       async (_label, threshold, executed) => {
-        jest.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(true))
-        jest.spyOn(wallet, 'useSigner').mockReturnValue({
+        vi.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(true))
+        vi.spyOn(wallet, 'useSigner').mockReturnValue({
           chainId: '1',
           address: zeroPadValue('0x0456', 20),
           provider: MockEip1193Provider,
@@ -770,10 +771,9 @@ describe('SignOrExecute hooks', () => {
 
         mockEnvelopelessSafe('1.1.1')
 
-        jest
-          .spyOn(txSender, 'dispatchTxProposal')
-          .mockImplementation((() => Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
-        const signSpy = jest
+        vi.spyOn(txSender, 'dispatchTxProposal').mockImplementation((() =>
+          Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
+        const signSpy = vi
           .spyOn(txSender, 'dispatchOnChainSigning')
           .mockImplementation((_safeTx, txId) => Promise.resolve(txId ?? 'derived_id'))
 
@@ -799,8 +799,8 @@ describe('SignOrExecute hooks', () => {
     )
 
     it('should confirm an existing tx on-chain without re-proposing when the nested signer adds a signature', async () => {
-      jest.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(true))
-      jest.spyOn(wallet, 'useSigner').mockReturnValue({
+      vi.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(true))
+      vi.spyOn(wallet, 'useSigner').mockReturnValue({
         chainId: '1',
         address: zeroPadValue('0x0456', 20),
         provider: MockEip1193Provider,
@@ -810,11 +810,11 @@ describe('SignOrExecute hooks', () => {
 
       mockEnvelopelessSafe('1.1.1')
 
-      const proposeSpy = jest.spyOn(txSender, 'dispatchTxProposal')
-      const signSpy = jest
+      const proposeSpy = vi.spyOn(txSender, 'dispatchTxProposal')
+      const signSpy = vi
         .spyOn(txSender, 'dispatchOnChainSigning')
         .mockImplementation((_safeTx, txId) => Promise.resolve(txId ?? 'derived_id'))
-      const nestedSpy = jest.spyOn(txSender, 'dispatchNestedTxCreation')
+      const nestedSpy = vi.spyOn(txSender, 'dispatchNestedTxCreation')
 
       const { result } = renderHook(() => useTxActions())
 
@@ -851,7 +851,7 @@ describe('SignOrExecute hooks', () => {
       } as unknown as NestedWallet
 
       const renderWithDeclared = (signer: SignerWallet = parentSafeSigner) => {
-        jest.spyOn(wallet, 'useSigner').mockReturnValue(signer)
+        vi.spyOn(wallet, 'useSigner').mockReturnValue(signer)
         mockEnvelopelessSafe('1.3.0')
 
         const ref: { current?: ReturnType<typeof useTxActions> } = {}
@@ -865,12 +865,12 @@ describe('SignOrExecute hooks', () => {
       }
 
       const mockOnChainSigning = () =>
-        jest
+        vi
           .spyOn(txSender, 'dispatchOnChainSigning')
           .mockImplementation((_safeTx, txId) => Promise.resolve(txId ?? 'derived_id'))
 
       const mockExecution = () =>
-        jest
+        vi
           .spyOn(txSender, 'dispatchTxExecution')
           .mockImplementation((_chainId, _safeTx, _txOptions, txId) => Promise.resolve(txId ?? 'derived_id'))
 
@@ -921,10 +921,9 @@ describe('SignOrExecute hooks', () => {
 
       it('should not pass it when a smart contract wallet that is not a Safe signs', async () => {
         const smartAccountSigner = { chainId: '1', address: zeroPadValue('0x0456', 20), provider: MockEip1193Provider }
-        jest.spyOn(walletHooks, 'isSmartContractWallet').mockResolvedValue(true)
-        jest
-          .spyOn(txSender, 'dispatchTxProposal')
-          .mockImplementation((() => Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
+        vi.spyOn(walletHooks, 'isSmartContractWallet').mockResolvedValue(true)
+        vi.spyOn(txSender, 'dispatchTxProposal').mockImplementation((() =>
+          Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
         const signSpy = mockOnChainSigning()
 
         await renderWithDeclared(smartAccountSigner as SignerWallet).signTx(createSafeTx())
@@ -1045,10 +1044,9 @@ describe('SignOrExecute hooks', () => {
 
       it('should not pass it when an EOA executes', async () => {
         const eoaSigner = { chainId: '1', address: zeroPadValue('0x0456', 20), provider: MockEip1193Provider }
-        jest.spyOn(walletHooks, 'isSmartContractWallet').mockResolvedValue(false)
-        jest
-          .spyOn(txSender, 'dispatchTxProposal')
-          .mockImplementation((() => Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
+        vi.spyOn(walletHooks, 'isSmartContractWallet').mockResolvedValue(false)
+        vi.spyOn(txSender, 'dispatchTxProposal').mockImplementation((() =>
+          Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
         const executeSpy = mockExecution()
 
         await renderWithDeclared(eoaSigner as SignerWallet).executeTx({ gasPrice: 1 }, createSafeTx())
@@ -1112,8 +1110,8 @@ describe('SignOrExecute hooks', () => {
 
         it('is proposed with the tx, not sent with the execution, when an EOA executes', async () => {
           const eoaSigner = { chainId: '1', address: zeroPadValue('0x0456', 20), provider: MockEip1193Provider }
-          jest.spyOn(walletHooks, 'isSmartContractWallet').mockResolvedValue(false)
-          const proposeSpy = jest
+          vi.spyOn(walletHooks, 'isSmartContractWallet').mockResolvedValue(false)
+          const proposeSpy = vi
             .spyOn(txSender, 'dispatchTxProposal')
             .mockImplementation((() =>
               Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
@@ -1128,7 +1126,7 @@ describe('SignOrExecute hooks', () => {
     })
 
     it('should execute a tx without a txId (immediate execution)', async () => {
-      jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+      vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: {
           ...extendedSafeInfo,
           version: '1.3.0',
@@ -1144,10 +1142,10 @@ describe('SignOrExecute hooks', () => {
         safeLoaded: true,
       }))
 
-      const proposeSpy = jest
+      const proposeSpy = vi
         .spyOn(txSender, 'dispatchTxProposal')
         .mockImplementation((() => Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
-      const executeSpy = jest
+      const executeSpy = vi
         .spyOn(txSender, 'dispatchTxExecution')
         .mockImplementation((_chainId, _safeTx, _txOptions, txId) => Promise.resolve(txId ?? 'derived_id'))
 
@@ -1161,7 +1159,7 @@ describe('SignOrExecute hooks', () => {
     })
 
     it('should NOT propose to CGW when a Safe executor executes without a txId', async () => {
-      jest.spyOn(wallet, 'useSigner').mockReturnValue({
+      vi.spyOn(wallet, 'useSigner').mockReturnValue({
         chainId: '1',
         address: '0x1234567890000000000000000000000000000000',
         provider: MockEip1193Provider,
@@ -1169,7 +1167,7 @@ describe('SignOrExecute hooks', () => {
         threshold: 2,
       } as unknown as NestedWallet)
 
-      jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+      vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: {
           ...extendedSafeInfo,
           version: '1.3.0',
@@ -1185,10 +1183,10 @@ describe('SignOrExecute hooks', () => {
         safeLoaded: true,
       }))
 
-      const proposeSpy = jest
+      const proposeSpy = vi
         .spyOn(txSender, 'dispatchTxProposal')
         .mockImplementation((() => Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
-      const executeSpy = jest
+      const executeSpy = vi
         .spyOn(txSender, 'dispatchTxExecution')
         .mockImplementation((_chainId, _safeTx, _txOptions, txId) => Promise.resolve(txId ?? 'derived_id'))
 
@@ -1217,7 +1215,7 @@ describe('SignOrExecute hooks', () => {
     })
 
     it('should not treat the in-app nested signer at threshold 1 as executing immediately', async () => {
-      jest.spyOn(wallet, 'useSigner').mockReturnValue({
+      vi.spyOn(wallet, 'useSigner').mockReturnValue({
         chainId: '1',
         address: '0x1234567890000000000000000000000000000000',
         provider: MockEip1193Provider,
@@ -1225,7 +1223,7 @@ describe('SignOrExecute hooks', () => {
         threshold: 1,
       } as unknown as NestedWallet)
 
-      jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+      vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: {
           ...extendedSafeInfo,
           version: '1.3.0',
@@ -1241,7 +1239,7 @@ describe('SignOrExecute hooks', () => {
         safeLoaded: true,
       }))
 
-      const executeSpy = jest
+      const executeSpy = vi
         .spyOn(txSender, 'dispatchTxExecution')
         .mockImplementation((_chainId, _safeTx, _txOptions, txId) => Promise.resolve(txId ?? 'derived_id'))
 
@@ -1269,7 +1267,7 @@ describe('SignOrExecute hooks', () => {
     })
 
     it('should treat a WalletConnect-connected Safe at threshold 1 as executing immediately', async () => {
-      jest.spyOn(wallet, 'useSigner').mockReturnValue({
+      vi.spyOn(wallet, 'useSigner').mockReturnValue({
         chainId: '1',
         address: '0x1234567890000000000000000000000000000000',
         provider: MockEip1193Provider,
@@ -1277,7 +1275,7 @@ describe('SignOrExecute hooks', () => {
         threshold: 1,
       } as unknown as SignerWallet)
 
-      jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+      vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: {
           ...extendedSafeInfo,
           version: '1.3.0',
@@ -1293,7 +1291,7 @@ describe('SignOrExecute hooks', () => {
         safeLoaded: true,
       }))
 
-      const executeSpy = jest
+      const executeSpy = vi
         .spyOn(txSender, 'dispatchTxExecution')
         .mockImplementation((_chainId, _safeTx, _txOptions, txId) => Promise.resolve(txId ?? 'derived_id'))
 
@@ -1321,7 +1319,7 @@ describe('SignOrExecute hooks', () => {
     })
 
     it('should execute a tx with an id (existing tx)', async () => {
-      jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+      vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: {
           ...extendedSafeInfo,
           version: '1.3.0',
@@ -1337,10 +1335,10 @@ describe('SignOrExecute hooks', () => {
         safeLoaded: true,
       }))
 
-      const proposeSpy = jest
+      const proposeSpy = vi
         .spyOn(txSender, 'dispatchTxProposal')
         .mockImplementation((() => Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
-      const executeSpy = jest
+      const executeSpy = vi
         .spyOn(txSender, 'dispatchTxExecution')
         .mockImplementation((_chainId, _safeTx, _txOptions, txId) => Promise.resolve(txId ?? 'derived_id'))
 
@@ -1354,7 +1352,7 @@ describe('SignOrExecute hooks', () => {
     })
 
     it('should block the broadcast when a GS026 pre-check fails', async () => {
-      jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+      vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: {
           ...extendedSafeInfo,
           version: '1.3.0',
@@ -1370,14 +1368,16 @@ describe('SignOrExecute hooks', () => {
         safeLoaded: true,
       }))
 
-      const { runExecutionPreChecks } = jest.requireMock('@/services/tx/executionPreChecks')
-      const { Gs026PreCheckError } = jest.requireActual('@/services/tx/executionPreChecks')
-      runExecutionPreChecks.mockRejectedValueOnce(new Gs026PreCheckError('STALE_NONCE'))
+      const { runExecutionPreChecks } = await import('@/services/tx/executionPreChecks')
+      const { Gs026PreCheckError } = await vi.importActual<typeof ExecutionPreChecksModule>(
+        '@/services/tx/executionPreChecks',
+      )
+      vi.mocked(runExecutionPreChecks).mockRejectedValueOnce(new Gs026PreCheckError('STALE_NONCE'))
 
-      const proposeSpy = jest
+      const proposeSpy = vi
         .spyOn(txSender, 'dispatchTxProposal')
         .mockImplementation((() => Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
-      const executeSpy = jest
+      const executeSpy = vi
         .spyOn(txSender, 'dispatchTxExecution')
         .mockImplementation((() => Promise.resolve(createSafeTx())) as unknown as typeof txSender.dispatchTxExecution)
 
@@ -1394,7 +1394,7 @@ describe('SignOrExecute hooks', () => {
     })
 
     it('should throw an error if the tx is undefined', async () => {
-      jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+      vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: {
           ...extendedSafeInfo,
           version: '1.3.0',
@@ -1419,7 +1419,7 @@ describe('SignOrExecute hooks', () => {
     })
 
     it('should relay a tx execution', async () => {
-      jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+      vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: {
           ...extendedSafeInfo,
           ...extendedSafeInfoBuilder().build(),
@@ -1436,10 +1436,10 @@ describe('SignOrExecute hooks', () => {
         safeLoaded: true,
       }))
 
-      const proposeSpy = jest
+      const proposeSpy = vi
         .spyOn(txSender, 'dispatchTxProposal')
         .mockImplementation((() => Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
-      const relaySpy = jest.spyOn(txSender, 'dispatchTxRelay').mockImplementation(() => Promise.resolve(undefined))
+      const relaySpy = vi.spyOn(txSender, 'dispatchTxRelay').mockImplementation(() => Promise.resolve(undefined))
 
       const { result } = renderHook(() => useTxActions())
       const { executeTx } = result.current
@@ -1460,9 +1460,9 @@ describe('SignOrExecute hooks', () => {
     })
 
     it('should sign a not fully signed tx when relaying', async () => {
-      jest.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(false))
+      vi.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(false))
 
-      jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+      vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: {
           ...extendedSafeInfo,
           ...extendedSafeInfoBuilder().build(),
@@ -1488,10 +1488,10 @@ describe('SignOrExecute hooks', () => {
         isContractSignature: false,
       })
 
-      const proposeSpy = jest
+      const proposeSpy = vi
         .spyOn(txSender, 'dispatchTxProposal')
         .mockImplementation((() => Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
-      const confirmSpy = jest
+      const confirmSpy = vi
         .spyOn(txSender, 'dispatchTxConfirmation')
         .mockImplementation((() =>
           Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxConfirmation)
@@ -1503,8 +1503,8 @@ describe('SignOrExecute hooks', () => {
         dynamicPart: () => '',
         isContractSignature: false,
       })
-      const signSpy = jest.spyOn(txSender, 'dispatchTxSigning').mockResolvedValue(signedTx)
-      const relaySpy = jest.spyOn(txSender, 'dispatchTxRelay').mockImplementation(() => Promise.resolve(undefined))
+      const signSpy = vi.spyOn(txSender, 'dispatchTxSigning').mockResolvedValue(signedTx)
+      const relaySpy = vi.spyOn(txSender, 'dispatchTxRelay').mockImplementation(() => Promise.resolve(undefined))
 
       const { result } = renderHook(() => useTxActions())
       const { executeTx } = result.current
@@ -1518,9 +1518,9 @@ describe('SignOrExecute hooks', () => {
     })
 
     it('should throw when relaying an unsigned tx as a smart contract wallet', async () => {
-      jest.spyOn(walletHooks, 'isSmartContractWallet').mockResolvedValue(true)
+      vi.spyOn(walletHooks, 'isSmartContractWallet').mockResolvedValue(true)
 
-      jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+      vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: {
           ...extendedSafeInfo,
           ...extendedSafeInfoBuilder().build(),
@@ -1546,10 +1546,10 @@ describe('SignOrExecute hooks', () => {
         isContractSignature: false,
       })
 
-      const proposeSpy = jest
+      const proposeSpy = vi
         .spyOn(txSender, 'dispatchTxProposal')
         .mockImplementation((() => Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
-      const signSpy = jest.spyOn(txSender, 'dispatchTxSigning').mockImplementation(() => {
+      const signSpy = vi.spyOn(txSender, 'dispatchTxSigning').mockImplementation(() => {
         tx.addSignature({
           signer: '0x12345',
           data: '0x0001',
@@ -1559,7 +1559,7 @@ describe('SignOrExecute hooks', () => {
         })
         return Promise.resolve(tx)
       })
-      const relaySpy = jest.spyOn(txSender, 'dispatchTxRelay').mockImplementation(() => Promise.resolve(undefined))
+      const relaySpy = vi.spyOn(txSender, 'dispatchTxRelay').mockImplementation(() => Promise.resolve(undefined))
 
       const { result } = renderHook(() => useTxActions())
       const { executeTx } = result.current
@@ -1575,7 +1575,7 @@ describe('SignOrExecute hooks', () => {
 
     describe('wallet execution', () => {
       const setupThreshold1Safe = () => {
-        jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+        vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
           safe: {
             ...extendedSafeInfo,
             version: '1.3.0',
@@ -1593,7 +1593,7 @@ describe('SignOrExecute hooks', () => {
       }
 
       it('executes a fully signed tx with the estimated gas limit and without signing again', async () => {
-        jest.spyOn(walletHooks, 'isSmartContractWallet').mockResolvedValue(false)
+        vi.spyOn(walletHooks, 'isSmartContractWallet').mockResolvedValue(false)
         setupThreshold1Safe()
 
         const tx = createSafeTx()
@@ -1605,8 +1605,8 @@ describe('SignOrExecute hooks', () => {
           isContractSignature: false,
         })
 
-        const signSpy = jest.spyOn(txSender, 'dispatchTxSigning')
-        const executeSpy = jest
+        const signSpy = vi.spyOn(txSender, 'dispatchTxSigning')
+        const executeSpy = vi
           .spyOn(txSender, 'dispatchTxExecution')
           .mockImplementation((() => Promise.resolve('0xhash')) as unknown as typeof txSender.dispatchTxExecution)
 
@@ -1622,16 +1622,15 @@ describe('SignOrExecute hooks', () => {
       })
 
       it('leaves a missing signature to the implicit executor approval', async () => {
-        jest.spyOn(walletHooks, 'isSmartContractWallet').mockResolvedValue(true)
+        vi.spyOn(walletHooks, 'isSmartContractWallet').mockResolvedValue(true)
         setupThreshold1Safe()
 
         const tx = createSafeTx()
 
-        const signSpy = jest.spyOn(txSender, 'dispatchTxSigning')
-        jest
-          .spyOn(txSender, 'dispatchTxProposal')
-          .mockImplementation((() => Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
-        const executeSpy = jest
+        const signSpy = vi.spyOn(txSender, 'dispatchTxSigning')
+        vi.spyOn(txSender, 'dispatchTxProposal').mockImplementation((() =>
+          Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
+        const executeSpy = vi
           .spyOn(txSender, 'dispatchTxExecution')
           .mockImplementation((() => Promise.resolve('0xhash')) as unknown as typeof txSender.dispatchTxExecution)
 
@@ -1648,7 +1647,7 @@ describe('SignOrExecute hooks', () => {
   describe('useAlreadySigned', () => {
     it('should return true if wallet already signed a tx', () => {
       // Wallet
-      jest.spyOn(wallet, 'useSigner').mockReturnValue({
+      vi.spyOn(wallet, 'useSigner').mockReturnValue({
         chainId: '1',
         address: '0x1234567890000000000000000000000000000000',
         provider: MockEip1193Provider,
@@ -1668,7 +1667,7 @@ describe('SignOrExecute hooks', () => {
 
     it('should return false if wallet has not signed a tx yet', () => {
       // Wallet
-      jest.spyOn(wallet, 'useSigner').mockReturnValue({
+      vi.spyOn(wallet, 'useSigner').mockReturnValue({
         chainId: '1',
         address: '0x1234567890000000000000000000000000000000',
         provider: MockEip1193Provider,
@@ -1689,7 +1688,7 @@ describe('SignOrExecute hooks', () => {
 
   describe('useRecommendedNonce', () => {
     it('should return undefined without safe info', async () => {
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safe: { ...defaultSafeInfo, deployed: false },
         safeAddress: '',
         safeLoaded: true,
@@ -1703,7 +1702,7 @@ describe('SignOrExecute hooks', () => {
     })
     it('should return 0 for counterfactual Safes', async () => {
       const mockSafeInfo = safeInfoBuilder().build()
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safe: { ...mockSafeInfo, deployed: false },
         safeAddress: mockSafeInfo.address.value,
         safeLoaded: true,
@@ -1717,7 +1716,7 @@ describe('SignOrExecute hooks', () => {
     })
 
     it('should update if queueTag changes', async () => {
-      jest.spyOn(recommendedNonce, 'getNonces').mockResolvedValue({
+      vi.spyOn(recommendedNonce, 'getNonces').mockResolvedValue({
         currentNonce: 1,
         recommendedNonce: 1,
       })
@@ -1726,7 +1725,7 @@ describe('SignOrExecute hooks', () => {
           txQueuedTag: '1',
         })
         .build()
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safe: { ...mockSafeInfo, deployed: true },
         safeAddress: mockSafeInfo.address.value,
         safeLoaded: true,
@@ -1738,7 +1737,7 @@ describe('SignOrExecute hooks', () => {
         expect(result.current).toEqual(1)
       })
 
-      jest.spyOn(recommendedNonce, 'getNonces').mockResolvedValue({
+      vi.spyOn(recommendedNonce, 'getNonces').mockResolvedValue({
         currentNonce: 1,
         recommendedNonce: 2,
       })
@@ -1749,7 +1748,7 @@ describe('SignOrExecute hooks', () => {
         expect(result.current).toEqual(1)
       })
 
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safe: { ...mockSafeInfo, deployed: true, txQueuedTag: '2' },
         safeAddress: mockSafeInfo.address.value,
         safeLoaded: true,
@@ -1765,7 +1764,7 @@ describe('SignOrExecute hooks', () => {
     })
 
     it('should update if historyTag changes', async () => {
-      jest.spyOn(recommendedNonce, 'getNonces').mockResolvedValue({
+      vi.spyOn(recommendedNonce, 'getNonces').mockResolvedValue({
         currentNonce: 1,
         recommendedNonce: 1,
       })
@@ -1774,7 +1773,7 @@ describe('SignOrExecute hooks', () => {
           txHistoryTag: '1',
         })
         .build()
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safe: { ...mockSafeInfo, deployed: true },
         safeAddress: mockSafeInfo.address.value,
         safeLoaded: true,
@@ -1786,7 +1785,7 @@ describe('SignOrExecute hooks', () => {
         expect(result.current).toEqual(1)
       })
 
-      jest.spyOn(recommendedNonce, 'getNonces').mockResolvedValue({
+      vi.spyOn(recommendedNonce, 'getNonces').mockResolvedValue({
         currentNonce: 2,
         recommendedNonce: 2,
       })
@@ -1797,7 +1796,7 @@ describe('SignOrExecute hooks', () => {
         expect(result.current).toEqual(1)
       })
 
-      jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+      vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
         safe: { ...mockSafeInfo, deployed: true, txHistoryTag: '2' },
         safeAddress: mockSafeInfo.address.value,
         safeLoaded: true,
@@ -1820,17 +1819,17 @@ describe('SignOrExecute hooks', () => {
     const captureActions = (overrides: Partial<SafeTxContextParams> = {}, isPayFromSafe = true) => {
       const ref: { current?: ReturnType<typeof useTxActions> } = {}
       const contextValue: SafeTxContextParams = {
-        setSafeTx: jest.fn(),
-        setSafeMessage: jest.fn(),
-        setSafeMessageHash: jest.fn(),
-        setSafeTxError: jest.fn(),
-        setNonce: jest.fn(),
-        setNonceNeeded: jest.fn(),
-        setSafeTxGas: jest.fn(),
-        setTxOrigin: jest.fn(),
+        setSafeTx: vi.fn(),
+        setSafeMessage: vi.fn(),
+        setSafeMessageHash: vi.fn(),
+        setSafeTxError: vi.fn(),
+        setNonce: vi.fn(),
+        setNonceNeeded: vi.fn(),
+        setSafeTxGas: vi.fn(),
+        setTxOrigin: vi.fn(),
         isReadOnly: false,
         feeGasToken: GAS_TOKEN,
-        setFeeGasToken: jest.fn(),
+        setFeeGasToken: vi.fn(),
         ...overrides,
       }
       const Harness = () => {
@@ -1862,8 +1861,8 @@ describe('SignOrExecute hooks', () => {
           },
         })
         .build()
-      jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(payFromSafeChain)
-      jest.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
+      vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(payFromSafeChain)
+      vi.spyOn(useSafeInfoHook, 'default').mockImplementation(() => ({
         safe: {
           ...extendedSafeInfo,
           version: '1.3.0',
@@ -1882,15 +1881,14 @@ describe('SignOrExecute hooks', () => {
 
     it('invokes resolveFeeParams on first-signer sign when the Safe-pays guards pass', async () => {
       setupPayFromSafeChain()
-      jest.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(false))
+      vi.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(false))
 
       const mergedTx = createSafeTx()
       mockResolveFeeParams.mockResolvedValue(mergedTx)
 
-      const signSpy = jest.spyOn(txSender, 'dispatchTxSigning').mockResolvedValue(mergedTx)
-      jest
-        .spyOn(txSender, 'dispatchTxProposal')
-        .mockImplementation((() => Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
+      const signSpy = vi.spyOn(txSender, 'dispatchTxSigning').mockResolvedValue(mergedTx)
+      vi.spyOn(txSender, 'dispatchTxProposal').mockImplementation((() =>
+        Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
 
       const ref = captureActions()
       await ref.current!.signTx(createSafeTx())
@@ -1903,15 +1901,15 @@ describe('SignOrExecute hooks', () => {
 
     it("confirms the proposer's tx unchanged, never re-quoting it, even with the Safe paying picked", async () => {
       setupPayFromSafeChain()
-      jest.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(false))
+      vi.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(false))
 
-      const resolveFeeParams = jest.fn()
+      const resolveFeeParams = vi.fn()
       mockFeatureResolve(resolveFeeParams)
 
       const proposal = createSafeTx()
-      const signSpy = jest.spyOn(txSender, 'dispatchTxSigning').mockResolvedValue(proposal)
-      const proposeSpy = jest.spyOn(txSender, 'dispatchTxProposal')
-      const confirmSpy = jest
+      const signSpy = vi.spyOn(txSender, 'dispatchTxSigning').mockResolvedValue(proposal)
+      const proposeSpy = vi.spyOn(txSender, 'dispatchTxProposal')
+      const confirmSpy = vi
         .spyOn(txSender, 'dispatchTxConfirmation')
         .mockImplementation((() =>
           Promise.resolve({ txId: 'proposal-id' })) as unknown as typeof txSender.dispatchTxConfirmation)
@@ -1934,14 +1932,14 @@ describe('SignOrExecute hooks', () => {
         address: zeroPadValue('0x0789', 20),
         provider: MockEip1193Provider,
       } as ConnectedWallet
-      jest.spyOn(wallet, 'default').mockReturnValue(proposerWallet)
+      vi.spyOn(wallet, 'default').mockReturnValue(proposerWallet)
 
       const mergedTx = createSafeTx()
-      const resolveFeeParams = jest.fn().mockResolvedValue(mergedTx)
+      const resolveFeeParams = vi.fn().mockResolvedValue(mergedTx)
       mockFeatureResolve(resolveFeeParams)
 
-      const signSpy = jest.spyOn(txSender, 'dispatchProposerTxSigning').mockResolvedValue(mergedTx)
-      const proposeSpy = jest
+      const signSpy = vi.spyOn(txSender, 'dispatchProposerTxSigning').mockResolvedValue(mergedTx)
+      const proposeSpy = vi
         .spyOn(txSender, 'dispatchTxProposal')
         .mockImplementation((() =>
           Promise.resolve({ txId: 'proposal-id' })) as unknown as typeof txSender.dispatchTxProposal)
@@ -1956,13 +1954,13 @@ describe('SignOrExecute hooks', () => {
 
     it("confirms the proposer's tx when the first signer leaves the signer paying", async () => {
       setupPayFromSafeChain()
-      jest.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(false))
-      mockFeatureResolve(jest.fn())
+      vi.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(false))
+      mockFeatureResolve(vi.fn())
 
       const signedTx = createSafeTx()
-      jest.spyOn(txSender, 'dispatchTxSigning').mockResolvedValue(signedTx)
-      const proposeSpy = jest.spyOn(txSender, 'dispatchTxProposal')
-      const confirmSpy = jest
+      vi.spyOn(txSender, 'dispatchTxSigning').mockResolvedValue(signedTx)
+      const proposeSpy = vi.spyOn(txSender, 'dispatchTxProposal')
+      const confirmSpy = vi
         .spyOn(txSender, 'dispatchTxConfirmation')
         .mockImplementation((() =>
           Promise.resolve({ txId: 'proposal-id' })) as unknown as typeof txSender.dispatchTxConfirmation)
@@ -1977,12 +1975,11 @@ describe('SignOrExecute hooks', () => {
 
     it('skips the merge for confirmers (safeTx already has a signature)', async () => {
       setupPayFromSafeChain()
-      jest.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(false))
+      vi.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(false))
 
-      jest.spyOn(txSender, 'dispatchTxSigning').mockImplementation((tx) => Promise.resolve(tx))
-      jest
-        .spyOn(txSender, 'dispatchTxProposal')
-        .mockImplementation((() => Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
+      vi.spyOn(txSender, 'dispatchTxSigning').mockImplementation((tx) => Promise.resolve(tx))
+      vi.spyOn(txSender, 'dispatchTxProposal').mockImplementation((() =>
+        Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
 
       const signedTx = createSafeTx()
       signedTx.addSignature({
@@ -2001,12 +1998,11 @@ describe('SignOrExecute hooks', () => {
 
     it('skips the merge in signer-pays mode', async () => {
       setupPayFromSafeChain()
-      jest.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(false))
+      vi.spyOn(walletHooks, 'isSmartContractWallet').mockReturnValue(Promise.resolve(false))
 
-      jest.spyOn(txSender, 'dispatchTxSigning').mockImplementation((tx) => Promise.resolve(tx))
-      jest
-        .spyOn(txSender, 'dispatchTxProposal')
-        .mockImplementation((() => Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
+      vi.spyOn(txSender, 'dispatchTxSigning').mockImplementation((tx) => Promise.resolve(tx))
+      vi.spyOn(txSender, 'dispatchTxProposal').mockImplementation((() =>
+        Promise.resolve({ txId: '123' })) as unknown as typeof txSender.dispatchTxProposal)
 
       const ref = captureActions({ feeGasToken: undefined }, false)
       await ref.current!.signTx(createSafeTx())

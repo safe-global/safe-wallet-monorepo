@@ -1,3 +1,5 @@
+import type * as CoreModule from '@walletconnect/core'
+import type * as LoggerModule from '@walletconnect/logger'
 import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
 import { Relayer, RELAYER_EVENTS } from '@walletconnect/core'
@@ -35,21 +37,20 @@ const mockSlowStorage = () => {
 
 const mockOwnStoragePrefix = (prefix: string) => `${prefix}${faker.string.alphanumeric(8)}`
 
-jest.mock('@walletconnect/core', () => {
-  const actual = jest.requireActual('@walletconnect/core')
-  const { pino } = jest.requireActual('@walletconnect/logger')
+vi.mock('@walletconnect/core', async () => {
+  const actual = await vi.importActual<typeof CoreModule>('@walletconnect/core')
+  const { pino } = await vi.importActual<typeof LoggerModule>('@walletconnect/logger')
   return {
     ...actual,
-    Core: jest.fn(
-      (opts) =>
-        new actual.Core({
-          ...opts,
-          customStoragePrefix: mockOwnStoragePrefix(opts.customStoragePrefix),
-          storage: mockSlowStorage(),
-          telemetryEnabled: false,
-          logger: pino({ level: 'silent' }),
-        }),
-    ),
+    Core: vi.fn(function (opts) {
+      return new actual.Core({
+        ...opts,
+        customStoragePrefix: mockOwnStoragePrefix(opts.customStoragePrefix),
+        storage: mockSlowStorage(),
+        telemetryEnabled: false,
+        logger: pino({ level: 'silent' }),
+      })
+    }),
   }
 })
 
@@ -87,9 +88,9 @@ const walletConnectSdkInternals = (wallet: WalletConnectWallet) => {
 
   return {
     disconnectFromNetwork: () => {
-      jest.spyOn(walletKit.core.relayer, 'publish').mockResolvedValue(undefined)
-      jest.spyOn(walletKit.core.relayer, 'confirmOnlineStateOrThrow').mockResolvedValue(undefined)
-      jest.spyOn(walletKit.core.verify, 'resolve').mockResolvedValue({ origin: faker.internet.url() })
+      vi.spyOn(walletKit.core.relayer, 'publish').mockResolvedValue(undefined)
+      vi.spyOn(walletKit.core.relayer, 'confirmOnlineStateOrThrow').mockResolvedValue(undefined)
+      vi.spyOn(walletKit.core.verify, 'resolve').mockResolvedValue({ origin: faker.internet.url() })
     },
     addSession: async (): Promise<string> => {
       const topic = await walletKit.core.crypto.setSymKey(generateRandomBytes32())
@@ -124,12 +125,12 @@ const startWalletWithDApp = async () => {
 
   const receive = async (id: number) => {
     await sendRequest(id)
-    await jest.advanceTimersByTimeAsync(SETTLE_MS)
+    await vi.advanceTimersByTimeAsync(SETTLE_MS)
   }
 
   const answer = async (id: number) => {
     await sendResponse(id)
-    await jest.advanceTimersByTimeAsync(SETTLE_MS)
+    await vi.advanceTimersByTimeAsync(SETTLE_MS)
   }
 
   return { handedOver, receive, answer, sendRequest, sendResponse, waitingInSdk: sdk.pendingIds }
@@ -140,7 +141,7 @@ const requestId = () => faker.number.int({ min: 1, max: 2 ** 40 })
 describe('WalletConnect SDK request queue when storage writes are slower than its 1 s queue delay', () => {
   beforeEach(() => {
     storage.writeMs = SLOWER_THAN_QUEUE_DELAY_MS
-    jest.spyOn(Relayer.prototype, 'transportOpen').mockResolvedValue(undefined)
+    vi.spyOn(Relayer.prototype, 'transportOpen').mockResolvedValue(undefined)
     server.use(http.post('https://pulse.walletconnect.org/*', () => HttpResponse.json({})))
   })
 
@@ -174,10 +175,10 @@ describe('WalletConnect SDK request queue when storage writes are slower than it
 
     storage.writeMs = 5 * SDK_REQUEST_QUEUE_DELAY_MS
     const responding = dApp.sendResponse(first)
-    await jest.advanceTimersByTimeAsync(SDK_REQUEST_QUEUE_DELAY_MS + 200)
+    await vi.advanceTimersByTimeAsync(SDK_REQUEST_QUEUE_DELAY_MS + 200)
     storage.writeMs = 0
     await dApp.sendRequest(next)
-    await jest.advanceTimersByTimeAsync(30 * SDK_REQUEST_QUEUE_DELAY_MS)
+    await vi.advanceTimersByTimeAsync(30 * SDK_REQUEST_QUEUE_DELAY_MS)
     await responding
 
     expect(dApp.waitingInSdk()).toEqual([next])

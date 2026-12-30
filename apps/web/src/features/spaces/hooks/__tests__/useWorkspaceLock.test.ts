@@ -1,22 +1,23 @@
 import { renderHook } from '@testing-library/react'
 import { useWorkspaceLock } from '../useWorkspaceLock'
 
-const mockUseIsSafeProEnabled = jest.fn()
-const mockUseIsInvited = jest.fn()
-const mockUseSpaceSubscription = jest.fn()
-const mockUseSpaceOffers = jest.fn()
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
-jest.mock('../../public/hooks/useSpaceMembers', () => ({ useIsInvited: () => mockUseIsInvited() }))
-jest.mock('../billing/useSpaceSubscription', () => ({
+const mockUseIsSafeProEnabled = vi.fn()
+const mockUseIsInvited = vi.fn()
+const mockUseSpaceSubscription = vi.fn()
+const mockUseSpaceOffers = vi.fn()
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
+vi.mock('../../public/hooks/useSpaceMembers', () => ({ useIsInvited: () => mockUseIsInvited() }))
+vi.mock('../billing/useSpaceSubscription', () => ({
   useSpaceSubscription: (spaceId?: string) => mockUseSpaceSubscription(spaceId),
 }))
-jest.mock('../billing/useSpaceOffers', () => ({ useSpaceOffers: (spaceId?: string) => mockUseSpaceOffers(spaceId) }))
-const mockUseIsWorkspaceWizardEnabled = jest.fn()
-jest.mock('@/hooks/useIsWorkspaceWizardEnabled', () => ({
+vi.mock('../billing/useSpaceOffers', () => ({ useSpaceOffers: (spaceId?: string) => mockUseSpaceOffers(spaceId) }))
+const mockUseIsWorkspaceWizardEnabled = vi.fn()
+vi.mock('@/hooks/useIsWorkspaceWizardEnabled', () => ({
   useIsWorkspaceWizardEnabled: () => mockUseIsWorkspaceWizardEnabled(),
 }))
-const mockUseSpace = jest.fn()
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+const mockUseSpace = vi.fn()
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useSpacesGetOneV1Query: (args: unknown) => mockUseSpace(args),
 }))
 
@@ -25,7 +26,7 @@ const canceled = { status: 'canceled', createdAt: 1, cancelledAt: 1_765_000_000,
 
 describe('useWorkspaceLock', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseIsSafeProEnabled.mockReturnValue(true)
     mockUseIsInvited.mockReturnValue(false)
     mockUseSpaceSubscription.mockReturnValue({ status: 'none', latestSubscription: undefined, isLoading: false })
@@ -70,10 +71,10 @@ describe('useWorkspaceLock', () => {
   })
 
   it('asks for a retry, not a trial, when the Workspace cannot be read, and reads it again', () => {
-    const refetchSpace = jest.fn()
+    const refetchSpace = vi.fn()
     mockUseSpace.mockReturnValue({ currentData: undefined, isFetching: false, isError: true, refetch: refetchSpace })
-    mockUseSpaceSubscription.mockReturnValue({ status: 'none', isLoading: false, refetch: jest.fn() })
-    mockUseSpaceOffers.mockReturnValue({ trialPeriodDays: 60, isLoading: false, refetch: jest.fn() })
+    mockUseSpaceSubscription.mockReturnValue({ status: 'none', isLoading: false, refetch: vi.fn() })
+    mockUseSpaceOffers.mockReturnValue({ trialPeriodDays: 60, isLoading: false, refetch: vi.fn() })
 
     const { result } = renderHook(() => useWorkspaceLock(SPACE_ID))
     expect(result.current).toMatchObject({ isLocked: false, isError: true })
@@ -197,8 +198,8 @@ describe('useWorkspaceLock', () => {
   })
 
   it('asks for a retry instead of locking when a source failed, and retries both sources', () => {
-    const refetchPlan = jest.fn()
-    const refetchOffers = jest.fn()
+    const refetchPlan = vi.fn()
+    const refetchOffers = vi.fn()
     mockUseSpaceSubscription.mockReturnValue({ status: 'none', isLoading: false, isError: true, refetch: refetchPlan })
     mockUseSpaceOffers.mockReturnValue({ trialPeriodDays: null, isLoading: false, refetch: refetchOffers })
 

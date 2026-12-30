@@ -1,10 +1,11 @@
+import type { Mock } from 'vitest'
 import type { MiddlewareAPI, UnknownAction } from '@reduxjs/toolkit'
 import { cgwErrorAlert } from '../cgwErrorAlert'
 import { CodedException, Errors, logError } from '@/services/exceptions'
 
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
-  logError: jest.fn(),
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
 }))
 
 const HTML_502 =
@@ -17,17 +18,17 @@ const rejected = (payload: unknown, type = 'api/executeQuery/rejected'): Unknown
   error: { message: 'Rejected' },
 })
 
-const storeApi = { getState: jest.fn(), dispatch: jest.fn() } as unknown as MiddlewareAPI
+const storeApi = { getState: vi.fn(), dispatch: vi.fn() } as unknown as MiddlewareAPI
 
 const run = (action: UnknownAction) => {
-  const next = jest.fn((a: unknown) => a)
+  const next = vi.fn((a: unknown) => a)
   cgwErrorAlert(storeApi)(next)(action)
   return next
 }
 
 describe('cgwErrorAlert', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('logs an internal alert when CGW rejects our request as unprocessable', () => {
@@ -66,7 +67,7 @@ describe('cgwErrorAlert', () => {
     run(rejected({ status: 'PARSING_ERROR', originalStatus: 422, data: HTML_502, error: 'SyntaxError' }))
 
     expect(logError).toHaveBeenCalledTimes(1)
-    const [code, thrown] = (logError as jest.Mock).mock.calls[0]
+    const [code, thrown] = (logError as Mock).mock.calls[0]
     expect(code).toBe(Errors._622)
 
     // What actually reaches Datadog is the `CodedException` message, which

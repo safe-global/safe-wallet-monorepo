@@ -6,7 +6,7 @@ import { CHAINS } from '../mocks/fixtures'
 import type { SuggestedContact } from '../types'
 
 let mockIsMobile = false
-jest.mock('@safe-global/views/hooks/use-mobile', () => ({ useIsMobile: () => mockIsMobile }))
+vi.mock('@safe-global/views/hooks/use-mobile', () => ({ useIsMobile: () => mockIsMobile }))
 
 const buildSuggestion = (safes: string[] = [faker.company.name()]): SuggestedContact => ({
   address: faker.finance.ethereumAddress(),
@@ -28,7 +28,7 @@ describe('SuggestedContacts', () => {
 
   it('adds one row with the row button', async () => {
     const [first, second] = [buildSuggestion(), buildSuggestion()]
-    const onAdd = jest.fn()
+    const onAdd = vi.fn()
     render(<SuggestedContacts suggestions={[first, second]} canAdd onAdd={onAdd} />)
 
     const [row] = screen.getAllByTestId('table-row')
@@ -40,7 +40,7 @@ describe('SuggestedContacts', () => {
   it('shows an icon-only add button in the compact table', async () => {
     mockIsMobile = true
     const suggestion = buildSuggestion()
-    const onAdd = jest.fn()
+    const onAdd = vi.fn()
     render(<SuggestedContacts suggestions={[suggestion]} canAdd onAdd={onAdd} />)
 
     const button = screen.getByRole('button', { name: 'Add to Workspace' })
@@ -52,7 +52,7 @@ describe('SuggestedContacts', () => {
 
   it('adds the selected rows from the bulk bar', async () => {
     const [a, b, c] = [buildSuggestion(), buildSuggestion(), buildSuggestion()]
-    const onAdd = jest.fn()
+    const onAdd = vi.fn()
     render(<SuggestedContacts suggestions={[a, b, c]} canAdd onAdd={onAdd} />)
 
     await userEvent.click(screen.getByRole('checkbox', { name: `Select ${a.suggestedName}` }))

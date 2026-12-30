@@ -2,7 +2,7 @@ import baseConfig from '../../config/eslint/base.mjs'
 
 export default [
   {
-    ignores: ['**/node_modules/', '**/build/', '**/vite.config.ts', '**/jest.config.cjs', '**/src/__mocks__/**'],
+    ignores: ['**/node_modules/', '**/build/', '**/vite.config.ts', '**/vitest.config.ts'],
   },
   ...baseConfig,
   {

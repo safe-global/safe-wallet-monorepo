@@ -54,12 +54,12 @@ describe('txHistorySlice', () => {
   describe('txHistoryListener', () => {
     const listenerMiddlewareInstance = createListenerMiddleware<RootState>()
 
-    const txDispatchSpy = jest.spyOn(txEvents, 'txDispatch')
+    const txDispatchSpy = vi.spyOn(txEvents, 'txDispatch')
 
     const setHistory = (state: RootState, results: TransactionListItem[] | undefined) => {
       const listenerApi = {
-        getState: jest.fn(() => state),
-        dispatch: jest.fn(),
+        getState: vi.fn(() => state),
+        dispatch: vi.fn(),
       }
       const action = txHistorySlice.actions.set({
         loading: false,
@@ -67,7 +67,7 @@ describe('txHistorySlice', () => {
         data: results ? { results } : undefined,
       })
 
-      listenerMiddlewareInstance.middleware(listenerApi)(jest.fn())(action)
+      listenerMiddlewareInstance.middleware(listenerApi)(vi.fn())(action)
 
       return listenerApi
     }
@@ -76,7 +76,7 @@ describe('txHistorySlice', () => {
       listenerMiddlewareInstance.clearListeners()
       txHistoryListener(listenerMiddlewareInstance)
 
-      jest.clearAllMocks()
+      vi.clearAllMocks()
     })
 
     it('should dispatch SUCCESS event if tx is pending', () => {

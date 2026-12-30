@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { render, renderHook, screen } from '@/tests/test-utils'
 import { type PropsWithChildren } from 'react'
 import { SlotProvider, SlotName } from '@safe-global/views/components/tx-flow/slots/SlotProvider'
@@ -7,19 +8,18 @@ import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxConte
 import { useSafeShield } from '@/features/safe-shield/public/hooks/useSafeShield'
 import { useHasFeature } from '@/hooks/useChains'
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  useCurrentChain: jest.fn(() => ({ chainId: '1', features: [] })),
-  useHasFeature: jest.fn(() => false),
+vi.mock('@/hooks/useChains', () => ({
+  useCurrentChain: vi.fn(() => ({ chainId: '1', features: [] })),
+  useHasFeature: vi.fn(() => false),
 }))
 
-jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
-  ...jest.requireActual('@/features/safe-shield/public/hooks/useSafeShield'),
-  useSafeShield: jest.fn(),
+vi.mock('@/features/safe-shield/public/hooks/useSafeShield', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/public/hooks/useSafeShield')),
+  useSafeShield: vi.fn(),
 }))
 
-const mockUseSafeShield = useSafeShield as jest.MockedFunction<typeof useSafeShield>
-const mockUseHasFeature = useHasFeature as jest.MockedFunction<typeof useHasFeature>
+const mockUseSafeShield = useSafeShield as MockedFunction<typeof useSafeShield>
+const mockUseHasFeature = useHasFeature as MockedFunction<typeof useHasFeature>
 
 const createWrapper = () => {
   const Wrapper = ({ children }: PropsWithChildren) => (
@@ -35,7 +35,7 @@ const createWrapper = () => {
 
 describe('RiskConfirmation slot registration', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('registers the checkbox when risk confirmation is needed, regardless of chain feature flags', () => {
@@ -45,7 +45,7 @@ describe('RiskConfirmation slot registration', () => {
     mockUseSafeShield.mockReturnValue({
       needsRiskConfirmation: true,
       isRiskConfirmed: false,
-      setIsRiskConfirmed: jest.fn(),
+      setIsRiskConfirmed: vi.fn(),
     } as unknown as ReturnType<typeof useSafeShield>)
 
     const { result } = renderHook(() => useSlotIds(SlotName.Footer), {
@@ -59,7 +59,7 @@ describe('RiskConfirmation slot registration', () => {
     mockUseSafeShield.mockReturnValue({
       needsRiskConfirmation: false,
       isRiskConfirmed: false,
-      setIsRiskConfirmed: jest.fn(),
+      setIsRiskConfirmed: vi.fn(),
     } as unknown as ReturnType<typeof useSafeShield>)
 
     const { result } = renderHook(() => useSlotIds(SlotName.Footer), {
@@ -75,7 +75,7 @@ describe('RiskConfirmation', () => {
     mockUseSafeShield.mockReturnValue({
       needsRiskConfirmation,
       isRiskConfirmed: false,
-      setIsRiskConfirmed: jest.fn(),
+      setIsRiskConfirmed: vi.fn(),
     } as unknown as ReturnType<typeof useSafeShield>)
 
   it('names the subject that the user confirms', () => {

@@ -6,12 +6,12 @@ import * as guards from '@/utils/transaction-guards'
 
 describe('useIsExpiredSwap', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false })
-    jest.clearAllMocks()
+    vi.useFakeTimers({ shouldAdvanceTime: false })
+    vi.clearAllMocks()
   })
 
   it('returns false if txInfo is not a swap order', () => {
-    jest.spyOn(guards, 'isSwapOrderTxInfo').mockReturnValue(false)
+    vi.spyOn(guards, 'isSwapOrderTxInfo').mockReturnValue(false)
 
     const txInfo = {} as TransactionInfo
     const { result } = renderHook(() => useIsExpiredSwap(txInfo))
@@ -21,7 +21,7 @@ describe('useIsExpiredSwap', () => {
 
   it('returns true if the swap has already expired', () => {
     // Mock so that txInfo is considered a swap order
-    jest.spyOn(guards, 'isSwapOrderTxInfo').mockReturnValue(true)
+    vi.spyOn(guards, 'isSwapOrderTxInfo').mockReturnValue(true)
 
     const now = Date.now()
     const pastUnixTime = Math.floor((now - 1000) / 1000) // 1 second in the past
@@ -34,7 +34,7 @@ describe('useIsExpiredSwap', () => {
   })
 
   it('returns false for a fulfilled order even when validUntil is in the past', () => {
-    jest.spyOn(guards, 'isSwapOrderTxInfo').mockReturnValue(true)
+    vi.spyOn(guards, 'isSwapOrderTxInfo').mockReturnValue(true)
 
     const now = Date.now()
     const pastUnixTime = Math.floor((now - 1000) / 1000)
@@ -46,7 +46,7 @@ describe('useIsExpiredSwap', () => {
   })
 
   it('returns true for a cancelled order when validUntil is in the past', () => {
-    jest.spyOn(guards, 'isSwapOrderTxInfo').mockReturnValue(true)
+    vi.spyOn(guards, 'isSwapOrderTxInfo').mockReturnValue(true)
 
     const now = Date.now()
     const pastUnixTime = Math.floor((now - 1000) / 1000)
@@ -58,7 +58,7 @@ describe('useIsExpiredSwap', () => {
   })
 
   it('returns false for a cancelled order when validUntil is in the future', () => {
-    jest.spyOn(guards, 'isSwapOrderTxInfo').mockReturnValue(true)
+    vi.spyOn(guards, 'isSwapOrderTxInfo').mockReturnValue(true)
 
     const now = Date.now()
     const futureUnixTime = Math.floor((now + 60_000) / 1000)
@@ -70,7 +70,7 @@ describe('useIsExpiredSwap', () => {
   })
 
   it('returns false initially and true after expiry time if the swap has not yet expired', () => {
-    jest.spyOn(guards, 'isSwapOrderTxInfo').mockReturnValue(true)
+    vi.spyOn(guards, 'isSwapOrderTxInfo').mockReturnValue(true)
 
     const now = Date.now()
     // set expiry 2 seconds in the future
@@ -84,7 +84,7 @@ describe('useIsExpiredSwap', () => {
 
     // Advance time by 2 seconds to simulate waiting until expiry
     act(() => {
-      jest.advanceTimersByTime(2000)
+      vi.advanceTimersByTime(2000)
     })
 
     // After the timer completes, it should become true
@@ -95,7 +95,7 @@ describe('useIsExpiredSwap', () => {
   })
 
   it('cancels the timeout when unmounted', () => {
-    jest.spyOn(guards, 'isSwapOrderTxInfo').mockReturnValue(true)
+    vi.spyOn(guards, 'isSwapOrderTxInfo').mockReturnValue(true)
 
     const now = Date.now()
     // set expiry 5 seconds in the future
@@ -110,12 +110,12 @@ describe('useIsExpiredSwap', () => {
 
     // Advance time to ensure no setState runs after unmount
     act(() => {
-      jest.advanceTimersByTime(5000)
+      vi.advanceTimersByTime(5000)
     })
   })
 
   it('uses MAX_TIMEOUT if the validUntil value is too large', () => {
-    jest.spyOn(guards, 'isSwapOrderTxInfo').mockReturnValue(true)
+    vi.spyOn(guards, 'isSwapOrderTxInfo').mockReturnValue(true)
 
     const MAX_TIMEOUT = 2147483647
 
@@ -130,7 +130,7 @@ describe('useIsExpiredSwap', () => {
     // The timeout should be capped at MAX_TIMEOUT
     // Advance time by MAX_TIMEOUT and check if expired is now true
     act(() => {
-      jest.advanceTimersByTime(MAX_TIMEOUT)
+      vi.advanceTimersByTime(MAX_TIMEOUT)
     })
 
     expect(result.current).toBe(true)

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import {
   fakerChecksummedAddress,
@@ -27,18 +28,16 @@ const mockSepolia = chainBuilder()
   .build()
 const mockEnsAddress = fakerChecksummedAddress()
 
-jest.mock('@/hooks/useChainId')
+vi.mock('@/hooks/useChainId')
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: [mockSepolia], loading: false, error: undefined }),
   useChain: () => mockSepolia,
   useCurrentChain: () => mockSepolia,
   useHasFeature: () => false,
 }))
 
-jest.mock('@/components/common/AddressInput/useNameResolver', () => ({
-  __esModule: true,
+vi.mock('@/components/common/AddressInput/useNameResolver', () => ({
   getEnsNotAvailableError: () => 'ENS name not available',
   default: (value: string) => ({
     address: value === 'treasury.eth' ? mockEnsAddress : undefined,
@@ -47,16 +46,16 @@ jest.mock('@/components/common/AddressInput/useNameResolver', () => ({
   }),
 }))
 
-jest.mock('@/features/spaces/public/hooks/useUpsertWorkspaceSafeName', () => ({
-  useUpsertWorkspaceSafeName: jest.fn(),
+vi.mock('@/features/spaces/public/hooks/useUpsertWorkspaceSafeName', () => ({
+  useUpsertWorkspaceSafeName: vi.fn(),
 }))
 
-jest.mock('@/features/spaces/public/hooks/useWorkspaceAddressBookLabel', () => ({
+vi.mock('@/features/spaces/public/hooks/useWorkspaceAddressBookLabel', () => ({
   useWorkspaceAddressBookLabel: () => 'Acme address book',
 }))
 
-jest.mock('@safe-global/views/hooks/use-mobile', () => ({
-  useIsMobile: jest.fn(() => false),
+vi.mock('@safe-global/views/hooks/use-mobile', () => ({
+  useIsMobile: vi.fn(() => false),
 }))
 
 const typeName = (name: string) => {
@@ -77,7 +76,7 @@ beforeEach(() => {
 
 describe('EntryDialog', () => {
   it('renders a create-entry dialog', () => {
-    render(<EntryDialog handleClose={jest.fn()} />)
+    render(<EntryDialog handleClose={vi.fn()} />)
 
     expect(screen.getByTestId('entry-dialog')).toBeInTheDocument()
     expect(screen.getByTestId('modal-title')).toHaveTextContent('Create entry')
@@ -91,7 +90,7 @@ describe('EntryDialog', () => {
    * ModalDialog owns the other half of the contract (a forwarded `z-*` replaces its own).
    */
   it('routes the caller stacking classes to the popup and the backdrop', () => {
-    render(<EntryDialog handleClose={jest.fn()} className="popup-marker" overlayClassName="overlay-marker" />)
+    render(<EntryDialog handleClose={vi.fn()} className="popup-marker" overlayClassName="overlay-marker" />)
 
     const popup = screen.getByTestId('entry-dialog')
     const overlay = document.querySelector('[data-slot="dialog-overlay"]')
@@ -104,7 +103,7 @@ describe('EntryDialog', () => {
 
   it('saves the address an ENS name resolves to', async () => {
     const name = faker.person.firstName()
-    render(<EntryDialog handleClose={jest.fn()} />)
+    render(<EntryDialog handleClose={vi.fn()} />)
 
     fireEvent.change(screen.getByRole('textbox', { name: /address/i }), { target: { value: 'treasury.eth' } })
     await save(name)
@@ -115,18 +114,18 @@ describe('EntryDialog', () => {
 
 describe('EntryDialog scope', () => {
   const ADDRESS = '0x1111111111111111111111111111111111111111'
-  const upsertWorkspaceName = jest.fn().mockResolvedValue({})
+  const upsertWorkspaceName = vi.fn().mockResolvedValue({})
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     upsertWorkspaceName.mockResolvedValue({})
-    ;(useUpsertWorkspaceSafeName as jest.Mock).mockReturnValue(upsertWorkspaceName)
+    ;(useUpsertWorkspaceSafeName as Mock).mockReturnValue(upsertWorkspaceName)
   })
 
   const renderDialog = (scope?: 'local' | 'workspace', chainIds = ['1']) =>
     render(
       <EntryDialog
-        handleClose={jest.fn()}
+        handleClose={vi.fn()}
         scope={scope}
         chainIds={chainIds}
         defaultValues={{ name: 'Old name', address: ADDRESS }}
@@ -152,7 +151,7 @@ describe('EntryDialog scope', () => {
   })
 
   it('writes locally by default', async () => {
-    const spy = jest.spyOn(addressBookSlice, 'upsertAddressBookEntries')
+    const spy = vi.spyOn(addressBookSlice, 'upsertAddressBookEntries')
     renderDialog()
     await save()
 
@@ -202,7 +201,7 @@ describe('EntryDialog scope', () => {
 
   // The workspace write already sanitized; the local one did not, so the same name took two shapes.
   it('sanitizes the name on the local path too', async () => {
-    const spy = jest.spyOn(addressBookSlice, 'upsertAddressBookEntries')
+    const spy = vi.spyOn(addressBookSlice, 'upsertAddressBookEntries')
     renderDialog('local')
     await save('  Treasury  ')
 
@@ -217,14 +216,14 @@ describe('EntryDialog look-alike warning', () => {
   const initialReduxState = { addressBook: { '1': { [contact]: contactName } } } as Partial<RootState>
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     // A saved look-alike is persisted and would be hydrated back as a saved address in the next test.
     localStorage.clear()
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(true)
   })
 
   const renderDialog = (defaultValues: { name: string; address: string }) =>
-    render(<EntryDialog handleClose={jest.fn()} chainIds={['1']} defaultValues={defaultValues} disableAddressInput />, {
+    render(<EntryDialog handleClose={vi.fn()} chainIds={['1']} defaultValues={defaultValues} disableAddressInput />, {
       initialReduxState,
     })
 
@@ -247,7 +246,7 @@ describe('EntryDialog look-alike warning', () => {
   })
 
   it('saves a look-alike address only after the user confirms it', async () => {
-    const spy = jest.spyOn(addressBookSlice, 'upsertAddressBookEntries')
+    const spy = vi.spyOn(addressBookSlice, 'upsertAddressBookEntries')
     renderDialog({ name: '', address: lookalike })
 
     await save()
@@ -260,7 +259,7 @@ describe('EntryDialog look-alike warning', () => {
   })
 
   it('does not save when the user cancels the confirmation', async () => {
-    const spy = jest.spyOn(addressBookSlice, 'upsertAddressBookEntries')
+    const spy = vi.spyOn(addressBookSlice, 'upsertAddressBookEntries')
     renderDialog({ name: '', address: lookalike })
 
     await save()
@@ -274,7 +273,7 @@ describe('EntryDialog look-alike warning', () => {
   })
 
   it('does not warn when renaming a saved contact', async () => {
-    const spy = jest.spyOn(addressBookSlice, 'upsertAddressBookEntries')
+    const spy = vi.spyOn(addressBookSlice, 'upsertAddressBookEntries')
     renderDialog({ name: contactName, address: contact })
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -283,11 +282,11 @@ describe('EntryDialog look-alike warning', () => {
   })
 
   it('does not warn when renaming a Workspace Safe', () => {
-    ;(useUpsertWorkspaceSafeName as jest.Mock).mockReturnValue(jest.fn().mockResolvedValue({}))
+    ;(useUpsertWorkspaceSafeName as Mock).mockReturnValue(vi.fn().mockResolvedValue({}))
 
     render(
       <EntryDialog
-        handleClose={jest.fn()}
+        handleClose={vi.fn()}
         chainIds={['1']}
         defaultValues={{ name: faker.company.name(), address: lookalike }}
         scope="workspace"
@@ -300,7 +299,7 @@ describe('EntryDialog look-alike warning', () => {
   })
 
   it('does not warn when the ADDRESS_POISONING_PROTECTION flag is off', () => {
-    jest.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
+    vi.spyOn(useChains, 'useHasFeature').mockReturnValue(false)
 
     renderDialog({ name: '', address: lookalike })
 
@@ -308,7 +307,7 @@ describe('EntryDialog look-alike warning', () => {
   })
 
   it('tracks the warning and the decision to continue', async () => {
-    const trackEvent = jest.spyOn(analytics, 'trackEvent')
+    const trackEvent = vi.spyOn(analytics, 'trackEvent')
     const params = { [MixpanelEventParams.LOCATION]: 'address_book_entry' }
     renderDialog({ name: '', address: lookalike })
 
@@ -321,7 +320,7 @@ describe('EntryDialog look-alike warning', () => {
   })
 
   it('tracks the decision to cancel the confirmation', async () => {
-    const trackEvent = jest.spyOn(analytics, 'trackEvent')
+    const trackEvent = vi.spyOn(analytics, 'trackEvent')
     renderDialog({ name: '', address: lookalike })
 
     await save()
@@ -336,7 +335,7 @@ describe('EntryDialog look-alike warning', () => {
   })
 
   it('does not track a cancel when the user continues', async () => {
-    const trackEvent = jest.spyOn(analytics, 'trackEvent')
+    const trackEvent = vi.spyOn(analytics, 'trackEvent')
     renderDialog({ name: '', address: lookalike })
 
     await save()
@@ -349,7 +348,7 @@ describe('EntryDialog look-alike warning', () => {
   })
 
   it('does not track a cancel when the entry dialog itself is closed', async () => {
-    const trackEvent = jest.spyOn(analytics, 'trackEvent')
+    const trackEvent = vi.spyOn(analytics, 'trackEvent')
     renderDialog({ name: '', address: lookalike })
 
     await waitFor(() =>

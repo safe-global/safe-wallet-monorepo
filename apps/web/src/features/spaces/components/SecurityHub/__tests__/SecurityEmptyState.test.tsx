@@ -2,24 +2,23 @@ import { render, screen } from '@/tests/test-utils'
 import { fireEvent } from '@testing-library/react'
 import SecurityEmptyState from '../components/SecurityEmptyState/SecurityEmptyState'
 
-jest.mock('@/features/hypernative/public/components/HnSignupFlow', () => ({
-  __esModule: true,
+vi.mock('@/features/hypernative/public/components/HnSignupFlow', () => ({
   default: ({ open }: { open: boolean }) =>
     open ? <div data-testid="mock-hn-signup-flow">Hypernative signup</div> : null,
 }))
 
-jest.mock('../../AddAccounts', () => {
+vi.mock('../../AddAccounts', () => {
   const MockAddAccounts = ({ buttonLabel }: { buttonLabel?: string }) => (
     <button data-testid="mock-add-accounts">{buttonLabel ?? 'Add Accounts'}</button>
   )
   MockAddAccounts.displayName = 'MockAddAccounts'
-  return { __esModule: true, default: MockAddAccounts }
+  return { default: MockAddAccounts }
 })
 
-jest.mock('@/components/common/Track', () => {
+vi.mock('@/components/common/Track', () => {
   const Track = ({ children }: { children: React.ReactNode }) => <>{children}</>
   Track.displayName = 'Track'
-  return Track
+  return { default: Track }
 })
 
 describe('SecurityEmptyState', () => {

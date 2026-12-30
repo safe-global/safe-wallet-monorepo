@@ -3,26 +3,26 @@ import { EnterPassword } from '../EnterPassword.container'
 import { useDataImportContext } from '../context/DataImportProvider'
 import { useRouter } from 'expo-router'
 
-jest.mock('../context/DataImportProvider', () => ({
-  useDataImportContext: jest.fn(),
+vi.mock('../context/DataImportProvider', () => ({
+  useDataImportContext: vi.fn(),
 }))
 
-jest.mock('expo-router', () => ({
-  useRouter: jest.fn(),
+vi.mock('expo-router', () => ({
+  useRouter: vi.fn(),
 }))
 
 describe('EnterPassword', () => {
-  const pushMock = jest.fn()
+  const pushMock = vi.fn()
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.mocked(useRouter).mockReturnValue({ push: pushMock } as unknown as ReturnType<typeof useRouter>)
+    vi.clearAllMocks()
+    vi.mocked(useRouter).mockReturnValue({ push: pushMock } as unknown as ReturnType<typeof useRouter>)
   })
 
   it('shows the selected file name', () => {
-    jest.mocked(useDataImportContext).mockReturnValue({
-      handlePasswordChange: jest.fn(),
-      handleImport: jest.fn(),
+    vi.mocked(useDataImportContext).mockReturnValue({
+      handlePasswordChange: vi.fn(),
+      handleImport: vi.fn(),
       password: '',
       isLoading: false,
       fileName: 'export.json',
@@ -34,9 +34,9 @@ describe('EnterPassword', () => {
   })
 
   it('navigates to error screen when import fails', async () => {
-    const importMock = jest.fn().mockResolvedValue(null)
-    jest.mocked(useDataImportContext).mockReturnValue({
-      handlePasswordChange: jest.fn(),
+    const importMock = vi.fn().mockResolvedValue(null)
+    vi.mocked(useDataImportContext).mockReturnValue({
+      handlePasswordChange: vi.fn(),
       handleImport: importMock,
       password: 'pw',
       isLoading: false,

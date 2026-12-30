@@ -10,8 +10,8 @@ const EXPLAINERS = [
 
 const defaultProps: PolicyIntroDialogProps = {
   open: true,
-  onOpenChange: jest.fn(),
-  onProceed: jest.fn(),
+  onOpenChange: vi.fn(),
+  onProceed: vi.fn(),
   title: 'A policy',
   description: 'What the policy does.',
   helpArticle: 'https://help.safe.global/a-policy',
@@ -62,7 +62,7 @@ describe('PolicyIntroDialog', () => {
   })
 
   it('proceeds to the flow on the primary action', async () => {
-    const onProceed = jest.fn()
+    const onProceed = vi.fn()
     const { user } = renderWithUserEvent(<PolicyIntroDialog {...defaultProps} onProceed={onProceed} />)
 
     await user.click(screen.getByRole('button', { name: 'Set up a policy' }))
@@ -71,7 +71,7 @@ describe('PolicyIntroDialog', () => {
   })
 
   it('closes without proceeding when dismissed', async () => {
-    const onProceed = jest.fn()
+    const onProceed = vi.fn()
     const { user } = renderWithUserEvent(<StatefulIntro onProceed={onProceed} />)
 
     await user.click(screen.getByRole('button', { name: 'Close' }))
@@ -97,7 +97,7 @@ describe('PolicyIntroDialog', () => {
   })
 
   it('should proceed, when the acknowledgement is ticked', async () => {
-    const onProceed = jest.fn()
+    const onProceed = vi.fn()
     const { user } = renderWithUserEvent(
       <PolicyIntroDialog {...defaultProps} acknowledgement={ACKNOWLEDGEMENT} onProceed={onProceed} />,
     )

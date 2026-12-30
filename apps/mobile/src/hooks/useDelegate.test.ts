@@ -1,3 +1,4 @@
+import type * as DelegatesModule from '@safe-global/utils/services/delegates'
 import { renderHook, act } from '@/src/tests/test-utils'
 import { useDelegate } from './useDelegate'
 import { selectAllChains } from '@/src/store/chains'
@@ -14,11 +15,11 @@ const OWNER_ADDRESS = '0x82E92d643B9B4e767Bd95a85C5e83D248Cb40548'
 // Test safe address
 const TEST_SAFE_ADDRESS = '0x1234567890123456789012345678901234567890'
 
-const mockDispatch = jest.fn()
-const mockUseAppSelector = jest.fn()
-const mockStorePrivateKey = jest.fn()
-const mockRegisterDelegate = jest.fn()
-const mockGetDelegateTypedData = jest.mocked(getDelegateTypedData)
+const mockDispatch = vi.fn()
+const mockUseAppSelector = vi.fn()
+const mockStorePrivateKey = vi.fn()
+const mockRegisterDelegate = vi.fn()
+const mockGetDelegateTypedData = vi.mocked(getDelegateTypedData)
 
 const withoutQueueService = () =>
   faker.helpers.arrayElements(Object.values(FEATURES).filter((feature) => feature !== FEATURES.QUEUE_SERVICE))
@@ -33,9 +34,9 @@ const queueServiceChain = () =>
 // Mock ethers Wallet. Signing now goes through `signingKey.sign()` on the raw
 // EIP-712 digest, and `hashDelegateTypedData` (real impl) calls these ethers
 // helpers — stub them so the digest computation doesn't blow up under the mock.
-jest.mock('ethers', () => {
+vi.mock('ethers', async () => {
   return {
-    ...jest.requireActual('ethers'),
+    ...(await vi.importActual('ethers')),
     Wallet: class {
       address = OWNER_ADDRESS
       privateKey = TEST_PRIVATE_KEY
@@ -59,7 +60,7 @@ jest.mock('ethers', () => {
 })
 
 // Explicitly mock siwe to avoid the verifyMessage dependency
-jest.mock('siwe', () => ({
+vi.mock('siwe', () => ({
   SiweMessage: class {
     constructor(props: {
       address: string
@@ -80,37 +81,34 @@ jest.mock('siwe', () => ({
   },
 }))
 
-jest.mock('@/src/store/hooks', () => ({
+vi.mock('@/src/store/hooks', () => ({
   useAppDispatch: () => mockDispatch,
   useAppSelector: (selector: unknown) => mockUseAppSelector(selector),
 }))
 
-jest.mock('@/src/store/chains', () => ({
-  selectAllChains: jest.fn(),
+vi.mock('@/src/store/chains', () => ({
+  selectAllChains: vi.fn(),
 }))
 
-jest.mock('@safe-global/utils/services/delegates', () => {
-  const actual = jest.requireActual<typeof import('@safe-global/utils/services/delegates')>(
-    '@safe-global/utils/services/delegates',
-  )
-  return { ...actual, getDelegateTypedData: jest.fn(actual.getDelegateTypedData) }
+vi.mock('@safe-global/utils/services/delegates', async () => {
+  const actual = await vi.importActual<typeof DelegatesModule>('@safe-global/utils/services/delegates')
+  return { ...actual, getDelegateTypedData: vi.fn(actual.getDelegateTypedData) }
 })
 
 // Import the real addDelegate, no need to mock it
-jest.mock('@safe-global/utils/hooks/useDelegateMutations', () => ({
+vi.mock('@safe-global/utils/hooks/useDelegateMutations', () => ({
   useDelegateMutations: () => ({ addDelegate: mockRegisterDelegate }),
 }))
 
-jest.mock('./useSign/useSign', () => ({
+vi.mock('./useSign/useSign', () => ({
   useSign: () => ({
     storePrivateKey: mockStorePrivateKey,
   }),
 }))
 
-jest.mock('@/src/utils/logger', () => ({
-  __esModule: true,
+vi.mock('@/src/utils/logger', () => ({
   default: {
-    error: jest.fn(),
+    error: vi.fn(),
   },
 }))
 
@@ -118,7 +116,7 @@ describe('useDelegate', () => {
   let mockChains: Chain[]
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
     mockChains = [queueServiceChain(), transactionServiceChain()]
 
@@ -137,11 +135,11 @@ describe('useDelegate', () => {
     mockRegisterDelegate.mockResolvedValue(undefined)
 
     // Mock setTimeout to execute immediately in tests
-    jest.useFakeTimers()
+    vi.useFakeTimers()
   })
 
   afterEach(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   it('should create a delegate successfully', async () => {
@@ -166,7 +164,7 @@ describe('useDelegate', () => {
     // We need to manually trigger the async operations since we can't wait for them
     // Run all pending promises
     await act(async () => {
-      jest.runAllTimers()
+      vi.runAllTimers()
     })
 
     // Check the result of the operation
@@ -238,7 +236,7 @@ describe('useDelegate', () => {
 
     // We need to manually trigger the async operations
     await act(async () => {
-      jest.runAllTimers()
+      vi.runAllTimers()
     })
 
     // Check the result of the operation
@@ -271,7 +269,7 @@ describe('useDelegate', () => {
     })
 
     await act(async () => {
-      await jest.runAllTimersAsync()
+      await vi.runAllTimersAsync()
     })
 
     expect(delegateResult.success).toBe(true)

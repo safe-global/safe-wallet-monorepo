@@ -4,9 +4,9 @@ import { useHasFeature } from '@/hooks/useChains'
 import { securityServices } from '../../services/securityServices'
 import { useSecurityServices } from '../useSecurityServices'
 
-jest.mock('@/hooks/useChains')
+vi.mock('@/hooks/useChains')
 
-const mockUseHasFeature = jest.mocked(useHasFeature)
+const mockUseHasFeature = vi.mocked(useHasFeature)
 
 describe('useSecurityServices', () => {
   it('should, when the Security Hub flag is on, return the services', () => {

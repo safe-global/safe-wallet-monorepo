@@ -6,19 +6,20 @@ import type { GetSpaceResponse } from '@safe-global/store/gateway/AUTO_GENERATED
 import { AppRoutes } from '@/config/routes'
 const MOCK_SPACE_UUID = '11111111-1111-1111-1111-111111111111'
 
-const mockDeleteSpace = jest.fn()
-const mockRouterPush = jest.fn()
+const mockDeleteSpace = vi.fn()
+const mockRouterPush = vi.fn()
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
-  useSpacesDeleteV1Mutation: jest.fn(() => [mockDeleteSpace, { isLoading: false }]),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
+  useSpacesDeleteV1Mutation: vi.fn(() => [mockDeleteSpace, { isLoading: false }]),
 }))
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({ push: mockRouterPush }),
 }))
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
 
 const mockSpace: GetSpaceResponse = {
@@ -31,7 +32,7 @@ const mockSpace: GetSpaceResponse = {
   setupStatus: null,
 }
 
-const renderDialog = (space = mockSpace, onClose = jest.fn()) => {
+const renderDialog = (space = mockSpace, onClose = vi.fn()) => {
   const store = makeStore()
   return {
     store,
@@ -46,7 +47,7 @@ const renderDialog = (space = mockSpace, onClose = jest.fn()) => {
 
 describe('DeleteSpaceDialog', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockDeleteSpace.mockReset()
   })
 
@@ -165,7 +166,7 @@ describe('DeleteSpaceDialog', () => {
   })
 
   it('calls onClose when Cancel is clicked', () => {
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     renderDialog(mockSpace, onClose)
 
     fireEvent.click(screen.getByRole('button', { name: /cancel/i }))

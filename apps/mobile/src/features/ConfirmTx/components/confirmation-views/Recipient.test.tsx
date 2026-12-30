@@ -5,10 +5,10 @@ import type { Address } from '@/src/types/address'
 import { BridgeTransaction } from './BridgeTransaction/BridgeTransaction'
 import { LifiSwapTransaction } from './LifiSwapTransaction/LifiSwapTransaction'
 
-jest.mock('@/src/components/ActionsRow', () => ({ ActionsRow: () => null }))
-jest.mock('@/src/components/ParametersButton', () => ({ ParametersButton: () => null }))
-jest.mock('@/src/components/ChainIndicator', () => ({ ChainIndicator: () => null }))
-jest.mock('./LifiSwapTransaction/LifiSwapHeader', () => ({ LifiSwapHeader: () => null }))
+vi.mock('@/src/components/ActionsRow', () => ({ ActionsRow: () => null }))
+vi.mock('@/src/components/ParametersButton', () => ({ ParametersButton: () => null }))
+vi.mock('@/src/components/ChainIndicator', () => ({ ChainIndicator: () => null }))
+vi.mock('./LifiSwapTransaction/LifiSwapHeader', () => ({ LifiSwapHeader: () => null }))
 
 const token = { address: faker.finance.ethereumAddress(), name: 'Ether', symbol: 'ETH', decimals: 18, trusted: true }
 

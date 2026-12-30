@@ -6,21 +6,21 @@ import { ETH_COIN_TYPE } from '@safe-global/utils/utils/ens'
 
 const mockProvider = (error?: Error): JsonRpcProvider =>
   ({
-    resolveName: jest.fn(() =>
+    resolveName: vi.fn(() =>
       error ? Promise.reject(error) : Promise.resolve('0x0000000000000000000000000000000000000001'),
     ),
-    lookupAddress: jest.fn(() => (error ? Promise.reject(error) : Promise.resolve('safe.eth'))),
-    getNetwork: jest.fn(() => Promise.resolve({ chainId: 1 })),
+    lookupAddress: vi.fn(() => (error ? Promise.reject(error) : Promise.resolve('safe.eth'))),
+    getNetwork: vi.fn(() => Promise.resolve({ chainId: 1 })),
   }) as unknown as JsonRpcProvider
 
 // mock logError
-jest.mock('../exceptions', () => ({
-  logError: jest.fn(),
+vi.mock('../exceptions', () => ({
+  logError: vi.fn(),
 }))
 
 describe('domains', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('isDomain', () => {

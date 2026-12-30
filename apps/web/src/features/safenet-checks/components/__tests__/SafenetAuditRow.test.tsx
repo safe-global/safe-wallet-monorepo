@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { render, screen } from '@/tests/test-utils'
 import { useChain } from '@/hooks/useChains'
@@ -15,16 +16,16 @@ import { formatAuditDateTime } from '@/components/common/AuditLog'
 import { SafenetAuditRow } from '../SafenetAuditRow'
 import { SAFENET_EXPLORER_LINK_LABEL } from '../SafenetLinks'
 
-jest.mock('@safe-global/utils/features/safenet-checks/hooks', () => ({
-  ...jest.requireActual('@safe-global/utils/features/safenet-checks/hooks'),
-  useSafenetCheck: jest.fn(),
+vi.mock('@safe-global/utils/features/safenet-checks/hooks', async () => ({
+  ...(await vi.importActual('@safe-global/utils/features/safenet-checks/hooks')),
+  useSafenetCheck: vi.fn(),
 }))
-jest.mock('@/hooks/useChains', () => ({
-  useChain: jest.fn(),
+vi.mock('@/hooks/useChains', () => ({
+  useChain: vi.fn(),
 }))
 
-const mockUseSafenetCheck = useSafenetCheck as jest.MockedFunction<typeof useSafenetCheck>
-const mockUseChain = useChain as jest.MockedFunction<typeof useChain>
+const mockUseSafenetCheck = useSafenetCheck as MockedFunction<typeof useSafenetCheck>
+const mockUseChain = useChain as MockedFunction<typeof useChain>
 
 const HASH = `0x${'ab'.repeat(32)}`
 
@@ -32,7 +33,7 @@ const view = buildCheckView
 
 describe('SafenetAuditRow', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('renders nothing before the first snapshot (no phantom step per transaction)', () => {

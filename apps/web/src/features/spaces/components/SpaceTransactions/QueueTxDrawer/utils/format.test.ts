@@ -79,7 +79,7 @@ describe('isZeroValue', () => {
     [undefined, false],
     ['', false],
     ['not-a-number', false],
-  ])('reads %p as zero: %p', (value, expected) => {
+  ])('reads %o as zero: %o', (value, expected) => {
     expect(isZeroValue(value)).toBe(expected)
   })
 })
@@ -93,7 +93,7 @@ describe('formatNativeValue', () => {
     expect(formatNativeValue('0', NATIVE)).toBeUndefined()
   })
 
-  it.each([null, undefined, ''])('returns undefined when the value is %p', (value) => {
+  it.each([null, undefined, ''])('returns undefined when the value is %o', (value) => {
     expect(formatNativeValue(value, NATIVE)).toBeUndefined()
   })
 

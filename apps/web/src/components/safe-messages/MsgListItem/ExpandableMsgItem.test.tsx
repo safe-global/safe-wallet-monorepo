@@ -17,7 +17,7 @@ const countOccurrences = (text: string, part: string): number => text.split(part
 
 describe('ExpandableMsgItem', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   describe('summary row', () => {
@@ -89,7 +89,7 @@ describe('ExpandableMsgItem', () => {
     })
 
     it('shows the domain and the nested values of a typed message', async () => {
-      jest.spyOn(wallets, 'isSmartContract').mockResolvedValue(false)
+      vi.spyOn(wallets, 'isSmartContract').mockResolvedValue(false)
       const { container } = render(<ExpandableMsgItem msg={pendingTypedMsg} />)
 
       fireEvent.click(screen.getByTestId('message-item'))

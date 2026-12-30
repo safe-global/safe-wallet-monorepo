@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { act } from 'react'
 import { fireEvent, render, waitFor, within } from '@/tests/test-utils'
 import { FormProvider, useForm } from 'react-hook-form'
@@ -14,13 +15,12 @@ import type { SpaceAddressBookItemDto } from '@safe-global/store/gateway/AUTO_GE
 import useGetSpaceAddressBook from '@/features/spaces/public/hooks/useGetSpaceAddressBook'
 import { extendedSafeInfoBuilder, addressExBuilder } from '@/tests/builders/safe'
 
-jest.mock('@/features/spaces/public/hooks/useGetSpaceAddressBook', () => ({
-  __esModule: true,
-  default: jest.fn((): SpaceAddressBookItemDto[] => []),
-  useSpaceAddressBookState: jest.fn(() => ({ items: [], isLoading: false, isError: false })),
+vi.mock('@/features/spaces/public/hooks/useGetSpaceAddressBook', () => ({
+  default: vi.fn((): SpaceAddressBookItemDto[] => []),
+  useSpaceAddressBookState: vi.fn(() => ({ items: [], isLoading: false, isError: false })),
 }))
 
-const mockUseGetSpaceAddressBook = useGetSpaceAddressBook as jest.MockedFunction<typeof useGetSpaceAddressBook>
+const mockUseGetSpaceAddressBook = useGetSpaceAddressBook as MockedFunction<typeof useGetSpaceAddressBook>
 
 const spaceContactBuilder = (overrides: Partial<SpaceAddressBookItemDto> = {}): SpaceAddressBookItemDto => ({
   name: 'Server Contact',
@@ -36,7 +36,7 @@ const spaceContactBuilder = (overrides: Partial<SpaceAddressBookItemDto> = {}): 
   ...overrides,
 })
 
-// We use Rinkeby and chainId 4 here as this is our default url chain (see jest.setup.js)
+// We use Rinkeby and chainId 4 here as this is our default url chain (see vitest.setup.js)
 const mockChain = chainBuilder()
   .with({ features: [FEATURES.DOMAIN_LOOKUP] })
   .with({ chainId: '4' })
@@ -44,9 +44,8 @@ const mockChain = chainBuilder()
   .build()
 
 // mock useNameResolver
-jest.mock('@/components/common/AddressInput/useNameResolver', () => ({
-  __esModule: true,
-  default: jest.fn((val: string) => ({
+vi.mock('@/components/common/AddressInput/useNameResolver', () => ({
+  default: vi.fn((val: string) => ({
     address: val === 'zero.eth' ? '0x0000000000000000000000000000000000000000' : undefined,
     resolverError: val === 'bogus.eth' ? new Error('Failed to resolve') : undefined,
     resolving: false,
@@ -130,19 +129,19 @@ const setup = (
 
 describe('AddressBookInput', () => {
   beforeAll(() => {
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.useFakeTimers({ shouldAdvanceTime: false })
   })
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseGetSpaceAddressBook.mockReturnValue([])
-    jest.spyOn(useChains, 'default').mockImplementation(() => ({
+    vi.spyOn(useChains, 'default').mockImplementation(() => ({
       configs: [mockChain],
       error: undefined,
       loading: false,
     }))
-    jest.spyOn(useChains, 'useChain').mockImplementation(() => mockChain)
-    jest.spyOn(useChains, 'useCurrentChain').mockImplementation(() => mockChain)
+    vi.spyOn(useChains, 'useChain').mockImplementation(() => mockChain)
+    vi.spyOn(useChains, 'useCurrentChain').mockImplementation(() => mockChain)
   })
 
   it('should not open autocomplete without entries', () => {
@@ -229,7 +228,7 @@ describe('AddressBookInput', () => {
 
     act(() => {
       fireEvent.change(input, { target: { value: invalidAddress } })
-      jest.advanceTimersByTime(1000)
+      vi.advanceTimersByTime(1000)
     })
 
     await waitFor(() => expect(utils.getByLabelText(validationError, { exact: false })).toBeDefined())
@@ -238,7 +237,7 @@ describe('AddressBookInput', () => {
 
     act(() => {
       fireEvent.change(input, { target: { value: address } })
-      jest.advanceTimersByTime(1000)
+      vi.advanceTimersByTime(1000)
     })
 
     expect(input.value).toBe(address)
@@ -273,7 +272,7 @@ describe('AddressBookInput', () => {
     act(() => {
       fireEvent.click(utils.getByText('InvalidAddress'))
       fireEvent.blur(input)
-      jest.advanceTimersByTime(1000)
+      vi.advanceTimersByTime(1000)
     })
 
     // Should close auto completion and hide validation error
@@ -295,7 +294,7 @@ describe('AddressBookInput', () => {
       fireEvent.click(utils.getByText('ValidAddress'))
       fireEvent.blur(newInput)
 
-      jest.advanceTimersByTime(1000)
+      vi.advanceTimersByTime(1000)
     })
 
     await waitFor(() => expect(utils.queryByLabelText(validationError, { exact: false })).toBeNull())
@@ -311,7 +310,7 @@ describe('AddressBookInput', () => {
     const newAddress = checksumAddress(faker.finance.ethereumAddress())
     await act(async () => {
       fireEvent.change(input, { target: { value: newAddress } })
-      jest.advanceTimersByTime(1000)
+      vi.advanceTimersByTime(1000)
     })
 
     await waitFor(() => expect(utils.getByText('add it to your address book', { exact: false })).toBeDefined())
@@ -337,7 +336,7 @@ describe('AddressBookInput', () => {
     const newAddress = checksumAddress(faker.finance.ethereumAddress())
     await act(async () => {
       fireEvent.change(input, { target: { value: newAddress } })
-      jest.advanceTimersByTime(1000)
+      vi.advanceTimersByTime(1000)
     })
 
     await waitFor(() => expect(utils.queryByText('add it to your address book', { exact: false })).toBeNull())
@@ -469,7 +468,7 @@ describe('AddressBookInput', () => {
         [checksumAddress(faker.finance.ethereumAddress())]: 'Alice',
       })
       // Stands in for the tx modal's own document-level Escape handler.
-      const dialogEscape = jest.fn()
+      const dialogEscape = vi.fn()
       document.addEventListener('keydown', dialogEscape)
 
       try {
@@ -684,7 +683,7 @@ describe('AddressBookInput', () => {
 
       await act(async () => {
         fireEvent.keyDown(input, { key: 'Enter' })
-        jest.advanceTimersByTime(1000)
+        vi.advanceTimersByTime(1000)
       })
 
       await waitFor(() => expect(utils.queryByRole('listbox')).not.toBeInTheDocument())
@@ -692,7 +691,7 @@ describe('AddressBookInput', () => {
     })
 
     it('does not submit the form when Enter selects a contact', async () => {
-      const onSubmit = jest.fn()
+      const onSubmit = vi.fn()
       const { addressBook } = twoContacts()
       const { input, utils } = setup('', addressBook)
       utils.getByText('Submit').closest('form')?.addEventListener('submit', onSubmit)

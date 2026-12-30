@@ -1,16 +1,14 @@
 import { loadLedgerTransport } from './ledger-transport'
 
-const mockWebHidFactory = jest.fn()
-const mockSpeculosFactory = jest.fn()
-const mockSpeculosTransportFactory = jest.fn(() => mockSpeculosFactory)
+const mockWebHidFactory = vi.fn()
+const mockSpeculosFactory = vi.fn()
+const mockSpeculosTransportFactory = vi.fn(() => mockSpeculosFactory)
 
-// Its exports map is ESM-only, which Jest's CommonJS resolver cannot read.
-jest.mock(
-  '@ledgerhq/device-transport-kit-web-hid',
-  () => ({ webHidTransportFactory: mockWebHidFactory, webHidIdentifier: 'WEB-HID' }),
-  { virtual: true },
-)
-jest.mock('@ledgerhq/device-transport-kit-speculos', () => ({
+vi.mock('@ledgerhq/device-transport-kit-web-hid', () => ({
+  webHidTransportFactory: mockWebHidFactory,
+  webHidIdentifier: 'WEB-HID',
+}))
+vi.mock('@ledgerhq/device-transport-kit-speculos', () => ({
   speculosTransportFactory: mockSpeculosTransportFactory,
   speculosIdentifier: 'SPECULOS',
 }))

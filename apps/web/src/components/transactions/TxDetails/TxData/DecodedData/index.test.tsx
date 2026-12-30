@@ -9,7 +9,7 @@ import { transactionDataBuilder } from '@/tests/builders/transactionDetails'
 // Imported directly from helpers to avoid circular deps in tests
 import { TWAP_FALLBACK_HANDLER } from '@/features/swap/public/utils'
 
-jest.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useSafeInfo')
 
 const OFFICIAL_HANDLER = getCompatibilityFallbackHandlerDeployment({ network: '1', version: '1.4.1' })?.defaultAddress!
 

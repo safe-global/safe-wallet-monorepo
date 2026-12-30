@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@/tests/test-utils'
 import { PushNotifications } from '.'
 import useSafeInfo from '@/hooks/useSafeInfo'
@@ -11,35 +12,31 @@ import { faker } from '@faker-js/faker'
 import { WebhookType } from '@/service-workers/firebase-messaging/webhook-types'
 import type { PushNotificationPreferences } from '@/services/push-notifications/preferences'
 
-jest.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useSafeInfo')
 
-jest.mock('@/hooks/useIsSafeOwner')
+vi.mock('@/hooks/useIsSafeOwner')
 
-jest.mock('@/hooks/useIsMac')
+vi.mock('@/hooks/useIsMac')
 
-jest.mock('@safe-global/views/hooks/use-mobile')
+vi.mock('@safe-global/views/hooks/use-mobile')
 
-jest.mock('./hooks/useNotificationPreferences')
+vi.mock('./hooks/useNotificationPreferences')
 
-jest.mock('./hooks/useNotificationRegistrations')
+vi.mock('./hooks/useNotificationRegistrations')
 
-jest.mock('@/components/common/CheckWalletWithPermission', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWalletWithPermission', () => ({
   default: ({ children }: { children: (isOk: boolean) => React.ReactNode }) => children(true),
 }))
 
-jest.mock('@/components/common/EthHashInfo', () => ({
-  __esModule: true,
+vi.mock('@/components/common/EthHashInfo', () => ({
   default: ({ address }: { address: string }) => <span>{address}</span>,
 }))
 
-jest.mock('@/components/new-safe/create/NetworkWarning', () => ({
-  __esModule: true,
+vi.mock('@/components/new-safe/create/NetworkWarning', () => ({
   default: ({ action }: { action: string }) => <span>{action}</span>,
 }))
 
-jest.mock('@/components/notification-center/NotificationRenewal', () => ({
-  __esModule: true,
+vi.mock('@/components/notification-center/NotificationRenewal', () => ({
   default: () => null,
 }))
 
@@ -61,8 +58,8 @@ const notificationPreferences: NotificationPreferenceMap = {
 
 describe('PushNotifications', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(useSafeInfo as jest.MockedFunction<typeof useSafeInfo>).mockReturnValue({
+    vi.clearAllMocks()
+    ;(useSafeInfo as MockedFunction<typeof useSafeInfo>).mockReturnValue({
       safe: extendedSafeInfoBuilder()
         .with({ address: { value: mockSafeAddress } })
         .with({ chainId: '1' })
@@ -71,31 +68,31 @@ describe('PushNotifications', () => {
       safeAddress: mockSafeAddress,
       safeLoaded: true,
     } as ReturnType<typeof useSafeInfo>)
-    ;(useIsSafeOwner as jest.MockedFunction<typeof useIsSafeOwner>).mockReturnValue(true)
-    ;(useIsMac as jest.MockedFunction<typeof useIsMac>).mockReturnValue(false)
-    ;(useIsMobile as jest.MockedFunction<typeof useIsMobile>).mockReturnValue(false)
-    ;(useNotificationPreferences as jest.MockedFunction<typeof useNotificationPreferences>).mockReturnValue({
+    ;(useIsSafeOwner as MockedFunction<typeof useIsSafeOwner>).mockReturnValue(true)
+    ;(useIsMac as MockedFunction<typeof useIsMac>).mockReturnValue(false)
+    ;(useIsMobile as MockedFunction<typeof useIsMobile>).mockReturnValue(false)
+    ;(useNotificationPreferences as MockedFunction<typeof useNotificationPreferences>).mockReturnValue({
       uuid: 'uuid',
-      getAllPreferences: jest.fn(() => ({
+      getAllPreferences: vi.fn(() => ({
         [`1:${mockSafeAddress}`]: {
           chainId: '1',
           safeAddress: mockSafeAddress,
           preferences: notificationPreferences,
         },
       })),
-      getPreferences: jest.fn(() => notificationPreferences),
-      updatePreferences: jest.fn(),
-      createPreferences: jest.fn(),
-      deletePreferences: jest.fn(),
-      deleteAllChainPreferences: jest.fn(),
-      _getAllPreferenceEntries: jest.fn(),
-      _deleteManyPreferenceKeys: jest.fn(),
-      getChainPreferences: jest.fn(),
+      getPreferences: vi.fn(() => notificationPreferences),
+      updatePreferences: vi.fn(),
+      createPreferences: vi.fn(),
+      deletePreferences: vi.fn(),
+      deleteAllChainPreferences: vi.fn(),
+      _getAllPreferenceEntries: vi.fn(),
+      _deleteManyPreferenceKeys: vi.fn(),
+      getChainPreferences: vi.fn(),
     } as ReturnType<typeof useNotificationPreferences>)
-    ;(useNotificationRegistrations as jest.MockedFunction<typeof useNotificationRegistrations>).mockReturnValue({
-      registerNotifications: jest.fn(),
-      unregisterSafeNotifications: jest.fn(),
-      unregisterDeviceNotifications: jest.fn(),
+    ;(useNotificationRegistrations as MockedFunction<typeof useNotificationRegistrations>).mockReturnValue({
+      registerNotifications: vi.fn(),
+      unregisterSafeNotifications: vi.fn(),
+      unregisterDeviceNotifications: vi.fn(),
     } as ReturnType<typeof useNotificationRegistrations>)
   })
 
@@ -110,7 +107,7 @@ describe('PushNotifications', () => {
   })
 
   it('disables the switch for a Safe that is not deployed yet', () => {
-    ;(useSafeInfo as jest.MockedFunction<typeof useSafeInfo>).mockReturnValue({
+    ;(useSafeInfo as MockedFunction<typeof useSafeInfo>).mockReturnValue({
       safe: extendedSafeInfoBuilder()
         .with({ address: { value: mockSafeAddress } })
         .with({ chainId: '1' })
@@ -126,24 +123,24 @@ describe('PushNotifications', () => {
   })
 
   it('registers the Safe when the switch is toggled on', async () => {
-    ;(useNotificationPreferences as jest.MockedFunction<typeof useNotificationPreferences>).mockReturnValue({
+    ;(useNotificationPreferences as MockedFunction<typeof useNotificationPreferences>).mockReturnValue({
       uuid: 'uuid',
-      getAllPreferences: jest.fn(() => ({})),
-      getPreferences: jest.fn(() => undefined),
-      updatePreferences: jest.fn(),
-      createPreferences: jest.fn(),
-      deletePreferences: jest.fn(),
-      deleteAllChainPreferences: jest.fn(),
-      _getAllPreferenceEntries: jest.fn(),
-      _deleteManyPreferenceKeys: jest.fn(),
-      getChainPreferences: jest.fn(),
+      getAllPreferences: vi.fn(() => ({})),
+      getPreferences: vi.fn(() => undefined),
+      updatePreferences: vi.fn(),
+      createPreferences: vi.fn(),
+      deletePreferences: vi.fn(),
+      deleteAllChainPreferences: vi.fn(),
+      _getAllPreferenceEntries: vi.fn(),
+      _deleteManyPreferenceKeys: vi.fn(),
+      getChainPreferences: vi.fn(),
     } as unknown as ReturnType<typeof useNotificationPreferences>)
 
-    const registerNotificationsMock = jest.fn().mockResolvedValue(true)
-    ;(useNotificationRegistrations as jest.MockedFunction<typeof useNotificationRegistrations>).mockReturnValue({
+    const registerNotificationsMock = vi.fn().mockResolvedValue(true)
+    ;(useNotificationRegistrations as MockedFunction<typeof useNotificationRegistrations>).mockReturnValue({
       registerNotifications: registerNotificationsMock,
-      unregisterSafeNotifications: jest.fn(),
-      unregisterDeviceNotifications: jest.fn(),
+      unregisterSafeNotifications: vi.fn(),
+      unregisterDeviceNotifications: vi.fn(),
     } as ReturnType<typeof useNotificationRegistrations>)
 
     render(<PushNotifications />)

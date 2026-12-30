@@ -12,11 +12,10 @@ import { getStoreInstance } from '@/store'
 import { initialState as initialSettings, setCurrency, setTokenList, TOKEN_LISTS } from '@/store/settingsSlice'
 import usePortfolioSummaries from '../usePortfolioSummaries'
 
-jest.mock('@/hooks/useCurrency')
+vi.mock('@/hooks/useCurrency')
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(),
 }))
 
 const SUMMARIES_CHAIN = '1'
@@ -67,7 +66,7 @@ describe('usePortfolioSummaries', () => {
   beforeEach(() => {
     window.localStorage.clear()
     totalFor.clear()
-    jest.mocked(useChains).mockReturnValue({
+    vi.mocked(useChains).mockReturnValue({
       configs: [
         chainBuilder()
           .with({

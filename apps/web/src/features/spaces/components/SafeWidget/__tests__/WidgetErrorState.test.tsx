@@ -17,7 +17,7 @@ describe('WidgetErrorState', () => {
   })
 
   it('renders the refresh button when onRefresh is provided', () => {
-    render(<WidgetErrorState onRefresh={jest.fn()} />)
+    render(<WidgetErrorState onRefresh={vi.fn()} />)
 
     expect(screen.getByRole('button', { name: /reload page/i })).toBeInTheDocument()
   })
@@ -29,7 +29,7 @@ describe('WidgetErrorState', () => {
   })
 
   it('calls onRefresh when the button is clicked', async () => {
-    const onRefresh = jest.fn()
+    const onRefresh = vi.fn()
     render(<WidgetErrorState onRefresh={onRefresh} />)
 
     await userEvent.click(screen.getByRole('button', { name: /reload page/i }))

@@ -4,7 +4,7 @@ import Slider from './Slider'
 
 describe('Slider', () => {
   it('calls onSlideChange when Continue is clicked', async () => {
-    const onSlideChange = jest.fn()
+    const onSlideChange = vi.fn()
     const user = userEvent.setup()
 
     render(

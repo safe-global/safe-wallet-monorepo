@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
 import type { MemberDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
@@ -10,19 +11,19 @@ import { spaceBuilder } from '@/tests/builders/space'
 import { WORKSPACE_NOTES_ENTITLEMENT } from '../../constants'
 import { countOutsideSigners, useWorkspaceNoteAccess } from '../useWorkspaceNoteAccess'
 
-jest.mock('@/hooks/useSafeInfo', () => ({ __esModule: true, default: jest.fn() }))
-jest.mock('@/features/spaces/public/hooks/useSpaceFeatureGrant', () => ({ useSpaceFeatureGrant: jest.fn() }))
-jest.mock('@/features/spaces/public/hooks/useSpaceMembers', () => ({ useSpaceMembersByStatus: jest.fn() }))
-jest.mock('@/features/spaces/public/hooks/useSafeWorkspaceCheck', () => ({ useIsWorkspaceSessionPending: jest.fn() }))
+vi.mock('@/hooks/useSafeInfo', () => ({ default: vi.fn() }))
+vi.mock('@/features/spaces/public/hooks/useSpaceFeatureGrant', () => ({ useSpaceFeatureGrant: vi.fn() }))
+vi.mock('@/features/spaces/public/hooks/useSpaceMembers', () => ({ useSpaceMembersByStatus: vi.fn() }))
+vi.mock('@/features/spaces/public/hooks/useSafeWorkspaceCheck', () => ({ useIsWorkspaceSessionPending: vi.fn() }))
 
-const mockUseSafeInfo = jest.requireMock('@/hooks/useSafeInfo').default as jest.Mock
-const mockUseSpaceFeatureGrant = jest.requireMock('@/features/spaces/public/hooks/useSpaceFeatureGrant')
-  .useSpaceFeatureGrant as jest.Mock
-const mockUseSpaceMembersByStatus = jest.requireMock('@/features/spaces/public/hooks/useSpaceMembers')
-  .useSpaceMembersByStatus as jest.Mock
+const mockUseSafeInfo = (await import('@/hooks/useSafeInfo')).default as Mock
+const mockUseSpaceFeatureGrant = (await import('@/features/spaces/public/hooks/useSpaceFeatureGrant'))
+  .useSpaceFeatureGrant as Mock
+const mockUseSpaceMembersByStatus = (await import('@/features/spaces/public/hooks/useSpaceMembers'))
+  .useSpaceMembersByStatus as Mock
 
-const mockUseIsWorkspaceSessionPending = jest.requireMock('@/features/spaces/public/hooks/useSafeWorkspaceCheck')
-  .useIsWorkspaceSessionPending as jest.Mock
+const mockUseIsWorkspaceSessionPending = (await import('@/features/spaces/public/hooks/useSafeWorkspaceCheck'))
+  .useIsWorkspaceSessionPending as Mock
 
 const SPACE_ID = faker.string.uuid()
 
@@ -60,7 +61,7 @@ describe('useWorkspaceNoteAccess', () => {
   const planName = faker.word.noun()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseSafeInfo.mockReturnValue({ safe: { owners: [] } })
     mockUseSpaceMembersByStatus.mockReturnValue({ activeMembers: [], invitedMembers: [] })
     mockUseSpaceFeatureGrant.mockReturnValue({ isGranted: true, isError: false, planName })

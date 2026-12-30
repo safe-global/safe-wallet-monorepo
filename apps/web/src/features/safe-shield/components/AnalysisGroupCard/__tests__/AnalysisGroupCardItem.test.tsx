@@ -4,7 +4,7 @@ import { ThreatAnalysisResultBuilder } from '@safe-global/utils/features/safe-sh
 import { Severity } from '@safe-global/utils/features/safe-shield/types'
 import { faker } from '@faker-js/faker'
 
-jest.mock('../../ShowAllAddress/ShowAllAddress', () => ({
+vi.mock('../../ShowAllAddress/ShowAllAddress', () => ({
   ShowAllAddress: ({ addresses }: { addresses: Array<{ address: string }> }) => (
     <div data-testid="show-all-address">
       {addresses.map((addr) => (
@@ -15,7 +15,7 @@ jest.mock('../../ShowAllAddress/ShowAllAddress', () => ({
 }))
 
 // Mock AnalysisIssuesDisplay to verify it's rendered
-jest.mock('../../AnalysisIssuesDisplay/AnalysisIssuesDisplay', () => ({
+vi.mock('../../AnalysisIssuesDisplay/AnalysisIssuesDisplay', () => ({
   AnalysisIssuesDisplay: ({ result }: { result: any }) => {
     if ('issues' in result && result.issues) {
       return <div data-testid="analysis-issues-display">Issues Display</div>
@@ -24,14 +24,14 @@ jest.mock('../../AnalysisIssuesDisplay/AnalysisIssuesDisplay', () => ({
   },
 }))
 
-jest.mock('../../ReportFalseResultModal/ReportFalseResultModal', () => ({
+vi.mock('../../ReportFalseResultModal/ReportFalseResultModal', () => ({
   ReportFalseResultModal: ({ open }: { open: boolean }) =>
     open ? <div data-testid="report-modal">Report Modal</div> : null,
 }))
 
 describe('AnalysisGroupCardItem', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('Basic Rendering', () => {

@@ -1,3 +1,4 @@
+import type * as OverviewModule from '@/services/analytics/events/overview'
 import { fireEvent, render, screen } from '@testing-library/react'
 import type { ReactElement, ReactNode } from 'react'
 import { SafeSidebarContent } from '../SafeSidebarContent'
@@ -7,90 +8,88 @@ import { SafeSidebarContent } from '../SafeSidebarContent'
 // the way a user hits it: config -> action group -> NavItem -> onSelect -> dialog. Only leaf
 // concerns (sidebar/tooltip primitives, analytics, data hooks, the dialog itself) are stubbed.
 
-const mockPush = jest.fn()
+const mockPush = vi.fn()
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({ query: {}, pathname: '/home', push: mockPush }),
 }))
 
-jest.mock('@/hooks/useTxQueue', () => ({
+vi.mock('@/hooks/useTxQueue', () => ({
   useQueuedTxsLength: () => '',
 }))
 
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useCurrentChain: () => ({ chainId: '1' }),
 }))
 
-jest.mock('@/utils/chains', () => ({
+vi.mock('@/utils/chains', () => ({
   isRouteEnabled: () => true,
 }))
 
 // Keeps the real module — the developer group's override count reads the real `FEATURES` enum — and
 // stubs only the version check this tree would otherwise run.
-jest.mock('@safe-global/utils/utils/chains', () => ({
-  ...jest.requireActual('@safe-global/utils/utils/chains'),
+vi.mock('@safe-global/utils/utils/chains', async () => ({
+  ...(await vi.importActual('@safe-global/utils/utils/chains')),
   isNonCriticalUpdate: () => false,
 }))
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useSafeInfo', () => ({
   default: () => ({ safe: { deployed: true, implementationVersionState: 'UP_TO_DATE', version: '1.4.1' } }),
 }))
 
-jest.mock('@/hooks/useSafeAddressFromUrl', () => ({
+vi.mock('@/hooks/useSafeAddressFromUrl', () => ({
   useSafeQueryParam: () => '',
 }))
 
 // Selector-aware so real selectors run against a known slice: the override count resolves to 0 and
 // isAuthenticated to false (keeping the workspace header out of the way) without a blanket stub that
 // would also swallow any future store consumer in this tree.
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppSelector: (selector: (state: { featureFlagOverrides: Record<string, boolean>; auth: object }) => unknown) =>
     selector({ featureFlagOverrides: {}, auth: {} }),
 }))
 
-jest.mock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe', () => ({
-  __esModule: true,
+vi.mock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe', () => ({
   default: () => false,
 }))
 
-jest.mock('@/hooks/useIsHydrated', () => ({
+vi.mock('@/hooks/useIsHydrated', () => ({
   useIsHydrated: () => true,
 }))
 
-jest.mock('../../../NewTransactionButton/SidebarActionButton', () => ({
+vi.mock('../../../NewTransactionButton/SidebarActionButton', () => ({
   SidebarActionButton: () => <button type="button">New transaction</button>,
 }))
 
-jest.mock('../../SafeSidebarWorkspaceHeader/SafeSidebarWorkspaceHeader', () => ({
+vi.mock('../../SafeSidebarWorkspaceHeader/SafeSidebarWorkspaceHeader', () => ({
   SafeSidebarWorkspaceHeader: () => null,
 }))
 
-const mockTrackEvent = jest.fn()
+const mockTrackEvent = vi.fn()
 
-jest.mock('@/services/analytics', () => ({
+vi.mock('@/services/analytics', () => ({
   trackEvent: (...args: unknown[]) => mockTrackEvent(...args),
 }))
-jest.mock('@/services/analytics/events/overview', () => ({
-  ...jest.requireActual('@/services/analytics/events/overview'),
+vi.mock('@/services/analytics/events/overview', async () => ({
+  ...(await vi.importActual('@/services/analytics/events/overview')),
   OVERVIEW_EVENTS: {
-    ...jest.requireActual('@/services/analytics/events/overview').OVERVIEW_EVENTS,
+    ...(await vi.importActual<typeof OverviewModule>('@/services/analytics/events/overview')).OVERVIEW_EVENTS,
     SIDEBAR_CLICKED: { action: 'Sidebar clicked' },
   },
 }))
-jest.mock('@/services/analytics/mixpanel-events', () => ({
-  ...jest.requireActual('@/services/analytics/mixpanel-events'),
+vi.mock('@/services/analytics/mixpanel-events', async () => ({
+  ...(await vi.importActual('@/services/analytics/mixpanel-events')),
   MixpanelEventParams: { SIDEBAR_ELEMENT: 'sidebarElement', ENTRY_POINT: 'entryPoint' },
 }))
 
-jest.mock('@safe-global/views/components/ui/tooltip', () => ({
+vi.mock('@safe-global/views/components/ui/tooltip', () => ({
   Tooltip: ({ children }: { children: ReactNode }) => <>{children}</>,
   TooltipTrigger: ({ children }: { children: ReactNode }) => <span>{children}</span>,
   TooltipContent: () => null,
 }))
 
-jest.mock('@safe-global/views/components/ui/sidebar', () => ({
-  useSidebar: () => ({ state: 'expanded', isMobile: false, isTablet: false, setOpenMobile: jest.fn() }),
+vi.mock('@safe-global/views/components/ui/sidebar', () => ({
+  useSidebar: () => ({ state: 'expanded', isMobile: false, isTablet: false, setOpenMobile: vi.fn() }),
   SidebarContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   SidebarGroup: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   SidebarGroupLabel: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -126,14 +125,14 @@ jest.mock('@safe-global/views/components/ui/sidebar', () => ({
   },
 }))
 
-jest.mock('@/features/feature-flag-overrides/public/components/FeatureFlagEditorDialogLoader', () => ({
+vi.mock('@/features/feature-flag-overrides/public/components/FeatureFlagEditorDialogLoader', () => ({
   FeatureFlagEditorDialogLoader: ({ open }: { open: boolean }) =>
     open ? <div data-testid="feature-flag-editor-dialog" /> : null,
 }))
 
 describe('SafeSidebarContent Developer action (real NavItem)', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('renders the Feature flags entry as a button, not a navigation link', () => {

@@ -13,7 +13,7 @@ describe('Calendar', () => {
   })
 
   it('calls onSelect when a day is clicked', async () => {
-    const handleSelect = jest.fn()
+    const handleSelect = vi.fn()
     render(<Calendar mode="single" defaultMonth={defaultMonth} onSelect={handleSelect} />)
 
     const dayButton = screen.getByRole('button', { name: /15/ })

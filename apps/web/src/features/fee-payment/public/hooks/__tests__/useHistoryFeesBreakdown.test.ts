@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { act, waitFor } from '@testing-library/react'
 import { renderHook } from '@/tests/test-utils'
 import { useHistoryFeesBreakdown } from '../useHistoryFeesBreakdown'
@@ -11,9 +12,9 @@ import { Errors } from '@/services/exceptions'
 import { FetchResponse, id } from 'ethers'
 import { RHINESTONE_INTENT_EXECUTOR, RHINESTONE_RELAYER } from '../../constants'
 
-const mockLogError = jest.fn()
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
+const mockLogError = vi.fn()
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
   logError: (...args: unknown[]) => mockLogError(...args),
 }))
 
@@ -124,16 +125,16 @@ type MockReceipt = { gasUsed: bigint; gasPrice: bigint; logs?: Array<{ address: 
 
 const buildProvider = (receipt: MockReceipt | null) =>
   ({
-    getTransactionReceipt: jest.fn().mockResolvedValue(receipt && { logs: [], ...receipt }),
-  }) as unknown as ReturnType<typeof web3Module.useWeb3ReadOnly> & { getTransactionReceipt: jest.Mock }
+    getTransactionReceipt: vi.fn().mockResolvedValue(receipt && { logs: [], ...receipt }),
+  }) as unknown as ReturnType<typeof web3Module.useWeb3ReadOnly> & { getTransactionReceipt: Mock }
 
 // A provider whose receipt resolves only when the test says so, to assert after the fetch settles
 const buildDeferredProvider = (receipt: MockReceipt) => {
   let resolve: () => void = () => {}
   const fetched = new Promise<void>((res) => (resolve = res))
   const provider = {
-    getTransactionReceipt: jest.fn(() => fetched.then(() => ({ logs: [], ...receipt }))),
-  } as unknown as ReturnType<typeof web3Module.useWeb3ReadOnly> & { getTransactionReceipt: jest.Mock }
+    getTransactionReceipt: vi.fn(() => fetched.then(() => ({ logs: [], ...receipt }))),
+  } as unknown as ReturnType<typeof web3Module.useWeb3ReadOnly> & { getTransactionReceipt: Mock }
   const settle = () =>
     act(async () => {
       resolve()
@@ -143,16 +144,16 @@ const buildDeferredProvider = (receipt: MockReceipt) => {
 }
 
 const buildFailingProvider = (error: unknown) =>
-  ({ getTransactionReceipt: jest.fn().mockRejectedValue(error) }) as unknown as ReturnType<
+  ({ getTransactionReceipt: vi.fn().mockRejectedValue(error) }) as unknown as ReturnType<
     typeof web3Module.useWeb3ReadOnly
-  > & { getTransactionReceipt: jest.Mock }
+  > & { getTransactionReceipt: Mock }
 
 describe('useHistoryFeesBreakdown', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
-    jest.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(mockChain)
-    jest.spyOn(useBalancesModule, 'default').mockReturnValue(buildBalances([nativeBalance, wethBalance]))
-    jest.spyOn(web3Module, 'useWeb3ReadOnly').mockReturnValue(buildProvider(null))
+    vi.resetAllMocks()
+    vi.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(mockChain)
+    vi.spyOn(useBalancesModule, 'default').mockReturnValue(buildBalances([nativeBalance, wethBalance]))
+    vi.spyOn(web3Module, 'useWeb3ReadOnly').mockReturnValue(buildProvider(null))
   })
 
   describe('Safe-pays', () => {
@@ -184,7 +185,7 @@ describe('useHistoryFeesBreakdown', () => {
     })
 
     it('omits fiat when the Safe no longer holds the gas token', async () => {
-      jest.spyOn(useBalancesModule, 'default').mockReturnValue(buildBalances([]))
+      vi.spyOn(useBalancesModule, 'default').mockReturnValue(buildBalances([]))
 
       const { result } = renderHook(() => useHistoryFeesBreakdown(mockSafePaysTx))
 
@@ -196,7 +197,7 @@ describe('useHistoryFeesBreakdown', () => {
   describe('Signer-pays', () => {
     it('takes the gas fee from the tx fee, without an RPC call', () => {
       const provider = buildProvider(null)
-      jest.spyOn(web3Module, 'useWeb3ReadOnly').mockReturnValue(provider)
+      vi.spyOn(web3Module, 'useWeb3ReadOnly').mockReturnValue(provider)
 
       const { result } = renderHook(() => useHistoryFeesBreakdown(mockSignerPaysTx))
 
@@ -241,7 +242,7 @@ describe('useHistoryFeesBreakdown', () => {
 
     it('marks a tx executed by the Rhinestone relayer as sponsored, without an RPC call', () => {
       const provider = buildProvider(relayerReceipt)
-      jest.spyOn(web3Module, 'useWeb3ReadOnly').mockReturnValue(provider)
+      vi.spyOn(web3Module, 'useWeb3ReadOnly').mockReturnValue(provider)
 
       const { result } = renderHook(() => useHistoryFeesBreakdown(executedBy(RHINESTONE_RELAYER)))
 
@@ -253,9 +254,9 @@ describe('useHistoryFeesBreakdown', () => {
     })
 
     it("marks a tx as sponsored from Rhinestone's IntentExecuted log when the executor is unknown", async () => {
-      jest
-        .spyOn(web3Module, 'useWeb3ReadOnly')
-        .mockReturnValue(buildProvider({ ...relayerReceipt, logs: [INTENT_EXECUTED_LOG] }))
+      vi.spyOn(web3Module, 'useWeb3ReadOnly').mockReturnValue(
+        buildProvider({ ...relayerReceipt, logs: [INTENT_EXECUTED_LOG] }),
+      )
 
       const { result } = renderHook(() => useHistoryFeesBreakdown(executedBy(OTHER_ACCOUNT)))
 
@@ -268,7 +269,7 @@ describe('useHistoryFeesBreakdown', () => {
         ...relayerReceipt,
         logs: [{ ...INTENT_EXECUTED_LOG, address: OTHER_ACCOUNT }],
       })
-      jest.spyOn(web3Module, 'useWeb3ReadOnly').mockReturnValue(provider)
+      vi.spyOn(web3Module, 'useWeb3ReadOnly').mockReturnValue(provider)
 
       const { result } = renderHook(() => useHistoryFeesBreakdown(executedBy(OTHER_ACCOUNT)))
       await settle()
@@ -279,15 +280,13 @@ describe('useHistoryFeesBreakdown', () => {
 
     it('fetches the receipt once across balance-poll-induced re-renders', async () => {
       const provider = buildProvider({ ...relayerReceipt, logs: [INTENT_EXECUTED_LOG] })
-      jest.spyOn(web3Module, 'useWeb3ReadOnly').mockReturnValue(provider)
+      vi.spyOn(web3Module, 'useWeb3ReadOnly').mockReturnValue(provider)
 
       const { result, rerender } = renderHook(() => useHistoryFeesBreakdown(executedBy(OTHER_ACCOUNT)))
       await waitFor(() => expect(result.current).not.toBeNull())
 
       // Simulate balance polling — new items array reference, same underlying data.
-      jest
-        .spyOn(useBalancesModule, 'default')
-        .mockReturnValue(buildBalances([{ ...nativeBalance }, { ...wethBalance }]))
+      vi.spyOn(useBalancesModule, 'default').mockReturnValue(buildBalances([{ ...nativeBalance }, { ...wethBalance }]))
       rerender()
       rerender()
 
@@ -297,7 +296,7 @@ describe('useHistoryFeesBreakdown', () => {
 
   it('shows no breakdown when an unknown account executed, as we cannot say who paid', async () => {
     const { provider, settle } = buildDeferredProvider({ gasUsed: 120_000n, gasPrice: 20_000_000_000n })
-    jest.spyOn(web3Module, 'useWeb3ReadOnly').mockReturnValue(provider)
+    vi.spyOn(web3Module, 'useWeb3ReadOnly').mockReturnValue(provider)
 
     const { result } = renderHook(() => useHistoryFeesBreakdown(executedBy(OTHER_ACCOUNT)))
     await settle()
@@ -308,7 +307,7 @@ describe('useHistoryFeesBreakdown', () => {
 
   it('shows no breakdown for an unknown executor when the tx has no hash to fetch', () => {
     const provider = buildProvider(null)
-    jest.spyOn(web3Module, 'useWeb3ReadOnly').mockReturnValue(provider)
+    vi.spyOn(web3Module, 'useWeb3ReadOnly').mockReturnValue(provider)
     const noHashTx = { ...executedBy(OTHER_ACCOUNT), txHash: undefined } as unknown as TransactionDetails
 
     const { result } = renderHook(() => useHistoryFeesBreakdown(noHashTx))
@@ -319,7 +318,7 @@ describe('useHistoryFeesBreakdown', () => {
 
   it('never fetches the receipt for Safe-pays txs', async () => {
     const provider = buildProvider(null)
-    jest.spyOn(web3Module, 'useWeb3ReadOnly').mockReturnValue(provider)
+    vi.spyOn(web3Module, 'useWeb3ReadOnly').mockReturnValue(provider)
 
     const { result } = renderHook(() => useHistoryFeesBreakdown(mockSafePaysTx))
 
@@ -328,7 +327,7 @@ describe('useHistoryFeesBreakdown', () => {
   })
 
   it('still shows a Safe-paid breakdown where the relayer no longer offers Pay from Safe', async () => {
-    jest.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(mockChainWithoutPayFromSafe)
+    vi.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(mockChainWithoutPayFromSafe)
 
     const { result } = renderHook(() => useHistoryFeesBreakdown(mockSafePaysTx))
 
@@ -336,7 +335,7 @@ describe('useHistoryFeesBreakdown', () => {
   })
 
   it('shows the signer-paid breakdown where the relayer does not offer Pay from Safe', () => {
-    jest.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(mockChainWithoutPayFromSafe)
+    vi.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(mockChainWithoutPayFromSafe)
 
     const { result } = renderHook(() => useHistoryFeesBreakdown(mockSignerPaysTx))
 
@@ -362,9 +361,9 @@ describe('useHistoryFeesBreakdown', () => {
       // The call is `getTransactionReceipt`, which cannot revert — 612
       // ("Error estimating gas") mislabelled it and polluted the
       // gas_estimation_failed facet.
-      jest
-        .spyOn(web3Module, 'useWeb3ReadOnly')
-        .mockReturnValue(buildFailingProvider(new Error('HTTP request failed. Status: 500')))
+      vi.spyOn(web3Module, 'useWeb3ReadOnly').mockReturnValue(
+        buildFailingProvider(new Error('HTTP request failed. Status: 500')),
+      )
 
       const { result } = renderHook(() => useHistoryFeesBreakdown(executedBy(OTHER_ACCOUNT)))
 
@@ -389,7 +388,7 @@ describe('useHistoryFeesBreakdown', () => {
         throttled = error
       }
       const provider = buildFailingProvider(throttled)
-      jest.spyOn(web3Module, 'useWeb3ReadOnly').mockReturnValue(provider)
+      vi.spyOn(web3Module, 'useWeb3ReadOnly').mockReturnValue(provider)
 
       const { result } = renderHook(() => useHistoryFeesBreakdown(executedBy(OTHER_ACCOUNT)))
 

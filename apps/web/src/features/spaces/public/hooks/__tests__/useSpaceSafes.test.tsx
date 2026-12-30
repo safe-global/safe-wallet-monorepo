@@ -1,29 +1,29 @@
+import type { Mock } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { useSpaceSafes } from '../useSpaceSafes'
 import { SPACE_REFRESH_OPTIONS } from '../../../hooks/refreshOptions'
 const MOCK_SPACE_UUID = '11111111-1111-1111-1111-111111111111'
 
-const mockUseCurrentSpaceId = jest.fn()
-const mockUseSpaceSafesGetV1Query = jest.fn()
-const mockUseGetSpaceAddressBook = jest.fn()
-const mockUseSpaceSafeOverviews = jest.fn()
+const mockUseCurrentSpaceId = vi.fn()
+const mockUseSpaceSafesGetV1Query = vi.fn()
+const mockUseGetSpaceAddressBook = vi.fn()
+const mockUseSpaceSafeOverviews = vi.fn()
 let mockIsAuthenticated = true
 let mockLocalAddressBook: Record<string, Record<string, string>> = {}
 
-jest.mock('../useCurrentSpaceId', () => ({
+vi.mock('../useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => mockUseCurrentSpaceId(),
 }))
 
-jest.mock('../useGetSpaceAddressBook', () => ({
-  __esModule: true,
+vi.mock('../useGetSpaceAddressBook', () => ({
   default: () => mockUseGetSpaceAddressBook(),
 }))
 
-jest.mock('../../../hooks/useSpaceSafeOverviews', () => ({
+vi.mock('../../../hooks/useSpaceSafeOverviews', () => ({
   useSpaceSafeOverviews: () => mockUseSpaceSafeOverviews(),
 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppSelector: (selector: string) => {
     if (selector === 'isAuthenticated') {
       return mockIsAuthenticated
@@ -41,45 +41,46 @@ jest.mock('@/store', () => ({
   },
 }))
 
-jest.mock('@/store/authSlice', () => ({
+vi.mock('@/store/authSlice', () => ({
   isAuthenticated: 'isAuthenticated',
 }))
 
-jest.mock('@/store/orderByPreferenceSlice', () => ({
+vi.mock('@/store/orderByPreferenceSlice', () => ({
   selectOrderByPreference: 'selectOrderByPreference',
   getSpaceOrderScope: (id: string) => `space:${id}`,
 }))
 
-jest.mock('@/store/addressBookSlice', () => ({
-  ...jest.requireActual('@/store/addressBookSlice'),
+vi.mock('@/store/addressBookSlice', async () => ({
+  ...(await vi.importActual('@/store/addressBookSlice')),
   selectAllAddressBooks: 'selectAllAddressBooks',
 }))
-jest.mock('@/store/visitedSafesSlice', () => ({
-  ...jest.requireActual('@/store/visitedSafesSlice'),
+vi.mock('@/store/visitedSafesSlice', async () => ({
+  ...(await vi.importActual('@/store/visitedSafesSlice')),
   selectAllVisitedSafes: 'selectAllVisitedSafes',
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useSpaceSafesGetV1Query: (...args: unknown[]) => mockUseSpaceSafesGetV1Query(...args),
 }))
 
-jest.mock('@/hooks/safes/useAllSafesGrouped', () => ({
-  ...jest.requireActual('@/hooks/safes/useAllSafesGrouped'),
-  _buildSafeItems: jest.fn(() => []),
-  _getMultiChainAccounts: jest.fn(() => []),
-  _getSingleChainAccounts: jest.fn(() => []),
+vi.mock('@/hooks/safes/useAllSafesGrouped', async () => ({
+  ...(await vi.importActual('@/hooks/safes/useAllSafesGrouped')),
+  _buildSafeItems: vi.fn(() => []),
+  _getMultiChainAccounts: vi.fn(() => []),
+  _getSingleChainAccounts: vi.fn(() => []),
 }))
-jest.mock('@/hooks/safes/useSafeOrderComparator', () => ({
+vi.mock('@/hooks/safes/useSafeOrderComparator', () => ({
   useSafeOrderComparator: () => () => 0,
 }))
 
-jest.mock('../../../utils', () => ({
-  mapSpaceContactsToAddressBookState: jest.fn(() => ({})),
+vi.mock('../../../utils', () => ({
+  mapSpaceContactsToAddressBookState: vi.fn(() => ({})),
 }))
 
 describe('useSpaceSafes', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockIsAuthenticated = true
     mockLocalAddressBook = {}
     mockUseGetSpaceAddressBook.mockReturnValue([])
@@ -89,7 +90,7 @@ describe('useSpaceSafes', () => {
       isLoading: false,
       isError: false,
       error: undefined,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     })
   })
 
@@ -129,21 +130,23 @@ describe('useSpaceSafes', () => {
 
   // Regression: address-book-named safes must sort by their displayed name. Without folding the
   // user's address book into the name source, `name` is empty here and "Name" sorting no-ops.
-  it('merges the local address book under space contacts when building safe items', () => {
+  it('merges the local address book under space contacts when building safe items', async () => {
     mockUseCurrentSpaceId.mockReturnValue(MOCK_SPACE_UUID)
     mockUseSpaceSafesGetV1Query.mockReturnValue({
       currentData: { safes: { '1': ['0xA'] } },
       isLoading: false,
       isError: false,
       error: undefined,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     })
     mockLocalAddressBook = { '1': { '0xA': 'Local Name' } }
     mockUseGetSpaceAddressBook.mockReturnValue([]) // no space contact for 0xA
 
     renderHook(() => useSpaceSafes())
 
-    const { _buildSafeItems } = jest.requireMock('@/hooks/safes/useAllSafesGrouped') as { _buildSafeItems: jest.Mock }
+    const { _buildSafeItems } = (await import('@/hooks/safes/useAllSafesGrouped')) as unknown as {
+      _buildSafeItems: Mock
+    }
     expect(_buildSafeItems).toHaveBeenCalledWith(
       { '1': ['0xA'] },
       expect.objectContaining({ '1': { '0xA': 'Local Name' } }),
@@ -154,20 +157,22 @@ describe('useSpaceSafes', () => {
 
   // Ownership is derived from the batched overviews and fed into _buildSafeItems as the `allOwned`
   // argument.
-  it('feeds the overview-derived ownership map into _buildSafeItems', () => {
+  it('feeds the overview-derived ownership map into _buildSafeItems', async () => {
     mockUseCurrentSpaceId.mockReturnValue(MOCK_SPACE_UUID)
     mockUseSpaceSafesGetV1Query.mockReturnValue({
       currentData: { safes: { '1': ['0xA'] } },
       isLoading: false,
       isError: false,
       error: undefined,
-      refetch: jest.fn(),
+      refetch: vi.fn(),
     })
     mockUseSpaceSafeOverviews.mockReturnValue({ ownedByChain: { '1': ['0xA'] }, isOwnershipResolved: true })
 
     renderHook(() => useSpaceSafes())
 
-    const { _buildSafeItems } = jest.requireMock('@/hooks/safes/useAllSafesGrouped') as { _buildSafeItems: jest.Mock }
+    const { _buildSafeItems } = (await import('@/hooks/safes/useAllSafesGrouped')) as unknown as {
+      _buildSafeItems: Mock
+    }
     expect(_buildSafeItems).toHaveBeenCalledWith(
       { '1': ['0xA'] },
       expect.anything(),

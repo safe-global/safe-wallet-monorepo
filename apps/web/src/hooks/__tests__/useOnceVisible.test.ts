@@ -1,22 +1,23 @@
+import type { Mock } from 'vitest'
 import { act } from 'react'
 import { renderHook } from '@testing-library/react'
 import useOnceVisible from '../useOnceVisible'
 
 describe('useOnceVisible hook', () => {
-  let observeMock: jest.Mock
-  let unobserveMock: jest.Mock
-  let disconnectMock: jest.Mock
-  let intersectionObserverMock: jest.Mock
+  let observeMock: Mock
+  let unobserveMock: Mock
+  let disconnectMock: Mock
+  let intersectionObserverMock: Mock
   let intersectionCallback: IntersectionObserverCallback
   let mockObserverInstance: IntersectionObserver
 
   beforeEach(() => {
-    observeMock = jest.fn()
-    unobserveMock = jest.fn()
-    disconnectMock = jest.fn()
+    observeMock = vi.fn()
+    unobserveMock = vi.fn()
+    disconnectMock = vi.fn()
 
     // Mock factory for IntersectionObserver:
-    intersectionObserverMock = jest.fn((callback: IntersectionObserverCallback) => {
+    intersectionObserverMock = vi.fn(function (callback: IntersectionObserverCallback) {
       // Save the callback so we can trigger it later
       intersectionCallback = callback
 
@@ -24,7 +25,7 @@ describe('useOnceVisible hook', () => {
         observe: observeMock,
         unobserve: unobserveMock,
         disconnect: disconnectMock,
-        takeRecords: jest.fn(),
+        takeRecords: vi.fn(),
         root: null,
         rootMargin: '',
         scrollMargin: '',
@@ -43,7 +44,7 @@ describe('useOnceVisible hook', () => {
   })
 
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('returns false initially', () => {

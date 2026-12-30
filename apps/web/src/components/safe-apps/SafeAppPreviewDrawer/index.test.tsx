@@ -5,8 +5,7 @@ import { type SafeApp as SafeAppData } from '@safe-global/store/gateway/AUTO_GEN
 import SafeAppPreviewDrawer from '@/components/safe-apps/SafeAppPreviewDrawer'
 import { fireEvent, render, screen, waitFor } from '@/tests/test-utils'
 
-jest.mock('@/components/common/NetworkLogosTooltip', () => ({
-  __esModule: true,
+vi.mock('@/components/common/NetworkLogosTooltip', () => ({
   default: ({ networks, maxVisible }: { networks: { chainId: string }[]; maxVisible?: number }) => (
     <div>
       <div
@@ -23,9 +22,8 @@ jest.mock('@/components/common/NetworkLogosTooltip', () => ({
   ),
 }))
 
-const mockUseChains = jest.fn()
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+const mockUseChains = vi.fn()
+vi.mock('@/hooks/useChains', () => ({
   default: () => mockUseChains(),
   useChain: () => undefined,
   useCurrentChain: () => undefined,
@@ -61,7 +59,7 @@ describe('SafeAppPreviewDrawer', () => {
   afterEach(() => window.history.replaceState(null, '', '/'))
 
   it('renders the available networks section as a collapsed logo cluster', async () => {
-    render(<SafeAppPreviewDrawer isOpen safeApp={safeAppMock} onClose={jest.fn()} />)
+    render(<SafeAppPreviewDrawer isOpen safeApp={safeAppMock} onClose={vi.fn()} />)
 
     await waitFor(() => {
       expect(screen.getByText('Available networks')).toBeInTheDocument()
@@ -73,14 +71,14 @@ describe('SafeAppPreviewDrawer', () => {
   })
 
   it('passes every chain to the cluster so overflow collapses beyond the visible limit', async () => {
-    render(<SafeAppPreviewDrawer isOpen safeApp={safeAppMock} onClose={jest.fn()} />)
+    render(<SafeAppPreviewDrawer isOpen safeApp={safeAppMock} onClose={vi.fn()} />)
 
     const logos = await screen.findByTestId('network-logos-list')
     expect(logos.getAttribute('data-networks')?.split(',')).toHaveLength(safeAppMock.chainIds.length)
   })
 
   it('lists all chains in the tooltip content', async () => {
-    render(<SafeAppPreviewDrawer isOpen safeApp={safeAppMock} onClose={jest.fn()} />)
+    render(<SafeAppPreviewDrawer isOpen safeApp={safeAppMock} onClose={vi.fn()} />)
 
     await waitFor(() => {
       expect(screen.getAllByTestId('chain-indicator')).toHaveLength(safeAppMock.chainIds.length)
@@ -89,7 +87,7 @@ describe('SafeAppPreviewDrawer', () => {
   })
 
   it('renders an empty cluster when the app has no networks', async () => {
-    render(<SafeAppPreviewDrawer isOpen safeApp={{ ...safeAppMock, chainIds: [] }} onClose={jest.fn()} />)
+    render(<SafeAppPreviewDrawer isOpen safeApp={{ ...safeAppMock, chainIds: [] }} onClose={vi.fn()} />)
 
     const logos = await screen.findByTestId('network-logos-list')
     expect(logos).toHaveAttribute('data-networks', '')
@@ -97,7 +95,7 @@ describe('SafeAppPreviewDrawer', () => {
 
   it('hides chains not recognized by the current environment', async () => {
     render(
-      <SafeAppPreviewDrawer isOpen safeApp={{ ...safeAppMock, chainIds: ['1', '999999', '10'] }} onClose={jest.fn()} />,
+      <SafeAppPreviewDrawer isOpen safeApp={{ ...safeAppMock, chainIds: ['1', '999999', '10'] }} onClose={vi.fn()} />,
     )
 
     const logos = await screen.findByTestId('network-logos-list')
@@ -108,7 +106,7 @@ describe('SafeAppPreviewDrawer', () => {
     const safe = `sep:${faker.finance.ethereumAddress()}`
     window.history.replaceState(null, '', `/apps?safe=${safe}`)
 
-    render(<SafeAppPreviewDrawer isOpen safeApp={safeAppMock} onClose={jest.fn()} />, {
+    render(<SafeAppPreviewDrawer isOpen safeApp={safeAppMock} onClose={vi.fn()} />, {
       routerProps: { query: {} },
     })
 
@@ -120,20 +118,20 @@ describe('SafeAppPreviewDrawer', () => {
 
   it('renders an empty cluster when none of the app chains are recognized', async () => {
     mockUseChains.mockReturnValue({ configs: [] })
-    render(<SafeAppPreviewDrawer isOpen safeApp={safeAppMock} onClose={jest.fn()} />)
+    render(<SafeAppPreviewDrawer isOpen safeApp={safeAppMock} onClose={vi.fn()} />)
 
     const logos = await screen.findByTestId('network-logos-list')
     expect(logos).toHaveAttribute('data-networks', '')
   })
 
   it('describes the drawer with the app description', async () => {
-    render(<SafeAppPreviewDrawer isOpen safeApp={safeAppMock} onClose={jest.fn()} />)
+    render(<SafeAppPreviewDrawer isOpen safeApp={safeAppMock} onClose={vi.fn()} />)
 
     expect(await screen.findByRole('dialog')).toHaveAccessibleDescription(safeAppMock.description)
   })
 
   it('calls onClose when the close button is clicked', async () => {
-    const onClose = jest.fn()
+    const onClose = vi.fn()
     render(<SafeAppPreviewDrawer isOpen safeApp={safeAppMock} onClose={onClose} />)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Close Transaction Builder preview' }))

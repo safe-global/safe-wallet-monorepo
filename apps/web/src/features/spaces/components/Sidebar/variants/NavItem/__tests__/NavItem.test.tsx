@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { House } from 'lucide-react'
 import type { ReactElement, ReactNode } from 'react'
@@ -7,50 +8,50 @@ import type {
 } from '@safe-global/views/features/spaces/components/Sidebar/types'
 import { NavItem } from '../NavItem'
 
-const mockTrackEvent = jest.fn()
+const mockTrackEvent = vi.fn()
 
-jest.mock('@/services/analytics', () => ({
+vi.mock('@/services/analytics', () => ({
   trackEvent: (...args: unknown[]) => mockTrackEvent(...args),
 }))
-jest.mock('@/services/analytics/events/overview', () => ({
-  ...jest.requireActual('@/services/analytics/events/overview'),
+vi.mock('@/services/analytics/events/overview', async () => ({
+  ...(await vi.importActual('@/services/analytics/events/overview')),
   OVERVIEW_EVENTS: { SIDEBAR_CLICKED: { action: 'Sidebar clicked' } },
 }))
-jest.mock('@/services/analytics/mixpanel-events', () => ({
-  ...jest.requireActual('@/services/analytics/mixpanel-events'),
+vi.mock('@/services/analytics/mixpanel-events', async () => ({
+  ...(await vi.importActual('@/services/analytics/mixpanel-events')),
   MixpanelEventParams: { SIDEBAR_ELEMENT: 'sidebarElement', ENTRY_POINT: 'entryPoint' },
 }))
 
-const mockTrackPlanSelectionStarted = jest.fn()
-jest.mock('../../../../../public/services/planSelection', () => ({
+const mockTrackPlanSelectionStarted = vi.fn()
+vi.mock('../../../../../public/services/planSelection', () => ({
   trackPlanSelectionStarted: (p: unknown) => mockTrackPlanSelectionStarted(p),
 }))
 
-jest.mock('@/services/analytics/ga-mixpanel-mapping', () => ({
+vi.mock('@/services/analytics/ga-mixpanel-mapping', () => ({
   GA_LABEL_TO_MIXPANEL_PROPERTY: { sidebar: 'Sidebar' },
 }))
 
-jest.mock('@/services/analytics/events/swaps', () => ({
+vi.mock('@/services/analytics/events/swaps', () => ({
   SWAP_EVENTS: { OPEN_SWAPS: { action: 'Open Swaps' } },
   SWAP_LABELS: { sidebar: 'sidebar' },
 }))
 
-jest.mock('@/services/analytics/events/bridge', () => ({
+vi.mock('@/services/analytics/events/bridge', () => ({
   BRIDGE_EVENTS: { OPEN_BRIDGE: { action: 'Open Bridge' } },
   BRIDGE_LABELS: { sidebar: 'sidebar' },
 }))
 
-jest.mock('@/services/analytics/events/stake', () => ({
+vi.mock('@/services/analytics/events/stake', () => ({
   STAKE_EVENTS: { OPEN_STAKE: { action: 'Open Stake' } },
   STAKE_LABELS: { sidebar: 'sidebar' },
 }))
 
-jest.mock('@/services/analytics/events/earn', () => ({
+vi.mock('@/services/analytics/events/earn', () => ({
   EARN_EVENTS: { OPEN_EARN_PAGE: { action: 'Open Earn' } },
   EARN_LABELS: { sidebar: 'sidebar' },
 }))
 
-jest.mock('@safe-global/views/components/ui/tooltip', () => ({
+vi.mock('@safe-global/views/components/ui/tooltip', () => ({
   Tooltip: ({ children }: { children: ReactNode }) => <>{children}</>,
   TooltipTrigger: ({ children, className }: { children: ReactNode; className?: string }) => (
     <div className={className}>{children}</div>
@@ -60,12 +61,12 @@ jest.mock('@safe-global/views/components/ui/tooltip', () => ({
 }))
 
 // Controls the mocked sidebar collapse state per test.
-const mockSetOpenMobile = jest.fn()
+const mockSetOpenMobile = vi.fn()
 const mockSidebarState: {
   state: 'expanded' | 'collapsed'
   isMobile: boolean
   isTablet: boolean
-  setOpenMobile: jest.Mock
+  setOpenMobile: Mock
 } = {
   state: 'expanded',
   isMobile: false,
@@ -74,7 +75,7 @@ const mockSidebarState: {
 }
 
 // Mock sidebar UI components
-jest.mock('@safe-global/views/components/ui/sidebar', () => ({
+vi.mock('@safe-global/views/components/ui/sidebar', () => ({
   useSidebar: () => mockSidebarState,
   // The real primitive is an <li>; keep that so assertions about what lives inside the item hold.
   SidebarMenuItem: ({ children, className }: { children: ReactNode; className?: string }) => (
@@ -140,7 +141,7 @@ describe('NavItem', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockSidebarState.state = 'expanded'
     mockSidebarState.isMobile = false
     mockSidebarState.isTablet = false
@@ -422,12 +423,12 @@ describe('NavItem', () => {
     id: 'feature-flags',
     isActive: false,
     disabled: false,
-    onSelect: jest.fn(),
+    onSelect: vi.fn(),
   }
 
   describe('action items', () => {
     it('renders a button rather than a link', () => {
-      render(<NavItem item={{ ...actionItem, onSelect: jest.fn() }} />)
+      render(<NavItem item={{ ...actionItem, onSelect: vi.fn() }} />)
 
       const element = screen.getByTestId('sidebar-list-item')
       expect(element.tagName).toBe('BUTTON')
@@ -437,7 +438,7 @@ describe('NavItem', () => {
     })
 
     it('calls onSelect when clicked', () => {
-      const onSelect = jest.fn()
+      const onSelect = vi.fn()
       render(<NavItem item={{ ...actionItem, onSelect }} />)
 
       fireEvent.click(screen.getByTestId('sidebar-list-item'))
@@ -446,7 +447,7 @@ describe('NavItem', () => {
     })
 
     it('still tracks the sidebar click', () => {
-      render(<NavItem item={{ ...actionItem, onSelect: jest.fn() }} />)
+      render(<NavItem item={{ ...actionItem, onSelect: vi.fn() }} />)
 
       fireEvent.click(screen.getByTestId('sidebar-list-item'))
 
@@ -454,7 +455,7 @@ describe('NavItem', () => {
     })
 
     it('does not call onSelect when disabled', () => {
-      const onSelect = jest.fn()
+      const onSelect = vi.fn()
       render(<NavItem item={{ ...actionItem, onSelect, disabled: true }} />)
 
       fireEvent.click(screen.getByTestId('sidebar-list-item'))
@@ -463,21 +464,21 @@ describe('NavItem', () => {
     })
 
     it('renders a badge', () => {
-      render(<NavItem item={{ ...actionItem, onSelect: jest.fn(), badge: 3 }} />)
+      render(<NavItem item={{ ...actionItem, onSelect: vi.fn(), badge: 3 }} />)
 
       expect(screen.getByLabelText('3 Feature flags notifications')).toHaveTextContent('3')
     })
 
     it('shows the label tooltip when the sidebar is collapsed to icons', () => {
       mockSidebarState.state = 'collapsed'
-      render(<NavItem item={{ ...actionItem, onSelect: jest.fn() }} />)
+      render(<NavItem item={{ ...actionItem, onSelect: vi.fn() }} />)
 
       expect(screen.getByRole('tooltip')).toHaveTextContent('Feature flags')
     })
 
     it('does not close the mobile drawer, which would unmount the UI it opens', () => {
       mockSidebarState.isMobile = true
-      render(<NavItem item={{ ...actionItem, onSelect: jest.fn() }} />)
+      render(<NavItem item={{ ...actionItem, onSelect: vi.fn() }} />)
 
       fireEvent.click(screen.getByTestId('sidebar-list-item'))
 
@@ -486,7 +487,7 @@ describe('NavItem', () => {
 
     it('does not close the drawer on tablet either', () => {
       mockSidebarState.isTablet = true
-      render(<NavItem item={{ ...actionItem, onSelect: jest.fn() }} />)
+      render(<NavItem item={{ ...actionItem, onSelect: vi.fn() }} />)
 
       fireEvent.click(screen.getByTestId('sidebar-list-item'))
 
@@ -499,7 +500,7 @@ describe('NavItem', () => {
   describe('children', () => {
     it('hosts children inside the item list element', () => {
       render(
-        <NavItem item={{ ...actionItem, onSelect: jest.fn() }}>
+        <NavItem item={{ ...actionItem, onSelect: vi.fn() }}>
           <div data-testid="owned-ui" />
         </NavItem>,
       )
@@ -511,7 +512,7 @@ describe('NavItem', () => {
 
     it('keeps hosting children while the item is loading', () => {
       render(
-        <NavItem item={{ ...actionItem, onSelect: jest.fn() }} isLoading>
+        <NavItem item={{ ...actionItem, onSelect: vi.fn() }} isLoading>
           <div data-testid="owned-ui" />
         </NavItem>,
       )
@@ -520,7 +521,7 @@ describe('NavItem', () => {
     })
 
     it('renders nothing extra when no children are passed', () => {
-      render(<NavItem item={{ ...actionItem, onSelect: jest.fn() }} />)
+      render(<NavItem item={{ ...actionItem, onSelect: vi.fn() }} />)
 
       expect(screen.queryByTestId('owned-ui')).not.toBeInTheDocument()
     })

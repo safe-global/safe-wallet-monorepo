@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { executeTx } from './execute'
 import { proposeTx, addSignaturesToTx } from './create'
 import { createConnectedWallet } from '@/src/services/web3'
@@ -13,8 +14,8 @@ import {
   createMockProtocolKit,
 } from '@safe-global/test'
 
-jest.mock('./create')
-jest.mock('@/src/services/web3')
+vi.mock('./create')
+vi.mock('@/src/services/web3')
 
 describe('executeTx', () => {
   const mockChain = createMockChain()
@@ -25,8 +26,8 @@ describe('executeTx', () => {
   const mockProtocolKit = createMockProtocolKit()
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(createConnectedWallet as jest.Mock).mockResolvedValue({
+    vi.clearAllMocks()
+    ;(createConnectedWallet as Mock).mockResolvedValue({
       wallet: { address: generateChecksummedAddress() },
       protocolKit: mockProtocolKit,
     })
@@ -58,7 +59,7 @@ describe('executeTx', () => {
 
   it('throws error when safeTx is not found', async () => {
     const mockSignatures = {}
-    ;(proposeTx as jest.Mock).mockResolvedValue({ safeTx: null, signatures: mockSignatures })
+    ;(proposeTx as Mock).mockResolvedValue({ safeTx: null, signatures: mockSignatures })
 
     await expect(
       executeTx({
@@ -77,7 +78,7 @@ describe('executeTx', () => {
     const mockSignatures = { [signer]: '0xsignature' }
     const mockExecuteResult = { hash: '0xtxhash' }
 
-    ;(proposeTx as jest.Mock).mockResolvedValue({ safeTx: mockTx, signatures: mockSignatures })
+    ;(proposeTx as Mock).mockResolvedValue({ safeTx: mockTx, signatures: mockSignatures })
     mockProtocolKit.executeTransaction.mockResolvedValue(mockExecuteResult)
 
     const result = await executeTx({
@@ -104,7 +105,7 @@ describe('executeTx', () => {
       nonce: 10,
     }
 
-    ;(proposeTx as jest.Mock).mockResolvedValue({ safeTx: mockTx, signatures: mockSignatures })
+    ;(proposeTx as Mock).mockResolvedValue({ safeTx: mockTx, signatures: mockSignatures })
     mockProtocolKit.executeTransaction.mockResolvedValue(mockExecuteResult)
 
     const result = await executeTx({
@@ -126,7 +127,7 @@ describe('executeTx', () => {
 
   it('calls proposeTx with correct parameters', async () => {
     const mockTx = createMockSafeTx()
-    ;(proposeTx as jest.Mock).mockResolvedValue({ safeTx: mockTx, signatures: {} })
+    ;(proposeTx as Mock).mockResolvedValue({ safeTx: mockTx, signatures: {} })
     mockProtocolKit.executeTransaction.mockResolvedValue({ hash: '0x' })
 
     await executeTx({
@@ -147,7 +148,7 @@ describe('executeTx', () => {
 
   it('creates connected wallet before execution', async () => {
     const mockTx = createMockSafeTx()
-    ;(proposeTx as jest.Mock).mockResolvedValue({ safeTx: mockTx, signatures: {} })
+    ;(proposeTx as Mock).mockResolvedValue({ safeTx: mockTx, signatures: {} })
     mockProtocolKit.executeTransaction.mockResolvedValue({ hash: '0x' })
 
     await executeTx({

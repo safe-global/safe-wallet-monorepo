@@ -7,10 +7,10 @@ import { GATEWAY_URL } from '@/src/config/constants'
 import { faker } from '@faker-js/faker'
 import { shortenAddress } from '@/src/utils/formatters'
 
-jest.mock('expo-router', () => ({
+vi.mock('expo-router', () => ({
   useNavigation: () => ({
-    navigate: jest.fn(),
-    dispatch: jest.fn(),
+    navigate: vi.fn(),
+    dispatch: vi.fn(),
   }),
   useSegments: () => ['test'], // if you use useSegments anywhere
 }))
@@ -38,41 +38,44 @@ const mockDelegates = {}
 
 // Mock Redux selectors — keep the real action creators (with .type) so any
 // slice extraReducer that does `addCase(setActiveSafe, ...)` still works.
-jest.mock('@/src/store/activeSafeSlice', () => ({
-  ...jest.requireActual('@/src/store/activeSafeSlice'),
+vi.mock('@/src/store/activeSafeSlice', async () => ({
+  ...(await vi.importActual('@/src/store/activeSafeSlice')),
   selectActiveSafe: () => mockActiveSafe,
 }))
 
-jest.mock('@/src/store/chains', () => ({
+vi.mock('@/src/store/chains', async () => ({
+  ...(await vi.importActual('@/src/store/chains')),
   getChainsByIds: () => mockedChains,
   selectAllChainsIds: () => mockChainIds,
   selectAllChains: () => mockedChains,
 }))
 
-jest.mock('@/src/store/myAccountsSlice', () => ({
+vi.mock('@/src/store/myAccountsSlice', async () => ({
+  ...(await vi.importActual('@/src/store/myAccountsSlice')),
   selectMyAccountsMode: () => false,
 }))
 
-jest.mock('@/src/store/delegatesSlice', () => ({
+vi.mock('@/src/store/delegatesSlice', async () => ({
+  ...(await vi.importActual('@/src/store/delegatesSlice')),
   selectDelegates: () => mockDelegates,
   addDelegate: {
     type: 'delegates/addDelegate',
-    match: jest.fn(),
+    match: vi.fn(),
   },
 }))
 
-jest.mock('@/src/hooks/useNotificationCleanup', () => ({
+vi.mock('@/src/hooks/useNotificationCleanup', () => ({
   useNotificationCleanup: () => ({
-    cleanupNotificationsForDelegate: jest.fn(),
+    cleanupNotificationsForDelegate: vi.fn(),
   }),
 }))
 
-jest.mock('@safe-global/utils/hooks/useDelegateMutations', () => ({
-  useDelegateMutations: () => ({ addDelegate: jest.fn(), deleteDelegate: jest.fn() }),
+vi.mock('@safe-global/utils/hooks/useDelegateMutations', () => ({
+  useDelegateMutations: () => ({ addDelegate: vi.fn(), deleteDelegate: vi.fn() }),
 }))
 
 describe('MyAccountsContainer', () => {
-  const mockOnClose = jest.fn()
+  const mockOnClose = vi.fn()
   let safesParams: URLSearchParams[] = []
 
   beforeEach(() => {
@@ -95,7 +98,7 @@ describe('MyAccountsContainer', () => {
   })
 
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     server.resetHandlers()
   })
 
@@ -149,7 +152,7 @@ describe('MyAccountsContainer', () => {
   })
 
   it('renders with drag functionality when provided', () => {
-    const mockDrag = jest.fn()
+    const mockDrag = vi.fn()
 
     render(<MyAccountsContainer item={mockSafeItem} onClose={mockOnClose} isDragging={false} drag={mockDrag} />)
 

@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./PageHeader.stories Default 1`] = `
+exports[`./PageHeader.stories > Default 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -22,7 +22,7 @@ exports[`./PageHeader.stories Default 1`] = `
 </div>
 `;
 
-exports[`./PageHeader.stories LongTitle 1`] = `
+exports[`./PageHeader.stories > LongTitle 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -52,7 +52,7 @@ exports[`./PageHeader.stories LongTitle 1`] = `
 </div>
 `;
 
-exports[`./PageHeader.stories NoBorder 1`] = `
+exports[`./PageHeader.stories > NoBorder 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -74,7 +74,7 @@ exports[`./PageHeader.stories NoBorder 1`] = `
 </div>
 `;
 
-exports[`./PageHeader.stories WithButton 1`] = `
+exports[`./PageHeader.stories > WithButton 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -124,7 +124,7 @@ exports[`./PageHeader.stories WithButton 1`] = `
 </div>
 `;
 
-exports[`./PageHeader.stories WithIconButton 1`] = `
+exports[`./PageHeader.stories > WithIconButton 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

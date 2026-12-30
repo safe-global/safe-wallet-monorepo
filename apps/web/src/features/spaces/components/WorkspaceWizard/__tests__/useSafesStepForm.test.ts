@@ -12,8 +12,8 @@ import { useSafesStepForm } from '../hooks/useSafesStepForm'
 const noSafes: AllSafeItems = []
 
 const renderSafesForm = (draft: WorkspaceDraft, query: Record<string, string> = {}) => {
-  const advance = jest.fn()
-  const retreat = jest.fn()
+  const advance = vi.fn()
+  const retreat = vi.fn()
   const view = renderHook(
     ({ allSafes }: { allSafes: AllSafeItems }) =>
       useSafesStepForm({ draft, allSafes, flaggedAddresses: new Set(), limit: null, advance, retreat }),

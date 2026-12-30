@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./WorkspaceHealthCard.stories CriticalFilterActive 1`] = `
+exports[`./WorkspaceHealthCard.stories > CriticalFilterActive 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -56,7 +56,7 @@ exports[`./WorkspaceHealthCard.stories CriticalFilterActive 1`] = `
 </div>
 `;
 
-exports[`./WorkspaceHealthCard.stories Healthy 1`] = `
+exports[`./WorkspaceHealthCard.stories > Healthy 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -112,7 +112,7 @@ exports[`./WorkspaceHealthCard.stories Healthy 1`] = `
 </div>
 `;
 
-exports[`./WorkspaceHealthCard.stories MixedGrades 1`] = `
+exports[`./WorkspaceHealthCard.stories > MixedGrades 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -168,7 +168,7 @@ exports[`./WorkspaceHealthCard.stories MixedGrades 1`] = `
 </div>
 `;
 
-exports[`./WorkspaceHealthCard.stories Scanning 1`] = `
+exports[`./WorkspaceHealthCard.stories > Scanning 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

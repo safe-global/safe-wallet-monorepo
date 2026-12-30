@@ -45,7 +45,7 @@ function sourceFiles(dir: string, keep: (file: string) => boolean): string[] {
   })
 }
 
-// Stories and the mock data they import; src/tests holds Jest-only data
+// Stories and the mock data they import; src/tests holds Vitest-only data
 const isStoryData = (file: string) =>
   !/[/\\]src[/\\]tests[/\\]/.test(file) &&
   (file.endsWith('.stories.tsx') || /[/\\](mocks|stories)[/\\]/.test(file) || /(mockData|\.fixtures)\.tsx?$/.test(file))

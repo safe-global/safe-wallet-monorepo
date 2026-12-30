@@ -1,3 +1,4 @@
+import type { Mock, MockedFunction } from 'vitest'
 import type { ReactElement } from 'react'
 import { faker } from '@faker-js/faker'
 import type { SafeTransaction } from '@safe-global/types-kit'
@@ -12,38 +13,37 @@ import { dispatchRecoveryProposal } from '../../../public/services/recovery-send
 import RecoverAccountReview from '../index'
 
 type GasPrice = { maxFeePerGas: bigint; maxPriorityFeePerGas: bigint }
-const mockUseGasPrice = jest.fn<[GasPrice | undefined, Error | undefined, boolean], []>()
-jest.mock('@/hooks/useGasPrice', () => ({ __esModule: true, default: () => mockUseGasPrice() }))
+const mockUseGasPrice = vi.fn<(...args: []) => [GasPrice | undefined, Error | undefined, boolean]>()
+vi.mock('@/hooks/useGasPrice', () => ({ default: () => mockUseGasPrice() }))
 
 const DELAY_MODIFIER = faker.finance.ethereumAddress()
-jest.mock('../../../public/hooks/useRecovery', () => ({ __esModule: true, default: () => [[]] }))
-jest.mock('../../../public/store/selectors', () => ({
+vi.mock('../../../public/hooks/useRecovery', () => ({ default: () => [[]] }))
+vi.mock('../../../public/store/selectors', () => ({
   selectDelayModifierByRecoverer: () => ({ address: DELAY_MODIFIER, delay: BigInt(0) }),
 }))
-jest.mock('../../../hooks/useIsValidRecoveryExecution', () => ({
+vi.mock('../../../hooks/useIsValidRecoveryExecution', () => ({
   useIsValidRecoveryExecTransactionFromModule: () => [undefined, undefined],
 }))
-jest.mock('../../../public/services/recovery-sender', () => ({ dispatchRecoveryProposal: jest.fn() }))
-jest.mock('../../../public/services/transaction', () => ({
+vi.mock('../../../public/services/recovery-sender', () => ({ dispatchRecoveryProposal: vi.fn() }))
+vi.mock('../../../public/services/transaction', () => ({
   getRecoveryProposalTransactions: () => [{ to: faker.finance.ethereumAddress(), value: '0', data: '0x' }],
 }))
 
-jest.mock('@/components/tx/confirmation-views/useTxPreview', () => ({ __esModule: true, default: () => [undefined] }))
-jest.mock('@/components/tx/security/BalanceChanges', () => ({ BalanceChanges: () => null }))
-jest.mock('@/components/new-safe/create/NetworkWarning', () => ({ __esModule: true, default: () => null }))
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/tx/confirmation-views/useTxPreview', () => ({ default: () => [undefined] }))
+vi.mock('@/components/tx/security/BalanceChanges', () => ({ BalanceChanges: () => null }))
+vi.mock('@/components/new-safe/create/NetworkWarning', () => ({ default: () => null }))
+vi.mock('@/components/common/CheckWallet', () => ({
   default({ children }: { children: (ok: boolean) => ReactElement }) {
     return children(true)
   },
 }))
 
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/hooks/wallets/useOnboard', () => ({ __esModule: true, default: () => ({}) }))
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/useChains')
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/wallets/useOnboard', () => ({ default: () => ({}) }))
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useChains')
 
-const mockDispatchRecoveryProposal = dispatchRecoveryProposal as jest.MockedFunction<typeof dispatchRecoveryProposal>
+const mockDispatchRecoveryProposal = dispatchRecoveryProposal as MockedFunction<typeof dispatchRecoveryProposal>
 const GAS_PRICE: GasPrice = { maxFeePerGas: BigInt(2), maxPriorityFeePerGas: BigInt(1) }
 
 const buildContext = (safeTx?: SafeTransaction) => safeTxContextBuilder().with({ safeTx }).build()
@@ -58,11 +58,11 @@ const renderReview = (context = buildContext(safeTxBuilder().build())) => {
 }
 
 describe('RecoverAccountReview', () => {
-  beforeEach(() => {
-    jest.clearAllMocks()
+  beforeEach(async () => {
+    vi.clearAllMocks()
     mockSafeInfo()
     const chain = mockCurrentChain()
-    ;(jest.requireMock('@/hooks/useChains').default as jest.Mock).mockReturnValue({ configs: [chain] })
+    ;((await import('@/hooks/useChains')).default as Mock).mockReturnValue({ configs: [chain] })
     mockWallet()
   })
 

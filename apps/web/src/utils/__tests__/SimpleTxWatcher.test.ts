@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { SimpleTxWatcher } from '@safe-global/utils/services/SimpleTxWatcher'
 import { type JsonRpcProvider, type TransactionReceipt } from 'ethers'
@@ -13,10 +14,10 @@ describe('SimpleTxWatcher', () => {
     }
     const blockListeners: Function[] = []
     const mockProvider = {
-      getTransactionReceipt: jest.fn().mockResolvedValue(fakeReceipt),
-      getTransactionCount: jest.fn(),
-      on: jest.fn().mockImplementation((blockTag, listener) => blockListeners.push(listener)),
-      off: jest.fn(),
+      getTransactionReceipt: vi.fn().mockResolvedValue(fakeReceipt),
+      getTransactionCount: vi.fn(),
+      on: vi.fn().mockImplementation((blockTag, listener) => blockListeners.push(listener)),
+      off: vi.fn(),
     } as unknown as JsonRpcProvider
 
     const result = watcher.watchTxHash('0x1234', faker.finance.ethereumAddress(), 0, mockProvider)
@@ -41,10 +42,10 @@ describe('SimpleTxWatcher', () => {
     const watcher = SimpleTxWatcher.getInstance()
     const blockListeners: Function[] = []
     const mockProvider = {
-      getTransactionReceipt: jest.fn().mockResolvedValue(null),
-      getTransactionCount: jest.fn().mockResolvedValue(0),
-      on: jest.fn().mockImplementation((blockTag, listener) => blockListeners.push(listener)),
-      off: jest.fn(),
+      getTransactionReceipt: vi.fn().mockResolvedValue(null),
+      getTransactionCount: vi.fn().mockResolvedValue(0),
+      on: vi.fn().mockImplementation((blockTag, listener) => blockListeners.push(listener)),
+      off: vi.fn(),
     } as unknown as JsonRpcProvider
 
     const result = watcher
@@ -65,7 +66,7 @@ describe('SimpleTxWatcher', () => {
     })
 
     // simulate that the wallet executes the nonce
-    ;(mockProvider.getTransactionCount as jest.Mock).mockResolvedValue(1)
+    ;(mockProvider.getTransactionCount as Mock).mockResolvedValue(1)
     // Simulate a new block
     blockListeners[0]?.()
 
@@ -110,10 +111,10 @@ describe('SimpleTxWatcher', () => {
     }
     const blockListeners: Function[] = []
     const mockProvider = {
-      getTransactionReceipt: jest.fn().mockResolvedValue(null),
-      getTransactionCount: jest.fn().mockResolvedValue(0),
-      on: jest.fn().mockImplementation((blockTag, listener) => blockListeners.push(listener)),
-      off: jest.fn(),
+      getTransactionReceipt: vi.fn().mockResolvedValue(null),
+      getTransactionCount: vi.fn().mockResolvedValue(0),
+      on: vi.fn().mockImplementation((blockTag, listener) => blockListeners.push(listener)),
+      off: vi.fn(),
     } as unknown as JsonRpcProvider
 
     const txHash = `0x${faker.number.hex()}`
@@ -133,7 +134,7 @@ describe('SimpleTxWatcher', () => {
     })
 
     // simulate that the wallet executes the nonce
-    ;(mockProvider.getTransactionCount as jest.Mock).mockResolvedValue(1)
+    ;(mockProvider.getTransactionCount as Mock).mockResolvedValue(1)
     // Simulate a new block
     blockListeners[0]?.()
 
@@ -143,7 +144,7 @@ describe('SimpleTxWatcher', () => {
       expect(mockProvider.getTransactionCount).toHaveBeenCalledTimes(2)
       expect(mockProvider.off).not.toHaveBeenCalled()
     })
-    ;(mockProvider.getTransactionReceipt as jest.Mock).mockResolvedValue(fakeReceipt)
+    ;(mockProvider.getTransactionReceipt as Mock).mockResolvedValue(fakeReceipt)
     // Simulate a new block
     blockListeners[0]?.()
 
@@ -161,10 +162,10 @@ describe('SimpleTxWatcher', () => {
     const watcher = SimpleTxWatcher.getInstance()
     const blockListeners: Function[] = []
     const mockProvider = {
-      getTransactionReceipt: jest.fn().mockResolvedValue(null),
-      getTransactionCount: jest.fn().mockResolvedValue(0),
-      on: jest.fn().mockImplementation((blockTag, listener) => blockListeners.push(listener)),
-      off: jest.fn(),
+      getTransactionReceipt: vi.fn().mockResolvedValue(null),
+      getTransactionCount: vi.fn().mockResolvedValue(0),
+      on: vi.fn().mockImplementation((blockTag, listener) => blockListeners.push(listener)),
+      off: vi.fn(),
     } as unknown as JsonRpcProvider
     const txHash = `0x${faker.number.hex()}`
     watcher.watchTxHash(txHash, faker.finance.ethereumAddress(), 0, mockProvider).catch((error) => error)
@@ -183,7 +184,7 @@ describe('SimpleTxWatcher', () => {
     })
 
     // simulate that the wallet executes the nonce
-    ;(mockProvider.getTransactionCount as jest.Mock).mockResolvedValue(1)
+    ;(mockProvider.getTransactionCount as Mock).mockResolvedValue(1)
     // Simulate a new block
     blockListeners[0]?.()
 

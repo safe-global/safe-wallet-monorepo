@@ -5,7 +5,7 @@ import { render, screen } from '@/tests/test-utils'
 import { AssetHoldingRow, type AssetHolder } from './AssetsRows'
 import SpaceAssetsTable from './SpaceAssetsTable'
 
-jest.mock('@safe-global/views/components/ui/tooltip', () => ({
+vi.mock('@safe-global/views/components/ui/tooltip', () => ({
   Tooltip: ({ children }: { children: ReactNode }) => <>{children}</>,
   TooltipTrigger: ({ render: element }: { render: ReactElement }) => element,
   TooltipContent: ({ children }: { children: ReactNode }) => <span data-testid="tooltip-content">{children}</span>,

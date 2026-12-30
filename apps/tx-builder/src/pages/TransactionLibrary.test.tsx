@@ -1,9 +1,14 @@
+import type * as SdkModule from '../test/sdk'
+import type { Mock } from 'vitest'
 import type { UserEvent } from '@testing-library/user-event'
 import { screen } from '../test-utils'
 import { buildBatchFile, renderApp, uploadJson } from '../test/app'
 import type { BatchFile } from '../typings/models'
 
-jest.mock('@safe-global/safe-apps-react-sdk', () => jest.requireActual('../test/sdk').safeAppsReactSdkFake)
+vi.mock(
+  '@safe-global/safe-apps-react-sdk',
+  async () => (await vi.importActual<typeof SdkModule>('../test/sdk')).safeAppsReactSdkFake,
+)
 
 const BATCH_NAME = 'Monthly payroll'
 
@@ -15,18 +20,18 @@ const saveToLibrary = async (user: UserEvent) => {
   await user.click(await screen.findByRole('link', { name: '(1) Your transaction library' }))
 }
 
-const downloadedBatch = async (createObjectURL: jest.Mock): Promise<BatchFile> => {
+const downloadedBatch = async (createObjectURL: Mock): Promise<BatchFile> => {
   const blob: Blob = createObjectURL.mock.lastCall?.[0]
   return JSON.parse(await blob.text())
 }
 
 describe('<TransactionLibrary>', () => {
-  const createObjectURL = jest.fn(() => 'blob:batch')
+  const createObjectURL = vi.fn(() => 'blob:batch')
 
   beforeEach(() => {
     localStorage.clear()
     URL.createObjectURL = createObjectURL
-    jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
   })
 
   it('lists a saved batch and downloads it as a batch file', async () => {

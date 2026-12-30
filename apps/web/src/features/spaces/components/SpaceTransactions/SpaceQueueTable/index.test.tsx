@@ -1,3 +1,6 @@
+import type * as QueueListModule from './queueList'
+import type * as ReactVirtualModule from '@tanstack/react-virtual'
+import type * as QueueNavigationModule from './queueNavigation'
 import { faker } from '@faker-js/faker'
 import { useEffect, type ReactNode } from 'react'
 import { http, HttpResponse } from 'msw'
@@ -51,24 +54,23 @@ import {
   QUEUE_TABLE_MIN_WIDTH,
 } from '@safe-global/views/features/spaces/components/SpaceQueue/columns'
 
-const mockIsMobile = jest.fn(() => false)
-jest.mock('@safe-global/views/hooks/use-mobile', () => ({ useIsMobile: () => mockIsMobile() }))
+const mockIsMobile = vi.fn(() => false)
+vi.mock('@safe-global/views/hooks/use-mobile', () => ({ useIsMobile: () => mockIsMobile() }))
 
-jest.mock('./queueList', () => {
-  const actual = jest.requireActual('./queueList')
+vi.mock('./queueList', async () => {
+  const actual = await vi.importActual<typeof QueueListModule>('./queueList')
   return {
     ...actual,
-    buildQueueList: jest.fn(actual.buildQueueList),
-    buildGroupedQueueList: jest.fn(actual.buildGroupedQueueList),
+    buildQueueList: vi.fn(actual.buildQueueList),
+    buildGroupedQueueList: vi.fn(actual.buildGroupedQueueList),
   }
 })
 
 const mockChainNames: Record<string, string> = {}
-const mockHasFeature = jest.fn<boolean, [FEATURES]>(() => false)
-const mockScopeProps = jest.fn()
-const mockScopeMounts = jest.fn()
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+const mockHasFeature = vi.fn<(...args: [FEATURES]) => boolean>(() => false)
+const mockScopeProps = vi.fn()
+const mockScopeMounts = vi.fn()
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({
     configs: Object.entries(mockChainNames).map(([chainId, chainName]) => ({ chainId, chainName, shortName: chainId })),
     loading: false,
@@ -77,7 +79,7 @@ jest.mock('@/hooks/useChains', () => ({
   useHasFeature: (feature: FEATURES) => mockHasFeature(feature),
   useChain: () => undefined,
 }))
-jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
+vi.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
   SafeScopeProvider: (props: { initial: unknown; pollSafeInfo: boolean; children: ReactNode }) => {
     mockScopeProps({ initial: props.initial, pollSafeInfo: props.pollSafeInfo })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -85,59 +87,62 @@ jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
     return <>{props.children}</>
   },
 }))
-const mockScrollToIndex = jest.fn()
-jest.mock('@tanstack/react-virtual', () => {
-  const actual = jest.requireActual('@tanstack/react-virtual')
+const mockScrollToIndex = vi.fn()
+vi.mock('@tanstack/react-virtual', async () => {
+  const actual = await vi.importActual<typeof ReactVirtualModule>('@tanstack/react-virtual')
   return {
     ...actual,
-    useWindowVirtualizer: (options: unknown) => {
+    useWindowVirtualizer: (options: Parameters<typeof actual.useWindowVirtualizer>[0]) => {
       const virtualizer = actual.useWindowVirtualizer(options)
       virtualizer.scrollToIndex = mockScrollToIndex
       return virtualizer
     },
   }
 })
-jest.mock('../SpaceQueueRow', () => ({
-  __esModule: true,
-  default: function MockRow({
-    item,
-    status,
-    chainId,
-    safeAddress,
-    nextNonce,
-    nextStatus,
-    compact,
-  }: {
-    item: SpaceTransactionQueuedItem
-    status: string
-    chainId: string
-    safeAddress: string
-    nextNonce?: number
-    nextStatus?: string
-    compact?: boolean
-  }) {
-    const navigation = jest.requireActual('./queueNavigation')
-    const goTo = navigation.useQueueGoTo()
-    const { phase } = navigation.useRowHighlight(item.transaction.id)
-    return (
-      <tr data-testid="space-queue-row" data-highlighted={phase} data-compact={compact}>
-        <td>
-          {item.transaction.id} {status} {chainId} of {safeAddress}
-        </td>
-        {status === 'blocked' && nextNonce !== undefined && (
+vi.mock('../SpaceQueueRow', async () => {
+  const navigation = await vi.importActual<typeof QueueNavigationModule>('./queueNavigation')
+  return {
+    default: function MockRow({
+      item,
+      status,
+      chainId,
+      safeAddress,
+      nextNonce,
+      nextStatus,
+      compact,
+    }: {
+      item: SpaceTransactionQueuedItem
+      status: string
+      chainId: string
+      safeAddress: string
+      nextNonce?: number
+      nextStatus?: QueueStatus
+      compact?: boolean
+    }) {
+      const goTo = navigation.useQueueGoTo()
+      const { phase } = navigation.useRowHighlight(item.transaction.id)
+      return (
+        <tr data-testid="space-queue-row" data-highlighted={phase} data-compact={compact}>
           <td>
-            <button
-              aria-label={`Go from ${item.transaction.id}`}
-              onClick={() => goTo({ safeAddress, chainId, nonce: nextNonce, status: nextStatus })}
-            />
+            {item.transaction.id} {status} {chainId} of {safeAddress}
           </td>
-        )}
-      </tr>
-    )
-  },
-}))
-jest.mock('@/hooks/useSafeDisplayName', () => ({ useSafeDisplayName: () => '' }))
-jest.mock('@/components/transactions/TxSummary/QueueActions', () => ({ __esModule: true, default: () => null }))
+          {status === 'blocked' && nextNonce !== undefined && (
+            <td>
+              <button
+                aria-label={`Go from ${item.transaction.id}`}
+                onClick={() => goTo?.({ safeAddress, chainId, nonce: nextNonce, status: nextStatus })}
+              />
+            </td>
+          )}
+        </tr>
+      )
+    },
+  }
+})
+vi.mock('@/hooks/useSafeDisplayName', () => ({ useSafeDisplayName: () => '' }))
+vi.mock('@/components/transactions/TxSummary/QueueActions', () => ({ default: () => null }))
+
+const actualSpaceQueueRow = await vi.importActual<{ default: typeof SpaceQueueRowType }>('../SpaceQueueRow')
 
 const signedIn: RootState['auth'] = {
   sessionExpiresAt: Date.now() + 60 * 60 * 1000,
@@ -173,9 +178,16 @@ const section = (safeAddress: string, chains: SpaceQueueChain[]): SpaceQueueSect
 const renderedRows = () => screen.queryAllByTestId('space-queue-row')
 
 const stubRowHeights = (): void => {
-  jest
-    .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
-    .mockReturnValue({ height: 56, width: 1240, top: 0, left: 0, right: 1240, bottom: 56, x: 0, y: 0 } as DOMRect)
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    height: 56,
+    width: 1240,
+    top: 0,
+    left: 0,
+    right: 1240,
+    bottom: 56,
+    x: 0,
+    y: 0,
+  } as DOMRect)
 }
 
 describe('SpaceQueueTable', () => {
@@ -209,7 +221,7 @@ describe('SpaceQueueTable', () => {
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     localStorage.clear()
   })
 
@@ -312,8 +324,8 @@ describe('SpaceQueueTable', () => {
 
   it('turns the pins on only while the table is wider than its panel', () => {
     const widths = { scrollWidth: 960, clientWidth: 1000 }
-    jest.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(() => widths.scrollWidth)
-    jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => widths.clientWidth)
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(() => widths.scrollWidth)
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => widths.clientWidth)
     const { container, unmount } = render(<SpaceQueueTable sections={sections} groupBy="safe" />)
     expect(container.querySelector('table')?.parentElement).not.toHaveAttribute('data-scrolls-x')
     unmount()
@@ -324,7 +336,7 @@ describe('SpaceQueueTable', () => {
   })
 
   describe('the Note column', () => {
-    const panelOf = (width: number) => jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width)
+    const panelOf = (width: number) => vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width)
     const noteWidth = (container: HTMLElement) =>
       container.querySelectorAll('col')[QUEUE_COLUMNS.indexOf('Note')].style.width
 
@@ -363,7 +375,9 @@ describe('SpaceQueueTable', () => {
   })
 
   describe('below the mobile breakpoint', () => {
-    beforeEach(() => mockIsMobile.mockReturnValue(true))
+    beforeEach(() => {
+      mockIsMobile.mockReturnValue(true)
+    })
 
     it.each(['safe', 'status', 'next', 'network'] as const)(
       'drops the floor and the fixed widths but the nonce, grouped by %s',
@@ -585,11 +599,11 @@ describe('SpaceQueueTable', () => {
       ] as const)('reuses the rows when grouped by %s', (groupBy, build) => {
         saveView({ groupBy, collapseAll: true })
         render(<Rerenderer groupBy={groupBy} />)
-        const calls = jest.mocked(build).mock.calls.length
+        const calls = vi.mocked(build).mock.calls.length
 
         fireEvent.click(screen.getByRole('button', { name: 'Rerender' }))
 
-        expect(jest.mocked(build).mock.calls.length).toBe(calls)
+        expect(vi.mocked(build).mock.calls.length).toBe(calls)
       })
     })
 
@@ -716,7 +730,7 @@ describe('SpaceQueueTable', () => {
 
       it("lists first a transaction the connected wallet still has to sign, while it isn't linked", () => {
         const connected = fakerChecksummedAddress()
-        jest.spyOn(useWallet, 'default').mockReturnValue(connectedWalletBuilder().with({ address: connected }).build())
+        vi.spyOn(useWallet, 'default').mockReturnValue(connectedWalletBuilder().with({ address: connected }).build())
         const waiting = awaitingSignature(fakerChecksummedAddress())
         const toSign = awaitingSignature(connected)
 
@@ -791,7 +805,9 @@ describe('SpaceQueueTable', () => {
     const goFromBlocked = () =>
       fireEvent.click(screen.getByRole('button', { name: `Go from ${blocked.transaction.id}` }))
 
-    beforeEach(() => mockScrollToIndex.mockClear())
+    beforeEach(() => {
+      mockScrollToIndex.mockClear()
+    })
 
     it('scrolls to the transaction of that Safe and chain, not just that nonce, and highlights it', () => {
       render(<SpaceQueueTable sections={sameNonceElsewhere} groupBy="safe" />)
@@ -820,17 +836,17 @@ describe('SpaceQueueTable', () => {
       render(<SpaceQueueTable sections={sameNonceElsewhere} groupBy="safe" />)
 
       goFromBlocked()
-      act(() => jest.advanceTimersByTime(2000))
+      act(() => vi.advanceTimersByTime(2000))
       expect(rowOf(blocker)).toHaveAttribute('data-highlighted', 'fading')
 
-      act(() => jest.advanceTimersByTime(700))
+      act(() => vi.advanceTimersByTime(700))
       expect(rowOf(blocker)).not.toHaveAttribute('data-highlighted')
     })
 
     it('jumps without the smooth scroll when the user prefers reduced motion', () => {
-      jest
-        .spyOn(window, 'matchMedia')
-        .mockImplementation((query) => ({ matches: query === '(prefers-reduced-motion: reduce)' }) as MediaQueryList)
+      vi.spyOn(window, 'matchMedia').mockImplementation(
+        (query) => ({ matches: query === '(prefers-reduced-motion: reduce)' }) as MediaQueryList,
+      )
       render(<SpaceQueueTable sections={sameNonceElsewhere} groupBy="safe" />)
 
       goFromBlocked()
@@ -893,7 +909,9 @@ describe('SpaceQueueTable', () => {
     const rowOf = (item: SpaceTransactionQueuedItem) =>
       renderedRows().find((row) => row.textContent?.startsWith(item.transaction.id))
 
-    beforeEach(() => mockScrollToIndex.mockClear())
+    beforeEach(() => {
+      mockScrollToIndex.mockClear()
+    })
 
     it('tells the drawer the transactions it shows, in order, and none once gone', async () => {
       const drawer = createQueueDrawerBridge()
@@ -954,7 +972,7 @@ describe('SpaceQueueTable', () => {
   })
 
   describe('rows', () => {
-    const { default: SpaceQueueRow } = jest.requireActual<{ default: typeof SpaceQueueRowType }>('../SpaceQueueRow')
+    const { default: SpaceQueueRow } = actualSpaceQueueRow
 
     it('are not expandable', () => {
       render(
@@ -1090,7 +1108,7 @@ describe('SpaceQueueTable', () => {
     })
 
     it('asks the table to go to the blocking nonce of its own Safe and chain', () => {
-      const goTo = jest.fn()
+      const goTo = vi.fn()
       render(
         <QueueNavigationContext.Provider value={{ goTo, highlights: createHighlightStore() }}>
           <DeleteTxDialogProvider>
@@ -1111,7 +1129,7 @@ describe('SpaceQueueTable', () => {
     it('takes the focus and a highlight when the table goes to it', () => {
       const highlights = createHighlightStore()
       render(
-        <QueueNavigationContext.Provider value={{ goTo: jest.fn(), highlights }}>
+        <QueueNavigationContext.Provider value={{ goTo: vi.fn(), highlights }}>
           <DeleteTxDialogProvider>
             <Table>
               <TableBody>
@@ -1165,7 +1183,7 @@ describe('SpaceQueueTable', () => {
     const cellsOf = (index: number) => screen.getAllByTestId('space-queue-row')[index].querySelectorAll('td')
 
     it('shows the executing state in the action column, not in Status, and disables the other option at its nonce', () => {
-      jest.setSystemTime(1_800_000_000_000)
+      vi.setSystemTime(1_800_000_000_000)
       renderPendingRows({
         [next.transaction.id]: {
           chainId,

@@ -2,9 +2,8 @@ import { act, render, screen } from '@/tests/test-utils'
 import { createQueueDrawerBridge, QueueDrawerContext } from '../../SpaceQueueTable/queueNavigation'
 import QueueTxDrawerHost from '../QueueTxDrawerHost'
 
-const mockDrawer = jest.fn()
-jest.mock('..', () => ({
-  __esModule: true,
+const mockDrawer = vi.fn()
+vi.mock('..', () => ({
   default: (props: { txId?: string }) => {
     mockDrawer(props)
     return <div data-testid="drawer">{props.txId ?? 'closed'}</div>
@@ -14,7 +13,7 @@ jest.mock('..', () => ({
 const pathname = '/spaces/transactions'
 
 describe('QueueTxDrawerHost', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('mounts no drawer until a transaction is opened', () => {
     const bridge = createQueueDrawerBridge()
@@ -44,7 +43,7 @@ describe('QueueTxDrawerHost', () => {
   })
 
   it('lets the rows open a transaction through the bridge', async () => {
-    const push = jest.fn()
+    const push = vi.fn()
     const bridge = createQueueDrawerBridge()
     render(
       <QueueDrawerContext.Provider value={bridge}>
@@ -72,7 +71,7 @@ describe('QueueTxDrawerHost', () => {
       </QueueDrawerContext.Provider>,
       { routerProps: { pathname, query: { spaceId: '5' } } },
     )
-    const reveal = jest.fn()
+    const reveal = vi.fn()
 
     bridge.setRevealer(reveal)
 

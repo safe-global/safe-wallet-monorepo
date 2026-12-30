@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { render } from '@/tests/test-utils'
 import { screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
@@ -29,31 +30,31 @@ const mockData: NewSafeFormData = {
   safeVersion: LATEST_SAFE_VERSION as SafeVersion,
 }
 
-const renderStep = (routerProps: { query?: Record<string, string>; push?: jest.Mock }) =>
+const renderStep = (routerProps: { query?: Record<string, string>; push?: Mock }) =>
   render(
     <SetNameStep
       data={mockData}
-      onSubmit={jest.fn()}
-      onBack={jest.fn()}
-      setStep={jest.fn()}
-      setSafeName={jest.fn()}
-      setOverviewNetworks={jest.fn()}
-      setDynamicHint={jest.fn()}
+      onSubmit={vi.fn()}
+      onBack={vi.fn()}
+      setStep={vi.fn()}
+      setSafeName={vi.fn()}
+      setOverviewNetworks={vi.fn()}
+      setDynamicHint={vi.fn()}
     />,
     { routerProps },
   )
 
 describe('SetNameStep', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockChain)
-    jest.spyOn(useChains, 'useChain').mockReturnValue(mockChain)
-    jest.spyOn(useWallet, 'default').mockReturnValue({ address: ZERO_ADDRESS, chainId: '100' } as ConnectedWallet)
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockChain)
+    vi.spyOn(useChains, 'useChain').mockReturnValue(mockChain)
+    vi.spyOn(useWallet, 'default').mockReturnValue({ address: ZERO_ADDRESS, chainId: '100' } as ConnectedWallet)
   })
 
   it('returns to the page in the next param on cancel', async () => {
-    const mockPush = jest.fn()
+    const mockPush = vi.fn()
     renderStep({ query: { next: '/welcome/accounts?chain=sep' }, push: mockPush })
 
     await userEvent.click(screen.getByTestId('cancel-btn'))
@@ -62,7 +63,7 @@ describe('SetNameStep', () => {
   })
 
   it('falls back to the spaces welcome page on cancel without a next param', async () => {
-    const mockPush = jest.fn()
+    const mockPush = vi.fn()
     renderStep({ query: {}, push: mockPush })
 
     await userEvent.click(screen.getByTestId('cancel-btn'))
@@ -80,7 +81,7 @@ describe('SetNameStep', () => {
   })
 
   it('disables Next when no network is selected', async () => {
-    jest.spyOn(useChains, 'default').mockReturnValue({ configs: [mockChain], loading: false })
+    vi.spyOn(useChains, 'default').mockReturnValue({ configs: [mockChain], loading: false })
     renderStep({})
 
     await waitFor(() => expect(screen.getByTestId('next-btn')).toBeEnabled())

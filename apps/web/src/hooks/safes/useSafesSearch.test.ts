@@ -3,8 +3,7 @@ import { useSafesSearch } from './useSafesSearch'
 import type { AllSafeItems, MultiChainSafeItem } from './useAllSafesGrouped'
 import type { SafeItem } from './useAllSafes'
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({
     configs: [
       { chainId: '1', chainName: 'Ethereum' },

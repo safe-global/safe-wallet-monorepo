@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { FormProvider, useForm, useFormContext } from 'react-hook-form'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
@@ -23,11 +24,11 @@ import { useExistingSpendingLimits } from '../../ExistingSpendingLimitsProvider'
 import { EditModeProvider } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
 import SpenderCard from '../SpenderCard'
 
-jest.mock('@/hooks/useSafeInfo')
-const mockUseSafeInfo = jest.mocked(useSafeInfo)
+vi.mock('@/hooks/useSafeInfo')
+const mockUseSafeInfo = vi.mocked(useSafeInfo)
 
 // The address book field has its own suite; a registered input keeps the card's validity about its own rules.
-jest.mock('@/components/common/AddressBookInput', () => {
+vi.mock('@/components/common/AddressBookInput', () => {
   const MockAddressBookInput = ({
     name,
     validate,
@@ -63,11 +64,10 @@ jest.mock('@/components/common/AddressBookInput', () => {
       </div>
     )
   }
-  return { __esModule: true, default: MockAddressBookInput }
+  return { default: MockAddressBookInput }
 })
 
-jest.mock('../TokenLimitCard', () => ({
-  __esModule: true,
+vi.mock('../TokenLimitCard', () => ({
   default: ({ limitIndex, removable, onRemove }: { limitIndex: number; removable: boolean; onRemove: () => void }) => (
     <div data-testid="token-limit-card">
       limit {limitIndex}
@@ -80,18 +80,18 @@ jest.mock('../TokenLimitCard', () => ({
   ),
 }))
 
-jest.mock('../../ExistingSpendingLimitsProvider', () => ({
-  useExistingSpendingLimits: jest.fn(() => ({ loading: false })),
+vi.mock('../../ExistingSpendingLimitsProvider', () => ({
+  useExistingSpendingLimits: vi.fn(() => ({ loading: false })),
 }))
 
-const mockUseExisting = useExistingSpendingLimits as jest.MockedFunction<typeof useExistingSpendingLimits>
+const mockUseExisting = useExistingSpendingLimits as MockedFunction<typeof useExistingSpendingLimits>
 
 const SPENDER = '0x1234567890123456789012345678901234567890'
 const OTHER_SPENDER = '0xabcdefabcdefabcdefabcdefabcdefabcdefabcd'
 
 const Harness = ({
   spenders,
-  onRemove = jest.fn(),
+  onRemove = vi.fn(),
   edit = false,
 }: {
   spenders: SpenderFormValues[]
@@ -209,7 +209,7 @@ describe('SpenderCard', () => {
   })
 
   it('offers to remove the spender only when it is not the last one', async () => {
-    const onRemove = jest.fn()
+    const onRemove = vi.fn()
     const { user, unmount } = renderWithUserEvent(
       <Harness spenders={[createEmptySpender(), createEmptySpender()]} onRemove={onRemove} />,
     )

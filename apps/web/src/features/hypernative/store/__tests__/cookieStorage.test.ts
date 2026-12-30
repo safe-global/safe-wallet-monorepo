@@ -1,3 +1,4 @@
+import type { Mock, MockedFunction } from 'vitest'
 import Cookies from 'js-cookie'
 import {
   setAuthCookie,
@@ -8,17 +9,19 @@ import {
 } from '../cookieStorage'
 
 // Mock js-cookie
-jest.mock('js-cookie', () => ({
-  set: jest.fn(),
-  get: jest.fn(),
-  remove: jest.fn(),
+vi.mock('js-cookie', () => ({
+  default: {
+    set: vi.fn(),
+    get: vi.fn(),
+    remove: vi.fn(),
+  },
 }))
 
 describe('cookieStorage', () => {
-  const mockCookiesSet = Cookies.set as jest.MockedFunction<typeof Cookies.set>
+  const mockCookiesSet = Cookies.set as MockedFunction<typeof Cookies.set>
   // Typed as the single-key overload; the overloaded original cannot take a string return value
-  const mockCookiesGet = Cookies.get as unknown as jest.Mock<string | undefined, [string]>
-  const mockCookiesRemove = Cookies.remove as jest.MockedFunction<typeof Cookies.remove>
+  const mockCookiesGet = Cookies.get as unknown as Mock<(...args: [string]) => string | undefined>
+  const mockCookiesRemove = Cookies.remove as MockedFunction<typeof Cookies.remove>
 
   const mockGetReturn = (value: string | undefined): void => {
     mockCookiesGet.mockReturnValue(value)
@@ -28,7 +31,7 @@ describe('cookieStorage', () => {
   const originalWindow = global.window
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     // Reset Date.now to real implementation
     Date.now = originalDateNow
   })
@@ -73,7 +76,7 @@ describe('cookieStorage', () => {
       const tokenType = 'Bearer'
       const expiresIn = 600 // 10 minutes
       const now = 1000000000
-      Date.now = jest.fn(() => now)
+      Date.now = vi.fn(() => now)
 
       setAuthCookie({ access_token: token, token_type: tokenType, expires_in: expiresIn })
 
@@ -177,7 +180,7 @@ describe('cookieStorage', () => {
 
     it('should return undefined when token is exactly at expiry time', () => {
       const now = 1000000000
-      Date.now = jest.fn(() => now)
+      Date.now = vi.fn(() => now)
       const expiry = now // Exactly at expiry
       const cookieValue = JSON.stringify({ token: 'test-token', tokenType: 'Bearer', expiry })
 
@@ -318,7 +321,7 @@ describe('cookieStorage', () => {
 
     it('should handle zero expiry time', () => {
       const now = 1000000000
-      Date.now = jest.fn(() => now)
+      Date.now = vi.fn(() => now)
       const expiry = 0
       const cookieValue = JSON.stringify({ token: 'test-token', tokenType: 'Bearer', expiry })
 
@@ -349,7 +352,7 @@ describe('cookieStorage', () => {
   describe('refresh token support', () => {
     it('should store the refresh token and set the cookie lifetime from the refresh window, not the access token', () => {
       const now = 1000000000
-      Date.now = jest.fn(() => now)
+      Date.now = vi.fn(() => now)
 
       setAuthCookie({
         access_token: 'access-token',
@@ -370,7 +373,7 @@ describe('cookieStorage', () => {
 
     it('should survive access-token expiry while the refresh window is still open', () => {
       const now = 1000000000
-      Date.now = jest.fn(() => now)
+      Date.now = vi.fn(() => now)
       const cookieValue = JSON.stringify({
         token: 'stale-token',
         tokenType: 'Bearer',
@@ -391,7 +394,7 @@ describe('cookieStorage', () => {
 
     it('should keep the cookie for the access token when the refresh token expires first', () => {
       const now = 1000000000
-      Date.now = jest.fn(() => now)
+      Date.now = vi.fn(() => now)
 
       setAuthCookie({
         access_token: 'access-token',
@@ -404,7 +407,7 @@ describe('cookieStorage', () => {
       const [, cookieValue, options] = mockCookiesSet.mock.calls[0]
       expect(options?.expires).toBe(300 / (24 * 60 * 60))
 
-      Date.now = jest.fn(() => now + 120_000)
+      Date.now = vi.fn(() => now + 120_000)
       mockGetReturn(cookieValue as string)
       expect(getAuthCookieData()?.token).toBe('access-token')
       expect(mockCookiesRemove).not.toHaveBeenCalled()
@@ -412,7 +415,7 @@ describe('cookieStorage', () => {
 
     it('should clear the cookie once the refresh window itself has closed', () => {
       const now = 1000000000
-      Date.now = jest.fn(() => now)
+      Date.now = vi.fn(() => now)
       const cookieValue = JSON.stringify({
         token: 'stale-token',
         tokenType: 'Bearer',
@@ -431,7 +434,7 @@ describe('cookieStorage', () => {
 
     it('should degrade a legacy cookie with no refreshToken to clearing on the access token expiry', () => {
       const now = 1000000000
-      Date.now = jest.fn(() => now)
+      Date.now = vi.fn(() => now)
       const cookieValue = JSON.stringify({ token: 'legacy-token', tokenType: 'Bearer', expiry: now - 1 })
 
       mockGetReturn(cookieValue)
@@ -467,7 +470,7 @@ describe('cookieStorage', () => {
       })
 
     beforeEach(() => {
-      Date.now = jest.fn(() => now)
+      Date.now = vi.fn(() => now)
     })
 
     it('should mark the refresh token abandoned in the cookie, keeping it for the access token lifetime', () => {
@@ -532,7 +535,7 @@ describe('cookieStorage', () => {
   })
 
   describe('change event', () => {
-    const listener = jest.fn()
+    const listener = vi.fn()
 
     beforeEach(() => {
       window.addEventListener(AUTH_COOKIE_CHANGE_EVENT, listener)
@@ -556,7 +559,7 @@ describe('cookieStorage', () => {
 
     it('should notify this tab when the refresh token is abandoned', () => {
       const now = 1000000000
-      Date.now = jest.fn(() => now)
+      Date.now = vi.fn(() => now)
       mockGetReturn(
         JSON.stringify({
           token: 'access-token',

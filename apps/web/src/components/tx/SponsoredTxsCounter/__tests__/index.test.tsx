@@ -3,9 +3,9 @@ import { trackEvent } from '@/services/analytics'
 import { SAFE_PRO_EVENTS } from '@/services/analytics/events/safe-pro'
 import SponsoredTxsCounter, { formatResetsAt } from '../index'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
 describe('SponsoredTxsCounter', () => {
@@ -85,7 +85,7 @@ describe('SponsoredTxsCounter', () => {
   })
 
   it('shows neither the PRO chip nor the upgrade nudge, and tracks no upgrade prompt, while the plan is unknown', () => {
-    jest.mocked(trackEvent).mockClear()
+    vi.mocked(trackEvent).mockClear()
     render(<SponsoredTxsCounter left={3} quota={5} resetsAt={null} isSubscription={false} isPro={null} />)
 
     expect(trackEvent).not.toHaveBeenCalled()

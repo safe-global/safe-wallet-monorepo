@@ -4,10 +4,10 @@ import PendingBanner from '@safe-global/views/features/spaces/components/Policie
 import PendingSignatures from '../PendingSignatures/PendingSignatures'
 import PolicyOverview from '../PolicyOverview/PolicyOverview'
 
-jest.mock('@/components/common/ChainIndicator', () => {
+vi.mock('@/components/common/ChainIndicator', () => {
   const Mock = ({ chainId }: { chainId: string }) => <img data-testid="chain-logo-img" alt={`chain-${chainId}`} />
   Mock.displayName = 'ChainIndicator'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
 
 const SAFE = { address: '0x8675B754342754A30A2AeF474D114d8460bca19b', name: 'Ops' }

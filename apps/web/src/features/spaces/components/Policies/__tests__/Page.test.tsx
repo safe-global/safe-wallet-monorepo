@@ -5,57 +5,55 @@ import { chainBuilder } from '@/tests/builders/chains'
 import { MOCK_ADDRESSES, MOCK_SAFES, mockPolicies, mockProposerPolicy } from '../../../public/utils/policies'
 import SpacePoliciesPage from '../Page'
 
-const mockUseSpacePolicies = jest.fn()
-const mockUsePlanGate = jest.fn()
-const mockUseSpacePlan = jest.fn()
-const mockPush = jest.fn()
+const mockUseSpacePolicies = vi.fn()
+const mockUsePlanGate = vi.fn()
+const mockUseSpacePlan = vi.fn()
+const mockPush = vi.fn()
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({ push: mockPush, query: { spaceId: 'space-1' } }),
 }))
 
-jest.mock('../../../public/hooks/usePlanGate', () => ({
+vi.mock('../../../public/hooks/usePlanGate', () => ({
   usePlanGate: (gatingFlag: FEATURES) => mockUsePlanGate(gatingFlag),
 }))
 
-jest.mock('../../../hooks/useSpacePlan', () => ({
+vi.mock('../../../hooks/useSpacePlan', () => ({
   useSpacePlan: (spaceId: string | null) => mockUseSpacePlan(spaceId),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/AUTO_GENERATED/spaces'),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/AUTO_GENERATED/spaces')),
   useSpacesGetOneV1Query: () => ({ currentData: { name: 'Acme Inc' } }),
 }))
 
-jest.mock('../hooks/useSpacePolicies', () => ({
+vi.mock('../hooks/useSpacePolicies', () => ({
   useSpacePolicies: () => mockUseSpacePolicies(),
 }))
 
-jest.mock('../../AuthState', () => ({
-  __esModule: true,
+vi.mock('../../AuthState', () => ({
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }))
 
 let mockIsAllowlistAvailable = false
 
-jest.mock('@/features/policy-guard/public/hooks/useAllowlistAvailability', () => ({
-  ...jest.requireActual('@/features/policy-guard/public/hooks/useAllowlistAvailability'),
+vi.mock('@/features/policy-guard/public/hooks/useAllowlistAvailability', async () => ({
+  ...(await vi.importActual('@/features/policy-guard/public/hooks/useAllowlistAvailability')),
   useIsAllowlistAvailableInSpace: () => mockIsAllowlistAvailable,
 }))
 
-jest.mock('../SpendingLimitFlow', () => ({
-  __esModule: true,
+vi.mock('../SpendingLimitFlow', () => ({
   default: () => null,
 }))
 
-const settled = { policies: [], isLoading: false, isError: false, refetch: jest.fn() }
+const settled = { policies: [], isLoading: false, isError: false, refetch: vi.fn() }
 const PLANS_HREF = { pathname: '/spaces/plans', query: { spaceId: 'space-1' } }
 const openGate = { mustUpgradeToSafePro: false, isLoading: false, upgradeHref: PLANS_HREF }
 const lockedGate = { mustUpgradeToSafePro: true, isLoading: false, upgradeHref: PLANS_HREF }
 
 describe('SpacePoliciesPage', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockIsAllowlistAvailable = false
     mockUseSpacePolicies.mockReturnValue(settled)
     mockUsePlanGate.mockReturnValue(openGate)
@@ -71,7 +69,7 @@ describe('SpacePoliciesPage', () => {
   })
 
   it('should, when the policies fail to load, render the error state and reload on request', () => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     mockUseSpacePolicies.mockReturnValue({ ...settled, isError: true, refetch })
 
     render(<SpacePoliciesPage spaceId="space-1" />)
@@ -101,16 +99,16 @@ describe('SpacePoliciesPage', () => {
       { proposer: MOCK_ADDRESSES.bob, delegatedBy: [{ delegator: MOCK_ADDRESSES.alice, label: 'Proposer' }] },
     ]
     mockUseSpacePolicies.mockReturnValue({ ...settled, policies: [mockProposerPolicy({ data: { proposers } })] })
-    jest
-      .spyOn(useChainsHook, 'useChain')
-      .mockReturnValue(chainBuilder().with({ chainId: MOCK_SAFES.treasury.chainId }).build())
+    vi.spyOn(useChainsHook, 'useChain').mockReturnValue(
+      chainBuilder().with({ chainId: MOCK_SAFES.treasury.chainId }).build(),
+    )
 
     render(<SpacePoliciesPage spaceId="space-1" />, {
       initialReduxState: { addressBook: { [MOCK_SAFES.treasury.chainId]: { [MOCK_ADDRESSES.bob]: 'Local Bob' } } },
     })
 
     expect(within(screen.getByTestId('policy-cell-proposer-tokens')).getByText('Local Bob')).toBeInTheDocument()
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('should, when the plan includes policies, render no upsell banner and skip reading the plan', () => {

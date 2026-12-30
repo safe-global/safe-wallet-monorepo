@@ -9,19 +9,19 @@ import type { UndeployedSafe } from '@safe-global/utils/features/counterfactual/
 
 describe('useAllSafes hook', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
     // Default to no connected wallet; tests that need one override this spy explicitly.
-    jest.spyOn(useWallet, 'default').mockReturnValue(null)
-    jest.spyOn(allOwnedSafes, 'default').mockReturnValue([undefined, undefined, false])
-    jest.spyOn(useChains, 'default').mockImplementation(() => ({
+    vi.spyOn(useWallet, 'default').mockReturnValue(null)
+    vi.spyOn(allOwnedSafes, 'default').mockReturnValue([undefined, undefined, false])
+    vi.spyOn(useChains, 'default').mockImplementation(() => ({
       configs: [{ chainId: '1' } as Chain],
     }))
   })
 
   it('returns an empty array if there is no wallet and allOwned is undefined', () => {
-    jest.spyOn(useWallet, 'default').mockReturnValue(null)
-    jest.spyOn(allOwnedSafes, 'default').mockReturnValue([undefined, undefined, false])
+    vi.spyOn(useWallet, 'default').mockReturnValue(null)
+    vi.spyOn(allOwnedSafes, 'default').mockReturnValue([undefined, undefined, false])
 
     const { result } = renderHook(() => useAllSafes())
 
@@ -29,7 +29,7 @@ describe('useAllSafes hook', () => {
   })
 
   it('returns an empty array if the chains config is empty', () => {
-    jest.spyOn(useChains, 'default').mockReturnValue({ configs: [] })
+    vi.spyOn(useChains, 'default').mockReturnValue({ configs: [] })
 
     const { result } = renderHook(() => useAllSafes())
 
@@ -37,8 +37,8 @@ describe('useAllSafes hook', () => {
   })
 
   it('enumerates owned safes for the connected wallet by default', () => {
-    jest.spyOn(useWallet, 'default').mockReturnValue(connectedWalletBuilder().with({ address: '0x111' }).build())
-    const ownedSpy = jest.spyOn(allOwnedSafes, 'default').mockReturnValue([undefined, undefined, false])
+    vi.spyOn(useWallet, 'default').mockReturnValue(connectedWalletBuilder().with({ address: '0x111' }).build())
+    const ownedSpy = vi.spyOn(allOwnedSafes, 'default').mockReturnValue([undefined, undefined, false])
 
     renderHook(() => useAllSafes())
 
@@ -46,8 +46,8 @@ describe('useAllSafes hook', () => {
   })
 
   it('skips the owned-safes enumeration when fetchOwnedSafes is false', () => {
-    jest.spyOn(useWallet, 'default').mockReturnValue(connectedWalletBuilder().with({ address: '0x111' }).build())
-    const ownedSpy = jest.spyOn(allOwnedSafes, 'default').mockReturnValue([undefined, undefined, false])
+    vi.spyOn(useWallet, 'default').mockReturnValue(connectedWalletBuilder().with({ address: '0x111' }).build())
+    const ownedSpy = vi.spyOn(allOwnedSafes, 'default').mockReturnValue([undefined, undefined, false])
 
     // Passing an empty address makes useAllOwnedSafes skip the owned-safes request.
     renderHook(() => useAllSafes(false))
@@ -86,7 +86,7 @@ describe('useAllSafes hook', () => {
       '1': ['0x123', '0x456', '0x789'],
     }
 
-    jest.spyOn(allOwnedSafes, 'default').mockReturnValue([mockOwnedSafes, undefined, false])
+    vi.spyOn(allOwnedSafes, 'default').mockReturnValue([mockOwnedSafes, undefined, false])
 
     const { result } = renderHook(() => useAllSafes())
 
@@ -131,7 +131,7 @@ describe('useAllSafes hook', () => {
     const mockOwnedSafes = {
       '1': ['0x456', '0x789'],
     }
-    jest.spyOn(allOwnedSafes, 'default').mockReturnValue([mockOwnedSafes, undefined, false])
+    vi.spyOn(allOwnedSafes, 'default').mockReturnValue([mockOwnedSafes, undefined, false])
 
     const { result } = renderHook(() => useAllSafes(), {
       initialReduxState: {
@@ -189,7 +189,7 @@ describe('useAllSafes hook', () => {
     const mockOwnedSafes = {
       '1': ['0x456', '0x789'],
     }
-    jest.spyOn(allOwnedSafes, 'default').mockReturnValue([mockOwnedSafes, undefined, false])
+    vi.spyOn(allOwnedSafes, 'default').mockReturnValue([mockOwnedSafes, undefined, false])
 
     const { result } = renderHook(() => useAllSafes(), {
       initialReduxState: {
@@ -219,7 +219,7 @@ describe('useAllSafes hook', () => {
     const mockOwnedSafes = {
       '1': ['0x456', '0x789'],
     }
-    jest.spyOn(allOwnedSafes, 'default').mockReturnValue([mockOwnedSafes, undefined, false])
+    vi.spyOn(allOwnedSafes, 'default').mockReturnValue([mockOwnedSafes, undefined, false])
 
     const { result } = renderHook(() => useAllSafes(), {
       initialReduxState: {

@@ -10,11 +10,11 @@ import { renderWithUserEvent, screen, waitFor } from '@/tests/test-utils'
 import NameStep from '../steps/NameStep'
 import WizardReady from '../WizardReady'
 
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({
   useIsSafeProEnabled: () => true,
   useSafeProFlag: () => true,
 }))
-jest.mock('@/hooks/useIsSurveyEnabled', () => ({ __esModule: true, default: () => false }))
+vi.mock('@/hooks/useIsSurveyEnabled', () => ({ default: () => false }))
 
 const renderNameStep = async (changes: Partial<WorkspaceDraft> = {}) => {
   const ownerId = fakeUserId()
@@ -22,7 +22,7 @@ const renderNameStep = async (changes: Partial<WorkspaceDraft> = {}) => {
   const draft = workspaceDraftBuilder()
     .with({ ownerId, ...changes })
     .build()
-  const push = jest.fn(() => Promise.resolve(true))
+  const push = vi.fn(() => Promise.resolve(true))
   const view = renderWithUserEvent(
     <WizardReady>
       <NameStep />

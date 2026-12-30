@@ -1,14 +1,15 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { renderHook } from '@/tests/test-utils'
 import * as useChainsHooks from '@/hooks/useChains'
 import { WORKSPACE_NOTES_ENTITLEMENT } from '../../../constants'
 import { useIsWorkspacePro } from '../useIsWorkspacePro'
 
-jest.mock('@/features/spaces/public/hooks/useSpaceFeatureGrant', () => ({ useSpaceFeatureGrant: jest.fn() }))
+vi.mock('@/features/spaces/public/hooks/useSpaceFeatureGrant', () => ({ useSpaceFeatureGrant: vi.fn() }))
 
-const mockUseSpaceFeatureGrant = jest.requireMock('@/features/spaces/public/hooks/useSpaceFeatureGrant')
-  .useSpaceFeatureGrant as jest.Mock
-const mockUseHasFeature = jest.spyOn(useChainsHooks, 'useHasFeature')
+const mockUseSpaceFeatureGrant = (await import('@/features/spaces/public/hooks/useSpaceFeatureGrant'))
+  .useSpaceFeatureGrant as Mock
+const mockUseHasFeature = vi.spyOn(useChainsHooks, 'useHasFeature')
 
 const SPACE_ID = faker.string.uuid()
 
@@ -24,7 +25,7 @@ const renderIsWorkspacePro = (spaceId: string | null = SPACE_ID) =>
 
 describe('useIsWorkspacePro', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseHasFeature.mockReturnValue(true)
     mockUseSpaceFeatureGrant.mockReturnValue(grant(true))
   })

@@ -234,12 +234,12 @@ describe('matchUserOutcome', () => {
     ['Rejected', ErrorType.USER_REJECTED],
     ['Error: Rejected', ErrorType.USER_REJECTED],
     ['User rejected.', ErrorType.USER_REJECTED],
-  ])('classifies %p as a user outcome', (message, expected) => {
+  ])('classifies %o as a user outcome', (message, expected) => {
     expect(matchUserOutcome(message)).toBe(expected)
   })
 
   it.each(['Boom', 'Transaction rejected by guard module', 'nonce too low', 'Your order expired', undefined, ''])(
-    'returns undefined for %p',
+    'returns undefined for %o',
     (message) => {
       expect(matchUserOutcome(message)).toBeUndefined()
     },

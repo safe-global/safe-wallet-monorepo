@@ -32,7 +32,7 @@ describe('SafeInfoDisplay', () => {
   })
 
   it('calls onRename when the rename button is clicked', () => {
-    const onRename = jest.fn()
+    const onRename = vi.fn()
     render(<SafeInfoDisplay {...baseProps} onRename={onRename} />)
 
     fireEvent.click(screen.getByTestId('safe-item-rename-btn'))
@@ -78,7 +78,7 @@ describe('SafeInfoDisplay', () => {
         {...baseProps}
         nameLink={{ href: '/home?safe=eth:0xaaa', testId: 'row-link' }}
         explorerLink={{ href: 'https://etherscan.io/address/0xaaa', title: 'View on Etherscan' }}
-        onRename={jest.fn()}
+        onRename={vi.fn()}
       />,
     )
 

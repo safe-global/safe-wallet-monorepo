@@ -3,8 +3,8 @@ import { render, waitFor } from '@/tests/test-utils'
 import { TxModalContext, type TxModalContextType, TxModalProvider } from '..'
 import { useIsTxFlowOpenRef } from '../useIsTxFlowOpen'
 
-jest.mock('@/hooks/useTopbarElevation', () => ({
-  useTopbarElevation: jest.fn(),
+vi.mock('@/hooks/useTopbarElevation', () => ({
+  useTopbarElevation: vi.fn(),
 }))
 
 describe('useIsTxFlowOpenRef', () => {

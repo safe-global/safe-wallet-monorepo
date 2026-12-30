@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { Alert } from 'react-native'
 import { faker } from '@faker-js/faker'
 import { getAddress } from 'ethers'
@@ -8,26 +9,25 @@ import Logger from '@/src/utils/logger'
 import type { ConnectResult } from '../useConnect'
 import type { Signer } from '@/src/store/signersSlice'
 
-jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+vi.spyOn(Alert, 'alert').mockImplementation(() => undefined)
 
-jest.mock('@/src/utils/logger', () => ({
-  __esModule: true,
-  default: { error: jest.fn(), warn: jest.fn(), info: jest.fn() },
+vi.mock('@/src/utils/logger', () => ({
+  default: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }))
 
 const mockAddress = faker.finance.ethereumAddress() as `0x${string}`
 const checksumAddress = getAddress(mockAddress)
 
-const mockRouterPush = jest.fn()
-const mockDisconnect = jest.fn()
-const mockClose = jest.fn()
-const mockValidateAddressOwnership = jest.fn()
-const mockSwitchNetworkIfNeeded = jest.fn().mockResolvedValue(undefined)
+const mockRouterPush = vi.fn()
+const mockDisconnect = vi.fn()
+const mockClose = vi.fn()
+const mockValidateAddressOwnership = vi.fn()
+const mockSwitchNetworkIfNeeded = vi.fn().mockResolvedValue(undefined)
 
 let mockConnectResolve: (result: ConnectResult | null) => void
 let mockConnectReject: (error: Error) => void
 
-const mockConnect = jest.fn(
+const mockConnect = vi.fn(
   () =>
     new Promise<ConnectResult | null>((resolve, reject) => {
       mockConnectResolve = resolve
@@ -35,26 +35,26 @@ const mockConnect = jest.fn(
     }),
 )
 
-jest.mock('expo-router', () => ({
+vi.mock('expo-router', () => ({
   router: {
     push: (...args: unknown[]) => mockRouterPush(...args),
   },
 }))
 
-jest.mock('@reown/appkit-react-native', () => ({
+vi.mock('@reown/appkit-react-native', () => ({
   useAppKit: () => ({ disconnect: mockDisconnect, close: mockClose }),
 }))
 
-jest.mock('@/src/hooks/useAddressOwnershipValidation', () => ({
+vi.mock('@/src/hooks/useAddressOwnershipValidation', () => ({
   useAddressOwnershipValidation: () => ({ validateAddressOwnership: mockValidateAddressOwnership }),
 }))
 
-jest.mock('../useSwitchNetwork', () => ({
+vi.mock('../useSwitchNetwork', () => ({
   useSwitchNetwork: () => ({ switchNetworkIfNeeded: mockSwitchNetworkIfNeeded }),
 }))
 
-jest.mock('../useConnect', () => ({
-  ...jest.requireActual('../useConnect'),
+vi.mock('../useConnect', async () => ({
+  ...(await vi.importActual('../useConnect')),
   useConnect: () => mockConnect,
 }))
 
@@ -63,7 +63,7 @@ const renderImportFlow = (initialStore?: { signers?: Record<string, Signer> }) =
 
 describe('useImportSignerFlow', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('calls connect when initiateConnection is called', () => {
@@ -174,7 +174,7 @@ describe('useImportSignerFlow', () => {
     // Modal must dismiss before the alert renders so the alert isn't hosted by
     // the dismissing modal on iOS.
     const closeOrder = mockClose.mock.invocationCallOrder[0]
-    const alertOrder = (Alert.alert as jest.Mock).mock.invocationCallOrder[0]
+    const alertOrder = (Alert.alert as Mock).mock.invocationCallOrder[0]
     expect(closeOrder).toBeLessThan(alertOrder)
   })
 

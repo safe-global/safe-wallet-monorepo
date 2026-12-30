@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react'
 import { useResolvedSidebarNav } from '../useResolvedSidebarNav'
 import type { SidebarItemConfig, SidebarGroupConfig } from '@safe-global/views/features/spaces/components/Sidebar/types'
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({
     pathname: '/home',
   }),
@@ -32,7 +32,7 @@ describe('useResolvedSidebarNav', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('mainNavItems', () => {

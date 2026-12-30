@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./WalletIcon.stories DataUri 1`] = `
+exports[`./WalletIcon.stories > DataUri 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -17,7 +17,7 @@ exports[`./WalletIcon.stories DataUri 1`] = `
 </div>
 `;
 
-exports[`./WalletIcon.stories Default 1`] = `
+exports[`./WalletIcon.stories > Default 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -34,7 +34,7 @@ exports[`./WalletIcon.stories Default 1`] = `
 </div>
 `;
 
-exports[`./WalletIcon.stories LargeSize 1`] = `
+exports[`./WalletIcon.stories > LargeSize 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -51,7 +51,7 @@ exports[`./WalletIcon.stories LargeSize 1`] = `
 </div>
 `;
 
-exports[`./WalletIcon.stories NoIcon 1`] = `
+exports[`./WalletIcon.stories > NoIcon 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -67,7 +67,7 @@ exports[`./WalletIcon.stories NoIcon 1`] = `
 </div>
 `;
 
-exports[`./WalletIcon.stories SmallSize 1`] = `
+exports[`./WalletIcon.stories > SmallSize 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

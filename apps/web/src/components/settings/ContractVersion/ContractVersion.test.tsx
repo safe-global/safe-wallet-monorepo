@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { screen } from '@testing-library/react'
 import { render } from '@/tests/test-utils'
 import { ContractVersion } from './index'
@@ -6,23 +7,22 @@ import type { MastercopyMigration } from '@/features/multichain/public/hooks/use
 
 const GNOSIS_REPO = 'https://github.com/gnosis/safe-contracts/releases'
 
-jest.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useSafeInfo')
 // Stub MastercopyWarning capturing its `variant` prop. ContractVersion owns only the
 // version chrome and the delegation; the settings Alert / cards it renders are asserted
 // end-to-end in MastercopyWarning.test.tsx.
-jest.mock('@/features/multichain/public/hooks/useMastercopyMigration', () => ({
-  useMastercopyMigration: jest.fn(),
+vi.mock('@/features/multichain/public/hooks/useMastercopyMigration', () => ({
+  useMastercopyMigration: vi.fn(),
 }))
-jest.mock('@/features/multichain/public/components/MastercopyWarning', () => ({
-  __esModule: true,
+vi.mock('@/features/multichain/public/components/MastercopyWarning', () => ({
   default: ({ variant }: { variant?: string }) => (
     <div data-testid="mock-mastercopy-warning" data-variant={variant ?? 'dashboard'} />
   ),
 }))
 
-const mockUseSafeInfo = jest.requireMock('@/hooks/useSafeInfo').default as jest.Mock
-const mockUseMastercopyMigration = jest.requireMock('@/features/multichain/public/hooks/useMastercopyMigration')
-  .useMastercopyMigration as jest.Mock
+const mockUseSafeInfo = (await import('@/hooks/useSafeInfo')).default as Mock
+const mockUseMastercopyMigration = (await import('@/features/multichain/public/hooks/useMastercopyMigration'))
+  .useMastercopyMigration as Mock
 
 const migration = (overrides: Partial<MastercopyMigration> = {}): MastercopyMigration => ({
   state: ImplementationVersionState.UP_TO_DATE,
@@ -50,7 +50,7 @@ const expectSettingsDelegation = () => {
 
 describe('ContractVersion', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('shows the "Latest version" check and delegates the (empty) warning area when up to date', () => {

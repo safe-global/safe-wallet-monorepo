@@ -28,9 +28,8 @@ import {
 import SpacePoliciesPage from '../Page'
 
 // The connected wallet comes from web3-onboard, which has no network equivalent.
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/wallets/useWallet', () => ({
+  default: vi.fn(),
   useSigner: () => null,
   useWalletContext: () => null,
 }))
@@ -139,7 +138,7 @@ describe('Policies page with delayed allowlist requests', () => {
 
   beforeEach(() => {
     workspace = buildAllowlistWorkspace()
-    jest.mocked(useWallet).mockReturnValue(workspace.wallet)
+    vi.mocked(useWallet).mockReturnValue(workspace.wallet)
     serveAllowlistRpc(workspace)
   })
 
@@ -185,7 +184,7 @@ describe('Policies page with delayed allowlist requests', () => {
         delayedGuardRequest(proposerWorkspace, { readyAt: nowSeconds() - HOUR, expiresAt: nowSeconds() + 6 * DAY }),
       ],
     })
-    const requestedProposersOf = jest.fn()
+    const requestedProposersOf = vi.fn()
     server.use(
       http.get(`${GATEWAY_URL}/v2/chains/:chainId/delegates`, ({ request }) => {
         requestedProposersOf(new URL(request.url).searchParams.get('safe'))
@@ -563,7 +562,7 @@ describe('Policies page with the cancel of an allowlist edit in the queue', () =
 
   beforeEach(() => {
     workspace = buildAllowlistWorkspace()
-    jest.mocked(useWallet).mockReturnValue(workspace.wallet)
+    vi.mocked(useWallet).mockReturnValue(workspace.wallet)
     serveAllowlistRpc(workspace)
   })
 

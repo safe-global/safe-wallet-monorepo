@@ -7,16 +7,16 @@ import type { FeePayerFooter, FeePayerView } from '@safe-global/views/features/f
 import type { GasPayerSelection } from '../../public/hooks/useGasPayerSelection'
 import GasPayerSelector from '.'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
-jest.mock('@/hooks/useCurrency', () => () => 'usd')
+vi.mock('@/hooks/useCurrency', () => ({ default: () => 'usd' }))
 
-const mockTrackPlanSelectionStarted = jest.fn()
-jest.mock('@/features/spaces/public/services/planSelection', () => ({
-  ...jest.requireActual('@/features/spaces/public/services/planSelection'),
+const mockTrackPlanSelectionStarted = vi.fn()
+vi.mock('@/features/spaces/public/services/planSelection', async () => ({
+  ...(await vi.importActual('@/features/spaces/public/services/planSelection')),
   trackPlanSelectionStarted: (props: unknown) => mockTrackPlanSelectionStarted(props),
 }))
 
@@ -34,7 +34,7 @@ const selectionWith = (footer: FeePayerFooter): GasPayerSelection => {
   return {
     view,
     choice: 'WALLET',
-    setChoice: jest.fn(),
+    setChoice: vi.fn(),
     isLocked: false,
     isPayFromSafe: false,
     isQuoteLoading: false,
@@ -53,7 +53,7 @@ const PROMPT = { Feature: 'sponsored_tx', Location: 'tx_flow_gas' }
 
 describe('GasPayerSelector', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('titles the upsell PRO tag card with sponsored transactions and opens the Workspaces sign-in in a new tab', async () => {

@@ -8,7 +8,7 @@ describe('ChainItems', () => {
   it('does not crash and still renders the chain when activeChain is undefined', () => {
     // Regression: a missing chains config left activeChain undefined and threw at `activeChain.chainId`.
     const { getByText } = render(
-      <ChainItems chainId="1" chains={[chain]} activeChain={undefined} fiatTotal="$100" onSelect={jest.fn()} />,
+      <ChainItems chainId="1" chains={[chain]} activeChain={undefined} fiatTotal="$100" onSelect={vi.fn()} />,
     )
 
     expect(getByText('Ethereum')).toBeTruthy()
@@ -16,7 +16,7 @@ describe('ChainItems', () => {
 
   it('renders the chain when activeChain matches', () => {
     const { getByText } = render(
-      <ChainItems chainId="1" chains={[chain]} activeChain={chain} fiatTotal="$100" onSelect={jest.fn()} />,
+      <ChainItems chainId="1" chains={[chain]} activeChain={chain} fiatTotal="$100" onSelect={vi.fn()} />,
     )
 
     expect(getByText('Ethereum')).toBeTruthy()
@@ -24,7 +24,7 @@ describe('ChainItems', () => {
 
   it('renders nothing when the chain is not in the list', () => {
     const { queryByText } = render(
-      <ChainItems chainId="999" chains={[chain]} activeChain={chain} fiatTotal="$100" onSelect={jest.fn()} />,
+      <ChainItems chainId="999" chains={[chain]} activeChain={chain} fiatTotal="$100" onSelect={vi.fn()} />,
     )
 
     expect(queryByText('Ethereum')).toBeNull()

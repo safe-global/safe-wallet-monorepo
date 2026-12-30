@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { act, render, screen, waitFor, within } from '@/tests/test-utils'
 import { userEvent } from '@testing-library/user-event'
 import TxNonce from '../index'
@@ -6,39 +7,38 @@ import type { SafeTxContextParams } from '@safe-global/views/components/tx-flow/
 import { TxFlowContext, initialContext as initialTxFlowContext } from '@/components/tx-flow/TxFlowProvider'
 import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
 
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/usePreviousNonces')
-jest.mock('@/hooks/useTxQueue')
-jest.mock('@/hooks/useAddressBook', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/usePreviousNonces')
+vi.mock('@/hooks/useTxQueue')
+vi.mock('@/hooks/useAddressBook', () => ({
   default: () => ({}),
 }))
 
-const mockUseSafeInfo = jest.requireMock('@/hooks/useSafeInfo').default as jest.Mock
-const mockUsePreviousNonces = jest.requireMock('@/hooks/usePreviousNonces').default as jest.Mock
-const mockUseQueuedTxByNonce = jest.requireMock('@/hooks/useTxQueue').useQueuedTxByNonce as jest.Mock
+const mockUseSafeInfo = (await import('@/hooks/useSafeInfo')).default as Mock
+const mockUsePreviousNonces = (await import('@/hooks/usePreviousNonces')).default as Mock
+const mockUseQueuedTxByNonce = (await import('@/hooks/useTxQueue')).useQueuedTxByNonce as Mock
 
 const defaultSafeTxContext: SafeTxContextParams = {
   safeTx: undefined,
-  setSafeTx: jest.fn(),
+  setSafeTx: vi.fn(),
   safeMessage: undefined,
-  setSafeMessage: jest.fn(),
+  setSafeMessage: vi.fn(),
   safeMessageHash: undefined,
-  setSafeMessageHash: jest.fn(),
+  setSafeMessageHash: vi.fn(),
   safeTxError: undefined,
-  setSafeTxError: jest.fn(),
+  setSafeTxError: vi.fn(),
   nonce: 5,
-  setNonce: jest.fn(),
+  setNonce: vi.fn(),
   nonceNeeded: true,
-  setNonceNeeded: jest.fn(),
+  setNonceNeeded: vi.fn(),
   safeTxGas: undefined,
-  setSafeTxGas: jest.fn(),
+  setSafeTxGas: vi.fn(),
   recommendedNonce: 5,
   txOrigin: undefined,
-  setTxOrigin: jest.fn(),
+  setTxOrigin: vi.fn(),
   isReadOnly: false,
   feeGasToken: undefined,
-  setFeeGasToken: jest.fn(),
+  setFeeGasToken: vi.fn(),
 }
 
 const renderTxNonce = (
@@ -59,7 +59,7 @@ const renderTxNonce = (
 
 describe('TxNonce', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     const safe = extendedSafeInfoBuilder().with({ nonce: 5 }).build()
     mockUseSafeInfo.mockReturnValue({
       safe,

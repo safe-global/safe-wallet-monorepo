@@ -1,15 +1,16 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { fireEvent, render, screen } from '@/tests/test-utils'
 import { trackEvent } from '@/services/analytics'
 import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import NotificationCenterItem from './index'
 
-jest.mock('@/services/analytics', () =>
+vi.mock('@/services/analytics', async () =>
   (
-    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+    (await vi.importActual('@safe-global/test/mocks/analytics')) as { createAnalyticsMock: () => object }
   ).createAnalyticsMock(),
 )
-const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
+const mockTrackEvent = trackEvent as MockedFunction<typeof trackEvent>
 
 describe('NotificationCenterItem', () => {
   it('tracks the event of a link with the notification center source', () => {
@@ -27,7 +28,7 @@ describe('NotificationCenterItem', () => {
           title: 'View transactions',
           track: { event: SPACE_EVENTS.QUEUE_NOTIFICATION_CLICKED, params },
         }}
-        handleClose={jest.fn()}
+        handleClose={vi.fn()}
       />,
     )
 

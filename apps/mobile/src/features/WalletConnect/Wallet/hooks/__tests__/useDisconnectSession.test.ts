@@ -6,8 +6,8 @@ import { useDisconnectSession } from '../useDisconnectSession'
 import { selectSessionsRecord } from '../../store/walletKitSlice'
 import type { RootState } from '@/src/store'
 
-const mockDisconnectSession = jest.fn()
-jest.mock('../../walletKit', () => ({
+const mockDisconnectSession = vi.fn()
+vi.mock('../../walletKit', () => ({
   getWalletKit: () => Promise.resolve({ disconnectSession: mockDisconnectSession }),
 }))
 

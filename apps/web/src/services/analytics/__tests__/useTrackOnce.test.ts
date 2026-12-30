@@ -2,14 +2,14 @@ import { renderHook } from '@testing-library/react'
 import { trackEvent } from '@/services/analytics'
 import { useTrackOnce } from '../useTrackOnce'
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
 
 const EVENT = { category: 'test', action: 'Viewed' }
 
 describe('useTrackOnce', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('tracks once with the params of the render where ready became true', () => {
     const { rerender } = renderHook(({ ready, count }) => useTrackOnce(EVENT, { count }, ready), {

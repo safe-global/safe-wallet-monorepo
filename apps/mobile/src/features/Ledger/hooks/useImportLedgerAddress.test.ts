@@ -1,3 +1,4 @@
+import type { MockInstance, Mocked } from 'vitest'
 import { Alert } from 'react-native'
 import { renderHook, renderHookWithStore, createTestStore, waitFor, act } from '@/src/tests/test-utils'
 import { useImportLedgerAddress } from './useImportLedgerAddress'
@@ -13,32 +14,32 @@ import { CONFIG_SERVICE_KEY, GATEWAY_URL } from '@/src/config/constants'
 import { apiSliceWithChainsConfig } from '@safe-global/store/gateway/chains'
 import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 
-jest.mock('@/src/services/ledger/ledger-dmk.service', () => ({
+vi.mock('@/src/services/ledger/ledger-dmk.service', () => ({
   ledgerDMKService: {
-    disconnect: jest.fn(),
+    disconnect: vi.fn(),
   },
 }))
 
-const mockLedgerDMKService = ledgerDMKService as jest.Mocked<typeof ledgerDMKService>
+const mockLedgerDMKService = ledgerDMKService as Mocked<typeof ledgerDMKService>
 
 describe('useImportLedgerAddress', () => {
   let mockSafeAddress: `0x${string}`
   let mockChainId: string
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     server.resetHandlers()
 
     mockSafeAddress = faker.finance.ethereumAddress() as `0x${string}`
     mockChainId = '1'
 
-    jest.spyOn(console, 'error').mockImplementation(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {
       /* noop */
     })
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     server.resetHandlers()
   })
 
@@ -532,10 +533,10 @@ describe('useImportLedgerAddress', () => {
   })
 
   describe('signer collision', () => {
-    let alertSpy: jest.SpyInstance
+    let alertSpy: MockInstance
 
     beforeEach(() => {
-      alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+      alertSpy = vi.spyOn(Alert, 'alert').mockImplementation(() => undefined)
     })
 
     it('should block import and leave existing signer untouched when a different-type signer exists for the address', async () => {

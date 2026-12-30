@@ -35,9 +35,9 @@ const sessionId = () => `cs_${faker.string.alphanumeric(24)}`
 
 describe('CheckoutReturnScreen', () => {
   it('shows the setup in progress while the gateway applies it after a completed checkout', async () => {
-    const setupPolled = jest.fn()
+    const setupPolled = vi.fn()
     server.use(sessionHandler('complete'), setupHandler('pending', setupPolled))
-    const replace = jest.fn(() => Promise.resolve(true))
+    const replace = vi.fn(() => Promise.resolve(true))
 
     render(<CheckoutReturnScreen sessionId={sessionId()} spaceId={faker.string.uuid()} />, { routerProps: { replace } })
 
@@ -49,7 +49,7 @@ describe('CheckoutReturnScreen', () => {
   it('opens the Workspace once its setup is applied, and clears the draft only after the navigation', async () => {
     server.use(sessionHandler('complete'), setupHandler('applied'))
     let finishNavigation = () => {}
-    const replace = jest.fn(
+    const replace = vi.fn(
       () =>
         new Promise<boolean>((resolve) => {
           finishNavigation = () => resolve(true)
@@ -75,14 +75,14 @@ describe('CheckoutReturnScreen', () => {
   })
 
   it('stops waiting after a minute and lets the user open the Workspace', async () => {
-    const setupPolled = jest.fn()
+    const setupPolled = vi.fn()
     server.use(sessionHandler('complete'), setupHandler('pending', setupPolled))
-    const replace = jest.fn(() => Promise.resolve(true))
+    const replace = vi.fn(() => Promise.resolve(true))
     const id = sessionId()
     const spaceId = faker.string.uuid()
     const { user } = renderWithUserEvent(<CheckoutReturnScreen sessionId={id} spaceId={spaceId} />, {
       routerProps: { replace },
-      advanceTimers: jest.advanceTimersByTimeAsync,
+      advanceTimers: async (ms) => void (await vi.advanceTimersByTimeAsync(ms)),
     })
     await waitFor(() => expect(setupPolled).toHaveBeenCalled())
 
@@ -97,7 +97,7 @@ describe('CheckoutReturnScreen', () => {
       sessionHandler('complete'),
       http.get(`${GATEWAY_URL}/v1/spaces/:id/setup`, () => new HttpResponse(null, { status: 500 })),
     )
-    const replace = jest.fn(() => Promise.resolve(true))
+    const replace = vi.fn(() => Promise.resolve(true))
     const spaceId = faker.string.uuid()
     const { user } = renderWithUserEvent(<CheckoutReturnScreen sessionId={sessionId()} spaceId={spaceId} />, {
       routerProps: { replace },
@@ -114,7 +114,7 @@ describe('CheckoutReturnScreen', () => {
 
   it('confirms the checkout again when the user retries after a failure', async () => {
     let attempts = 0
-    const setupPolled = jest.fn()
+    const setupPolled = vi.fn()
     server.use(
       http.get(`${GATEWAY_URL}/v1/billing/sessions/:sessionId`, () => {
         attempts += 1
@@ -132,7 +132,7 @@ describe('CheckoutReturnScreen', () => {
 
   it('sends the user to the Workspace list when the draft lost the new Workspace', async () => {
     server.use(sessionHandler('complete'))
-    const replace = jest.fn(() => Promise.resolve(true))
+    const replace = vi.fn(() => Promise.resolve(true))
     const { user } = renderWithUserEvent(<CheckoutReturnScreen sessionId={sessionId()} spaceId={null} />, {
       routerProps: { replace },
     })

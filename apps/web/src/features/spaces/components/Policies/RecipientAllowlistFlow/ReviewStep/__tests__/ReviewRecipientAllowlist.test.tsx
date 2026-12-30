@@ -1,3 +1,4 @@
+import type { Mock, MockedFunction } from 'vitest'
 import { cloneElement, type ReactElement, type ReactNode } from 'react'
 import { faker } from '@faker-js/faker'
 import { checksumAddress } from '@safe-global/utils/utils/addresses'
@@ -52,38 +53,36 @@ const TOM = checksumAddress(faker.finance.ethereumAddress())
 const mockResolveName = (address: string): string => ({ [RECIPIENT]: 'Alice', [TOM]: 'Tom' })[address] ?? ''
 const PRIYA = checksumAddress(faker.finance.ethereumAddress())
 
-jest.mock('../useBuildAllowlistTransaction', () => ({ useBuildAllowlistTransaction: jest.fn() }))
-jest.mock('@safe-global/views/components/ui/tooltip', () => ({
-  ...jest.requireActual('@safe-global/views/components/ui/tooltip'),
+vi.mock('../useBuildAllowlistTransaction', () => ({ useBuildAllowlistTransaction: vi.fn() }))
+vi.mock('@safe-global/views/components/ui/tooltip', async () => ({
+  ...(await vi.importActual('@safe-global/views/components/ui/tooltip')),
   Tooltip: ({ children }: { children: ReactNode }) => <>{children}</>,
   TooltipTrigger: ({ children, render }: { children: ReactNode; render?: ReactElement }) =>
     render ? cloneElement(render, {}, children) : <>{children}</>,
   TooltipContent: ({ children }: { children: ReactNode }) => <div data-testid="tooltip-content">{children}</div>,
 }))
-jest.mock('@/hooks/useSafeInfo', () => ({ __esModule: true, default: jest.fn() }))
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useSafeInfo', () => ({ default: vi.fn() }))
+vi.mock('@/hooks/wallets/useWallet', () => ({
+  default: vi.fn(),
   useSigner: () => null,
   useWalletContext: () => null,
 }))
-const mockPolicyGuardDelay = jest.fn()
-jest.mock('@/features/policy-guard/public/hooks/usePolicyGuardDelay', () => ({
-  ...jest.requireActual('@/features/policy-guard/public/hooks/usePolicyGuardDelay'),
+const mockPolicyGuardDelay = vi.fn()
+vi.mock('@/features/policy-guard/public/hooks/usePolicyGuardDelay', async () => ({
+  ...(await vi.importActual('@/features/policy-guard/public/hooks/usePolicyGuardDelay')),
   usePolicyGuardDelay: (...args: unknown[]) => mockPolicyGuardDelay(...args),
 }))
-jest.mock('../../hooks/useRecipientAllowlistSafeAccounts', () => ({ useRecipientAllowlistSafeAccounts: jest.fn() }))
-jest.mock('../../hooks/useGuardStatus', () => ({ useGuardStatus: jest.fn() }))
-jest.mock('../../hooks/useHeldTokenAddresses')
-jest.mock('@/hooks/useSpendingLimitTokenOptions', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('../../hooks/useRecipientAllowlistSafeAccounts', () => ({ useRecipientAllowlistSafeAccounts: vi.fn() }))
+vi.mock('../../hooks/useGuardStatus', () => ({ useGuardStatus: vi.fn() }))
+vi.mock('../../hooks/useHeldTokenAddresses')
+vi.mock('@/hooks/useSpendingLimitTokenOptions', () => ({
+  default: vi.fn(),
 }))
-jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
-  ...jest.requireActual('@/features/safe-shield/public/hooks/useSafeShield'),
-  useSafeShieldForAddressPoisoning: jest.fn(),
+vi.mock('@/features/safe-shield/public/hooks/useSafeShield', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/public/hooks/useSafeShield')),
+  useSafeShieldForAddressPoisoning: vi.fn(),
 }))
-jest.mock('@/hooks/useAllAddressBooks', () => ({
+vi.mock('@/hooks/useAllAddressBooks', () => ({
   ContactSource: { space: 'space', local: 'local' },
   useAddressBookItem: () => undefined,
   useMergedAddressBooks: () => ({
@@ -93,16 +92,15 @@ jest.mock('@/hooks/useAllAddressBooks', () => ({
   }),
   useSafeNameResolver: () => mockResolveName,
 }))
-jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
+vi.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
   SafeScopeProvider: ({ children }: { children: ReactNode }) => (
     <SafeScopeContext.Provider value={scopeValue}>{children}</SafeScopeContext.Provider>
   ),
 }))
-jest.mock('@/components/tx-flow/TxFlowStep', () => ({
+vi.mock('@/components/tx-flow/TxFlowStep', () => ({
   TxFlowStep: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({
-  __esModule: true,
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({
   default: ({
     title,
     children,
@@ -127,16 +125,13 @@ jest.mock('@/components/tx/ReviewTransactionV2', () => ({
     </div>
   ),
 }))
-jest.mock('@/components/tx/ReviewTransactionV2/ReviewTransactionSkeleton', () => ({
-  __esModule: true,
+vi.mock('@/components/tx/ReviewTransactionV2/ReviewTransactionSkeleton', () => ({
   default: () => <div data-testid="review-skeleton" />,
 }))
 
-const mockBuild = useBuildAllowlistTransaction as jest.MockedFunction<typeof useBuildAllowlistTransaction>
-const mockUseAccounts = useRecipientAllowlistSafeAccounts as jest.MockedFunction<
-  typeof useRecipientAllowlistSafeAccounts
->
-const mockUseOptions = useSpendingLimitTokenOptions as jest.MockedFunction<typeof useSpendingLimitTokenOptions>
+const mockBuild = useBuildAllowlistTransaction as MockedFunction<typeof useBuildAllowlistTransaction>
+const mockUseAccounts = useRecipientAllowlistSafeAccounts as MockedFunction<typeof useRecipientAllowlistSafeAccounts>
+const mockUseOptions = useSpendingLimitTokenOptions as MockedFunction<typeof useSpendingLimitTokenOptions>
 
 const option: SafeAccountOption = {
   id: SCOPE_KEY,
@@ -155,8 +150,8 @@ const scopeValue = {
     safeLoaded: true,
     safeLoading: false,
   },
-  setScope: jest.fn(),
-  clearScope: jest.fn(),
+  setScope: vi.fn(),
+  clearScope: vi.fn(),
 }
 
 const rules = [
@@ -167,12 +162,12 @@ const rules = [
 const recipients: AllowlistFormRecipient[] = [RECIPIENT, OTHER].map((address) => ({ address }))
 
 const safeTxContext = (overrides: Partial<SafeTxContextParams> = {}): SafeTxContextParams =>
-  ({ setSafeTx: jest.fn(), setSafeTxError: jest.fn(), ...overrides }) as unknown as SafeTxContextParams
+  ({ setSafeTx: vi.fn(), setSafeTxError: vi.fn(), ...overrides }) as unknown as SafeTxContextParams
 
-const onSubmit = jest.fn()
+const onSubmit = vi.fn()
 
-const onNext = jest.fn()
-const setIsSubmitDisabled = jest.fn()
+const onNext = vi.fn()
+const setIsSubmitDisabled = vi.fn()
 
 const renderReview = (
   safeTxOverrides: Partial<SafeTxContextParams> = {},
@@ -230,18 +225,18 @@ const mockGuardDelay = (delay = POLICY_GUARD_DELAY_SECONDS) => mockPolicyGuardDe
 const actionLabels = () => screen.getAllByTestId('action-item').map((item) => item.textContent)
 
 beforeEach(() => {
-  jest.clearAllMocks()
+  vi.clearAllMocks()
   mockGuardDelay()
   mockOwners([WALLET, TOM, PRIYA])
   mockWallet({ address: WALLET })
-  jest.spyOn(useChainsModule, 'useChain').mockReturnValue(chainBuilder().with({ chainId: SEPOLIA }).build())
+  vi.spyOn(useChainsModule, 'useChain').mockReturnValue(chainBuilder().with({ chainId: SEPOLIA }).build())
   mockUseAccounts.mockReturnValue({
     accounts: groupSafeAccounts([option]),
     isLoading: false,
     isError: false,
     hasWallet: true,
     signersOnly: false,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
     hasSelectableAccount: true,
   })
   mockUseOptions.mockReturnValue({
@@ -251,10 +246,10 @@ beforeEach(() => {
     ],
     isLoading: false,
     isError: false,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
     isPopularLoading: false,
     isPopularError: false,
-    refetchPopular: jest.fn(),
+    refetchPopular: vi.fn(),
     identityKey: SCOPE_KEY,
   })
 })
@@ -298,7 +293,7 @@ describe('ReviewRecipientAllowlist', () => {
           },
         })
         .build()
-      jest.spyOn(useChainsModule, 'useChain').mockReturnValue(sepolia)
+      vi.spyOn(useChainsModule, 'useChain').mockReturnValue(sepolia)
       built({ status: 'none' })
 
       renderReview({}, recipients, { rules }, withFallbackHandler(handler))
@@ -929,8 +924,8 @@ describe('ReviewRecipientAllowlist when editing a live allowlist', () => {
 describe('RecipientAllowlistFlow review round trip', () => {
   it('should, when Back is clicked on the review, return to the form with the picked token and recipient kept', async () => {
     built({ status: 'none' })
-    ;(useGuardStatus as jest.Mock).mockReturnValue({ guard: { status: 'none' }, retry: jest.fn() })
-    ;(useHeldTokenAddresses as jest.Mock).mockReturnValue({
+    ;(useGuardStatus as Mock).mockReturnValue({ guard: { status: 'none' }, retry: vi.fn() })
+    ;(useHeldTokenAddresses as Mock).mockReturnValue({
       ...mockUseOptions(),
       addresses: [ZERO_ADDRESS],
     })

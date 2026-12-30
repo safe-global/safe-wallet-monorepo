@@ -1,3 +1,4 @@
+import { FAKE_CLOCK_START } from '../../../../../../vitest.clock'
 import { server } from '@/tests/server'
 import { signedInAuthState } from '@/tests/builders/authState'
 import { fakeUserId, fakeWorkspaceName, workspaceDraftBuilder } from '@/tests/builders/workspaceDraft'
@@ -34,7 +35,7 @@ describe('useWorkspaceDraft', () => {
 
   it.each([
     ['another user', {}, (ownerId: number) => ownerId + 1],
-    ['its owner once it has expired', { updatedAt: Date.now() - DRAFT_MAX_AGE_MS }, (ownerId: number) => ownerId],
+    ['its owner once it has expired', { updatedAt: FAKE_CLOCK_START - DRAFT_MAX_AGE_MS }, (ownerId: number) => ownerId],
   ])('reads as an empty form for %s', async (_, changes, readerOf) => {
     const ownerId = fakeUserId()
     const draft = storedDraft({ ownerId, ...changes })

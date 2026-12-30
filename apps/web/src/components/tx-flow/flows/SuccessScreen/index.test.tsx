@@ -10,12 +10,11 @@ import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
 import { act, render, screen } from '@/tests/test-utils'
 import { faker } from '@faker-js/faker'
 
-jest.mock('@/hooks/useTxDetails', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useTxDetails', () => ({
   default: () => [undefined, undefined, false],
 }))
 
-jest.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
+vi.mock('@/components/tx-flow/safe-scope/SafeScopeProvider', () => ({
   SafeScopeProvider: ({
     initial,
     children,
@@ -100,8 +99,8 @@ describe('SuccessScreen', () => {
 
   beforeAll(() => {
     // jsdom does not implement the Web Animations API used by the status spinner
-    Object.defineProperty(Element.prototype, 'getAnimations', { value: () => [], writable: true })
-    Object.defineProperty(Element.prototype, 'animate', { value: () => undefined, writable: true })
+    Object.defineProperty(Element.prototype, 'getAnimations', { value: () => [], writable: true, configurable: true })
+    Object.defineProperty(Element.prototype, 'animate', { value: () => undefined, writable: true, configurable: true })
   })
 
   afterAll(() => {
@@ -115,17 +114,15 @@ describe('SuccessScreen', () => {
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     localStorage.clear()
-    jest.spyOn(useChainIdHook, 'default').mockReturnValue(TEST_CHAIN_ID)
-    jest
-      .spyOn(useChainsHook, 'useCurrentChain')
-      .mockReturnValue(chainBuilder().with({ chainId: TEST_CHAIN_ID }).build())
-    jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+    vi.spyOn(useChainIdHook, 'default').mockReturnValue(TEST_CHAIN_ID)
+    vi.spyOn(useChainsHook, 'useCurrentChain').mockReturnValue(chainBuilder().with({ chainId: TEST_CHAIN_ID }).build())
+    vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
       safe: { ...extendedSafeInfoBuilder().build(), chainId: TEST_CHAIN_ID },
       safeAddress: TEST_SAFE_ADDRESS,
       safeError: undefined,
@@ -176,9 +173,11 @@ describe('SuccessScreen', () => {
 
   it('clears a failure that a later success supersedes', () => {
     const predictedSafeAddress = faker.finance.ethereumAddress()
-    jest
-      .spyOn(usePredictSafeAddressHook, 'usePredictSafeAddressFromTxDetails')
-      .mockReturnValue([predictedSafeAddress, undefined, false])
+    vi.spyOn(usePredictSafeAddressHook, 'usePredictSafeAddressFromTxDetails').mockReturnValue([
+      predictedSafeAddress,
+      undefined,
+      false,
+    ])
 
     render(<SuccessScreen txId={TX_ID} />, { initialReduxState: { pendingTxs: {} } })
 
@@ -196,9 +195,11 @@ describe('SuccessScreen', () => {
 
   it('does not offer the nested Safe when the deployment transaction failed', () => {
     const predictedSafeAddress = faker.finance.ethereumAddress()
-    jest
-      .spyOn(usePredictSafeAddressHook, 'usePredictSafeAddressFromTxDetails')
-      .mockReturnValue([predictedSafeAddress, undefined, false])
+    vi.spyOn(usePredictSafeAddressHook, 'usePredictSafeAddressFromTxDetails').mockReturnValue([
+      predictedSafeAddress,
+      undefined,
+      false,
+    ])
 
     // The pending tx is cleared once the tx is mined, so the status alone reads as a success here
     render(<SuccessScreen txId={TX_ID} />, { initialReduxState: { pendingTxs: {} } })

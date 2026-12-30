@@ -12,7 +12,7 @@ import { getChainConfig } from '@/utils/chains'
 import { makeStore, setStoreInstance } from '@/store'
 import type * as SafeDeploymentsModule from '@safe-global/safe-deployments'
 
-const safeDeployments = jest.requireActual('@safe-global/safe-deployments/dist/safes') as Pick<
+const safeDeployments = (await vi.importActual('@safe-global/safe-deployments/dist/safes')) as Pick<
   typeof SafeDeploymentsModule,
   'getSafeSingletonDeployment'
 >
@@ -25,7 +25,7 @@ describe('chains', () => {
   })
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('hasFeature', () => {
@@ -124,7 +124,7 @@ describe('chains', () => {
       // The MSW handler returns 404 for unknown chain IDs
       try {
         await getChainConfig('999999')
-        fail('Expected getChainConfig to throw an error')
+        assert.fail('Expected getChainConfig to throw an error')
       } catch (error) {
         // Verify that an error was thrown
         expect(error).toBeDefined()
@@ -152,7 +152,7 @@ describe('chains', () => {
       })
 
       it('should trust recommendedMasterCopyVersion when chain is not in safe-deployments', () => {
-        const spy = jest.spyOn(safeDeployments, 'getSafeSingletonDeployment').mockReturnValueOnce(undefined)
+        const spy = vi.spyOn(safeDeployments, 'getSafeSingletonDeployment').mockReturnValueOnce(undefined)
 
         expect(
           getLatestSafeVersion(
@@ -164,7 +164,7 @@ describe('chains', () => {
       })
 
       it('should fall back to LATEST_SAFE_VERSION when chain is not in safe-deployments and recommendedMasterCopyVersion is null', () => {
-        const spy = jest.spyOn(safeDeployments, 'getSafeSingletonDeployment').mockReturnValueOnce(undefined)
+        const spy = vi.spyOn(safeDeployments, 'getSafeSingletonDeployment').mockReturnValueOnce(undefined)
 
         expect(
           getLatestSafeVersion(chainBuilder().with({ chainId: '99999', recommendedMasterCopyVersion: null }).build()),

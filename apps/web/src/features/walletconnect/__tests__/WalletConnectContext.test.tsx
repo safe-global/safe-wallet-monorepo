@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { addressExBuilder, extendedSafeInfoBuilder } from '@/tests/builders/safe'
 import { useContext } from 'react'
@@ -16,13 +17,13 @@ import * as useSafeAppSuggestionHook from '../hooks/useSafeAppSuggestion'
 import { safeAppSuggestionBuilder } from '../hooks/safeAppSuggestion.testData'
 import type { ExtendedSafeInfo } from '@safe-global/store/slices/SafeInfo/types'
 
-jest.mock('@reown/walletkit', () => jest.fn())
+vi.mock('@reown/walletkit', () => ({ default: vi.fn() }))
 
-jest.mock('@/services/safe-wallet-provider/useSafeWalletProvider')
+vi.mock('@/services/safe-wallet-provider/useSafeWalletProvider')
 
-jest.mock('../public/store/wcPopupStore', () => ({
-  wcPopupStore: { useStore: jest.fn(), setStore: jest.fn() },
-  openWalletConnect: jest.fn(),
+vi.mock('../public/store/wcPopupStore', () => ({
+  wcPopupStore: { useStore: vi.fn(), setStore: vi.fn() },
+  openWalletConnect: vi.fn(),
 }))
 
 const TestComponent = () => {
@@ -77,16 +78,16 @@ describe('WalletConnectProvider', () => {
     .build()
 
   beforeEach(() => {
-    jest.resetAllMocks()
-    jest.restoreAllMocks()
-    ;(wcPopupStore.useStore as jest.Mock).mockReturnValue(false)
-    ;(wcPopupStore.setStore as jest.Mock).mockImplementation(() => {})
-    jest.spyOn(useLocalStorageHook, 'default').mockReturnValue([{}, jest.fn()])
+    vi.resetAllMocks()
+    vi.restoreAllMocks()
+    ;(wcPopupStore.useStore as Mock).mockReturnValue(false)
+    ;(wcPopupStore.setStore as Mock).mockImplementation(() => {})
+    vi.spyOn(useLocalStorageHook, 'default').mockReturnValue([{}, vi.fn()])
   })
 
   it('sets the walletConnect state', async () => {
-    jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-    jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+    vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+    vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
 
     const { getByText } = render(
       <WalletConnectProvider>
@@ -101,10 +102,10 @@ describe('WalletConnectProvider', () => {
   })
 
   it('sets the error state', async () => {
-    jest
-      .spyOn(WalletConnectWallet.prototype, 'init')
-      .mockImplementation(() => Promise.reject(new Error('Test init failed')))
-    jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+    vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() =>
+      Promise.reject(new Error('Test init failed')),
+    )
+    vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
 
     const { getByText } = render(
       <WalletConnectProvider>
@@ -119,8 +120,8 @@ describe('WalletConnectProvider', () => {
   })
 
   it('does not initialize updateSessions without walletConnect, chainId, or safeAddress', async () => {
-    jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-    const updateSessionsSpy = jest
+    vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+    const updateSessionsSpy = vi
       .spyOn(WalletConnectWallet.prototype, 'updateSessions')
       .mockImplementation(() => Promise.resolve())
 
@@ -137,9 +138,9 @@ describe('WalletConnectProvider', () => {
   })
 
   it('manages popup state correctly', async () => {
-    ;(wcPopupStore.useStore as jest.Mock).mockReturnValue(true)
-    jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-    jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+    ;(wcPopupStore.useStore as Mock).mockReturnValue(true)
+    vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+    vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
 
     const { getByText } = render(
       <WalletConnectProvider>
@@ -155,8 +156,8 @@ describe('WalletConnectProvider', () => {
   })
 
   it('allows setting error through context', async () => {
-    jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-    jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+    vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+    vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
 
     const { getByText } = render(
       <WalletConnectProvider>
@@ -178,8 +179,8 @@ describe('WalletConnectProvider', () => {
   })
 
   it('allows setting loading state through context', async () => {
-    jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-    jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+    vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+    vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
 
     const { getByText } = render(
       <WalletConnectProvider>
@@ -220,8 +221,8 @@ describe('WalletConnectProvider', () => {
     }
 
     it('updates sessions when the chainId changes', async () => {
-      jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
 
       const ChainUpdater = getUpdateSafeInfoComponent(
         extendedSafeInfoBuilder()
@@ -251,8 +252,8 @@ describe('WalletConnectProvider', () => {
 
     it('updates sessions when the safeAddress changes', async () => {
       const newSafeAddress = faker.finance.ethereumAddress()
-      jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
 
       const AddressUpdater = getUpdateSafeInfoComponent(
         extendedSafeInfoBuilder()
@@ -289,10 +290,10 @@ describe('WalletConnectProvider', () => {
     })
 
     it('sets the error state', async () => {
-      jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-      jest
-        .spyOn(WalletConnectWallet.prototype, 'updateSessions')
-        .mockImplementation(() => Promise.reject(new Error('Test updateSessions failed')))
+      vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() =>
+        Promise.reject(new Error('Test updateSessions failed')),
+      )
 
       const { getByText } = render(
         <WalletConnectProvider>
@@ -328,9 +329,9 @@ describe('WalletConnectProvider', () => {
     ]
 
     it('updates sessions when getActiveSessions changes', async () => {
-      jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'getActiveSessions').mockImplementation(() => mockSessions)
+      vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'getActiveSessions').mockImplementation(() => mockSessions)
 
       const { getByText } = render(
         <WalletConnectProvider>
@@ -346,9 +347,9 @@ describe('WalletConnectProvider', () => {
     })
 
     it('calls getActiveSessions to update session state', async () => {
-      jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
-      const getActiveSessionsSpy = jest
+      vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+      const getActiveSessionsSpy = vi
         .spyOn(WalletConnectWallet.prototype, 'getActiveSessions')
         .mockImplementation(() => mockSessions)
 
@@ -379,16 +380,16 @@ describe('WalletConnectProvider', () => {
     const mockSession = { topic: sessionTopic, peer: { metadata: { url: sessionUrl } } } as SessionTypes.Struct
 
     it('handles session proposal events', async () => {
-      const onSessionProposeSpy = jest
+      const onSessionProposeSpy = vi
         .spyOn(WalletConnectWallet.prototype, 'onSessionPropose')
         .mockImplementation((callback) => {
           // Simulate receiving a proposal
           setTimeout(() => callback(mockSessionProposal), 100)
-          return jest.fn()
+          return vi.fn()
         })
 
-      jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
 
       const { getByText } = render(
         <WalletConnectProvider>
@@ -407,15 +408,15 @@ describe('WalletConnectProvider', () => {
     })
 
     it('approves a session proposal successfully', async () => {
-      const approveSessionSpy = jest
+      const approveSessionSpy = vi
         .spyOn(WalletConnectWallet.prototype, 'approveSession')
         .mockImplementation(() => Promise.resolve(mockSession))
 
-      jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'onSessionPropose').mockImplementation((callback) => {
+      vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'onSessionPropose').mockImplementation((callback) => {
         setTimeout(() => callback(mockSessionProposal), 100)
-        return jest.fn()
+        return vi.fn()
       })
 
       const { getByText } = render(
@@ -443,15 +444,15 @@ describe('WalletConnectProvider', () => {
     })
 
     it('rejects a session proposal successfully', async () => {
-      const rejectSessionSpy = jest
+      const rejectSessionSpy = vi
         .spyOn(WalletConnectWallet.prototype, 'rejectSession')
         .mockImplementation(() => Promise.resolve())
 
-      jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'onSessionPropose').mockImplementation((callback) => {
+      vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'onSessionPropose').mockImplementation((callback) => {
         setTimeout(() => callback(mockSessionProposal), 100)
-        return jest.fn()
+        return vi.fn()
       })
 
       const { getByText } = render(
@@ -474,15 +475,15 @@ describe('WalletConnectProvider', () => {
     })
 
     it('handles approval errors correctly', async () => {
-      jest
-        .spyOn(WalletConnectWallet.prototype, 'approveSession')
-        .mockImplementation(() => Promise.reject(new Error('Approval failed')))
+      vi.spyOn(WalletConnectWallet.prototype, 'approveSession').mockImplementation(() =>
+        Promise.reject(new Error('Approval failed')),
+      )
 
-      jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'onSessionPropose').mockImplementation((callback) => {
+      vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'onSessionPropose').mockImplementation((callback) => {
         setTimeout(() => callback(mockSessionProposal), 100)
-        return jest.fn()
+        return vi.fn()
       })
 
       const { getByText } = render(
@@ -506,15 +507,15 @@ describe('WalletConnectProvider', () => {
     })
 
     it('handles rejection errors correctly', async () => {
-      jest
-        .spyOn(WalletConnectWallet.prototype, 'rejectSession')
-        .mockImplementation(() => Promise.reject(new Error('Rejection failed')))
+      vi.spyOn(WalletConnectWallet.prototype, 'rejectSession').mockImplementation(() =>
+        Promise.reject(new Error('Rejection failed')),
+      )
 
-      jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'onSessionPropose').mockImplementation((callback) => {
+      vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'onSessionPropose').mockImplementation((callback) => {
         setTimeout(() => callback(mockSessionProposal), 100)
-        return jest.fn()
+        return vi.fn()
       })
 
       const { getByText } = render(
@@ -538,11 +539,11 @@ describe('WalletConnectProvider', () => {
     })
 
     it('does not approve or reject without session proposal', async () => {
-      const approveSessionSpy = jest.spyOn(WalletConnectWallet.prototype, 'approveSession')
-      const rejectSessionSpy = jest.spyOn(WalletConnectWallet.prototype, 'rejectSession')
+      const approveSessionSpy = vi.spyOn(WalletConnectWallet.prototype, 'approveSession')
+      const rejectSessionSpy = vi.spyOn(WalletConnectWallet.prototype, 'rejectSession')
 
-      jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
 
       const { getByText } = render(
         <WalletConnectProvider>
@@ -568,11 +569,11 @@ describe('WalletConnectProvider', () => {
       const expiredMessage = 'This connection request has expired. Please start a new connection from the dApp.'
 
       const renderWithProposal = () => {
-        jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-        jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
-        jest.spyOn(WalletConnectWallet.prototype, 'onSessionPropose').mockImplementation((callback) => {
+        vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+        vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+        vi.spyOn(WalletConnectWallet.prototype, 'onSessionPropose').mockImplementation((callback) => {
           setTimeout(() => callback(mockSessionProposal), 100)
-          return jest.fn()
+          return vi.fn()
         })
 
         return render(
@@ -585,7 +586,7 @@ describe('WalletConnectProvider', () => {
       }
 
       it('drops the proposal and explains the expiry when approving', async () => {
-        jest.spyOn(WalletConnectWallet.prototype, 'approveSession').mockRejectedValue(expiredError)
+        vi.spyOn(WalletConnectWallet.prototype, 'approveSession').mockRejectedValue(expiredError)
         const { getByText, queryByText } = renderWithProposal()
 
         await waitFor(() => expect(getByText('Session proposal received')).toBeInTheDocument())
@@ -596,7 +597,7 @@ describe('WalletConnectProvider', () => {
       })
 
       it('drops the proposal and explains the expiry when rejecting', async () => {
-        jest.spyOn(WalletConnectWallet.prototype, 'rejectSession').mockRejectedValue(expiredError)
+        vi.spyOn(WalletConnectWallet.prototype, 'rejectSession').mockRejectedValue(expiredError)
         const { getByText, queryByText } = renderWithProposal()
 
         await waitFor(() => expect(getByText('Session proposal received')).toBeInTheDocument())
@@ -607,8 +608,8 @@ describe('WalletConnectProvider', () => {
       })
 
       it('explains the expiry once instead of retrying an auto-approved proposal', async () => {
-        jest.spyOn(useLocalStorageHook, 'default').mockReturnValue([{ '5': { [proposalOrigin]: true } }, jest.fn()])
-        jest.spyOn(WalletConnectWallet.prototype, 'approveSession').mockRejectedValue(expiredError)
+        vi.spyOn(useLocalStorageHook, 'default').mockReturnValue([{ '5': { [proposalOrigin]: true } }, vi.fn()])
+        vi.spyOn(WalletConnectWallet.prototype, 'approveSession').mockRejectedValue(expiredError)
         const { getByText, queryByText } = renderWithProposal()
 
         await waitFor(() => expect(getByText(expiredMessage)).toBeInTheDocument())
@@ -617,7 +618,7 @@ describe('WalletConnectProvider', () => {
       })
 
       it('keeps the proposal and the original error for other failures', async () => {
-        jest.spyOn(WalletConnectWallet.prototype, 'approveSession').mockRejectedValue(new Error('Relay unavailable'))
+        vi.spyOn(WalletConnectWallet.prototype, 'approveSession').mockRejectedValue(new Error('Relay unavailable'))
         const { getByText } = renderWithProposal()
 
         await waitFor(() => expect(getByText('Session proposal received')).toBeInTheDocument())
@@ -630,16 +631,16 @@ describe('WalletConnectProvider', () => {
 
     describe('auto-approve with a Safe App suggestion', () => {
       const renderAutoApproved = (blocksAutoApprove: boolean) => {
-        jest.spyOn(useLocalStorageHook, 'default').mockReturnValue([{ '5': { [proposalOrigin]: true } }, jest.fn()])
-        jest
-          .spyOn(useSafeAppSuggestionHook, 'useSafeAppSuggestion')
-          .mockReturnValue(safeAppSuggestionBuilder().with({ blocksAutoApprove }).build())
-        jest.spyOn(WalletConnectWallet.prototype, 'approveSession').mockResolvedValue(mockSession)
-        jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-        jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
-        jest.spyOn(WalletConnectWallet.prototype, 'onSessionPropose').mockImplementation((callback) => {
+        vi.spyOn(useLocalStorageHook, 'default').mockReturnValue([{ '5': { [proposalOrigin]: true } }, vi.fn()])
+        vi.spyOn(useSafeAppSuggestionHook, 'useSafeAppSuggestion').mockReturnValue(
+          safeAppSuggestionBuilder().with({ blocksAutoApprove }).build(),
+        )
+        vi.spyOn(WalletConnectWallet.prototype, 'approveSession').mockResolvedValue(mockSession)
+        vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+        vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+        vi.spyOn(WalletConnectWallet.prototype, 'onSessionPropose').mockImplementation((callback) => {
           setTimeout(() => callback(mockSessionProposal), 100)
-          return jest.fn()
+          return vi.fn()
         })
 
         return render(
@@ -666,11 +667,11 @@ describe('WalletConnectProvider', () => {
 
     it('clears an earlier error when a proposal arrives', async () => {
       let propose: (proposal: WalletKitTypes.SessionProposal) => void = () => {}
-      jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'onSessionPropose').mockImplementation((callback) => {
+      vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'onSessionPropose').mockImplementation((callback) => {
         propose = callback
-        return jest.fn()
+        return vi.fn()
       })
 
       const { getByText, queryByText } = render(
@@ -726,28 +727,26 @@ describe('WalletConnectProvider', () => {
       const siweMessage = faker.lorem.sentence()
       const mockSignature = faker.string.hexadecimal({ length: 132, prefix: '0x' })
 
-      const formatAuthMessageSpy = jest
+      const formatAuthMessageSpy = vi
         .spyOn(WalletConnectWallet.prototype, 'formatAuthMessage')
         .mockReturnValue(siweMessage)
-      const approveSessionAuthSpy = jest
+      const approveSessionAuthSpy = vi
         .spyOn(WalletConnectWallet.prototype, 'approveSessionAuth')
         .mockImplementation(() => Promise.resolve())
-      const onSessionAuthSpy = jest
+      const onSessionAuthSpy = vi
         .spyOn(WalletConnectWallet.prototype, 'onSessionAuth')
         .mockImplementation((callback) => {
           setTimeout(() => callback(mockAuthEvent), 100)
-          return jest.fn()
+          return vi.fn()
         })
 
-      const mockRequest = jest.fn().mockResolvedValue({ result: mockSignature })
-      jest
-        .spyOn(useSafeWalletProvider, 'default')
-        .mockImplementation(
-          () => ({ request: mockRequest }) as unknown as ReturnType<typeof useSafeWalletProvider.default>,
-        )
+      const mockRequest = vi.fn().mockResolvedValue({ result: mockSignature })
+      vi.spyOn(useSafeWalletProvider, 'default').mockImplementation(
+        () => ({ request: mockRequest }) as unknown as ReturnType<typeof useSafeWalletProvider.default>,
+      )
 
-      jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
 
       render(
         <WalletConnectProvider>
@@ -782,9 +781,9 @@ describe('WalletConnectProvider', () => {
     })
 
     it('rejects session auth with wrong chain', async () => {
-      jest
-        .spyOn(useSafeWalletProvider, 'default')
-        .mockReturnValue({ request: jest.fn() } as unknown as ReturnType<typeof useSafeWalletProvider.default>)
+      vi.spyOn(useSafeWalletProvider, 'default').mockReturnValue({ request: vi.fn() } as unknown as ReturnType<
+        typeof useSafeWalletProvider.default
+      >)
 
       const wrongChainAuthEvent = {
         ...mockAuthEvent,
@@ -798,15 +797,15 @@ describe('WalletConnectProvider', () => {
       }
 
       let authCallback: ((event: any) => void) | null = null
-      const onSessionAuthSpy = jest
+      const onSessionAuthSpy = vi
         .spyOn(WalletConnectWallet.prototype, 'onSessionAuth')
         .mockImplementation((callback) => {
           authCallback = callback
-          return jest.fn()
+          return vi.fn()
         })
 
-      jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
 
       const { getByText } = render(
         <WalletConnectProvider>
@@ -834,26 +833,24 @@ describe('WalletConnectProvider', () => {
       const signatureError = faker.lorem.sentence()
       const siweMessage = faker.lorem.sentence()
 
-      const rejectSessionAuthSpy = jest
+      const rejectSessionAuthSpy = vi
         .spyOn(WalletConnectWallet.prototype, 'rejectSessionAuth')
         .mockImplementation(() => Promise.resolve())
-      const onSessionAuthSpy = jest
+      const onSessionAuthSpy = vi
         .spyOn(WalletConnectWallet.prototype, 'onSessionAuth')
         .mockImplementation((callback) => {
           setTimeout(() => callback(mockAuthEvent), 100)
-          return jest.fn()
+          return vi.fn()
         })
 
-      const mockRequest = jest.fn().mockRejectedValue(new Error(signatureError))
-      jest
-        .spyOn(useSafeWalletProvider, 'default')
-        .mockImplementation(
-          () => ({ request: mockRequest }) as unknown as ReturnType<typeof useSafeWalletProvider.default>,
-        )
+      const mockRequest = vi.fn().mockRejectedValue(new Error(signatureError))
+      vi.spyOn(useSafeWalletProvider, 'default').mockImplementation(
+        () => ({ request: mockRequest }) as unknown as ReturnType<typeof useSafeWalletProvider.default>,
+      )
 
-      jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'formatAuthMessage').mockReturnValue(siweMessage)
+      vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'formatAuthMessage').mockReturnValue(siweMessage)
 
       const { getByText } = render(
         <WalletConnectProvider>
@@ -876,26 +873,24 @@ describe('WalletConnectProvider', () => {
       const userRejectionError = faker.lorem.sentence()
       const siweMessage = faker.lorem.sentence()
 
-      const rejectSessionAuthSpy = jest
+      const rejectSessionAuthSpy = vi
         .spyOn(WalletConnectWallet.prototype, 'rejectSessionAuth')
         .mockImplementation(() => Promise.resolve())
-      const onSessionAuthSpy = jest
+      const onSessionAuthSpy = vi
         .spyOn(WalletConnectWallet.prototype, 'onSessionAuth')
         .mockImplementation((callback) => {
           setTimeout(() => callback(mockAuthEvent), 100)
-          return jest.fn()
+          return vi.fn()
         })
 
-      const mockRequest = jest.fn().mockResolvedValue({ error: { message: userRejectionError } })
-      jest
-        .spyOn(useSafeWalletProvider, 'default')
-        .mockImplementation(
-          () => ({ request: mockRequest }) as unknown as ReturnType<typeof useSafeWalletProvider.default>,
-        )
+      const mockRequest = vi.fn().mockResolvedValue({ error: { message: userRejectionError } })
+      vi.spyOn(useSafeWalletProvider, 'default').mockImplementation(
+        () => ({ request: mockRequest }) as unknown as ReturnType<typeof useSafeWalletProvider.default>,
+      )
 
-      jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'formatAuthMessage').mockReturnValue(siweMessage)
+      vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'formatAuthMessage').mockReturnValue(siweMessage)
 
       const { getByText } = render(
         <WalletConnectProvider>
@@ -915,10 +910,10 @@ describe('WalletConnectProvider', () => {
     })
 
     it('does not setup auth listener without required dependencies', async () => {
-      const onSessionAuthSpy = jest.spyOn(WalletConnectWallet.prototype, 'onSessionAuth')
+      const onSessionAuthSpy = vi.spyOn(WalletConnectWallet.prototype, 'onSessionAuth')
 
-      jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
 
       render(
         <WalletConnectProvider>
@@ -954,19 +949,17 @@ describe('WalletConnectProvider', () => {
       .build()
 
     it('does not continue with the request if there is no matching topic', async () => {
-      jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'getActiveSessions').mockImplementation(() => [])
+      vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'getActiveSessions').mockImplementation(() => [])
 
-      const onRequestSpy = jest.spyOn(WalletConnectWallet.prototype, 'onRequest')
-      const sendSessionResponseSpy = jest.spyOn(WalletConnectWallet.prototype, 'sendSessionResponse')
+      const onRequestSpy = vi.spyOn(WalletConnectWallet.prototype, 'onRequest')
+      const sendSessionResponseSpy = vi.spyOn(WalletConnectWallet.prototype, 'sendSessionResponse')
 
-      const mockRequest = jest.fn()
-      jest
-        .spyOn(useSafeWalletProvider, 'default')
-        .mockImplementation(
-          () => ({ request: mockRequest }) as unknown as ReturnType<typeof useSafeWalletProvider.default>,
-        )
+      const mockRequest = vi.fn()
+      vi.spyOn(useSafeWalletProvider, 'default').mockImplementation(
+        () => ({ request: mockRequest }) as unknown as ReturnType<typeof useSafeWalletProvider.default>,
+      )
 
       render(
         <WalletConnectProvider>
@@ -1001,23 +994,19 @@ describe('WalletConnectProvider', () => {
     })
 
     it('does not continue with the request if there is no matching chainId', async () => {
-      jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
-      jest
-        .spyOn(WalletConnectWallet.prototype, 'getActiveSessions')
-        .mockImplementation(() => [
-          { topic: 'topic', peer: { metadata: { url: 'https://test.com' } } } as unknown as SessionTypes.Struct,
-        ])
+      vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'getActiveSessions').mockImplementation(() => [
+        { topic: 'topic', peer: { metadata: { url: 'https://test.com' } } } as unknown as SessionTypes.Struct,
+      ])
 
-      const onRequestSpy = jest.spyOn(WalletConnectWallet.prototype, 'onRequest')
-      const sendSessionResponseSpy = jest.spyOn(WalletConnectWallet.prototype, 'sendSessionResponse')
+      const onRequestSpy = vi.spyOn(WalletConnectWallet.prototype, 'onRequest')
+      const sendSessionResponseSpy = vi.spyOn(WalletConnectWallet.prototype, 'sendSessionResponse')
 
-      const mockRequest = jest.fn()
-      jest
-        .spyOn(useSafeWalletProvider, 'default')
-        .mockImplementation(
-          () => ({ request: mockRequest }) as unknown as ReturnType<typeof useSafeWalletProvider.default>,
-        )
+      const mockRequest = vi.fn()
+      vi.spyOn(useSafeWalletProvider, 'default').mockImplementation(
+        () => ({ request: mockRequest }) as unknown as ReturnType<typeof useSafeWalletProvider.default>,
+      )
 
       render(
         <WalletConnectProvider>
@@ -1052,23 +1041,21 @@ describe('WalletConnectProvider', () => {
     })
 
     it('sets wrong chain error when session exists but chain is wrong', async () => {
-      jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'getActiveSessions').mockImplementation(() => [
+      vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'getActiveSessions').mockImplementation(() => [
         {
           topic: requestTopic,
           peer: { metadata: { url: requestUrl, name: requestAppName } },
         } as unknown as SessionTypes.Struct,
       ])
 
-      const onRequestSpy = jest.spyOn(WalletConnectWallet.prototype, 'onRequest')
+      const onRequestSpy = vi.spyOn(WalletConnectWallet.prototype, 'onRequest')
 
-      const mockRequest = jest.fn()
-      jest
-        .spyOn(useSafeWalletProvider, 'default')
-        .mockImplementation(
-          () => ({ request: mockRequest }) as unknown as ReturnType<typeof useSafeWalletProvider.default>,
-        )
+      const mockRequest = vi.fn()
+      vi.spyOn(useSafeWalletProvider, 'default').mockImplementation(
+        () => ({ request: mockRequest }) as unknown as ReturnType<typeof useSafeWalletProvider.default>,
+      )
 
       const { getByText } = render(
         <WalletConnectProvider>
@@ -1106,9 +1093,9 @@ describe('WalletConnectProvider', () => {
       const peerIcon = faker.image.url()
       const verifiedOrigin = faker.internet.url({ appendSlash: false })
 
-      jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'getActiveSessions').mockImplementation(() => [
+      vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'getActiveSessions').mockImplementation(() => [
         {
           topic: requestTopic,
           peer: {
@@ -1122,15 +1109,13 @@ describe('WalletConnectProvider', () => {
         } as unknown as SessionTypes.Struct,
       ])
 
-      const onRequestSpy = jest.spyOn(WalletConnectWallet.prototype, 'onRequest')
-      const sendSessionResponseSpy = jest.spyOn(WalletConnectWallet.prototype, 'sendSessionResponse')
+      const onRequestSpy = vi.spyOn(WalletConnectWallet.prototype, 'onRequest')
+      const sendSessionResponseSpy = vi.spyOn(WalletConnectWallet.prototype, 'sendSessionResponse')
 
-      const mockRequest = jest.fn().mockImplementation(() => Promise.resolve({}))
-      jest
-        .spyOn(useSafeWalletProvider, 'default')
-        .mockImplementation(
-          () => ({ request: mockRequest }) as unknown as ReturnType<typeof useSafeWalletProvider.default>,
-        )
+      const mockRequest = vi.fn().mockImplementation(() => Promise.resolve({}))
+      vi.spyOn(useSafeWalletProvider, 'default').mockImplementation(
+        () => ({ request: mockRequest }) as unknown as ReturnType<typeof useSafeWalletProvider.default>,
+      )
 
       render(
         <WalletConnectProvider>
@@ -1175,9 +1160,9 @@ describe('WalletConnectProvider', () => {
     })
 
     it('uses fallback peer name when session peer name is not available', async () => {
-      jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'getActiveSessions').mockImplementation(() => [
+      vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'getActiveSessions').mockImplementation(() => [
         {
           topic: requestTopic,
           peer: {
@@ -1190,14 +1175,12 @@ describe('WalletConnectProvider', () => {
         } as unknown as SessionTypes.Struct,
       ])
 
-      const onRequestSpy = jest.spyOn(WalletConnectWallet.prototype, 'onRequest')
+      const onRequestSpy = vi.spyOn(WalletConnectWallet.prototype, 'onRequest')
 
-      const mockRequest = jest.fn().mockImplementation(() => Promise.resolve({}))
-      jest
-        .spyOn(useSafeWalletProvider, 'default')
-        .mockImplementation(
-          () => ({ request: mockRequest }) as unknown as ReturnType<typeof useSafeWalletProvider.default>,
-        )
+      const mockRequest = vi.fn().mockImplementation(() => Promise.resolve({}))
+      vi.spyOn(useSafeWalletProvider, 'default').mockImplementation(
+        () => ({ request: mockRequest }) as unknown as ReturnType<typeof useSafeWalletProvider.default>,
+      )
 
       render(
         <WalletConnectProvider>
@@ -1228,9 +1211,9 @@ describe('WalletConnectProvider', () => {
     })
 
     it('sets the error state if there is an error requesting', async () => {
-      jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'getActiveSessions').mockImplementation(() => [
+      vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'getActiveSessions').mockImplementation(() => [
         {
           topic: requestTopic,
           peer: {
@@ -1244,17 +1227,15 @@ describe('WalletConnectProvider', () => {
         } as unknown as SessionTypes.Struct,
       ])
 
-      jest
-        .spyOn(useSafeWalletProvider, 'default')
-        .mockImplementation(
-          () =>
-            ({ request: () => Promise.reject(new Error('Test request failed')) }) as unknown as ReturnType<
-              typeof useSafeWalletProvider.default
-            >,
-        )
+      vi.spyOn(useSafeWalletProvider, 'default').mockImplementation(
+        () =>
+          ({ request: () => Promise.reject(new Error('Test request failed')) }) as unknown as ReturnType<
+            typeof useSafeWalletProvider.default
+          >,
+      )
 
-      const onRequestSpy = jest.spyOn(WalletConnectWallet.prototype, 'onRequest')
-      const sendSessionResponseSpy = jest.spyOn(WalletConnectWallet.prototype, 'sendSessionResponse')
+      const onRequestSpy = vi.spyOn(WalletConnectWallet.prototype, 'onRequest')
+      const sendSessionResponseSpy = vi.spyOn(WalletConnectWallet.prototype, 'sendSessionResponse')
 
       const { getByText } = render(
         <WalletConnectProvider>
@@ -1288,10 +1269,10 @@ describe('WalletConnectProvider', () => {
     })
 
     it('does not setup request listener without required dependencies', async () => {
-      const onRequestSpy = jest.spyOn(WalletConnectWallet.prototype, 'onRequest')
+      const onRequestSpy = vi.spyOn(WalletConnectWallet.prototype, 'onRequest')
 
-      jest.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
-      jest.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'init').mockImplementation(() => Promise.resolve())
+      vi.spyOn(WalletConnectWallet.prototype, 'updateSessions').mockImplementation(() => Promise.resolve())
 
       render(
         <WalletConnectProvider>

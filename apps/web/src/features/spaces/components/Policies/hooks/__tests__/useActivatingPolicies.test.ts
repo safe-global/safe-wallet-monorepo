@@ -19,9 +19,9 @@ import { getPendingTxId } from '../../utils/mapPendingPolicies'
 import { MAX_HOLD_MS, toQueuedRowKey, useActivatingPolicies, type QueuedPolicy } from '../useActivatingPolicies'
 import { POLICIES_CLOCK_TICK_MS } from '../usePoliciesClock'
 
-const mockGetTransaction = jest.fn()
+const mockGetTransaction = vi.fn()
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/transactions', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/transactions', () => ({
   useLazyTransactionsGetTransactionByIdV1Query: () => [mockGetTransaction],
 }))
 
@@ -44,7 +44,7 @@ const executedSignals = (row: QueuedPolicy): Signals => ({ ...NO_SIGNALS, execut
 
 const leftQueueSignals = (row: QueuedPolicy): Signals => ({ ...NO_SIGNALS, leftQueue: new Set([getPendingTxId(row)]) })
 
-const setup = (refetch = jest.fn()) => {
+const setup = (refetch = vi.fn()) => {
   const initialProps: Props = {
     pending: [mockPendingPolicy({ safe: MOCK_SAFES.treasury })],
     active: NOT_INDEXED,
@@ -62,8 +62,8 @@ const setup = (refetch = jest.fn()) => {
 
 describe('useActivatingPolicies', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.clearAllMocks()
+    vi.useFakeTimers({ shouldAdvanceTime: false })
     mockGetTransaction.mockResolvedValue({ data: { txStatus: 'SUCCESS' } })
   })
 
@@ -219,7 +219,7 @@ describe('useActivatingPolicies', () => {
     const initialProps: { pending: QueuedPolicy[]; listed: Policy[] } = { pending: [request], listed: [live, request] }
     const { result, rerender } = renderHook(
       ({ pending, listed }: typeof initialProps) =>
-        useActivatingPolicies(pending, listed, { refetch: jest.fn(), resetKey: 'space-1', enabled: true }),
+        useActivatingPolicies(pending, listed, { refetch: vi.fn(), resetKey: 'space-1', enabled: true }),
       { initialProps },
     )
     rerender({ pending: [], listed: [live, inDelay] })
@@ -236,7 +236,7 @@ describe('useActivatingPolicies', () => {
     rerender({ ...initialProps, pending: [] })
     await waitFor(() => expect(result.current.activating).toHaveLength(1))
 
-    act(() => jest.advanceTimersByTime(MAX_HOLD_MS - 1_000))
+    act(() => vi.advanceTimersByTime(MAX_HOLD_MS - 1_000))
 
     expect(result.current.activating).toHaveLength(1)
   })
@@ -246,7 +246,7 @@ describe('useActivatingPolicies', () => {
     rerender({ ...initialProps, pending: [] })
     await waitFor(() => expect(result.current.activating).toHaveLength(1))
 
-    act(() => jest.advanceTimersByTime(MAX_HOLD_MS + POLICIES_CLOCK_TICK_MS))
+    act(() => vi.advanceTimersByTime(MAX_HOLD_MS + POLICIES_CLOCK_TICK_MS))
 
     expect(result.current.activating).toEqual([])
   })
@@ -288,7 +288,7 @@ describe('useActivatingPolicies', () => {
     }
     const { result, rerender } = renderHook(
       ({ pending, listed }: typeof initialProps) =>
-        useActivatingPolicies(pending, listed, { refetch: jest.fn(), resetKey: 'space-1', enabled: true }),
+        useActivatingPolicies(pending, listed, { refetch: vi.fn(), resetKey: 'space-1', enabled: true }),
       { initialProps },
     )
 
@@ -326,7 +326,7 @@ describe('useActivatingPolicies', () => {
 
     const { result } = renderHook(() =>
       useActivatingPolicies([setupRow], [setupRow], {
-        refetch: jest.fn(),
+        refetch: vi.fn(),
         resetKey: 'space-1',
         enabled: true,
         signals: executedSignals(setupRow),
@@ -403,7 +403,7 @@ describe('useActivatingPolicies', () => {
     it('should, once its hold ran out, not hold it again while the signal stays on', () => {
       const { result, rerender, initialProps, row } = setup()
       rerender({ ...initialProps, signals: executedSignals(row) })
-      act(() => jest.advanceTimersByTime(MAX_HOLD_MS + POLICIES_CLOCK_TICK_MS))
+      act(() => vi.advanceTimersByTime(MAX_HOLD_MS + POLICIES_CLOCK_TICK_MS))
 
       rerender({ ...initialProps, signals: executedSignals(row) })
 
@@ -469,15 +469,15 @@ describe('useActivatingPolicies with the queued cancel of an allowlist change', 
     const initialProps: CancelProps = { pending: [cancel], listed: [live, change, cancel] }
     const hook = renderHook(
       ({ pending, listed }: CancelProps) =>
-        useActivatingPolicies(pending, listed, { refetch: jest.fn(), resetKey: 'space-1', enabled: true }),
+        useActivatingPolicies(pending, listed, { refetch: vi.fn(), resetKey: 'space-1', enabled: true }),
       { initialProps },
     )
     return { ...hook, live, change, cancel }
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.clearAllMocks()
+    vi.useFakeTimers({ shouldAdvanceTime: false })
     mockGetTransaction.mockResolvedValue({ data: { txStatus: 'SUCCESS' } })
   })
 

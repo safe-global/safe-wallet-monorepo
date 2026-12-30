@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { useForm, FormProvider } from 'react-hook-form'
 import type { ReactNode } from 'react'
 import type { Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
@@ -5,7 +6,7 @@ import { render, screen, fireEvent } from '@/tests/test-utils'
 import NetworkMultiSelectorInput from './NetworkMultiSelectorInput'
 import useChains from '@/hooks/useChains'
 
-jest.mock('@/hooks/useChains')
+vi.mock('@/hooks/useChains')
 
 const chain = (chainId: string, chainName: string) => ({ chainId, chainName }) as Chain
 
@@ -16,7 +17,7 @@ const Form = ({ children }: { children: ReactNode }) => {
 
 describe('NetworkMultiSelectorInput', () => {
   beforeEach(() => {
-    ;(useChains as jest.Mock).mockReturnValue({
+    ;(useChains as Mock).mockReturnValue({
       configs: [chain('1', 'Ethereum'), chain('11155111', 'Sepolia')],
     })
   })
@@ -78,7 +79,7 @@ describe('NetworkMultiSelectorInput', () => {
   })
 
   it('moves the highlight with arrow keys and selects the highlighted option with Enter', () => {
-    const onNetworkChange = jest.fn()
+    const onNetworkChange = vi.fn()
     renderInput(onNetworkChange)
     const input = screen.getByRole('combobox')
 
@@ -106,7 +107,7 @@ describe('NetworkMultiSelectorInput', () => {
   })
 
   it('does not select anything on Enter before an option is highlighted', () => {
-    const onNetworkChange = jest.fn()
+    const onNetworkChange = vi.fn()
     renderInput(onNetworkChange)
     const input = screen.getByRole('combobox')
 
@@ -136,7 +137,7 @@ describe('NetworkMultiSelectorInput', () => {
   })
 
   it('skips the Select All option in keyboard navigation while a filter is typed', () => {
-    const onNetworkChange = jest.fn()
+    const onNetworkChange = vi.fn()
     renderInput(onNetworkChange, true)
     const input = screen.getByRole('combobox')
 
@@ -154,7 +155,7 @@ describe('NetworkMultiSelectorInput', () => {
   })
 
   it('still reaches the Select All option with arrow keys when no filter is typed', () => {
-    const onNetworkChange = jest.fn()
+    const onNetworkChange = vi.fn()
     renderInput(onNetworkChange, true)
     const input = screen.getByRole('combobox')
 

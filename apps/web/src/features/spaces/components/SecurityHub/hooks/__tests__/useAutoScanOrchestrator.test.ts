@@ -6,11 +6,10 @@ import type {
   SpaceSafeEntry,
 } from '@safe-global/views/features/spaces/components/SecurityHub/types'
 
-const autoScanMock = jest.fn()
+const autoScanMock = vi.fn()
 let lastServices: unknown = null
 
-jest.mock('../../../../hooks/useAutoScan', () => ({
-  __esModule: true,
+vi.mock('../../../../hooks/useAutoScan', () => ({
   default: (
     queue: SelectedSafe[],
     safes: SpaceSafeEntry[],
@@ -23,8 +22,8 @@ jest.mock('../../../../hooks/useAutoScan', () => ({
   },
 }))
 
-const useCurrentSpaceIdMock = jest.fn<string | null, []>()
-jest.mock('../../../../public/hooks/useCurrentSpaceId', () => ({
+const useCurrentSpaceIdMock = vi.fn<(...args: []) => string | null>()
+vi.mock('../../../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => useCurrentSpaceIdMock(),
 }))
 
@@ -42,15 +41,15 @@ const mkSafe = (address: string): SpaceSafeEntry => ({
 
 const mkSelected = (address: string): SelectedSafe => ({ address, chainId: CHAIN })
 
-const startScanFn = jest.fn()
+const startScanFn = vi.fn()
 
 const mkSecurity = (isReady = true) =>
   isReady
     ? ({
-        scanners: [{ id: 'account_setup', scan: jest.fn() }],
+        scanners: [{ id: 'account_setup', scan: vi.fn() }],
         scanKey: (address: string, chainId: string) => `${address}:${chainId}`,
-        setCachedScan: jest.fn(),
-        withScannerTimeout: jest.fn(),
+        setCachedScan: vi.fn(),
+        withScannerTimeout: vi.fn(),
       } as unknown as Parameters<typeof useAutoScanOrchestrator>[0]['security'])
     : undefined
 
@@ -79,7 +78,7 @@ describe('useAutoScanOrchestrator', () => {
         safes: [],
         overviewMap: {},
         isLoadingSpacesSafes: false,
-        onScanComplete: jest.fn(),
+        onScanComplete: vi.fn(),
       }),
     )
 
@@ -99,7 +98,7 @@ describe('useAutoScanOrchestrator', () => {
         safes: [mkSafe(SAFE_A)],
         overviewMap: {},
         isLoadingSpacesSafes: false,
-        onScanComplete: jest.fn(),
+        onScanComplete: vi.fn(),
       }),
     )
 
@@ -116,7 +115,7 @@ describe('useAutoScanOrchestrator', () => {
           safes: [] as SpaceSafeEntry[],
           overviewMap: {} as OverviewMap,
           isLoadingSpacesSafes: false,
-          onScanComplete: jest.fn(),
+          onScanComplete: vi.fn(),
         },
       },
     )
@@ -129,7 +128,7 @@ describe('useAutoScanOrchestrator', () => {
       safes: [mkSafe(SAFE_A)],
       overviewMap: {},
       isLoadingSpacesSafes: false,
-      onScanComplete: jest.fn(),
+      onScanComplete: vi.fn(),
     })
 
     expect(startScanFn).toHaveBeenCalledTimes(1)
@@ -143,7 +142,7 @@ describe('useAutoScanOrchestrator', () => {
       safes: [mkSafe(SAFE_A)],
       overviewMap: {} as OverviewMap,
       isLoadingSpacesSafes: false,
-      onScanComplete: jest.fn(),
+      onScanComplete: vi.fn(),
     }
     const { rerender } = renderHook((p: typeof props) => useAutoScanOrchestrator(p), { initialProps: props })
 
@@ -164,7 +163,7 @@ describe('useAutoScanOrchestrator', () => {
       safes: [mkSafe(SAFE_A)],
       overviewMap: {} as OverviewMap,
       isLoadingSpacesSafes: false,
-      onScanComplete: jest.fn(),
+      onScanComplete: vi.fn(),
     }
     const { rerender } = renderHook((p: typeof props) => useAutoScanOrchestrator(p), { initialProps: props })
 
@@ -187,7 +186,7 @@ describe('useAutoScanOrchestrator', () => {
         safes: [mkSafe(SAFE_A)],
         overviewMap: {},
         isLoadingSpacesSafes: true,
-        onScanComplete: jest.fn(),
+        onScanComplete: vi.fn(),
       }),
     )
 
@@ -202,7 +201,7 @@ describe('useAutoScanOrchestrator', () => {
         safes: [mkSafe(SAFE_A)],
         overviewMap: {},
         isLoadingSpacesSafes: false,
-        onScanComplete: jest.fn(),
+        onScanComplete: vi.fn(),
       }),
     )
 
@@ -217,7 +216,7 @@ describe('useAutoScanOrchestrator', () => {
       safes: [mkSafe(SAFE_A)],
       overviewMap: {} as OverviewMap,
       isLoadingSpacesSafes: false,
-      onScanComplete: jest.fn(),
+      onScanComplete: vi.fn(),
     }
     const { rerender } = renderHook((p: typeof props) => useAutoScanOrchestrator(p), { initialProps: props })
 
@@ -247,7 +246,7 @@ describe('useAutoScanOrchestrator', () => {
         safes: [],
         overviewMap: {},
         isLoadingSpacesSafes: false,
-        onScanComplete: jest.fn(),
+        onScanComplete: vi.fn(),
       }),
     )
 

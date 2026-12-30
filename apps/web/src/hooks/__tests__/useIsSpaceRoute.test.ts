@@ -1,21 +1,22 @@
+import type { Mock } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { usePathname } from 'next/navigation'
 import { useIsSpaceRoute } from '../useIsSpaceRoute'
 
-jest.mock('next/navigation', () => ({
-  usePathname: jest.fn(),
+vi.mock('next/navigation', () => ({
+  usePathname: vi.fn(),
 }))
 
 let mockUrlSpaceId: string | null = null
-jest.mock('@/hooks/useUrlSpaceId', () => ({
+vi.mock('@/hooks/useUrlSpaceId', () => ({
   useUrlSpaceId: () => mockUrlSpaceId,
 }))
 
-const mockUsePathname = usePathname as jest.Mock
+const mockUsePathname = usePathname as Mock
 
 describe('useIsSpaceRoute', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUrlSpaceId = '11111111-1111-1111-1111-111111111111'
   })
 

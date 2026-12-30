@@ -3,41 +3,41 @@ import { AppRoutes } from '@/config/routes'
 import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import useOnboardingExit from './useOnboardingExit'
 
-const mockPush = jest.fn()
-const mockLogout = jest.fn()
-const mockTrackEvent = jest.fn()
+const mockPush = vi.fn()
+const mockLogout = vi.fn()
+const mockTrackEvent = vi.fn()
 
 let mockIsSignedIn = true
 let mockSpacesResult: { currentData: Array<{ id: number }> | undefined } = { currentData: undefined }
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({ push: mockPush }),
 }))
 
-jest.mock('@/hooks/useLogout', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useLogout', () => ({
   default: () => ({ logout: mockLogout }),
 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppSelector: (selector: (state: unknown) => unknown) => selector(undefined),
 }))
 
-jest.mock('@/store/authSlice', () => ({
+vi.mock('@/store/authSlice', () => ({
   isAuthenticated: () => mockIsSignedIn,
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
-  useSpacesGetV1Query: jest.fn(() => mockSpacesResult),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
+  useSpacesGetV1Query: vi.fn(() => mockSpacesResult),
 }))
 
-jest.mock('@/services/analytics', () => ({
+vi.mock('@/services/analytics', () => ({
   trackEvent: (...args: unknown[]) => mockTrackEvent(...args),
 }))
 
 describe('useOnboardingExit', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockIsSignedIn = true
     mockSpacesResult = { currentData: undefined }
   })

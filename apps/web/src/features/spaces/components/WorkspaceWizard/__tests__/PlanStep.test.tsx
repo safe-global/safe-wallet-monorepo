@@ -12,11 +12,11 @@ import { renderWithUserEvent, screen, waitFor } from '@/tests/test-utils'
 import PlanStep from '../steps/PlanStep'
 import WizardReady from '../WizardReady'
 
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({
   useIsSafeProEnabled: () => true,
   useSafeProFlag: () => true,
 }))
-jest.mock('@/hooks/useIsSurveyEnabled', () => ({ __esModule: true, default: () => false }))
+vi.mock('@/hooks/useIsSurveyEnabled', () => ({ default: () => false }))
 
 const SMALL = trialPaymentLinkBuilder({ seats: 2 }).build()
 const LARGE = trialPaymentLinkBuilder({ seats: 20 }).build()
@@ -27,7 +27,7 @@ const renderPlanStep = (changes: Partial<WorkspaceDraft> = {}) => {
   const draft = workspaceDraftBuilder()
     .with({ ownerId, name: fakeWorkspaceName(), ...changes })
     .build()
-  const push = jest.fn(() => Promise.resolve(true))
+  const push = vi.fn(() => Promise.resolve(true))
   const view = renderWithUserEvent(
     <WizardReady>
       <PlanStep />

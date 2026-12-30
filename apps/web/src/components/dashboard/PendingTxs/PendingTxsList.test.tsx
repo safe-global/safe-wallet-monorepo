@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import type {
   MultisigExecutionInfo,
@@ -14,30 +15,29 @@ import {
 } from '@/tests/builders/queuedTransaction'
 import PendingTxsList from './PendingTxsList'
 
-jest.mock('@/hooks/useTxQueue')
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/features/recovery/public/hooks/useRecoveryQueue', () => ({
-  ...jest.requireActual('@/features/recovery/public/hooks/useRecoveryQueue'),
-  useRecoveryQueue: jest.fn(),
+vi.mock('@/hooks/useTxQueue')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/features/recovery/public/hooks/useRecoveryQueue', async () => ({
+  ...(await vi.importActual('@/features/recovery/public/hooks/useRecoveryQueue')),
+  useRecoveryQueue: vi.fn(),
 }))
 // The rows' own content has its tests in PendingTxListItem.test.tsx; these stand-ins need no address book.
-jest.mock('@/components/transactions/TxType', () => ({
+vi.mock('@/components/transactions/TxType', () => ({
   TxTypeIcon: () => null,
   TxTypeText: () => <span>Transaction</span>,
 }))
-jest.mock('@/components/transactions/TxInfo', () => ({ __esModule: true, default: () => null }))
-jest.mock('./PendingRecoveryListItem', () => ({
-  __esModule: true,
+vi.mock('@/components/transactions/TxInfo', () => ({ default: () => null }))
+vi.mock('./PendingRecoveryListItem', () => ({
   default: () => <div data-testid="recovery-item">Recovery</div>,
 }))
 
-const mockUseTxQueue = jest.requireMock('@/hooks/useTxQueue').default as jest.Mock
-const mockUseQueuedTxsLength = jest.requireMock('@/hooks/useTxQueue').useQueuedTxsLength as jest.Mock
-const mockUseSafeInfo = jest.requireMock('@/hooks/useSafeInfo').default as jest.Mock
-const mockUseWallet = jest.requireMock('@/hooks/wallets/useWallet').default as jest.Mock
-const mockUseRecoveryQueue = jest.requireMock('@/features/recovery/public/hooks/useRecoveryQueue')
-  .useRecoveryQueue as jest.Mock
+const mockUseTxQueue = (await import('@/hooks/useTxQueue')).default as Mock
+const mockUseQueuedTxsLength = (await import('@/hooks/useTxQueue')).useQueuedTxsLength as Mock
+const mockUseSafeInfo = (await import('@/hooks/useSafeInfo')).default as Mock
+const mockUseWallet = (await import('@/hooks/wallets/useWallet')).default as Mock
+const mockUseRecoveryQueue = (await import('@/features/recovery/public/hooks/useRecoveryQueue'))
+  .useRecoveryQueue as Mock
 
 const SAFE_ADDRESS = '0x1111111111111111111111111111111111111111'
 const safe = safeInfoBuilder()
@@ -65,7 +65,7 @@ const rowLinks = () => screen.getAllByTestId('tx-pending-item').map((row) => row
 
 describe('PendingTxsList', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseSafeInfo.mockReturnValue({ safe, safeAddress: SAFE_ADDRESS, safeLoaded: true, safeLoading: false })
     mockUseWallet.mockReturnValue(null)
     mockUseRecoveryQueue.mockReturnValue([])

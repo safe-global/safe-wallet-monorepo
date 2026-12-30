@@ -58,7 +58,7 @@ describe('Drawer', () => {
 
   it('asks to close when Escape is pressed', async () => {
     const user = userEvent.setup()
-    const onOpenChange = jest.fn()
+    const onOpenChange = vi.fn()
     renderDrawer({ open: true, onOpenChange })
 
     await user.keyboard('{Escape}')
@@ -68,7 +68,7 @@ describe('Drawer', () => {
 
   it('asks to close when the area outside the panel is clicked', async () => {
     const user = userEvent.setup()
-    const onOpenChange = jest.fn()
+    const onOpenChange = vi.fn()
     renderDrawer({ open: true, direction: 'right', onOpenChange })
 
     const outsideThePanel = document.querySelector('[data-slot="drawer-viewport"]')

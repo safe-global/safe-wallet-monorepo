@@ -9,7 +9,7 @@ import * as useSafeInfoHook from '@/hooks/useSafeInfo'
 import { TOKEN_LISTS } from '@/store/settingsSlice'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 
-jest.mock('@/services/analytics/events/assets', () => ({
+vi.mock('@/services/analytics/events/assets', () => ({
   ASSETS_EVENTS: {
     OPEN_TOKEN_LIST_MENU: { action: 'Open token list menu', category: 'assets' },
     SHOW_ALL_TOKENS: { action: 'Show all tokens', category: 'assets' },
@@ -17,28 +17,28 @@ jest.mock('@/services/analytics/events/assets', () => ({
     SHOW_HIDDEN_ASSETS: { action: 'Show hidden assets', category: 'assets' },
   },
 }))
-jest.mock('@/services/analytics', () => ({
+vi.mock('@/services/analytics', async () => ({
   ...(
-    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+    (await vi.importActual('@safe-global/test/mocks/analytics')) as { createAnalyticsMock: () => object }
   ).createAnalyticsMock(),
 }))
 
 describe('ManageTokensButton', () => {
-  const mockDispatch = jest.fn()
+  const mockDispatch = vi.fn()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
-    jest.spyOn(useChainId, 'default').mockReturnValue('1')
-    jest.spyOn(store, 'useAppDispatch').mockReturnValue(mockDispatch)
-    jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+    vi.spyOn(useChainId, 'default').mockReturnValue('1')
+    vi.spyOn(store, 'useAppDispatch').mockReturnValue(mockDispatch)
+    vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
       safe: { deployed: true, chainId: '1' } as any,
       safeAddress: '0x1234567890123456789012345678901234567890',
       safeLoaded: true,
       safeLoading: false,
       safeError: undefined,
     })
-    jest.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
+    vi.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
       selector({
         settings: {
           tokenList: TOKEN_LISTS.TRUSTED,
@@ -56,7 +56,7 @@ describe('ManageTokensButton', () => {
       } as any),
     )
 
-    jest.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
+    vi.spyOn(useChains, 'useHasFeature').mockImplementation((feature) => {
       if (feature === FEATURES.DEFAULT_TOKENLIST) {
         return true
       }
@@ -105,7 +105,7 @@ describe('ManageTokensButton', () => {
   })
 
   it('should call onHideTokens callback when Hide tokens is clicked', async () => {
-    const onHideTokens = jest.fn()
+    const onHideTokens = vi.fn()
     render(<ManageTokensButton onHideTokens={onHideTokens} />)
 
     fireEvent.click(screen.getByTestId('manage-tokens-button'))
@@ -120,7 +120,7 @@ describe('ManageTokensButton', () => {
   })
 
   it('should show hidden tokens count when tokens are hidden', async () => {
-    jest.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
+    vi.spyOn(store, 'useAppSelector').mockImplementation((selector) =>
       selector({
         settings: {
           tokenList: TOKEN_LISTS.TRUSTED,

@@ -13,11 +13,11 @@ import { renderWithUserEvent, screen, waitFor } from '@/tests/test-utils'
 import SurveyStep from '../steps/SurveyStep'
 import WizardReady from '../WizardReady'
 
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({
   useIsSafeProEnabled: () => false,
   useSafeProFlag: () => false,
 }))
-jest.mock('@/hooks/useIsSurveyEnabled', () => ({ __esModule: true, default: () => true }))
+vi.mock('@/hooks/useIsSurveyEnabled', () => ({ default: () => true }))
 
 const surveyWithOneOption = (): SurveyDto => ({
   id: faker.number.int({ min: 1, max: 100 }),
@@ -47,7 +47,7 @@ const renderSurveyStep = () => {
   const ownerId = fakeUserId()
   server.use(userHandler(ownerId), workspacesHandler())
   const draft = workspaceDraftBuilder().with({ ownerId, name: fakeWorkspaceName() }).build()
-  const push = jest.fn(() => Promise.resolve(true))
+  const push = vi.fn(() => Promise.resolve(true))
   const view = renderWithUserEvent(
     <WizardReady>
       <SurveyStep />

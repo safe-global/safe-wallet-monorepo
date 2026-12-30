@@ -12,16 +12,16 @@ import { MemberRole } from '../../../memberRole'
 import NameStepNotices from '../NameStepNotices'
 import WizardReady from '../WizardReady'
 
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({
   useIsSafeProEnabled: () => false,
   useSafeProFlag: () => false,
 }))
-jest.mock('@/hooks/useIsSurveyEnabled', () => ({ __esModule: true, default: () => false }))
+vi.mock('@/hooks/useIsSurveyEnabled', () => ({ default: () => false }))
 
 type ResumeOffer = 'unknown' | 'offer' | 'done'
 
-const renderNotices = (draft: WorkspaceDraft, resumeOffer: ResumeOffer, onStartOver = jest.fn()) => {
-  const push = jest.fn(() => Promise.resolve(true))
+const renderNotices = (draft: WorkspaceDraft, resumeOffer: ResumeOffer, onStartOver = vi.fn()) => {
+  const push = vi.fn(() => Promise.resolve(true))
   const view = renderWithUserEvent(
     <WizardReady>
       <NameStepNotices onStartOver={onStartOver} />
@@ -68,7 +68,7 @@ describe('NameStepNotices', () => {
   })
 
   it('empties the form and the draft on Start over', async () => {
-    const onStartOver = jest.fn()
+    const onStartOver = vi.fn()
     const { user } = renderNotices(ownDraft({ name: fakeWorkspaceName() }), 'offer', onStartOver)
 
     await user.click(await screen.findByRole('button', { name: 'Start over' }))
@@ -99,7 +99,7 @@ describe('NameStepNotices', () => {
   })
 
   it('starts a new Workspace from an empty draft instead of editing the one already created', async () => {
-    const onStartOver = jest.fn()
+    const onStartOver = vi.fn()
     const created = spaceBuilder().with({ setupStatus: 'pending' }).build()
     const draft = ownDraft({ name: fakeWorkspaceName(), createdSpaceId: created.uuid }, [created])
     const { user } = renderNotices(draft, 'offer', onStartOver)

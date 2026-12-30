@@ -2,33 +2,33 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import React, { type ReactNode } from 'react'
 import { WhatsNewButton } from '../WhatsNewButton'
 
-const mockTrackEvent = jest.fn()
+const mockTrackEvent = vi.fn()
 
 let mockHasBeamerConsent = true
 
-jest.mock('@/services/analytics', () => ({
+vi.mock('@/services/analytics', () => ({
   trackEvent: (...args: unknown[]) => mockTrackEvent(...args),
 }))
-jest.mock('@/services/analytics/events/overview', () => ({
-  ...jest.requireActual('@/services/analytics/events/overview'),
+vi.mock('@/services/analytics/events/overview', async () => ({
+  ...(await vi.importActual('@/services/analytics/events/overview')),
   OVERVIEW_EVENTS: {
     WHATS_NEW: { action: "Open What's New" },
   },
 }))
-jest.mock('@/services/analytics/mixpanel-events', () => ({
-  ...jest.requireActual('@/services/analytics/mixpanel-events'),
+vi.mock('@/services/analytics/mixpanel-events', async () => ({
+  ...(await vi.importActual('@/services/analytics/mixpanel-events')),
   MixpanelEventParams: { SIDEBAR_ELEMENT: 'sidebarElement' },
 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppSelector: () => mockHasBeamerConsent,
 }))
 
-jest.mock('@/config/constants', () => ({
+vi.mock('@/config/constants', () => ({
   BEAMER_ID: 'beamer-product-id',
 }))
 
-jest.mock('@safe-global/views/components/ui/sidebar', () => ({
+vi.mock('@safe-global/views/components/ui/sidebar', () => ({
   SidebarMenuButton: ({
     children,
     className,
@@ -50,7 +50,7 @@ jest.mock('@safe-global/views/components/ui/sidebar', () => ({
   ),
 }))
 
-jest.mock('@safe-global/views/components/ui/tooltip', () => ({
+vi.mock('@safe-global/views/components/ui/tooltip', () => ({
   Tooltip: ({ children }: { children: ReactNode }) => <>{children}</>,
   TooltipTrigger: ({
     children,
@@ -63,26 +63,26 @@ jest.mock('@safe-global/views/components/ui/tooltip', () => ({
 }))
 
 let mockUnreadCount = 0
-const mockMarkAsSeen = jest.fn()
-jest.mock('@/hooks/useWhatsNewUpdates', () => ({
+const mockMarkAsSeen = vi.fn()
+vi.mock('@/hooks/useWhatsNewUpdates', () => ({
   useWhatsNewUpdates: () => ({ unreadCount: mockUnreadCount, markAsSeen: mockMarkAsSeen }),
 }))
 
-jest.mock('../../WhatsNewCornerCard/WhatsNewCornerCard', () => ({
-  ...jest.requireActual('../../WhatsNewCornerCard/WhatsNewCornerCard'),
+vi.mock('../../WhatsNewCornerCard/WhatsNewCornerCard', async () => ({
+  ...(await vi.importActual('../../WhatsNewCornerCard/WhatsNewCornerCard')),
   WhatsNewCornerCard: ({ onOpen }: { onOpen: () => void }) => (
     <button data-testid="whats-new-corner-card" onClick={onOpen} />
   ),
 }))
 
-jest.mock('../../WhatsNewDrawer/WhatsNewDrawer', () => ({
+vi.mock('../../WhatsNewDrawer/WhatsNewDrawer', () => ({
   WhatsNewDrawer: ({ productId, open }: { productId: string; open: boolean }) =>
     open ? <div data-testid="whats-new-drawer" data-product-id={productId} /> : null,
 }))
 
 describe('WhatsNewButton', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockHasBeamerConsent = true
     mockUnreadCount = 0
   })

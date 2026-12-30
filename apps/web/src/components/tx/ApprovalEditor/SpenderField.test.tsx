@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { render, waitFor } from '@/tests/test-utils'
 import { faker } from '@faker-js/faker'
 import { SpenderField } from './SpenderField'
@@ -8,17 +9,16 @@ type UseGetContractQueryResult = ReturnType<typeof contractsApi.useContractsGetC
 const mockQueryResult = (result: Partial<UseGetContractQueryResult> = {}): UseGetContractQueryResult =>
   result as unknown as UseGetContractQueryResult
 
-jest.mock('@/hooks/useChainId', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useChainId', () => ({
+  default: vi.fn(),
 }))
 
-const useChainIdMock = useChainId as jest.Mock
-const useGetContractQueryMock = jest.spyOn(contractsApi, 'useContractsGetContractV1Query')
+const useChainIdMock = useChainId as Mock
+const useGetContractQueryMock = vi.spyOn(contractsApi, 'useContractsGetContractV1Query')
 
 describe('SpenderField', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     useChainIdMock.mockReturnValue('1')
     useGetContractQueryMock.mockReturnValue(mockQueryResult())
   })

@@ -5,34 +5,34 @@ import { memberBuilder, memberUserBuilder } from '@/tests/builders/member'
 import RenewInviteButton from './RenewInviteButton'
 
 const mockSpaceId = '11111111-1111-1111-1111-111111111111'
-const mockRenew = jest.fn()
-const mockDispatch = jest.fn()
+const mockRenew = vi.fn()
+const mockDispatch = vi.fn()
 let mockIsLoading = false
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useMembersRenewInviteV1Mutation: () => [mockRenew, { isLoading: mockIsLoading }],
 }))
 
-jest.mock('../../public/hooks/useCurrentSpaceId', () => ({
+vi.mock('../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => mockSpaceId,
 }))
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppDispatch: () => mockDispatch,
 }))
 
-jest.mock('@/store/notificationsSlice', () => ({
+vi.mock('@/store/notificationsSlice', () => ({
   showNotification: (payload: unknown) => ({ type: 'notifications/showNotification', payload }),
 }))
 
-jest.mock('@/components/common/Track', () => ({
-  __esModule: true,
+vi.mock('@/components/common/Track', () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
 describe('RenewInviteButton', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockIsLoading = false
   })
 

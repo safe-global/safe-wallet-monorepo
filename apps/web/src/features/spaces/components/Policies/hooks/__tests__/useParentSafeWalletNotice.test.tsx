@@ -6,13 +6,13 @@ import type { SafeAccountOption } from '@safe-global/views/features/spaces/compo
 import { useParentSafeWallet } from '../useParentSafeWallet'
 import { useParentSafeWalletNotice } from '../useParentSafeWalletNotice'
 
-jest.mock('../useParentSafeWallet', () => ({ useParentSafeWallet: jest.fn() }))
-jest.mock('@/hooks/useUrlSpaceId', () => ({
-  ...jest.requireActual('@/hooks/useUrlSpaceId'),
+vi.mock('../useParentSafeWallet', () => ({ useParentSafeWallet: vi.fn() }))
+vi.mock('@/hooks/useUrlSpaceId', async () => ({
+  ...(await vi.importActual('@/hooks/useUrlSpaceId')),
   useUrlSpaceId: () => mockSpaceId,
 }))
 
-const mockUseParentSafeWallet = jest.mocked(useParentSafeWallet)
+const mockUseParentSafeWallet = vi.mocked(useParentSafeWallet)
 
 const mockSpaceId = '7a2f1c3e-5b4d-4e6f-8a9b-0c1d2e3f4a5b'
 
@@ -30,9 +30,9 @@ const treasury: SafeAccountOption = {
 }
 
 const renderNotice = (account: SafeAccountOption | undefined, addressBook = {}) => {
-  const setTxFlow = jest.fn()
+  const setTxFlow = vi.fn()
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
       {children}
     </TxModalContext.Provider>
   )

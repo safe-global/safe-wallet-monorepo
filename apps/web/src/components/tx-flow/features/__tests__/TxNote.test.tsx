@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { useState, type PropsWithChildren } from 'react'
 import { fireEvent, render, renderHook, screen } from '@/tests/test-utils'
@@ -11,23 +12,21 @@ import { useWorkspaceNoteDraft } from '@/features/tx-notes/public/hooks/useWorks
 import TxNoteSlot, { _TxNote as TxNote } from '../TxNote'
 import * as useChainsHooks from '@/hooks/useChains'
 
-jest.mock('@/features/tx-notes/public/hooks/useWorkspaceNote', () => ({ useWorkspaceNote: jest.fn() }))
-jest.mock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/features/tx-notes/public/hooks/useWorkspaceNote', () => ({ useWorkspaceNote: vi.fn() }))
+vi.mock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe', () => ({
+  default: vi.fn(),
 }))
-jest.mock('@/features/tx-notes/public/components/TxNoteForm', () => ({
-  __esModule: true,
+vi.mock('@/features/tx-notes/public/components/TxNoteForm', () => ({
   default: ({ onChange }: { onChange: (note: string) => void }) => (
     <input aria-label="Note" onChange={(event) => onChange(event.target.value)} />
   ),
 }))
 
-const mockUseHasFeature = jest.spyOn(useChainsHooks, 'useHasFeature')
-const mockUseWorkspaceNote = jest.requireMock('@/features/tx-notes/public/hooks/useWorkspaceNote')
-  .useWorkspaceNote as jest.Mock
-const mockUseIsCounterfactualSafe = jest.requireMock('@/features/counterfactual/public/hooks/useIsCounterfactualSafe')
-  .default as jest.Mock
+const mockUseHasFeature = vi.spyOn(useChainsHooks, 'useHasFeature')
+const mockUseWorkspaceNote = (await import('@/features/tx-notes/public/hooks/useWorkspaceNote'))
+  .useWorkspaceNote as Mock
+const mockUseIsCounterfactualSafe = (await import('@/features/counterfactual/public/hooks/useIsCounterfactualSafe'))
+  .default as Mock
 
 const DraftProbe = () => {
   const { getDraft } = useWorkspaceNoteDraft()
@@ -37,7 +36,7 @@ const DraftProbe = () => {
 
 describe('TxNote in the tx flow', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseHasFeature.mockReturnValue(true)
     mockUseWorkspaceNote.mockReturnValue({ note: undefined, noteRef: undefined })
     mockUseIsCounterfactualSafe.mockReturnValue(false)

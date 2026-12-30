@@ -3,7 +3,7 @@ import { act, renderHook } from '@/tests/test-utils'
 import type { NamedAddress } from '@/components/new-safe/create/types'
 import { useCardStepper } from '../useCardStepper'
 
-jest.mock('@/services/analytics')
+vi.mock('@/services/analytics')
 
 type StepData = { name: string; owners: NamedAddress[] }
 
@@ -16,7 +16,7 @@ describe('useCardStepper', () => {
       useCardStepper<StepData>({
         steps: [step, step, step],
         initialData: { name: 'Main', owners: [] },
-        onClose: jest.fn(),
+        onClose: vi.fn(),
       }),
     )
 

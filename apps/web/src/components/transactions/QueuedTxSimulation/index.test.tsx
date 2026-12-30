@@ -6,26 +6,25 @@ import { initialState as initialSettingsState } from '@/store/settingsSlice'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { _getSimulationIcon, _getSimulationStatusText, _isSimulationSuccessful, QueuedTxSimulation } from './index'
 
-const mockUseSafeProAccess = jest.fn()
-const mockSimulateTransaction = jest.fn()
+const mockUseSafeProAccess = vi.fn()
+const mockSimulateTransaction = vi.fn()
 let mockSimulationRequestStatus: FETCH_STATUS = FETCH_STATUS.NOT_ASKED
-jest.mock('@/features/spaces/public/hooks/useSafeProAccess', () => ({
+vi.mock('@/features/spaces/public/hooks/useSafeProAccess', () => ({
   useSafeProAccess: () => mockUseSafeProAccess(),
 }))
-jest.mock('@safe-global/utils/components/tx/security/tenderly/utils', () => ({
-  ...jest.requireActual('@safe-global/utils/components/tx/security/tenderly/utils'),
+vi.mock('@safe-global/utils/components/tx/security/tenderly/utils', async () => ({
+  ...(await vi.importActual('@safe-global/utils/components/tx/security/tenderly/utils')),
   isTxSimulationEnabled: () => true,
 }))
-jest.mock('@/hooks/useChains', () => ({ useCurrentChain: () => ({ chainId: '1', features: ['TX_SIMULATION'] }) }))
-jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: () => '1' }))
-jest.mock('@/hooks/useIsSafeOwner', () => ({ __esModule: true, default: () => true }))
-jest.mock('@/hooks/useIsNestedSafeOwner', () => ({ useIsNestedSafeOwner: () => false }))
-jest.mock('@/hooks/wallets/useWallet', () => ({
+vi.mock('@/hooks/useChains', () => ({ useCurrentChain: () => ({ chainId: '1', features: ['TX_SIMULATION'] }) }))
+vi.mock('@/hooks/useChainId', () => ({ default: () => '1' }))
+vi.mock('@/hooks/useIsSafeOwner', () => ({ default: () => true }))
+vi.mock('@/hooks/useIsNestedSafeOwner', () => ({ useIsNestedSafeOwner: () => false }))
+vi.mock('@/hooks/wallets/useWallet', () => ({
   useSigner: () => ({ address: '0x1111111111111111111111111111111111111111' }),
 }))
-jest.mock('@/hooks/coreSDK/safeCoreSDK', () => ({ useSafeSDK: () => ({}) }))
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
+vi.mock('@/hooks/coreSDK/safeCoreSDK', () => ({ useSafeSDK: () => ({}) }))
+vi.mock('@/hooks/useSafeInfo', () => ({
   default: () => ({
     safe: {
       address: { value: '0x1234567890123456789012345678901234567890' },
@@ -33,13 +32,13 @@ jest.mock('@/hooks/useSafeInfo', () => ({
     },
   }),
 }))
-jest.mock('@/services/tx/tx-sender/create', () => ({
-  ...jest.requireActual('@/services/tx/tx-sender/create'),
+vi.mock('@/services/tx/tx-sender/create', async () => ({
+  ...(await vi.importActual('@/services/tx/tx-sender/create')),
   createExistingTx: async () => ({
     data: { to: '0x00000000000000000000000000000000000000aa', value: '0', data: '0xa9059cbb', operation: 0 },
   }),
 }))
-jest.mock('@/components/tx/security/tenderly/useSimulation', () => ({
+vi.mock('@/components/tx/security/tenderly/useSimulation', () => ({
   useSimulation: () => ({
     simulateTransaction: mockSimulateTransaction,
     simulationData: undefined,

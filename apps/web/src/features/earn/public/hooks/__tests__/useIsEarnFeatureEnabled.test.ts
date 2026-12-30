@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { useIsEarnFeatureEnabled, useIsEarnPromoEnabled } from '../useIsEarnFeatureEnabled'
 import * as useChains from '@/hooks/useChains'
@@ -5,11 +6,11 @@ import { GeoblockingContext } from '@/components/common/GeoblockingProvider'
 import { FEATURES } from '@safe-global/utils/utils/chains'
 import { type ReactNode, createElement } from 'react'
 
-jest.mock('@/hooks/useChains', () => ({
-  useHasFeature: jest.fn(),
+vi.mock('@/hooks/useChains', () => ({
+  useHasFeature: vi.fn(),
 }))
 
-const mockUseHasFeature = useChains.useHasFeature as jest.MockedFunction<typeof useChains.useHasFeature>
+const mockUseHasFeature = useChains.useHasFeature as MockedFunction<typeof useChains.useHasFeature>
 
 function createWrapper(isBlockedCountry: boolean) {
   const Wrapper = ({ children }: { children: ReactNode }) =>
@@ -19,7 +20,7 @@ function createWrapper(isBlockedCountry: boolean) {
 }
 
 describe('useIsEarnFeatureEnabled', () => {
-  afterEach(() => jest.clearAllMocks())
+  afterEach(() => vi.clearAllMocks())
 
   it('returns undefined when feature flag is undefined', () => {
     mockUseHasFeature.mockReturnValue(undefined)
@@ -63,7 +64,7 @@ describe('useIsEarnFeatureEnabled', () => {
 })
 
 describe('useIsEarnPromoEnabled', () => {
-  afterEach(() => jest.clearAllMocks())
+  afterEach(() => vi.clearAllMocks())
 
   it('returns true when both promo and earn feature are enabled', () => {
     mockUseHasFeature.mockImplementation((feature) => {

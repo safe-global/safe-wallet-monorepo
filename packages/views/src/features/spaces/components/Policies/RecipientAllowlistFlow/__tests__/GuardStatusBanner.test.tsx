@@ -86,7 +86,7 @@ describe('GuardStatusBanner', () => {
   })
 
   it('should, when only the module guard slot is empty and the allowlist is not loaded, not tell to remove it but offer a retry', async () => {
-    const onRetry = jest.fn()
+    const onRetry = vi.fn()
     const { user } = renderWithUserEvent(
       <GuardStatusBanner guard={{ status: 'partial', missingSlot: 'module' }} safeName="Treasury" onRetry={onRetry} />,
     )
@@ -104,7 +104,7 @@ describe('GuardStatusBanner', () => {
       <GuardStatusBanner
         guard={{ status: 'partial', missingSlot: 'module' }}
         safeName="Treasury"
-        onRetry={jest.fn()}
+        onRetry={vi.fn()}
         hasNoAllowlist
       />,
     )
@@ -138,7 +138,7 @@ describe('GuardStatusBanner', () => {
       <GuardStatusBanner
         guard={{ status: 'partial', missingSlot: 'transaction' }}
         safeName="Treasury"
-        onRetry={jest.fn()}
+        onRetry={vi.fn()}
       />,
     )
 
@@ -187,7 +187,7 @@ describe('GuardStatusBanner', () => {
   })
 
   it('retries a failed check', async () => {
-    const onRetry = jest.fn()
+    const onRetry = vi.fn()
     const { user } = renderWithUserEvent(
       <GuardStatusBanner guard={{ status: 'error' }} safeName="Treasury" onRetry={onRetry} />,
     )

@@ -27,14 +27,13 @@ const ONE_WEEK_IN_MINUTES = '10080'
 const ONE_USDC = '1000000'
 const ONE_THOUSAND_USDC = '1000000000'
 
-jest.mock('../../public/services/spendingLimitExecution', () => ({ createNewSpendingLimitTx: jest.fn() }))
-jest.mock('../../public/hooks/useSpendingLimits')
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({
-  __esModule: true,
+vi.mock('../../public/services/spendingLimitExecution', () => ({ createNewSpendingLimitTx: vi.fn() }))
+vi.mock('../../public/hooks/useSpendingLimits')
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
-const mockCreateNewSpendingLimitTx = jest.mocked(createNewSpendingLimitTx)
+const mockCreateNewSpendingLimitTx = vi.mocked(createNewSpendingLimitTx)
 const builtTx = safeTxBuilder().build()
 const usdc = erc20TokenBuilder().with({ symbol: 'USDC', decimals: 6 }).build()
 
@@ -51,7 +50,7 @@ const existingLimit = (amount = ONE_USDC): SpendingLimitState =>
     .build()
 
 const givenTokenOptions = (tokens: Erc20Token[], { untrusted }: { untrusted?: boolean } = {}) => {
-  jest.spyOn(useSpendingLimitTokenOptionsHook, 'default').mockReturnValue(
+  vi.spyOn(useSpendingLimitTokenOptionsHook, 'default').mockReturnValue(
     tokenOptionsResult(
       tokens.map(({ address, symbol, name, decimals, logoUri }) =>
         tokenOptionBuilder()
@@ -66,11 +65,11 @@ const givenTokenOptions = (tokens: Erc20Token[], { untrusted }: { untrusted?: bo
 const renderReview = (spendingLimits: SpendingLimitState[] = [], limit: NewSpendingLimitFlowProps = newLimit) => {
   const context = safeTxContextBuilder().build()
   const txFlow: TxFlowContextType<NewSpendingLimitFlowProps> = { ...initialContext, data: limit }
-  jest.mocked(useSpendingLimits).mockReturnValue({ spendingLimits, loading: false })
+  vi.mocked(useSpendingLimits).mockReturnValue({ spendingLimits, loading: false })
   render(
     <SafeTxContext.Provider value={context}>
       <TxFlowContext.Provider value={txFlow}>
-        <ReviewSpendingLimit onSubmit={jest.fn()} />
+        <ReviewSpendingLimit onSubmit={vi.fn()} />
       </TxFlowContext.Provider>
     </SafeTxContext.Provider>,
   )
@@ -79,14 +78,14 @@ const renderReview = (spendingLimits: SpendingLimitState[] = [], limit: NewSpend
 
 describe('ReviewSpendingLimit', () => {
   beforeEach(() => {
-    jest.spyOn(useChainId, 'default').mockReturnValue(MAINNET)
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(chainBuilder().with({ chainId: MAINNET }).build())
+    vi.spyOn(useChainId, 'default').mockReturnValue(MAINNET)
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(chainBuilder().with({ chainId: MAINNET }).build())
     givenTokenOptions([usdc])
     mockCreateNewSpendingLimitTx.mockResolvedValue(builtTx)
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     mockCreateNewSpendingLimitTx.mockReset()
   })
 

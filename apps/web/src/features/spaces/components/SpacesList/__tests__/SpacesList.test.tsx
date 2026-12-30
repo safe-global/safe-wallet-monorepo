@@ -1,3 +1,4 @@
+import type * as UseSpaceMembersModule from '../../../public/hooks/useSpaceMembers'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
@@ -8,133 +9,93 @@ import { SPACE_EVENTS } from '@/services/analytics/events/spaces'
 import { WorkspaceCreateEntryPoint } from '@/services/analytics/mixpanel-events'
 import { isAuthenticated, selectIsStoreHydrated } from '@/store/authSlice'
 
-const mockUseAppSelector = jest.fn()
-const mockUseSpacesGetV1Query = jest.fn()
-const mockUseUsersGetWithWalletsV1Query = jest.fn()
-const mockUseSignInRedirect = jest.fn()
+const mockUseAppSelector = vi.fn()
+const mockUseSpacesGetV1Query = vi.fn()
+const mockUseUsersGetWithWalletsV1Query = vi.fn()
+const mockUseSignInRedirect = vi.fn()
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppSelector: (selector: unknown) => mockUseAppSelector(selector),
 }))
 
-jest.mock('@/store/authSlice', () => ({
-  isAuthenticated: jest.fn(() => 'isAuthenticated'),
-  selectIsStoreHydrated: jest.fn(() => 'selectIsStoreHydrated'),
+vi.mock('@/store/authSlice', () => ({
+  isAuthenticated: vi.fn(() => 'isAuthenticated'),
+  selectIsStoreHydrated: vi.fn(() => 'selectIsStoreHydrated'),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useSpacesGetV1Query: (...args: unknown[]) => mockUseSpacesGetV1Query(...args),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/users', () => ({
   useUsersGetWithWalletsV1Query: (...args: unknown[]) => mockUseUsersGetWithWalletsV1Query(...args),
 }))
 
-jest.mock('@/components/welcome/WelcomeLogin/hooks/useSignInRedirect', () => ({
+vi.mock('@/components/welcome/WelcomeLogin/hooks/useSignInRedirect', () => ({
   useSignInRedirect: (...args: unknown[]) => mockUseSignInRedirect(...args),
 }))
 
-jest.mock('@/hooks/useDarkMode', () => ({
-  useDarkMode: jest.fn(() => false),
+vi.mock('@/hooks/useDarkMode', () => ({
+  useDarkMode: vi.fn(() => false),
 }))
 
-jest.mock('@/features/myAccounts/public/components/AccountsNavigation', () => ({
-  __esModule: true,
+vi.mock('@/features/myAccounts/public/components/AccountsNavigation', () => ({
   default: () => <nav data-testid="accounts-nav" />,
 }))
-jest.mock('@/features/safe-pro-announcement/public/components/SafeProBanner', () => ({
-  __esModule: true,
+vi.mock('@/features/safe-pro-announcement/public/components/SafeProBanner', () => ({
   default: () => <div data-testid="safe-pro-banner" />,
 }))
-jest.mock('@/features/safe-pro-announcement/public/components/SafeProWorkspacesBanner', () => ({
-  __esModule: true,
+vi.mock('@/features/safe-pro-announcement/public/components/SafeProWorkspacesBanner', () => ({
   default: () => <div data-testid="safe-pro-workspaces-banner" />,
 }))
 
-const mockUseIsSafeProAnnouncementEnabled = jest.fn()
-const mockUseIsSafeProEnabled = jest.fn()
+const mockUseIsSafeProAnnouncementEnabled = vi.fn()
+const mockUseIsSafeProEnabled = vi.fn()
 
-jest.mock('@/features/safe-pro-announcement/public/hooks/useIsSafeProAnnouncementEnabled', () => ({
+vi.mock('@/features/safe-pro-announcement/public/hooks/useIsSafeProAnnouncementEnabled', () => ({
   useIsSafeProAnnouncementEnabled: () => mockUseIsSafeProAnnouncementEnabled(),
 }))
 
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/entitlements', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/entitlements', () => ({
   useEntitlementsGetAllEntitlementsV1Query: () => ({ plan: undefined }),
 }))
 
-jest.mock('../../../public/hooks/useSpaceMembers', () => ({
-  get MEMBER_ALIAS_MAX_LENGTH() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').MEMBER_ALIAS_MAX_LENGTH
-  },
-  get getMemberDisplayName() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').getMemberDisplayName
-  },
-  get sanitizeMemberAlias() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').sanitizeMemberAlias
-  },
-  get isAdmin() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isAdmin
-  },
-  get isActiveAdmin() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isActiveAdmin
-  },
-  get isInviteExpired() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').isInviteExpired
-  },
-  get useSpaceMembersByStatus() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useSpaceMembersByStatus
-  },
-  get useCurrentMembership() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useCurrentMembership
-  },
-  get useCurrentMemberProfile() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useCurrentMemberProfile
-  },
-  get useIsActiveMember() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useIsActiveMember
-  },
-  get useIsAdmin() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useIsAdmin
-  },
-  get useIsInvited() {
-    return jest.requireActual('../../../public/hooks/useSpaceMembers').useIsInvited
-  },
-  MemberStatus: { ACTIVE: 'ACTIVE', INVITED: 'INVITED', DECLINED: 'DECLINED' },
-}))
+vi.mock('../../../public/hooks/useSpaceMembers', async () => {
+  const actualUseSpaceMembers = await vi.importActual<typeof UseSpaceMembersModule>(
+    '../../../public/hooks/useSpaceMembers',
+  )
+  return {
+    ...actualUseSpaceMembers,
+    MemberStatus: { ACTIVE: 'ACTIVE', INVITED: 'INVITED', DECLINED: 'DECLINED' },
+  }
+})
 
-jest.mock('../../../utils', () => ({
+vi.mock('../../../utils', () => ({
   filterSpacesByStatus: (_user: unknown, spaces: Array<{ memberStatus?: string }>, status: string) =>
     (spaces ?? []).filter((space) => (space.memberStatus ?? 'ACTIVE') === status),
   getInvitedByName: () => undefined,
 }))
 
-jest.mock('../../SignInOptions', () => ({
-  __esModule: true,
+vi.mock('../../SignInOptions', () => ({
   default: () => <div data-testid="sign-in-options" />,
 }))
 
-jest.mock('../SpaceRow', () => ({
-  __esModule: true,
+vi.mock('../SpaceRow', () => ({
   default: () => <div data-testid="space-row" />,
 }))
 
-jest.mock('../../InviteBanner', () => ({
-  __esModule: true,
+vi.mock('../../InviteBanner', () => ({
   default: () => <div data-testid="invite-banner" />,
 }))
 
-jest.mock('../../SpaceInfoModal', () => ({
-  __esModule: true,
+vi.mock('../../SpaceInfoModal', () => ({
   default: () => null,
 }))
 
-jest.mock('next/link', () => ({
-  __esModule: true,
-  // Spread the rest of the props: Button's `render` prop forwards data-testid,
-  // className and onClick onto the anchor — dropping them hides the button
-  // from queries and swallows click tracking.
+vi.mock('next/link', () => ({
   default: ({ children, href, ...props }: { children: ReactNode; href: string }) => (
     <a href={href} {...props}>
       {children}
@@ -142,8 +103,8 @@ jest.mock('next/link', () => ({
   ),
 }))
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
 
 // Every svg import resolves to one stub, so the mark and the lockup are told apart by their sizing.
@@ -167,11 +128,11 @@ describe('SpacesList — auth/expiry state rendering', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     setAuth(true)
     mockUseSpacesGetV1Query.mockReturnValue({ currentData: undefined, isFetching: false, error: undefined })
     mockUseUsersGetWithWalletsV1Query.mockReturnValue({ currentData: undefined })
-    mockUseSignInRedirect.mockReturnValue({ setHasSignedIn: jest.fn(), redirectLoading: false })
+    mockUseSignInRedirect.mockReturnValue({ setHasSignedIn: vi.fn(), redirectLoading: false })
     mockUseIsSafeProAnnouncementEnabled.mockReturnValue(false)
     mockUseIsSafeProEnabled.mockReturnValue(false)
   })
@@ -393,7 +354,7 @@ describe('SpacesList — auth/expiry state rendering', () => {
   })
 
   it('calls refetch when the retry button is clicked in the error state', async () => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     setAuth(true)
     mockUseSpacesGetV1Query.mockReturnValue({
       currentData: undefined,

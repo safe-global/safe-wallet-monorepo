@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { render, screen } from '@/tests/test-utils'
 import { faker } from '@faker-js/faker'
 import { HnSecurityReportBtnWithTxHash } from '../HnSecurityReportBtnWithTxHash'
@@ -8,11 +9,11 @@ import type {
 import * as useChainIdHook from '@/hooks/useChainId'
 import * as useSafeInfoHook from '@/hooks/useSafeInfo'
 
-jest.mock('@/hooks/useChainId')
-jest.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useChainId')
+vi.mock('@/hooks/useSafeInfo')
 
-const mockUseChainId = useChainIdHook.default as jest.MockedFunction<typeof useChainIdHook.default>
-const mockUseSafeInfo = useSafeInfoHook.default as jest.MockedFunction<typeof useSafeInfoHook.default>
+const mockUseChainId = useChainIdHook.default as MockedFunction<typeof useChainIdHook.default>
+const mockUseSafeInfo = useSafeInfoHook.default as MockedFunction<typeof useSafeInfoHook.default>
 
 describe('HnSecurityReportBtnWithTxHash', () => {
   const mockChainId = faker.string.numeric({ length: { min: 1, max: 5 } })
@@ -77,7 +78,7 @@ describe('HnSecurityReportBtnWithTxHash', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseChainId.mockReturnValue(mockChainId)
     mockUseSafeInfo.mockReturnValue({
       safeAddress: mockSafeAddress,

@@ -10,7 +10,7 @@ describe('useCompatibilityWarning', () => {
   const mockEthereumChain = chainBuilder().with({ chainId: '1', chainName: 'Ethereum', shortName: 'eth' }).build()
 
   beforeEach(() => {
-    jest.spyOn(useChains, 'default').mockImplementation(() => ({
+    vi.spyOn(useChains, 'default').mockImplementation(() => ({
       configs: [mockEthereumChain],
       error: undefined,
       loading: false,
@@ -18,7 +18,7 @@ describe('useCompatibilityWarning', () => {
   })
   describe('should return an error for a dangerous bridge', () => {
     it('if the dApp is named', () => {
-      jest.spyOn(wcUtils, 'isBlockedBridge').mockReturnValue(true)
+      vi.spyOn(wcUtils, 'isBlockedBridge').mockReturnValue(true)
 
       const proposal = {
         params: { proposer: { metadata: { name: 'Fake Bridge' } } },
@@ -36,7 +36,7 @@ describe('useCompatibilityWarning', () => {
     })
 
     it('if the dApp is not named', () => {
-      jest.spyOn(wcUtils, 'isBlockedBridge').mockReturnValue(true)
+      vi.spyOn(wcUtils, 'isBlockedBridge').mockReturnValue(true)
 
       const proposal = {
         params: { proposer: { metadata: { name: '' } } },
@@ -56,8 +56,8 @@ describe('useCompatibilityWarning', () => {
 
   describe('should return a warning for a risky bridge', () => {
     it('if the dApp is named', () => {
-      jest.spyOn(wcUtils, 'isBlockedBridge').mockReturnValue(false)
-      jest.spyOn(wcUtils, 'isWarnedBridge').mockReturnValue(true)
+      vi.spyOn(wcUtils, 'isBlockedBridge').mockReturnValue(false)
+      vi.spyOn(wcUtils, 'isWarnedBridge').mockReturnValue(true)
 
       const proposal = {
         params: { proposer: { metadata: { name: 'Fake Bridge' } } },
@@ -74,8 +74,8 @@ describe('useCompatibilityWarning', () => {
     })
 
     it('if the dApp is not named', () => {
-      jest.spyOn(wcUtils, 'isBlockedBridge').mockReturnValue(false)
-      jest.spyOn(wcUtils, 'isWarnedBridge').mockReturnValue(true)
+      vi.spyOn(wcUtils, 'isBlockedBridge').mockReturnValue(false)
+      vi.spyOn(wcUtils, 'isWarnedBridge').mockReturnValue(true)
 
       const proposal = {
         params: { proposer: { metadata: { name: '' } } },
@@ -94,8 +94,8 @@ describe('useCompatibilityWarning', () => {
 
   describe('it should return an error for an unsupported chain', () => {
     it('if the dApp is named', () => {
-      jest.spyOn(wcUtils, 'isBlockedBridge').mockReturnValue(false)
-      jest.spyOn(wcUtils, 'isWarnedBridge').mockReturnValue(false)
+      vi.spyOn(wcUtils, 'isBlockedBridge').mockReturnValue(false)
+      vi.spyOn(wcUtils, 'isWarnedBridge').mockReturnValue(false)
 
       const proposal = {
         params: { proposer: { metadata: { name: 'Fake dApp' } } },
@@ -111,8 +111,8 @@ describe('useCompatibilityWarning', () => {
     })
 
     it('if the dApp is not named', () => {
-      jest.spyOn(wcUtils, 'isBlockedBridge').mockReturnValue(false)
-      jest.spyOn(wcUtils, 'isWarnedBridge').mockReturnValue(false)
+      vi.spyOn(wcUtils, 'isBlockedBridge').mockReturnValue(false)
+      vi.spyOn(wcUtils, 'isWarnedBridge').mockReturnValue(false)
 
       const proposal = {
         params: { proposer: { metadata: { name: '' } } },
@@ -130,8 +130,8 @@ describe('useCompatibilityWarning', () => {
 
   describe('should otherwise return info', () => {
     it('if chains are loaded', () => {
-      jest.spyOn(wcUtils, 'isBlockedBridge').mockReturnValue(false)
-      jest.spyOn(wcUtils, 'isWarnedBridge').mockReturnValue(false)
+      vi.spyOn(wcUtils, 'isBlockedBridge').mockReturnValue(false)
+      vi.spyOn(wcUtils, 'isWarnedBridge').mockReturnValue(false)
 
       const proposal = {
         params: { proposer: { metadata: { name: 'Fake dApp' } } },
@@ -160,8 +160,8 @@ describe('useCompatibilityWarning', () => {
     })
 
     it("if chains aren't loaded", () => {
-      jest.spyOn(wcUtils, 'isBlockedBridge').mockReturnValue(false)
-      jest.spyOn(wcUtils, 'isWarnedBridge').mockReturnValue(false)
+      vi.spyOn(wcUtils, 'isBlockedBridge').mockReturnValue(false)
+      vi.spyOn(wcUtils, 'isWarnedBridge').mockReturnValue(false)
 
       const proposal = {
         params: { proposer: { metadata: { name: 'Fake dApp' } } },

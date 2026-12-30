@@ -3,18 +3,18 @@ import SearchTransactions from '.'
 
 describe('SearchTransactions', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.useFakeTimers({ shouldAdvanceTime: false })
   })
 
   const searchbox = () => screen.getByRole('searchbox', { name: 'Search transactions' })
 
   const advance = (ms: number) =>
     act(() => {
-      jest.advanceTimersByTime(ms)
+      vi.advanceTimersByTime(ms)
     })
 
   it('shows each keystroke at once', () => {
-    render(<SearchTransactions onSearch={jest.fn()} />)
+    render(<SearchTransactions onSearch={vi.fn()} />)
 
     fireEvent.change(searchbox(), { target: { value: 'treas' } })
 
@@ -22,7 +22,7 @@ describe('SearchTransactions', () => {
   })
 
   it('searches only once typing pauses', () => {
-    const onSearch = jest.fn()
+    const onSearch = vi.fn()
     render(<SearchTransactions onSearch={onSearch} />)
 
     fireEvent.change(searchbox(), { target: { value: 'treas' } })
@@ -34,7 +34,7 @@ describe('SearchTransactions', () => {
   })
 
   it('searches once for the text typed before the pause', () => {
-    const onSearch = jest.fn()
+    const onSearch = vi.fn()
     render(<SearchTransactions onSearch={onSearch} />)
 
     fireEvent.change(searchbox(), { target: { value: 'treas' } })
@@ -47,7 +47,7 @@ describe('SearchTransactions', () => {
   })
 
   it('searches the text without surrounding spaces', () => {
-    const onSearch = jest.fn()
+    const onSearch = vi.fn()
     render(<SearchTransactions onSearch={onSearch} />)
 
     fireEvent.change(searchbox(), { target: { value: ' treasury ' } })
@@ -57,7 +57,7 @@ describe('SearchTransactions', () => {
   })
 
   it('clears the search at once', () => {
-    const onSearch = jest.fn()
+    const onSearch = vi.fn()
     render(<SearchTransactions onSearch={onSearch} />)
     fireEvent.change(searchbox(), { target: { value: 'polygon' } })
     advance(300)
@@ -69,7 +69,7 @@ describe('SearchTransactions', () => {
   })
 
   it('drops a pending search when cleared', () => {
-    const onSearch = jest.fn()
+    const onSearch = vi.fn()
     render(<SearchTransactions onSearch={onSearch} />)
 
     fireEvent.change(searchbox(), { target: { value: 'polygon' } })
@@ -81,13 +81,13 @@ describe('SearchTransactions', () => {
   })
 
   it('names what the gateway search matches: Safes, networks, urgency and the signers still to sign', () => {
-    render(<SearchTransactions onSearch={jest.fn()} />)
+    render(<SearchTransactions onSearch={vi.fn()} />)
 
     expect(searchbox()).toHaveAttribute('placeholder', 'Safes, networks, urgency, pending signers…')
   })
 
   it('accepts at most 100 characters, the gateway limit', () => {
-    render(<SearchTransactions onSearch={jest.fn()} />)
+    render(<SearchTransactions onSearch={vi.fn()} />)
 
     expect(searchbox()).toHaveAttribute('maxLength', '100')
   })

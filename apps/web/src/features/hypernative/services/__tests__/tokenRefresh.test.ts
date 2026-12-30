@@ -11,10 +11,12 @@ import {
 
 const mockCookieJar = new Map<string, string>()
 
-jest.mock('js-cookie', () => ({
-  get: (key: string) => mockCookieJar.get(key),
-  set: (key: string, value: string) => mockCookieJar.set(key, value),
-  remove: (key: string) => mockCookieJar.delete(key),
+vi.mock('js-cookie', () => ({
+  default: {
+    get: (key: string) => mockCookieJar.get(key),
+    set: (key: string, value: string) => mockCookieJar.set(key, value),
+    remove: (key: string) => mockCookieJar.delete(key),
+  },
 }))
 
 const rotatedTokens = {
@@ -100,7 +102,7 @@ describe('tokenRefresh', () => {
   describe('refreshAuthToken', () => {
     it('stores the rotated token pair', async () => {
       startSession()
-      const exchange = jest.fn().mockResolvedValue(rotatedTokens)
+      const exchange = vi.fn().mockResolvedValue(rotatedTokens)
 
       await expect(refreshAuthToken('refresh-1', exchange)).resolves.toBe('refreshed')
 
@@ -110,7 +112,7 @@ describe('tokenRefresh', () => {
 
     it('does not send a token that another tab already rotated', async () => {
       setAuthCookie({ ...rotatedTokens })
-      const exchange = jest.fn()
+      const exchange = vi.fn()
 
       await expect(refreshAuthToken('refresh-1', exchange)).resolves.toBe('superseded')
 
@@ -118,7 +120,7 @@ describe('tokenRefresh', () => {
     })
 
     it('does not send a token after sign-out', async () => {
-      const exchange = jest.fn()
+      const exchange = vi.fn()
 
       await expect(refreshAuthToken('refresh-1', exchange)).resolves.toBe('superseded')
 
@@ -128,7 +130,7 @@ describe('tokenRefresh', () => {
     it('never sends an abandoned token', async () => {
       startSession()
       markRefreshAbandoned('refresh-1')
-      const exchange = jest.fn()
+      const exchange = vi.fn()
 
       await expect(refreshAuthToken('refresh-1', exchange)).resolves.toBe('unusable')
 
@@ -143,13 +145,13 @@ describe('tokenRefresh', () => {
         refresh_token: 'refresh-1',
         refresh_expires_in: 30,
       })
-      jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 31_000)
-      const exchange = jest.fn()
+      vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 31_000)
+      const exchange = vi.fn()
 
       await expect(refreshAuthToken('refresh-1', exchange)).resolves.toBe('unusable')
 
       expect(exchange).not.toHaveBeenCalled()
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     it.each(['invalid_grant', 'invalid_client', 'unsupported_grant_type', 'invalid_request'])(
@@ -157,7 +159,7 @@ describe('tokenRefresh', () => {
       async (code) => {
         startSession()
 
-        await expect(refreshAuthToken('refresh-1', jest.fn().mockRejectedValue(oauthError(code)))).resolves.toBe(
+        await expect(refreshAuthToken('refresh-1', vi.fn().mockRejectedValue(oauthError(code)))).resolves.toBe(
           'terminal',
         )
       },
@@ -165,7 +167,7 @@ describe('tokenRefresh', () => {
 
     it('reports a terminal code that arrives flat', async () => {
       startSession()
-      const exchange = jest.fn().mockRejectedValue({ success: false, data: null, error: 'invalid_grant' })
+      const exchange = vi.fn().mockRejectedValue({ success: false, data: null, error: 'invalid_grant' })
 
       await expect(refreshAuthToken('refresh-1', exchange)).resolves.toBe('terminal')
     })
@@ -177,7 +179,7 @@ describe('tokenRefresh', () => {
     ])('reports %s as transient and keeps the cookie', async (_label, rejection) => {
       startSession()
 
-      await expect(refreshAuthToken('refresh-1', jest.fn().mockRejectedValue(rejection))).resolves.toBe('transient')
+      await expect(refreshAuthToken('refresh-1', vi.fn().mockRejectedValue(rejection))).resolves.toBe('transient')
 
       expect(getAuthCookieData()).toMatchObject({ token: 'access-1', refreshToken: 'refresh-1' })
     })
@@ -195,7 +197,7 @@ describe('tokenRefresh', () => {
         },
       })
       startSession()
-      const exchange = jest.fn().mockResolvedValue(rotatedTokens)
+      const exchange = vi.fn().mockResolvedValue(rotatedTokens)
 
       const outcomes = await Promise.all([
         refreshAuthToken('refresh-1', exchange),

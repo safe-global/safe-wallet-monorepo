@@ -1,4 +1,4 @@
-/** @jest-environment-options {"url": "https://app.safe.global/"} */
+/** @vitest-environment-options {"url": "https://app.safe.global/"} */
 import { faker } from '@faker-js/faker'
 import { act, fireEvent, waitFor } from '@testing-library/react'
 import { fakerChecksummedAddress, render, screen } from '@/tests/test-utils'
@@ -6,12 +6,12 @@ import { CopyDeeplinkLabels, TX_LIST_EVENTS } from '@/services/analytics/events/
 import { trackEvent } from '@/services/analytics'
 import TxShareLink from './TxShareLink'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
-const writeText = jest.fn().mockResolvedValue(undefined)
+const writeText = vi.fn().mockResolvedValue(undefined)
 
 const renderShareLink = (query: Record<string, string>) => {
   const txId = faker.string.alphanumeric(20)
@@ -28,7 +28,7 @@ describe('TxShareLink', () => {
   const safe = `sep:${fakerChecksummedAddress()}`
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     Object.assign(navigator, { clipboard: { writeText } })
   })
 

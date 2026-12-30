@@ -3,21 +3,21 @@ import type { ReactElement, ReactNode } from 'react'
 import { AddToSpacePopupModal } from '../AddToSpacePopupModal'
 import { AppRoutes } from '@/config/routes'
 
-const mockPush = jest.fn()
+const mockPush = vi.fn()
 let mockRouterQuery: Record<string, string> = {}
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({ query: mockRouterQuery, push: mockPush }),
 }))
 
-jest.mock('@/hooks/useSafeAddressFromUrl', () => ({
+vi.mock('@/hooks/useSafeAddressFromUrl', () => ({
   useSafeQueryParam: () => {
     const safe = mockRouterQuery.safe
     return typeof safe === 'string' ? safe : ''
   },
 }))
 
-jest.mock('@safe-global/views/components/ui/button', () => ({
+vi.mock('@safe-global/views/components/ui/button', () => ({
   Button: ({ children, className }: { children: ReactNode; className?: string }) => (
     <button type="button" className={className}>
       {children}
@@ -25,11 +25,11 @@ jest.mock('@safe-global/views/components/ui/button', () => ({
   ),
 }))
 
-jest.mock('@safe-global/views/components/ui/typography', () => ({
+vi.mock('@safe-global/views/components/ui/typography', () => ({
   Typography: ({ children }: { children: ReactNode }) => <span>{children}</span>,
 }))
 
-jest.mock('@safe-global/views/components/ui/dialog', () => ({
+vi.mock('@safe-global/views/components/ui/dialog', () => ({
   DialogClose: ({
     children,
     'aria-label': ariaLabel,
@@ -51,7 +51,7 @@ jest.mock('@safe-global/views/components/ui/dialog', () => ({
 
 describe('AddToSpacePopupModal', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockRouterQuery = {}
   })
 

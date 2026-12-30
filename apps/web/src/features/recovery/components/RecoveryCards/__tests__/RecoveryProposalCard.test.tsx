@@ -1,24 +1,25 @@
+import type { MockedFunction } from 'vitest'
 import { fireEvent, render } from '@/tests/test-utils'
 import { trackEvent } from '@/services/analytics'
 import { RECOVERY_EVENTS } from '@/services/analytics/events/recovery'
 import { InternalRecoveryProposalCard } from '../RecoveryProposalCard'
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
-const mockedTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
+const mockedTrackEvent = trackEvent as MockedFunction<typeof trackEvent>
 
 describe('RecoveryProposalCard', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('vertical', () => {
     it('should render correctly', () => {
-      const mockClose = jest.fn()
-      const mockSetTxFlow = jest.fn()
+      const mockClose = vi.fn()
+      const mockSetTxFlow = vi.fn()
 
       const { getByTestId, queryByText } = render(
         <InternalRecoveryProposalCard orientation="vertical" onClose={mockClose} setTxFlow={mockSetTxFlow} />,
@@ -39,8 +40,8 @@ describe('RecoveryProposalCard', () => {
     })
 
     it('should track START_RECOVERY event', () => {
-      const mockClose = jest.fn()
-      const mockSetTxFlow = jest.fn()
+      const mockClose = vi.fn()
+      const mockSetTxFlow = vi.fn()
 
       const { getByText } = render(
         <InternalRecoveryProposalCard orientation="vertical" onClose={mockClose} setTxFlow={mockSetTxFlow} />,
@@ -54,7 +55,7 @@ describe('RecoveryProposalCard', () => {
   })
   describe('horizontal', () => {
     it('should render correctly', () => {
-      const mockSetTxFlow = jest.fn()
+      const mockSetTxFlow = vi.fn()
 
       const { queryByText } = render(
         <InternalRecoveryProposalCard orientation="horizontal" setTxFlow={mockSetTxFlow} />,
@@ -72,7 +73,7 @@ describe('RecoveryProposalCard', () => {
     })
 
     it('should track START_RECOVERY event', () => {
-      const mockSetTxFlow = jest.fn()
+      const mockSetTxFlow = vi.fn()
 
       const { getByText } = render(<InternalRecoveryProposalCard orientation="horizontal" setTxFlow={mockSetTxFlow} />)
 

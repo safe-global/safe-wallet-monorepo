@@ -10,8 +10,7 @@ import { NestedSafeBreadcrumbs } from '.'
 const SEPOLIA = { chainId: '11155111', shortName: 'sep' }
 const mockSepolia = chainBuilder().with(SEPOLIA).build()
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: [] }),
   useHasFeature: () => true,
   useChain: () => mockSepolia,

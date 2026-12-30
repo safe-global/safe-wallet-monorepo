@@ -1,3 +1,4 @@
+import type * as EthersModule from 'ethers'
 import type { SafeInfo } from '@/src/types/address'
 import type { EstimatedFeeValues } from '@/src/store/estimatedFeeSlice'
 import { LedgerExecutionService } from './ledger-execution.service'
@@ -10,61 +11,60 @@ import {
   createMockProvider,
 } from '@safe-global/test'
 
-const mockGetCurrentSession = jest.fn()
-const mockSignTransaction = jest.fn()
-const mockCreateWeb3ReadOnly = jest.fn()
-const mockFetchTransactionDetails = jest.fn()
-const mockExtractTxInfo = jest.fn()
-const mockCreateExistingTx = jest.fn()
-const mockGetSafeSDK = jest.fn()
-const mockLoggerError = jest.fn()
-const mockLoggerInfo = jest.fn()
+const mockGetCurrentSession = vi.fn()
+const mockSignTransaction = vi.fn()
+const mockCreateWeb3ReadOnly = vi.fn()
+const mockFetchTransactionDetails = vi.fn()
+const mockExtractTxInfo = vi.fn()
+const mockCreateExistingTx = vi.fn()
+const mockGetSafeSDK = vi.fn()
+const mockLoggerError = vi.fn()
+const mockLoggerInfo = vi.fn()
 
-jest.mock('./ledger-dmk.service', () => ({
+vi.mock('./ledger-dmk.service', () => ({
   ledgerDMKService: {
     getCurrentSession: () => mockGetCurrentSession(),
   },
 }))
 
-jest.mock('./ledger-ethereum.service', () => ({
+vi.mock('./ledger-ethereum.service', () => ({
   ledgerEthereumService: {
     signTransaction: (...args: unknown[]) => mockSignTransaction(...args),
   },
 }))
 
-jest.mock('@/src/services/web3', () => ({
+vi.mock('@/src/services/web3', () => ({
   createWeb3ReadOnly: (...args: unknown[]) => mockCreateWeb3ReadOnly(...args),
 }))
 
-jest.mock('../tx/fetchTransactionDetails', () => ({
+vi.mock('../tx/fetchTransactionDetails', () => ({
   fetchTransactionDetails: (...args: unknown[]) => mockFetchTransactionDetails(...args),
 }))
 
-jest.mock('../tx/extractTx', () => ({
-  __esModule: true,
+vi.mock('../tx/extractTx', () => ({
   default: (...args: unknown[]) => mockExtractTxInfo(...args),
 }))
 
-jest.mock('../tx/tx-sender/create', () => ({
+vi.mock('../tx/tx-sender/create', () => ({
   createExistingTx: (...args: unknown[]) => mockCreateExistingTx(...args),
 }))
 
-jest.mock('@/src/hooks/coreSDK/safeCoreSDK', () => ({
+vi.mock('@/src/hooks/coreSDK/safeCoreSDK', () => ({
   getSafeSDK: () => mockGetSafeSDK(),
 }))
 
-jest.mock('@safe-global/protocol-kit', () => ({
+vi.mock('@safe-global/protocol-kit', () => ({
   generatePreValidatedSignature: (owner: string) => ({ signer: owner, data: '0xPreValidated' }),
 }))
 
-jest.mock('ethers', () => {
-  const actual = jest.requireActual('ethers')
+vi.mock('ethers', async () => {
+  const actual = await vi.importActual<typeof EthersModule>('ethers')
 
   return {
     ...actual,
     Transaction: {
       ...actual.Transaction,
-      from: jest.fn().mockImplementation((data) => ({
+      from: vi.fn().mockImplementation((data) => ({
         ...data,
         unsignedSerialized: '0x1234',
         serialized: '0x5678',
@@ -74,8 +74,7 @@ jest.mock('ethers', () => {
   }
 })
 
-jest.mock('@/src/utils/logger', () => ({
-  __esModule: true,
+vi.mock('@/src/utils/logger', () => ({
   default: {
     error: (...args: unknown[]) => mockLoggerError(...args),
     info: (...args: unknown[]) => mockLoggerInfo(...args),
@@ -124,7 +123,7 @@ describe('LedgerExecutionService', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
     mockGetCurrentSession.mockReturnValue(mockSessionId)
     mockGetSafeSDK.mockReturnValue(mockSafeSDK)

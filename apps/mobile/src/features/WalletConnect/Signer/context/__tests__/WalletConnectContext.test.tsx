@@ -12,27 +12,27 @@ import {
 
 const mockAddress = getAddress(faker.finance.ethereumAddress())
 
-const mockInitiateConnection = jest.fn()
-const mockReconnect = jest.fn()
-const mockSwitchNetwork = jest.fn()
-const mockSwitchNetworkIfNeeded = jest.fn()
-const mockSign = jest.fn()
-const mockOpen = jest.fn()
-const mockDisconnect = jest.fn()
+const mockInitiateConnection = vi.fn()
+const mockReconnect = vi.fn()
+const mockSwitchNetwork = vi.fn()
+const mockSwitchNetworkIfNeeded = vi.fn()
+const mockSign = vi.fn()
+const mockOpen = vi.fn()
+const mockDisconnect = vi.fn()
 
-jest.mock('../../hooks/useImportSignerFlow', () => ({
+vi.mock('../../hooks/useImportSignerFlow', () => ({
   useImportSignerFlow: () => ({
     initiateConnection: mockInitiateConnection,
   }),
 }))
 
-jest.mock('../../hooks/useReconnectFlow', () => ({
+vi.mock('../../hooks/useReconnectFlow', () => ({
   useReconnectFlow: () => ({
     reconnect: mockReconnect,
   }),
 }))
 
-jest.mock('../../hooks/useSwitchNetwork', () => ({
+vi.mock('../../hooks/useSwitchNetwork', () => ({
   useSwitchNetwork: () => ({
     switchNetwork: mockSwitchNetwork,
     switchNetworkIfNeeded: mockSwitchNetworkIfNeeded,
@@ -40,7 +40,7 @@ jest.mock('../../hooks/useSwitchNetwork', () => ({
   }),
 }))
 
-jest.mock('../../hooks/useWalletConnectSigning', () => ({
+vi.mock('../../hooks/useWalletConnectSigning', () => ({
   useWalletConnectSigning: () => ({
     sign: mockSign,
     hasProvider: true,
@@ -53,7 +53,7 @@ const mockWalletInfoResult = { walletInfo: { name: 'MetaMask' } }
 
 const mockAppKitState = { isOpen: false, isLoading: false, isConnected: false, chain: undefined }
 
-jest.mock('@reown/appkit-react-native', () => ({
+vi.mock('@reown/appkit-react-native', () => ({
   AppKit: () => null,
   AppKitProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   useAppKit: () => mockAppKit,
@@ -89,13 +89,13 @@ async function renderWithProvider(storeOverrides?: Parameters<typeof createTestS
 describe('WalletConnectContext', () => {
   describe('useWalletConnectContext', () => {
     it('throws when used outside WalletConnectProvider', () => {
-      jest.spyOn(console, 'error').mockImplementation(jest.fn())
+      vi.spyOn(console, 'error').mockImplementation(vi.fn())
 
       expect(() => {
         renderHook(() => useWalletConnectContext())
       }).toThrow('useWalletConnectContext must be used within a WalletConnectProvider')
 
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     it('provides all hook values through context', async () => {

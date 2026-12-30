@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`SettingsChange should display the SettingsChange component with newOwner details 1`] = `
+exports[`SettingsChange > should display the SettingsChange component with newOwner details 1`] = `
 <div>
   <div
     class="rounded-lg bg-[var(--color-warning-background)] p-4"
@@ -171,7 +171,7 @@ exports[`SettingsChange should display the SettingsChange component with newOwne
 </div>
 `;
 
-exports[`SettingsChange should display the SettingsChange component with owner details 1`] = `
+exports[`SettingsChange > should display the SettingsChange component with owner details 1`] = `
 <div>
   <div
     class="container"

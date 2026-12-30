@@ -4,7 +4,7 @@ import { screen } from '@testing-library/react'
 import { toBeHex } from 'ethers'
 import MsgAuditLog from '.'
 
-jest.mock('@/hooks/useAddressBook', () => jest.fn(() => ({})))
+vi.mock('@/hooks/useAddressBook', () => ({ default: vi.fn(() => ({})) }))
 
 const buildMsg = (overrides: Partial<MessageItem> = {}): MessageItem => ({
   confirmations: [],

@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`buildSafeApprovedNamespaces produces eip155 namespaces with checksummed accounts (snapshot) 1`] = `
+exports[`buildSafeApprovedNamespaces > produces eip155 namespaces with checksummed accounts (snapshot) 1`] = `
 {
   "eip155": {
     "accounts": [

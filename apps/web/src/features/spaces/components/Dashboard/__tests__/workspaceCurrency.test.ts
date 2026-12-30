@@ -10,9 +10,8 @@ import { safeItemBuilder } from '@/tests/builders/safeItem'
 import { initialState as initialSettings } from '@/store/settingsSlice'
 import { useWorkspaceTotal } from '../useWorkspaceTotal'
 
-const mockUseHasFeature = jest.fn()
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+const mockUseHasFeature = vi.fn()
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: [] }),
   useHasFeature: (feature: FEATURES) => mockUseHasFeature(feature),
 }))

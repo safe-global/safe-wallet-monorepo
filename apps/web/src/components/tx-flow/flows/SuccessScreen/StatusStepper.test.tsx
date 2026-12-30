@@ -3,7 +3,7 @@ import { mockSafeInfo } from '@/tests/mocks/hooks'
 import { PendingStatus } from '@/store/pendingTxsSlice'
 import StatusStepper from './StatusStepper'
 
-jest.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useSafeInfo')
 
 describe('StatusStepper', () => {
   beforeEach(() => {

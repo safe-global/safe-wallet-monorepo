@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { fakerChecksummedAddress, render, within } from '@/tests/test-utils'
 import ProposersList from '.'
 import { faker } from '@faker-js/faker'
@@ -14,41 +15,38 @@ import * as walletUtils from '@/utils/wallets'
 const NOT_CONNECTED = 'Please connect your wallet'
 const NOT_OWNER = 'Your connected wallet is not a signer of this Safe account'
 
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/hooks/useIsSafeOwner')
-jest.mock('@/hooks/useIsWrongChain')
-jest.mock('@/hooks/useProposers')
-jest.mock('@/hooks/useIsNestedSafeOwner')
-jest.mock('@/hooks/coreSDK/safeCoreSDK')
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/useIsSafeOwner')
+vi.mock('@/hooks/useIsWrongChain')
+vi.mock('@/hooks/useProposers')
+vi.mock('@/hooks/useIsNestedSafeOwner')
+vi.mock('@/hooks/coreSDK/safeCoreSDK')
 
-jest.mock('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary', () => ({
-  ...jest.requireActual('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary'),
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary', async () => ({
+  ...(await vi.importActual('@/features/spending-limits/public/hooks/useIsOnlySpendingLimitBeneficiary')),
+  default: vi.fn(),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ configs: [] })),
-  useHasFeature: jest.fn(() => true),
-  useCurrentChain: jest.fn(),
-  useChain: jest.fn(),
+vi.mock('@/hooks/useChains', () => ({
+  default: vi.fn(() => ({ configs: [] })),
+  useHasFeature: vi.fn(() => true),
+  useCurrentChain: vi.fn(),
+  useChain: vi.fn(),
 }))
 
-const mockUsePlanGate = jest.fn()
-jest.mock('@/features/spaces/public/hooks/usePlanGate', () => ({
+const mockUsePlanGate = vi.fn()
+vi.mock('@/features/spaces/public/hooks/usePlanGate', () => ({
   usePlanGate: (...args: unknown[]) => mockUsePlanGate(...args),
 }))
 
-jest.mock('@/hooks/useNestedSafeOwners')
-const mockUseNestedSafeOwners = useNestedSafeOwners as jest.MockedFunction<typeof useNestedSafeOwners>
+vi.mock('@/hooks/useNestedSafeOwners')
+const mockUseNestedSafeOwners = useNestedSafeOwners as MockedFunction<typeof useNestedSafeOwners>
 
 const mockSafeAddress = faker.finance.ethereumAddress()
 const mockOwnerAddress = faker.finance.ethereumAddress()
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({
+vi.mock('@/hooks/useSafeInfo', () => ({
+  default: vi.fn(() => ({
     safeAddress: mockSafeAddress,
     safe: {
       address: { value: mockSafeAddress },
@@ -63,15 +61,15 @@ jest.mock('@/hooks/useSafeInfo', () => ({
 
 describe('ProposersList', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockRole('owner')
     mockUseNestedSafeOwners.mockReturnValue([])
-    ;(useChain as jest.MockedFunction<typeof useChain>).mockReturnValue(
+    ;(useChain as MockedFunction<typeof useChain>).mockReturnValue(
       chainBuilder().with({ chainId: '1', features: [] }).build(),
     )
     mockUsePlanGate.mockReturnValue({ mustUpgradeToSafePro: false, isLoading: false, upgradeHref: '/spaces/plans' })
-    ;(useHasFeature as jest.MockedFunction<typeof useHasFeature>).mockReturnValue(true)
-    ;(useSafeInfo as jest.MockedFunction<typeof useSafeInfo>).mockReturnValue({
+    ;(useHasFeature as MockedFunction<typeof useHasFeature>).mockReturnValue(true)
+    ;(useSafeInfo as MockedFunction<typeof useSafeInfo>).mockReturnValue({
       safeAddress: mockSafeAddress,
       safe: extendedSafeInfoBuilder()
         .with({ address: { value: mockSafeAddress } })
@@ -80,7 +78,7 @@ describe('ProposersList', () => {
         .build(),
       safeLoaded: true,
     } as unknown as ReturnType<typeof useSafeInfo>)
-    ;(useProposers as jest.MockedFunction<typeof useProposers>).mockReturnValue({
+    ;(useProposers as MockedFunction<typeof useProposers>).mockReturnValue({
       data: { results: [] },
     } as unknown as ReturnType<typeof useProposers>)
   })
@@ -125,7 +123,7 @@ describe('ProposersList', () => {
   })
 
   it('should disable the Add proposer button when Safe is undeployed', () => {
-    ;(useSafeInfo as jest.MockedFunction<typeof useSafeInfo>).mockReturnValue({
+    ;(useSafeInfo as MockedFunction<typeof useSafeInfo>).mockReturnValue({
       safeAddress: mockSafeAddress,
       safe: extendedSafeInfoBuilder()
         .with({ address: { value: mockSafeAddress } })
@@ -163,8 +161,8 @@ describe('ProposersList', () => {
 
   describe('with existing proposers', () => {
     beforeEach(() => {
-      jest.spyOn(walletUtils, 'isSmartContract').mockResolvedValue(false)
-      ;(useProposers as jest.MockedFunction<typeof useProposers>).mockReturnValue({
+      vi.spyOn(walletUtils, 'isSmartContract').mockResolvedValue(false)
+      ;(useProposers as MockedFunction<typeof useProposers>).mockReturnValue({
         data: {
           results: [
             { delegate: faker.finance.ethereumAddress(), delegator: mockOwnerAddress, label: 'Proposer', safe: null },
@@ -184,7 +182,7 @@ describe('ProposersList', () => {
     it('shows the address book names of each proposer and of its creator', async () => {
       const delegate = fakerChecksummedAddress()
       const creator = fakerChecksummedAddress()
-      ;(useProposers as jest.MockedFunction<typeof useProposers>).mockReturnValue({
+      ;(useProposers as MockedFunction<typeof useProposers>).mockReturnValue({
         data: { results: [{ delegate, delegator: creator, label: 'Proposer', safe: null }] },
       } as unknown as ReturnType<typeof useProposers>)
 
@@ -199,7 +197,7 @@ describe('ProposersList', () => {
     })
 
     it('keeps listing the proposers but hides adding, editing and deleting while the feature is off', async () => {
-      ;(useHasFeature as jest.MockedFunction<typeof useHasFeature>).mockImplementation(
+      ;(useHasFeature as MockedFunction<typeof useHasFeature>).mockImplementation(
         (feature) => feature !== FEATURES.PROPOSERS,
       )
 

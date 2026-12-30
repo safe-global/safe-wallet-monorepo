@@ -216,7 +216,7 @@ describe('useSafeInfo hook under a SafeScope', () => {
   const withScope = (scope: SafeScopeContextValue['scope']) =>
     function Wrapper({ children }: { children: ReactNode }) {
       return (
-        <SafeScopeContext.Provider value={{ scope, setScope: jest.fn(), clearScope: jest.fn() }}>
+        <SafeScopeContext.Provider value={{ scope, setScope: vi.fn(), clearScope: vi.fn() }}>
           {children}
         </SafeScopeContext.Provider>
       )

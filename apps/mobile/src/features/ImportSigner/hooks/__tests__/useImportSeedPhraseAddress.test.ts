@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { Alert } from 'react-native'
 import { renderHook, act } from '@/src/tests/test-utils'
 import { useImportSeedPhraseAddress } from '../useImportSeedPhraseAddress'
@@ -10,21 +11,21 @@ import type { Signer } from '@/src/store/signersSlice'
 import { KeyStorageError } from '@/src/services/key-storage/errors'
 
 // Mock ONLY I/O boundaries
-jest.mock('@/src/hooks/useSign/useSign')
-jest.mock('@/src/hooks/useDelegate')
-jest.mock('@/src/hooks/useAddressOwnershipValidation')
+vi.mock('@/src/hooks/useSign/useSign')
+vi.mock('@/src/hooks/useDelegate')
+vi.mock('@/src/hooks/useAddressOwnershipValidation')
 
-jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+vi.spyOn(Alert, 'alert').mockImplementation(() => undefined)
 
-const mockStorePrivateKey = storePrivateKey as jest.MockedFunction<typeof storePrivateKey>
-const mockUseDelegate = useDelegate as jest.MockedFunction<typeof useDelegate>
-const mockUseAddressOwnershipValidation = useAddressOwnershipValidation as jest.MockedFunction<
+const mockStorePrivateKey = storePrivateKey as MockedFunction<typeof storePrivateKey>
+const mockUseDelegate = useDelegate as MockedFunction<typeof useDelegate>
+const mockUseAddressOwnershipValidation = useAddressOwnershipValidation as MockedFunction<
   typeof useAddressOwnershipValidation
 >
 
 describe('useImportSeedPhraseAddress', () => {
-  const mockCreateDelegate = jest.fn()
-  const mockValidateAddressOwnership = jest.fn()
+  const mockCreateDelegate = vi.fn()
+  const mockValidateAddressOwnership = vi.fn()
 
   // Real test data from Hardhat
   const VALID_PRIVATE_KEY = '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
@@ -33,7 +34,7 @@ describe('useImportSeedPhraseAddress', () => {
   const ACCOUNT_INDEX = 0
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
     mockUseDelegate.mockReturnValue({
       createDelegate: mockCreateDelegate,

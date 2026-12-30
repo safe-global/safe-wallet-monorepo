@@ -9,9 +9,9 @@ const CURRENT_PATH = '/current'
 const TARGET_PATH = '/target'
 
 describe('usePreventNavigation', () => {
-  const push = jest.fn()
-  const replace = jest.fn()
-  const beforePopState = jest.fn()
+  const push = vi.fn()
+  const replace = vi.fn()
+  const beforePopState = vi.fn()
   const elements: HTMLElement[] = []
 
   const renderGuard = (onNavigate?: (proceed: () => void) => boolean) =>
@@ -35,7 +35,7 @@ describe('usePreventNavigation', () => {
   const popState = (url: string) => getPopStateHandler()({ url, as: url, options: {} })
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   afterEach(() => {
@@ -44,7 +44,7 @@ describe('usePreventNavigation', () => {
 
   describe('link clicks', () => {
     it('routes an allowed navigation exactly once', () => {
-      const onNavigate = jest.fn(() => true)
+      const onNavigate = vi.fn(() => true)
       renderGuard(onNavigate)
 
       const wasPrevented = mouseDown(addElement('a', { href: TARGET_PATH }))
@@ -75,7 +75,7 @@ describe('usePreventNavigation', () => {
     })
 
     it('ignores links that open in a new tab', () => {
-      const onNavigate = jest.fn(() => true)
+      const onNavigate = vi.fn(() => true)
       renderGuard(onNavigate)
 
       const wasPrevented = mouseDown(addElement('a', { href: TARGET_PATH, target: '_blank' }))
@@ -90,7 +90,7 @@ describe('usePreventNavigation', () => {
       ['an external URL', faker.internet.url()],
       ['a hash', '#anchor'],
     ])('ignores %s href', (_, href) => {
-      const onNavigate = jest.fn(() => true)
+      const onNavigate = vi.fn(() => true)
       renderGuard(onNavigate)
 
       const wasPrevented = mouseDown(addElement('a', { href }))
@@ -101,7 +101,7 @@ describe('usePreventNavigation', () => {
     })
 
     it('ignores clicks that are not on a link', () => {
-      const onNavigate = jest.fn(() => true)
+      const onNavigate = vi.fn(() => true)
       renderGuard(onNavigate)
 
       const wasPrevented = mouseDown(addElement('div'))

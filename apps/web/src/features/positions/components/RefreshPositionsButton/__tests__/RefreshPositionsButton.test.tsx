@@ -3,31 +3,31 @@ import RefreshPositionsButton from '../index'
 import * as analytics from '@/services/analytics'
 import * as useRefetchBalances from '@/hooks/useRefetchBalances'
 
-jest.mock('@/services/analytics', () =>
+vi.mock('@/services/analytics', async () =>
   (
-    jest.requireActual('@safe-global/test/mocks/analytics') as { createAnalyticsMock: () => object }
+    (await vi.importActual('@safe-global/test/mocks/analytics')) as { createAnalyticsMock: () => object }
   ).createAnalyticsMock(),
 )
 
-jest.mock('@/services/analytics/events/positions', () => ({
+vi.mock('@/services/analytics/events/positions', () => ({
   POSITIONS_EVENTS: {
     POSITIONS_REFRESH_CLICKED: { action: 'Refresh positions clicked', category: 'positions' },
   },
 }))
 
-jest.mock('@/services/analytics/mixpanel-events', () => ({
+vi.mock('@/services/analytics/mixpanel-events', () => ({
   MixpanelEventParams: {
     ENTRY_POINT: 'entry_point',
   },
 }))
 
 describe('RefreshPositionsButton', () => {
-  const mockRefetch = jest.fn().mockResolvedValue({})
+  const mockRefetch = vi.fn().mockResolvedValue({})
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
-    jest.spyOn(useRefetchBalances, 'useRefetchBalances').mockReturnValue({
+    vi.spyOn(useRefetchBalances, 'useRefetchBalances').mockReturnValue({
       refetch: mockRefetch,
       refetchPositions: mockRefetch,
       refetchSummary: mockRefetch,
@@ -55,7 +55,7 @@ describe('RefreshPositionsButton', () => {
     })
 
     it('should show portfolio tooltip when portfolio endpoint is enabled', async () => {
-      jest.spyOn(useRefetchBalances, 'useRefetchBalances').mockReturnValue({
+      vi.spyOn(useRefetchBalances, 'useRefetchBalances').mockReturnValue({
         refetch: mockRefetch,
         refetchPositions: mockRefetch,
         refetchSummary: mockRefetch,

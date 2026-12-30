@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
 import type { QueuedItemPage } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
@@ -7,11 +8,11 @@ import { renderHook, waitFor } from '@/tests/test-utils'
 import { multisigTransactionBuilder, queuedTransactionItem } from '@/tests/builders/queuedTransaction'
 import { usePerSafePendingTransactions } from '../usePerSafePendingTransactions'
 
-jest.mock('../useSpaceSafesWithQueue', () => ({
-  useSpaceSafesWithQueue: jest.fn(),
+vi.mock('../useSpaceSafesWithQueue', () => ({
+  useSpaceSafesWithQueue: vi.fn(),
 }))
 
-const mockUseSpaceSafesWithQueue = jest.requireMock('../useSpaceSafesWithQueue').useSpaceSafesWithQueue as jest.Mock
+const mockUseSpaceSafesWithQueue = (await import('../useSpaceSafesWithQueue')).useSpaceSafesWithQueue as Mock
 
 const SAFE_1 = faker.finance.ethereumAddress()
 const SAFE_2 = faker.finance.ethereumAddress()
@@ -41,7 +42,7 @@ const respondWithSafeQueues = (queues: Record<string, QueuedItemPage['results']>
 
 describe('usePerSafePendingTransactions', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseSpaceSafesWithQueue.mockReturnValue({
       safesWithQueue: [
         { chainId: CHAIN_1, address: SAFE_1 },

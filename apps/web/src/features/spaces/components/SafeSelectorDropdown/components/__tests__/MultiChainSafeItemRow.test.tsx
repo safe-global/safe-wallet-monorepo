@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useChain } from '@/hooks/useChains'
@@ -7,23 +8,23 @@ import type {
   SafeItemDataChain,
 } from '@safe-global/views/features/spaces/components/SafeSelectorDropdown/types'
 
-jest.mock('@/hooks/useSafeDisplayName', () => ({
+vi.mock('@/hooks/useSafeDisplayName', () => ({
   useSafeDisplayName: () => 'Test Safe',
 }))
 
 // Per-chain rows resolve their own chain config; default to none so the icon/badge suites stay light.
-jest.mock('@/hooks/useChains', () => ({
-  useChain: jest.fn(() => undefined),
+vi.mock('@/hooks/useChains', () => ({
+  useChain: vi.fn(() => undefined),
 }))
 
 // Surface the explorerLink the summary row is (or isn't) given — the multi-chain summary must never
 // receive one, since its chain would be arbitrary.
-const mockWriteScope: jest.Mock = jest.fn(() => ({ scope: 'local', canRename: true }))
-jest.mock('../../../../public/hooks/useAddressBookWriteScope', () => ({
+const mockWriteScope: Mock = vi.fn(() => ({ scope: 'local', canRename: true }))
+vi.mock('../../../../public/hooks/useAddressBookWriteScope', () => ({
   useAddressBookWriteScope: (...args: unknown[]) => mockWriteScope(...args),
 }))
 
-jest.mock('@/components/common/AccountRow/SafeInfoDisplay', () => {
+vi.mock('@/components/common/AccountRow/SafeInfoDisplay', () => {
   const Mock = ({ explorerLink, onRename }: { explorerLink?: { href: string }; onRename?: () => void }) => (
     <div data-testid="safe-info-display">
       {explorerLink && <a data-testid="summary-explorer-link" href={explorerLink.href} />}
@@ -31,28 +32,28 @@ jest.mock('@/components/common/AccountRow/SafeInfoDisplay', () => {
     </div>
   )
   Mock.displayName = 'SafeInfoDisplay'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
 
-jest.mock('@safe-global/views/features/spaces/components/SafeSelectorDropdown/components/BalanceDisplay', () => {
+vi.mock('@safe-global/views/features/spaces/components/SafeSelectorDropdown/components/BalanceDisplay', () => {
   const Mock = () => <div data-testid="balance-display" />
   Mock.displayName = 'BalanceDisplay'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
 
-jest.mock('../ChainLogo', () => {
+vi.mock('../ChainLogo', () => {
   const Mock = ({ chainId }: { chainId: string }) => <div data-testid={`chain-logo-${chainId}`} />
   Mock.displayName = 'ChainLogo'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
 
-jest.mock('@/components/common/FiatValue', () => {
+vi.mock('@/components/common/FiatValue', () => {
   const Mock = () => <span />
   Mock.displayName = 'FiatValue'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
 
-jest.mock('@safe-global/views/components/ui/select', () => ({
+vi.mock('@safe-global/views/components/ui/select', () => ({
   SelectItem: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
 }))
 
@@ -76,16 +77,18 @@ const createItem = (chains: (string | SafeItemDataChain)[], overrides: Partial<S
 })
 
 describe('MultiChainSafeItemRow rename gate', () => {
-  beforeEach(() => mockWriteScope.mockReturnValue({ scope: 'local', canRename: true }))
+  beforeEach(() => {
+    mockWriteScope.mockReturnValue({ scope: 'local', canRename: true })
+  })
 
   it('offers rename when the viewer may rename this Safe', () => {
-    render(<MultiChainSafeItemRow item={createItem(['1', '137'])} onRename={jest.fn()} />)
+    render(<MultiChainSafeItemRow item={createItem(['1', '137'])} onRename={vi.fn()} />)
 
     expect(screen.getByTestId('rename-btn')).toBeInTheDocument()
   })
 
   it('offers rename for every network of the group', () => {
-    const onRename = jest.fn()
+    const onRename = vi.fn()
     render(<MultiChainSafeItemRow item={createItem(['1', '137'])} onRename={onRename} />)
 
     fireEvent.click(screen.getByTestId('rename-btn'))
@@ -95,7 +98,7 @@ describe('MultiChainSafeItemRow rename gate', () => {
 
   it('withholds rename from a member looking at a workspace Safe', () => {
     mockWriteScope.mockReturnValue({ scope: 'local', canRename: false })
-    render(<MultiChainSafeItemRow item={createItem(['1', '137'])} onRename={jest.fn()} />)
+    render(<MultiChainSafeItemRow item={createItem(['1', '137'])} onRename={vi.fn()} />)
 
     expect(screen.queryByTestId('rename-btn')).not.toBeInTheDocument()
   })
@@ -294,13 +297,13 @@ describe('MultiChainSafeItemRow hover', () => {
 
 describe('MultiChainSafeItemRow per-chain explorer links', () => {
   beforeEach(() => {
-    jest.mocked(useChain).mockReturnValue({
+    vi.mocked(useChain).mockReturnValue({
       blockExplorerUriTemplate: { address: 'https://etherscan.io/address/{{address}}' },
     } as unknown as ReturnType<typeof useChain>)
   })
 
   afterEach(() => {
-    jest.mocked(useChain).mockReturnValue(undefined)
+    vi.mocked(useChain).mockReturnValue(undefined)
   })
 
   it('renders a per-chain explorer link on each network row and none on the summary', () => {

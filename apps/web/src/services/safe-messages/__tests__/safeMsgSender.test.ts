@@ -17,25 +17,25 @@ import { CGW_ERROR_FALLBACK, CGW_SAFE_UNAVAILABLE } from '@safe-global/utils/ser
 import { Errors, logError } from '@/services/exceptions'
 import { declaredAttributionBuilder } from '@/tests/builders/declaredAttribution'
 
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
-  logError: jest.fn(),
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
 }))
 
 const mockValidSignature = `${zeroPadBytes('0x0456', 64)}1c`
 const mockSignatureWithInvalidV = `${zeroPadBytes('0x0456', 64)}01`
 describe('safeMsgSender', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
     // Initialize the store for imperative usage
     const store = makeStore()
     setStoreInstance(store)
 
-    jest.spyOn(utils, 'generateSafeMessageHash').mockImplementation(() => '0x0123')
+    vi.spyOn(utils, 'generateSafeMessageHash').mockImplementation(() => '0x0123')
 
-    jest.spyOn(sdk, 'getAssertedChainSigner').mockResolvedValue({
-      signTypedData: jest.fn().mockImplementation(() => Promise.resolve(mockValidSignature)),
+    vi.spyOn(sdk, 'getAssertedChainSigner').mockResolvedValue({
+      signTypedData: vi.fn().mockImplementation(() => Promise.resolve(mockValidSignature)),
     } as unknown as JsonRpcSigner)
   })
 
@@ -53,7 +53,7 @@ describe('safeMsgSender', () => {
         }),
       )
 
-      const safeMsgDispatchSpy = jest.spyOn(events, 'safeMsgDispatch')
+      const safeMsgDispatchSpy = vi.spyOn(events, 'safeMsgDispatch')
 
       const safe = {
         version: '1.3.0',
@@ -112,7 +112,7 @@ describe('safeMsgSender', () => {
         }),
       )
 
-      jest.spyOn(events, 'safeMsgDispatch')
+      vi.spyOn(events, 'safeMsgDispatch')
 
       const safe = {
         version: '1.3.0',
@@ -165,8 +165,8 @@ describe('safeMsgSender', () => {
     })
 
     it('should adjust hardware wallet signatures', async () => {
-      jest.spyOn(sdk, 'getAssertedChainSigner').mockResolvedValue({
-        signTypedData: jest.fn().mockImplementation(() => Promise.resolve(mockSignatureWithInvalidV)),
+      vi.spyOn(sdk, 'getAssertedChainSigner').mockResolvedValue({
+        signTypedData: vi.fn().mockImplementation(() => Promise.resolve(mockSignatureWithInvalidV)),
       } as unknown as JsonRpcSigner)
 
       // Mock MSW handler for message creation
@@ -180,7 +180,7 @@ describe('safeMsgSender', () => {
         }),
       )
 
-      const safeMsgDispatchSpy = jest.spyOn(events, 'safeMsgDispatch')
+      const safeMsgDispatchSpy = vi.spyOn(events, 'safeMsgDispatch')
 
       const safe = {
         version: '1.3.0',
@@ -214,7 +214,7 @@ describe('safeMsgSender', () => {
         }),
       )
 
-      const safeMsgDispatchSpy = jest.spyOn(events, 'safeMsgDispatch')
+      const safeMsgDispatchSpy = vi.spyOn(events, 'safeMsgDispatch')
 
       const safe = {
         version: '1.3.0',
@@ -251,7 +251,7 @@ describe('safeMsgSender', () => {
         }),
       )
 
-      const safeMsgDispatchSpy = jest.spyOn(events, 'safeMsgDispatch')
+      const safeMsgDispatchSpy = vi.spyOn(events, 'safeMsgDispatch')
 
       const safe = {
         version: '1.3.0',
@@ -283,7 +283,7 @@ describe('safeMsgSender', () => {
         }),
       )
 
-      const safeMsgDispatchSpy = jest.spyOn(events, 'safeMsgDispatch')
+      const safeMsgDispatchSpy = vi.spyOn(events, 'safeMsgDispatch')
 
       const safe = {
         version: '1.3.0',
@@ -458,7 +458,7 @@ describe('safeMsgSender', () => {
 
     it('dispatches the failure event with an error the mapping can classify', async () => {
       mockConfirmMessage(451)
-      const safeMsgDispatchSpy = jest.spyOn(events, 'safeMsgDispatch')
+      const safeMsgDispatchSpy = vi.spyOn(events, 'safeMsgDispatch')
 
       await expect(confirm()).rejects.toThrow()
 

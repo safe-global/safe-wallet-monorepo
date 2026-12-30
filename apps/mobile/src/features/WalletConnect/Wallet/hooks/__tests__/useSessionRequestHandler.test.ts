@@ -7,12 +7,12 @@ import { sessionRequestReceived } from '../../store/walletKitSlice'
 const makeWalletKit = () => {
   let listener: ((r: WalletKitTypes.SessionRequest) => void) | undefined
   const wk = {
-    on: jest.fn((event: string, cb: (r: WalletKitTypes.SessionRequest) => void) => {
+    on: vi.fn((event: string, cb: (r: WalletKitTypes.SessionRequest) => void) => {
       if (event === 'session_request') {
         listener = cb
       }
     }),
-    off: jest.fn(),
+    off: vi.fn(),
   }
   return {
     wk: wk as unknown as IWalletKit,
@@ -27,12 +27,12 @@ const request = {
   params: { chainId: 'eip155:1', request: { method: 'eth_sendTransaction', params: [{ to: '0xabc' }] } },
 } as unknown as WalletKitTypes.SessionRequest
 
-beforeEach(() => jest.clearAllMocks())
+beforeEach(() => vi.clearAllMocks())
 
 describe('useSessionRequestHandler', () => {
   it('does nothing without a walletKit', () => {
     const store = createTestStore({})
-    const dispatchSpy = jest.spyOn(store, 'dispatch')
+    const dispatchSpy = vi.spyOn(store, 'dispatch')
     renderHookWithStore(() => useSessionRequestHandler(null), store)
     expect(dispatchSpy).not.toHaveBeenCalled()
   })
@@ -40,7 +40,7 @@ describe('useSessionRequestHandler', () => {
   it('dispatches sessionRequestReceived when a session_request fires', () => {
     const { wk, emit } = makeWalletKit()
     const store = createTestStore({})
-    const dispatchSpy = jest.spyOn(store, 'dispatch')
+    const dispatchSpy = vi.spyOn(store, 'dispatch')
     renderHookWithStore(() => useSessionRequestHandler(wk), store)
 
     emit(request)

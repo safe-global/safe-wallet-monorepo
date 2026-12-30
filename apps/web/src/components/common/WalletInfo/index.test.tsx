@@ -4,7 +4,7 @@ import { type EIP1193Provider, type OnboardAPI } from '@web3-onboard/core'
 import { act } from '@testing-library/react'
 import * as authApi from '@safe-global/store/gateway/AUTO_GENERATED/auth'
 
-const mockAuthLogout = jest.fn()
+const mockAuthLogout = vi.fn()
 
 const mockWallet = {
   address: '0x1234567890123456789012345678901234567890',
@@ -14,15 +14,15 @@ const mockWallet = {
 }
 
 const mockOnboard = {
-  connectWallet: jest.fn(),
-  disconnectWallet: jest.fn(),
-  setChain: jest.fn(),
+  connectWallet: vi.fn(),
+  disconnectWallet: vi.fn(),
+  setChain: vi.fn(),
 } as unknown as OnboardAPI
 
 describe('WalletInfo', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
-    jest.spyOn(authApi, 'useAuthLogoutV1Mutation').mockReturnValue([mockAuthLogout, {} as never])
+    vi.resetAllMocks()
+    vi.spyOn(authApi, 'useAuthLogoutV1Mutation').mockReturnValue([mockAuthLogout, {} as never])
   })
 
   it('should display the wallet address', () => {
@@ -31,7 +31,7 @@ describe('WalletInfo', () => {
         wallet={mockWallet}
         onboard={mockOnboard}
         addressBook={{}}
-        handleClose={jest.fn()}
+        handleClose={vi.fn()}
         balance={undefined}
         currentChainId="1"
       />,
@@ -46,7 +46,7 @@ describe('WalletInfo', () => {
         wallet={mockWallet}
         onboard={mockOnboard}
         addressBook={{}}
-        handleClose={jest.fn()}
+        handleClose={vi.fn()}
         balance={undefined}
         currentChainId="1"
       />,
@@ -61,7 +61,7 @@ describe('WalletInfo', () => {
         wallet={mockWallet}
         onboard={mockOnboard}
         addressBook={{}}
-        handleClose={jest.fn()}
+        handleClose={vi.fn()}
         balance={undefined}
         currentChainId="1"
       />,
@@ -81,13 +81,13 @@ describe('WalletInfo', () => {
   })
 
   it('calls onSwitch when Switch wallet is clicked', () => {
-    const onSwitch = jest.fn()
+    const onSwitch = vi.fn()
     const { getByText } = render(
       <WalletInfo
         wallet={mockWallet}
         onboard={mockOnboard}
         addressBook={{}}
-        handleClose={jest.fn()}
+        handleClose={vi.fn()}
         balance={undefined}
         currentChainId="1"
         onSwitch={onSwitch}
@@ -102,13 +102,13 @@ describe('WalletInfo', () => {
   })
 
   it('calls onDisconnect when Disconnect is clicked', () => {
-    const onDisconnect = jest.fn()
+    const onDisconnect = vi.fn()
     const { getByText } = render(
       <WalletInfo
         wallet={mockWallet}
         onboard={mockOnboard}
         addressBook={{}}
-        handleClose={jest.fn()}
+        handleClose={vi.fn()}
         balance={undefined}
         currentChainId="1"
         onDisconnect={onDisconnect}
@@ -128,7 +128,7 @@ describe('WalletInfo', () => {
         wallet={mockWallet}
         onboard={mockOnboard}
         addressBook={{}}
-        handleClose={jest.fn()}
+        handleClose={vi.fn()}
         balance={undefined}
         currentChainId="1"
       />,
@@ -147,7 +147,7 @@ describe('WalletInfo', () => {
         wallet={mockWallet}
         onboard={mockOnboard}
         addressBook={{}}
-        handleClose={jest.fn()}
+        handleClose={vi.fn()}
         balance={undefined}
         currentChainId="1"
       />,

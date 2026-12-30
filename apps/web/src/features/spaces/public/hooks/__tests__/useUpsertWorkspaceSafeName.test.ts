@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { renderHook } from '@/tests/test-utils'
 import { useAddressBooksUpsertAddressBookItemsV1Mutation } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 import {
@@ -9,12 +10,13 @@ import {
 import { useCurrentSpaceId } from '../useCurrentSpaceId'
 import { useSpaceAddressBookState } from '../useGetSpaceAddressBook'
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
-  useAddressBooksUpsertAddressBookItemsV1Mutation: jest.fn(),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
+  useAddressBooksUpsertAddressBookItemsV1Mutation: vi.fn(),
 }))
-jest.mock('../useCurrentSpaceId', () => ({ useCurrentSpaceId: jest.fn() }))
-jest.mock('../useGetSpaceAddressBook', () => ({ __esModule: true, useSpaceAddressBookState: jest.fn() }))
-jest.mock('../useWorkspaceAddressBookLabel', () => ({ useWorkspaceAddressBookLabel: () => 'Acme address book' }))
+vi.mock('../useCurrentSpaceId', () => ({ useCurrentSpaceId: vi.fn() }))
+vi.mock('../useGetSpaceAddressBook', () => ({ useSpaceAddressBookState: vi.fn() }))
+vi.mock('../useWorkspaceAddressBookLabel', () => ({ useWorkspaceAddressBookLabel: () => 'Acme address book' }))
 
 const ADDRESS = '0x1111111111111111111111111111111111111111'
 const SPACE_ID = 'space-uuid'
@@ -25,15 +27,15 @@ const setup = ({
   isLoading = false,
   isError = false,
 }: { addressBook?: unknown[]; result?: unknown; isLoading?: boolean; isError?: boolean } = {}) => {
-  const upsert = jest.fn().mockResolvedValue(result)
-  ;(useAddressBooksUpsertAddressBookItemsV1Mutation as jest.Mock).mockReturnValue([upsert])
-  ;(useCurrentSpaceId as jest.Mock).mockReturnValue(SPACE_ID)
-  ;(useSpaceAddressBookState as jest.Mock).mockReturnValue({ items: addressBook, isLoading, isError })
+  const upsert = vi.fn().mockResolvedValue(result)
+  ;(useAddressBooksUpsertAddressBookItemsV1Mutation as Mock).mockReturnValue([upsert])
+  ;(useCurrentSpaceId as Mock).mockReturnValue(SPACE_ID)
+  ;(useSpaceAddressBookState as Mock).mockReturnValue({ items: addressBook, isLoading, isError })
   return upsert
 }
 
 describe('useUpsertWorkspaceSafeName', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('writes the name to the current space address book', async () => {
     const upsert = setup()
@@ -68,7 +70,7 @@ describe('useUpsertWorkspaceSafeName', () => {
 
   it('does not call the API without a space', async () => {
     const upsert = setup()
-    ;(useCurrentSpaceId as jest.Mock).mockReturnValue(null)
+    ;(useCurrentSpaceId as Mock).mockReturnValue(null)
     const { result } = renderHook(() => useUpsertWorkspaceSafeName())
 
     await expect(result.current({ address: ADDRESS, name: 'Treasury', chainIds: ['1'] })).resolves.toEqual({
@@ -81,7 +83,7 @@ describe('useUpsertWorkspaceSafeName', () => {
 describe('useUpsertWorkspaceSafeNames', () => {
   const OTHER_ADDRESS = '0x2222222222222222222222222222222222222222'
 
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('writes every name in a single request and merges each entry chainIds', async () => {
     const upsert = setup({ addressBook: [{ address: ADDRESS, name: 'Old', chainIds: ['137'] }] })
@@ -119,7 +121,7 @@ describe('useUpsertWorkspaceSafeNames', () => {
 })
 
 describe('useUpsertWorkspaceSafeNames — address book not read', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it.each([
     ['still loading', { isLoading: true }],
@@ -136,7 +138,7 @@ describe('useUpsertWorkspaceSafeNames — address book not read', () => {
 })
 
 describe('usePrepareWorkspaceSafeNames', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('returns sanitized names merged with the existing entry chainIds, without a request', () => {
     const upsert = setup({ addressBook: [{ address: ADDRESS, name: 'Old', chainIds: ['137'] }] })

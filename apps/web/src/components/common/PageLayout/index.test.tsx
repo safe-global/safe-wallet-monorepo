@@ -1,26 +1,27 @@
+import type * as UseFlowActivationGuardModule from '@/hooks/useRouterGuard/activationGuards/useFlowActivationGuard'
 import { useEffect as mockUseEffect } from 'react'
 import { render, screen } from '@testing-library/react'
 import PageLayout from './index'
 import { AppRoutes } from '@/config/routes'
 
-jest.mock('@/components/common/Header/Topbar', () => {
+vi.mock('@/components/common/Header/Topbar', () => {
   const MockTopbar = () => <div data-testid="topbar" />
   MockTopbar.displayName = 'Topbar'
-  return { __esModule: true, default: MockTopbar }
+  return { default: MockTopbar }
 })
 
-jest.mock('@/components/common/SafeLogo', () => {
+vi.mock('@/components/common/SafeLogo', () => {
   const MockSafeLogo = ({ href, 'data-testid': testId }: { href?: string; 'data-testid'?: string }) => (
     <a data-testid={testId ?? 'safe-logo'} href={href} />
   )
   MockSafeLogo.displayName = 'SafeLogo'
-  return { __esModule: true, default: MockSafeLogo }
+  return { default: MockSafeLogo }
 })
 
 // PageLayout only learns whether the sidebar is expanded or collapsed to its icon rail from this
 // callback, so the stub has to report it for the collapsed offset to be reachable in a test.
 let mockSidebarExpanded = true
-jest.mock('./SideDrawer', () => {
+vi.mock('./SideDrawer', () => {
   const MockSideDrawer = ({ onSidebarOpenChange }: { onSidebarOpenChange?: (open: boolean) => void }) => {
     mockUseEffect(() => {
       onSidebarOpenChange?.(mockSidebarExpanded)
@@ -28,83 +29,82 @@ jest.mock('./SideDrawer', () => {
     return <div data-testid="side-drawer" />
   }
   MockSideDrawer.displayName = 'SideDrawer'
-  return { __esModule: true, default: MockSideDrawer }
+  return { default: MockSideDrawer }
 })
 
-jest.mock('@/components/common/Footer', () => {
+vi.mock('@/components/common/Footer', () => {
   const MockFooter = () => <div data-testid="footer" />
   MockFooter.displayName = 'Footer'
-  return { __esModule: true, default: MockFooter }
+  return { default: MockFooter }
 })
 
-jest.mock('@/components/common/SafeLoadingError', () => {
+vi.mock('@/components/common/SafeLoadingError', () => {
   const MockSafeLoadingError = ({ children }: { children: React.ReactNode }) => <>{children}</>
   MockSafeLoadingError.displayName = 'SafeLoadingError'
-  return { __esModule: true, default: MockSafeLoadingError }
+  return { default: MockSafeLoadingError }
 })
 
-jest.mock('@/components/common/Breadcrumbs', () => {
+vi.mock('@/components/common/Breadcrumbs', () => {
   const MockBreadcrumbs = () => <div data-testid="breadcrumbs" />
   MockBreadcrumbs.displayName = 'Breadcrumbs'
-  return { __esModule: true, default: MockBreadcrumbs }
+  return { default: MockBreadcrumbs }
 })
 
-const mockUseIsSidebarRoute = jest.fn<[boolean, boolean], []>(() => [false, false])
-jest.mock('@/hooks/useIsSidebarRoute', () => ({
+const mockUseIsSidebarRoute = vi.fn<(...args: []) => [boolean, boolean]>(() => [false, false])
+vi.mock('@/hooks/useIsSidebarRoute', () => ({
   useIsSidebarRoute: () => mockUseIsSidebarRoute(),
 }))
 
-jest.mock('@/hooks/useIsSpaceRoute', () => ({
-  useIsSpaceRoute: jest.fn(() => false),
+vi.mock('@/hooks/useIsSpaceRoute', () => ({
+  useIsSpaceRoute: vi.fn(() => false),
 }))
 
-jest.mock('@/hooks/useParentSafe', () => ({
-  useParentSafe: jest.fn(() => null),
+vi.mock('@/hooks/useParentSafe', () => ({
+  useParentSafe: vi.fn(() => null),
 }))
 
-jest.mock('@/hooks/useRouterGuard', () => ({
-  useRouterGuard: jest.fn(),
+vi.mock('@/hooks/useRouterGuard', () => ({
+  useRouterGuard: vi.fn(),
 }))
 
-jest.mock('@/hooks/useRouterGuard/activationGuards/useFlowActivationGuard', () => {
-  const actual = jest.requireActual('@/hooks/useRouterGuard/activationGuards/useFlowActivationGuard')
+vi.mock('@/hooks/useRouterGuard/activationGuards/useFlowActivationGuard', async () => {
+  const actual = await vi.importActual<typeof UseFlowActivationGuardModule>(
+    '@/hooks/useRouterGuard/activationGuards/useFlowActivationGuard',
+  )
   return {
     ...actual,
-    useFlowActivationGuard: jest.fn(),
+    useFlowActivationGuard: vi.fn(),
   }
 })
 
-jest.mock('@/hooks/useKeyboardObserver/useKeyboardObserver', () => ({
-  __esModule: true,
-  default: jest.fn(),
+vi.mock('@/hooks/useKeyboardObserver/useKeyboardObserver', () => ({
+  default: vi.fn(),
 }))
 
-jest.mock('@/hooks/useTopbarElevation', () => ({
-  useIsTopbarElevated: jest.fn(() => false),
-  useIsTopbarAboveOverlay: jest.fn(() => false),
+vi.mock('@/hooks/useTopbarElevation', () => ({
+  useIsTopbarElevated: vi.fn(() => false),
+  useIsTopbarAboveOverlay: vi.fn(() => false),
 }))
 
-const mockUseSafeAddressFromUrl = jest.fn<string, []>(() => '')
-jest.mock('@/hooks/useSafeAddressFromUrl', () => ({
+const mockUseSafeAddressFromUrl = vi.fn<(...args: []) => string>(() => '')
+vi.mock('@/hooks/useSafeAddressFromUrl', () => ({
   useSafeAddressFromUrl: () => mockUseSafeAddressFromUrl(),
 }))
 
-const mockUseIsSignedIn = jest.fn(() => false)
-jest.mock('@/hooks/useIsSignedIn', () => ({
+const mockUseIsSignedIn = vi.fn(() => false)
+vi.mock('@/hooks/useIsSignedIn', () => ({
   useIsSignedIn: () => mockUseIsSignedIn(),
 }))
 
-jest.mock('@/features/batching/public/components/BatchSidebar', () => ({ __esModule: true, default: () => null }))
-jest.mock('@/features/spaces/public/components/SelectSafeModal', () => ({ __esModule: true, default: () => null }))
-jest.mock('@/features/spaces/public/components/SafeWorkspaceSignInDialog', () => ({
-  __esModule: true,
+vi.mock('@/features/batching/public/components/BatchSidebar', () => ({ default: () => null }))
+vi.mock('@/features/spaces/public/components/SelectSafeModal', () => ({ default: () => null }))
+vi.mock('@/features/spaces/public/components/SafeWorkspaceSignInDialog', () => ({
   default: () => null,
 }))
-jest.mock('@/features/spaces/public/components/SafeWorkspaceChooserDialog', () => ({
-  __esModule: true,
+vi.mock('@/features/spaces/public/components/SafeWorkspaceChooserDialog', () => ({
   default: () => null,
 }))
-jest.mock('@/features/spaces/public/components/WorkspaceTour', () => ({ __esModule: true, default: () => null }))
+vi.mock('@/features/spaces/public/components/WorkspaceTour', () => ({ default: () => null }))
 
 const STATIC_ROUTES = [AppRoutes.licenses, AppRoutes.imprint, AppRoutes.cookie]
 

@@ -15,7 +15,7 @@ import { navigateTo } from '@/utils/navigation'
 import { useSubmitWorkspace } from '../hooks/useSubmitWorkspace'
 import { useWorkspaceDraft } from '../hooks/useWorkspaceDraft'
 
-jest.mock('@/utils/navigation')
+vi.mock('@/utils/navigation')
 
 const RETURN_PATH = AppRoutes.welcome.survey
 
@@ -35,7 +35,7 @@ const draftWith = (changes: Partial<WorkspaceDraft> = {}): WorkspaceDraft =>
 
 const renderSubmit = async (draft: WorkspaceDraft) => {
   server.use(userHandler(draft.ownerId ?? fakeUserId()))
-  const push = jest.fn(() => Promise.resolve(true))
+  const push = vi.fn(() => Promise.resolve(true))
   const view = renderHook(() => ({ submit: useSubmitWorkspace(RETURN_PATH), workspace: useWorkspaceDraft() }), {
     routerProps: { push },
     initialReduxState: { auth: signedInAuthState(), workspaceDraft: draft },
@@ -47,7 +47,7 @@ const renderSubmit = async (draft: WorkspaceDraft) => {
 describe('useSubmitWorkspace', () => {
   beforeEach(() => {
     localStorage.clear()
-    jest.mocked(navigateTo).mockClear()
+    vi.mocked(navigateTo).mockClear()
   })
 
   it('creates the Workspace with the last step’s answers and leaves for the checkout', async () => {

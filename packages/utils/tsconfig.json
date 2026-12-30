@@ -1,4 +1,7 @@
 {
   "extends": "../../config/tsconfig/confs/base.json",
-  "compilerOptions": {}
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  }
 }

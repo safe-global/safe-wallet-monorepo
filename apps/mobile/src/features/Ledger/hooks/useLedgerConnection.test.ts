@@ -1,3 +1,4 @@
+import type { Mocked } from 'vitest'
 import { renderHook, waitFor, act } from '@/src/tests/test-utils'
 import { useLedgerConnection } from './useLedgerConnection'
 import { ledgerDMKService } from '@/src/services/ledger/ledger-dmk.service'
@@ -5,13 +6,13 @@ import { faker } from '@faker-js/faker'
 import type { DiscoveredDevice, DeviceSessionId } from '@ledgerhq/device-management-kit'
 
 // Mock the ledger DMK service
-jest.mock('@/src/services/ledger/ledger-dmk.service', () => ({
+vi.mock('@/src/services/ledger/ledger-dmk.service', () => ({
   ledgerDMKService: {
-    connectToDevice: jest.fn(),
+    connectToDevice: vi.fn(),
   },
 }))
 
-const mockLedgerDMKService = ledgerDMKService as jest.Mocked<typeof ledgerDMKService>
+const mockLedgerDMKService = ledgerDMKService as Mocked<typeof ledgerDMKService>
 
 // Type for LedgerDevice (matches the interface in the hook file)
 interface LedgerDevice {
@@ -22,7 +23,7 @@ interface LedgerDevice {
 
 describe('useLedgerConnection', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   const createMockLedgerDevice = (): LedgerDevice => ({

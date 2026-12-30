@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { useSelector } from 'react-redux'
 import { useGetSafenetCheckQuery } from '@safe-global/store/safenet/safenetCheckApi'
@@ -21,13 +22,13 @@ import {
 import { CheckStatus, UNVERIFIED_ATTESTATION, type SafenetCheckSnapshot } from '../../types'
 import { buildBenignSnapshot, buildSnapshot, proposedEvent } from '../../builders'
 
-jest.mock('@safe-global/store/safenet/safenetCheckApi', () => ({
-  useGetSafenetCheckQuery: jest.fn(),
+vi.mock('@safe-global/store/safenet/safenetCheckApi', () => ({
+  useGetSafenetCheckQuery: vi.fn(),
 }))
-jest.mock('react-redux', () => ({ useSelector: jest.fn() }))
+vi.mock('react-redux', () => ({ useSelector: vi.fn() }))
 
-const mockQuery = useGetSafenetCheckQuery as unknown as jest.Mock
-const mockSelector = useSelector as unknown as jest.Mock
+const mockQuery = useGetSafenetCheckQuery as unknown as Mock
+const mockSelector = useSelector as unknown as Mock
 
 const HASH = ('0x' + 'ab'.repeat(32)) as `0x${string}`
 const TARGET = { chainId: '100', safeAddress: '0x0000000000000000000000000000000000000abc' }
@@ -45,10 +46,10 @@ type QueryResult = {
   isLoading?: boolean
   isFetching?: boolean
   fulfilledTimeStamp?: number
-  refetch?: jest.Mock
+  refetch?: Mock
 }
 
-const refetchFn = jest.fn()
+const refetchFn = vi.fn()
 
 const queryResult = (over: QueryResult = {}): QueryResult => ({
   currentData: undefined,
@@ -171,11 +172,11 @@ describe('useSafenetCheck', () => {
     })
 
     it('anchors the UNAVAILABLE grace window on the earliest offer, not this surface`s', () => {
-      jest.useFakeTimers()
+      vi.useFakeTimers()
       // The queue row offers a timestamp one hour later than the proposal. The
       // grace window is 10 minutes wide, so aiming it at the summary timestamp
       // would keep polling a check-less transaction an hour past its close.
-      jest.setSystemTime(PROPOSED_AT + UNAVAILABLE_GRACE_MS + 1_000)
+      vi.setSystemTime(PROPOSED_AT + UNAVAILABLE_GRACE_MS + 1_000)
       recordAim({ safeTxHash: HASH, ...TARGET }, PROPOSED_AT)
       mockQuery.mockReturnValue(
         queryResult({
@@ -187,7 +188,7 @@ describe('useSafenetCheck', () => {
       renderHook(() => useSafenetCheck(HASH, LATER_OFFER, TARGET))
 
       expect(lastOptions().pollingInterval).toBe(0)
-      jest.useRealTimers()
+      vi.useRealTimers()
     })
   })
 
@@ -237,11 +238,11 @@ describe('useSafenetCheck', () => {
   describe('polling interval selection', () => {
     const ATTESTED = 1_785_749_985_000
 
-    afterEach(() => jest.useRealTimers())
+    afterEach(() => vi.useRealTimers())
 
     it('polls slowly on a verified BENIGN inside the arbitration window, unfocused tabs excepted', () => {
-      jest.useFakeTimers()
-      jest.setSystemTime(ATTESTED + 60_000)
+      vi.useFakeTimers()
+      vi.setSystemTime(ATTESTED + 60_000)
       mockQuery.mockReturnValue(queryResult({ currentData: buildBenignSnapshot({ safeTxHash: HASH }) }))
 
       renderHook(() => useSafenetCheck(HASH, null, TARGET))
@@ -252,8 +253,8 @@ describe('useSafenetCheck', () => {
     })
 
     it('stops polling once the arbitration window has closed', () => {
-      jest.useFakeTimers()
-      jest.setSystemTime(ATTESTED + ARBITRATION_WINDOW_MS)
+      vi.useFakeTimers()
+      vi.setSystemTime(ATTESTED + ARBITRATION_WINDOW_MS)
       mockQuery.mockReturnValue(queryResult({ currentData: buildBenignSnapshot({ safeTxHash: HASH }) }))
 
       renderHook(() => useSafenetCheck(HASH, null, TARGET))
@@ -299,15 +300,15 @@ describe('useSafenetCheck', () => {
   describe('unavailable grace window', () => {
     const SUBMITTED = 1_700_000_000_000
 
-    afterEach(() => jest.useRealTimers())
+    afterEach(() => vi.useRealTimers())
 
     // A read aimed from the submission time that reached the head: the empty
     // result is the real "no check yet" the grace window exists for.
     const noCheck = () => buildSnapshot({ safeTxHash: HASH, status: CheckStatus.UNAVAILABLE, windowCoverage: 'proven' })
 
     it('keeps polling slowly while the check request may still be mining', () => {
-      jest.useFakeTimers()
-      jest.setSystemTime(SUBMITTED + 1_000)
+      vi.useFakeTimers()
+      vi.setSystemTime(SUBMITTED + 1_000)
       mockQuery.mockReturnValue(queryResult({ currentData: noCheck(), fulfilledTimeStamp: 1 }))
 
       renderHook(() => useSafenetCheck(HASH, SUBMITTED, TARGET))
@@ -316,8 +317,8 @@ describe('useSafenetCheck', () => {
     })
 
     it('stops polling once the grace window has closed', () => {
-      jest.useFakeTimers()
-      jest.setSystemTime(SUBMITTED + UNAVAILABLE_GRACE_MS)
+      vi.useFakeTimers()
+      vi.setSystemTime(SUBMITTED + UNAVAILABLE_GRACE_MS)
       mockQuery.mockReturnValue(queryResult({ currentData: noCheck(), fulfilledTimeStamp: 1 }))
 
       renderHook(() => useSafenetCheck(HASH, SUBMITTED, TARGET))
@@ -328,14 +329,14 @@ describe('useSafenetCheck', () => {
     it('re-evaluates the window against the clock of the latest landed poll', () => {
       // Without this the interval would keep the value the first read computed
       // and poll a check-less transaction forever.
-      jest.useFakeTimers()
-      jest.setSystemTime(SUBMITTED + 1_000)
+      vi.useFakeTimers()
+      vi.setSystemTime(SUBMITTED + 1_000)
       const snapshot = noCheck()
       mockQuery.mockReturnValue(queryResult({ currentData: snapshot, fulfilledTimeStamp: 1 }))
       const { rerender } = renderHook(() => useSafenetCheck(HASH, SUBMITTED, TARGET))
       expect(lastOptions().pollingInterval).toBe(UNAVAILABLE_GRACE_POLL_MS)
 
-      jest.setSystemTime(SUBMITTED + UNAVAILABLE_GRACE_MS)
+      vi.setSystemTime(SUBMITTED + UNAVAILABLE_GRACE_MS)
       mockQuery.mockReturnValue(queryResult({ currentData: snapshot, fulfilledTimeStamp: 2 }))
       rerender()
 
@@ -343,8 +344,8 @@ describe('useSafenetCheck', () => {
     })
 
     it('picks the check up at the fast cadence when it lands inside the window', () => {
-      jest.useFakeTimers()
-      jest.setSystemTime(SUBMITTED + 1_000)
+      vi.useFakeTimers()
+      vi.setSystemTime(SUBMITTED + 1_000)
       mockQuery.mockReturnValue(queryResult({ currentData: noCheck(), fulfilledTimeStamp: 1 }))
       const { result, rerender } = renderHook(() => useSafenetCheck(HASH, SUBMITTED, TARGET))
       expect(result.current.unavailableReason).toBe('NO_CHECK')
@@ -374,8 +375,8 @@ describe('useSafenetCheck', () => {
       const NOW = SUBMITTED + 2 * UNAVAILABLE_GRACE_MS
 
       beforeEach(() => {
-        jest.useFakeTimers()
-        jest.setSystemTime(NOW)
+        vi.useFakeTimers()
+        vi.setSystemTime(NOW)
         mockQuery.mockReturnValue(queryResult({ currentData: noCheck(), fulfilledTimeStamp: 1 }))
       })
 

@@ -9,7 +9,7 @@ import type { TransactionInfo } from '@safe-global/store/gateway/types'
 import { isMultiSendTxInfo } from '../transaction-guards'
 import { getQueuedTransactionCount, getTxOrigin } from '../transactions'
 
-jest.mock('@/services/tx/tx-sender/sdk')
+vi.mock('@/services/tx/tx-sender/sdk')
 
 describe('transactions', () => {
   describe('getQueuedTransactionCount', () => {

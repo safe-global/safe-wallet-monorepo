@@ -13,17 +13,17 @@ const mockChain = chainBuilder().with({ chainId: '1' }).build()
 
 describe('FallbackHandler', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
-    jest.spyOn(useTxBuilderHook, 'useTxBuilderApp').mockImplementation(() => ({
+    vi.spyOn(useTxBuilderHook, 'useTxBuilderApp').mockImplementation(() => ({
       link: { href: 'https://mock.link/tx-builder' },
     }))
 
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockChain)
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(mockChain)
   })
 
   it('should render the Fallback Handler when one is set', async () => {
-    jest.spyOn(useSafeInfoHook, 'default').mockImplementation(
+    vi.spyOn(useSafeInfoHook, 'default').mockImplementation(
       () =>
         ({
           safe: {
@@ -58,7 +58,7 @@ describe('FallbackHandler', () => {
     // Optimism is not a "default" address
     expect(OPTIMISM_FALLBACK_HANDLER).not.toBe(GOERLI_FALLBACK_HANDLER)
 
-    jest.spyOn(useSafeInfoHook, 'default').mockImplementation(
+    vi.spyOn(useSafeInfoHook, 'default').mockImplementation(
       () =>
         ({
           safe: {
@@ -90,7 +90,7 @@ describe('FallbackHandler', () => {
   })
 
   it('should use the official deployment name if the address is official but no known name is present', async () => {
-    jest.spyOn(useSafeInfoHook, 'default').mockImplementation(
+    vi.spyOn(useSafeInfoHook, 'default').mockImplementation(
       () =>
         ({
           safe: {
@@ -113,7 +113,7 @@ describe('FallbackHandler', () => {
   it('should label the official ExtensibleFallbackHandler with its own deployment name', async () => {
     const EXTENSIBLE_FALLBACK_HANDLER_1_5_0 = '0x85a8ca358D388530ad0fB95D0cb89Dd44Fc242c3'
 
-    jest.spyOn(useSafeInfoHook, 'default').mockImplementation(
+    vi.spyOn(useSafeInfoHook, 'default').mockImplementation(
       () =>
         ({
           safe: {
@@ -136,7 +136,7 @@ describe('FallbackHandler', () => {
   })
 
   it('should label the TWAP fallback handler as ExtensibleFallbackHandler, not CompatibilityFallbackHandler', async () => {
-    jest.spyOn(useSafeInfoHook, 'default').mockImplementation(
+    vi.spyOn(useSafeInfoHook, 'default').mockImplementation(
       () =>
         ({
           safe: {
@@ -159,7 +159,7 @@ describe('FallbackHandler', () => {
 
   describe('No Fallback Handler', () => {
     it('should render a warning when no Fallback Handler is set', async () => {
-      jest.spyOn(useSafeInfoHook, 'default').mockImplementation(
+      vi.spyOn(useSafeInfoHook, 'default').mockImplementation(
         () =>
           ({
             safe: {
@@ -184,7 +184,7 @@ describe('FallbackHandler', () => {
 
   describe('Unofficial Fallback Handler', () => {
     it('should render placeholder and warning when an unofficial Fallback Handler is set', async () => {
-      jest.spyOn(useSafeInfoHook, 'default').mockImplementation(
+      vi.spyOn(useSafeInfoHook, 'default').mockImplementation(
         () =>
           ({
             safe: {
@@ -220,7 +220,7 @@ describe('FallbackHandler', () => {
   })
 
   it('should render nothing if the Safe account version does not support Fallback Handlers', () => {
-    jest.spyOn(useSafeInfoHook, 'default').mockImplementation(
+    vi.spyOn(useSafeInfoHook, 'default').mockImplementation(
       () =>
         ({
           safe: {
@@ -236,7 +236,7 @@ describe('FallbackHandler', () => {
   })
 
   it('should display a message in case it is a TWAP fallback handler', () => {
-    jest.spyOn(useSafeInfoHook, 'default').mockImplementation(
+    vi.spyOn(useSafeInfoHook, 'default').mockImplementation(
       () =>
         ({
           safe: {
@@ -259,7 +259,7 @@ describe('FallbackHandler', () => {
   })
 
   it('should not display a message in case it is a TWAP fallback handler on an unsupported network', () => {
-    jest.spyOn(useSafeInfoHook, 'default').mockImplementation(
+    vi.spyOn(useSafeInfoHook, 'default').mockImplementation(
       () =>
         ({
           safe: {

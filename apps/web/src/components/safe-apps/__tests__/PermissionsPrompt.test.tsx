@@ -4,8 +4,8 @@ import PermissionsPrompt from '@/components/safe-apps/PermissionsPrompt'
 const requestId = 'abc1234567'
 
 const setup = () => {
-  const onReject = jest.fn()
-  const onAccept = jest.fn()
+  const onReject = vi.fn()
+  const onAccept = vi.fn()
 
   render(
     <PermissionsPrompt

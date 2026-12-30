@@ -17,14 +17,14 @@ describe('useIsTWAPFallbackHandler', () => {
     safeLoading: true,
   }
 
-  const useSafeInfoSpy = jest.spyOn(useSafeInfo, 'default')
+  const useSafeInfoSpy = vi.spyOn(useSafeInfo, 'default')
 
   beforeEach(() => {
     useSafeInfoSpy.mockReturnValue(mockSafeInfo)
   })
 
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('should return `true`', () => {

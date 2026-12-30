@@ -1,3 +1,4 @@
+import type { Mock, MockedFunction } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@/tests/test-utils'
 import { type ReactNode, useState } from 'react'
 import { ExecuteTxStep } from '.'
@@ -16,29 +17,27 @@ import { chainBuilder } from '@/tests/builders/chains'
 import { mapLedgerError } from '@/services/onboard/ledger-errors'
 import { useHasFeature } from '@/hooks/useChains'
 
-jest.mock('@/services/tx/tx-sender/create', () => ({
-  ...jest.requireActual('@/services/tx/tx-sender/create'),
-  createExistingTx: jest.fn(),
+vi.mock('@/services/tx/tx-sender/create', async () => ({
+  ...(await vi.importActual('@/services/tx/tx-sender/create')),
+  createExistingTx: vi.fn(),
 }))
-jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: jest.fn(() => '1') }))
-jest.mock('@/hooks/useChains', () => ({ ...jest.requireActual('@/hooks/useChains'), useHasFeature: jest.fn() }))
-jest.mock('@/components/tx/confirmation-views/useTxPreview', () => ({
-  __esModule: true,
-  default: jest.fn(() => [undefined, undefined, false]),
+vi.mock('@/hooks/useChainId', () => ({ default: vi.fn(() => '1') }))
+vi.mock('@/hooks/useChains', async () => ({ ...(await vi.importActual('@/hooks/useChains')), useHasFeature: vi.fn() }))
+vi.mock('@/components/tx/confirmation-views/useTxPreview', () => ({
+  default: vi.fn(() => [undefined, undefined, false]),
 }))
-jest.mock('@/components/tx/ConfirmTxDetails/Receipt', () => ({
+vi.mock('@/components/tx/ConfirmTxDetails/Receipt', () => ({
   Receipt: ({ outlined }: { outlined?: boolean }) => <div data-testid="receipt" data-outlined={String(!!outlined)} />,
 }))
-jest.mock('@/components/tx-flow/actions/Execute', () => ({
-  __esModule: true,
+vi.mock('@/components/tx-flow/actions/Execute', () => ({
   default: () => null,
   Execute: ({ secondaryAction }: { secondaryAction?: ReactNode }) => (
     <div data-testid="execute-action">{secondaryAction}</div>
   ),
 }))
 
-const mockCreateExistingTx = createExistingTx as jest.MockedFunction<typeof createExistingTx>
-const mockUseHasFeature = useHasFeature as jest.MockedFunction<typeof useHasFeature>
+const mockCreateExistingTx = createExistingTx as MockedFunction<typeof createExistingTx>
+const mockUseHasFeature = useHasFeature as MockedFunction<typeof useHasFeature>
 
 const SafeTxState = ({
   safeTx,
@@ -46,7 +45,7 @@ const SafeTxState = ({
   children,
 }: {
   safeTx: SafeTxContextParams['safeTx']
-  setSafeTx: jest.Mock
+  setSafeTx: Mock
   children: ReactNode
 }) => {
   const [safeTxError, setSafeTxError] = useState<Error>()
@@ -86,18 +85,18 @@ describe('ExecuteTxStep', () => {
     txFlowContext?: Partial<TxFlowContextType>
     pathname?: string
   } = {}) => {
-    const setSafeTx = jest.fn()
-    const setTxFlow = jest.fn()
-    const onPrev = jest.fn()
-    const push = jest.fn()
-    const updateTxLayoutProps = jest.fn()
+    const setSafeTx = vi.fn()
+    const setTxFlow = vi.fn()
+    const onPrev = vi.fn()
+    const push = vi.fn()
+    const updateTxLayoutProps = vi.fn()
     const safeQuery = `eth:${faker.finance.ethereumAddress()}`
 
     const query = scope ? { spaceId } : spaceId ? { safe: safeQuery, spaceId } : { safe: safeQuery }
 
     render(
-      <SafeScopeContext.Provider value={scope && { scope, setScope: jest.fn(), clearScope: jest.fn() }}>
-        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+      <SafeScopeContext.Provider value={scope && { scope, setScope: vi.fn(), clearScope: vi.fn() }}>
+        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
           <SafeTxState safeTx={unsignedTx} setSafeTx={setSafeTx}>
             <TxFlowContext.Provider value={{ ...initialContext, txId, onPrev, updateTxLayoutProps, ...txFlowContext }}>
               <ExecuteTxStep afterSigning={afterSigning} />
@@ -112,7 +111,7 @@ describe('ExecuteTxStep', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('reloads the signed transaction from the gateway and then offers Execute', async () => {

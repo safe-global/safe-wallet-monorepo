@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react-native'
 import { useTransactionSecurity } from '../useTransactionSecurity'
 import { useDefinedActiveSafe } from '@/src/store/hooks/activeSafe'
@@ -11,19 +12,19 @@ import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERAT
 import type { SafeTransaction } from '@safe-global/types-kit'
 
 // Mock all dependencies
-jest.mock('@/src/store/hooks/activeSafe')
-jest.mock('@/src/features/TransactionChecks/blockaid/useBlockaid')
-jest.mock('@/src/hooks/useSafeInfo')
-jest.mock('@/src/hooks/useHasFeature')
-jest.mock('@/src/services/tx/tx-sender')
-jest.mock('@/src/services/tx/extractTx')
+vi.mock('@/src/store/hooks/activeSafe')
+vi.mock('@/src/features/TransactionChecks/blockaid/useBlockaid')
+vi.mock('@/src/hooks/useSafeInfo')
+vi.mock('@/src/hooks/useHasFeature')
+vi.mock('@/src/services/tx/tx-sender')
+vi.mock('@/src/services/tx/extractTx')
 
-const mockUseDefinedActiveSafe = useDefinedActiveSafe as jest.MockedFunction<typeof useDefinedActiveSafe>
-const mockUseBlockaid = useBlockaid as jest.MockedFunction<typeof useBlockaid>
-const mockUseSafeInfo = useSafeInfo as jest.MockedFunction<typeof useSafeInfo>
-const mockUseHasFeature = useHasFeature as jest.MockedFunction<typeof useHasFeature>
-const mockCreateExistingTx = createExistingTx as jest.MockedFunction<typeof createExistingTx>
-const mockExtractTxInfo = extractTxInfo as jest.MockedFunction<typeof extractTxInfo>
+const mockUseDefinedActiveSafe = useDefinedActiveSafe as MockedFunction<typeof useDefinedActiveSafe>
+const mockUseBlockaid = useBlockaid as MockedFunction<typeof useBlockaid>
+const mockUseSafeInfo = useSafeInfo as MockedFunction<typeof useSafeInfo>
+const mockUseHasFeature = useHasFeature as MockedFunction<typeof useHasFeature>
+const mockCreateExistingTx = createExistingTx as MockedFunction<typeof createExistingTx>
+const mockExtractTxInfo = extractTxInfo as MockedFunction<typeof extractTxInfo>
 
 describe('useTransactionSecurity', () => {
   const mockTxDetails: TransactionDetails = {
@@ -51,7 +52,7 @@ describe('useTransactionSecurity', () => {
     },
   } as unknown as TransactionDetails
 
-  const mockScanTransaction = jest.fn()
+  const mockScanTransaction = vi.fn()
   const mockBlockaidPayload = {
     severity: SecuritySeverity.MEDIUM,
     payload: {
@@ -88,7 +89,7 @@ describe('useTransactionSecurity', () => {
   } as SafeTransaction
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
 
     mockUseDefinedActiveSafe.mockReturnValue({
       address: '0xSafeAddress',
@@ -104,7 +105,7 @@ describe('useTransactionSecurity', () => {
       blockaidPayload: mockBlockaidPayload,
       error: undefined,
       loading: false,
-      resetBlockaid: jest.fn(),
+      resetBlockaid: vi.fn(),
     })
 
     mockExtractTxInfo.mockReturnValue({
@@ -160,7 +161,7 @@ describe('useTransactionSecurity', () => {
   })
 
   it('should handle scanning errors gracefully', async () => {
-    const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {
       // Mock implementation for console.error
     })
     mockCreateExistingTx.mockRejectedValue(new Error('Scan failed'))
@@ -188,7 +189,7 @@ describe('useTransactionSecurity', () => {
       },
       error: undefined,
       loading: false,
-      resetBlockaid: jest.fn(),
+      resetBlockaid: vi.fn(),
     })
 
     const { result } = renderHook(() => useTransactionSecurity(mockTxDetails))
@@ -211,7 +212,7 @@ describe('useTransactionSecurity', () => {
       },
       error: undefined,
       loading: false,
-      resetBlockaid: jest.fn(),
+      resetBlockaid: vi.fn(),
     })
 
     const { result } = renderHook(() => useTransactionSecurity(mockTxDetails))
@@ -239,7 +240,7 @@ describe('useTransactionSecurity', () => {
       },
       error: undefined,
       loading: false,
-      resetBlockaid: jest.fn(),
+      resetBlockaid: vi.fn(),
     })
 
     const { result } = renderHook(() => useTransactionSecurity(mockTxDetails))
@@ -269,7 +270,7 @@ describe('useTransactionSecurity', () => {
       },
       error: undefined,
       loading: false,
-      resetBlockaid: jest.fn(),
+      resetBlockaid: vi.fn(),
     })
 
     const { result } = renderHook(() => useTransactionSecurity(mockTxDetails))
@@ -304,7 +305,7 @@ describe('useTransactionSecurity', () => {
       },
       error: undefined,
       loading: false,
-      resetBlockaid: jest.fn(),
+      resetBlockaid: vi.fn(),
     })
 
     const { result } = renderHook(() => useTransactionSecurity(mockTxDetails))
@@ -320,7 +321,7 @@ describe('useTransactionSecurity', () => {
       blockaidPayload: undefined,
       error: undefined,
       loading: true,
-      resetBlockaid: jest.fn(),
+      resetBlockaid: vi.fn(),
     })
 
     const { result } = renderHook(() => useTransactionSecurity(mockTxDetails))
@@ -336,7 +337,7 @@ describe('useTransactionSecurity', () => {
       blockaidPayload: undefined,
       error: mockError,
       loading: false,
-      resetBlockaid: jest.fn(),
+      resetBlockaid: vi.fn(),
     })
 
     const { result } = renderHook(() => useTransactionSecurity(mockTxDetails))
@@ -375,7 +376,7 @@ describe('useTransactionSecurity', () => {
       },
       error: undefined,
       loading: false,
-      resetBlockaid: jest.fn(),
+      resetBlockaid: vi.fn(),
     })
 
     const { result } = renderHook(() => useTransactionSecurity(mockTxDetails))

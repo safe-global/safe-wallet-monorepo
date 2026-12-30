@@ -5,73 +5,71 @@ import { spaceAddressBookTagBuilder } from '@/tests/builders/space'
 import EditContactDialog from '../EditContactDialog'
 import type { SpaceAddressBookItemDto } from '@safe-global/store/gateway/AUTO_GENERATED/spaces'
 
-const mockDispatch = jest.fn()
-const mockUpsertAddressBook = jest.fn()
+const mockDispatch = vi.fn()
+const mockUpsertAddressBook = vi.fn()
 
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppDispatch: () => mockDispatch,
 }))
 
-jest.mock('@/hooks/useDarkMode', () => ({
+vi.mock('@/hooks/useDarkMode', () => ({
   useDarkMode: () => false,
 }))
 
-jest.mock('@/store/notificationsSlice', () => ({
+vi.mock('@/store/notificationsSlice', () => ({
   showNotification: (payload: unknown) => ({ type: 'notifications/show', payload }),
 }))
 
-jest.mock('../../../public/hooks/useCurrentSpaceId', () => ({
+vi.mock('../../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => '42',
 }))
-jest.mock('../../../public/hooks/useWorkspaceAddressBookLabel', () => ({
+vi.mock('../../../public/hooks/useWorkspaceAddressBookLabel', () => ({
   useWorkspaceAddressBookLabel: () => 'Acme address book',
 }))
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
 
-jest.mock('@/services/analytics/events/spaces', () => ({
+vi.mock('@/services/analytics/events/spaces', () => ({
   SPACE_EVENTS: { EDIT_ADDRESS_SUBMIT: { action: 'Edit address submit', category: 'spaces' } },
 }))
 
-const mockCreateTag = jest.fn()
-jest.mock('../../SpaceAddressBookV2/useTagActions', () => ({
-  __esModule: true,
+const mockCreateTag = vi.fn()
+vi.mock('../../SpaceAddressBookV2/useTagActions', () => ({
   default: () => ({
-    tagActions: { onCreate: mockCreateTag, onRename: jest.fn(), onDelete: jest.fn() },
+    tagActions: { onCreate: mockCreateTag, onRename: vi.fn(), onDelete: vi.fn() },
   }),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: [{ chainId: '1', chainName: 'Ethereum' }] }),
 }))
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useAddressBooksUpsertAddressBookItemsV1Mutation: () => [mockUpsertAddressBook],
 }))
 
-jest.mock('@/components/common/ModalDialog', () => ({
-  __esModule: true,
+vi.mock('@/components/common/ModalDialog', () => ({
   default: ({ children, open }: { children: React.ReactNode; open: boolean }) => (open ? <div>{children}</div> : null),
 }))
 
-jest.mock('@/components/common/AddressInputReadOnly', () => ({
-  __esModule: true,
+vi.mock('@/components/common/AddressInputReadOnly', () => ({
   default: () => <div data-testid="address-readonly" />,
 }))
 
-jest.mock('@/components/common/NameInput', () => ({
-  __esModule: true,
-  default: ({ name, label }: { name: string; label: string }) => {
-    const { register } = (jest.requireActual('react-hook-form') as typeof ReactHookForm).useFormContext()
-    return <input aria-label={label} {...register(name, { required: true })} />
-  },
-}))
+vi.mock('@/components/common/NameInput', async () => {
+  const actualReactHookForm = await vi.importActual('react-hook-form')
+  return {
+    default: ({ name, label }: { name: string; label: string }) => {
+      const { register } = (actualReactHookForm as typeof ReactHookForm).useFormContext()
+      return <input aria-label={label} {...register(name, { required: true })} />
+    },
+  }
+})
 
-jest.mock('@/components/common/NetworkSelector/NetworkMultiSelectorInput', () => ({
-  __esModule: true,
+vi.mock('@/components/common/NetworkSelector/NetworkMultiSelectorInput', () => ({
   default: () => <div data-testid="network-selector" />,
 }))
 
@@ -97,7 +95,7 @@ const submitForm = async () => {
 
 describe('EditContactDialog', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('bubbles the backend error message from result.error', async () => {
@@ -105,7 +103,7 @@ describe('EditContactDialog', () => {
       error: { status: 422, data: { message: 'Name contains invalid characters' } },
     })
 
-    render(<EditContactDialog entry={entry} onClose={jest.fn()} />)
+    render(<EditContactDialog entry={entry} onClose={vi.fn()} />)
     await submitForm()
 
     expect(await screen.findByText('Name contains invalid characters')).toBeInTheDocument()
@@ -114,7 +112,7 @@ describe('EditContactDialog', () => {
   it('bubbles the backend error message when the mutation throws', async () => {
     mockUpsertAddressBook.mockRejectedValue({ status: 422, data: { message: 'Invalid characters in name' } })
 
-    render(<EditContactDialog entry={entry} onClose={jest.fn()} />)
+    render(<EditContactDialog entry={entry} onClose={vi.fn()} />)
     await submitForm()
 
     expect(await screen.findByText('Invalid characters in name')).toBeInTheDocument()
@@ -123,7 +121,7 @@ describe('EditContactDialog', () => {
   it('falls back to a generic error when the backend provides no message', async () => {
     mockUpsertAddressBook.mockResolvedValue({ error: { status: 500, data: {} } })
 
-    render(<EditContactDialog entry={entry} onClose={jest.fn()} />)
+    render(<EditContactDialog entry={entry} onClose={vi.fn()} />)
     await submitForm()
 
     expect(await screen.findByText(/Something went wrong \(500\)/)).toBeInTheDocument()
@@ -132,7 +130,7 @@ describe('EditContactDialog', () => {
   it('dispatches a workspace-labeled "updated" notification on success', async () => {
     mockUpsertAddressBook.mockResolvedValue({ data: {} })
 
-    render(<EditContactDialog entry={entry} onClose={jest.fn()} />)
+    render(<EditContactDialog entry={entry} onClose={vi.fn()} />)
     await submitForm()
 
     await waitFor(() =>
@@ -147,7 +145,7 @@ describe('EditContactDialog', () => {
   })
 
   it('treats a name that sanitizes back to the saved name as unchanged', async () => {
-    render(<EditContactDialog entry={entry} onClose={jest.fn()} />)
+    render(<EditContactDialog entry={entry} onClose={vi.fn()} />)
 
     const nameInput = screen.getByLabelText('Name')
     const submitButton = screen.getByRole('button', { name: 'Save' })
@@ -170,7 +168,7 @@ describe('EditContactDialog', () => {
 
     it('has no Tags field and sends no tags outside the v2 address book', async () => {
       mockUpsertAddressBook.mockResolvedValue({ data: {} })
-      render(<EditContactDialog entry={entry} onClose={jest.fn()} />)
+      render(<EditContactDialog entry={entry} onClose={vi.fn()} />)
 
       expect(screen.queryByTestId('tag-picker')).not.toBeInTheDocument()
       await submitForm()
@@ -182,14 +180,14 @@ describe('EditContactDialog', () => {
     it('opens outside the v2 address book when the backend sends no tagIds', () => {
       const { tagIds: _tagIds, ...withoutTagIds } = entry
 
-      render(<EditContactDialog entry={withoutTagIds as SpaceAddressBookItemDto} onClose={jest.fn()} />)
+      render(<EditContactDialog entry={withoutTagIds as SpaceAddressBookItemDto} onClose={vi.fn()} />)
 
       expect(screen.getByLabelText('Name')).toHaveValue(entry.name)
     })
 
     it('leaves the tags alone when only the name changes', async () => {
       mockUpsertAddressBook.mockResolvedValue({ data: {} })
-      render(<EditContactDialog entry={entry} onClose={jest.fn()} workspaceTags={[vendor, internal]} />)
+      render(<EditContactDialog entry={entry} onClose={vi.fn()} workspaceTags={[vendor, internal]} />)
 
       expect(screen.getByTestId('tag-chip')).toHaveTextContent('Vendor')
       await submitForm()
@@ -200,7 +198,7 @@ describe('EditContactDialog', () => {
 
     it('sends the full set of tags once they change', async () => {
       mockUpsertAddressBook.mockResolvedValue({ data: {} })
-      render(<EditContactDialog entry={entry} onClose={jest.fn()} workspaceTags={[vendor, internal]} />)
+      render(<EditContactDialog entry={entry} onClose={vi.fn()} workspaceTags={[vendor, internal]} />)
 
       await userEvent.click(screen.getByTestId('tag-picker'))
       await waitFor(() => expect(screen.getByRole('listbox', { name: 'Tags' })).toBeInTheDocument())
@@ -216,7 +214,7 @@ describe('EditContactDialog', () => {
 
     it('sends no tags once the last one is removed', async () => {
       mockUpsertAddressBook.mockResolvedValue({ data: {} })
-      render(<EditContactDialog entry={entry} onClose={jest.fn()} workspaceTags={[vendor, internal]} />)
+      render(<EditContactDialog entry={entry} onClose={vi.fn()} workspaceTags={[vendor, internal]} />)
 
       await userEvent.click(screen.getByTestId('tag-picker'))
       await waitFor(() => expect(screen.getByRole('listbox', { name: 'Tags' })).toBeInTheDocument())

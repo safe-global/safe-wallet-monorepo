@@ -1,18 +1,19 @@
+import type { MockedFunction } from 'vitest'
 import { normalizeTypedData } from '@safe-global/utils/utils/web3'
 import { Errors, logError } from '@/services/exceptions'
 import { normalizeMessageForDisplay } from '../normalizeMessage'
 
-jest.mock('@safe-global/utils/utils/web3', () => ({
-  ...jest.requireActual('@safe-global/utils/utils/web3'),
-  normalizeTypedData: jest.fn(),
+vi.mock('@safe-global/utils/utils/web3', async () => ({
+  ...(await vi.importActual('@safe-global/utils/utils/web3')),
+  normalizeTypedData: vi.fn(),
 }))
 
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
-  logError: jest.fn(),
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
 }))
 
-const mockedNormalizeTypedData = normalizeTypedData as jest.MockedFunction<typeof normalizeTypedData>
+const mockedNormalizeTypedData = normalizeTypedData as MockedFunction<typeof normalizeTypedData>
 
 const typedMessage = {
   domain: { name: 'Safe', chainId: '1' },
@@ -23,7 +24,7 @@ const typedMessage = {
 
 describe('normalizeMessageForDisplay', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('returns the normalized message', () => {

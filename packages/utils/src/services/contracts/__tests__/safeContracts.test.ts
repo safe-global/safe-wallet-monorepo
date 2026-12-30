@@ -10,11 +10,11 @@ import * as safeDeployments from '@safe-global/safe-deployments'
 
 // Keep the real singleton getters (so isOfficialMasterCopy resolves real addresses)
 // but make the migration getter overridable to simulate "not deployed on this chain".
-jest.mock('@safe-global/safe-deployments', () => {
-  const actual = jest.requireActual('@safe-global/safe-deployments')
+vi.mock('@safe-global/safe-deployments', async () => {
+  const actual = await vi.importActual<typeof safeDeployments>('@safe-global/safe-deployments')
   return {
     ...actual,
-    getSafeMigrationDeployments: jest.fn(actual.getSafeMigrationDeployments),
+    getSafeMigrationDeployments: vi.fn(actual.getSafeMigrationDeployments),
   }
 })
 
@@ -39,7 +39,7 @@ const createSafe = (overrides?: Partial<MigratableSafe>): MigratableSafe => ({
 
 describe('safeContracts', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('isValidMasterCopy', () => {
@@ -138,7 +138,7 @@ describe('safeContracts', () => {
     })
 
     it('returns false when the migration contract is not deployed on the chain', () => {
-      jest.mocked(safeDeployments.getSafeMigrationDeployments).mockReturnValueOnce(undefined)
+      vi.mocked(safeDeployments.getSafeMigrationDeployments).mockReturnValueOnce(undefined)
       const safe = createSafe({ version: '1.3.0', implementation: { value: OFFICIAL_L1_130 } })
       expect(isUnsupportedMastercopyMigratable(safe)).toBe(false)
     })

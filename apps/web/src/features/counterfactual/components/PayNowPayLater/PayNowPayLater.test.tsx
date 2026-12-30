@@ -5,15 +5,15 @@ import * as useChains from '@/hooks/useChains'
 import * as nativeToken from '@/hooks/useNativeTokenDisplay'
 import { type Chain } from '@safe-global/store/gateway/AUTO_GENERATED/chains'
 
-jest.mock('@/services/siwe/useSiwe', () => ({
-  useSiwe: () => ({ signIn: jest.fn(), loading: false }),
+vi.mock('@/services/siwe/useSiwe', () => ({
+  useSiwe: () => ({ signIn: vi.fn(), loading: false }),
 }))
 
 describe('PayNowPayLater', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue({ nativeCurrency: { symbol: 'ETH' } } as unknown as Chain)
-    jest.spyOn(nativeToken, 'useNativeTokenDisplay').mockReturnValue({
+    vi.clearAllMocks()
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue({ nativeCurrency: { symbol: 'ETH' } } as unknown as Chain)
+    vi.spyOn(nativeToken, 'useNativeTokenDisplay').mockReturnValue({
       showGasFeeEstimation: true,
       showStablecoinFeeInfo: false,
     } as unknown as ReturnType<typeof nativeToken.useNativeTokenDisplay>)
@@ -26,7 +26,7 @@ describe('PayNowPayLater', () => {
         canRelay
         isMultiChain={false}
         payMethod={PayMethod.PayNow}
-        setPayMethod={jest.fn()}
+        setPayMethod={vi.fn()}
       />,
     )
 
@@ -40,7 +40,7 @@ describe('PayNowPayLater', () => {
         canRelay={false}
         isMultiChain={false}
         payMethod={PayMethod.PayNow}
-        setPayMethod={jest.fn()}
+        setPayMethod={vi.fn()}
       />,
     )
 
@@ -55,7 +55,7 @@ describe('PayNowPayLater', () => {
         canRelay={false}
         isMultiChain
         payMethod={PayMethod.PayLater}
-        setPayMethod={jest.fn()}
+        setPayMethod={vi.fn()}
       />,
     )
 

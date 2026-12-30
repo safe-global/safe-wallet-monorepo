@@ -3,13 +3,12 @@ import { chainBuilder } from '@/tests/builders/chains'
 import { WIDGET_PRODUCTION_URL, WIDGET_TESTNET_URL } from '../public/constants'
 import { useGetStakeWidgetUrl } from './useGetStakeWidgetUrl'
 
-const mockUseDarkMode = jest.fn()
-const mockUseChainId = jest.fn()
+const mockUseDarkMode = vi.fn()
+const mockUseChainId = vi.fn()
 
-jest.mock('@/hooks/useDarkMode', () => ({ useDarkMode: () => mockUseDarkMode() }))
-jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: () => mockUseChainId() }))
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useDarkMode', () => ({ useDarkMode: () => mockUseDarkMode() }))
+vi.mock('@/hooks/useChainId', () => ({ default: () => mockUseChainId() }))
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({
     configs: [
       chainBuilder().with({ chainId: '1', isTestnet: false }).build(),

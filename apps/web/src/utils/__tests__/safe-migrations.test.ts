@@ -6,7 +6,7 @@ import { faker } from '@faker-js/faker'
 
 import { createUpdateMigration, isSafeMigrationCall } from '../safe-migrations'
 
-jest.mock('@/services/tx/tx-sender/sdk')
+vi.mock('@/services/tx/tx-sender/sdk')
 
 const SafeMigrationInterface = Safe_migration__factory.createInterface()
 

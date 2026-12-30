@@ -12,7 +12,7 @@ import { createScopeStore, ScopePool, type ScopeTarget } from './scopePool'
 
 describe('ScopePool', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false })
+    vi.useFakeTimers({ shouldAdvanceTime: false })
   })
 
   it('does not arm the URL-Safe SDK guard, so flows opened on the URL Safe still work', () => {
@@ -31,7 +31,7 @@ describe('ScopePool', () => {
 
     const renderPool = async (nextNonce: number | undefined) => {
       const safeAddress = fakerChecksummedAddress()
-      const requests = jest.fn()
+      const requests = vi.fn()
       server.use(
         http.get(`${GATEWAY_URL}/v1/chains/${chainId}/safes/${safeAddress}`, () => {
           requests()

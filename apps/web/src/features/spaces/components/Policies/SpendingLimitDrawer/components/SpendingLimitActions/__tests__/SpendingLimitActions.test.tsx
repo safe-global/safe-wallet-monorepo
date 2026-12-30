@@ -9,8 +9,8 @@ const setup = (state: SpendingLimitDrawerState) =>
     <SpendingLimitActions
       state={state}
       pending={{ transactionLink: TRANSACTION_LINK, reviewTransactionHref: '/transactions/tx?id=0x9f3c' }}
-      onEdit={jest.fn()}
-      onConnectWallet={jest.fn()}
+      onEdit={vi.fn()}
+      onConnectWallet={vi.fn()}
     />,
   )
 
@@ -32,7 +32,7 @@ describe('SpendingLimitActions', () => {
       <SpendingLimitActions
         state={{ kind: 'pending', operation: 'create', action: 'review', bannerTitle: 't', signed: 1, required: 2 }}
         pending={{ transactionLink: TRANSACTION_LINK }}
-        onConnectWallet={jest.fn()}
+        onConnectWallet={vi.fn()}
       />,
     )
 
@@ -40,12 +40,12 @@ describe('SpendingLimitActions', () => {
   })
 
   it('review: offers to try again when the transaction failed to load', async () => {
-    const onRetry = jest.fn()
+    const onRetry = vi.fn()
     const { user } = renderWithUserEvent(
       <SpendingLimitActions
         state={{ kind: 'pending', operation: 'create', action: 'review', bannerTitle: 't', signed: 1, required: 2 }}
         pending={{ transactionLink: TRANSACTION_LINK, onRetry }}
-        onConnectWallet={jest.fn()}
+        onConnectWallet={vi.fn()}
       />,
     )
 
@@ -60,7 +60,7 @@ describe('SpendingLimitActions', () => {
       <SpendingLimitActions
         state={{ kind: 'pending', operation: 'create', action: 'copy-link', bannerTitle: 't', signed: 1, required: 2 }}
         pending={{}}
-        onConnectWallet={jest.fn()}
+        onConnectWallet={vi.fn()}
       />,
     )
 
@@ -68,12 +68,12 @@ describe('SpendingLimitActions', () => {
   })
 
   it('connect: asks a disconnected viewer to connect and explains why', async () => {
-    const onConnectWallet = jest.fn()
+    const onConnectWallet = vi.fn()
     const { user } = renderWithUserEvent(
       <SpendingLimitActions
         state={{ kind: 'active', action: 'connect', disabled: false, helper: 'Connect a signer wallet to edit.' }}
         pending={{ transactionLink: TRANSACTION_LINK, reviewTransactionHref: '/transactions/tx?id=0x9f3c' }}
-        onEdit={jest.fn()}
+        onEdit={vi.fn()}
         onConnectWallet={onConnectWallet}
       />,
     )
@@ -104,12 +104,12 @@ describe('SpendingLimitActions', () => {
   })
 
   it('manage: offers a connected signer edit, and no delete', async () => {
-    const onEdit = jest.fn()
+    const onEdit = vi.fn()
     const { user } = renderWithUserEvent(
       <SpendingLimitActions
         state={{ kind: 'active', action: 'manage', disabled: false }}
         onEdit={onEdit}
-        onConnectWallet={jest.fn()}
+        onConnectWallet={vi.fn()}
       />,
     )
 
@@ -141,7 +141,7 @@ describe('SpendingLimitActions', () => {
           disabled: true,
           helper: 'Only signers of this Safe account can edit this spending limit.',
         }}
-        onConnectWallet={jest.fn()}
+        onConnectWallet={vi.fn()}
       />,
     )
 
@@ -150,7 +150,7 @@ describe('SpendingLimitActions', () => {
   })
 
   it('enable: adds the module of an unenforced policy back', async () => {
-    const onEnableModule = jest.fn()
+    const onEnableModule = vi.fn()
     const { user } = renderWithUserEvent(
       <SpendingLimitActions
         state={{
@@ -160,7 +160,7 @@ describe('SpendingLimitActions', () => {
           bannerTitle: 'Spending limit module deleted',
           bannerLine2: 'Spending limit not applied as module is deleted.',
         }}
-        onConnectWallet={jest.fn()}
+        onConnectWallet={vi.fn()}
         onEnableModule={onEnableModule}
       />,
     )
@@ -183,8 +183,8 @@ describe('SpendingLimitActions', () => {
           bannerLine2: 'Spending limit not applied as module is deleted.',
           helper: 'Only signers of this Safe account can add the module.',
         }}
-        onConnectWallet={jest.fn()}
-        onEnableModule={jest.fn()}
+        onConnectWallet={vi.fn()}
+        onEnableModule={vi.fn()}
       />,
     )
 
@@ -202,7 +202,7 @@ describe('SpendingLimitActions', () => {
           bannerTitle: 'Spending limit module deleted',
           bannerLine2: 'Spending limit not applied as module is deleted.',
         }}
-        onConnectWallet={jest.fn()}
+        onConnectWallet={vi.fn()}
       />,
     )
 
@@ -212,10 +212,7 @@ describe('SpendingLimitActions', () => {
 
   it('manage: disables editing and points to the upgrade while no edit flow is supplied', () => {
     render(
-      <SpendingLimitActions
-        state={{ kind: 'active', action: 'manage', disabled: false }}
-        onConnectWallet={jest.fn()}
-      />,
+      <SpendingLimitActions state={{ kind: 'active', action: 'manage', disabled: false }} onConnectWallet={vi.fn()} />,
     )
 
     expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled()

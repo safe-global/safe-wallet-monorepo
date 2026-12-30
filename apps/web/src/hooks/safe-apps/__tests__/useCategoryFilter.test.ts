@@ -7,13 +7,13 @@ describe('useCategoryFilter', () => {
   const mockSafeAppsList = [{ id: '1', name: 'CowSwap', tags: ['DeFi'] }] as unknown as SafeAppData[]
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should not set categories if there are none in the URL', () => {
-    jest.spyOn(nextRouter, 'useRouter').mockImplementation(() => ({ isReady: true, query: {} }) as any)
+    vi.spyOn(nextRouter, 'useRouter').mockImplementation(() => ({ isReady: true, query: {} }) as any)
 
-    const mockSetter = jest.fn()
+    const mockSetter = vi.fn()
 
     renderHook(() =>
       useCategoryFilter({ safeAppsList: mockSafeAppsList, selectedCategories: [], setSelectedCategories: mockSetter }),
@@ -23,11 +23,11 @@ describe('useCategoryFilter', () => {
   })
 
   it('should not set categories if they are already set', () => {
-    jest
-      .spyOn(nextRouter, 'useRouter')
-      .mockImplementation(() => ({ isReady: true, query: { categories: 'Aggregator' } }) as any)
+    vi.spyOn(nextRouter, 'useRouter').mockImplementation(
+      () => ({ isReady: true, query: { categories: 'Aggregator' } }) as any,
+    )
 
-    const mockSetter = jest.fn()
+    const mockSetter = vi.fn()
 
     renderHook(() =>
       useCategoryFilter({
@@ -41,11 +41,11 @@ describe('useCategoryFilter', () => {
   })
 
   it('should not set categories that do not exist', () => {
-    jest
-      .spyOn(nextRouter, 'useRouter')
-      .mockImplementation(() => ({ isReady: true, query: { categories: 'RandomCategory' } }) as any)
+    vi.spyOn(nextRouter, 'useRouter').mockImplementation(
+      () => ({ isReady: true, query: { categories: 'RandomCategory' } }) as any,
+    )
 
-    const mockSetter = jest.fn()
+    const mockSetter = vi.fn()
 
     renderHook(() =>
       useCategoryFilter({
@@ -59,11 +59,11 @@ describe('useCategoryFilter', () => {
   })
 
   it('should set categories from the URL', () => {
-    jest
-      .spyOn(nextRouter, 'useRouter')
-      .mockImplementation(() => ({ isReady: true, query: { categories: 'DeFi' } }) as any)
+    vi.spyOn(nextRouter, 'useRouter').mockImplementation(
+      () => ({ isReady: true, query: { categories: 'DeFi' } }) as any,
+    )
 
-    const mockSetter = jest.fn()
+    const mockSetter = vi.fn()
 
     renderHook(() =>
       useCategoryFilter({ safeAppsList: mockSafeAppsList, selectedCategories: [], setSelectedCategories: mockSetter }),

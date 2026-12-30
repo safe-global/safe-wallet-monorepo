@@ -6,7 +6,7 @@ const PROPOSE_URL =
 const OTHER_URL = 'https://gateway.test/v1/chains/11155111/safes/0x2f3e600a3F38b66aDcbe6530B191F2BE55c2Fbb6'
 
 describe('proposeFetchMock', () => {
-  const passthrough = jest.fn()
+  const passthrough = vi.fn()
 
   beforeAll(() => {
     // Bind the mock first — the interceptor captures the underlying fetch at install.

@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { renderHook } from '@/tests/test-utils'
 import { mockChainId } from '@/tests/mocks/hooks'
@@ -5,15 +6,15 @@ import useSpendingLimitTokenOptions from '@/hooks/useSpendingLimitTokenOptions'
 import type { TokenOption } from '@/utils/tokenOptions'
 import { useAllowlistAddressInfo } from '../useAllowlistAddressInfo'
 
-const mockResolveName = jest.fn()
+const mockResolveName = vi.fn()
 
-jest.mock('@/hooks/useSpendingLimitTokenOptions')
-jest.mock('@/hooks/useChainId')
-jest.mock('@/hooks/useAllAddressBooks', () => ({
+vi.mock('@/hooks/useSpendingLimitTokenOptions')
+vi.mock('@/hooks/useChainId')
+vi.mock('@/hooks/useAllAddressBooks', () => ({
   useSafeNameResolver: () => mockResolveName,
 }))
 
-const mockOptions = useSpendingLimitTokenOptions as jest.MockedFunction<typeof useSpendingLimitTokenOptions>
+const mockOptions = useSpendingLimitTokenOptions as MockedFunction<typeof useSpendingLimitTokenOptions>
 
 const CHAIN_ID = '11155111'
 
@@ -32,17 +33,17 @@ const withOptions = (options: TokenOption[]) => {
     options,
     isLoading: false,
     isError: false,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
     isPopularLoading: false,
     isPopularError: false,
-    refetchPopular: jest.fn(),
+    refetchPopular: vi.fn(),
     identityKey: `${CHAIN_ID}:0x1`,
   })
 }
 
 describe('useAllowlistAddressInfo', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockChainId(CHAIN_ID)
     mockResolveName.mockReturnValue('')
     withOptions([])

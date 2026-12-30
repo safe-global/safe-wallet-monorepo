@@ -1,13 +1,14 @@
+import type { MockedFunction } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { trackEvent } from '@/services/analytics'
 import Track from '.'
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
 
-const mockTrackEvent = trackEvent as jest.MockedFunction<typeof trackEvent>
+const mockTrackEvent = trackEvent as MockedFunction<typeof trackEvent>
 
 const trackData = { category: 'nested-safes', action: 'Open nested Safe' }
 
@@ -21,7 +22,7 @@ const getWrapper = (container: HTMLElement): HTMLElement => {
 
 describe('Track', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('tracks a click on an enabled child', async () => {

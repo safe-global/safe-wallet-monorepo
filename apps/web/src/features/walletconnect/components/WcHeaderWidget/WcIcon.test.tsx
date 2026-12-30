@@ -2,31 +2,27 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import WcIcon from './WcIcon'
 
-jest.mock('@/components/common/Track', () => {
+vi.mock('@/components/common/Track', () => {
   return {
-    __esModule: true,
-
     default: (props: any) => <>{props.children}</>,
   }
 })
 
-jest.mock('@safe-global/views/components/safe-apps/SafeAppIconCard', () => {
+vi.mock('@safe-global/views/components/safe-apps/SafeAppIconCard', () => {
   return {
-    __esModule: true,
-
     default: (props: any) => <img alt={props.alt} />,
   }
 })
 
 describe('WcIcon', () => {
   const defaultProps = {
-    onClick: jest.fn(),
+    onClick: vi.fn(),
     sessionCount: 0,
     isError: false,
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('renders the WalletConnect button', () => {

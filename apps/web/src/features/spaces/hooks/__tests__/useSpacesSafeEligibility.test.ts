@@ -3,18 +3,19 @@ import { skipToken } from '@reduxjs/toolkit/query'
 import { act, renderHook } from '@testing-library/react'
 import { useSpacesSafeEligibility } from '../useSpacesSafeEligibility'
 
-const mockUseIsSafeProEnabled = jest.fn()
-const mockUseSpaceSafesGetAllV1Query = jest.fn()
-const mockUseEntitlementsGetAllEntitlementsV1Query = jest.fn()
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+const mockUseIsSafeProEnabled = vi.fn()
+const mockUseSpaceSafesGetAllV1Query = vi.fn()
+const mockUseEntitlementsGetAllEntitlementsV1Query = vi.fn()
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({ useIsSafeProEnabled: () => mockUseIsSafeProEnabled() }))
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
   useSpaceSafesGetAllV1Query: (...args: unknown[]) => mockUseSpaceSafesGetAllV1Query(...args),
 }))
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/entitlements', () => ({
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/entitlements', () => ({
   useEntitlementsGetAllEntitlementsV1Query: (...args: unknown[]) =>
     mockUseEntitlementsGetAllEntitlementsV1Query(...args),
 }))
-jest.mock('../../constants', () => ({
+vi.mock('../../constants', () => ({
   SAFE_ACCOUNTS_LIMIT: 40,
 }))
 
@@ -32,14 +33,14 @@ const queryResult = (overrides: Record<string, unknown> = {}) => ({
   isLoading: false,
   isFetching: false,
   error: undefined,
-  refetch: jest.fn(),
+  refetch: vi.fn(),
   ...overrides,
 })
 
 describe('useSpacesSafeEligibility', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false })
-    jest.clearAllMocks()
+    vi.useFakeTimers({ shouldAdvanceTime: false })
+    vi.clearAllMocks()
     mockUseIsSafeProEnabled.mockReturnValue(true)
     mockUseSpaceSafesGetAllV1Query.mockReturnValue(
       queryResult({ currentData: [{ spaceUuid: spaceId, safes: { '1': [safeAddress] } }] }),
@@ -126,13 +127,13 @@ describe('useSpacesSafeEligibility', () => {
   })
 
   it('stays loading and retries while the entitlements are rate limited', () => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     mockUseEntitlementsGetAllEntitlementsV1Query.mockReturnValue(queryResult({ error: { status: 429 }, refetch }))
 
     const { result } = renderHook(() => useSpacesSafeEligibility(true))
     expect(result.current.isLoading).toBe(true)
 
-    act(() => jest.advanceTimersByTime(1_000))
+    act(() => vi.advanceTimersByTime(1_000))
     expect(refetch).toHaveBeenCalledTimes(1)
   })
 

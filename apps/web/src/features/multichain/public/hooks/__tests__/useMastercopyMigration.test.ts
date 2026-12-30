@@ -1,21 +1,22 @@
+import type { Mock } from 'vitest'
 import { renderHook } from '@/tests/test-utils'
 import { useMastercopyMigration } from '../useMastercopyMigration'
 import { ImplementationVersionState } from '@safe-global/store/gateway/types'
 import { MasterCopyDeployer } from '@/services/contracts/masterCopies'
 import type { BytecodeComparisonState } from '@/hooks/useBytecodeComparison'
 
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/useMasterCopies', () => ({
-  ...jest.requireActual('@/hooks/useMasterCopies'),
-  useMasterCopies: jest.fn(),
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useMasterCopies', async () => ({
+  ...(await vi.importActual('@/hooks/useMasterCopies')),
+  useMasterCopies: vi.fn(),
 }))
-jest.mock('@/hooks/useChains')
-jest.mock('@/hooks/useBytecodeComparison')
+vi.mock('@/hooks/useChains')
+vi.mock('@/hooks/useBytecodeComparison')
 
-const mockUseSafeInfo = jest.requireMock('@/hooks/useSafeInfo').default as jest.Mock
-const mockUseMasterCopies = jest.requireMock('@/hooks/useMasterCopies').useMasterCopies as jest.Mock
-const mockUseCurrentChain = jest.requireMock('@/hooks/useChains').useCurrentChain as jest.Mock
-const mockUseBytecodeComparison = jest.requireMock('@/hooks/useBytecodeComparison').useBytecodeComparison as jest.Mock
+const mockUseSafeInfo = (await import('@/hooks/useSafeInfo')).default as Mock
+const mockUseMasterCopies = (await import('@/hooks/useMasterCopies')).useMasterCopies as Mock
+const mockUseCurrentChain = (await import('@/hooks/useChains')).useCurrentChain as Mock
+const mockUseBytecodeComparison = (await import('@/hooks/useBytecodeComparison')).useBytecodeComparison as Mock
 
 const OFFICIAL_L1_130 = '0xd9Db270c1B5E3Bd161E8c8503c55cEABeE709552'
 const OFFICIAL_L1_141 = '0x41675C099F32341bf84BFc5382aF534df5C7461a'
@@ -59,7 +60,7 @@ const setup = (
 
 describe('useMastercopyMigration', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('reports no action for an up-to-date Safe', () => {

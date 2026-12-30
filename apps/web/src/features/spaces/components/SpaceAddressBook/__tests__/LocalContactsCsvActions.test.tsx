@@ -4,11 +4,11 @@ import { trackEvent } from '@/services/analytics'
 import { ADDRESS_BOOK_EVENTS } from '@/services/analytics/events/addressBook'
 import LocalContactsCsvActions from '../LocalContactsCsvActions'
 
-jest.mock('@/services/analytics')
+vi.mock('@/services/analytics')
 
 describe('LocalContactsCsvActions', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('opens and closes the import dialog', async () => {

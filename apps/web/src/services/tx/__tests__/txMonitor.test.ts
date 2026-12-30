@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { waitFor } from '@testing-library/react'
 import { act } from 'react'
 import { _getRemainingTimeout } from '@/services/tx/txMonitor'
@@ -13,17 +14,17 @@ import type { RelayTaskStatus } from '@safe-global/utils/services/RelayTxWatcher
 import * as RelayTxWatcherModule from '@safe-global/utils/services/RelayTxWatcher'
 
 // Mock getBaseUrl to return a test CGW base URL
-jest.mock('@safe-global/store/gateway/cgwClient', () => ({
-  ...jest.requireActual('@safe-global/store/gateway/cgwClient'),
+vi.mock('@safe-global/store/gateway/cgwClient', async () => ({
+  ...(await vi.importActual('@safe-global/store/gateway/cgwClient')),
   getBaseUrl: () => 'https://test-cgw.example.com',
 }))
 
 // Mock getRelayTxStatus from the shared package
-jest.mock('@safe-global/utils/services/RelayTxWatcher', () => {
-  const actual = jest.requireActual('@safe-global/utils/services/RelayTxWatcher')
+vi.mock('@safe-global/utils/services/RelayTxWatcher', async () => {
+  const actual = await vi.importActual<typeof RelayTxWatcherModule>('@safe-global/utils/services/RelayTxWatcher')
   return {
     ...actual,
-    getRelayTxStatus: jest.fn(),
+    getRelayTxStatus: vi.fn(),
   }
 })
 
@@ -34,19 +35,19 @@ const provider = new BrowserProvider(MockEip1193Provider) as unknown as JsonRpcP
 describe('txMonitor', () => {
   const simpleTxWatcherInstance = SimpleTxWatcher.getInstance()
 
-  let txDispatchSpy = jest.spyOn(txEvents, 'txDispatch')
-  // let simpleWatcherSpy = jest.spyOn(SimpleTxWatcher, 'getInstance')
+  let txDispatchSpy = vi.spyOn(txEvents, 'txDispatch')
+  // let simpleWatcherSpy = vi.spyOn(SimpleTxWatcher, 'getInstance')
   const safeAddress = toBeHex('0x123', 20)
 
-  let watchTxHashSpy = jest.spyOn(simpleTxWatcherInstance, 'watchTxHash')
+  let watchTxHashSpy = vi.spyOn(simpleTxWatcherInstance, 'watchTxHash')
 
   beforeEach(() => {
-    jest.useFakeTimers({ advanceTimers: false })
-    jest.resetAllMocks()
+    vi.useFakeTimers({ shouldAdvanceTime: false })
+    vi.resetAllMocks()
 
-    txDispatchSpy = jest.spyOn(txEvents, 'txDispatch')
-    jest.spyOn(provider, 'waitForTransaction')
-    watchTxHashSpy = jest.spyOn(simpleTxWatcherInstance, 'watchTxHash')
+    txDispatchSpy = vi.spyOn(txEvents, 'txDispatch')
+    vi.spyOn(provider, 'waitForTransaction')
+    watchTxHashSpy = vi.spyOn(simpleTxWatcherInstance, 'watchTxHash')
   })
 
   describe('waitForTx', () => {
@@ -102,7 +103,7 @@ describe('txMonitor', () => {
     const chainId = '1'
     const safeAddress = toBeHex('0x1', 20)
 
-    const mockGetRelayTxStatus = RelayTxWatcherModule.getRelayTxStatus as jest.MockedFunction<
+    const mockGetRelayTxStatus = RelayTxWatcherModule.getRelayTxStatus as MockedFunction<
       typeof RelayTxWatcherModule.getRelayTxStatus
     >
 
@@ -118,7 +119,7 @@ describe('txMonitor', () => {
       waitForRelayedTx('0x1', ['0x2'], chainId, safeAddress, 1)
 
       act(() => {
-        jest.advanceTimersByTime(15_000 + 1)
+        vi.advanceTimersByTime(15_000 + 1)
       })
 
       await waitFor(() => {
@@ -135,7 +136,7 @@ describe('txMonitor', () => {
       // The relay timeout should have been cancelled
       txDispatchSpy.mockClear()
       act(() => {
-        jest.advanceTimersByTime(3 * 60_000 + 1)
+        vi.advanceTimersByTime(3 * 60_000 + 1)
       })
       expect(txDispatchSpy).not.toHaveBeenCalled()
     })
@@ -152,7 +153,7 @@ describe('txMonitor', () => {
       waitForRelayedTx('0x1', ['0x2'], chainId, safeAddress, 1)
 
       act(() => {
-        jest.advanceTimersByTime(15_000 + 1)
+        vi.advanceTimersByTime(15_000 + 1)
       })
 
       await waitFor(() => {
@@ -169,7 +170,7 @@ describe('txMonitor', () => {
       // The relay timeout should have been cancelled
       txDispatchSpy.mockClear()
       act(() => {
-        jest.advanceTimersByTime(3 * 60_000 + 1)
+        vi.advanceTimersByTime(3 * 60_000 + 1)
       })
       expect(txDispatchSpy).not.toHaveBeenCalled()
     })
@@ -183,7 +184,7 @@ describe('txMonitor', () => {
       waitForRelayedTx('0x1', ['0x2'], chainId, safeAddress, 1)
 
       act(() => {
-        jest.advanceTimersByTime(15_000 + 1)
+        vi.advanceTimersByTime(15_000 + 1)
       })
 
       await waitFor(() => {
@@ -200,7 +201,7 @@ describe('txMonitor', () => {
       // The relay timeout should have been cancelled
       txDispatchSpy.mockClear()
       act(() => {
-        jest.advanceTimersByTime(3 * 60_000 + 1)
+        vi.advanceTimersByTime(3 * 60_000 + 1)
       })
       expect(txDispatchSpy).not.toHaveBeenCalled()
     })
@@ -214,7 +215,7 @@ describe('txMonitor', () => {
       waitForRelayedTx('0x1', ['0x2'], chainId, safeAddress, 1)
 
       act(() => {
-        jest.advanceTimersByTime(15_000 + 1)
+        vi.advanceTimersByTime(15_000 + 1)
       })
 
       await waitFor(() => {
@@ -234,7 +235,7 @@ describe('txMonitor', () => {
       waitForRelayedTx('0x1', ['0x2'], chainId, safeAddress, 1)
 
       act(() => {
-        jest.advanceTimersByTime(3 * 60_000 + 1)
+        vi.advanceTimersByTime(3 * 60_000 + 1)
       })
 
       expect(txDispatchSpy).toHaveBeenCalledWith('FAILED', {

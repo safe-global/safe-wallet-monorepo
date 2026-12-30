@@ -12,29 +12,25 @@ import { UpsertRecoveryFlowFields, type UpsertRecoveryFlowProps } from '.'
 import { DAY_IN_SECONDS } from './useRecoveryPeriods'
 import { TxFlowContext, initialContext, type TxFlowContextType } from '@/components/tx-flow/TxFlowProvider'
 
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useSafeInfo', () => ({
   default: () => ({ safe: { chainId: '1' }, safeAddress: '0x0000000000000000000000000000000000000001' }),
 }))
 
-jest.mock('@/components/common/EthHashInfo', () => ({
-  __esModule: true,
+vi.mock('@/components/common/EthHashInfo', () => ({
   default: ({ address }: { address: string }) => <span>{address}</span>,
 }))
 
-const mockUseWeb3ReadOnly = jest.fn<JsonRpcProvider | undefined, []>()
-jest.mock('@/hooks/wallets/web3ReadOnly', () => ({
-  __esModule: true,
+const mockUseWeb3ReadOnly = vi.fn<(...args: []) => JsonRpcProvider | undefined>()
+vi.mock('@/hooks/wallets/web3ReadOnly', () => ({
   useWeb3ReadOnly: () => mockUseWeb3ReadOnly(),
 }))
 
-jest.mock('@/features/recovery/public/services/setup', () => ({
+vi.mock('@/features/recovery/public/services/setup', () => ({
   getRecoveryUpsertTransactions: () =>
     Promise.resolve([{ to: faker.finance.ethereumAddress(), value: '0', data: '0x' }]),
 }))
 
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({
-  __esModule: true,
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
@@ -54,14 +50,16 @@ const renderReview = (data: Partial<UpsertRecoveryFlowProps>, safeTxContext = sa
   return render(
     <SafeTxContext.Provider value={safeTxContext}>
       <TxFlowContext.Provider value={context as TxFlowContextType}>
-        <UpsertRecoveryFlowReview onSubmit={jest.fn()} />
+        <UpsertRecoveryFlowReview onSubmit={vi.fn()} />
       </TxFlowContext.Provider>
     </SafeTxContext.Provider>,
   )
 }
 
 describe('UpsertRecoveryFlowReview', () => {
-  beforeEach(() => mockUseWeb3ReadOnly.mockReturnValue(undefined))
+  beforeEach(() => {
+    mockUseWeb3ReadOnly.mockReturnValue(undefined)
+  })
 
   afterEach(() => act(() => setSafeSDK(undefined)))
 

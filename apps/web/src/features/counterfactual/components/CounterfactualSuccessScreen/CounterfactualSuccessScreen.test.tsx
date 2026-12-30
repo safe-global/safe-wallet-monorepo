@@ -4,9 +4,9 @@ import { CF_TX_GROUP_KEY } from '../../public/constants'
 import { SafeCreationEvent, safeCreationDispatch } from '../../public/services/safeCreationEvents'
 import CounterfactualSuccessScreen from './index'
 
-jest.mock('@/components/common/ChainIndicator', () => {
+vi.mock('@/components/common/ChainIndicator', () => {
   const ChainIndicator = ({ chainId }: { chainId: string }) => <span data-testid={`chain-${chainId}`} />
-  return ChainIndicator
+  return { default: ChainIndicator }
 })
 
 const sepolia = chainBuilder().with({ chainId: '11155111', chainName: 'Sepolia' }).build()

@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { act, renderHook, waitFor } from '@/tests/test-utils'
 import { useFlowActivationGuard } from '../useFlowActivationGuard'
 import { useRouterGuard } from '../..'
@@ -17,28 +18,28 @@ const UNKNOWN_SPACE_UUID = '99999999-9999-9999-9999-999999999999'
 // Mocks
 // ---------------------------------------------------------------------------
 
-jest.mock('next/router', () => ({
-  useRouter: jest.fn(() => ({
+vi.mock('next/router', () => ({
+  useRouter: vi.fn(() => ({
     pathname: '/home',
     query: {},
   })),
 }))
 
-jest.mock('@/hooks/useIsSpaceRoute', () => ({
-  useIsSpaceRoute: jest.fn(() => false),
+vi.mock('@/hooks/useIsSpaceRoute', () => ({
+  useIsSpaceRoute: vi.fn(() => false),
 }))
 
 let mockSafeProFlag: boolean | undefined = true
-jest.mock('@/hooks/useIsSafeProEnabled', () => ({ useSafeProFlag: () => mockSafeProFlag }))
-jest.mock('@/hooks/useIsWorkspaceWizardEnabled', () => ({
-  useIsWorkspaceWizardEnabled: jest.fn(() => undefined),
+vi.mock('@/hooks/useIsSafeProEnabled', () => ({ useSafeProFlag: () => mockSafeProFlag }))
+vi.mock('@/hooks/useIsWorkspaceWizardEnabled', () => ({
+  useIsWorkspaceWizardEnabled: vi.fn(() => undefined),
 }))
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-const mockFetchSpaces = jest.fn()
+const mockFetchSpaces = vi.fn()
 
 interface SetupOptions {
   pathname?: string
@@ -71,16 +72,16 @@ const setupMocks = ({
   isSafePro = true,
 }: SetupOptions = {}) => {
   mockSafeProFlag = isSafePro
-  ;(router.useRouter as jest.Mock).mockReturnValue({ pathname, query, isReady: true })
-  ;(useIsSpaceRouteModule.useIsSpaceRoute as jest.Mock).mockReturnValue(isSpaceRoute)
-  ;(wizardFlag.useIsWorkspaceWizardEnabled as jest.Mock).mockReturnValue(isWorkspaceWizardEnabled)
+  ;(router.useRouter as Mock).mockReturnValue({ pathname, query, isReady: true })
+  ;(useIsSpaceRouteModule.useIsSpaceRoute as Mock).mockReturnValue(isSpaceRoute)
+  ;(wizardFlag.useIsWorkspaceWizardEnabled as Mock).mockReturnValue(isWorkspaceWizardEnabled)
 
-  jest.spyOn(useWalletModule, 'default').mockReturnValue(wallet as ReturnType<typeof useWalletModule.default>)
-  jest
-    .spyOn(useWalletModule, 'useWalletContext')
-    .mockReturnValue(walletContext as ReturnType<typeof useWalletModule.useWalletContext>)
+  vi.spyOn(useWalletModule, 'default').mockReturnValue(wallet as ReturnType<typeof useWalletModule.default>)
+  vi.spyOn(useWalletModule, 'useWalletContext').mockReturnValue(
+    walletContext as ReturnType<typeof useWalletModule.useWalletContext>,
+  )
 
-  jest.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
+  vi.spyOn(store, 'useAppSelector').mockImplementation((selector) => {
     const fakeState = {
       auth: {
         sessionExpiresAt: isAuthenticated ? Date.now() + 86400000 : null,
@@ -91,9 +92,9 @@ const setupMocks = ({
     return selector(fakeState as unknown as store.RootState)
   })
 
-  jest
-    .spyOn(spacesQueries, 'useLazySpacesGetV1Query')
-    .mockReturnValue([mockFetchSpaces] as unknown as ReturnType<typeof spacesQueries.useLazySpacesGetV1Query>)
+  vi.spyOn(spacesQueries, 'useLazySpacesGetV1Query').mockReturnValue([mockFetchSpaces] as unknown as ReturnType<
+    typeof spacesQueries.useLazySpacesGetV1Query
+  >)
 
   mockFetchSpaces.mockResolvedValue({ data: spaces })
 }
@@ -104,7 +105,7 @@ const setupMocks = ({
 
 describe('useFlowActivationGuard', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   // -----------------------------------------------------------------------
@@ -683,11 +684,11 @@ describe('useFlowActivationGuard', () => {
       query: () => Record<string, string>,
       pathname: string = AppRoutes.welcome.createSpace,
     ) => {
-      ;(router.useRouter as jest.Mock).mockImplementation(() => ({
+      ;(router.useRouter as Mock).mockImplementation(() => ({
         pathname,
         query: query(),
         isReady: true,
-        replace: jest.fn(),
+        replace: vi.fn(),
       }))
     }
 

@@ -1,3 +1,4 @@
+import type { Mock, MockedFunction } from 'vitest'
 import type { ReactNode } from 'react'
 import type { SafeTransaction } from '@safe-global/types-kit'
 import type Safe from '@safe-global/protocol-kit'
@@ -30,51 +31,49 @@ import { UNKNOWN_TOKEN_IN_POLICY_ERROR } from '../buildDesiredAllowances'
 import { EditModeProvider } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
 import ReviewSpendingLimitPolicy from '..'
 
-jest.mock('@/components/tx-flow/TxFlowStep', () => ({ TxFlowStep: jest.fn(({ children }) => <>{children}</>) }))
-jest.mock('@/components/tx/ReviewTransactionV2', () => ({
-  __esModule: true,
-  default: jest.fn(({ title, children, onSubmit }: { title?: string; children?: ReactNode; onSubmit: () => void }) => (
+vi.mock('@/components/tx-flow/TxFlowStep', () => ({ TxFlowStep: vi.fn(({ children }) => <>{children}</>) }))
+vi.mock('@/components/tx/ReviewTransactionV2', () => ({
+  default: vi.fn(({ title, children, onSubmit }: { title?: string; children?: ReactNode; onSubmit: () => void }) => (
     <div data-testid="review-transaction" data-title={title}>
       {children}
       <button onClick={() => onSubmit()}>continue</button>
     </div>
   )),
 }))
-jest.mock('@/components/tx/ReviewTransactionV2/ReviewTransactionSkeleton', () => ({
-  __esModule: true,
+vi.mock('@/components/tx/ReviewTransactionV2/ReviewTransactionSkeleton', () => ({
   default: () => <div data-testid="review-skeleton" />,
 }))
-jest.mock('@/components/common/ChainIndicator', () => {
+vi.mock('@/components/common/ChainIndicator', () => {
   const Mock = ({ chainId }: { chainId: string }) => <img data-testid="chain-logo-img" alt={`chain-${chainId}`} />
   Mock.displayName = 'ChainIndicator'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
-jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
-  useSafeScope: jest.fn(),
+vi.mock('@safe-global/views/components/tx-flow/safe-scope/context', async () => ({
+  ...(await vi.importActual('@safe-global/views/components/tx-flow/safe-scope/context')),
+  useSafeScope: vi.fn(),
 }))
-jest.mock('@/hooks/useSafeInfo', () => ({ __esModule: true, default: jest.fn() }))
-jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: () => '1' }))
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/hooks/useSafeInfo', () => ({ default: vi.fn() }))
+vi.mock('@/hooks/useChainId', () => ({ default: () => '1' }))
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
-jest.mock('@/features/spending-limits/public/services/spendingLimitExecution', () => ({
+vi.mock('@/features/spending-limits/public/services/spendingLimitExecution', () => ({
   createSpendingLimitsTx: (...args: unknown[]) => mockCreate(...args),
   createSpendingLimitEditTx: (...args: unknown[]) => mockCreateEdit(...args),
 }))
-jest.mock('@/hooks/useAddressBook', () => ({ __esModule: true, default: () => ({}) }))
-jest.mock('../../hooks/useSpendingLimitSafeAccounts', () => ({
+vi.mock('@/hooks/useAddressBook', () => ({ default: () => ({}) }))
+vi.mock('../../hooks/useSpendingLimitSafeAccounts', () => ({
   useSpendingLimitSafeAccounts: () => ({
     accounts: [],
     isLoading: false,
     isError: false,
     hasWallet: true,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
   }),
 }))
-jest.mock('@/hooks/useSpendingLimitTokenOptions', () => ({ __esModule: true, default: jest.fn() }))
-jest.mock('../../ExistingSpendingLimitsProvider', () => ({ useExistingSpendingLimits: jest.fn() }))
+vi.mock('@/hooks/useSpendingLimitTokenOptions', () => ({ default: vi.fn() }))
+vi.mock('../../ExistingSpendingLimitsProvider', () => ({ useExistingSpendingLimits: vi.fn() }))
 
 const mockChain = chainBuilder().with({ chainId: '1' }).build()
 
@@ -113,28 +112,28 @@ const scope = {
 }
 const builtTx = { data: { to: ZERO_ADDRESS } } as unknown as SafeTransaction
 
-const mockUseSafeScope = useSafeScope as jest.MockedFunction<typeof useSafeScope>
-const mockUseSafeInfo = useSafeInfo as jest.MockedFunction<typeof useSafeInfo>
-const mockUseOptions = useSpendingLimitTokenOptions as jest.MockedFunction<typeof useSpendingLimitTokenOptions>
-const mockUseExisting = useExistingSpendingLimits as jest.MockedFunction<typeof useExistingSpendingLimits>
-const mockReviewTransaction = ReviewTransaction as jest.Mock
-const mockCreate = jest.fn()
-const mockCreateEdit = jest.fn()
-const setSafeTx = jest.fn()
-const setSafeTxError = jest.fn()
-const onSubmit = jest.fn()
+const mockUseSafeScope = useSafeScope as MockedFunction<typeof useSafeScope>
+const mockUseSafeInfo = useSafeInfo as MockedFunction<typeof useSafeInfo>
+const mockUseOptions = useSpendingLimitTokenOptions as MockedFunction<typeof useSpendingLimitTokenOptions>
+const mockUseExisting = useExistingSpendingLimits as MockedFunction<typeof useExistingSpendingLimits>
+const mockReviewTransaction = ReviewTransaction as Mock
+const mockCreate = vi.fn()
+const mockCreateEdit = vi.fn()
+const setSafeTx = vi.fn()
+const setSafeTxError = vi.fn()
+const onSubmit = vi.fn()
 
 const safeTxContext = (overrides: Partial<SafeTxContextParams> = {}): SafeTxContextParams => ({
   setSafeTx,
   setSafeTxError,
-  setSafeMessage: jest.fn(),
-  setSafeMessageHash: jest.fn(),
-  setNonce: jest.fn(),
-  setNonceNeeded: jest.fn(),
-  setSafeTxGas: jest.fn(),
-  setTxOrigin: jest.fn(),
+  setSafeMessage: vi.fn(),
+  setSafeMessageHash: vi.fn(),
+  setNonce: vi.fn(),
+  setNonceNeeded: vi.fn(),
+  setSafeTxGas: vi.fn(),
+  setTxOrigin: vi.fn(),
   isReadOnly: false,
-  setFeeGasToken: jest.fn(),
+  setFeeGasToken: vi.fn(),
   ...overrides,
 })
 
@@ -156,25 +155,25 @@ const optionsResult = (options: (typeof eth)[], isLoading = false, isPopularLoad
   options,
   isLoading,
   isError: false,
-  refetch: jest.fn(),
+  refetch: vi.fn(),
   isPopularLoading,
   isPopularError: false,
-  refetchPopular: jest.fn(),
+  refetchPopular: vi.fn(),
   identityKey: `1:${SAFE_A}`,
 })
 
 describe('ReviewSpendingLimitPolicy', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    // A spy on the real module, not `jest.mock`, because `useChains`/`useChainId` import each other: a
-    // factory that spreads `jest.requireActual('@/hooks/useChains')` hits that circularity as soon as
+    vi.clearAllMocks()
+    // A spy on the real module, not `vi.mock`, because `useChains`/`useChainId` import each other: a
+    // factory that spreads `vi.importActual('@/hooks/useChains')` hits that circularity as soon as
     // this file's own (unmocked) import of `TxFlowProvider` pulls in the real wallet chain, which also
     // requires `useChains` — leaving `useChainId`'s own copy of the module without a working default
     // export. Spying leaves the real, working module in place for every other export.
-    jest.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(mockChain)
+    vi.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(mockChain)
     mockUseSafeScope.mockReturnValue(scope)
     mockUseSafeInfo.mockReturnValue({ safe, safeAddress: SAFE_A, safeLoaded: true, safeLoading: false })
-    jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
+    vi.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
     mockCreateEdit.mockResolvedValue(builtTx)
     mockUseOptions.mockReturnValue(optionsResult([eth, usdc]))
     mockUseExisting.mockReturnValue({ limits: [], loading: false })
@@ -250,7 +249,7 @@ describe('ReviewSpendingLimitPolicy', () => {
   })
 
   it('does not build while spending limits are disabled on the chain', async () => {
-    jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(false)
+    vi.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(false)
 
     renderReview({ safeTx: builtTx })
     await new Promise((resolve) => setTimeout(resolve, 0))

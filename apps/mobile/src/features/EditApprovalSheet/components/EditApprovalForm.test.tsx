@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
 import { TokenType } from '@safe-global/store/gateway/types'
@@ -16,7 +17,7 @@ import { rebuildDraftWithApproval } from '@/src/services/tx/rebuildDraftWithAppr
 import { EditApprovalFields, EditApprovalFooter, useEditApprovalForm } from './EditApprovalForm'
 
 // Composes the pieces the same way EditApprovalSheet does; the sheet itself
-// cannot be rendered in tests (the bottom-sheet jest mock renders null).
+// cannot be rendered in tests (the bottom-sheet mock renders null).
 const EditApprovalForm = (props: {
   draft: DraftTx
   approval: ApprovalInfo & { balance?: string }
@@ -31,19 +32,19 @@ const EditApprovalForm = (props: {
   )
 }
 
-const mockBack = jest.fn()
-const mockIsFocused = jest.fn()
-jest.mock('expo-router', () => ({
-  ...jest.requireActual('expo-router'),
+const mockBack = vi.fn()
+const mockIsFocused = vi.fn()
+vi.mock('expo-router', async () => ({
+  ...(await vi.importActual('expo-router')),
   useRouter: () => ({ back: mockBack }),
   useNavigation: () => ({ isFocused: mockIsFocused }),
 }))
 
-jest.mock('@/src/services/tx/rebuildDraftWithApproval', () => ({
-  rebuildDraftWithApproval: jest.fn(),
+vi.mock('@/src/services/tx/rebuildDraftWithApproval', () => ({
+  rebuildDraftWithApproval: vi.fn(),
 }))
 
-const mockRebuild = rebuildDraftWithApproval as jest.MockedFunction<typeof rebuildDraftWithApproval>
+const mockRebuild = rebuildDraftWithApproval as MockedFunction<typeof rebuildDraftWithApproval>
 
 const tokenAddress = faker.finance.ethereumAddress()
 const safe = { owners: [], threshold: 1 }
@@ -86,7 +87,7 @@ const setupStore = () => {
 
 describe('EditApprovalForm', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockRebuild.mockResolvedValue('0xnewhash')
     mockIsFocused.mockReturnValue(true)
   })

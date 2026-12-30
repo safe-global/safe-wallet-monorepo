@@ -5,8 +5,8 @@ import { clearLocalStorageKey } from '@/tests/test-utils'
 import WhatsNewTopBar from './index'
 
 let mockTopBar: WhatsNewTopBarPost | undefined
-jest.mock('@/hooks/useWhatsNewUpdates', () => ({
-  useWhatsNewUpdates: () => ({ unreadCount: 0, topBar: mockTopBar, markAsSeen: jest.fn() }),
+vi.mock('@/hooks/useWhatsNewUpdates', () => ({
+  useWhatsNewUpdates: () => ({ unreadCount: 0, topBar: mockTopBar, markAsSeen: vi.fn() }),
 }))
 
 describe('WhatsNewTopBar', () => {

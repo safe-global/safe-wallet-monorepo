@@ -10,15 +10,15 @@ const ADDRESS = '0x0000000000000000000000000000000000000001'
 const chain = { shortName: 'eth', chainId: '1' } as Chain
 
 let mockPick: SafeWorkspacePick | undefined
-const mockPickWorkspace = jest.fn<SafeWorkspacePick | undefined, [string, string]>(() => mockPick)
-jest.mock('@/hooks/useSafeWorkspacePicker', () => ({ useSafeWorkspacePicker: () => mockPickWorkspace }))
+const mockPickWorkspace = vi.fn<(...args: [string, string]) => SafeWorkspacePick | undefined>(() => mockPick)
+vi.mock('@/hooks/useSafeWorkspacePicker', () => ({ useSafeWorkspacePicker: () => mockPickWorkspace }))
 
 let mockIsSpaceRoute = false
-jest.mock('@/hooks/useIsSpaceRoute', () => ({ useIsSpaceRoute: () => mockIsSpaceRoute }))
+vi.mock('@/hooks/useIsSpaceRoute', () => ({ useIsSpaceRoute: () => mockIsSpaceRoute }))
 
 let mockSpaceId: string | null = null
-jest.mock('@/hooks/useUrlSpaceId', () => ({
-  ...jest.requireActual('@/hooks/useUrlSpaceId'),
+vi.mock('@/hooks/useUrlSpaceId', async () => ({
+  ...(await vi.importActual('@/hooks/useUrlSpaceId')),
   useUrlSpaceId: () => mockSpaceId,
 }))
 

@@ -3,23 +3,22 @@ import { faker } from '@faker-js/faker'
 import { useChainSync } from '../useChainSync'
 import { switchActiveChain } from '@/src/store/activeSafeSlice'
 
-const mockSwitchNetwork = jest.fn().mockResolvedValue(undefined)
+const mockSwitchNetwork = vi.fn().mockResolvedValue(undefined)
 
-jest.mock('@reown/appkit-react-native', () => ({
+vi.mock('@reown/appkit-react-native', () => ({
   useAppKit: () => ({ switchNetwork: mockSwitchNetwork }),
   useAccount: () => ({ chainId: 1 }),
 }))
 
-jest.mock('@/src/utils/logger', () => ({
-  __esModule: true,
-  default: { warn: jest.fn() },
+vi.mock('@/src/utils/logger', () => ({
+  default: { warn: vi.fn() },
 }))
 
 const safeAddress = faker.finance.ethereumAddress() as `0x${string}`
 
 describe('useChainSync', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('does not switch network on initial render', () => {

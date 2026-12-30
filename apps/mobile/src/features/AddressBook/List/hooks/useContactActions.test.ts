@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react-native'
 import { Platform } from 'react-native'
 import { useContactActions } from './useContactActions'
 
-jest.mock('tamagui', () => ({
+vi.mock('tamagui', () => ({
   useTheme: () => ({
     color: {
       get: () => '#000000',
@@ -15,7 +15,7 @@ jest.mock('tamagui', () => ({
 
 describe('useContactActions', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('common behavior', () => {

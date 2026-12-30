@@ -17,7 +17,7 @@ const processTx = () =>
 
 describe('usePollAfterTx', () => {
   beforeEach(() => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
   })
 
   it('should not poll, when no transaction event has fired', () => {
@@ -39,7 +39,7 @@ describe('usePollAfterTx', () => {
 
     processTx()
     act(() => {
-      jest.advanceTimersByTime(POLL_AFTER_TX_MS)
+      vi.advanceTimersByTime(POLL_AFTER_TX_MS)
     })
 
     expect(result.current).toBe(false)
@@ -50,11 +50,11 @@ describe('usePollAfterTx', () => {
 
     processTx()
     act(() => {
-      jest.advanceTimersByTime(POLL_AFTER_TX_MS - 1)
+      vi.advanceTimersByTime(POLL_AFTER_TX_MS - 1)
     })
     processTx()
     act(() => {
-      jest.advanceTimersByTime(POLL_AFTER_TX_MS - 1)
+      vi.advanceTimersByTime(POLL_AFTER_TX_MS - 1)
     })
 
     expect(result.current).toBe(true)

@@ -1,9 +1,9 @@
 import { renderHook } from '@/tests/test-utils'
 import { useSpacePlanState } from '../useSpacePlanState'
 
-const mockUseSpacePlan = jest.fn()
-jest.mock('../../../hooks/useSpacePlan', () => ({ useSpacePlan: (id?: string | null) => mockUseSpacePlan(id) }))
-jest.mock('../useSpaceMembers', () => ({ useIsAdmin: () => true }))
+const mockUseSpacePlan = vi.fn()
+vi.mock('../../../hooks/useSpacePlan', () => ({ useSpacePlan: (id?: string | null) => mockUseSpacePlan(id) }))
+vi.mock('../useSpaceMembers', () => ({ useIsAdmin: () => true }))
 
 describe('useSpacePlanState', () => {
   it.each([

@@ -3,10 +3,10 @@ import AppliesToCard from '../AppliesToCard'
 import { APPLIES_TO_LABEL } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/Summary/constants'
 import { safeAccountOptionBuilder } from '../SpendingLimitSummary.testData'
 
-jest.mock('@/components/common/ChainIndicator', () => {
+vi.mock('@/components/common/ChainIndicator', () => {
   const Mock = ({ chainId }: { chainId: string }) => <img data-testid="chain-logo-img" alt={`chain-${chainId}`} />
   Mock.displayName = 'ChainIndicator'
-  return { __esModule: true, default: Mock }
+  return { default: Mock }
 })
 
 describe('AppliesToCard', () => {

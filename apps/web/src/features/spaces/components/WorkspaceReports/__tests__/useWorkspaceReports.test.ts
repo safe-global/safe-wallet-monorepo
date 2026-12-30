@@ -14,10 +14,12 @@ import type { ReportsPageProps } from '@safe-global/views/features/spaces/compon
 import { Errors, logError } from '@/services/exceptions'
 import { useWorkspaceReports } from '../useWorkspaceReports'
 
-jest.mock('@/services/exceptions', () => ({ ...jest.requireActual('@/services/exceptions'), logError: jest.fn() }))
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
+}))
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: [] }),
   useHasFeature: () => true,
 }))
@@ -211,7 +213,7 @@ describe('useWorkspaceReports', () => {
   })
 
   describe('export', () => {
-    beforeEach(() => jest.clearAllMocks())
+    beforeEach(() => vi.clearAllMocks())
 
     const serveStatement = (status = 200, body: object = {}) =>
       server.use(
@@ -228,13 +230,13 @@ describe('useWorkspaceReports', () => {
     it('shows the statement of the month end and downloads it as CSV', async () => {
       serveReports({ now: nowSummary(), periods: [summary()] })
       serveStatement()
-      const createObjectURL = jest.fn((blob: Blob) => {
+      const createObjectURL = vi.fn((blob: Blob) => {
         downloaded = blob
         return 'blob:statement'
       })
       let downloaded: Blob | undefined
-      Object.assign(window.URL, { createObjectURL, revokeObjectURL: jest.fn() })
-      const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+      Object.assign(window.URL, { createObjectURL, revokeObjectURL: vi.fn() })
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
       const { result } = renderReports()
       await waitFor(() => expect(result.current.status).toBe('ready'))
 

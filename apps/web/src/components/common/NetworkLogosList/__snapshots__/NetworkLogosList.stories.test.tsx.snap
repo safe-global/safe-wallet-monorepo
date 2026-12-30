@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`./NetworkLogosList.stories FourNetworks 1`] = `
+exports[`./NetworkLogosList.stories > FourNetworks 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -65,7 +65,7 @@ exports[`./NetworkLogosList.stories FourNetworks 1`] = `
 </div>
 `;
 
-exports[`./NetworkLogosList.stories InsideAccountBadgePill 1`] = `
+exports[`./NetworkLogosList.stories > InsideAccountBadgePill 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -132,7 +132,7 @@ exports[`./NetworkLogosList.stories InsideAccountBadgePill 1`] = `
 </div>
 `;
 
-exports[`./NetworkLogosList.stories ManyNetworksWithHasMore 1`] = `
+exports[`./NetworkLogosList.stories > ManyNetworksWithHasMore 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -203,7 +203,7 @@ exports[`./NetworkLogosList.stories ManyNetworksWithHasMore 1`] = `
 </div>
 `;
 
-exports[`./NetworkLogosList.stories ManyNetworksWithoutHasMore 1`] = `
+exports[`./NetworkLogosList.stories > ManyNetworksWithoutHasMore 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -277,7 +277,7 @@ exports[`./NetworkLogosList.stories ManyNetworksWithoutHasMore 1`] = `
 </div>
 `;
 
-exports[`./NetworkLogosList.stories SingleNetwork 1`] = `
+exports[`./NetworkLogosList.stories > SingleNetwork 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >
@@ -310,7 +310,7 @@ exports[`./NetworkLogosList.stories SingleNetwork 1`] = `
 </div>
 `;
 
-exports[`./NetworkLogosList.stories TwoNetworks 1`] = `
+exports[`./NetworkLogosList.stories > TwoNetworks 1`] = `
 <div
   style="background-color: rgb(255, 255, 255); padding: 1rem;"
 >

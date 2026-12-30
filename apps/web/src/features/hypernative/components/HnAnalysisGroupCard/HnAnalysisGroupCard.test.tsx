@@ -1,27 +1,26 @@
+import type { Mock } from 'vitest'
 import { render, screen } from '@/tests/test-utils'
 import { HnAnalysisGroupCard } from './index'
 import type { AnalysisGroupCardProps } from '@/features/safe-shield/public/components/AnalysisGroupCard'
 import AnalysisGroupCard from '@/features/safe-shield/public/components/AnalysisGroupCard'
 
-jest.mock('@/features/safe-shield/public/components/AnalysisGroupCard', () => ({
-  __esModule: true,
-  default: jest.fn(({ footer }: AnalysisGroupCardProps) => (
+vi.mock('@/features/safe-shield/public/components/AnalysisGroupCard', () => ({
+  default: vi.fn(({ footer }: AnalysisGroupCardProps) => (
     <div data-testid="analysis-group-card">
       <div data-testid="footer-slot">{footer}</div>
     </div>
   )),
 }))
 
-jest.mock('@safe-global/views/features/hypernative/components/HypernativeLogo', () => ({
-  __esModule: true,
+vi.mock('@safe-global/views/features/hypernative/components/HypernativeLogo', () => ({
   default: () => <div data-testid="hn-logo">HypernativeLogo</div>,
 }))
 
-const mockAnalysisGroupCard = AnalysisGroupCard as unknown as jest.Mock
+const mockAnalysisGroupCard = AnalysisGroupCard as unknown as Mock
 
 describe('HnAnalysisGroupCard', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should strip requestId before passing props to AnalysisGroupCard', () => {

@@ -1,27 +1,24 @@
+import type * as SpacesModule from '@/services/analytics/events/spaces'
 import { render, screen, fireEvent } from '@testing-library/react'
 import type * as ReactModule from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import { memberBuilder } from '@/tests/builders/member'
 import MemberRowActionsMenu from './MemberRowActionsMenu'
 
-const mockRenew = jest.fn()
-jest.mock('./useRenewInvite', () => ({
-  __esModule: true,
+const mockRenew = vi.fn()
+vi.mock('./useRenewInvite', () => ({
   default: () => ({ renewInvite: mockRenew, isLoading: false }),
 }))
 
-jest.mock('./EditMemberDialog', () => ({
-  __esModule: true,
+vi.mock('./EditMemberDialog', () => ({
   default: () => <div data-testid="edit-dialog" />,
 }))
 
-jest.mock('./RemoveMemberDialog', () => ({
-  __esModule: true,
+vi.mock('./RemoveMemberDialog', () => ({
   default: () => <div data-testid="remove-dialog" />,
 }))
 
-jest.mock('@/components/common/Track', () => ({
-  __esModule: true,
+vi.mock('@/components/common/Track', () => ({
   default: ({ children, action, label }: { children: ReactNode; action?: string; label?: string }) => (
     <div data-track-event={action} data-track-label={label}>
       {children}
@@ -29,9 +26,9 @@ jest.mock('@/components/common/Track', () => ({
   ),
 }))
 
-jest.mock('@/services/analytics/events/spaces', () => ({
+vi.mock('@/services/analytics/events/spaces', async () => ({
   SPACE_EVENTS: {
-    ...jest.requireActual('@/services/analytics/events/spaces').SPACE_EVENTS,
+    ...(await vi.importActual<typeof SpacesModule>('@/services/analytics/events/spaces')).SPACE_EVENTS,
     REMOVE_MEMBER_MODAL: { action: 'Open remove member modal' },
     WORKSPACE_MEMBER_INVITE_RENEWED: { action: 'Workspace member invite renewed' },
   },
@@ -40,8 +37,8 @@ jest.mock('@/services/analytics/events/spaces', () => ({
 
 // The codebase tests dropdown menus with a lightweight stand-in rather than
 // driving base-ui's portal/pointer machinery in jsdom (see SpaceSelectorDropdown.test).
-jest.mock('@safe-global/views/components/ui/dropdown-menu', () => {
-  const { createContext, useContext, useState, cloneElement } = jest.requireActual('react') as typeof ReactModule
+vi.mock('@safe-global/views/components/ui/dropdown-menu', async () => {
+  const { createContext, useContext, useState, cloneElement } = (await vi.importActual('react')) as typeof ReactModule
 
   type DropdownCtx = { open: boolean; setOpen: (open: boolean) => void }
   const Ctx = createContext<DropdownCtx | null>(null)
@@ -84,7 +81,7 @@ jest.mock('@safe-global/views/components/ui/dropdown-menu', () => {
 
 describe('MemberRowActionsMenu', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   const member = memberBuilder().with({ name: 'Alice' }).build()

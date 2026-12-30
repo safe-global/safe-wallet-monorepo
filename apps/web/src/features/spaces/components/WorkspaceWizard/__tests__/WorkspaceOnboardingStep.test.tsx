@@ -7,11 +7,10 @@ import { chainBuilder } from '@/tests/builders/chains'
 import { render, screen } from '@/tests/test-utils'
 import WorkspaceOnboardingStep from '../WorkspaceOnboardingStep'
 
-jest.mock('../index', () => ({
-  __esModule: true,
+vi.mock('../index', () => ({
   default: ({ step }: { step: string }) => <p>New onboarding: {step}</p>,
 }))
-jest.mock('../../SurveyOnboarding', () => ({ __esModule: true, default: () => <p>Old onboarding: survey</p> }))
+vi.mock('../../SurveyOnboarding', () => ({ default: () => <p>Old onboarding: survey</p> }))
 
 const defaultChainHandler = (features: FEATURES[]) =>
   http.get(`${GATEWAY_URL}/v2/chains`, () =>

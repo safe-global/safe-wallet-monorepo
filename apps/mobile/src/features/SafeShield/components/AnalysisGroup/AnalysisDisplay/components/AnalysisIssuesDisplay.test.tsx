@@ -15,7 +15,7 @@ describe('AnalysisIssuesDisplay', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should render nothing when result has no issues', () => {

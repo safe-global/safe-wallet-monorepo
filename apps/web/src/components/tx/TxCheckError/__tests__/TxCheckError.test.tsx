@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { render } from '@/tests/test-utils'
 import { chainBuilder } from '@/tests/builders/chains'
 import { GUARD_ERROR_CODES, HYPERNATIVE_APPROVAL_REQUIRED_MESSAGE } from '@/utils/transaction-errors'
@@ -6,20 +7,19 @@ import { useCurrentChain } from '@/hooks/useChains'
 import { SAFE_SDK_UNSUPPORTED_MESSAGE, SafeSDKUnavailableError } from '@/hooks/coreSDK/safeCoreSDK'
 import TxCheckError from '..'
 
-jest.mock('@/features/hypernative/public/hooks/useSafeShieldAssessmentUrl', () => ({
-  ...jest.requireActual('@/features/hypernative/public/hooks/useSafeShieldAssessmentUrl'),
-  useSafeShieldAssessmentUrl: jest.fn(),
+vi.mock('@/features/hypernative/public/hooks/useSafeShieldAssessmentUrl', async () => ({
+  ...(await vi.importActual('@/features/hypernative/public/hooks/useSafeShieldAssessmentUrl')),
+  useSafeShieldAssessmentUrl: vi.fn(),
 }))
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
-  useCurrentChain: jest.fn(),
-  useHasFeature: jest.fn(),
-  default: jest.fn(),
+vi.mock('@/hooks/useChains', () => ({
+  useCurrentChain: vi.fn(),
+  useHasFeature: vi.fn(),
+  default: vi.fn(),
 }))
 
-const mockAssessmentUrl = useSafeShieldAssessmentUrl as jest.MockedFunction<typeof useSafeShieldAssessmentUrl>
-const mockCurrentChain = useCurrentChain as jest.MockedFunction<typeof useCurrentChain>
+const mockAssessmentUrl = useSafeShieldAssessmentUrl as MockedFunction<typeof useSafeShieldAssessmentUrl>
+const mockCurrentChain = useCurrentChain as MockedFunction<typeof useCurrentChain>
 
 /** An ethers CALL_EXCEPTION: the code reaches us in `reason` and inside `message`. */
 const gsRevert = (code: string) =>

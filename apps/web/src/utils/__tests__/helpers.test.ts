@@ -121,11 +121,11 @@ describe('helpers', () => {
   describe('assertOnboard', () => {
     it('should not throw for valid OnboardAPI', () => {
       const mockOnboard = {
-        connectWallet: jest.fn(),
-        disconnectWallet: jest.fn(),
+        connectWallet: vi.fn(),
+        disconnectWallet: vi.fn(),
         state: {
-          get: jest.fn(),
-          select: jest.fn(),
+          get: vi.fn(),
+          select: vi.fn(),
         },
       } as unknown as OnboardAPI
 
@@ -137,10 +137,10 @@ describe('helpers', () => {
     })
 
     it('should pass through valid onboard instance', () => {
-      const connectWalletMock = jest.fn()
+      const connectWalletMock = vi.fn()
       const mockOnboard = {
         connectWallet: connectWalletMock,
-        disconnectWallet: jest.fn(),
+        disconnectWallet: vi.fn(),
       } as unknown as OnboardAPI
 
       assertOnboard(mockOnboard)
@@ -188,7 +188,7 @@ describe('helpers', () => {
   describe('assertProvider', () => {
     it('should not throw for valid Eip1193Provider', () => {
       const mockProvider = {
-        request: jest.fn(),
+        request: vi.fn(),
       } as unknown as Eip1193Provider
 
       expect(() => assertProvider(mockProvider)).not.toThrow()
@@ -203,7 +203,7 @@ describe('helpers', () => {
     })
 
     it('should pass through valid provider', () => {
-      const requestMock = jest.fn()
+      const requestMock = vi.fn()
       const mockProvider = {
         request: requestMock,
       } as unknown as Eip1193Provider

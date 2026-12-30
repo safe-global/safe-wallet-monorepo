@@ -203,7 +203,7 @@ describe('allowlistForm', () => {
     const safeAddress = address()
     const options = { safeAddress, chainShortName: 'sep', existing: [] }
 
-    it.each(['Alice', '0x12', ''])('should, when the query %p does not read as an address, return nothing', (query) => {
+    it.each(['Alice', '0x12', ''])('should, when the query %o does not read as an address, return nothing', (query) => {
       expect(parsePastedRecipient(query, options)).toBeUndefined()
     })
 

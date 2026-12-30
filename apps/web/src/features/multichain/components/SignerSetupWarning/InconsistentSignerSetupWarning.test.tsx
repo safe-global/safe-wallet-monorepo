@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { fakerChecksummedAddress, fireEvent, render, screen, waitFor } from '@/tests/test-utils'
 import { server } from '@/tests/server'
@@ -8,11 +9,11 @@ import { safeItemBuilder } from '@/tests/builders/safeItem'
 import * as useChains from '@/hooks/useChains'
 import { InconsistentSignerSetupWarning } from './InconsistentSignerSetupWarning'
 
-jest.mock('@/hooks/safes/useAllSafesGrouped', () => ({
-  ...jest.requireActual('@/hooks/safes/useAllSafesGrouped'),
-  useAllSafesGrouped: jest.fn(),
+vi.mock('@/hooks/safes/useAllSafesGrouped', async () => ({
+  ...(await vi.importActual('@/hooks/safes/useAllSafesGrouped')),
+  useAllSafesGrouped: vi.fn(),
 }))
-jest.mock('@/hooks/useSafeAddress')
+vi.mock('@/hooks/useSafeAddress')
 
 import { useAllSafesGrouped } from '@/hooks/safes/useAllSafesGrouped'
 import useSafeAddress from '@/hooks/useSafeAddress'
@@ -45,7 +46,7 @@ const serveOverviews = (polygonOwner: string, sepoliaOwner: string) => {
 }
 
 const renderWarning = () => {
-  const push = jest.fn()
+  const push = vi.fn()
   render(<InconsistentSignerSetupWarning />, {
     routerProps: { query: { safe: `matic:${safeAddress}` }, push },
   })
@@ -54,7 +55,7 @@ const renderWarning = () => {
 
 describe('InconsistentSignerSetupWarning', () => {
   beforeEach(() => {
-    ;(useAllSafesGrouped as jest.Mock).mockReturnValue({
+    ;(useAllSafesGrouped as Mock).mockReturnValue({
       allMultiChainSafes: [
         {
           address: safeAddress,
@@ -65,8 +66,8 @@ describe('InconsistentSignerSetupWarning', () => {
         },
       ],
     })
-    ;(useSafeAddress as jest.Mock).mockReturnValue(safeAddress)
-    jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(chainBuilder().with({ chainId: POLYGON }).build())
+    ;(useSafeAddress as Mock).mockReturnValue(safeAddress)
+    vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(chainBuilder().with({ chainId: POLYGON }).build())
   })
 
   it('warns about different signers and opens the signer setup when the networks disagree', async () => {

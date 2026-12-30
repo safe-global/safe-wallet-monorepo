@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest'
 import type { ReactNode } from 'react'
 import type Safe from '@safe-global/protocol-kit'
 import type { SafeTransaction } from '@safe-global/types-kit'
@@ -33,20 +34,20 @@ const createWrapper = (safeTx?: SafeTransaction) => {
 
 describe('useValidateTxData', () => {
   const safeTx = createMockSafeTransaction({ to: faker.finance.ethereumAddress(), data: '0x' })
-  let validateTxSignaturesSpy: jest.SpyInstance
+  let validateTxSignaturesSpy: MockInstance
 
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
 
-    jest.spyOn(safeCoreSDK, 'useSafeSDK').mockReturnValue({
-      getTransactionHash: jest.fn().mockResolvedValue(SAFE_TX_HASH),
+    vi.spyOn(safeCoreSDK, 'useSafeSDK').mockReturnValue({
+      getTransactionHash: vi.fn().mockResolvedValue(SAFE_TX_HASH),
     } as unknown as Safe)
 
-    validateTxSignaturesSpy = jest.spyOn(executionPreChecks, 'validateTxSignatures').mockReturnValue(undefined)
+    validateTxSignaturesSpy = vi.spyOn(executionPreChecks, 'validateTxSignatures').mockReturnValue(undefined)
   })
 
   it('returns undefined while the SDK is not initialized', async () => {
-    jest.spyOn(safeCoreSDK, 'useSafeSDK').mockReturnValue(undefined)
+    vi.spyOn(safeCoreSDK, 'useSafeSDK').mockReturnValue(undefined)
 
     const { result } = renderHook(() => useValidateTxData(), { wrapper: createWrapper(safeTx) })
 

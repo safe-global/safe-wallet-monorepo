@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { waitFor } from '@testing-library/react'
 import { skipToken } from '@reduxjs/toolkit/query'
 import { OperationType } from '@safe-global/types-kit'
@@ -10,8 +11,8 @@ import * as gatewayApi from '@/store/api/gateway'
 import { chainBuilder } from '@/tests/builders/chains'
 import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
 
-jest.mock('@/services/tx/tx-sender/recommendedNonce', () => ({
-  getNonces: jest.fn(),
+vi.mock('@/services/tx/tx-sender/recommendedNonce', () => ({
+  getNonces: vi.fn(),
 }))
 
 const RECOMMENDED_NONCE = 7
@@ -55,7 +56,7 @@ const successfulProbe = {
   isLoading: false,
   isFetching: false,
   error: undefined,
-  refetch: jest.fn(),
+  refetch: vi.fn(),
 } as unknown as ReturnType<typeof gatewayApi.useGetPayFromSafeFeePreviewQuery>
 
 const erroredProbe = {
@@ -63,7 +64,7 @@ const erroredProbe = {
   isLoading: false,
   isFetching: false,
   error: new Error('403'),
-  refetch: jest.fn(),
+  refetch: vi.fn(),
 } as unknown as ReturnType<typeof gatewayApi.useGetPayFromSafeFeePreviewQuery>
 
 const loadingProbe = {
@@ -71,15 +72,15 @@ const loadingProbe = {
   isLoading: true,
   isFetching: true,
   error: undefined,
-  refetch: jest.fn(),
+  refetch: vi.fn(),
 } as unknown as ReturnType<typeof gatewayApi.useGetPayFromSafeFeePreviewQuery>
 
 describe('useResolvedGasToken', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
-    ;(getNonces as jest.Mock).mockResolvedValue({ currentNonce: 5, recommendedNonce: RECOMMENDED_NONCE })
-    jest.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(mockChain)
-    jest.spyOn(useSafeInfoModule, 'default').mockReturnValue({
+    vi.resetAllMocks()
+    ;(getNonces as Mock).mockResolvedValue({ currentNonce: 5, recommendedNonce: RECOMMENDED_NONCE })
+    vi.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(mockChain)
+    vi.spyOn(useSafeInfoModule, 'default').mockReturnValue({
       safe: mockSafe,
       safeAddress: mockSafe.address.value,
       safeLoaded: true,
@@ -88,7 +89,7 @@ describe('useResolvedGasToken', () => {
   })
 
   it('returns resolving while the tx payload is undefined', () => {
-    jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(loadingProbe)
+    vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(loadingProbe)
 
     const { result } = renderHook(() => useResolvedGasToken(ETH_ADDRESS, undefined))
 
@@ -97,7 +98,7 @@ describe('useResolvedGasToken', () => {
 
   // Regression (PLA-1774): only the sent token is ever probed — no cascade over held tokens.
   it('probes only the sent token and resolves to it on 200', async () => {
-    const spy = jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(successfulProbe)
+    const spy = vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(successfulProbe)
 
     const { result } = renderHook(() => useResolvedGasToken(SAFE_TOKEN_ADDRESS, erc20Tx))
 
@@ -115,8 +116,8 @@ describe('useResolvedGasToken', () => {
   // Regression: if getNonces rejects, the hook must not get stuck in `resolving` forever, it falls
   // back to the Safe current nonce so the probe still fires and resolution progresses.
   it('falls back to the current Safe nonce and still resolves when getNonces rejects', async () => {
-    ;(getNonces as jest.Mock).mockRejectedValue(new Error('RPC down'))
-    const spy = jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(successfulProbe)
+    ;(getNonces as Mock).mockRejectedValue(new Error('RPC down'))
+    const spy = vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(successfulProbe)
 
     const { result } = renderHook(() => useResolvedGasToken(ETH_ADDRESS, nativeTx))
 
@@ -127,7 +128,7 @@ describe('useResolvedGasToken', () => {
   })
 
   it('blocks when the sent token probe errors', async () => {
-    jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(erroredProbe)
+    vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(erroredProbe)
 
     const { result } = renderHook(() => useResolvedGasToken(SAFE_TOKEN_ADDRESS, erc20Tx))
 
@@ -135,7 +136,7 @@ describe('useResolvedGasToken', () => {
   })
 
   it('returns resolving while the probe is in-flight', () => {
-    jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(loadingProbe)
+    vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(loadingProbe)
 
     const { result } = renderHook(() => useResolvedGasToken(SAFE_TOKEN_ADDRESS, erc20Tx))
 
@@ -143,12 +144,12 @@ describe('useResolvedGasToken', () => {
   })
 
   it('returns blocked without firing a single probe when the chain has no relayer', () => {
-    jest.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(
+    vi.spyOn(useChainsModule, 'useCurrentChain').mockReturnValue(
       chainBuilder()
         .with({ ...mockChain, relayer: null })
         .build(),
     )
-    const spy = jest.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(loadingProbe)
+    const spy = vi.spyOn(gatewayApi, 'useGetPayFromSafeFeePreviewQuery').mockReturnValue(loadingProbe)
 
     const { result } = renderHook(() => useResolvedGasToken(SAFE_TOKEN_ADDRESS, erc20Tx))
 

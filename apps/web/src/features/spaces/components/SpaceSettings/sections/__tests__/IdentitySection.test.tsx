@@ -1,3 +1,4 @@
+import type * as UseSpaceMembersModule from '../../../../public/hooks/useSpaceMembers'
 import { fireEvent, waitFor, screen, render as rtlRender } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { makeStore } from '@/store'
@@ -9,52 +10,23 @@ import { ELEVATION_REQUIRED_ERROR, ELEVATION_REQUIRED_MESSAGE } from '@/features
 
 const MOCK_SPACE_UUID = '11111111-1111-1111-1111-111111111111'
 
-const mockUnwrap = jest.fn()
-const mockUpdateSpace = jest.fn(() => ({ unwrap: mockUnwrap }))
-const mockUseIsAdmin = jest.fn()
+const mockUnwrap = vi.fn()
+const mockUpdateSpace = vi.fn(() => ({ unwrap: mockUnwrap }))
+const mockUseIsAdmin = vi.fn()
 
-jest.mock('../../../../public/hooks/useSpaceMembers', () => ({
-  get MemberStatus() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').MemberStatus
-  },
-  get MEMBER_ALIAS_MAX_LENGTH() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').MEMBER_ALIAS_MAX_LENGTH
-  },
-  get getMemberDisplayName() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').getMemberDisplayName
-  },
-  get sanitizeMemberAlias() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').sanitizeMemberAlias
-  },
-  get isAdmin() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').isAdmin
-  },
-  get isActiveAdmin() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').isActiveAdmin
-  },
-  get isInviteExpired() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').isInviteExpired
-  },
-  get useSpaceMembersByStatus() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').useSpaceMembersByStatus
-  },
-  get useCurrentMembership() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').useCurrentMembership
-  },
-  get useCurrentMemberProfile() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').useCurrentMemberProfile
-  },
-  get useIsActiveMember() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').useIsActiveMember
-  },
-  get useIsInvited() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').useIsInvited
-  },
-  useIsAdmin: jest.fn(() => mockUseIsAdmin()),
-}))
+vi.mock('../../../../public/hooks/useSpaceMembers', async () => {
+  const actualUseSpaceMembers = await vi.importActual<typeof UseSpaceMembersModule>(
+    '../../../../public/hooks/useSpaceMembers',
+  )
+  return {
+    ...actualUseSpaceMembers,
+    useIsAdmin: vi.fn(() => mockUseIsAdmin()),
+  }
+})
 
-jest.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
-  useSpacesUpdateV1Mutation: jest.fn(() => [mockUpdateSpace, { isLoading: false }]),
+vi.mock('@safe-global/store/gateway/AUTO_GENERATED/spaces', () => ({
+  cgwApi: {},
+  useSpacesUpdateV1Mutation: vi.fn(() => [mockUpdateSpace, { isLoading: false }]),
 }))
 
 const renderWithStore = (ui: React.ReactElement) => {
@@ -77,7 +49,7 @@ describe('IdentitySection', () => {
   const getSaveButton = () => screen.getByTestId('space-save-button')
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUnwrap.mockReset()
     mockUseIsAdmin.mockReset()
   })

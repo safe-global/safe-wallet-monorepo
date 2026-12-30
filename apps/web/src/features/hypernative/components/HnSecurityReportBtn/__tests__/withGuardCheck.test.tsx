@@ -1,10 +1,11 @@
+import type { MockedFunction } from 'vitest'
 import { render, screen } from '@/tests/test-utils'
 import { withGuardCheck } from '../withGuardCheck'
 import { useIsHypernativeGuard } from '../../../public/hooks/useIsHypernativeGuard'
 
-jest.mock('../../../public/hooks/useIsHypernativeGuard')
+vi.mock('../../../public/hooks/useIsHypernativeGuard')
 
-const mockUseIsHypernativeGuard = useIsHypernativeGuard as jest.MockedFunction<typeof useIsHypernativeGuard>
+const mockUseIsHypernativeGuard = useIsHypernativeGuard as MockedFunction<typeof useIsHypernativeGuard>
 
 const TestComponent = () => <div>Security report</div>
 const Wrapped = withGuardCheck(TestComponent)

@@ -5,13 +5,13 @@ import { renderHook } from '@/tests/test-utils'
 Object.defineProperty(window, 'history', {
   writable: true,
   value: {
-    replaceState: jest.fn(),
+    replaceState: vi.fn(),
   },
 })
 
 describe('useAdjustUrl', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should not rewrite the URL if there is no ?safe= in the query', () => {

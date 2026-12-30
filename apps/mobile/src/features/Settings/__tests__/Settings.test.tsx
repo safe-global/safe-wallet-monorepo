@@ -4,20 +4,20 @@ import type { SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 import type { RootState } from '@/src/store'
 
 // Mock expo-router
-jest.mock('expo-router', () => ({
+vi.mock('expo-router', () => ({
   router: {
-    push: jest.fn(),
+    push: vi.fn(),
   },
   useRouter: () => ({
-    push: jest.fn(),
-    navigate: jest.fn(),
-    back: jest.fn(),
-    canGoBack: jest.fn(() => true),
-    setParams: jest.fn(),
+    push: vi.fn(),
+    navigate: vi.fn(),
+    back: vi.fn(),
+    canGoBack: vi.fn(() => true),
+    setParams: vi.fn(),
   }),
   useNavigation: () => ({
-    navigate: jest.fn(),
-    dispatch: jest.fn(),
+    navigate: vi.fn(),
+    dispatch: vi.fn(),
   }),
   useSegments: () => ['test'],
   usePathname: () => '/test-path',
@@ -45,7 +45,7 @@ const mockProps = {
   address: '0x123' as `0x${string}`,
   data: mockSafeState,
   displayDevMenu: false,
-  onImplementationTap: jest.fn(),
+  onImplementationTap: vi.fn(),
   contact: null,
   isLatestVersion: false,
   latestSafeVersion: '1.4.0',
@@ -61,7 +61,7 @@ const initialStore: Partial<RootState> = {
 
 describe('Settings', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('Version Display', () => {

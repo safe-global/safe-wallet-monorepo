@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`HexEncodedData should not cut the text in case the limit option is higher than the provided hexData 1`] = `
+exports[`HexEncodedData > should not cut the text in case the limit option is higher than the provided hexData 1`] = `
 <div>
   <div
     class="flex flex-wrap gap-2 xl:flex-nowrap"
@@ -49,7 +49,7 @@ exports[`HexEncodedData should not cut the text in case the limit option is high
 </div>
 `;
 
-exports[`HexEncodedData should not highlight the data if highlight option is false 1`] = `
+exports[`HexEncodedData > should not highlight the data if highlight option is false 1`] = `
 <div>
   <div
     class="flex flex-wrap gap-2 xl:flex-nowrap"
@@ -92,7 +92,7 @@ exports[`HexEncodedData should not highlight the data if highlight option is fal
 </div>
 `;
 
-exports[`HexEncodedData should render the default component markup 1`] = `
+exports[`HexEncodedData > should render the default component markup 1`] = `
 <div>
   <div
     class="flex flex-wrap gap-2 xl:flex-nowrap"

@@ -4,20 +4,20 @@ import type { HDNodeWallet } from 'ethers'
 import { Wallet } from 'ethers'
 import { keyStorageService, walletService } from '@/src/services/key-storage'
 
-jest.mock('@/src/services/key-storage', () => ({
+vi.mock('@/src/services/key-storage', () => ({
   keyStorageService: {
-    storePrivateKey: jest.fn(),
-    getPrivateKey: jest.fn(),
+    storePrivateKey: vi.fn(),
+    getPrivateKey: vi.fn(),
   },
   walletService: {
-    createMnemonicAccount: jest.fn(),
+    createMnemonicAccount: vi.fn(),
   },
   PrivateKeyStorageOptions: {},
 }))
 
 describe('useSign', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('Direct function exports', () => {
@@ -36,7 +36,7 @@ describe('useSign', () => {
       const options = { requireAuthentication: true }
       const mockPrivateKey = '0x123456'
 
-      jest.mocked(keyStorageService.getPrivateKey).mockResolvedValueOnce(mockPrivateKey)
+      vi.mocked(keyStorageService.getPrivateKey).mockResolvedValueOnce(mockPrivateKey)
 
       const result = await getPrivateKey(userId, options)
 
@@ -48,7 +48,7 @@ describe('useSign', () => {
       const { mnemonic, privateKey } = Wallet.createRandom()
       const mockWallet = { privateKey } as HDNodeWallet
 
-      jest.mocked(walletService.createMnemonicAccount).mockResolvedValueOnce(mockWallet)
+      vi.mocked(walletService.createMnemonicAccount).mockResolvedValueOnce(mockWallet)
 
       const wallet = await createMnemonicAccount(mnemonic?.phrase as string)
 
@@ -63,7 +63,7 @@ describe('useSign', () => {
       const userId = 'userId'
       const options = { requireAuthentication: true }
 
-      jest.mocked(keyStorageService.storePrivateKey).mockImplementation(async () => {
+      vi.mocked(keyStorageService.storePrivateKey).mockImplementation(async () => {
         return Promise.resolve()
       })
 
@@ -89,7 +89,7 @@ describe('useSign', () => {
       const options = { requireAuthentication: true }
       const errorMessage = 'Storage error'
 
-      jest.mocked(keyStorageService.storePrivateKey).mockImplementation(async () => {
+      vi.mocked(keyStorageService.storePrivateKey).mockImplementation(async () => {
         throw new Error(errorMessage)
       })
 
@@ -111,7 +111,7 @@ describe('useSign', () => {
       const options = { requireAuthentication: true }
       const mockPrivateKey = '0x123456'
 
-      jest.mocked(keyStorageService.getPrivateKey).mockResolvedValueOnce(mockPrivateKey)
+      vi.mocked(keyStorageService.getPrivateKey).mockResolvedValueOnce(mockPrivateKey)
 
       const { result } = renderHook(() => useSign())
 
@@ -130,7 +130,7 @@ describe('useSign', () => {
       const { mnemonic, privateKey } = Wallet.createRandom()
       const mockWallet = { privateKey } as HDNodeWallet
 
-      jest.mocked(walletService.createMnemonicAccount).mockResolvedValueOnce(mockWallet)
+      vi.mocked(walletService.createMnemonicAccount).mockResolvedValueOnce(mockWallet)
 
       const { result } = renderHook(() => useSign())
 
@@ -148,8 +148,8 @@ describe('useSign', () => {
 
   describe('KeyStorageService integration', () => {
     it('stores and retrieves a private key', async () => {
-      const mockStoreImpl = jest.spyOn(keyStorageService, 'storePrivateKey')
-      const mockGetImpl = jest.spyOn(keyStorageService, 'getPrivateKey')
+      const mockStoreImpl = vi.spyOn(keyStorageService, 'storePrivateKey')
+      const mockGetImpl = vi.spyOn(keyStorageService, 'getPrivateKey')
 
       mockStoreImpl.mockResolvedValue(undefined)
       mockGetImpl.mockResolvedValue('decryptedKey')

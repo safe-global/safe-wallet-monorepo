@@ -1,3 +1,4 @@
+import type { Mock, MockedFunction } from 'vitest'
 import type { ReactElement } from 'react'
 import { faker } from '@faker-js/faker'
 import type { TransactionDetails } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
@@ -20,104 +21,100 @@ import * as transactionUtils from '@/utils/transactions'
 import { ReviewBatch } from '../ReviewBatch'
 import type DecodedTxs from '../DecodedTxs'
 
-const mockUseGasPaymentOptions = jest.fn<GasPaymentOptions, []>()
-jest.mock('@/hooks/useGasPaymentOptions', () => ({
+const mockUseGasPaymentOptions = vi.fn<(...args: []) => GasPaymentOptions>()
+vi.mock('@/hooks/useGasPaymentOptions', () => ({
   useGasPaymentOptions: () => mockUseGasPaymentOptions(),
 }))
 
-jest.mock('@/components/tx/ExecutionMethodSelector', () => ({
+vi.mock('@/components/tx/ExecutionMethodSelector', () => ({
   ExecutionMethod: { RELAY: 'RELAY', WALLET: 'WALLET' },
   ExecutionMethodSelector: ({ offer }: { offer: SponsoredOffer | null }) => (
     <div data-testid="execution-method-selector" data-offer={JSON.stringify(offer)} />
   ),
 }))
 
-jest.mock('@/services/tx/tx-sender/dispatch', () => ({
-  ...jest.requireActual('@/services/tx/tx-sender/dispatch'),
-  dispatchBatchExecution: jest.fn(),
-  dispatchBatchExecutionRelay: jest.fn(),
+vi.mock('@/services/tx/tx-sender/dispatch', async () => ({
+  ...(await vi.importActual('@/services/tx/tx-sender/dispatch')),
+  dispatchBatchExecution: vi.fn(),
+  dispatchBatchExecutionRelay: vi.fn(),
 }))
-jest.mock('@/services/tx/tx-sender/create', () => ({
-  ...jest.requireActual('@/services/tx/tx-sender/create'),
-  createMultiSendCallOnlyTx: jest.fn(),
+vi.mock('@/services/tx/tx-sender/create', async () => ({
+  ...(await vi.importActual('@/services/tx/tx-sender/create')),
+  createMultiSendCallOnlyTx: vi.fn(),
 }))
 
 type DetailsQueryArgs = { chainId: string; txIds: string[] }
 type DetailsQueryResult = { data: TransactionDetails[]; error: undefined; isLoading: boolean }
 let mockTxDetails: TransactionDetails[] = []
-const mockGetMultipleTransactionDetails = jest.fn<DetailsQueryResult, [DetailsQueryArgs]>(() => ({
+const mockGetMultipleTransactionDetails = vi.fn<(...args: [DetailsQueryArgs]) => DetailsQueryResult>(() => ({
   data: mockTxDetails,
   error: undefined,
   isLoading: false,
 }))
-jest.mock('@safe-global/store/gateway/transactions', () => ({
+vi.mock('@safe-global/store/gateway/transactions', () => ({
   useTransactionsGetMultipleTransactionDetailsQuery: (args: DetailsQueryArgs) =>
     mockGetMultipleTransactionDetails(args),
 }))
 
 const MULTI_SEND = { multiSendContract: {}, multiSendContractAddress: '0x0000000000000000000000000000000000000003' }
-const mockUseMultiSendContract = jest.fn<{ multiSendContract?: object; multiSendContractAddress: string }, []>(
-  () => MULTI_SEND,
-)
-jest.mock('../useMultiSendContract', () => ({ useMultiSendContract: () => mockUseMultiSendContract() }))
+const mockUseMultiSendContract = vi.fn<
+  (...args: []) => { multiSendContract?: object; multiSendContractAddress: string }
+>(() => MULTI_SEND)
+vi.mock('../useMultiSendContract', () => ({ useMultiSendContract: () => mockUseMultiSendContract() }))
 
-const mockUseSafeSDK = jest.fn<object | undefined, []>(() => ({}))
-jest.mock('@/hooks/coreSDK/safeCoreSDK', () => ({ getSafeSDK: jest.fn(), useSafeSDK: () => mockUseSafeSDK() }))
+const mockUseSafeSDK = vi.fn<(...args: []) => object | undefined>(() => ({}))
+vi.mock('@/hooks/coreSDK/safeCoreSDK', () => ({ getSafeSDK: vi.fn(), useSafeSDK: () => mockUseSafeSDK() }))
 
-const mockDecodedTxs = jest.fn<ReactElement | null, [{ txs: TransactionDetails[] | undefined }]>()
-jest.mock('../DecodedTxs', () => ({
-  __esModule: true,
+const mockDecodedTxs = vi.fn<(...args: [{ txs: TransactionDetails[] | undefined }]) => ReactElement | null>()
+vi.mock('../DecodedTxs', () => ({
   default: (props: { txs: TransactionDetails[] | undefined }) => mockDecodedTxs(props),
 }))
 
-jest.mock('@/hooks/useGasPrice', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useGasPrice', () => ({
   default: () => [{ maxFeePerGas: BigInt(1), maxPriorityFeePerGas: BigInt(1) }, undefined, false],
 }))
 
-const mockUseUserNonce = jest.fn<number | undefined, []>(() => 1)
-jest.mock('@/components/tx/AdvancedParams/useUserNonce', () => ({
-  __esModule: true,
+const mockUseUserNonce = vi.fn<(...args: []) => number | undefined>(() => 1)
+vi.mock('@/components/tx/AdvancedParams/useUserNonce', () => ({
   default: () => mockUseUserNonce(),
 }))
 
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/hooks/wallets/useOnboard', () => ({ __esModule: true, default: () => ({}) }))
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/useChains')
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/wallets/useOnboard', () => ({ default: () => ({}) }))
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/useChains')
 
-type RiskState = { needsRiskConfirmation: boolean; isRiskConfirmed: boolean; setIsRiskConfirmed: jest.Mock }
-const NO_RISK: RiskState = { needsRiskConfirmation: false, isRiskConfirmed: false, setIsRiskConfirmed: jest.fn() }
-const mockUseSafeShield = jest.fn<RiskState, []>(() => NO_RISK)
-jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
-  ...jest.requireActual('@/features/safe-shield/public/hooks/useSafeShield'),
+type RiskState = { needsRiskConfirmation: boolean; isRiskConfirmed: boolean; setIsRiskConfirmed: Mock }
+const NO_RISK: RiskState = { needsRiskConfirmation: false, isRiskConfirmed: false, setIsRiskConfirmed: vi.fn() }
+const mockUseSafeShield = vi.fn<(...args: []) => RiskState>(() => NO_RISK)
+vi.mock('@/features/safe-shield/public/hooks/useSafeShield', async () => ({
+  ...(await vi.importActual('@/features/safe-shield/public/hooks/useSafeShield')),
   useSafeShield: () => mockUseSafeShield(),
   useSafeShieldForTxData: () => undefined,
 }))
 
-jest.mock('@/services/tx/tx-sender/recommendedNonce', () => ({
-  fetchRecommendedParams: jest.fn(() => Promise.resolve({ safeTxGas: '0' })),
+vi.mock('@/services/tx/tx-sender/recommendedNonce', () => ({
+  fetchRecommendedParams: vi.fn(() => Promise.resolve({ safeTxGas: '0' })),
 }))
 
-jest.mock('@/services/analytics', () => ({
-  ...jest.requireActual('@/services/analytics'),
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', async () => ({
+  ...(await vi.importActual('@/services/analytics')),
+  trackEvent: vi.fn(),
 }))
 
-jest.mock('@/services/exceptions', () => ({
-  ...jest.requireActual('@/services/exceptions'),
-  logError: jest.fn(),
+vi.mock('@/services/exceptions', async () => ({
+  ...(await vi.importActual('@/services/exceptions')),
+  logError: vi.fn(),
 }))
 
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWallet', () => ({
   default({ children }: { children: (ok: boolean) => ReactElement }) {
     return children(true)
   },
 }))
 
-const mockDispatchBatchExecution = dispatchBatchExecution as jest.MockedFunction<typeof dispatchBatchExecution>
-const mockDispatchBatchExecutionRelay = dispatchBatchExecutionRelay as jest.MockedFunction<
+const mockDispatchBatchExecution = dispatchBatchExecution as MockedFunction<typeof dispatchBatchExecution>
+const mockDispatchBatchExecutionRelay = dispatchBatchExecutionRelay as MockedFunction<
   typeof dispatchBatchExecutionRelay
 >
 
@@ -136,7 +133,7 @@ const subscriptionOffer: SponsoredOffer = {
   meter: null,
 }
 
-const mockExclude = jest.fn()
+const mockExclude = vi.fn()
 
 const mockGasPaymentOptions = (overrides: Partial<GasPaymentOptions> = {}) => {
   mockUseGasPaymentOptions.mockReturnValue({
@@ -193,8 +190,8 @@ const removeOwnerTx = (txId: string): TransactionDetails =>
     .build()
 
 describe('ReviewBatch', () => {
-  beforeEach(() => {
-    jest.clearAllMocks()
+  beforeEach(async () => {
+    vi.clearAllMocks()
     mockTxDetails = [transactionDetailsBuilder().build(), transactionDetailsBuilder().build()]
     mockDecodedTxs.mockReturnValue(null)
     mockUseUserNonce.mockReturnValue(1)
@@ -203,10 +200,10 @@ describe('ReviewBatch', () => {
     mockUseSafeShield.mockReturnValue(NO_RISK)
     mockSafeInfo({ version: '1.4.1' })
     const chain = mockCurrentChain()
-    ;(jest.requireMock('@/hooks/useChains').default as jest.Mock).mockReturnValue({ configs: [chain] })
+    ;((await import('@/hooks/useChains')).default as Mock).mockReturnValue({ configs: [chain] })
     mockWallet()
     mockGasPaymentOptions()
-    jest.spyOn(transactionUtils, 'getMultiSendTxs').mockResolvedValue([
+    vi.spyOn(transactionUtils, 'getMultiSendTxs').mockResolvedValue([
       { to: faker.finance.ethereumAddress(), value: '0', data: '0x', operation: 0 },
       { to: faker.finance.ethereumAddress(), value: '0', data: '0x', operation: 0 },
     ])
@@ -221,8 +218,8 @@ describe('ReviewBatch', () => {
     const renderQueuedBatch = () =>
       render(<ReviewBatch params={{ txs: [queuedTx(transferId, 1), queuedTx(removeOwnerId, 2)] }} />)
 
-    beforeEach(() => {
-      const { default: RealDecodedTxs } = jest.requireActual<{ default: typeof DecodedTxs }>('../DecodedTxs')
+    beforeEach(async () => {
+      const { default: RealDecodedTxs } = await vi.importActual<{ default: typeof DecodedTxs }>('../DecodedTxs')
       mockDecodedTxs.mockImplementation((props) => <RealDecodedTxs {...props} />)
       mockTxDetails = [nativeTransfer(transferId), removeOwnerTx(removeOwnerId)]
     })
@@ -257,9 +254,7 @@ describe('ReviewBatch', () => {
   })
 
   describe('when Safe Shield needs a risk confirmation', () => {
-    const mockCreateMultiSendCallOnlyTx = createMultiSendCallOnlyTx as jest.MockedFunction<
-      typeof createMultiSendCallOnlyTx
-    >
+    const mockCreateMultiSendCallOnlyTx = createMultiSendCallOnlyTx as MockedFunction<typeof createMultiSendCallOnlyTx>
 
     beforeEach(() => {
       mockCreateMultiSendCallOnlyTx.mockResolvedValue(
@@ -268,7 +263,7 @@ describe('ReviewBatch', () => {
     })
 
     const mockRiskState = (isRiskConfirmed: boolean) => {
-      const setIsRiskConfirmed = jest.fn()
+      const setIsRiskConfirmed = vi.fn()
       mockUseSafeShield.mockReturnValue({ needsRiskConfirmation: true, isRiskConfirmed, setIsRiskConfirmed })
       return setIsRiskConfirmed
     }

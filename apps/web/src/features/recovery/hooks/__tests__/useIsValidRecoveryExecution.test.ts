@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { getModuleInstance } from '@gnosis.pm/zodiac'
 
@@ -17,27 +18,27 @@ import useSafeInfo from '@/hooks/useSafeInfo'
 import useWallet from '@/hooks/wallets/useWallet'
 import { useWeb3ReadOnly } from '@/hooks/wallets/web3ReadOnly'
 
-jest.mock('@gnosis.pm/zodiac')
+vi.mock('@gnosis.pm/zodiac')
 
-const mockGetModuleInstance = getModuleInstance as jest.MockedFunction<typeof getModuleInstance>
+const mockGetModuleInstance = getModuleInstance as MockedFunction<typeof getModuleInstance>
 
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/hooks/useSafeInfo')
-jest.mock('@/hooks/wallets/web3ReadOnly')
-jest.mock('../../public/hooks/useIsRecoverer')
-jest.mock('../useRecoveryTxState')
-jest.mock('@/hooks/useIsValidExecution')
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/useSafeInfo')
+vi.mock('@/hooks/wallets/web3ReadOnly')
+vi.mock('../../public/hooks/useIsRecoverer')
+vi.mock('../useRecoveryTxState')
+vi.mock('@/hooks/useIsValidExecution')
 
-const mockUseWallet = useWallet as jest.MockedFunction<typeof useWallet>
-const mockUseSafeInfo = useSafeInfo as jest.MockedFunction<typeof useSafeInfo>
-const mockUseWeb3ReadOnly = useWeb3ReadOnly as jest.MockedFunction<typeof useWeb3ReadOnly>
-const mockUseIsRecoverer = useIsRecoverer as jest.MockedFunction<typeof useIsRecoverer>
-const mockUseRecoveryTxState = useRecoveryTxState as jest.MockedFunction<typeof useRecoveryTxState>
-const mockGetPatchedSignerOrProvider = getPatchedSignerProvider as jest.MockedFunction<typeof getPatchedSignerProvider>
+const mockUseWallet = useWallet as MockedFunction<typeof useWallet>
+const mockUseSafeInfo = useSafeInfo as MockedFunction<typeof useSafeInfo>
+const mockUseWeb3ReadOnly = useWeb3ReadOnly as MockedFunction<typeof useWeb3ReadOnly>
+const mockUseIsRecoverer = useIsRecoverer as MockedFunction<typeof useIsRecoverer>
+const mockUseRecoveryTxState = useRecoveryTxState as MockedFunction<typeof useRecoveryTxState>
+const mockGetPatchedSignerOrProvider = getPatchedSignerProvider as MockedFunction<typeof getPatchedSignerProvider>
 
 describe('useIsValidRecoveryExecution', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('useIsValidRecoveryExecTransactionFromModule', () => {
@@ -141,7 +142,7 @@ describe('useIsValidRecoveryExecution', () => {
       mockGetModuleInstance.mockReturnValue({
         connect: () => ({
           execTransactionFromModule: {
-            staticCall: jest.fn().mockResolvedValue(isValid),
+            staticCall: vi.fn().mockResolvedValue(isValid),
           },
         }),
       } as any)

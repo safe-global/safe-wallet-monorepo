@@ -1,3 +1,4 @@
+import type { Mock, MockedFunction } from 'vitest'
 import { renderHook } from '@/tests/test-utils'
 import { ZERO_ADDRESS } from '@safe-global/utils/utils/constants'
 import useSpendingLimitTokenOptions from '@/hooks/useSpendingLimitTokenOptions'
@@ -5,13 +6,13 @@ import type { TokenOption } from '@/utils/tokenOptions'
 import { useSafeScope } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import useHeldTokenAddresses from '../useHeldTokenAddresses'
 
-jest.mock('@/hooks/useSpendingLimitTokenOptions')
-jest.mock('@safe-global/views/components/tx-flow/safe-scope/context', () => ({
-  ...jest.requireActual('@safe-global/views/components/tx-flow/safe-scope/context'),
-  useSafeScope: jest.fn(),
+vi.mock('@/hooks/useSpendingLimitTokenOptions')
+vi.mock('@safe-global/views/components/tx-flow/safe-scope/context', async () => ({
+  ...(await vi.importActual('@safe-global/views/components/tx-flow/safe-scope/context')),
+  useSafeScope: vi.fn(),
 }))
 
-const mockOptions = useSpendingLimitTokenOptions as jest.MockedFunction<typeof useSpendingLimitTokenOptions>
+const mockOptions = useSpendingLimitTokenOptions as MockedFunction<typeof useSpendingLimitTokenOptions>
 
 const USDC = '0x00000000000000000000000000000000000000a1'
 const DAI = '0x00000000000000000000000000000000000000b2'
@@ -25,7 +26,7 @@ const option = (address: string, group: TokenOption['group']): TokenOption => ({
 })
 
 const read = (overrides: Partial<ReturnType<typeof useSpendingLimitTokenOptions>>) => {
-  const refetch = jest.fn()
+  const refetch = vi.fn()
   mockOptions.mockReturnValue({
     options: [],
     isLoading: false,
@@ -33,7 +34,7 @@ const read = (overrides: Partial<ReturnType<typeof useSpendingLimitTokenOptions>
     refetch,
     isPopularLoading: false,
     isPopularError: false,
-    refetchPopular: jest.fn(),
+    refetchPopular: vi.fn(),
     identityKey: '1:0x1',
     ...overrides,
   })
@@ -42,7 +43,7 @@ const read = (overrides: Partial<ReturnType<typeof useSpendingLimitTokenOptions>
 
 describe('useHeldTokenAddresses', () => {
   beforeEach(() => {
-    ;(useSafeScope as jest.Mock).mockReturnValue({ chainId: '11155111' })
+    ;(useSafeScope as Mock).mockReturnValue({ chainId: '11155111' })
   })
 
   it('returns only the held tokens as addresses and keeps every option', () => {
@@ -56,7 +57,7 @@ describe('useHeldTokenAddresses', () => {
   })
 
   it('drops the native token on a chain without a native transfer policy', () => {
-    ;(useSafeScope as jest.Mock).mockReturnValue({ chainId: '84532' })
+    ;(useSafeScope as Mock).mockReturnValue({ chainId: '84532' })
     read({ options: [option(ZERO_ADDRESS, 'held'), option(USDC, 'held')] })
 
     const { result } = renderHook(() => useHeldTokenAddresses())
@@ -66,7 +67,7 @@ describe('useHeldTokenAddresses', () => {
   })
 
   it('keeps the native token on a chain with a native transfer policy', () => {
-    ;(useSafeScope as jest.Mock).mockReturnValue({ chainId: '11155111' })
+    ;(useSafeScope as Mock).mockReturnValue({ chainId: '11155111' })
     read({ options: [option(ZERO_ADDRESS, 'held'), option(USDC, 'held')] })
 
     const { result } = renderHook(() => useHeldTokenAddresses())

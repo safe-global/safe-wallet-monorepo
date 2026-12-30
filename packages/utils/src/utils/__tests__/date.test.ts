@@ -185,11 +185,11 @@ describe('formatShortTimeAgo', () => {
   })
 
   it('defaults to the current time', () => {
-    jest.useFakeTimers({ now })
+    vi.useFakeTimers({ now })
     try {
       expect(formatShortTimeAgo(now - 2 * HOUR)).toBe('2h ago')
     } finally {
-      jest.useRealTimers()
+      vi.useRealTimers()
     }
   })
 })

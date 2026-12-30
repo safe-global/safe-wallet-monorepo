@@ -3,7 +3,7 @@ import type { BottomSheetModal } from '@gorhom/bottom-sheet'
 import { useSheetModalPresence } from '../useSheetModalPresence'
 
 const makeRef = () => {
-  const sheet = { present: jest.fn(), dismiss: jest.fn() }
+  const sheet = { present: vi.fn(), dismiss: vi.fn() }
   return { sheet, ref: { current: sheet as unknown as BottomSheetModal } }
 }
 
@@ -32,7 +32,7 @@ describe('useSheetModalPresence', () => {
 
   it('does not dismiss again after the sheet closed by itself', () => {
     const { sheet, ref } = makeRef()
-    const onDismiss = jest.fn()
+    const onDismiss = vi.fn()
     const { result, rerender } = renderHook(({ value }) => useSheetModalPresence(ref, value, onDismiss), {
       initialProps: { value: true },
     })

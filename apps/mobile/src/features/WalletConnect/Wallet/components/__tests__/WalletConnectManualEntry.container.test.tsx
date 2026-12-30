@@ -2,15 +2,15 @@ import { act, fireEvent, render, waitFor } from '@/src/tests/test-utils'
 import { WalletConnectManualEntryContainer } from '../WalletConnectManualEntry.container'
 
 const VALID_URI = 'wc:7f6e9a3c@2?relay-protocol=irn&symKey=abc'
-const mockDismiss = jest.fn()
-const mockPair = jest.fn()
+const mockDismiss = vi.fn()
+const mockPair = vi.fn()
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ dismiss: mockDismiss }) }))
-jest.mock('../../walletKit', () => ({ getWalletKit: () => Promise.resolve({ pair: mockPair }) }))
+vi.mock('expo-router', () => ({ useRouter: () => ({ dismiss: mockDismiss }) }))
+vi.mock('../../walletKit', () => ({ getWalletKit: () => Promise.resolve({ pair: mockPair }) }))
 
 describe('WalletConnectManualEntryContainer', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockPair.mockResolvedValue(undefined)
   })
 
@@ -23,7 +23,7 @@ describe('WalletConnectManualEntryContainer', () => {
   })
 
   it('shows a friendly pairing error and does not navigate on failure', async () => {
-    const errorSpy = jest.spyOn(console, 'error').mockImplementation(jest.fn())
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(vi.fn())
     mockPair.mockRejectedValueOnce(new Error("No matching key. session topic doesn't exist"))
     const { getByPlaceholderText, getByTestId, getByText } = render(<WalletConnectManualEntryContainer />)
     fireEvent.changeText(getByPlaceholderText('wc:…'), VALID_URI)
@@ -34,7 +34,7 @@ describe('WalletConnectManualEntryContainer', () => {
   })
 
   it('shows a timeout error and does not navigate when pairing does not resolve in time', async () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     mockPair.mockImplementationOnce(() => new Promise<void>(() => undefined)) // never resolves
     const { getByPlaceholderText, getByTestId, getByText } = render(<WalletConnectManualEntryContainer />)
     fireEvent.changeText(getByPlaceholderText('wc:…'), VALID_URI)
@@ -43,11 +43,11 @@ describe('WalletConnectManualEntryContainer', () => {
     })
 
     act(() => {
-      jest.advanceTimersByTime(10_000)
+      vi.advanceTimersByTime(10_000)
     })
 
     expect(getByText('Connection timed out. Try again.')).toBeTruthy()
     expect(mockDismiss).not.toHaveBeenCalled()
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 })

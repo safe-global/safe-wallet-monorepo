@@ -1,64 +1,37 @@
+import type * as UseSpaceMembersModule from '../../../../public/hooks/useSpaceMembers'
 import { render, screen, fireEvent } from '@testing-library/react'
 import AccountPage from '../AccountPage'
 
-const mockUseCurrentMemberProfile = jest.fn()
+const mockUseCurrentMemberProfile = vi.fn()
 
-jest.mock('../../../../public/hooks/useSpaceMembers', () => ({
-  get MEMBER_ALIAS_MAX_LENGTH() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').MEMBER_ALIAS_MAX_LENGTH
-  },
-  get sanitizeMemberAlias() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').sanitizeMemberAlias
-  },
-  get isAdmin() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').isAdmin
-  },
-  get isActiveAdmin() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').isActiveAdmin
-  },
-  get isInviteExpired() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').isInviteExpired
-  },
-  get useSpaceMembersByStatus() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').useSpaceMembersByStatus
-  },
-  get useCurrentMembership() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').useCurrentMembership
-  },
-  get useIsActiveMember() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').useIsActiveMember
-  },
-  get useIsAdmin() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').useIsAdmin
-  },
-  get useIsInvited() {
-    return jest.requireActual('../../../../public/hooks/useSpaceMembers').useIsInvited
-  },
-  useCurrentMemberProfile: () => mockUseCurrentMemberProfile(),
-  MemberStatus: { INVITED: 'INVITED', ACTIVE: 'ACTIVE', DECLINED: 'DECLINED' },
-  getMemberDisplayName: (member: { alias?: string | null; name: string }) => member.alias || member.name,
-}))
+vi.mock('../../../../public/hooks/useSpaceMembers', async () => {
+  const actualUseSpaceMembers = await vi.importActual<typeof UseSpaceMembersModule>(
+    '../../../../public/hooks/useSpaceMembers',
+  )
+  return {
+    ...actualUseSpaceMembers,
+    useCurrentMemberProfile: () => mockUseCurrentMemberProfile(),
+    MemberStatus: { INVITED: 'INVITED', ACTIVE: 'ACTIVE', DECLINED: 'DECLINED' },
+    getMemberDisplayName: (member: { alias?: string | null; name: string }) => member.alias || member.name,
+  }
+})
 
-jest.mock('@/features/oidc-auth/public/components/SwitchAuthenticatorSection', () => ({
-  __esModule: true,
+vi.mock('@/features/oidc-auth/public/components/SwitchAuthenticatorSection', () => ({
   default: () => <div data-testid="switch-authenticator-section" />,
 }))
-jest.mock('@/features/oidc-auth/public/components/WalletTwoFactorSection', () => ({
-  __esModule: true,
+vi.mock('@/features/oidc-auth/public/components/WalletTwoFactorSection', () => ({
   default: () => <div data-testid="wallet-2fa-section" />,
 }))
 
-jest.mock('@/hooks/useLogout', () => ({
-  __esModule: true,
-  default: () => ({ logout: jest.fn() }),
+vi.mock('@/hooks/useLogout', () => ({
+  default: () => ({ logout: vi.fn() }),
 }))
 
-jest.mock('@/services/analytics', () => ({
-  trackEvent: jest.fn(),
+vi.mock('@/services/analytics', () => ({
+  trackEvent: vi.fn(),
 }))
 
-jest.mock('../../../MembersList/EditMemberDialog', () => ({
-  __esModule: true,
+vi.mock('../../../MembersList/EditMemberDialog', () => ({
   default: () => <div data-testid="edit-member-dialog" />,
 }))
 
@@ -73,7 +46,7 @@ const activeMembership = {
 
 describe('AccountPage', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUseCurrentMemberProfile.mockReturnValue({
       membership: activeMembership,
       signerAddress: undefined,

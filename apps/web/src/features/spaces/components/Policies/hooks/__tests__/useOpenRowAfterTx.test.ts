@@ -14,8 +14,8 @@ const hash = () => faker.string.hexadecimal({ length: 64, casing: 'lower' })
 const txIdOf = (safeTxHash: string) => `multisig_${faker.finance.ethereumAddress()}_${safeTxHash}`
 
 const renderOpenRowAfterTx = (policies: Policy[]) => {
-  const close = jest.fn()
-  const open = jest.fn()
+  const close = vi.fn()
+  const open = vi.fn()
   const view = renderHook(({ listed, isOpen }) => useOpenRowAfterTx(listed, { isOpen, close, open }), {
     initialProps: { listed: policies, isOpen: false },
   })

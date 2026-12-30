@@ -17,7 +17,7 @@ describe('ContactRowActions', () => {
   })
 
   it('offers only the actions it is given', async () => {
-    render(<ContactRowActions name="Treasury" onDelete={jest.fn()} />)
+    render(<ContactRowActions name="Treasury" onDelete={vi.fn()} />)
 
     await openMenu()
 
@@ -25,8 +25,8 @@ describe('ContactRowActions', () => {
   })
 
   it('offers every action it is given and fires its callback', async () => {
-    const onEdit = jest.fn()
-    const onDelete = jest.fn()
+    const onEdit = vi.fn()
+    const onDelete = vi.fn()
     render(<ContactRowActions name="Treasury" onEdit={onEdit} onDelete={onDelete} />)
 
     await openMenu()
@@ -41,8 +41,8 @@ describe('ContactRowActions', () => {
   })
 
   it('lists Edit tags between editing and deleting', async () => {
-    const onEditTags = jest.fn()
-    render(<ContactRowActions name="Treasury" onEdit={jest.fn()} onDelete={jest.fn()} onEditTags={onEditTags} />)
+    const onEditTags = vi.fn()
+    render(<ContactRowActions name="Treasury" onEdit={vi.fn()} onDelete={vi.fn()} onEditTags={onEditTags} />)
 
     await openMenu()
     expect(menuItems()).toEqual(['Edit contact', 'Edit tags', 'Delete contact'])
@@ -52,7 +52,7 @@ describe('ContactRowActions', () => {
   })
 
   it("gives a member's menu only Edit tags", async () => {
-    render(<ContactRowActions name="Treasury" onEditTags={jest.fn()} />)
+    render(<ContactRowActions name="Treasury" onEditTags={vi.fn()} />)
 
     await openMenu()
 

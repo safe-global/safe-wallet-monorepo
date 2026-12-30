@@ -1,3 +1,5 @@
+import type * as SpaceSelectorDropdownModule from '../../SpaceSelectorDropdown/SpaceSelectorDropdown'
+import type * as OverviewModule from '@/services/analytics/events/overview'
 import { fireEvent, render, screen } from '@testing-library/react'
 import type { ReactElement, ReactNode } from 'react'
 import { SpacesSidebarContent } from '../SpacesSidebarContent'
@@ -8,66 +10,66 @@ import { setIsProduction } from '@/tests/env'
 // Feature flags entry is exercised the way a user hits it on a space route: hook -> action group ->
 // NavItem -> onSelect -> dialog. Only leaf concerns are stubbed.
 
-const mockPush = jest.fn()
+const mockPush = vi.fn()
 
-jest.mock('next/router', () => ({
+vi.mock('next/router', () => ({
   useRouter: () => ({ query: { spaceId: '1' }, pathname: '/spaces', push: mockPush }),
 }))
 
-jest.mock('../../../../../public/hooks/useCurrentSpaceId', () => ({
+vi.mock('../../../../../public/hooks/useCurrentSpaceId', () => ({
   useCurrentSpaceId: () => '1',
 }))
 
-jest.mock('../../../../../public/hooks/useSpaceMembers', () => ({
+vi.mock('../../../../../public/hooks/useSpaceMembers', () => ({
   useIsActiveMember: () => true,
 }))
 
-jest.mock('@/hooks/useChains', () => ({
+vi.mock('@/hooks/useChains', () => ({
   useHasFeature: () => true,
 }))
 
 // Selector-aware so real selectors run against a known slice, rather than every selector in the
 // tree silently resolving to the same value and masking a future store consumer.
-jest.mock('@/store', () => ({
+vi.mock('@/store', () => ({
   useAppSelector: (selector: (state: { featureFlagOverrides: Record<string, boolean>; auth: object }) => unknown) =>
     selector({ featureFlagOverrides: {}, auth: {} }),
 }))
 
-jest.mock('../../SpaceSelectorDropdown/SpaceSelectorDropdown', () => ({
-  get SAFE_ALREADY_IN_WORKSPACE_TOOLTIP() {
-    return jest.requireActual('../../SpaceSelectorDropdown/SpaceSelectorDropdown').SAFE_ALREADY_IN_WORKSPACE_TOOLTIP
-  },
-  get NO_PLAN_TOOLTIP() {
-    return jest.requireActual('../../SpaceSelectorDropdown/SpaceSelectorDropdown').NO_PLAN_TOOLTIP
-  },
-  SpaceSelectorDropdown: () => null,
-}))
+vi.mock('../../SpaceSelectorDropdown/SpaceSelectorDropdown', async () => {
+  const actualSpaceSelectorDropdown = await vi.importActual<typeof SpaceSelectorDropdownModule>(
+    '../../SpaceSelectorDropdown/SpaceSelectorDropdown',
+  )
+  return {
+    ...actualSpaceSelectorDropdown,
+    SpaceSelectorDropdown: () => null,
+  }
+})
 
-const mockTrackEvent = jest.fn()
+const mockTrackEvent = vi.fn()
 
-jest.mock('@/services/analytics', () => ({
+vi.mock('@/services/analytics', () => ({
   trackEvent: (...args: unknown[]) => mockTrackEvent(...args),
 }))
-jest.mock('@/services/analytics/events/overview', () => ({
-  ...jest.requireActual('@/services/analytics/events/overview'),
+vi.mock('@/services/analytics/events/overview', async () => ({
+  ...(await vi.importActual('@/services/analytics/events/overview')),
   OVERVIEW_EVENTS: {
-    ...jest.requireActual('@/services/analytics/events/overview').OVERVIEW_EVENTS,
+    ...(await vi.importActual<typeof OverviewModule>('@/services/analytics/events/overview')).OVERVIEW_EVENTS,
     SIDEBAR_CLICKED: { action: 'Sidebar clicked' },
   },
 }))
-jest.mock('@/services/analytics/mixpanel-events', () => ({
-  ...jest.requireActual('@/services/analytics/mixpanel-events'),
+vi.mock('@/services/analytics/mixpanel-events', async () => ({
+  ...(await vi.importActual('@/services/analytics/mixpanel-events')),
   MixpanelEventParams: { SIDEBAR_ELEMENT: 'sidebarElement', ENTRY_POINT: 'entryPoint' },
 }))
 
-jest.mock('@safe-global/views/components/ui/tooltip', () => ({
+vi.mock('@safe-global/views/components/ui/tooltip', () => ({
   Tooltip: ({ children }: { children: ReactNode }) => <>{children}</>,
   TooltipTrigger: ({ children }: { children: ReactNode }) => <span>{children}</span>,
   TooltipContent: () => null,
 }))
 
-jest.mock('@safe-global/views/components/ui/sidebar', () => ({
-  useSidebar: () => ({ state: 'expanded', isMobile: false, isTablet: false, setOpenMobile: jest.fn() }),
+vi.mock('@safe-global/views/components/ui/sidebar', () => ({
+  useSidebar: () => ({ state: 'expanded', isMobile: false, isTablet: false, setOpenMobile: vi.fn() }),
   SidebarContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   SidebarGroup: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   SidebarGroupLabel: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -103,7 +105,7 @@ jest.mock('@safe-global/views/components/ui/sidebar', () => ({
   },
 }))
 
-jest.mock('@/features/feature-flag-overrides/public/components/FeatureFlagEditorDialogLoader', () => ({
+vi.mock('@/features/feature-flag-overrides/public/components/FeatureFlagEditorDialogLoader', () => ({
   FeatureFlagEditorDialogLoader: ({ open }: { open: boolean }) =>
     open ? <div data-testid="feature-flag-editor-dialog" /> : null,
 }))
@@ -112,7 +114,7 @@ const renderContent = () => render(<SpacesSidebarContent spaceInitial="T" spaces
 
 describe('SpacesSidebarContent Developer action (real NavItem)', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('renders the Developer group with the Feature flags entry', () => {

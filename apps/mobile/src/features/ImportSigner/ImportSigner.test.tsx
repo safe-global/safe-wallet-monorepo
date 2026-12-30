@@ -5,17 +5,16 @@ import { ethers } from 'ethers'
 import { storePrivateKey } from '@/src/hooks/useSign/useSign'
 import { KeyStorageError } from '@/src/services/key-storage/errors'
 
-jest.mock('@/src/hooks/useSign/useSign')
-jest.mock('@/src/hooks/useDelegate', () => ({
-  __esModule: true,
-  default: () => ({ createDelegate: jest.fn().mockResolvedValue({ success: true }) }),
+vi.mock('@/src/hooks/useSign/useSign')
+vi.mock('@/src/hooks/useDelegate', () => ({
+  default: () => ({ createDelegate: vi.fn().mockResolvedValue({ success: true }) }),
 }))
 
 describe('ImportSigner', () => {
   it('allows retrying after biometric cancellation without editing the private key', async () => {
     const privateKey = ethers.Wallet.createRandom().privateKey
     const cancelled = new KeyStorageError(new Error('Status: -128'))
-    jest.mocked(storePrivateKey).mockRejectedValueOnce(cancelled).mockResolvedValueOnce(undefined)
+    vi.mocked(storePrivateKey).mockRejectedValueOnce(cancelled).mockResolvedValueOnce(undefined)
     render(<ImportSigner />)
     const input = screen.getByPlaceholderText('Paste here or type...')
     const button = screen.getByTestId('import-signer-button')

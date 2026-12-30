@@ -4,9 +4,8 @@ import { mockCurrentChain } from '@/tests/mocks/hooks'
 import { BridgeWidget, _getAppData } from './'
 import { chainBuilder } from '@/tests/builders/chains'
 
-jest.mock('@/hooks/useChains', () => ({ __esModule: true, useCurrentChain: jest.fn() }))
-jest.mock('@/components/safe-apps/AppFrame', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({ useCurrentChain: vi.fn() }))
+vi.mock('@/components/safe-apps/AppFrame', () => ({
   default: ({ appUrl }: { appUrl: string }) => <iframe title="Bridge" src={appUrl} />,
 }))
 

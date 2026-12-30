@@ -1,3 +1,5 @@
+import type * as ReactModule from 'react'
+import type * as ReactNativeModule from 'react-native'
 import type React from 'react'
 import { fireEvent } from '@testing-library/react-native'
 import { render } from '@/src/tests/test-utils'
@@ -5,29 +7,28 @@ import { DisconnectConfirmModal } from '../DisconnectConfirmModal'
 
 // Local mock: gate children on imperative present()/dismiss() (so the closed case renders
 // nothing) and skip the backdrop/background, which the global mock can't satisfy here.
-jest.mock('@gorhom/bottom-sheet', () => {
-  const react = jest.requireActual('react')
-  const { View } = jest.requireActual('react-native')
+vi.mock('@gorhom/bottom-sheet', async () => {
+  const react = await vi.importActual<typeof ReactModule>('react')
+  const { View } = await vi.importActual<typeof ReactNativeModule>('react-native')
   const BottomSheetModal = react.forwardRef(({ children }: { children: React.ReactNode }, ref: React.Ref<unknown>) => {
     const [open, setOpen] = react.useState(false)
     react.useImperativeHandle(ref, () => ({ present: () => setOpen(true), dismiss: () => setOpen(false) }))
     return open ? <View>{children}</View> : null
   })
   return {
-    __esModule: true,
     default: View,
     BottomSheetModal,
     BottomSheetModalProvider: View,
     BottomSheetView: View,
-    useBottomSheet: () => ({ close: jest.fn() }),
+    useBottomSheet: () => ({ close: vi.fn() }),
   }
 })
 
 describe('DisconnectConfirmModal', () => {
   it('shows the title, dApp name, and confirms via the Disconnect button', () => {
-    const onConfirm = jest.fn()
+    const onConfirm = vi.fn()
     const { getByText, getByTestId } = render(
-      <DisconnectConfirmModal dapp={{ name: 'Uniswap' }} onConfirm={onConfirm} onClose={jest.fn()} />,
+      <DisconnectConfirmModal dapp={{ name: 'Uniswap' }} onConfirm={onConfirm} onClose={vi.fn()} />,
     )
 
     expect(getByText('Disconnect app?')).toBeTruthy()
@@ -38,13 +39,13 @@ describe('DisconnectConfirmModal', () => {
   })
 
   it('stays closed when no dApp is selected', () => {
-    const { queryByTestId } = render(<DisconnectConfirmModal dapp={null} onConfirm={jest.fn()} onClose={jest.fn()} />)
+    const { queryByTestId } = render(<DisconnectConfirmModal dapp={null} onConfirm={vi.fn()} onClose={vi.fn()} />)
     expect(queryByTestId('disconnect-confirm-modal')).toBeNull()
   })
 
   it('shows the busy label on the confirm action while disconnecting', () => {
     const { getByText, queryByText } = render(
-      <DisconnectConfirmModal dapp={{ name: 'Uniswap' }} isBusy onConfirm={jest.fn()} onClose={jest.fn()} />,
+      <DisconnectConfirmModal dapp={{ name: 'Uniswap' }} isBusy onConfirm={vi.fn()} onClose={vi.fn()} />,
     )
     expect(getByText('Disconnecting')).toBeTruthy()
     expect(queryByText('Disconnect')).toBeNull()
@@ -52,11 +53,11 @@ describe('DisconnectConfirmModal', () => {
 
   it('updates the shown dApp when the target changes without closing first', () => {
     const { getByText, queryByText, rerender } = render(
-      <DisconnectConfirmModal dapp={{ name: 'Uniswap' }} onConfirm={jest.fn()} onClose={jest.fn()} />,
+      <DisconnectConfirmModal dapp={{ name: 'Uniswap' }} onConfirm={vi.fn()} onClose={vi.fn()} />,
     )
     expect(getByText('Uniswap')).toBeTruthy()
 
-    rerender(<DisconnectConfirmModal dapp={{ name: 'Aave' }} onConfirm={jest.fn()} onClose={jest.fn()} />)
+    rerender(<DisconnectConfirmModal dapp={{ name: 'Aave' }} onConfirm={vi.fn()} onClose={vi.fn()} />)
     expect(getByText('Aave')).toBeTruthy()
     expect(queryByText('Uniswap')).toBeNull()
   })

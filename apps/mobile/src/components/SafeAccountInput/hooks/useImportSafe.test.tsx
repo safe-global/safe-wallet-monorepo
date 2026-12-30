@@ -13,11 +13,13 @@ import { server } from '@/src/tests/server'
 import { CONFIG_SERVICE_KEY, GATEWAY_URL } from '@/src/config/constants'
 import type { SafeOverview } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 
-jest.mock('lodash/debounce', () => (fn: (...args: unknown[]) => unknown) => {
-  const debounced = fn as ((...args: unknown[]) => unknown) & { cancel: () => void }
-  debounced.cancel = jest.fn()
-  return debounced
-})
+vi.mock('lodash/debounce', () => ({
+  default: (fn: (...args: unknown[]) => unknown) => {
+    const debounced = fn as ((...args: unknown[]) => unknown) & { cancel: () => void }
+    debounced.cancel = vi.fn()
+    return debounced
+  },
+}))
 
 const VALID_ADDRESS = '0x1234567890123456789012345678901234567890'
 
@@ -71,7 +73,7 @@ describe('useImportSafe', () => {
       renderHook(() => useImportSafe(), { wrapper: createWrapper(store, { safeAddress: VALID_ADDRESS }) })
 
       await act(async () => {
-        jest.runAllTimers()
+        vi.runAllTimers()
       })
 
       await waitFor(() => {
@@ -87,7 +89,7 @@ describe('useImportSafe', () => {
       renderHook(() => useImportSafe(), { wrapper: createWrapper(store, { safeAddress: 'invalid-address' }) })
 
       await act(async () => {
-        jest.runAllTimers()
+        vi.runAllTimers()
       })
 
       const state = store.getState()
@@ -101,7 +103,7 @@ describe('useImportSafe', () => {
       renderHook(() => useImportSafe(), { wrapper: createWrapper(store, { safeAddress: '0x123' }) })
 
       await act(async () => {
-        jest.runAllTimers()
+        vi.runAllTimers()
       })
 
       const state = store.getState()
@@ -125,7 +127,7 @@ describe('useImportSafe', () => {
       renderHook(() => useImportSafe(), { wrapper: createWrapper(store, { safeAddress: VALID_ADDRESS }) })
 
       await act(async () => {
-        jest.runAllTimers()
+        vi.runAllTimers()
       })
 
       await waitFor(() => {
@@ -151,7 +153,7 @@ describe('useImportSafe', () => {
       renderHook(() => useImportSafe(), { wrapper: createWrapper(store, { safeAddress: VALID_ADDRESS }) })
 
       await act(async () => {
-        jest.runAllTimers()
+        vi.runAllTimers()
       })
 
       await waitFor(() => {
@@ -177,7 +179,7 @@ describe('useImportSafe', () => {
       renderHook(() => useImportSafe(), { wrapper: createWrapper(store, { safeAddress: VALID_ADDRESS }) })
 
       await act(async () => {
-        jest.runAllTimers()
+        vi.runAllTimers()
       })
 
       await waitFor(() => {
@@ -211,7 +213,7 @@ describe('useImportSafe', () => {
       renderHook(() => useImportSafe(), { wrapper: createWrapper(store, { safeAddress: VALID_ADDRESS }) })
 
       await act(async () => {
-        jest.runAllTimers()
+        vi.runAllTimers()
       })
 
       await waitFor(() => {
@@ -236,7 +238,7 @@ describe('useImportSafe', () => {
       renderHook(() => useImportSafe(), { wrapper: createWrapper(store, { safeAddress: VALID_ADDRESS }) })
 
       await act(async () => {
-        jest.runAllTimers()
+        vi.runAllTimers()
       })
 
       await waitFor(() => {

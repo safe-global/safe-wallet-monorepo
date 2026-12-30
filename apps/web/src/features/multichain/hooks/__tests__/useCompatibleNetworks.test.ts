@@ -50,7 +50,7 @@ const mockChains = [
 
 describe('useCompatibleNetworks', () => {
   beforeAll(() => {
-    jest.spyOn(useChains, 'default').mockReturnValue({
+    vi.spyOn(useChains, 'default').mockReturnValue({
       configs: mockChains,
     })
   })

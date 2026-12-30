@@ -13,7 +13,7 @@ const mockChain = { current: undefined as Chain | undefined }
 const mockOwner = { safe: true, nested: false as boolean | null }
 const mockSigner = { current: null as { address: string } | null }
 const mockSimulation = {
-  simulateTransaction: jest.fn(),
+  simulateTransaction: vi.fn(),
   simulationLink: 'https://tenderly.co/sim',
   simulationData: undefined as unknown,
   _simulationRequestStatus: FETCH_STATUS.NOT_ASKED as FETCH_STATUS,
@@ -22,29 +22,26 @@ const mockOwnerAddress = faker.finance.ethereumAddress()
 const mockPro = { hasProFeatures: true, isLoading: false }
 const mockSdk = { current: undefined as object | undefined }
 
-jest.mock('@/hooks/useChains', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useChains', () => ({
   default: () => ({ configs: [] }),
   useCurrentChain: () => mockChain.current,
 }))
-jest.mock('@/hooks/useIsSafeOwner', () => ({ __esModule: true, default: () => mockOwner.safe }))
-jest.mock('@/hooks/useIsNestedSafeOwner', () => ({ useIsNestedSafeOwner: () => mockOwner.nested }))
-jest.mock('@/hooks/wallets/useWallet', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useIsSafeOwner', () => ({ default: () => mockOwner.safe }))
+vi.mock('@/hooks/useIsNestedSafeOwner', () => ({ useIsNestedSafeOwner: () => mockOwner.nested }))
+vi.mock('@/hooks/wallets/useWallet', () => ({
   default: () => null,
   useSigner: () => mockSigner.current,
 }))
-jest.mock('@/hooks/useSafeInfo', () => ({
-  __esModule: true,
+vi.mock('@/hooks/useSafeInfo', () => ({
   default: () => ({ safe: { owners: [{ value: mockOwnerAddress }] } }),
 }))
-jest.mock('@/hooks/useChainId', () => ({ __esModule: true, default: () => '1' }))
-jest.mock('@/hooks/coreSDK/safeCoreSDK', () => ({ useSafeSDK: () => mockSdk.current }))
-jest.mock('@/services/tx/tx-sender/create', () => ({ createExistingTx: jest.fn() }))
-jest.mock('@/components/tx/security/tenderly/useSimulation', () => ({ useSimulation: () => mockSimulation }))
-jest.mock('@/features/spaces/public/hooks/useSafeProAccess', () => ({ useSafeProAccess: () => mockPro }))
-jest.mock('@safe-global/utils/components/tx/security/tenderly/utils', () => ({
-  ...jest.requireActual('@safe-global/utils/components/tx/security/tenderly/utils'),
+vi.mock('@/hooks/useChainId', () => ({ default: () => '1' }))
+vi.mock('@/hooks/coreSDK/safeCoreSDK', () => ({ useSafeSDK: () => mockSdk.current }))
+vi.mock('@/services/tx/tx-sender/create', () => ({ createExistingTx: vi.fn() }))
+vi.mock('@/components/tx/security/tenderly/useSimulation', () => ({ useSimulation: () => mockSimulation }))
+vi.mock('@/features/spaces/public/hooks/useSafeProAccess', () => ({ useSafeProAccess: () => mockPro }))
+vi.mock('@safe-global/utils/components/tx/security/tenderly/utils', async () => ({
+  ...(await vi.importActual('@safe-global/utils/components/tx/security/tenderly/utils')),
   isTxSimulationEnabled: (chain?: Chain) => !!chain,
 }))
 
@@ -101,7 +98,7 @@ describe('useDrawerSimulation', () => {
 
   it("builds the transaction on the drawer's Safe, so it can be simulated", async () => {
     const safeTx = { data: {} }
-    jest.mocked(createExistingTx).mockResolvedValue(safeTx as never)
+    vi.mocked(createExistingTx).mockResolvedValue(safeTx as never)
     mockSdk.current = {}
     const web3ReadOnly = {}
     const safeAddress = faker.finance.ethereumAddress()

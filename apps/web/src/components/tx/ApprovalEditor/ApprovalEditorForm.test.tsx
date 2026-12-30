@@ -8,10 +8,10 @@ import { faker } from '@faker-js/faker'
 
 describe('ApprovalEditorForm', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
-  const updateCallback = jest.fn()
+  const updateCallback = vi.fn()
 
   it('should render and edit multiple txs', async () => {
     const tokenAddress1 = toBeHex('0x123', 20)

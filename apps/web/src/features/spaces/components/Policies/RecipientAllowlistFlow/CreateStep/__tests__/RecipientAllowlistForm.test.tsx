@@ -15,8 +15,7 @@ import type { SpendingLimitTokensResult } from '../../hooks/useSpendingLimitToke
 import { spendingLimitTokensResult } from '../../hooks/useSpendingLimitTokens.testData'
 import RecipientAllowlistForm from '../RecipientAllowlistForm'
 
-jest.mock('../TokenField', () => ({
-  __esModule: true,
+vi.mock('../TokenField', () => ({
   default: ({
     token,
     excluded,
@@ -40,8 +39,7 @@ jest.mock('../TokenField', () => ({
     </div>
   ),
 }))
-jest.mock('../RecipientsField', () => ({
-  __esModule: true,
+vi.mock('../RecipientsField', () => ({
   default: ({ recipients, disabled }: { recipients: unknown[]; disabled: boolean }) => (
     <div data-testid="recipients-field" data-count={recipients.length} data-disabled={String(disabled)} />
   ),
@@ -186,7 +184,7 @@ describe('RecipientAllowlistForm', () => {
       ],
     ],
   )('should, when the %s fail to load, say so once above the cards and offer a retry', async (_, failing, text) => {
-    const refetch = jest.fn()
+    const refetch = vi.fn()
     const { user } = renderWithUserEvent(
       <Form initialValues={{ entries: [createAllowlistEntry(USDC), createAllowlistEntry()] }} {...failing(refetch)} />,
     )

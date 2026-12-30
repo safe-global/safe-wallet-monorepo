@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import type { ReactElement, ReactNode } from 'react'
 import { faker } from '@faker-js/faker'
 import type { TransactionQueuedItem } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
@@ -12,13 +13,12 @@ import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-sco
 import { safeScopeContextFor, unwrapScopedFlow } from '@/tests/mocks/safeScope'
 import ReplaceTxMenu from '.'
 
-jest.mock('@/hooks/wallets/useWallet')
-jest.mock('@/hooks/useTxQueue')
-jest.mock('@/hooks/useChains')
-jest.mock('@/components/tx/shared/hooks')
-jest.mock('@/services/analytics')
-jest.mock('@/components/tx-flow/common/TxLayout', () => ({
-  __esModule: true,
+vi.mock('@/hooks/wallets/useWallet')
+vi.mock('@/hooks/useTxQueue')
+vi.mock('@/hooks/useChains')
+vi.mock('@/components/tx/shared/hooks')
+vi.mock('@/services/analytics')
+vi.mock('@/components/tx-flow/common/TxLayout', () => ({
   default: ({ title, children }: { title: ReactNode; children: ReactNode }) => (
     <>
       <h1>{title}</h1>
@@ -27,8 +27,8 @@ jest.mock('@/components/tx-flow/common/TxLayout', () => ({
   ),
 }))
 
-const mockUseQueuedTxByNonce = jest.requireMock('@/hooks/useTxQueue').useQueuedTxByNonce as jest.Mock
-const mockUseRecommendedNonce = jest.requireMock('@/components/tx/shared/hooks').useRecommendedNonce as jest.Mock
+const mockUseQueuedTxByNonce = (await import('@/hooks/useTxQueue')).useQueuedTxByNonce as Mock
+const mockUseRecommendedNonce = (await import('@/components/tx/shared/hooks')).useRecommendedNonce as Mock
 
 const TX_NONCE = 7
 const REPLACE_BUTTON = /Replace with another transaction/
@@ -46,11 +46,11 @@ const queuedItem = (isCancellation: boolean): TransactionQueuedItem => ({
     .build(),
 })
 
-const setTxFlow = jest.fn()
+const setTxFlow = vi.fn()
 
 const renderMenu = (props: { safeTxHash?: string; proposer?: string } = {}) =>
   renderWithUserEvent(
-    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+    <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
       <ReplaceTxMenu txNonce={TX_NONCE} {...props} />
     </TxModalContext.Provider>,
   )
@@ -61,11 +61,11 @@ const renderMenuForProposer = () => {
   return renderMenu({ safeTxHash: faker.string.hexadecimal({ length: 64 }), proposer })
 }
 
-const openedFlow = (): ReactElement => setTxFlow.mock.lastCall[0]
+const openedFlow = (): ReactElement => setTxFlow.mock.lastCall?.[0]
 
 describe('ReplaceTxMenu', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockWallet()
     mockUseQueuedTxByNonce.mockReturnValue([queuedItem(false)])
     mockHasFeature({ [FEATURES.DELETE_TX]: true })
@@ -176,7 +176,7 @@ describe('ReplaceTxMenu', () => {
       [REJECT_BUTTON, RejectTxFlow],
     ])('opens %s inside the Safe scope the menu was opened in', async (button, Flow) => {
       const { user } = renderWithUserEvent(
-        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: jest.fn() }}>
+        <TxModalContext.Provider value={{ txFlow: undefined, setTxFlow, setFullWidth: vi.fn() }}>
           <SafeScopeContext.Provider value={safeScopeContextFor(target)}>
             <ReplaceTxMenu txNonce={TX_NONCE} />
           </SafeScopeContext.Provider>

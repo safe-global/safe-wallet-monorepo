@@ -8,8 +8,7 @@ import * as useChains from '@/hooks/useChains'
 import { PendingSafeStatus } from '@safe-global/utils/features/counterfactual/store/types'
 import CheckBalance from './index'
 
-jest.mock('@/components/common/CheckWallet', () => ({
-  __esModule: true,
+vi.mock('@/components/common/CheckWallet', () => ({
   default: ({ children }: { children: (ok: boolean) => ReactElement }) => children(true),
 }))
 
@@ -17,8 +16,8 @@ const SAFE_ADDRESS = faker.finance.ethereumAddress()
 const CHAIN_ID = '1'
 
 const renderCheckBalance = ({ deployed }: { deployed: boolean }) => {
-  jest.spyOn(useChains, 'useCurrentChain').mockReturnValue(chainBuilder().with({ chainId: CHAIN_ID }).build())
-  jest.spyOn(useSafeInfoHook, 'default').mockReturnValue({
+  vi.spyOn(useChains, 'useCurrentChain').mockReturnValue(chainBuilder().with({ chainId: CHAIN_ID }).build())
+  vi.spyOn(useSafeInfoHook, 'default').mockReturnValue({
     safe: extendedSafeInfoBuilder().with({ deployed, chainId: CHAIN_ID }).build(),
     safeAddress: SAFE_ADDRESS,
     safeError: undefined,
@@ -42,7 +41,7 @@ const renderCheckBalance = ({ deployed }: { deployed: boolean }) => {
 }
 
 describe('CheckBalance', () => {
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('tells the user tokens may be missing and offers activation while the Safe is not deployed', () => {
     renderCheckBalance({ deployed: false })

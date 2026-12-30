@@ -1,3 +1,4 @@
+import type { Mock, MockedFunction } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { id, zeroPadValue } from 'ethers'
 import type { JsonRpcProvider } from 'ethers'
@@ -292,7 +293,7 @@ describe('recovery-state', () => {
       queueNonce: bigint
       createdAt: bigint
       latestBlock: number
-      queryFilter: jest.Mock
+      queryFilter: Mock
       address?: string
     }) {
       const safeAddress = faker.finance.ethereumAddress()
@@ -315,18 +316,18 @@ describe('recovery-state', () => {
           returnValue: queueNonce,
         },
       ])
-      ;(mockProvider.getTransactionReceipt as jest.Mock).mockResolvedValue({
+      ;(mockProvider.getTransactionReceipt as Mock).mockResolvedValue({
         from: faker.finance.ethereumAddress(),
       } as TransactionReceipt)
-      mockProvider.getBlockNumber = jest.fn().mockResolvedValue(latestBlock)
-      const getBlock = jest.fn(async (blockNumber: number) => ({ timestamp: blockNumber * BLOCK_TIME }))
+      mockProvider.getBlockNumber = vi.fn().mockResolvedValue(latestBlock)
+      const getBlock = vi.fn(async (blockNumber: number) => ({ timestamp: blockNumber * BLOCK_TIME }))
       mockProvider.getBlock = getBlock as unknown as JsonRpcProvider['getBlock']
 
       const delayModifier = {
         ...getModuleInstance(KnownContracts.DELAY, address, mockProvider),
-        filters: { TransactionAdded: () => ({ getTopicFilter: jest.fn().mockResolvedValue([TOPIC]) }) },
-        getAddress: jest.fn().mockResolvedValue(address),
-        txCreatedAt: jest.fn().mockResolvedValue(createdAt),
+        filters: { TransactionAdded: () => ({ getTopicFilter: vi.fn().mockResolvedValue([TOPIC]) }) },
+        getAddress: vi.fn().mockResolvedValue(address),
+        txCreatedAt: vi.fn().mockResolvedValue(createdAt),
         queryFilter,
       } as unknown as Delay
 
@@ -348,7 +349,7 @@ describe('recovery-state', () => {
     })
 
     it('should find recently queued txs in the first window without bisecting', async () => {
-      const queryFilter = jest.fn().mockResolvedValue([event(0n)])
+      const queryFilter = vi.fn().mockResolvedValue([event(0n)])
       const { run, getBlock } = setup({
         txNonce: 0n,
         queueNonce: 1n,
@@ -366,7 +367,7 @@ describe('recovery-state', () => {
     })
 
     it('should walk back up to three windows before bisecting', async () => {
-      const queryFilter = jest
+      const queryFilter = vi
         .fn()
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([])
@@ -391,7 +392,7 @@ describe('recovery-state', () => {
     })
 
     it('should bisect to the block the oldest queued tx was created and scan forward from there', async () => {
-      const queryFilter = jest
+      const queryFilter = vi
         .fn()
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([])
@@ -420,7 +421,7 @@ describe('recovery-state', () => {
     })
 
     it('should stop at genesis without bisecting when the chain is shorter than three windows', async () => {
-      const queryFilter = jest.fn().mockResolvedValue([])
+      const queryFilter = vi.fn().mockResolvedValue([])
       const { run, getBlock } = setup({
         txNonce: 0n,
         queueNonce: 1n,
@@ -441,7 +442,7 @@ describe('recovery-state', () => {
     })
 
     it('should halve the window when the RPC rejects the range', async () => {
-      const queryFilter = jest
+      const queryFilter = vi
         .fn()
         .mockRejectedValueOnce(new Error('range exceeds limit'))
         .mockRejectedValueOnce(new Error('range exceeds limit'))
@@ -466,7 +467,7 @@ describe('recovery-state', () => {
 
     it('should rethrow once the window cannot shrink any further', async () => {
       const error = new Error('range exceeds limit')
-      const queryFilter = jest.fn().mockRejectedValue(error)
+      const queryFilter = vi.fn().mockRejectedValue(error)
       const { run } = setup({
         txNonce: 0n,
         queueNonce: 1n,
@@ -480,7 +481,7 @@ describe('recovery-state', () => {
     })
 
     it('should throw if the queued tx has no creation time', async () => {
-      const queryFilter = jest.fn().mockResolvedValue([])
+      const queryFilter = vi.fn().mockResolvedValue([])
       const { run } = setup({ txNonce: 0n, queueNonce: 1n, createdAt: 0n, latestBlock: 100_000, queryFilter })
 
       await expect(run()).rejects.toThrow('Could not determine when recovery 0 was queued')
@@ -488,7 +489,7 @@ describe('recovery-state', () => {
     })
 
     it('should not query logs again for nonces already found in the session', async () => {
-      const queryFilter = jest.fn().mockResolvedValue([event(0n)])
+      const queryFilter = vi.fn().mockResolvedValue([event(0n)])
       const { run } = setup({
         txNonce: 0n,
         queueNonce: 1n,
@@ -507,7 +508,7 @@ describe('recovery-state', () => {
 
     it('should only query logs for nonces missing from the cache', async () => {
       const address = faker.finance.ethereumAddress()
-      const firstQueryFilter = jest.fn().mockResolvedValue([event(0n)])
+      const firstQueryFilter = vi.fn().mockResolvedValue([event(0n)])
       await setup({
         txNonce: 0n,
         queueNonce: 1n,
@@ -517,7 +518,7 @@ describe('recovery-state', () => {
         address,
       }).run()
 
-      const secondQueryFilter = jest.fn().mockResolvedValue([event(1n)])
+      const secondQueryFilter = vi.fn().mockResolvedValue([event(1n)])
       const { queue } = await setup({
         txNonce: 0n,
         queueNonce: 2n,
@@ -533,7 +534,7 @@ describe('recovery-state', () => {
     })
 
     it('should not cache reorged events', async () => {
-      const queryFilter = jest.fn().mockResolvedValue([{ ...event(0n), removed: true }])
+      const queryFilter = vi.fn().mockResolvedValue([{ ...event(0n), removed: true }])
       const { run } = setup({
         txNonce: 0n,
         queueNonce: 1n,
@@ -549,7 +550,7 @@ describe('recovery-state', () => {
     })
 
     it('should not cache events still within reorg range of the chain head', async () => {
-      const queryFilter = jest.fn().mockResolvedValue([event(0n, 99_995)])
+      const queryFilter = vi.fn().mockResolvedValue([event(0n, 99_995)])
       const { run } = setup({
         txNonce: 0n,
         queueNonce: 1n,
@@ -567,7 +568,7 @@ describe('recovery-state', () => {
     })
 
     it('should cache events buried deeper than the reorg range', async () => {
-      const queryFilter = jest.fn().mockResolvedValue([event(0n, 99_000)])
+      const queryFilter = vi.fn().mockResolvedValue([event(0n, 99_000)])
       const { run } = setup({
         txNonce: 0n,
         queueNonce: 1n,
@@ -625,9 +626,9 @@ describe('recovery-state', () => {
       ] as Array<TransactionAddedEvent.InputTuple>
 
       const topics = [id('TransactionAdded(uint256,bytes32,address,uint256,bytes,uint8)')]
-      const queryFilterMock = jest.fn()
+      const queryFilterMock = vi.fn()
       const defaultTransactionAddedFilter = {
-        getTopicFilter: jest.fn().mockResolvedValue([...topics]),
+        getTopicFilter: vi.fn().mockResolvedValue([...topics]),
       }
 
       const mockProvider = createMockWeb3Provider([
@@ -658,9 +659,9 @@ describe('recovery-state', () => {
         },
       ])
       ;(
-        mockProvider.getTransactionReceipt as jest.MockedFunction<JsonRpcProvider['getTransactionReceipt']>
+        mockProvider.getTransactionReceipt as MockedFunction<JsonRpcProvider['getTransactionReceipt']>
       ).mockResolvedValue(transactionAddedReceipt)
-      mockProvider.getBlockNumber = jest.fn().mockResolvedValue(latestBlock)
+      mockProvider.getBlockNumber = vi.fn().mockResolvedValue(latestBlock)
 
       const mockDelayModifierAddress = faker.finance.ethereumAddress()
 
@@ -671,12 +672,8 @@ describe('recovery-state', () => {
         filters: {
           TransactionAdded: () => cloneDeep(defaultTransactionAddedFilter),
         },
-        getAddress: jest.fn().mockResolvedValue(mockDelayModifierAddress),
-        txCreatedAt: jest
-          .fn()
-          .mockResolvedValueOnce(420n)
-          .mockResolvedValueOnce(69420n)
-          .mockResolvedValueOnce(6942069n),
+        getAddress: vi.fn().mockResolvedValue(mockDelayModifierAddress),
+        txCreatedAt: vi.fn().mockResolvedValueOnce(420n).mockResolvedValueOnce(69420n).mockResolvedValueOnce(6942069n),
         queryFilter: queryFilterMock.mockImplementation(() => Promise.resolve(transactionsAdded)),
       }
 
@@ -761,7 +758,7 @@ describe('recovery-state', () => {
         },
       ])
 
-      const queryFilterMock = jest.fn()
+      const queryFilterMock = vi.fn()
       const defaultTransactionAddedFilter = {
         address: faker.finance.ethereumAddress(),
         topics: [id('TransactionAdded(uint256,bytes32,address,uint256,bytes,uint8)')],
@@ -776,12 +773,8 @@ describe('recovery-state', () => {
         filters: {
           TransactionAdded: () => cloneDeep(defaultTransactionAddedFilter),
         },
-        getAddress: jest.fn().mockResolvedValue(mockDelayModifierAddress),
-        txCreatedAt: jest
-          .fn()
-          .mockResolvedValueOnce(420n)
-          .mockResolvedValueOnce(69420n)
-          .mockResolvedValueOnce(6942069n),
+        getAddress: vi.fn().mockResolvedValue(mockDelayModifierAddress),
+        txCreatedAt: vi.fn().mockResolvedValueOnce(420n).mockResolvedValueOnce(69420n).mockResolvedValueOnce(6942069n),
         queryFilter: queryFilterMock,
       }
 

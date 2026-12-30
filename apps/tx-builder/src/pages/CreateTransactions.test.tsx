@@ -1,7 +1,11 @@
+import type * as SdkModule from '../test/sdk'
 import { screen } from '../test-utils'
 import { buildBatchFile, renderApp, uploadJson } from '../test/app'
 
-jest.mock('@safe-global/safe-apps-react-sdk', () => jest.requireActual('../test/sdk').safeAppsReactSdkFake)
+vi.mock(
+  '@safe-global/safe-apps-react-sdk',
+  async () => (await vi.importActual<typeof SdkModule>('../test/sdk')).safeAppsReactSdkFake,
+)
 
 describe('Uploading a batch file', () => {
   it('loads the transactions of a batch from this chain', async () => {
