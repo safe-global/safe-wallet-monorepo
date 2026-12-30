@@ -21,6 +21,7 @@ import * as delayRead from '@/features/policy-guard/public/hooks/usePolicyGuardD
 import { mockChainId, mockHasFeature, mockSafeInfo } from '@/tests/mocks/hooks'
 import { server } from '@/tests/server'
 import { fakerChecksummedAddress, fireEvent, render, screen, waitFor } from '@/tests/test-utils'
+import { firstSetupCalls } from '../../mocks/firstSetupCalls'
 import PolicyGuardRules, { type PolicyGuardRulesProps } from '../index'
 import RequestedConfigurations from '../RequestedConfigurations'
 
@@ -96,13 +97,15 @@ describe('PolicyGuardRules', () => {
   describe('when the transaction is a first setup', () => {
     const firstSetup = multiSendBatchOf(
       CHAIN_ID,
-      createFirstSetupTxs({ safeAddress: SAFE, guardAddress: GUARD, configurations: STORED }),
+      firstSetupCalls({ chainId: CHAIN_ID, safeAddress: SAFE, guardAddress: GUARD }),
     )
 
     beforeEach(() => {
-      jest
-        .spyOn(delayRead, 'usePolicyGuardDelayRead')
-        .mockReturnValue({ delaySeconds: 86_400, isError: false, refetch: jest.fn() })
+      jest.spyOn(delayRead, 'usePolicyGuardDelayRead').mockImplementation((_, guard) => ({
+        delaySeconds: guard === GUARD ? 86_400 : undefined,
+        isError: false,
+        refetch: jest.fn(),
+      }))
     })
 
     afterEach(() => jest.restoreAllMocks())

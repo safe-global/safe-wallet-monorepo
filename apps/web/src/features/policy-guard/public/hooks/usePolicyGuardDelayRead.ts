@@ -8,9 +8,10 @@ type PolicyGuardDelayRead = { delaySeconds?: number; isError: boolean; refetch: 
 /** The delay as the guard on chain states it; undefined until the read answers. */
 export const usePolicyGuardDelayRead = (chainId: string, guardAddress?: string): PolicyGuardDelayRead => {
   const customRpc = useAppSelector(selectRpc)[chainId]
-  const { currentData, isError, refetch } = useGetGuardDelayQuery(
+  const { currentData, error, refetch } = useGetGuardDelayQuery(
     guardAddress ? { chainId, guardAddress, customRpc } : skipToken,
   )
 
-  return { delaySeconds: currentData, isError, refetch }
+  // RTK Query keeps the error while it reads again, but resets its isError
+  return { delaySeconds: currentData, isError: error !== undefined, refetch }
 }

@@ -10,7 +10,7 @@ const NO_CALLS: never[] = []
 
 export type PolicyGuardRulesProps = {
   transaction?: MetaTransactionData
-  /** An executed transaction gets no warning about rules that the app cannot show: nobody signs it any more. */
+  /** An executed transaction gets no delay and no warning about rules that the app cannot show: nobody signs it any more. */
   isExecuted?: boolean
 }
 

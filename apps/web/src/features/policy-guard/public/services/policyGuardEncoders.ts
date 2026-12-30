@@ -276,17 +276,23 @@ export const isInvalidatedRootMismatch = (
   configurations: PolicyConfiguration[],
 ): boolean => !getGuardRoots(getInvalidatedRoot, chainId, calls).includes(getConfigurationRoot(configurations))
 
-/** The known guard that the calls install on the Safe; undefined unless every guard setter sets that same guard. */
+/** The known guard that a policy setup puts in both guard slots of the Safe; undefined for any other calls. */
 export const getInstalledGuard = (
   chainId: string,
   safeAddress: string,
   calls: MetaTransactionData[],
 ): string | undefined => {
-  const guards = calls.flatMap((call) => {
-    const setup = sameAddress(call.to, safeAddress) ? describeSetupCall(call) : undefined
-    return setup?.param && GUARD_SETTERS.includes(setup.method) ? [setup.param.value] : []
-  })
-  const [guard] = guards
+  if (!isPolicySetupOnly(chainId, safeAddress, calls)) {
+    return undefined
+  }
 
-  return isPolicyGuardOnChain(chainId, guard) && guards.every((other) => sameAddress(other, guard)) ? guard : undefined
+  const setters = calls
+    .flatMap((call) => describeSetupCall(call) ?? [])
+    .filter(({ method }) => GUARD_SETTERS.includes(method))
+  const guard = setters[0]?.param?.value
+  const isInBothSlots =
+    GUARD_SETTERS.every((setter) => setters.some(({ method }) => method === setter)) &&
+    setters.every(({ param }) => sameAddress(param?.value, guard))
+
+  return isInBothSlots && isPolicyGuardOnChain(chainId, guard) ? guard : undefined
 }

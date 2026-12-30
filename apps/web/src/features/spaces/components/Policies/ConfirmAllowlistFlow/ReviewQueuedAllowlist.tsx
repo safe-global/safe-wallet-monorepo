@@ -3,7 +3,7 @@ import { SafeTxContext } from '@safe-global/views/components/tx-flow/SafeTxConte
 import ConfirmProposedTx from '@/components/tx-flow/flows/ConfirmTx/ConfirmProposedTx'
 import type { ReviewTransactionProps } from '@/components/tx/ReviewTransactionV2'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
-import AllowlistTransactionCalls from '../RecipientAllowlistFlow/ReviewStep/AllowlistTransactionCalls'
+import AllowlistCalls from '../RecipientAllowlistFlow/ReviewStep/AllowlistCalls'
 import SetupDelay from '../RecipientAllowlistFlow/ReviewStep/SetupDelay'
 import { useTransactionCalls } from '../RecipientAllowlistFlow/hooks/useTransactionCalls'
 import { describeCancelledRoot, type CancelAllowlistRequest } from '../utils/cancelAllowlistRequest'
@@ -30,8 +30,8 @@ const ReviewQueuedAllowlist = ({
     <ConfirmProposedTx {...props} withMultisend={false}>
       {children}
       {calls && <SetupDelay calls={calls} />}
-      <AllowlistTransactionCalls
-        safeTx={safeTx}
+      <AllowlistCalls
+        calls={calls}
         requestedConfigurations={requestedConfigurations}
         invalidatedConfigurations={cancelled?.configurations}
         describeRoot={describeRoot}

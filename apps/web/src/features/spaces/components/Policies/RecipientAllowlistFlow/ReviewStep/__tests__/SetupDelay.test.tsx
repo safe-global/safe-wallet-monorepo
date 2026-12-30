@@ -1,13 +1,11 @@
 import { getPolicyGuardsOnChain } from '@safe-global/utils/services/policy-guard/policyGuardDeployments'
 import { POLICY_GUARD_DELAY_SECONDS } from '@safe-global/utils/features/policy-guard/constants'
 import * as delayRead from '@/features/policy-guard/public/hooks/usePolicyGuardDelayRead'
-import {
-  createFirstSetupTxs,
-  createRequestConfigurationTx,
-} from '@/features/policy-guard/public/services/policyGuardEncoders'
+import { createRequestConfigurationTx } from '@/features/policy-guard/public/services/policyGuardEncoders'
 import { mockChainId, mockSafeInfo } from '@/tests/mocks/hooks'
 import { fakerChecksummedAddress, fireEvent, render, screen } from '@/tests/test-utils'
 import { mockConfigurationRoot } from '../../../mocks/configurationRoot'
+import { firstSetupCalls } from '../../../mocks/firstSetupCalls'
 import SetupDelay from '../SetupDelay'
 
 jest.mock('@/hooks/useChainId')
@@ -17,7 +15,7 @@ const SEPOLIA = '11155111'
 const SAFE = fakerChecksummedAddress()
 const [OTHER_BUILD_GUARD] = getPolicyGuardsOnChain(SEPOLIA).filter(({ delay }) => delay !== POLICY_GUARD_DELAY_SECONDS)
 
-const setupWith = (guardAddress: string) => createFirstSetupTxs({ safeAddress: SAFE, guardAddress, configurations: [] })
+const setupWith = (guardAddress: string) => firstSetupCalls({ chainId: SEPOLIA, safeAddress: SAFE, guardAddress })
 
 const mockDelayRead = (read: Partial<ReturnType<typeof delayRead.usePolicyGuardDelayRead>>) =>
   jest
@@ -69,6 +67,30 @@ describe('SetupDelay', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
     expect(refetch).toHaveBeenCalledTimes(1)
+    expect(screen.queryByTestId('allowlist-setup-delay')).not.toBeInTheDocument()
+  })
+
+  it('should show nothing, when the setup has a rule that the app does not know', () => {
+    mockDelayRead({ delaySeconds: 86_400 })
+    const unknownRule = {
+      target: fakerChecksummedAddress(),
+      selector: '0xa9059cbb',
+      operation: 0 as const,
+      policy: fakerChecksummedAddress(),
+      data: '0x',
+    }
+
+    render(
+      <SetupDelay
+        calls={firstSetupCalls({
+          chainId: SEPOLIA,
+          safeAddress: SAFE,
+          guardAddress: OTHER_BUILD_GUARD.address,
+          configurations: [unknownRule],
+        })}
+      />,
+    )
+
     expect(screen.queryByTestId('allowlist-setup-delay')).not.toBeInTheDocument()
   })
 

@@ -613,12 +613,38 @@ describe('getInstalledGuard', () => {
   })
 
   it('returns nothing when the guard is not a known policy guard', () => {
-    expect(getInstalledGuard(SEPOLIA, safeAddress, [createSetGuardTx(safeAddress, guardAddress)])).toBeUndefined()
+    const calls = [createSetGuardTx(safeAddress, guardAddress), createSetModuleGuardTx(safeAddress, guardAddress)]
+
+    expect(getInstalledGuard(SEPOLIA, safeAddress, calls)).toBeUndefined()
+  })
+
+  it.each([
+    ['transaction', createSetGuardTx],
+    ['module', createSetModuleGuardTx],
+  ])('returns nothing when the calls fill only the %s guard slot', (_, createSetterTx) => {
+    expect(getInstalledGuard(SEPOLIA, safeAddress, [createSetterTx(safeAddress, DELAY_24H)])).toBeUndefined()
+  })
+
+  it('returns nothing when a setter is a delegate call', () => {
+    const setGuard = { ...createSetGuardTx(safeAddress, DELAY_24H), operation: OperationType.DelegateCall }
+
+    expect(
+      getInstalledGuard(SEPOLIA, safeAddress, [setGuard, createSetModuleGuardTx(safeAddress, DELAY_24H)]),
+    ).toBeUndefined()
+  })
+
+  it('returns nothing when the batch also does something else', () => {
+    const setup = createFirstSetupTxs({ safeAddress, guardAddress: DELAY_24H, configurations })
+    const otherCall = { to: getAddress(faker.finance.ethereumAddress()), value: '0', data: '0x' }
+
+    expect(getInstalledGuard(SEPOLIA, safeAddress, [...setup, otherCall])).toBeUndefined()
   })
 
   it('returns nothing when the setters go to another Safe', () => {
     const otherSafe = getAddress(faker.finance.ethereumAddress())
 
-    expect(getInstalledGuard(SEPOLIA, safeAddress, [createSetGuardTx(otherSafe, DELAY_24H)])).toBeUndefined()
+    const calls = [createSetGuardTx(otherSafe, DELAY_24H), createSetModuleGuardTx(otherSafe, DELAY_24H)]
+
+    expect(getInstalledGuard(SEPOLIA, safeAddress, calls)).toBeUndefined()
   })
 })

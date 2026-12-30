@@ -9,7 +9,6 @@ import {
   getPolicyGuardAddress,
 } from '@/features/policy-guard/public/services/policyEngineDeployments'
 import {
-  createFirstSetupTxs,
   createInvalidateRootTx,
   createRequestConfigurationTx,
   getConfigurationRoot,
@@ -19,6 +18,7 @@ import * as useChainsModule from '@/hooks/useChains'
 import { multiSendBatchOf } from '@/tests/builders/multiSend'
 import { mockChainId, mockSafeInfo } from '@/tests/mocks/hooks'
 import { mockConfigurationRoot } from '../../mocks/configurationRoot'
+import { firstSetupCalls } from '../../mocks/firstSetupCalls'
 import type { CancelAllowlistRequest } from '../../utils/cancelAllowlistRequest'
 import ReviewQueuedAllowlist from '../ReviewQueuedAllowlist'
 
@@ -151,7 +151,7 @@ describe('ReviewQueuedAllowlist', () => {
     const read = jest
       .spyOn(delayRead, 'usePolicyGuardDelayRead')
       .mockReturnValue({ delaySeconds: 86_400, isError: false, refetch: jest.fn() })
-    const setup = multiSendBatchOf(CHAIN_ID, createFirstSetupTxs({ safeAddress, guardAddress: GUARD, configurations }))
+    const setup = multiSendBatchOf(CHAIN_ID, firstSetupCalls({ chainId: CHAIN_ID, safeAddress, guardAddress: GUARD }))
     const safeTx = safeTxBuilder()
       .with({ data: safeTxDataBuilder().with(setup).build() })
       .build()
