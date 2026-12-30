@@ -2,6 +2,7 @@ import uniqueId from 'lodash/uniqueId'
 import type { AllowlistEntry } from '@safe-global/views/features/spaces/components/Policies/types'
 import type { AllowlistRule } from '@/features/policy-guard/public/types'
 import type { WithConfigurationRequests } from '../hooks/useContinueWithRequests'
+import type { BlockedModules } from './utils/blockedModules'
 
 /** A token as its chip and the review show it, so one no token list names keeps its symbol and logo. */
 export type AllowlistToken = { address: string; symbol: string; logoUri?: string }
@@ -40,4 +41,6 @@ export type RecipientAllowlistFlowData = RecipientAllowlistFormValues &
     baseline?: AllowlistEntry[]
     /** The guard holding the live allowlist's rules. */
     baselineGuard?: string
+    /** What the setup blocks, as the account step showed it. */
+    blockedModules?: BlockedModules
   }

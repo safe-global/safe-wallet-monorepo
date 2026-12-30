@@ -260,6 +260,18 @@ beforeEach(() => {
 })
 
 describe('ReviewRecipientAllowlist', () => {
+  it('should, when the setup blocks account recovery, name it without asking for the confirmation again', () => {
+    built({ status: 'none' })
+
+    renderReview({}, recipients, {
+      rules,
+      blockedModules: { hasRecovery: true, spendingLimitTokens: [], otherModules: [] },
+    })
+
+    expect(screen.getByTestId('blocked-modules-warning')).toHaveTextContent('Account recovery')
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+  })
+
   describe('when the Safe has a fallback handler', () => {
     const withFallbackHandler = (fallbackHandler: string) =>
       ({

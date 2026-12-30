@@ -1,5 +1,5 @@
 import { sameAddress } from '@safe-global/utils/utils/addresses'
-import type { GuardSlot } from '../types'
+import type { GuardSlot, PolicyGuardState } from '../types'
 
 /**
  * The slot the policy guard is missing from, given the policy guard each slot holds.
@@ -14,3 +14,7 @@ export const getMissingGuardSlot = ({
   }
   return module && sameAddress(transaction, module) ? undefined : 'module'
 }
+
+/** Whether the policy guard checks the module transactions of the Safe, as an active allowlist needs it to. */
+export const isPolicyGuardOnModules = (state?: PolicyGuardState): boolean =>
+  state?.status === 'known' || (state?.status === 'partial' && state.missingSlot === 'transaction')

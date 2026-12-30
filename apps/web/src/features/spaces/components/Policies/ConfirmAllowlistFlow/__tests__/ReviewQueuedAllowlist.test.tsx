@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { fakerChecksummedAddress, fireEvent, render, screen } from '@/tests/test-utils'
 import { safeTxBuilder, safeTxDataBuilder } from '@/tests/builders/safeTx'
+import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
+import type { SafeScopeContextValue } from '@safe-global/views/components/tx-flow/safe-scope/types'
 import { SafeTxContext, type SafeTxContextParams } from '@safe-global/views/components/tx-flow/SafeTxContext'
 import type { PolicyConfiguration } from '@/features/policy-guard/public/types'
 import { encodeErc20TransferPolicyData } from '@/features/policy-guard/public/services/allowlistConfigurations'
@@ -16,13 +18,16 @@ import {
 import * as useChainsModule from '@/hooks/useChains'
 import { mockChainId, mockSafeInfo } from '@/tests/mocks/hooks'
 import { mockConfigurationRoot } from '../../mocks/configurationRoot'
+import type { QueuedSetup } from '../../utils/queuedSetup'
 import type { CancelAllowlistRequest } from '../../utils/cancelAllowlistRequest'
+import { useBlockedModules } from '../../RecipientAllowlistFlow/hooks/useBlockedModules'
 import ReviewQueuedAllowlist from '../ReviewQueuedAllowlist'
 
 jest.mock('@/components/tx-flow/flows/ConfirmTx/ConfirmProposedTx', () => ({
   __esModule: true,
   default: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
 }))
+jest.mock('../../RecipientAllowlistFlow/hooks/useBlockedModules', () => ({ useBlockedModules: jest.fn() }))
 jest.mock('@/hooks/useChainId')
 jest.mock('@/hooks/useSafeInfo')
 
@@ -67,8 +72,18 @@ const renderCancelReview = (root: string, cancelled?: CancelAllowlistRequest) =>
     </SafeTxContext.Provider>,
   )
 
+const renderSetupReview = (queuedSetup?: QueuedSetup) =>
+  render(
+    <SafeScopeContext.Provider value={{ scope: { chainId: CHAIN_ID } } as unknown as SafeScopeContextValue}>
+      <SafeTxContext.Provider value={{ safeTx: queuedRequest() } as unknown as SafeTxContextParams}>
+        <ReviewQueuedAllowlist onSubmit={jest.fn()} queuedSetup={queuedSetup} />
+      </SafeTxContext.Provider>
+    </SafeScopeContext.Provider>,
+  )
+
 describe('ReviewQueuedAllowlist', () => {
   beforeEach(() => {
+    jest.clearAllMocks()
     jest.spyOn(useChainsModule, 'useHasFeature').mockReturnValue(true)
     mockChainId(CHAIN_ID)
     mockSafeInfo()
@@ -80,6 +95,34 @@ describe('ReviewQueuedAllowlist', () => {
     fireEvent.click(screen.getByTestId('action-item'))
 
     expect(screen.getAllByTestId('allowlist-rule')).toHaveLength(configurations.length)
+  })
+
+  it('should, when the queued setup blocks account recovery, name it', () => {
+    jest.mocked(useBlockedModules).mockReturnValue({
+      blockedModules: { hasRecovery: true, spendingLimitTokens: [], otherModules: [] },
+      isError: false,
+      refetch: jest.fn(),
+    })
+
+    renderSetupReview({ spendingLimitTokens: [], allowedTokens: [] })
+
+    expect(screen.getByTestId('blocked-modules-warning')).toHaveTextContent('Account recovery')
+  })
+
+  it('should, when the modules of a queued setup could not be read, say so', () => {
+    jest.mocked(useBlockedModules).mockReturnValue({ isError: true, refetch: jest.fn() })
+
+    renderSetupReview({ spendingLimitTokens: [], allowedTokens: [] })
+
+    expect(screen.getByTestId('allowlist-modules-error')).toHaveTextContent(
+      'Could not check the modules of this account.',
+    )
+  })
+
+  it('should, when the queued transaction is no setup, not check the modules', () => {
+    renderSetupReview(undefined)
+
+    expect(useBlockedModules).not.toHaveBeenCalled()
   })
 
   it('should, when no configurations are stored for the queued request, list no rules', () => {

@@ -38,6 +38,7 @@ import useSpendingLimitTokenOptions from '@/hooks/useSpendingLimitTokenOptions'
 import { useAllowlistAddressInfo } from '../hooks/useAllowlistAddressInfo'
 import { useRecipientAllowlistSafeAccounts } from '../hooks/useRecipientAllowlistSafeAccounts'
 import { useContinueWithRequests } from '../../hooks/useContinueWithRequests'
+import BlockedModulesNotice from '../BlockedModulesNotice'
 import AllowlistPolicyDetails from './AllowlistPolicyDetails'
 import AllowlistSetupActions from './AllowlistSetupActions'
 import { getInstalledFallback } from './ruleKind'
@@ -161,6 +162,10 @@ const ReviewRecipientAllowlist = ({ children, ...props }: ReviewTransactionProps
             />
           }
         />
+      )}
+
+      {data?.blockedModules && chainId && (
+        <BlockedModulesNotice chainId={chainId} blockedModules={data.blockedModules} />
       )}
 
       {hasSummary && selected && (

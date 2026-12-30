@@ -4,8 +4,11 @@ import * as useChainsHooks from '@/hooks/useChains'
 import type { RecoveryStateItem } from '../../../public/types'
 import { DAY_IN_SECONDS } from '@/components/tx-flow/flows/UpsertRecovery/useRecoveryPeriods'
 import recoveryStore from '../../RecoveryContext'
+import { usePolicyGuard } from '@/features/policy-guard/public/hooks/usePolicyGuard'
+import type { PolicyGuardState } from '@/features/policy-guard/public/types'
 import RecoverySettings from '..'
 
+jest.mock('@/features/policy-guard/public/hooks/usePolicyGuard')
 jest.mock('@/hooks/wallets/useWallet')
 jest.mock('@/hooks/useIsSafeOwner')
 jest.mock('@/hooks/useIsWrongChain')
@@ -42,11 +45,48 @@ const setRecovery = (delayModifiers: RecoveryStateItem[]) => {
   recoveryStore.setStore({ state: [delayModifiers, undefined, false], pending: {} })
 }
 
+const setPolicyGuard = (state?: PolicyGuardState) =>
+  jest.mocked(usePolicyGuard).mockReturnValue({ state, isLoading: false, isRetrying: false, refetch: jest.fn() })
+
+const setUpRecovery = () =>
+  setRecovery([delayModifierBuilder({ recoverers: [fakerChecksummedAddress()], delay: DAY_IN_SECONDS, expiry: 0 })])
+
 describe('RecoverySettings', () => {
   beforeEach(() => {
     jest.spyOn(useChainsHooks, 'useHasFeature').mockReturnValue(true)
     jest.clearAllMocks()
     mockSafeInfo({ deployed: true })
+    setPolicyGuard({ status: 'none' })
+  })
+
+  it('says that the Recoverer can recover the Safe when no policy guard is set', () => {
+    setUpRecovery()
+
+    render(<RecoverySettings />)
+
+    expect(screen.getByText(/will be able to recover your Safe account/)).toBeInTheDocument()
+  })
+
+  it.each<PolicyGuardState>([
+    { status: 'known', guardAddress: fakerChecksummedAddress() },
+    { status: 'partial', missingSlot: 'transaction', guardAddress: fakerChecksummedAddress() },
+  ])('says that the allowlist blocks recovery when the policy guard checks modules, with guard state %o', (state) => {
+    setUpRecovery()
+    setPolicyGuard(state)
+
+    render(<RecoverySettings />)
+
+    expect(screen.getByText(/The allowlist of this Safe account blocks account recovery/)).toBeInTheDocument()
+    expect(screen.queryByText(/will be able to recover your Safe account/)).not.toBeInTheDocument()
+  })
+
+  it('says that the Recoverer can recover the Safe when the policy guard is missing from the module slot', () => {
+    setUpRecovery()
+    setPolicyGuard({ status: 'partial', missingSlot: 'module', guardAddress: fakerChecksummedAddress() })
+
+    render(<RecoverySettings />)
+
+    expect(screen.getByText(/will be able to recover your Safe account/)).toBeInTheDocument()
   })
 
   it('offers to set up recovery when the Safe has no Delay modifier', () => {

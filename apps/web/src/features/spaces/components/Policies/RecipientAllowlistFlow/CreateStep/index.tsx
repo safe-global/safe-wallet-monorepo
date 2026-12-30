@@ -21,6 +21,8 @@ import useHeldTokenAddresses from '../hooks/useHeldTokenAddresses'
 import { getAllowlistSafeLabel } from '../utils/allowlistDisplay'
 import { useSpendingLimitTokens } from '../hooks/useSpendingLimitTokens'
 import { toSpendingLimitTokenOption } from '../utils/spendingLimitTokens'
+import { useBlockedModules } from '../hooks/useBlockedModules'
+import BlockedModulesField from './BlockedModulesField'
 import RecipientAllowlistForm from './RecipientAllowlistForm'
 import {
   createDefaultAllowlistValues,
@@ -79,6 +81,8 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
   const [values, setValues] = useState<RecipientAllowlistFormValues>(() => ({
     entries: (data ?? createDefaultAllowlistValues()).entries,
   }))
+  // Coming back from the review, the user has confirmed it already
+  const [isRecoveryAcknowledged, setIsRecoveryAcknowledged] = useState(data?.blockedModules?.hasRecovery === true)
   const eligible = useRecipientAllowlistSafeAccounts()
   const { isError, refetch, hasWallet, hasSelectableAccount } = eligible
   const { setScope } = useSafeScopeControls()
@@ -125,9 +129,14 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
   if (!isEditMode && trackedScopeKey !== scopeKey) {
     setTrackedScopeKey(scopeKey)
     setValues(createDefaultAllowlistValues())
+    setIsRecoveryAcknowledged(false)
   }
 
   const rules = useMemo(() => buildAllowlistRules(heldTokens.addresses, values), [heldTokens.addresses, values])
+  const allowedTokens = useMemo(() => rules.map(({ tokenAddress }) => tokenAddress), [rules])
+  const blocked = useBlockedModules(spendingLimits.tokens, allowedTokens)
+  const { blockedModules } = blocked
+  const isBlockingConfirmed = blockedModules !== undefined && (!blockedModules.hasRecovery || isRecoveryAcknowledged)
   const isUnchangedEdit = useMemo(
     () => baseline !== undefined && !hasAllowlistChanges(toAllowlistRules(baseline), rules),
     [baseline, rules],
@@ -152,7 +161,8 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
   const guardToRemove = missingGuardSlot === 'transaction' && hasNoAllowlist ? target : undefined
   const areTokensReady =
     !heldTokens.isLoading && !heldTokens.isError && !spendingLimits.isLoading && !spendingLimits.isError
-  const canGoNext = canContinue && areTokensReady && isAllowlistComplete(values) && !isUnchangedEdit
+  const canGoNext =
+    canContinue && areTokensReady && isBlockingConfirmed && isAllowlistComplete(values) && !isUnchangedEdit
 
   const handleNext = () => {
     if (!isEditMode) {
@@ -161,7 +171,7 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
         ...allowlistSizeParams(values),
       })
     }
-    onNext({ ...values, rules, baseline, baselineGuard: data?.baselineGuard })
+    onNext({ ...values, rules, baseline, baselineGuard: data?.baselineGuard, blockedModules })
   }
 
   const isSettled = !isLoading && !isError
@@ -285,6 +295,15 @@ const CreateRecipientAllowlistPolicy = ({ onEditAllowlist }: CreateRecipientAllo
                   </Button>
                 )
               }
+            />
+          )}
+
+          {account && canContinue && (
+            <BlockedModulesField
+              {...blocked}
+              chainId={account.chainId}
+              isRecoveryAcknowledged={isRecoveryAcknowledged}
+              onRecoveryAcknowledgedChange={setIsRecoveryAcknowledged}
             />
           )}
 

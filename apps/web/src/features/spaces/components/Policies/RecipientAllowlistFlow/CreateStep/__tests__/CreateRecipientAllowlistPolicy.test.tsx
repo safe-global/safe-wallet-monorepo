@@ -43,6 +43,8 @@ import { useGuardStatus } from '../../hooks/useGuardStatus'
 import useHeldTokenAddresses from '../../hooks/useHeldTokenAddresses'
 import { tokenOptionsResult } from '@/hooks/useSpendingLimitTokenOptions.testData'
 import { useSpendingLimitTokens } from '../../hooks/useSpendingLimitTokens'
+import { useBlockedModules } from '../../hooks/useBlockedModules'
+import type { BlockedModules } from '../../utils/blockedModules'
 import { spendingLimitTokensResult } from '../../hooks/useSpendingLimitTokens.testData'
 import { pasteRecipient, pickToken } from '../allowlistForm.testData'
 import CreateRecipientAllowlistPolicy from '..'
@@ -66,11 +68,13 @@ jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
   useSafeShieldForAddressPoisoning: jest.fn(),
 }))
 
+jest.mock('../../hooks/useBlockedModules', () => ({ useBlockedModules: jest.fn() }))
 jest.mock('../../hooks/useHeldTokenAddresses')
 jest.mock('../../hooks/useSpendingLimitTokens', () => ({ useSpendingLimitTokens: jest.fn() }))
 jest.mock('../../../hooks/useSpacePolicies', () => ({ useSpacePolicies: jest.fn() }))
 jest.mock('@/hooks/useAllAddressBooks', () => ({
   ContactSource: { space: 'space', local: 'local' },
+  useAddressBookItem: () => undefined,
   useMergedAddressBooks: () => ({ list: [], has: () => false, get: () => undefined }),
   useSafeNameResolver: () => () => '',
 }))
@@ -127,6 +131,13 @@ const holdNative = (overrides: Partial<ReturnType<typeof useHeldTokenAddresses>>
     ...overrides,
   })
 
+const blocking = (blockedModules: Partial<BlockedModules> = {}) =>
+  jest.mocked(useBlockedModules).mockReturnValue({
+    blockedModules: { hasRecovery: false, spendingLimitTokens: [], otherModules: [], ...blockedModules },
+    isError: false,
+    refetch: jest.fn(),
+  })
+
 const completeValues = (): RecipientAllowlistFormValues => ({
   entries: [createAllowlistEntry({ address: ZERO_ADDRESS, symbol: 'ETH' }, [{ address: RECIPIENT, name: 'Dave' }])],
 })
@@ -171,7 +182,7 @@ const onSafe = <T extends Policy>(policy: T, address: string): T => ({ ...policy
 
 const renderStep = (
   scopeKey?: string,
-  data?: RecipientAllowlistFormValues,
+  data?: RecipientAllowlistFormValues & { blockedModules?: BlockedModules },
   { isEditMode = false }: { isEditMode?: boolean } = {},
 ) => {
   const setScope = jest.fn()
@@ -218,6 +229,7 @@ describe('CreateRecipientAllowlistPolicy', () => {
     holdNative()
     spendingLimits()
     spacePolicies()
+    blocking()
   })
 
   it('should, when the Safe picked in a setup has a live allowlist, hand that allowlist over to be edited', () => {
@@ -240,6 +252,82 @@ describe('CreateRecipientAllowlistPolicy', () => {
 
     expect(onEditAllowlist).not.toHaveBeenCalled()
     screen.getAllByTestId('selector-account').forEach((safe) => expect(safe).toHaveAttribute('data-reason', ''))
+  })
+
+  describe('when the allowlist blocks modules of the picked Safe', () => {
+    const recoveryCheckbox = () => screen.getByRole('checkbox', { name: /account recovery will not work/ })
+
+    beforeEach(() => {
+      accounts([option(SAFE_A), option(SAFE_B)])
+      guard({ status: 'none' })
+    })
+
+    it('should, when recovery is on, keep Next disabled until the user confirms that it stops working', async () => {
+      blocking({ hasRecovery: true })
+      renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
+      expect(screen.getByTestId('next-btn')).toBeDisabled()
+
+      await userEvent.click(recoveryCheckbox())
+
+      expect(screen.getByTestId('next-btn')).toBeEnabled()
+    })
+
+    it('should, when another Safe is picked, ask for the confirmation again', async () => {
+      blocking({ hasRecovery: true })
+      const { switchTo } = renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
+      await userEvent.click(recoveryCheckbox())
+
+      switchTo(buildSafeAccountId(SEPOLIA, SAFE_B))
+
+      expect(recoveryCheckbox()).not.toBeChecked()
+    })
+
+    it('should, when the user comes back from the review, keep the confirmation', () => {
+      const blockedModules = { hasRecovery: true, spendingLimitTokens: [], otherModules: [] }
+      blocking(blockedModules)
+
+      renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), { ...completeValues(), blockedModules })
+
+      expect(recoveryCheckbox()).toBeChecked()
+    })
+
+    it('should, when only other modules are blocked, warn without asking for a confirmation', () => {
+      blocking({ otherModules: [{ value: fakerChecksummedAddress(), name: 'Payroll module' }] })
+
+      renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
+
+      expect(screen.getByTestId('blocked-modules-warning')).toHaveTextContent('Payroll module')
+      expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+      expect(screen.getByTestId('next-btn')).toBeEnabled()
+    })
+
+    it('should, when nothing is blocked, not warn', () => {
+      renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
+
+      expect(screen.queryByTestId('blocked-modules-warning')).not.toBeInTheDocument()
+      expect(screen.getByTestId('next-btn')).toBeEnabled()
+    })
+
+    it('should, while the modules are read, keep Next disabled', () => {
+      jest.mocked(useBlockedModules).mockReturnValue({ isError: false, refetch: jest.fn() })
+
+      renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
+
+      expect(screen.getByTestId('next-btn')).toBeDisabled()
+    })
+
+    it('should, when the modules could not be read, keep Next disabled and offer a retry', async () => {
+      const refetch = jest.fn()
+      jest.mocked(useBlockedModules).mockReturnValue({ isError: true, refetch })
+      renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
+
+      await userEvent.click(
+        within(screen.getByTestId('allowlist-modules-error')).getByRole('button', { name: 'Retry' }),
+      )
+
+      expect(refetch).toHaveBeenCalled()
+      expect(screen.getByTestId('next-btn')).toBeDisabled()
+    })
   })
 
   it('should, when editing, not hand the allowlist over again', () => {
@@ -346,6 +434,7 @@ describe('CreateRecipientAllowlistPolicy', () => {
           },
         ],
         rules: [{ tokenAddress: ZERO_ADDRESS, recipients: [RECIPIENT] }],
+        blockedModules: { hasRecovery: false, spendingLimitTokens: [], otherModules: [] },
       })
     },
   )

@@ -16,6 +16,7 @@ import { useQueuedRowRelations } from './hooks/useQueuedRowRelations'
 import { isCancelRow } from '../utils/allowlistCancel'
 import { applyTxOutcome, isFullySigned, isQueuedApply } from '../utils/allowlistStatus'
 import { getQueuedCancelRequest } from '../utils/cancelAllowlistRequest'
+import { getQueuedSetup } from '../utils/queuedSetup'
 import { getAllowlistRowRecipients } from '../utils/allowlistIslands'
 
 const ENFORCED_BY = 'Safe policy contract'
@@ -84,6 +85,7 @@ const PendingAllowlistDetails = ({
               txSummary={txSummary}
               requestedConfigurations={requestConfigurations}
               cancelled={cancelled}
+              queuedSetup={getQueuedSetup(policy, policies)}
             />,
           )
       : undefined
