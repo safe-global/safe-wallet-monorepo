@@ -562,6 +562,15 @@ describe('ReviewRecipientAllowlist', () => {
     expect(within(token).getAllByTestId('allowlist-recipient')).not.toHaveLength(0)
   })
 
+  it("should, when a first setup's rules are expanded, wrap the token's and each recipient's full address instead of cutting it off", () => {
+    const { token } = expandFirstSetupRules()
+
+    const wrapped = (address: string) => within(token).getByText(address.slice(2, 6)).closest('.break-all')
+    expect(wrapped(USDC)).toHaveTextContent(USDC)
+    expect(wrapped(RECIPIENT)).toHaveTextContent(RECIPIENT)
+    expect(wrapped(OTHER)).toHaveTextContent(OTHER)
+  })
+
   it("should, when a rule's contract data is opened, list the configuration as the guard stores it, without naming its policy or target", () => {
     const { token } = expandFirstSetupRules()
     const [, erc20] = configurations
@@ -881,12 +890,12 @@ describe('ReviewRecipientAllowlist when editing a live allowlist', () => {
     expect(within(recipientRow(ZERO_ADDRESS, OTHER)).getByText('Added')).toBeInTheDocument()
   })
 
-  it('should, when editing, lay the recipients out in content-sized columns, so a badge never overlaps the next address', () => {
+  it('should, when editing, give each recipient its own row, so a badge never overlaps another recipient', () => {
     renderEdit()
 
-    screen
-      .getAllByTestId('allowlist-review-recipients')
-      .forEach((grid) => expect(grid).toHaveClass('grid-cols-[max-content_minmax(0,1fr)]', 'gap-x-8'))
+    const grids = screen.getAllByTestId('allowlist-review-recipients')
+    expect(grids).toHaveLength(2)
+    grids.forEach((grid) => expect(grid).toHaveClass('grid-cols-1'))
   })
 
   it('shows a removed token the Safe no longer holds by its live symbol and logo', () => {

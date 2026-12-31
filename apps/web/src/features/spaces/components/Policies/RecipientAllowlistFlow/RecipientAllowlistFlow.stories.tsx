@@ -197,18 +197,16 @@ const spaceContact = (name: string, address: string) => ({
   updatedAt: '',
 })
 
-const spaceAddressBookHandler = http.get(/\/v1\/spaces\/[^/]+\/address-book$/, () =>
-  HttpResponse.json({
-    spaceUuid: MOCK_SPACE_ID,
-    data: [
-      spaceContact('Payroll — Deel', PAYROLL),
-      spaceContact('Coinbase Prime', COINBASE),
-      spaceContact('Legal counsel', '0x5e2a1b3c4d5e6f708192a3b4c5d6e7f8091a77d0'),
-      spaceContact('Payroll provider', '0x9f13a4b5c6d7e8f9012a3b4c5d6e7f8091a2c2a8'),
-      spaceContact('Marketing agency', '0x3b47c8d9e0f1a2b3c4d5e6f708192a3b4c5d0e91'),
-    ],
-  }),
-)
+const SPACE_CONTACTS = [
+  spaceContact('Payroll — Deel', PAYROLL),
+  spaceContact('Coinbase Prime', COINBASE),
+  spaceContact('Legal counsel', '0x5e2a1b3c4d5e6f708192a3b4c5d6e7f8091a77d0'),
+  spaceContact('Payroll provider', '0x9f13a4b5c6d7e8f9012a3b4c5d6e7f8091a2c2a8'),
+  spaceContact('Marketing agency', '0x3b47c8d9e0f1a2b3c4d5e6f708192a3b4c5d0e91'),
+]
+
+const spaceAddressBookHandler = (contacts = SPACE_CONTACTS) =>
+  http.get(/\/v1\/spaces\/[^/]+\/address-book$/, () => HttpResponse.json({ spaceUuid: MOCK_SPACE_ID, data: contacts }))
 
 const LOCAL_CONTACTS = Object.fromEntries(
   [
@@ -303,7 +301,7 @@ const handlers = ({ version = '1.5.0', moduleGuard = ZERO_ADDRESS, txGuard, poli
   safeInfoHandler(version, txGuard),
   balancesHandler,
   popularTokensHandler,
-  spaceAddressBookHandler,
+  spaceAddressBookHandler(),
   rpcHandler(moduleGuard, txGuard),
   txPreviewHandler,
   ...setup.handlers,
@@ -625,6 +623,31 @@ export const EditReviewTwoChanges: Story = {
   },
 }
 
+const contactsWithLongName = SPACE_CONTACTS.map((contact) =>
+  contact.address === PAYROLL ? { ...contact, name: 'Payroll — Deel, quarterly vendor payments for Europe' } : contact,
+)
+
+export const EditReviewLongName: Story = {
+  render: renderEdit,
+  parameters: {
+    msw: {
+      handlers: [
+        spaceAddressBookHandler(contactsWithLongName),
+        ...handlers({ txGuard: POLICY_GUARD, moduleGuard: POLICY_GUARD }),
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const [usdcCard] = await settledTokenCards(canvasElement)
+    await userEvent.click(within(usdcCard).getByRole('button', { name: COINBASE_CHIP }))
+    await pickRecipients(canvasElement, 0, ['Legal counsel', 'Marketing agency'])
+    await goToReview(canvasElement)
+    const summary = within(within(canvasElement).getByTestId('allowlist-review-summary'))
+    await expect(summary.getAllByText('Added')).toHaveLength(2)
+    await expect(summary.getAllByText('Removed')).toHaveLength(1)
+  },
+}
+
 const safeShieldHandlers = [
   http.post(/\/v1\/chains\/\d+\/security\/0x[a-fA-F0-9]+\/counterparty-analysis$/, () =>
     HttpResponse.json<CounterpartyAnalysisDto>({ recipient: {}, contract: {}, deadlock: {} }),
@@ -682,7 +705,11 @@ export const RemoveReview: Story = {
     <RemoveAllowlistFlow chainId={CHAIN_ID} safeAddress={EF_SAFE} guardAddress={POLICY_GUARD} rules={allowlistRules} />
   ),
   parameters: { msw: { handlers: guardInstalledHandlers } },
-  play: ({ canvasElement }) => expectSetupActions(canvasElement),
+  play: async ({ canvasElement }) => {
+    await expectSetupActions(canvasElement)
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Expand all' }))
+    await expect(await within(canvasElement).findAllByTestId('allowlist-recipient')).toHaveLength(2)
+  },
 }
 
 /** A removal's delay is over: applying it revokes every recipient and lets the guard be taken off. */
