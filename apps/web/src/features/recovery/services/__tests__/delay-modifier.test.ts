@@ -3,7 +3,7 @@ import { KnownContracts } from '@gnosis.pm/zodiac'
 import type { Delay } from '@gnosis.pm/zodiac'
 import type { JsonRpcProvider } from 'ethers'
 
-import { _getZodiacContract, _isOfficialRecoveryDelayModifier } from '../delay-modifier'
+import { _getZodiacContract, _isOfficialRecoveryDelayModifier, getRecoveryDelayModifiers } from '../delay-modifier'
 import * as proxies from '../proxies'
 
 const DELAY_MODULE = {
@@ -142,6 +142,23 @@ describe('delay-modifier', () => {
         const isRecoveryDelayModifier = await _isOfficialRecoveryDelayModifier(chainId, delayModifier, provider)
         expect(isRecoveryDelayModifier).toBe(false)
       })
+    })
+  })
+
+  describe('getRecoveryDelayModifiers', () => {
+    const modules = [{ value: faker.finance.ethereumAddress() }]
+
+    it('should find none without a read on a chain that Zodiac does not list', async () => {
+      const provider = { getCode: jest.fn() } as unknown as JsonRpcProvider
+
+      await expect(getRecoveryDelayModifiers('0', modules, provider)).resolves.toEqual([])
+      expect(provider.getCode).not.toHaveBeenCalled()
+    })
+
+    it('should reject when the read fails on a chain that Zodiac lists', async () => {
+      const provider = { getCode: jest.fn().mockRejectedValue(new Error('RPC is down')) } as unknown as JsonRpcProvider
+
+      await expect(getRecoveryDelayModifiers('1', modules, provider)).rejects.toThrow('RPC is down')
     })
   })
 })

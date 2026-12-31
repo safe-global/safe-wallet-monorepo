@@ -1,8 +1,8 @@
 import type { ReactElement, ReactNode } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@safe-global/views/components/ui/button'
-import StatusAlert from '@safe-global/views/components/common/StatusAlert'
 import AllowlistSummary from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/AllowlistSummary'
+import LoadErrorAlert from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/LoadErrorAlert'
 import TokenRecipientsCard from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/TokenRecipientsCard'
 import { useIsEditMode } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/EditFlow/EditModeContext'
 import { POPULAR_LOAD_ERROR_TEXT } from '@safe-global/views/features/spaces/components/Policies/SpendingLimitFlow/TokenSelector/constants'
@@ -11,7 +11,6 @@ import {
   EDIT_SUMMARY_DESCRIPTION,
   EDIT_SUMMARY_DETAILS,
   getEditSummaryTitle,
-  RETRY_LABEL,
   SPENDING_LIMITS_LOAD_ERROR_TEXT,
   TOKENS_LOAD_ERROR_TEXT,
 } from '@safe-global/views/features/spaces/components/Policies/RecipientAllowlistFlow/constants'
@@ -32,27 +31,6 @@ export type RecipientAllowlistFormProps = {
   /** Between the edit summary and the cards: the account field and its banners. */
   children?: ReactNode
 }
-
-const LoadErrorAlert = ({
-  message,
-  onRetry,
-  'data-testid': testId,
-}: {
-  message: string
-  onRetry: () => void
-  'data-testid': string
-}): ReactElement => (
-  <StatusAlert
-    tone="error"
-    description={message}
-    action={
-      <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-        {RETRY_LABEL}
-      </Button>
-    }
-    data-testid={testId}
-  />
-)
 
 /** One card per token with the recipients it can be sent to, like the spending limit form has one card per spender. */
 const RecipientAllowlistForm = ({

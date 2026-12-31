@@ -30,6 +30,14 @@ export const OPEN_APPROVALS_DETAILS =
   'The allowlist only works as expected for a token when all approvals for that token on this chain are revoked.'
 export const REVOKE_APPROVALS_LABEL = 'Revoke approvals'
 
+export const RECOVERY_BLOCKED_TITLE = 'The allowlist blocks account recovery'
+export const RECOVERY_BLOCKED_DESCRIPTION =
+  "While the allowlist is active, Recoverers can't restore access to this Safe account."
+export const RECOVERY_BLOCKED_ACKNOWLEDGEMENT =
+  "I understand that account recovery will not work while the allowlist is active. If too many signers lose access, this Safe account can't be recovered."
+export const RECOVERY_LOADING_TEXT = 'Checking account recovery…'
+export const RECOVERY_LOAD_ERROR_TEXT = 'Could not check account recovery. You can continue once it loads.'
+
 export const NO_ELIGIBLE_SAFES_TITLE = 'No eligible Safes'
 export const NO_ELIGIBLE_SAFES_DESCRIPTION = `Recipient allowlists need a Safe account on a supported network, running Safe v${MIN_POLICY_GUARD_SAFE_VERSION} or newer.`
 

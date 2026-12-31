@@ -38,7 +38,7 @@ export interface PolicyIntroDialogProps {
   testId: string
 }
 
-const AcknowledgementBox = ({
+export const AcknowledgementBox = ({
   acknowledgement,
   isAcknowledged,
   onAcknowledgedChange,

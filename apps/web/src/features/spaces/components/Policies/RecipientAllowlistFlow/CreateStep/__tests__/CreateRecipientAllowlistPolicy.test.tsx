@@ -5,11 +5,12 @@ import { fakerChecksummedAddress, render, screen, fireEvent, within } from '@/te
 import userEvent from '@testing-library/user-event'
 import { TxModalContext } from '@/components/tx-flow'
 import { TxFlowContext, initialContext } from '@/components/tx-flow/TxFlowProvider'
+import { useRecoveryCheck } from '@/features/recovery/public/hooks/useRecoveryCheck'
 import { useSafeShieldForAddressPoisoning } from '@/features/safe-shield/public/hooks/useSafeShield'
 import { trackEvent } from '@/services/analytics'
 import { POLICY_EVENTS } from '@/services/analytics/events/policies'
 import { MixpanelEventParams } from '@/services/analytics/mixpanel-events'
-import { createAllowlistEntry, type RecipientAllowlistFormValues } from '../../types'
+import { createAllowlistEntry, type RecipientAllowlistFlowData, type RecipientAllowlistFormValues } from '../../types'
 import { SafeScopeContext } from '@safe-global/views/components/tx-flow/safe-scope/context'
 import type {
   SafeAccountEntry,
@@ -66,6 +67,7 @@ jest.mock('@/features/safe-shield/public/hooks/useSafeShield', () => ({
   useSafeShieldForAddressPoisoning: jest.fn(),
 }))
 
+jest.mock('@/features/recovery/public/hooks/useRecoveryCheck')
 jest.mock('../../hooks/useHeldTokenAddresses')
 jest.mock('../../hooks/useSpendingLimitTokens', () => ({ useSpendingLimitTokens: jest.fn() }))
 jest.mock('../../../hooks/useSpacePolicies', () => ({ useSpacePolicies: jest.fn() }))
@@ -127,6 +129,9 @@ const holdNative = (overrides: Partial<ReturnType<typeof useHeldTokenAddresses>>
     ...overrides,
   })
 
+const readRecovery = (read: Partial<ReturnType<typeof useRecoveryCheck>>) =>
+  jest.mocked(useRecoveryCheck).mockReturnValue({ isError: false, refetch: jest.fn(), ...read })
+
 const completeValues = (): RecipientAllowlistFormValues => ({
   entries: [createAllowlistEntry({ address: ZERO_ADDRESS, symbol: 'ETH' }, [{ address: RECIPIENT, name: 'Dave' }])],
 })
@@ -171,7 +176,7 @@ const onSafe = <T extends Policy>(policy: T, address: string): T => ({ ...policy
 
 const renderStep = (
   scopeKey?: string,
-  data?: RecipientAllowlistFormValues,
+  data?: RecipientAllowlistFormValues & Partial<RecipientAllowlistFlowData>,
   { isEditMode = false }: { isEditMode?: boolean } = {},
 ) => {
   const setScope = jest.fn()
@@ -218,6 +223,7 @@ describe('CreateRecipientAllowlistPolicy', () => {
     holdNative()
     spendingLimits()
     spacePolicies()
+    readRecovery({ hasRecovery: false })
   })
 
   it('should, when the Safe picked in a setup has a live allowlist, hand that allowlist over to be edited', () => {
@@ -240,6 +246,83 @@ describe('CreateRecipientAllowlistPolicy', () => {
 
     expect(onEditAllowlist).not.toHaveBeenCalled()
     screen.getAllByTestId('selector-account').forEach((safe) => expect(safe).toHaveAttribute('data-reason', ''))
+  })
+
+  describe('account recovery of the picked Safe', () => {
+    const recoveryCheckbox = () => screen.getByRole('checkbox', { name: /account recovery will not work/ })
+
+    beforeEach(() => {
+      accounts([option(SAFE_A), option(SAFE_B)])
+      guard({ status: 'none' })
+    })
+
+    it('should, when recovery is on, keep Next disabled until the user confirms that it stops working', async () => {
+      readRecovery({ hasRecovery: true })
+      renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
+      expect(screen.getByTestId('next-btn')).toBeDisabled()
+
+      await userEvent.click(recoveryCheckbox())
+
+      expect(screen.getByTestId('next-btn')).toBeEnabled()
+    })
+
+    it('should, when another Safe is picked, ask for the confirmation again', async () => {
+      readRecovery({ hasRecovery: true })
+      const { switchTo } = renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
+      await userEvent.click(recoveryCheckbox())
+
+      switchTo(buildSafeAccountId(SEPOLIA, SAFE_B))
+
+      expect(recoveryCheckbox()).not.toBeChecked()
+    })
+
+    it('should, when the user comes back from the review, keep the confirmation', () => {
+      readRecovery({ hasRecovery: true })
+
+      renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), { ...completeValues(), isRecoveryAcknowledged: true })
+
+      expect(recoveryCheckbox()).toBeChecked()
+    })
+
+    it('should, when recovery is off, neither warn nor ask for a confirmation', () => {
+      readRecovery({ hasRecovery: false })
+
+      renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
+
+      expect(screen.queryByTestId('recovery-blocked-warning')).not.toBeInTheDocument()
+      expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+      expect(screen.getByTestId('next-btn')).toBeEnabled()
+    })
+
+    it('should, in an edit, neither check recovery nor wait for it', () => {
+      readRecovery({})
+
+      renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues(), { isEditMode: true })
+
+      expect(useRecoveryCheck).toHaveBeenLastCalledWith({ skip: true })
+      expect(screen.queryByTestId('recovery-check-loading')).not.toBeInTheDocument()
+      expect(screen.getByTestId('next-btn')).toBeEnabled()
+    })
+
+    it('should, while recovery is being read, say so and keep Next disabled', () => {
+      readRecovery({})
+
+      renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
+
+      expect(screen.getByTestId('recovery-check-loading')).toBeInTheDocument()
+      expect(screen.getByTestId('next-btn')).toBeDisabled()
+    })
+
+    it('should, when recovery could not be read, keep Next disabled and offer a retry', async () => {
+      const refetch = jest.fn()
+      readRecovery({ isError: true, refetch })
+      renderStep(buildSafeAccountId(SEPOLIA, SAFE_A), completeValues())
+
+      await userEvent.click(within(screen.getByTestId('recovery-check-error')).getByRole('button', { name: 'Retry' }))
+
+      expect(refetch).toHaveBeenCalled()
+      expect(screen.getByTestId('next-btn')).toBeDisabled()
+    })
   })
 
   it('should, when editing, not hand the allowlist over again', () => {
@@ -346,6 +429,7 @@ describe('CreateRecipientAllowlistPolicy', () => {
           },
         ],
         rules: [{ tokenAddress: ZERO_ADDRESS, recipients: [RECIPIENT] }],
+        isRecoveryAcknowledged: false,
       })
     },
   )

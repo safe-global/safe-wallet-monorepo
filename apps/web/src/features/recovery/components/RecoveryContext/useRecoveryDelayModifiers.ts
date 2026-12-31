@@ -1,22 +1,12 @@
 import type { Delay } from '@gnosis.pm/zodiac'
-import { type SafeState } from '@safe-global/store/gateway/AUTO_GENERATED/safes'
 
 import { getRecoveryDelayModifiers } from '../../services/delay-modifier'
+import { isOnlySpendingLimitEnabled } from '../../services/spendingLimitOnly'
 import useAsync from '@safe-global/utils/hooks/useAsync'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { useWeb3ReadOnly } from '@/hooks/wallets/web3ReadOnly'
-// NOTE: Import directly from deployments file (not barrel) to avoid circular dependency
-import { getDeployedSpendingLimitModuleAddress } from '@/features/spending-limits/public/services/spendingLimitDeployments'
 import type { AsyncResult } from '@safe-global/utils/hooks/useAsync'
 import { useIsRecoverySupported } from '../../public/hooks/useIsRecoverySupported'
-
-function isOnlySpendingLimitEnabled(chainId: string, modules: SafeState['modules']) {
-  if (modules && modules.length > 1) {
-    return false
-  }
-  const spendingLimit = getDeployedSpendingLimitModuleAddress(chainId, modules)
-  return !!spendingLimit
-}
 
 export function useRecoveryDelayModifiers(): AsyncResult<Delay[]> {
   const supportsRecovery = useIsRecoverySupported()
