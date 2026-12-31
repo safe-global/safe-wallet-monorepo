@@ -151,7 +151,7 @@ describe('delay-modifier', () => {
     it('should find none without a read on a chain that Zodiac does not list', async () => {
       const provider = { getCode: jest.fn() } as unknown as JsonRpcProvider
 
-      await expect(getRecoveryDelayModifiers('143', modules, provider)).resolves.toEqual([])
+      await expect(getRecoveryDelayModifiers('0', modules, provider)).resolves.toEqual([])
       expect(provider.getCode).not.toHaveBeenCalled()
     })
 

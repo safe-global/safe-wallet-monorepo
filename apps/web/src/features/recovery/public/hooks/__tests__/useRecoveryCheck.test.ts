@@ -4,6 +4,7 @@ import { act, fakerChecksummedAddress, renderHook, waitFor } from '@/tests/test-
 import { extendedSafeInfoBuilder } from '@/tests/builders/safe'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { useWeb3ReadOnly } from '@/hooks/wallets/web3ReadOnly'
+import { getLatestSpendingLimitAddress } from '@/features/spending-limits/public/services/spendingLimitDeployments'
 import { getRecoveryDelayModifiers } from '../../../services/delay-modifier'
 import { useIsRecoverySupported } from '../useIsRecoverySupported'
 import { useRecoveryCheck } from '../useRecoveryCheck'
@@ -16,12 +17,14 @@ jest.mock('../../../services/delay-modifier')
 const provider = {} as JsonRpcProvider
 const RECOVERY = [{} as Delay]
 const MODULE = fakerChecksummedAddress()
+const CHAIN_ID = '1'
+const SPENDING_LIMIT_MODULE = getLatestSpendingLimitAddress(CHAIN_ID) as string
 
 const mockRead = jest.mocked(getRecoveryDelayModifiers)
 
 const loadSafe = (modules: string[] | null, safeLoaded = true) => {
   const safe = extendedSafeInfoBuilder()
-    .with({ modules: modules && modules.map((value) => ({ value })) })
+    .with({ chainId: CHAIN_ID, modules: modules && modules.map((value) => ({ value })) })
     .build()
   jest
     .mocked(useSafeInfo)
@@ -37,10 +40,11 @@ describe('useRecoveryCheck', () => {
   })
 
   it.each([
-    ['on when one of the modules is a recovery module', RECOVERY, true],
-    ['off when the Safe has only other modules', [], false],
-  ])('says that recovery is %s', async (_, delayModifiers, hasRecovery) => {
-    const { chainId, modules } = loadSafe([MODULE, fakerChecksummedAddress()])
+    ['on when one of the modules is a recovery module', [MODULE, fakerChecksummedAddress()], RECOVERY, true],
+    ['on when the Safe has the spending limit and a recovery module', [SPENDING_LIMIT_MODULE, MODULE], RECOVERY, true],
+    ['off when the Safe has only other modules', [MODULE, fakerChecksummedAddress()], [], false],
+  ])('says that recovery is %s', async (_, enabledModules, delayModifiers, hasRecovery) => {
+    const { chainId, modules } = loadSafe(enabledModules)
     mockRead.mockResolvedValue(delayModifiers)
 
     const { result } = renderHook(() => useRecoveryCheck({ skip: false }))
@@ -67,6 +71,7 @@ describe('useRecoveryCheck', () => {
 
   it.each([
     ['the Safe has no modules', null, true],
+    ['the spending limit is the only module', [SPENDING_LIMIT_MODULE], true],
     ['the chain has recovery off', [MODULE], false],
   ])('says without a read that recovery is off when %s', (_, modules, isSupported) => {
     loadSafe(modules)

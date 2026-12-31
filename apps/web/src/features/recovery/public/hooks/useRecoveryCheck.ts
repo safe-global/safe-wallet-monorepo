@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import useAsync from '@safe-global/utils/hooks/useAsync'
 import useSafeInfo from '@/hooks/useSafeInfo'
 import { useWeb3ReadOnly } from '@/hooks/wallets/web3ReadOnly'
+import { isOnlySpendingLimitEnabled } from '../../services/spendingLimitOnly'
 import { useIsRecoverySupported } from './useIsRecoverySupported'
 
 type RecoveryCheck = {
@@ -22,7 +23,7 @@ export const useRecoveryCheck = ({ skip }: { skip: boolean }): RecoveryCheck => 
   const { chainId } = safe
   const modules = safe.modules ?? []
   const modulesKey = modules.map(({ value }) => value).join()
-  const needsRead = !skip && isSupported && modules.length > 0
+  const needsRead = !skip && isSupported && modules.length > 0 && !isOnlySpendingLimitEnabled(chainId, modules)
 
   const [isRecoveryModuleOn, error] = useAsync(
     () => {
