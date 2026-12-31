@@ -627,7 +627,6 @@ const contactsWithLongName = SPACE_CONTACTS.map((contact) =>
   contact.address === PAYROLL ? { ...contact, name: 'Payroll — Deel, quarterly vendor payments for Europe' } : contact,
 )
 
-/** USDC keeps a recipient with a long name, loses Coinbase Prime and gains two: the review lists all of them. */
 export const EditReviewLongName: Story = {
   render: renderEdit,
   parameters: {
