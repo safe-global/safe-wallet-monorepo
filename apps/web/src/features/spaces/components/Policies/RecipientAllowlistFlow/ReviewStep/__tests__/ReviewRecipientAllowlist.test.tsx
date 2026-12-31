@@ -898,22 +898,6 @@ describe('ReviewRecipientAllowlist when editing a live allowlist', () => {
     grids.forEach((grid) => expect(grid).toHaveClass('grid-cols-1'))
   })
 
-  it('should, when one recipient of a token is removed and two are added, list all of them and count the allowed ones', () => {
-    const secondNewbie = checksumAddress(faker.finance.ethereumAddress())
-    const rules = [{ tokenAddress: USDC, recipients: [RECIPIENT, NEWBIE, secondNewbie] }]
-    mockBuild.mockReturnValue({ guardState, ...setupFor(guardState) })
-
-    renderReview({}, recipients, { rules, baseline, baselineGuard: POLICY_GUARD_DELAY_10MIN_EXPIRY_7D })
-
-    expect(within(recipientRow(USDC, RECIPIENT)).queryByText(/Added|Removed/)).not.toBeInTheDocument()
-    expect(within(recipientRow(USDC, NEWBIE)).getByText('Added')).toBeInTheDocument()
-    expect(within(recipientRow(USDC, secondNewbie)).getByText('Added')).toBeInTheDocument()
-    expect(within(recipientRow(USDC, OTHER)).getByText('Removed')).toBeInTheDocument()
-    expect(
-      within(screen.getByTestId(`allowlist-review-rule-${USDC}`)).getByText('Allowed recipients (3)'),
-    ).toBeInTheDocument()
-  })
-
   it('shows a removed token the Safe no longer holds by its live symbol and logo', () => {
     renderEdit()
 

@@ -1,11 +1,22 @@
 import type { AddressInfo } from '@safe-global/store/gateway/AUTO_GENERATED/transactions'
-import type { ReactElement } from 'react'
+import type { ComponentProps, ReactElement } from 'react'
 import { HexEncodedData } from '@/components/transactions/HexEncodedData'
 import { Typography } from '@safe-global/views/components/ui/typography'
 import { DataRow } from '@safe-global/views/components/common/Table/DataRow'
 import NamedAddressInfo from '@/components/common/NamedAddressInfo'
 
 export const TxDataRow = DataRow
+
+type AddressValueProps = Pick<
+  ComponentProps<typeof NamedAddressInfo>,
+  'address' | 'name' | 'customAvatar' | 'showAvatar' | 'shortAddress' | 'wrapAddress' | 'hasExplorer'
+>
+
+export const AddressValue = (props: AddressValueProps): ReactElement => (
+  <Typography variant="paragraph-small">
+    <NamedAddressInfo {...props} avatarSize={20} showPrefix={false} highlight4bytes />
+  </Typography>
+)
 
 export const generateDataRowValue = (
   value?: string,
@@ -20,22 +31,15 @@ export const generateDataRowValue = (
   switch (type) {
     case 'hash':
     case 'address':
-      const customAvatar = addressInfo?.logoUri
-
       return (
-        <Typography variant="paragraph-small">
-          <NamedAddressInfo
-            address={value}
-            name={addressInfo?.name}
-            customAvatar={customAvatar}
-            showAvatar={type === 'address'}
-            avatarSize={20}
-            showPrefix={false}
-            shortAddress={type !== 'address'}
-            hasExplorer={hasExplorer}
-            highlight4bytes
-          />
-        </Typography>
+        <AddressValue
+          address={value}
+          name={addressInfo?.name}
+          customAvatar={addressInfo?.logoUri}
+          showAvatar={type === 'address'}
+          shortAddress={type !== 'address'}
+          hasExplorer={hasExplorer}
+        />
       )
     case 'rawData':
     case 'bytes':
